@@ -69,7 +69,7 @@ class Settled(unittest.TestCase):
             self.assertIn(line.lower(), [one.lower() for one in self.lines(wish)], wish)
 
     def test_who_is_looked_for_does_not_do_what_the_other_one_does(self):
-        self.assertEqual(self.lines("Marta begs the player to find her son Pim and pays 100 gold for it."), ["Pim: a son"])
+        self.assertEqual(self.lines("Marta begs the player to find her son Pim and pays 100 gold for it."), ["Marta", "Pim: a son"])
 
     def test_her_son_is_the_same_one_when_he_is_there(self):
         """With a Pim among the creatures of the module "son Pim" is one name, and the check of the wish said that nobody is called so"""
@@ -81,7 +81,7 @@ class Settled(unittest.TestCase):
     def test_who_is_named_in_a_sentence_keeps_the_name(self):
         """The boy had none, and "her son Pim" from the sentence before stood there as a second one"""
         for wish, lines in (("Pim is a frightened boy who hides in the cellar.", ["Pim: a frightened boy who stands in the cellar"]), ("Old Tom is a fisherman who sits at the well.", ["Old Tom: a fisherman who sits at the well"]),
-                            ("Marta begs the player to find her son Pim and pays 100 gold for it. Pim is a frightened boy who hides in the cellar.", ["Pim: a frightened boy who stands in the cellar"]),
+                            ("Marta begs the player to find her son Pim and pays 100 gold for it. Pim is a frightened boy who hides in the cellar.", ["Marta", "Pim: a frightened boy who stands in the cellar"]),
                             ("Ruga is an orc chief who sits on the throne, and his brother Gor is a shaman who stands beside him.", ["Ruga: an orc chief who sits on the throne", "Gor: a shaman who stands beside Ruga"]),
                             ("An old miller lives here with his daughter Rosa.", ["An old miller", "Rosa: a daughter stands beside the miller"]),
                             ("This is a guard who sleeps.", ["a guard who sleeps"]), ("There is a guard at the door.", ["a guard at the door"]), ("He is a smith.", ["a smith"])):
@@ -146,12 +146,12 @@ class Settled(unittest.TestCase):
         self.assertIn('"gold": "350"', " ".join(one.how for one in some))
 
     def test_a_stall_shows_what_is_sold_there(self):
-        self.assertEqual(self.lines("A potter called Ulla sells pots at a stall")[0], "A potter called Ulla stands behind the stall")
+        self.assertEqual(self.lines("A potter called Ulla sells pots at a stall")[0], "Ulla: A potter stands behind the stall")
         self.assertIn(("make_thing", {"what": "a market stall", "name": "Pottery Stall", "area": "AREA"}), self.calls("A potter called Ulla sells pots at a stall", "thing"))
 
     def test_who_sells_has_one_shop_and_stands_behind_the_stall(self):
         """Two libraries read "sells pots", and so there were two shops at one stall"""
-        for wish, who in (("A potter called Ulla sells pots at a stall", "A potter called Ulla stands behind the stall"), ("A cook sells bread at a stall", "A cook stands behind the stall"),
+        for wish, who in (("A potter called Ulla sells pots at a stall", "Ulla: A potter stands behind the stall"), ("A cook sells bread at a stall", "A cook stands behind the stall"),
                           ("A woman cooks at a stall", "A woman cooks at the stall"), ("A merchant sits at a stall and sells swords", "A merchant sits at the stall")):
             self.assertTrue(self.lines(wish)[0].startswith(who), (wish, self.lines(wish)))
             shops = [one for one in self.of(wish) if "make_shop" in one.how or '"kind": "merchant"' in one.how]
@@ -275,6 +275,51 @@ class Settled(unittest.TestCase):
             self.assertEqual([one[2:] for one in favors.favor(wish)], [(task, gold, gift)], wish)
         self.assertEqual(favors.favor("A sailor needs a rest. He asks for beer."), [])
         self.assertEqual(favors.favor("A troll wants 5 gold from everybody who wants to cross."), [])  # his toll
+
+    def test_a_favor_is_asked_of_you_in_many_ways(self):
+        """Only "the player" was somebody to be asked, and "gives you 20 gold if you find it" was no quest"""
+        for wish, task, gold, gift in (("Pip has lost her slate and gives you 20 gold if you find it in the kitchen.", "find her slate in the kitchen", 20, ""), ("She has lost her slate and gives the player 20 gold for it.", "find her slate", 20, ""),
+                                       ("A shepherd is worried about a wolf: he asks you to kill it and pays 50 gold.", "kill the wolf", 50, ""), ("A captain wants you to bring a letter to the harbor master.", "bring a letter to the harbor master", 0, ""),
+                                       ("Whoever brings the priest the holy candle gets a potion.", "bring the priest the holy candle", 0, "a potion"), ("A farmer is looking for his lost pig and rewards you with a sword.", "bring me his lost pig", 0, "a sword"),
+                                       ("A widow asks for help: her son has been missing for two days.", "bring back her son", 0, ""), ("The players must find out who poisoned the baron.", "find out who poisoned the baron", 0, ""),
+                                       ("The cat has run away. He gives you a free meal if you bring it back.", "bring the cat back", 0, "a free meal"), ("A smith will forge you a sword if you bring him iron from the mine.", "bring him iron from the mine", 0, "a sword"),
+                                       ("The abbot pays whoever finds the bell 100 gold.", "find the bell", 100, "")):
+            self.assertEqual([one[2:] for one in favors.favor(wish)], [(task, gold, gift)], wish)
+        for wish in ("I want you to build a tavern.", "She gives you a hint if you ask her.", "He lets you in if you pay 5 gold.", "We need you to place a well."):
+            self.assertEqual(favors.favor(wish), [], wish)
+
+    def test_what_one_gets_for_a_quest_does_not_lie_there(self):
+        self.assertEqual([one.words for one in self.of("A nun stands there. Whoever brings the nun the lost bell gets a chest.", "thing")], [])
+
+    def test_whoever_is_named_in_the_task_asks_for_it(self):
+        how = next(one.how for one in self.of("Whoever brings the nun the lost bell gets 30 gold. A nun prays there.", "quest"))
+        self.assertIn('speaker="nun"', how)
+        self.assertIn("I need your help: bring me the lost bell. I will give you 30 gold for it.", how)
+
+    def test_who_is_in_a_quest_has_none_of_its_words(self):
+        """"Harbor Master: the harbor master gets a potion" was somebody of that look"""
+        self.assertEqual(self.lines("Whoever brings the priest the holy candle gets a potion."), ["the priest"])
+        self.assertEqual(self.lines("A shepherd named Tobin is worried about the bear that takes a lamb every night: he asks you to kill it, and it lurks at the edge of the wood."), ["Tobin: A shepherd is worried about the bear", "the bear that takes a lamb every night"])
+
+    def test_it_is_the_animal(self):
+        one = next(one for one in self.of("A shepherd is worried about the bear: he asks you to kill it, and it lurks at the edge of the wood.", "doing") if "lurks" in one.words)
+        self.assertEqual((one.words, one.about), ("it lurks at the edge of the wood", "the bear"))
+        self.assertIn('who="the bear lurks at the edge of the wood"', one.how)
+
+    def test_the_time_at_the_beginning_is_the_time_of_the_deed(self):
+        """"In the evening Tobin sleeps in the hut" made the whole village an evening, and took his work from him"""
+        wish = "A shepherd named Tobin stands at the well. In the evening Tobin sleeps in the hut."
+        self.assertEqual([one.words for one in self.of(wish, "mood")], [])
+        self.assertIn('make_person(area="AREA", who="Tobin sleeps in the hut at night")', [one.how for one in self.of(wish, "doing")])
+        for wish in ("A bear takes a lamb every night.", "Every evening a nun sings."):
+            self.assertEqual([one.words for one in self.of(wish, "mood")], [], wish)
+        self.assertEqual([one.words for one in self.of("A village at night.", "mood")], ["at night"])
+
+    def test_a_name_alone_is_somebody(self):
+        self.assertEqual([one.words for one in self.of("A hall. Lene begs the player to prove that the boy is innocent.", "person")][0], "Lene")
+        for wish in ("Smoke rises over the roofs.", "Oakford lies by the sea.", "Music plays."):
+            self.assertEqual(self.of(wish, "person"), [], wish)
+        self.assertEqual([one.words for one in self.of("Hulda, a stout cook, waits. Hulda sings.", "person")], ["Hulda, a stout cook"])
 
     def test_who_asks_a_favor_gives_the_quest_and_the_reward(self):
         with mock.patch.object(telling.palette, "rows", lambda *_: [{"path": ["Jewelry", "Ring"], "resref": "nw_it_mring021", "tab": "Standard"}]):

@@ -49,6 +49,11 @@ def beasts(creatures):
     return out
 
 
+def trades():
+    """Every word for a trade or a kind of people, as one pattern"""
+    return "|".join((*(kind.words for kind in people.KINDS.values()), *(job.words for job in people.JOBS), people.TITLES, people.CHILD, OTHERS.removesuffix(r"|\w+keepers?")))
+
+
 def spots(wish, creatures=(), placeables=(), haks=()):
     """The same, each with the place in the wish where it stands before it"""
     text = NO_THING.sub(blank, NAMED.sub(blank, NOT.sub(blank, wish)))
@@ -73,9 +78,8 @@ def spots(wish, creatures=(), placeables=(), haks=()):
         clause = re.split(r"[,.;:]|\b(?:and|with|in|at|by|on|for|where|who)\b", before)[-1]
         found.append((start, low[start:end], what, many_before(clause), role))
     animals = "|".join(sorted((re.escape(w[:-1]) + "(?:f|ves)" if w.endswith(("lf", "rf")) else re.escape(w) + "s?" for w in {*furniture.names_in(creatures), *beasts(creatures)}), key=lambda one: (len(one), one), reverse=True)) or "(?!)"
-    trades = "|".join((*(kind.words for kind in people.KINDS.values()), *(job.words for job in people.JOBS), people.TITLES, people.CHILD, OTHERS.removesuffix(r"|\w+keepers?")))
     races = r"humans?|dwar(?:f|fs|ves)|elf|elves|gnomes?|halflings?|orcs?|half-(?:elf|elves|orcs?)"  # only as a noun: "two dwarves", not "a dwarven hall"
-    for words in (trades, animals, races):
+    for words in (trades(), animals, races):
         for hit in sorted(re.finditer(rf"(?<![\w-])(?:{words})(?![\w-])", low), key=lambda hit: hit.start() - hit.end()):
             take(*hit.span(), "somebody")
     for start, end, role in furniture.spans(low):

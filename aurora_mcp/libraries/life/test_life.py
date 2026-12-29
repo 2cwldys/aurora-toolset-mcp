@@ -84,6 +84,16 @@ class World(unittest.TestCase):
 
 
 class Words(unittest.TestCase):
+    def test_what_somebody_does_with_voice_or_hand_is_shown(self):
+        for sentence, place, line in (("six townspeople murmur", None, "*murmurs*"), ("a pilgrim hums", None, "*hums*"), ("a crier calls out the news", None, "*shouts*"), ("a dog fights over a bone", None, "*growls*"), ("a wolf howls at the moon", None, "*howls*"),
+                                      ("a baker points at the thief", None, "*points at the thief*")):
+            self.assertIn(line, self.understood(sentence)[2].says, sentence)
+
+    def test_what_is_worn_on_the_head_is_no_place(self):
+        """The shepherd with a wreath on his head went to the head of the table"""
+        self.assertEqual(self.understood("a shepherd with a crook in his hand and a wreath on his head")[1], None)
+        self.assertEqual(self.understood("a man with a wreath on his head stands at the well")[1][2], "well")
+
     def understood(self, sentence, *names):
         rest, does = doing.understood(sentence, names)
         return rest, does.day and tuple(does.day)[:3], does

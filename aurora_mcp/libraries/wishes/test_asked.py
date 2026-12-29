@@ -44,8 +44,9 @@ class Asked(unittest.TestCase):
 
     def test_one_person_told_in_two_ways_is_one(self):
         """"The old smith Borin, a stout dwarf" were two people, and neither was called Borin"""
-        for wish, folk in (("The old smith Borin, a stout dwarf with a black beard, works there", [("The old smith Borin", ""), ("a black beard", "The old smith Borin")]), ("the groom Tomas, a man in red", [("the groom Tomas", ""), ("red", "the groom Tomas")]),
-                           ("The duke's brother Marek, dressed all in black, waits", [("The duke's brother Marek", "")]), ("The master brewer Hilda Goldkettle, a stout dwarven woman, shouts", [("The master brewer Hilda Goldkettle", "")]),
+        for wish, folk in (("The old smith Borin, a stout dwarf with a black beard, works there", [("a stout dwarf", "The old smith Borin"), ("The old smith Borin", ""), ("a black beard", "The old smith Borin")]),
+                           ("the groom Tomas, a man in red", [("a man", "the groom Tomas"), ("the groom Tomas", ""), ("red", "the groom Tomas")]),
+                           ("The duke's brother Marek, dressed all in black, waits", [("The duke's brother Marek", "")]), ("The master brewer Hilda Goldkettle, a stout dwarven woman, shouts", [("a stout dwarven woman", "The master brewer Hilda Goldkettle"), ("The master brewer Hilda Goldkettle", "")]),
                            ("Three drowned sailors, ghosts in rags, attack everybody", [("Three drowned sailors", ""), ("rags", "Three drowned sailors")]), ("Three guards, dogs and a cook wait", [("Three guards", ""), ("dogs", ""), ("a cook", "")])):
             self.assertEqual([(words, about) for words, _, about in self.heard(wish)], folk, wish)
 

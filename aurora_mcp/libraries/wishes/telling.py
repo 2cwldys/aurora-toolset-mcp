@@ -14,7 +14,7 @@ from demands import Demand
 
 AWAY = r"(?:never (?:arrived|came (?:back|home)|returned)|did(?: not|n't) (?:arrive|come (?:back|home)|return)|(?:is|are|was|were) (?:gone|missing|lost|stolen|kidnapped|abducted)|disappeared|vanished)"
 GONE = re.compile(rf"(?P<what>(?:an?|the|his|her|their|our|my)\s+(?:(?!that\b|which\b|who\b)[\w'’-]+\s*){{1,3}}?)(?:,[^,.;]*,)?\s*\b(?:(?:that|which|who)\s+)?(?P<how>{AWAY})\b", re.I)
-FOES = re.compile(r"\b(?:goblins?|orcs?|ogres?|trolls?|wol(?:f|ves)|bandits?|robbers?|pirates?|undead|skeletons?|zombies?|spiders?|dragons?|giants?|kobolds?|gnolls?|bugbears?|demons?|devils?|vampires?|rats?|bears?|raiders?|cultists?)\b", re.I)
+FOES = favors.FOES
 WOMAN = re.compile(r"(?:ess|woman|wife|mother|lady|queen|girl|sister|daughter|widow|maid|\bnun|\bwitch|\bhag)\b", re.I)
 BEAST = re.compile(r"\b(?:dogs?|cats?|horses?|chickens?|animals?|birds?|sheep|goats?|cows?|pigs?|hens?|golems?)$", re.I)
 CHILD = re.compile(r"\b(?:child|children|boys?|girls?|kids?)$", re.I)
@@ -263,18 +263,24 @@ def who_asks(wish, start, folk):
         return min(named, key=lambda one: one[0])[1] if len(re.findall(r",|\band\b", before)) == 0 else max(named, key=lambda one: one[0])[1]
     said = re.search(r"\b(he|she)\s+(?:\w+\s+)?$", before, re.I)
     fits = [one for one in those if one.many == 1 and (not said or bool(WOMAN.search(f"{one.words} {(one.how or '')[:90]}")) == (said[1].lower() == "she"))]
-    speaks = [one for one in fits if re.search(r"\bplayers?\b", re.split(r"[.;!?\n]", wish[one.end:])[0], re.I)]
+    speaks = [one for one in fits if re.search(r"\b(?:players?|you)\b", re.split(r"[.;!?\n]", wish[one.end:])[0], re.I)]
     return (speaks or fits or those or [None])[-1]
+
+
+KILLS = re.compile(r"(?:kill|slay|defeat|drive|stop|fight|hunt|destroy)\b", re.I)
 
 
 def favor(wish, some, talk_of, folk, one):
     """The quest of a favor that somebody asks: what they want, yes or no, "is it done?", and what one gets for it"""
     said = next(iter(favors.favor(wish, one.start)), None)
     giver = who_asks(wish, one.start, folk) if said else None
+    if said and not giver:  # "Whoever brings the priest the candle gets a potion": he is told of in the task. And "The players must find out .." somebody has to say
+        inside = [other for other in folk if other.many == 1 and not BEAST.search(other.words) and not FOES.search(other.words)]
+        giver = next((other for other in inside if re.search(rf"\b(?:{'|'.join(map(re.escape, demands.known_by(other.words)))})\b", said.task, re.I) and not KILLS.match(said.task)), None) or next((other for other in inside if not talk_of(other).starts), None)
     if not giver or talk_of(giver).starts:  # one errand for each of them
         return None
     talk, woman = talk_of(giver), bool(WOMAN.search(f"{giver.words} {(giver.how or '')[:90]}"))
-    task, title = favors.spoken(said.task, woman), favors.title_of(said.task)
+    task, title = favors.spoken(re.sub(rf"(?<=\s)(?:the|an?)\s+(?:{'|'.join(map(re.escape, demands.known_by(giver.words)))})(?=\s+(?:the|an?|his|her|some|\d)\b|$)", "me", said.task, flags=re.I), woman), favors.title_of(said.task)
     level = next((int(hit[1]) for hit in [re.search(r"\blevel\s+(\d+)", wish, re.I)] if hit), 1)
     tag = re.sub(r"\W+", "_", title.lower()).strip("_")[:32]
     at = lambda step: {"if": "quest_at", "if_values": {"quest": tag, "step": str(step)}}
@@ -285,7 +291,7 @@ def favor(wish, some, talk_of, folk, one):
         name, talk.gift = gift(said.gift)
         prize["item"] = re.sub(r"\W+", "_", name.lower()).strip("_")[:16]
     do = "quest_gift" if talk.gift else "quest_reward"
-    foe = next((other for other in some if re.match(r"(?:kill|slay|defeat|drive|stop|fight|hunt|destroy)\b", said.task, re.I) and other.kind == "person" and other.many and other is not giver
+    foe = next((other for other in some if KILLS.match(said.task) and other.kind == "person" and other.many and other is not giver
                 and re.search(rf"\b{re.escape(furniture.one_of(other.words.lower().split()[-1]))}", said.task, re.I)), None)
     ready = {"if": "foe_is_dead", "if_values": {"tag": tag_of(called(foe))}} if foe else {}
     talk.scripts += ["quest_at", do] + ["foe_is_dead"] * bool(foe)
@@ -328,9 +334,13 @@ def calm(wish, some, talks):
     return some
 
 
+PRIZE = re.compile(r"\b(?:gives?|pays?|offers?|promises|rewards?|gets?|receives?|earns?|wins?|forges?|makes?|brews?)\b(?:(?!\b(?:if|when|once|for)\b)[^.;!?\n])*$", re.I)  # "gives a silver ring to whoever finds the bell": it doesn't lie there
+
+
 def settles(wish, some):
     """demands.PLACED: the calls for all talks and quests, one for each who speaks"""
-    some, talks = list(some), {}
+    tasks_ = [(one.start, one.end) for one in some if one.kind == "quest"]
+    some, talks = [one for one in some if one.kind != "thing" or not any(a <= one.start and one.end <= b and PRIZE.search(wish[a:one.start]) for a, b in tasks_)], {}
 
     def talk_of(one):
         if one.start not in talks:
@@ -374,6 +384,8 @@ def settles(wish, some):
     folk = [one for one in some if one.kind == "person" and one.many]
     lines = {one.words: one.how for one in folk if one.how}
     for n, one in enumerate(some):
+        if one.kind == "doing" and re.search(r' (?:at night|by day)"\)', one.how) and not one.how.startswith(lines.get(one.about, "-")):
+            continue  # "In the evening Tobin sleeps in the hut": it comes to what he does by day
         if one.kind == "doing" and one.about in lines and not ((new := re.search(r'who="the ([^"]+)"', one.how)) and not any(" ".join(said.lower().split()[-3:]) in lines[one.about].lower() for said in (new[1], cast.plainer(new[1])))):  # "the baker runs away when ..." is said of who is there. the whole sentence about them again: a part of it, such as "the old woman sits near the inn", would be somebody new
             some[n] = one._replace(how=lines[one.about] + ("\n" + demands.way(one, 1) if demands.way(one, 1).startswith("furnish(") else ""))
         elif one.kind == "doing" and "\\n" in lines.get(one.about, "") and not re.search(r"\b(?:when|if|while|until|night|day)\b", one.words, re.I):  # "four carry gold, four guard the entrance": said of all of them it would take the others from their places

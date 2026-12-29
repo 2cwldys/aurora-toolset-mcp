@@ -37,13 +37,13 @@ The libraries add what they know. One hears who is asked for, one things that so
 
 **3. Places become areas.** A building with a name, *a tavern called The Salt Lantern*, and one below which something lies, is a place of its own. What lies behind a door is an area of its own, linked both ways: `new_area(inside_of="Harbor Village > Slum Inn 1 1x2")` gives the inside of that inn, and `inside_of="The Salt Lantern > Stairs Down"` the cellar under it. A cave or a crypt is made the same way behind its mouth or door. See [ways and doors](ways.md).
 
-**4. People** come by their name or by what they are. *"Three smugglers in black"* are three, all in black. What is said of a group is said of each of them.
+**4. People** come by their name or by what they are. *"Three smugglers in black"* are three, all in black. What is said of a group is said of each of them. It doesn't matter how you say who somebody is: *"The teacher, Miss Adela Finch, is a strict old woman"*, *"a nervous man called Olda"*, *"The shepherd is Tobin"*, *"Old Benno the caretaker"* and *"She has one eye and wears a yellow scarf"* two sentences later are all brought into one form first, and each person stands there once, with all that was said. Who only hangs on the wall (*"a portrait of the late headmaster"*) or is only told of stays away.
 
 <div align="center">
 <img src="../../docs/images/long_fishermen.webp" alt="Two old fishermen sit across from each other at a small table with candles, plates and mugs, with a fireplace and barrels behind them" width="100%">
 </div>
 
-**5. A favor becomes a quest.** *"Marta begs the player to find her son Pim and pays 100 gold"* becomes a conversation in which she asks, a journal entry when you say yes, a second one when it is done, and a script that hands out the gold. See [conversations](talk.md).
+**5. A favor becomes a quest.** *"Marta begs the player to find her son Pim and pays 100 gold"* becomes a conversation in which she asks, a journal entry when you say yes, a second one when it is done, and a script that hands out the gold. *"Pip has lost her slate and gives you 20 gold if you find it"*, *"he asks you to kill it"*, *"Whoever brings the priest the candle gets a potion"* and *"asks for help: her son has been missing for two days"* are quests as well. See [conversations](talk.md).
 
 **6. What somebody knows** is said in their talk. The fishermen get a conversation about the ship.
 

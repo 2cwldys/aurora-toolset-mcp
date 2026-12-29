@@ -1,23 +1,25 @@
 """Who is asked for in a wish, for demands.HEARS: each somebody with their number, what is said of their looks, clothes and weapons, and who shall not be there. What they do and say is not
 heard here: it stays open until a library knows it"""
+import functools
 import re
 
-import cast, furniture, naming, palette, people, wanted
+import cast, furniture, naming, palette, people, wanted, whoswho
 from demands import ACTS, FIRST, LET_IN, NUMBER, SHADES, STANDS, WHO_IS, Demand, number, whole
 from shelf import bench
 
 BODY = r"(?:beards?|mou?staches?|hair(?:ed)?|braids?|eyes?|skin|scars?|scarred|tattoos?|wings?|tails?|horns?|bald)"
 WORN = (r"(?:armou?r|chain ?mail|plate(?: mail)?|leathers?|clothe?s|clothing|outfits?|rags|dress(?:es)?|gowns?|robes?|uniforms?|tunics?|tabards?|coats?|aprons?|helmets?|helms?|hats?|hoods?|caps?|masks?|crowns?|circlets?"
-        r"|cloaks?|capes?|boots|shoes|gloves|gauntlets|bracers|belts?|rings?|amulets?|necklaces?|jewel(?:le)?ry|furs?|silks?)")
+        r"|cloaks?|capes?|scar(?:f|ves)|shawls?|sashes|sash|veils?|wigs?|wreaths?|garlands?|brooch(?:es)?|pendants?|glasses|spectacles|eye ?patch(?:es)?|boots|shoes|gloves|gauntlets|bracers|belts?|rings?|amulets?|necklaces?|jewel(?:le)?ry|furs?|silks?)")
 HELD = (r"(?:weapons?|(?:long|short|great|bastard |two-handed )?swords?|(?:battle|great|hand)?axes?|(?:long|short|cross)?bows?|(?:quarter)?sta(?:ff|ffs|ves)|(?:war)?hammers?|spears?|halberds?|maces?|daggers?|kni(?:fe|ves)"
-        r"|scythes?|sickles?|clubs?|flails?|morningstars?|rapiers?|scimitars?|katanas?|slings?|whips?|tridents?|pikes?|lances?|shields?|torch(?:es)?|lanterns?|wands?)")
+        r"|scythes?|sickles?|clubs?|flails?|morningstars?|rapiers?|scimitars?|katanas?|slings?|whips?|tridents?|pikes?|lances?|shields?|torch(?:es)?|lanterns?|wands?|crooks?|canes?|walking sticks?)")
 OWN = re.compile(rf"\b(?:{BODY}|{WORN}|{HELD})\b", re.I)
+OF_WHAT = re.compile(rf"\s+of\s+(?!(?:the|an?|his|her|their|its)\b)(?:(?:{SHADES}|[a-z]+(?:ed|en|ld|sh|y))\s+)?[a-z]+(?=\s*(?:[,.;:!?\n]|$)|\s+(?:and|on|in|with|who|that|around|[a-z]+s)\b)", re.I)  # "a wreath of daisies and a crook"
 COLORS = re.compile(rf"{SHADES}(?:\s+and\s+{SHADES})?\b", re.I)  # "two guards in blue and gold"
 FROM = re.compile(r"\s+(?:from|of)\s+(?:(?:the|an?)\s+)?[\w'’-]+(?=\s+(?:in|with|wearing|dressed|clad|holding|carrying|armed)\b)", re.I)  # "an ambassador from the desert in white"
 # Trades that people.py has no clothes for are somebody all the same: "the harbor master", "a dwarf foreman", "an old beggar woman"
 TRADES = r"(?:potters?|[a-z]+mongers?|weavers?|tanners?|cobblers?|shoemakers?|coopers?|tinkers?|carpenters?|masons?|brewers?|glassblowers?|candlemakers?|beekeepers?|ferrym[ae]n|gravediggers?|locksmiths?|roofers?|ropemakers?|dyers?|scribes?)"
-ALSO = rf"(?:{TRADES}|officers?|overseers?|[\w-]*(?:(?<![\w-])|(?<!hu)(?<!ger)(?<!ro))(?:m[ae]n|master|masters|mistress|mistresses)|wom[ae]n|jugglers?|acrobats?|husbands?|wi(?:fe|ves)|(?:grand)?(?:fathers?|mothers?|sons?|daughters?)|brothers?|sisters?|uncles?|aunts?|cousins?|nephews?|nieces?|(?<!is )(?<!are )(?<!was )(?:wounded|injured)(?!\s+(?!(?:who|lie|lies|sit|are|is|and|in|on|at)\b)[a-z])|cats?|pupils?|golems?|(?<=\ba )(?:bigger|larger|smaller|older|younger|stronger) one|another(?=\s+[a-z]+s\b))"
-VERBS = re.compile(r"(?:guards?|watch|cooks?|judges?|fools?|counts?|nurses?)$", re.I)  # "a golem guards a door" is no guard, and "two clerks count money" no count
+ALSO = rf"(?:{TRADES}|officers?|overseers?|[\w-]*(?:(?<![\w-])|(?<!hu)(?<!ger)(?<!ro))(?:m[ae]n|master|masters|mistress|mistresses)|wom[ae]n|jugglers?|acrobats?|husbands?|wi(?:fe|ves)|(?:grand|step|god)?(?:fathers?|mothers?|sons?|daughters?)|brothers?|sisters?|uncles?|aunts?|cousins?|nephews?|nieces?|(?<!is )(?<!are )(?<!was )(?:wounded|injured)(?!\s+(?!(?:who|lie|lies|sit|are|is|and|in|on|at)\b)[a-z])|cats?|pupils?|golems?|(?<=\ba )(?:bigger|larger|smaller|older|younger|stronger) one|another(?=\s+[a-z]+s\b))"
+VERBS = re.compile(r"(?:guards?|watch|cooks?|judges?|fools?|counts?|nurses?|suspects?|witness(?:es)?|tutors?)$", re.I)  # "a golem guards a door" is no guard, and "two clerks count money" no count
 WHOM = re.compile(r"\s+(?:the|an?|him|her|them|it|his|their|money|coins?|gold|silver|sheep|cards|votes|sacks|barrels|meat|dinner|supper|soup|stew)\b", re.I)  # after a verb
 AFTER = re.compile(r"\s+(?:tracks?|prints?|paws?|dens?|lairs?|hideouts?|camps?|outposts?|(?:guest\s+)?rooms?|quarters|towers?|barracks|posts?|pelts?|skins?|furs?|hides?(?!\s+(?:behind|under|in|from|there|and)\b|\s*[.,;!?])|bones?|meat|eggs?|cage|kennel|carts?|wagons?|carriages?|webs?|nests?|costumes?|family(?=[^.;!?\n]{0,60}:))\b"
                    r"|(?:['’]s?)?\s+(?:heads?|antlers?|horns?|feathers?|skulls?|graves?|tombs?|coffins?|statues?|pelts?|skins?|camps?(?=\s*:))\b", re.I)  # what is left of an animal is none, a horse cart is no horse, and who is in a "traveler's camp: .." stands behind it
@@ -25,6 +27,8 @@ AFTER = re.compile(r"\s+(?:tracks?|prints?|paws?|dens?|lairs?|hideouts?|camps?|o
 OF_WHOM = re.compile(rf"\b{LET_IN}\s+of\s+(?:each|every|all|any)\s+(?:[\w-]+\s+)?$", re.I)  # "wants to see the papers of every traveler"
 ONLY_TOLD = re.compile(r"\b(?:know|find(?:s|ing)? out|found out|learn|tell|ask|wonder|discover|remember|reveal|explain|understand)\w*(?:\s+(?:him|her|them|(?:the\s+)?players?))?\s+(?:why|who|whom|what|how|where|when|whether|if)\b[^,.;:!?\n]*$"
                        r"|\b(?:knows?|knew|suspects?|remembers?)\s+(?:the|his|her|their|an?)\s+(?:[\w-]+\s+)?$|\b(?:writes?|writing|reads?|reading|dictates?)\s+(?:an?|the|his|her|their|many|some)\s+(?:[\w-]+\s+)?(?:letters?|poems?|notes?|songs?)\s+(?:to|for)\s+(?:[\w'’-]+\s+){0,2}$", re.I)
+PICTURED = re.compile(r"\b(?:portraits?|paintings?|pictures?|statues?|statuettes?|busts?|figurines?|tapestr(?:y|ies)|drawings?|mosaics?|carvings?|reliefs?|effig(?:y|ies)|masks?|songs?|tales?|legends?|stor(?:y|ies)|memor(?:y|ies))\s+of\s+(?:(?:an?|the|his|her|their|our|some|two|three|late|old|young|dead|former|great|first|last)\s+)*(?:[\w-]+\s+){0,2}?$", re.I)  # nobody stands there who hangs on the wall
+TOLD_ABOUT = re.compile(r"\b(?:tell|talk|speak|sing|dream|whisper|gossip|complain|boast|worr|wonder|think)(?:s|ing|y|ies|ying)?\s+(?:[\w'’-]+\s+){0,3}?(?:about|of)\s+(?:(?:an?|the|his|her|their|our)\s+)?(?:[a-z-]+\s+){0,2}?$", re.I)  # nor whoever is only spoken of
 MEAT = re.compile(r"(?<![\w-])(?:fried|grilled|smoked|salted|baked|boiled|stuffed|half-eaten|slaughtered|butchered|skinned|(?:eat|roast|grill|fry|fri|skin|butcher|carv|chew)(?:e?s|ed|e|ing)?(?:\s+on)?)\s+(?:(?:an?|the|some|two|three|whole|half|wild|young|fat|big)\s+)*$", re.I)
 IS_SO = re.compile(r"\b(?:(?:sleep|lie|sit|stand|fall|look|seem|get|play)s?|is|are|was|were|very|half|dead)\s+$", re.I)
 READS = re.compile(r"\b(?:letter|note|book|scroll|diary|sign|map|contract|ledger)s?\b[^.;!?\n]*\b(?:that|which|how|about|from|of)\b[^.;!?\n]*$", re.I)  # who is only written of
@@ -49,6 +53,13 @@ MORE_OF = re.compile(rf"(?<![\w'’-])(?:{NUMBER.pattern}|some|several|a few|man
 HOME_OF = re.compile(r"\b(?:camp|village|town|city|house|school|guild|land|island|den|quarter)s?\s+of\s+(?:the\s+)?$", re.I)  # "a camp of refugees" is a place. Who lives there is told later
 
 
+IS_ONE = re.compile(rf"^an?\s+(?:[\w-]+\s+){{0,5}}?{whoswho.BEING}$", re.I)  # "a one-eyed old man"
+
+
+SO = "called|named"
+ALONE = re.compile(rf"(?:^|(?<=[.!?;:,\n]\s)|(?<=[.!?;:\n])|(?<=\band\s)|(?<=\bbut\s)|(?<=\bwhile\s))(?!{cast.NO_NAME}\b|{FIRST}\b|(?:Time|Music|Smoke|Fire|Snow|Rain|Wind|Water|Moss|Ivy|Light|Fog|Everything|Nothing|Something|Everyone|Anybody|Anyone|Someone|Whoever|Many|Some|All|Both|Most|Several|Few)\b)(?P<name>[A-ZÀ-Þ][a-zà-ÿ]{{2,}})(?=\s+(?:tells|begs|asks|gives|sells|wants|weeps|laughs|sits|reads|drinks|sleeps|sweeps|knows|teaches|cooks|loves|prays|kneels|dances|sings|works|wears|offers|pays|needs|smiles|waits|(?:is|was)\s+(?:worried|afraid|angry|sad|happy|sick|ill|old|young|tired|looking)|has\s+(?:lost|been|no|never|a\s+(?:secret|beard)))\b)")  # "Lene begs the player ..": nobody said who she is
+
+
 def doers(text, found, things=()):
     """[(start, end)] of those whom nobody listed. found: who is known already, things: where a thing is called so"""
     out, hits = [], []
@@ -56,12 +67,25 @@ def doers(text, found, things=()):
         if hit["noun"] and hit["noun"].endswith("s") and not hit["noun"].endswith("ss") and re.match(r"(?:an?|one)\s", hit[0], re.I):
             continue  # "a fire burns, an old man .."
         hits.append(hit.span("name" if hit["name"] else "noun"))
+    for hit in ALONE.finditer(text):
+        if hit["name"] not in re.findall(r"[\w'’-]+", text[:hit.start()]) and not (rest := text[hit.end():]) == "" and not re.search(rf"\b(?:{SO})\s+{re.escape(hit['name'])}\b", rest):
+            hits.append(hit.span("name"))
     for start, end in [*hits, *(hit.span() for hit in CALLED_SO.finditer(text))]:
         near = [*found, *things, *out]
         if any(a < end and start < b or b <= start and re.fullmatch(r"\s+(?:[A-Z][\w'’-]*\s+)*", text[b:start]) and ((a, b) not in things or (start, end) in hits) for a, b in near) or OWN.fullmatch(text[start:end]) or HOME_OF.search(text[:start]):
             continue
         out.append((start, end))
     return out
+
+
+@functools.cache
+def called_somebody():
+    return re.compile(rf"(?:\w+[ -])?(?:{wanted.trades()}|{ALSO}|{BEING}|{CALLED_SO.pattern})", re.I)
+
+
+def somebody(noun):
+    """Whether this word is one for a trade or for a kind of people"""
+    return bool(called_somebody().fullmatch(noun))
 
 
 def rows():
@@ -91,7 +115,7 @@ def somebodies(wish, creatures):
     verb = lambda start, end: VERBS.search(wish[start:end]) and WHOM.match(wish[end:]) and (alone(start, end) or re.search(r"[\w'’-]+\s+$", wish[:start]) and not re.search(rf"(?:^|[.,;:]|\b(?:{FIRST}|and|with|of|old|young))\s+$", re.sub(r"\bone\s+$", "x ", wish[:start]), re.I))
     said = lambda start, end: furniture.one_of(wish[start:end].lower())
     found = [(start, end) for start, end in found if not verb(start, end) and not COUNTS.match(wish, start) and not AFTER.match(wish, end) and not READS.search(wish[:start])
-             and not OF_WHOM.search(wish[:start]) and not OF_WHOM.search(wish[:end - len(wish[start:end].split()[-1])]) and not ONLY_TOLD.search(wish[:start]) and not MEAT.search(wish[:start]) and not (re.fullmatch("(?:drunk|wounded|injured|sick)", wish[start:end], re.I) and IS_SO.search(wish[:start]))
+             and not OF_WHOM.search(wish[:start]) and not OF_WHOM.search(wish[:end - len(wish[start:end].split()[-1])]) and not ONLY_TOLD.search(wish[:start]) and not PICTURED.search(wish[:start]) and not TOLD_ABOUT.search(wish[:start]) and not MEAT.search(wish[:start]) and not (re.fullmatch("(?:drunk|wounded|injured|sick)", wish[start:end], re.I) and IS_SO.search(wish[:start]))
              and not (re.match("['’]", wish[end:]) and any(other[0] != start and said(*other) == said(start, end) for other in found))]
     found += [hit.span("more") for hit in MORE_OF.finditer(wish) if not any(a < hit.end() and hit.start() < b for a, b in found)]
     for start, end in sorted(found):
@@ -117,13 +141,46 @@ def looks(wish, start, end, about):
         shade = COLORS.match(wish, piece, end) if re.search(r"\b(?:in|wear\w*)\s*$", joint[0], re.I) else None
         if not own and not shade or re.match(r"(?:do|make|give|put|choose|add)\b", wish[piece:], re.I):  # "a cook, and do their clothes"
             break
-        at = own[-1].end() if own else shade.end()  # what stands behind it is what they do: "in a red cloak talks to"
+        at = own[-1].end() if own else shade.end()
+        at = of.end() if own and (of := OF_WHAT.match(wish, at, end)) else at  # what stands behind it is what they do: "in a red cloak talks to"
         out.append(Demand(wish[piece:at], "looks", about=about, start=piece, how=f'make_person(area="AREA", name="the name of {about} who is there", who="with {wish[piece:at]}")'))
     return out
 
 
+@functools.lru_cache(16)
+def retold(wish):
+    return whoswho.told(wish, somebody)
+
+
+VERB_BEFORE = re.compile(r"(?:(?<![\w'’-])(?:[A-ZÀ-Þ][\w'’-]+|he|she|they)\s+|\band\s+)(?:wears?|ha(?:s|ve)|carr(?:ies|y)|holds?|(?:is|are)\s+(?:wearing|carrying|holding|dressed\s+in|clad\s+in))\s+$", re.I)
+
+
 def hears(wish, so_far=()):
-    """[Demand] about people"""
+    """[Demand] about people, in the user's own words: whoswho.py brings what they said into one form, and here it goes back into theirs"""
+    plain, titled = retold(wish)
+    before, words, out = [], {}, []
+    for one in so_far:
+        if one.start >= 0 and (there := plain.here(one.start, one.start + len(one.words))):
+            before.append(one._replace(start=there[0], words=plain.text[slice(*there)]))
+    for one in heard(plain.text, before):
+        if not (said := plain.said(one.start, one.start + len(one.words))):
+            continue
+        start, end = said
+        if one.kind == "looks" and (hit := VERB_BEFORE.search(wish[:start])) and plain.text != wish:  # "Olda wears a blue coat" stands in a sentence of its own
+            start = hit.start()
+        if one.kind == "looks" and (hit := whoswho.WHERE.match(wish, end)):
+            end = hit.end()
+        words.setdefault(one.words, wish[start:end])
+        about = words.get(one.about, one.about)
+        how = re.sub(r"  +", " ", one.how).replace(f"the name of {one.about} who is there", f"the name of {about} who is there")
+        for name, full in titled.items():
+            how = re.sub(rf"(?<!{re.escape(full.split()[0])} )(?<![\w'’-]){re.escape(name)}(?![\w'’-])", full, how)
+        out.append(one._replace(words=wish[start:end], start=start, about=about, how=how))
+    return out
+
+
+def heard(wish, so_far=()):
+    """[Demand] about people, in a wish as whoswho.py writes it"""
     creatures, out, known = rows(), [], set()
     sounds = [(one.start, one.end) for one in so_far if one.kind == "mood" and one.how.startswith("make_sound(")]  # "crows, an owl and a bell that tolls" are only heard
     those, folk = [(start, what) for start, what in somebodies(wish, creatures) if not any(a <= start < b for a, b in sounds)], []
@@ -147,6 +204,8 @@ def hears(wish, so_far=()):
                 start = wish.rindex(hit["name"], 0, start)
             elif n + 1 < len(folk) and folk[n + 1][0] not in those and wish[end:folk[n + 1][0]].strip() == "," and WHO_IS.match(wish[start:folk[n + 1][1]]):  # "Marta, a stout woman": both are words for her
                 end = folk[n + 1][1]
+            elif n + 1 < len(folk) and folk[n + 1][0] not in those and re.fullmatch(r"\s*,\s+", wish[end:folk[n + 1][0]]) and re.match(r"an?\s", wish[folk[n + 1][0]:]):  # "the keeper Osgar, a one-eyed man": of these words nobody makes one more
+                out.append(Demand(wish[slice(*folk[n + 1][:2])], "looks", about=wish[start:end], start=folk[n + 1][0], how=f'make_person(area="AREA", who="{line}")' if line else ""))
             out.append(Demand(wish[start:end], "person", max(1, figure.many), start=start, place=str(figure.place) if figure.place >= 0 else "", how=f'make_person(area="AREA", who="{line}")' if line else ""))
         known.add(one)
         people_there = [old.words for old in out if old.kind == "person"]

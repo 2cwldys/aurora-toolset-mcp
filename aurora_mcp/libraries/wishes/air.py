@@ -12,7 +12,8 @@ from shelf import bench
 SHADE = demands.SHADES
 HOW = r"(?:heavy|light|soft|gentle|strong|thick|dense|thin|faint|dim|bright|warm|cold|pale|deep|wild|raging|cool|low)"
 LAND = r"(?:night|day|morning|evening|weather|sky|sea|village|town|city|harbou?r|forest|woods?|swamp|hills?|valley|castle|hall|room|cave|cavern|tunnels?|mine|crypt|dungeon|tower|street|alley|place|area|interior|light|corner|ruins?)"
-TIMES = {"night": r"at night|by night|(?:in the )?dead of night|(?:in the )?moonlight|moonlit|midnight|night(?!\s+(?:elf|elves|hag|watch\w*|guards?|table|stand|mare))", "sunset": r"sunset|sunrise|dawn|dusk|daybreak|twilight|evening|morning", "sunny": r"sunny|sunshine|sunlit|broad daylight|clear sky"}
+OFTEN = r"(?<!every )(?<!each )(?<!last )(?<!one )(?<!first )(?<!next )(?<!that )(?<!all )(?<!days and )"
+TIMES = {"night": rf"at night|by night|(?:in the )?dead of night|(?:in the )?moonlight|moonlit|midnight|{OFTEN}night(?!\s+(?:elf|elves|hag|watch\w*|guards?|table|stand|mare))", "sunset": rf"sunset|sunrise|dawn|dusk|daybreak|twilight|{OFTEN}(?:evening|morning)", "sunny": r"sunny|sunshine|sunlit|broad daylight|clear sky"}
 # what it is: the words for it. What is more special stands first
 KINDS = {"storm": r"(?:thunder ?)?storms?|stormy|thunder|lightning", "rain": r"rain(?:y|ing|s)?|downpour|drizzl(?:e|ing|y)", "snow": r"snow(?:y|ing|s|fall|storm)?|blizzard", "wind": r"wind(?:y|s)?|breeze", "fog": moods.FOG.replace("smok\\w*|fumes?|", ""), **TIMES,
          "fire": r"torch ?light|candle ?light|fire ?light|lamp ?light|lantern ?light|lit by (?:torches|candles|lanterns|lamps|fires?)", "colored": rf"(?:{SHADE}|magical|eerie) (?:light|lights|glow)|(?:light|lights|glow) (?:is|are|in) {SHADE}",
@@ -48,9 +49,14 @@ def kind_of(words):
     return hit.lastgroup if hit and hit.end() == len(words) else None
 
 
+THEN = re.compile(r"\w+(?:\s+\w+)?\s*,?\s+(?:(?:the|his|her|their)\s+\w+(?:\s+\w+)?|(?-i:(?!An?\s)[A-ZÀ-Þ][\w'’-]+)(?:\s+(?-i:[A-Z])[\w'’-]+)?|he|she|they|everybody|everyone)\s+(?:all\s+)?(?:goes|go|sleeps?|works?|drinks?|sits?|rests?|sells?|comes?|returns?|sings?|dances?|prays?|reads?|sweeps?|closes?|opens?)\b", re.I)  # of somebody who was named before
+
+
 def routine(wish, start, so_far):
     """"A smith works by day and drinks at night" says what he does, and nothing of the area"""
     begin = max((hit.end() for hit in re.finditer(r"[.;:!?\n]", wish[:start])), default=0)
+    if re.fullmatch(r"\s*(?:(?:in|on|at|by|during)\s+)?(?:the\s+)?", wish[begin:start], re.I) and THEN.match(wish, start):
+        return True
     return any(begin <= one.start < start and one.kind == "person" for one in so_far) and bool(re.search(r"\b(?:works?|sits?|sleeps?|drinks?|walks?|goes|patrols?|prays?|stands?|guards?|comes?|sells?|dances?|plays?)\b", wish[begin:start], re.I))
 
 

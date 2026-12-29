@@ -1260,6 +1260,16 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Every night" says how often, and nothing of the light.** "The wolf takes a lamb every night" and "In the evening Tobin sleeps in the hut" turned the whole area into a night. A time that begins a
+  sentence about somebody who is known already belongs to what they do then, and is added to what they do by day.
+- **A quest is asked of "you" far more often than of "the player".** "Gives you 20 gold if you find it", "whoever brings the priest the candle gets a potion", "asks for help: her son is missing":
+  `wishes/favors.py` knew "the player" only. But "I want you to build a tavern" is said to the agent, so "you" after I and we is no quest. What "it" is stands before: what was lost, or, after a word
+  for killing, the last beast.
+- **Who hangs on the wall is not there.** "A portrait of the late headmaster" and "tells everyone about her brother" made a headmaster and a brother. Before somebody counts, look at what stands before
+  them: a picture of, a song about, tells of.
+- **There are ten ways to say a name, and one of them is enough for the code.** "The teacher, Miss Adela Finch, is a strict old woman", "a nervous man called Olda", "The shepherd is Tobin", "Old Benno
+  the caretaker": each library heard another part, so one person stood there twice or had no name. `wishes/whoswho.py` brings all of them into one form before anybody reads the wish, and each letter
+  keeps its place, so that a demand is still told in the words of the user. A new way to say it is one more frame there, and nothing in the libraries that listen.
 - **"Not used: bone-white", and a woman with raven hair became a raven** (`colors.py: in_plain_words`): each maker knew colors of its own, and a hyphen or a word such as "fire", "bone" or "royal" was
   in none of them. These are no colors by themselves, for a king in royal robes is not in blue, so they stand in no list of colors. One table turns them into words that all know, at the two doors
   through which every sentence comes: `lines_about` for people, `crafted` for things. A new word goes there, and nowhere else
@@ -1948,6 +1958,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A deed that only shows is looked for in what they show.** "Points at the thief", "murmur", "calls out the news" have no movement of their own in the list of deeds. They stand as a line between
+  stars, and a check that wanted "points at the thief" to be a place beside him made the baker three times.
+- **"On his head" is no place.** A shepherd with a wreath on his head went to the head of the table. Whoever looks for "on the head, at the end, in the hand" as a place has to leave out what is a part
+  of the body that is meant: his, her, their.
 - **The game's clothes for women are cut low, so children never get them.** "A girl in a yellow dress" had the dress of a lady at a ball. The game's own girl is one whole model with closed clothes; as
   soon as a child has clothes or hair of its own, `people.py: closed` gives it the long robe that is closed up to the neck, in the color that was asked for, whatever garment was named, and the answer
   says so. "A schoolgirl" was a man with a beard, for the word was known as a trade and not as a child. Look at a picture of whoever is new in a list of words, not at the text of the answer.

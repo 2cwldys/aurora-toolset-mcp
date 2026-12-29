@@ -1,0 +1,87 @@
+"""Tests of who is who in a wish, however it is told. The palette is made up, neither the game nor the toolset is needed"""
+import re
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
+import find_game  # noqa: E402, F401  must come before nwn.environ is used
+
+import shelf
+
+shelf.load()
+import asked  # noqa: E402  the shelf knows where it stands
+import whoswho  # noqa: E402
+
+ROWS = [{"path": ["Animals", name], "resref": name.lower(), "tab": "Standard"} for name in ("Dog", "Wolf")]
+
+
+class WhosWho(unittest.TestCase):
+    def told(self, wish):
+        return whoswho.told(wish, asked.somebody)[0].text
+
+    def heard(self, wish):
+        with mock.patch.object(asked, "rows", lambda: ROWS):
+            return asked.hears(wish)
+
+    def folk(self, wish):
+        return [one.words for one in self.heard(wish) if one.kind == "person"]
+
+    def looks(self, wish):
+        return [(one.words, one.about) for one in self.heard(wish) if one.kind == "looks"]
+
+    def test_every_way_to_tell_a_name_becomes_the_same_one(self):
+        for wish, plain in (("The teacher, Miss Adela Finch, is a strict old woman.", "The teacher Miss Adela Finch, a strict old woman."), ("The teacher, Adela, stands at the door.", "The teacher Adela stands at the door."),
+                            ("The harbor master, a nervous man called Olda, waits.", "The harbor master Olda, a nervous man, waits."), ("An old wanderer called Ysolde rests.", "An old wanderer Ysolde rests."),
+                            ("A tiny girl with red braids, called Pip, sits there.", "A tiny girl Pip with red braids sits there."), ("The shepherd is Tobin, a pale young man.", "The shepherd Tobin, a pale young man."),
+                            ("The cook is called Marla. Marla stirs the soup.", "The cook Marla stirs the soup."), ("The innkeeper is called Berta. She stands behind the bar.", "The innkeeper Berta stands behind the bar."),
+                            ("Old Benno the caretaker sweeps.", "The old caretaker Benno sweeps."), ("Judge Harrow, a fat man, sits there.", "The judge Harrow, a fat man, sits there."),
+                            ("The priest, Father Aldous, prays.", "The priest Aldous prays."), ("Sister Mildred, a young nun, sweeps.", "The nun Mildred, a young nun, sweeps.")):
+            self.assertEqual(self.told(wish), plain, wish)
+
+    def test_who_is_somebody_else_is_one_and_not_two(self):
+        for wish, folk in (("The real thief is the kitchen maid Dora, who hides the bread.", ["the kitchen maid Dora"]), ("Our hero is a baker named Tom.", ["a baker named Tom"]), ("The murderer is the butler.", ["the butler"]),
+                           ("A captain stands at the wheel. The captain is the murderer.", ["A captain"]), ("Sister Mildred, a young nun, sweeps the floor.", ["Sister Mildred"]), ("The teacher, Miss Adela Finch, is a strict old woman.", ["The teacher, Miss Adela Finch"])):
+            self.assertEqual(self.folk(wish), folk, wish)
+
+    def test_a_place_or_a_ship_with_a_name_is_nobody(self):
+        for wish in ("The village, Oakford, is a quiet place.", "A ship called The Grey Lady lies in the harbor.", "The best of all is the view."):
+            self.assertEqual((self.told(wish), self.folk(wish)), (wish, []))
+
+    def test_what_a_later_sentence_says_of_their_clothes_is_theirs(self):
+        for wish, looks in (("Old Benno the caretaker sweeps the floor. Benno wears a deep blue cap.", [("Benno wears a deep blue cap", "Old Benno the caretaker")]),
+                            ("A smith works at the anvil. He wears a red apron and has a black beard.", [("He wears a red apron", "A smith"), ("and has a black beard", "A smith")]),
+                            ("An old wanderer called Ysolde rests. She wears a yellow scarf around her neck.", [("She wears a yellow scarf around her neck", "An old wanderer called Ysolde")]),
+                            ("The shepherd is Tobin, with a wreath of daisies on his head and a crook in his hand.", [("a wreath of daisies on his head", "The shepherd is Tobin"), ("a crook in his hand", "The shepherd is Tobin")])):
+            self.assertEqual(self.looks(wish), looks, wish)
+
+    def test_nobody_gets_clothes_if_it_is_not_clear_whose_they_are(self):
+        """Two people were named, and "she" could be either of them: it stays as it was said"""
+        wish = "A cook and a maid stand there. She wears a red dress."
+        self.assertEqual(self.told(wish), wish)
+
+    def test_each_demand_is_told_in_the_words_of_the_user(self):
+        for wish in ("Judge Harrow, a fat man in a red robe, sits behind a table. The accused, a thin boy named Wick, stands before him. The cook is called Marla. Marla has a white cap on her head.", "Sister Mildred, a young nun, sweeps, and Old Benno the caretaker rests. He wears a red cap."):
+            demands = self.heard(wish)
+            self.assertGreaterEqual(len(demands), 3)
+            for one in demands:
+                self.assertEqual(wish[one.start:one.start + len(one.words)], one.words, one)
+
+    def test_a_title_stands_with_the_name_in_what_is_made(self):
+        judge = next(one for one in self.heard("Judge Harrow, a fat man in a red robe, sits there.") if one.kind == "person")
+        self.assertTrue(re.search(r'who="Judge Harrow: ', judge.how), judge.how)
+
+    def test_who_hangs_on_the_wall_or_is_only_spoken_of_is_not_there(self):
+        for wish in ("A portrait of the late headmaster Corwin hangs above the fireplace.", "A painting of a queen hangs behind the throne.", "a statue of an old king"):
+            self.assertEqual(self.folk(wish), [], wish)
+        self.assertEqual(self.folk("Adela tells everyone about her brother Hal, who never came back."), ["Adela"])
+        self.assertEqual(self.folk("A guard stands under a statue of a king and a woman weeps."), ["A guard", "a woman"])
+
+    def test_letters_know_their_place(self):
+        out = whoswho.Told("abc def", tuple(range(7))).put(0, 4, "x ")
+        self.assertEqual((out.text, out.said(0, 5), out.said(0, 1), out.here(4, 7)), ("x def", (4, 7), None, (2, 5)))
+
+
+if __name__ == "__main__":
+    unittest.main()

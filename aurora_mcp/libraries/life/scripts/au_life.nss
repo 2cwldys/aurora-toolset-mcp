@@ -75,6 +75,9 @@ void Show(string sLine, int bSits)
         else if (Has(sLine, "wave") || Has(sLine, "greet")) { nVoice = VOICE_CHAT_HELLO; nMove = ANIMATION_FIREFORGET_GREETING; }
         else if (Has(sLine, "yawn")) { sSound = "as_pl_yawning" + sSex + "1"; nMove = ANIMATION_FIREFORGET_PAUSE_BORED; }
         else if (Has(sLine, "cough")) sSound = "as_pl_cough" + sSex + IntToString(Random(7) + 1);
+        else if (Has(sLine, "weep") || Has(sLine, "sob")) sSound = "as_pl_crying" + sSex + "1";
+        else if (Has(sLine, "shout") || Has(sLine, "yell")) { nMove = ANIMATION_LOOPING_TALK_FORCEFUL; fLong = 3.0; }
+        else if (Has(sLine, "murmur") || Has(sLine, "mutter")) { nMove = ANIMATION_LOOPING_TALK_NORMAL; fLong = 3.0; }
         else if (Has(sLine, "whistle")) sSound = "as_pl_whistle" + IntToString(Random(2) + 1);
         else if (Has(sLine, "scratch") || Has(sLine, "think")) nMove = ANIMATION_FIREFORGET_PAUSE_SCRATCH_HEAD;
         else if (Has(sLine, "cartwheel") || Has(sLine, "somersault") || Has(sLine, "tumble") || Has(sLine, "dodge")) nMove = ANIMATION_FIREFORGET_DODGE_SIDE;

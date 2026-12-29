@@ -13,11 +13,12 @@ import reacted
 import speaking
 from demands import MISSING, THERE, WRONG, Demand
 
+SHOWN = [said for line, said in doing.GESTURES.items() if line in ("*weeps*", "*murmurs*", "*hums*", "*shouts*", "*growls*", "*{}*")]  # what is shown now and then, and heard as something that they do
 DEED = re.compile(r"\b(?:sit|sleep|guard|patrol|dance|work|sweep|pray|kneel|read|play|sing|beg|rest|talk|chat|gossip|drink|eat|feast|serve|cook|walk|mend|repair|sell|watch|stand|wait|juggle|hammer|bake|tend|cheer|laugh|sway|pace"
                   r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|stir|argu|whisper|stagger|lean|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies?|lying)\b"
-                  rf"|\b(?:{doing.forms(doing.HANDS)}|{doing.HANDS.replace(' ', '|')})(?=(?: up| down)? {doing.ITS}{doing.OBJECT}\b)|\b(?:hides?|hiding|lurks?|lurking|crouch(?:es|ing)?|fish(?:es|ing)|runs?|running|chas(?:es?|ing) (?:each other|one another))(?=\s+(?:{doing.WHERE})\b)", re.I)
+                  rf"|\b(?:{doing.forms(doing.HANDS)}|{doing.HANDS.replace(' ', '|')})(?=(?: up| down)? {doing.ITS}{doing.OBJECT}\b)|\b(?:hides?|hiding|lurks?|lurking|crouch(?:es|ing)?|flutter(?:s|ing)?|scurr(?:y|ies|ying)|fish(?:es|ing)|runs?|running|chas(?:es?|ing) (?:each other|one another))(?=\s+(?:{doing.WHERE})\b)|\b(?:{'|'.join(SHOWN)})(?![\w'-])|\bgraz(?:es?|ing)\b|\bwarm(?:s|ing)? (?:his|her|their) (?:cold )?(?:hands|feet|fingers)\b|\b(?:writ(?:es?|ing) (?:[\w']+ ){{1,3}}down|tak(?:es?|ing) (?:the )?(?:minutes|notes))\b", re.I)
 FAR_FROM = re.compile(r"\s+from\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+[\w'-]+)?\s+to\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+and back)?|\s+(?:between)\s+(?:the )?[\w'-]+\s+and\s+(?:the )?[\w'-]+", re.I)
-PLACE = re.compile(rf"\s+(?P<how>{doing.WHERE})\s+(?P<what>(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:(?!(?:and|or|who|that|with|in|on|at|by|near|from|to|while|for)\b)[\w'’-]+)(?:\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are)\b)[\w'’-]+)?)", re.I)
+PLACE = re.compile(rf"(?:\s+in\s+(?:an?|the|their)\s+(?:row|line|circle|ring|queue|group))?\s+(?P<how>{doing.WHERE})\s+(?P<what>(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:(?!(?:and|or|who|that|with|in|on|at|by|near|from|to|while|for)\b)[\w'’-]+)(?:\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are|because|since|so|as|until|when|if|but|where|whose)\b)[\w'’-]+)?)(?<!\ba row)(?<!\bthe row)(?<!\ba line)(?<!\bthe line)(?<!\ba circle)(?<!\bthe circle)", re.I)
 BESIDE = re.compile(r"\s+(?:in front of|beside|next to|behind|near|around|before|opposite|with)\s*(?=\s(?:an?|the|his|her|their|two|three|four)\s|\s*[A-Z]|\s*$)")
 OBJECT = re.compile(r"\s+hide[- ]and[- ]seek\b|\s+(?:(?:the|an?|his|her|its|their|some)\s+)?(?!(?:and|or|who|that|which|with|to|for|from|while|then|quietly|together|there|here)\b)(?!(?:" + doing.WHERE + r")\b)[\w'’-]+", re.I)
 SOME = re.compile(rf"(?P<many>{demands.NUMBER.pattern})(?:\s+of\s+them)?(?=\s+(?:{doing.WHERE})\s)", re.I)
@@ -69,6 +70,17 @@ def spoken_of(wish, so_far):
             till = min(later)
         out.append((one, till))
     return out
+
+
+IT = re.compile(r"\bit\s+(?=[a-z]+s\b)", re.I)
+ANIMAL = re.compile(r"\b(?:wolf|dog|cat|horse|bear|dragon|spider|rat|raven|crow|goat|sheep|cow|pig|bird|snake|lion|tiger|panther|boar|deer|ox|hound|beast|monster|creature|troll|golem|ghost)$", re.I)
+WHEN = re.compile(r"(?:^|[.;!?\n])\s*(?:(?P<day>by day|during the day|in the (?:morning|afternoon)|every (?:day|morning))|(?P<night>at night|by night|in the evenings?|every (?:night|evening)|after dark|at (?:dusk|midnight)))\s*,?\s+(?:(?:the|his|her|their)\s|(?!An?\s)[A-ZÀ-Þ]|(?:he|she|they|everybody|everyone|all)\s)[^.;!?\n]*$")
+
+
+def when(wish, start):
+    """(where it begins, " at night") for the deed there, if its sentence begins with the time: "In the evening Tobin sleeps in the hut" doesn't take his day from him"""
+    said = WHEN.search(re.sub(r"\b(?:In the|At|By|Every|During|After)\b", lambda hit: hit[0].lower(), wish[:start]))
+    return (said.start("day" if said["day"] else "night"), " by day" if said["day"] else " at night") if said else (-1, "")
 
 
 def with_place(call, words):
@@ -126,14 +138,21 @@ def hears(wish, so_far=()):
                 if place := PLACE.match(wish, end, till) or re.compile(r"\s+for\s+[\w'’-]+").match(wish, end, till):  # "begs for water"
                     end = place.end()
             what, end = wish[hit.start():end] + before, mate.end if before else end
+            what, begins = (f"{what}{(said := when(wish, hit.start()))[1]}", said[0])
             if (him := HIM.search(what)) and (other := next((other.words for other, _ in reversed(folk) if other.start < one.start and other.words != one.words and (other.many if isinstance(other, Demand) else 1) == 1), None)):
                 what = what[:him.start()] + re.sub(rf"^{demands.FIRST}\s+", "the ", other, flags=re.I)
             some = JUST_BEFORE.search(wish, one.end, hit.start())  # "four guard the entrance" of the twelve: so many do it, and no more
-            add(some.start("many") if some else begin(hit.start()), end, "doing", about, 1, whole or with_place(f'make_person(area="AREA", who="{who} {what}")', what))
+            add(some.start("many") if some else begins if begins >= 0 and isinstance(one, Again) and free(begins, one.start) else begin(hit.start()), end, "doing", about, 1, whole or with_place(f'make_person(area="AREA", who="{who} {what}")', what))
     for hit in re.finditer(rf"\b(?P<who>he|she)\s+(?P<tells>{TELLS.pattern})", wish, re.I):  # "When one brings him the news, he tells the way he was robbed": nobody is named in the whole sentence
         if before := [one for one, _ in folk if one.start < hit.start() and getattr(one, "many", 1) == 1 and not re.search(r"\bones?$", one.words, re.I) and bool(SHE.search(one.words)) == (hit["who"].lower() == "she")]:
             who = demands.the_one(before[-1].words)
             add(*hit.span("tells"), "talk", before[-1].words, 1, WRITE.format(who=who, more=""))
+    for hit in IT.finditer(wish):  # "the wolf that takes a lamb every night: .. and it lurks at the edge of the wood"
+        if (before := [one for one, _ in folk if one.start < hit.start() and isinstance(one, Demand)]) and before[-1].many == 1 and ANIMAL.search(before[-1].words) and (deed_ := DEED.match(wish, hit.end())):
+            place = PLACE.match(wish, deed_.end())
+            end = place.end() if place else deed_.end()
+            end += len(re.match(r"(?:\s+of\s+(?:the|an?)\s+[\w'’-]+)?", wish[end:])[0]) if place else 0
+            add(hit.start(), end, "doing", before[-1].words, 1, with_place(f'make_person(area="AREA", who="{demands.the_one(before[-1].words)} {wish[hit.end():end]}")', wish[hit.end():end]))
     for hit in CHOICE.finditer(wish):
         if before := [one for one, _ in folk if one.start < hit.start()]:
             add(*hit.span(), "talk", before[-1].words, 2, WRITE.format(who=demands.the_one(before[-1].words), more=", with one answer of the player for each choice"))
@@ -148,6 +167,12 @@ def act_of(verb):
     """A word of doing.ORDER for "sits", "kneeling" or "serve" """
     low = verb.lower()
     stem = re.sub(r"(?:ing|es|s|e)$", "", low)
+    if doing.shown(low):
+        return doing.shown(low)
+    if re.match(r"flutter|scurr", low):
+        return "patrol"
+    if re.match(r"graz|warm", low):
+        return "stand"
     if low in doing.HANDS.split() or re.fullmatch(doing.forms(doing.HANDS), low):
         return "work"
     if its := next((do for word, do in OTHERS.items() if stem.startswith(word) or word.startswith(stem) and len(stem) > 2), None):
@@ -202,12 +227,16 @@ def deed(demand, files, areas):
     good, open_, wrong = 0, 0, []
     for area, entry in those:
         points = {str(one.get("Tag", "")) for one in demands.opened(files[f"{area}.git"]).get("WaypointList", ())}
-        its, _ = does(entry, points)
+        its, has = does(entry, points)
         name = creatures.called(entry) or str(entry.get("Tag", ""))
-        if wanted and not its & {*FITS.get(wanted, ()), wanted}:
+        if wanted.startswith("*"):
+            if not any(name.startswith("AU_SAY_") and wanted.strip("*").split()[0] in str(value) for name, value in has.items()):
+                wrong.append(f"{name} never {wanted.strip('*').split()[0]}")
+                continue
+        elif wanted and not its & {*FITS.get(wanted, ()), wanted}:
             wrong.append(f"{name} does {' and '.join(sorted(its))}")
             continue
-        near = is_near(place, entry, area, files, areas, told) if place else True
+        near = is_near(place, entry, area, files, areas, told) if place and not wanted.startswith("*points") else True  # one points at what is far away
         good, open_ = good + (near is True), open_ + (near is None)
         if near is False:
             wrong.append(f"{name} is not {place[0].strip()}")

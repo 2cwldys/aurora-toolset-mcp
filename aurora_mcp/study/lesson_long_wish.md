@@ -85,10 +85,10 @@ review_area(area="The Salt Lantern", wish="A harbor village on a rainy night, wi
 
 | Look for | It is right if |
 |---|---|
-| The list of the wish | 24 of 29. It asks about the tavern, and what lies behind its doors is counted too: the answer says `Of these in Cellar, where a way leads from here: ...` |
+| The list of the wish | 24 of 28. It asks about the tavern, and what lies behind its doors is counted too: the answer says `Of these in Cellar, where a way leads from here: ...` |
 | The same for `Harbor Village` and `Cellar` | They count the same way, through the doors. A thing that has to be in one certain place may be missing in the list of another |
 | `Missing` | Nothing. Pim is there by his name. Whose son he is no file tells, so say it to the user |
-| `No library can check` | *Under the tavern*, *pays 100 gold* and others: look at them yourself |
+| `No library can check` | *Under the tavern*, *night* and *Outside*: look at them yourself |
 | The doors | `verify_transitions` says `PASSED: 4 links.`: village, tavern and cellar, there and back |
 | What you tell the user | What was made, what the check could not find, and that nothing exists before their yes |
 
@@ -100,7 +100,7 @@ When a step is taken out of the preview, the steps behind it are played again. O
 preview(number=1, drop="6")
 
 LEFT OUT, it doesn't work any more: write conversation marta_talk (Marta). nobody is called 'Marta', neither in the module nor in what is only shown so far. ... Nothing was made.
-What was asked for: 20 of 32 are there. Missing: Marta; ...; stands behind the bar (Marta); begs the player to find her son Pim. ...
+What was asked for: 19 of 27 are there. Missing: Marta, a stout woman; red hair (Marta, a stout woman); stands behind the bar (Marta, a stout woman); begs the player to find her son Pim and pays 100 gold for it. ...
 ```
 
 The count under the preview looks into all areas of the wish, so the barrels in the cellar count.

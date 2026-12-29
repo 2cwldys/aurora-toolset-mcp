@@ -72,6 +72,17 @@ class Deeds(unittest.TestCase):
         self.assertEqual(self.states("A gravedigger digs a grave", area(somebody("Gravedigger", 1, 1, AU_DO="work"))), [THERE])
         self.assertEqual(self.heard("a dining hall with a long table"), [])
 
+    def test_what_is_only_shown_is_looked_for_in_what_they_show(self):
+        """"Six townspeople murmur" was heard by nobody, and "points at Wick" wanted her to stand beside him"""
+        self.assertEqual(self.heard("A baker points at the thief and shouts"), [("points at the thief", "doing", "A baker"), ("shouts", "doing", "A baker")])
+        self.assertEqual(self.states("A baker points at the thief", area(somebody("Baker", 1, 1, AU_SAY_1="*points at the thief*"), somebody("Thief", 30, 30))), [THERE])
+        self.assertEqual(self.states("A baker points at the thief", area(somebody("Baker", 1, 1), somebody("Thief", 2, 1))), [WRONG])
+        self.assertEqual([one[0] for one in self.heard("A guard murmurs")], ["murmurs"])
+
+    def test_the_reason_is_no_place(self):
+        """"At the wall because": no wall of that name was there, and three more children were made"""
+        self.assertEqual(self.heard("Three guards stand in a row at the wall because they were late"), [("stand in a row at the wall", "doing", "Three guards")])
+
     def test_who_gives_a_quest_does_nothing_besides(self):
         wish = "An old woman begs the player to find her lost son and pays 100 gold for it"
         self.assertEqual([one.kind for one in demands.heard(wish) if one.words.startswith("begs the player")], ["quest"])

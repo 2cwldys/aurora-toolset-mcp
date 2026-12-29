@@ -95,14 +95,30 @@ LET_IN = r"(?:secret\s+|right\s+|magic\s+)?(?:password|passphrase|pass ?word|wat
 WHO_IS = re.compile(r"(?P<name>[A-ZÀ-Þ][\w'’-]+(?:\s+(?:the\s+)?[A-ZÀ-Þ][\w'’-]+)?)(?:\s*,|\s+is|\s+was)\s+an?\s")  # "Marta, a stout innkeeper"
 
 
+A_NAME = r"[A-ZÀ-Þ](?:[\w-]|['’](?!s\b))*(?:\s+(?:(?:the|of|von|van|de)\s+)?[A-ZÀ-Þ](?:[\w-]|['’](?!s\b))*)*"
+HAS_NAME = (re.compile(rf"(?:an?|the|his|her|their|our|my)\s+(?:[a-z-]+\s+)*?(?P<noun>[a-z-]+)\s*(?:,|\b(?:is|was|with|in|from|called|named)\b)(?:.*(?:\b(?:called|named|by the name of|is|was)|,))?\s*(?P<name>{A_NAME})$", re.S),
+            re.compile(rf"(?:(?:Old|Young|Little|Big|Fat|Mad|Blind|Poor)\s+)?(?P<name>[A-ZÀ-Þ][\w'’-]+)\s+the\s+(?:[a-z-]+\s+)*(?P<noun>[a-z-]+)$"))
+OF_RANK = r"(?:Miss|Mrs?|Mister|Madam|Madame|Dame|Sir|Lord|Lady|Father|Mother|Brother|Sister|Judge|Captain|King|Queen|Doctor|Dr|Professor)\.?"
+
+
+def with_name(words):
+    """("teacher", "Miss Adela Finch") of "the teacher, Miss Adela Finch", ("man", "Olda") of "a nervous man called Olda", ("caretaker", "Benno") of "Old Benno the caretaker", or None"""
+    hit = next(filter(None, (one.fullmatch(re.sub(r"^[A-Z](?=(?:n|he|is|er|heir|ur|y)?\s)", lambda first: first[0].lower(), str(words))) for one in HAS_NAME)), None)
+    return hit and (hit["noun"], hit["name"])
+
+
 def the_one(words):
     """How to speak of somebody who stands there already: "the stout innkeeper", or by the name before what they are, "Marta" """
+    if its := with_name(words):
+        return its[1]
     return hit["name"] if (hit := WHO_IS.match(str(words))) else re.sub(rf"^{FIRST}\s+", "the ", str(words), flags=re.I)
 
 
 def known_by(words):
     """The words by which somebody is spoken of later: "smith" and "Borin" of "the old smith Borin" or of "Borin, an old smith", and "smith" alone of "an old smith" """
     said = str(words).split()
+    if its := with_name(words):
+        return [its[0], next((word for word in its[1].split() if not re.fullmatch(OF_RANK, word)), its[1])]
     if hit := WHO_IS.match(str(words)):
         return [said[-1], hit["name"].split()[0]]
     names = [word for n, word in enumerate(said) if n and word[:1].isupper() and all(other[:1].isupper() for other in said[n:])]

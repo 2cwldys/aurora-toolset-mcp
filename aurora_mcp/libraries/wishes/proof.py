@@ -77,6 +77,18 @@ def meant(words):
     return names, race, sex, bool(re.search(r"\b(?:fat|stout)\b", before, re.I)), left
 
 
+def unlike(its, race, sex, fat, called=""):
+    """[what is wrong with somebody] who should be of this race and sex, and fat or not"""
+    why = []
+    if race and int(its.get("Race", 6)) != NUMBERS[race] and not (int(its.get("Race", 6)) > 6 and race.lower() in called):
+        why.append(f"no {race.lower()}")
+    if sex is not None and int(its.get("Gender", 0)) != sex and int(its.get("Race", 6)) <= 6:
+        why.append("a man" if sex else "a woman")
+    if fat and int(its.get("Phenotype", 0)) != 2:
+        why.append("not fat")
+    return why
+
+
 def those(words, files, areas):
     """(who is called so, [who of them is also as it was said], [what is wrong with the others], [what no file can tell])"""
     names, race, sex, fat, left = meant(words)
@@ -84,13 +96,7 @@ def those(words, files, areas):
     called = [one for one in there if all(re.search(rf"\b(?:{name})(?:s|es)?\b(?!['’]s)", one[0]) for name in names) and (names or int(one[1].get("Race", 6)) <= 6)]
     good, wrong = [], []
     for one in called:
-        its, why = one[1], []
-        if race and int(its.get("Race", 6)) != NUMBERS[race] and not (int(its.get("Race", 6)) > 6 and race.lower() in one[0]):
-            why.append(f"no {race.lower()}")
-        if sex is not None and int(its.get("Gender", 0)) != sex and int(its.get("Race", 6)) <= 6:
-            why.append("a man" if sex else "a woman")
-        if fat and int(its.get("Phenotype", 0)) != 2:
-            why.append("not fat")
+        its, why = one[1], unlike(one[1], race, sex, fat, one[0])
         (wrong if why else good).append(f"{creatures.called(its) or its.get('Tag')} is {' and '.join(why)}" if why else one)
     return called, good, wrong, left
 
@@ -187,6 +193,10 @@ def looks(demand, files, areas):
         return MISSING, "nobody is there who could have it"
     spots = asked.somebodies(demand.about, asked.rows())
     many = len(who) if everybody else demands.number(demand.about, spots[-1][1].lower()) if spots else 1
+    if asked.IS_ONE.search(demand.words):  # "a nervous old man" of the harbor master
+        _, race, sex, fat, left = meant(demand.words)
+        wrong = [f"{creatures.called(one[1])} is {' and '.join(why)}" for one in who if (why := unlike(one[1], race, sex, fat, one[0]))]
+        return (WRONG, "; ".join(wrong[:3])) if len(wrong) == len(who) else (THERE, f"no file tells whether they are {' and '.join(left)}" if left else "")
     seen = [(looks_so(demand.words, one, haks), creatures.called(one[1])) for one in who]
     if sum(its is True for (its, _), _ in seen) >= min(many, len(who)):  # that somebody is missing altogether is told once, with them
         return THERE, ""
