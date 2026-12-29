@@ -1898,6 +1898,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **The numbers of the game's own movements make a jump** (`libraries/animations/ownmoves.py: Own.number`): `ANIMATION_LOOPING_CUSTOM1` to `CUSTOM20` are 21 to 40, and `CUSTOM21` is 43, for 41 and 42
+  are getting on a horse and off it. So `custom41lp` in the model is 63 in a script. The model of a movement needs only the part `...lp`.
+- **The hammer never reached the anvil** (`libraries/animations/rhythm.py: movement`): a movement was written as fifteen pictures a second, and a blow that falls between two of them is only passed by,
+  12 cm too high. Every moment that somebody told is a picture of its own now, whatever lies around it. The same holds for whatever turns times into steps: first the moments that matter, then the
+  steps between them.
 - **Several things that somebody hands over are several things.** "Bring five potions to the hermit" gave the player one potion, and the hermit waited for five for ever: the quest could not be ended.
   Whoever writes a line that hands over or asks for so many says so on both sides, in `au_quest` with `gives_many` and `many`. No reader of the script saw it. A quest is only made when somebody has
   played it to its end, so `make_quest` does that itself now.
