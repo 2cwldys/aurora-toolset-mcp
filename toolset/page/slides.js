@@ -13,7 +13,7 @@ const signed = (much) => (much > 0 ? `+${much}` : `${much}`);
 
 /** what: the name of the sliders, "face". key: of whom. -> [tool, what it is told], or null if they leave it */
 export async function slides(what, key) {
-  let its = await read('choices', `sliders ${what} of ${key}`), turn = 25, wanted = 0, drawn = 0, waits = 0;
+  let its = await read('choices', `sliders ${what} of ${key}`), turn = 25, wanted = 0, drawn = 0, waits = 0, open = true;
   const changed = new Map();
   const box = $('ask'), form = element('form', undefined, { method: 'dialog' });
   const seen = element('div', undefined, { className: 'seenso' }), boxes = element('div', undefined, { className: 'sliders' }), said = element('p', undefined, { className: 'hint' });
@@ -26,11 +26,11 @@ export async function slides(what, key) {
     if (drawn) return;
     drawn = 1;
     try {
-      while (wanted && box.open) {
+      while (wanted && open) {
         wanted = 0;
         said.textContent = 'One moment \u2026';
         const picture = await pictures.take(`slid:${what}/${JSON.stringify({ of: key, start: its.start, set: Object.fromEntries(changed) })}`, { near: its.near, turn });
-        if (picture && box.open) { seen.replaceChildren(picture); seen.dataset.of = JSON.stringify([its.start, ...changed]); }
+        if (picture && open) { seen.replaceChildren(picture); seen.dataset.of = JSON.stringify([its.start, ...changed]); }
       }
       said.textContent = 'Pull at the picture to turn it. Nothing is changed before you keep it.';
     } catch (err) { said.textContent = err.message; } finally { drawn = 0; }
@@ -64,7 +64,9 @@ export async function slides(what, key) {
   const row = element('div', undefined, { className: 'acts' }), other = element('button', 'Another person', { type: 'button', title: 'Somebody else to begin with. Each has a number, and with it the same one can be made again anywhere' });
   const back = element('button', 'As it was', { type: 'button', title: 'All sliders as they were in the beginning. A double click puts back a single one', disabled: true });
   other.addEventListener('click', async () => {
-    its = await read('choices', `sliders ${what} of ${key} from ${1 + Math.floor(Math.random() * 996)}`);
+    const next = await read('choices', `sliders ${what} of ${key} from ${1 + Math.floor(Math.random() * 996)}`).catch((err) => { said.textContent = err.message; });
+    if (!next || !open) return; // whoever has left meanwhile, or has opened it anew: the box is the same one
+    its = next;
     changed.clear();
     back.disabled = true;
     list();
@@ -96,7 +98,7 @@ export async function slides(what, key) {
   box.showModal();
   draw();
   const kept = await new Promise((done) => {
-    const end = (given) => { box.oncancel = null; clearTimeout(waits); if (box.open) box.close(); done(given); };
+    const end = (given) => { open = false; box.oncancel = null; clearTimeout(waits); if (box.open) box.close(); done(given); };
     box.oncancel = () => end(false);
     not.addEventListener('click', () => end(false));
     form.addEventListener('submit', (event) => { event.preventDefault(); end(true); });
