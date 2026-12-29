@@ -418,7 +418,8 @@ NUMBERS = ("VFX_IMP_MAGICAL_VISION=141 "
 CHAIR = """// Whoever uses this chair sits down on it
 void main()
 {
-    AssignCommand(GetLastUsedBy(), ActionSit(OBJECT_SELF));
+    object oChair = OBJECT_SELF;
+    AssignCommand(GetLastUsedBy(), ActionSit(oChair));
 }
 """
 

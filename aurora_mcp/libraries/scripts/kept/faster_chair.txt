@@ -15,6 +15,7 @@ accepted: after update 253, 2026-12-25, 7fed83a6: the first one
 accepted: after update 329, 2026-12-26, 30add493: look_up also names the function and the event that belong to the lever, and finds what was learned here in a part of its own
 accepted: after update 436, 2026-12-27, 0f7c4162: a script that does not compile now ends with where to read more: the guide nwscript and its wiki page
 accepted: after update 442, 2026-12-27, d8592100: an answer names the page of the wiki that tells more, and says what a compiled script does when it runs
+accepted: after update 586, 2026-12-29, b8a32db6: the made-up chair script puts OBJECT_SELF into a variable before AssignCommand, as the game's own do: inside it, it is whoever sits down
 ---
 said 1
   - NOT COMPILED: 1 Errors. Script 'faster' isn't compiled
@@ -70,7 +71,7 @@ said 9
   - object GetNearestObjectByTag(string x0, object x1=OBJECT_SELF, int x2=1)
 said 10
   - void ActionSit(object x0)
-  - keep_chair:4 AssignCommand(GetLastUsedBy(), ActionSit(OBJECT_SELF));
+  - keep_chair:5 AssignCommand(GetLastUsedBy(), ActionSit(oChair));
 module
   faster.nss: 5 lines
     | void main()

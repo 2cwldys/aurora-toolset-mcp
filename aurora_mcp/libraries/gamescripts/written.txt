@@ -17,13 +17,14 @@ void main()
 void main()
 {
     object oPC = GetLastUsedBy();
-    if (GetIsObjectValid(oPC) && !GetIsObjectValid(GetSittingCreature(OBJECT_SELF)))
+    object oChair = OBJECT_SELF;
+    if (GetIsObjectValid(oPC) && !GetIsObjectValid(GetSittingCreature(oChair)))
     {
-        AssignCommand(oPC, ActionSit(OBJECT_SELF));
+        AssignCommand(oPC, ActionSit(oChair));
     }
 }
 ## x2_plc_used_sit x0_o2_use_chair x2_am_sit | sit, short
-void main() { AssignCommand(GetLastUsedBy(), ActionSit(OBJECT_SELF)); }
+void main() { object oChair = OBJECT_SELF; AssignCommand(GetLastUsedBy(), ActionSit(oChair)); }
 ## nw_c2_sitting | npc sits from the start
 void main()
 {
