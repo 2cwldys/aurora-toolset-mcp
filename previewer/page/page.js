@@ -7,6 +7,7 @@ import { Flags } from './flags.js';
 import { Messages } from './messages.js';
 import { called, sorted } from './names.js';
 import { News } from './news.js';
+import { oncemore } from './oncemore.js';
 import { Plan } from './plan.js';
 import { read as leaf } from './reading.js';
 import { color as shade } from './routes.js';
@@ -81,7 +82,7 @@ function element(kind, text, more = {}) {
 let newest = ''; // the last one the agent showed, for the user may look at an earlier one
 /** Who looks at something else stays there, and hears in a line what was built */
 async function later(id) {
-  const built = await fetch(`scenes/${id}.json`, { cache: 'no-store' }).then((got) => got.json(), () => null);
+  const built = await oncemore(() => fetch(`scenes/${id}.json`, { cache: 'no-store' })).then((got) => got.json(), () => null);
   const words = built?.news?.words ?? '';
   const told = !built?.area ? 'Your agent goes on building.' : words === 'A new area' ? `New area: ${built.title}` : words.startsWith('New: ') ? `New in ${built.title}: ${words.slice(5)}` : words ? `${built.title}: ${words}` : `${built.title} was changed.`;
   notice(told, 12000, ['Show it', () => show(id).catch(trouble)]);
@@ -102,7 +103,7 @@ async function surely(id, live) {
 async function show(id, again = false, live = false, key = '') {
   if (live && (scene && scene.id !== newest || !$('note').hidden)) return later(id);
   last = id;
-  const read = await fetch(`scenes/${id}.json`, { cache: 'no-store' });
+  const read = await oncemore(() => fetch(`scenes/${id}.json`, { cache: 'no-store' }));
   if (!read.ok) throw new Error(`The scene ${id} is missing`);
   const wanted = await read.json();
   if (last !== id) return;

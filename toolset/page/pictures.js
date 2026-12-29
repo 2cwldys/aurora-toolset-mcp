@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/loaders/GLTFLoader.js';
 import { Model, material } from '../view/model.js';
+import { oncemore } from '../view/oncemore.js';
 import { placed } from '../view/world.js';
 import { element } from './small.js';
 
@@ -70,7 +71,7 @@ export class Pictures {
     }
     this.loader ??= new GLTFLoader(); // one of its own: what was looked at in passing isn't kept in the memory, as the models of an area are
     if (/^put:(ground|set)\//.test(key)) return this.land(those.filter(({ model }) => model), pen, made);
-    const { scene, animations } = await this.loader.loadAsync(thing.model);
+    const { scene, animations } = await oncemore(() => this.loader.loadAsync(thing.model));
     scene.traverse((node) => { if (node.isMesh) node.material = material(node.material); });
     const model = new Model(scene, animations);
     if (thing.start) { model.play(thing.start); model.update(0); } // people stand as they do in the game
@@ -113,7 +114,7 @@ export class Pictures {
   async land(those, pen, made) {
     const all = new THREE.Group();
     for (const one of those) {
-      const { scene, animations } = await this.loader.loadAsync(one.model);
+      const { scene, animations } = await oncemore(() => this.loader.loadAsync(one.model));
       scene.traverse((node) => { if (node.isMesh) node.material = material(node.material); });
       const model = new Model(scene, animations);
       if (one.start) { model.play(one.start); model.update(0); }

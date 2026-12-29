@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/loaders/GLTFLoader.js';
 import { clone } from 'three/utils/SkeletonUtils.js';
 import { Flame } from './flames.js';
 import { lightAsInGame, shared } from './light.js';
+import { oncemore } from './oncemore.js';
 
 export { shared };
 
@@ -43,7 +44,7 @@ export function material(old) {
 
 async function load(file) {
   if (!files.has(file)) {
-    files.set(file, loader.loadAsync(file).then((read) => {
+    files.set(file, oncemore(() => loader.loadAsync(file)).then((read) => {
       const known = new Map();
       read.scene.traverse((node) => {
         if (!node.isMesh) return;

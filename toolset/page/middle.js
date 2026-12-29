@@ -5,7 +5,7 @@ import { News } from '../view/news.js';
 import { read as leaf } from '../view/reading.js';
 import { World, spot } from '../view/world.js';
 import { EDGE, dots } from './corners.js';
-import { $, KINDS, adds, element, notice, read, sign, still, tilesIn } from './small.js';
+import { $, KINDS, adds, asks, element, notice, read, sign, still, tilesIn } from './small.js';
 
 const GOLD = new THREE.Color('#ffd27a');
 const FROM = [-14, 50, 0.94]; // degrees around, degrees down, how near
@@ -63,7 +63,7 @@ export class Middle {
     $('tools').hidden = false;
     const had = this.key === key && this.scene ? new Set(this.world.models.map(({ about }) => JSON.stringify(about))) : null;
     if (this.scene !== look.scene) {
-      const scene = await fetch(`scenes/${look.scene}.json`, { cache: 'no-store' }).then((got) => got.json());
+      const scene = await asks(`scenes/${look.scene}.json`, { cache: 'no-store' }).then((got) => got.json());
       await this.world.show(scene);
       this.about = scene;
       if (this.key !== key) { this.home(key); this.lit(this.light); }

@@ -25,7 +25,7 @@ drive(async ({ call, run, shot }) => {
     const { createAnalyser } = AudioContext.prototype, { start } = AudioBufferSourceNode.prototype;
     AudioContext.prototype.createAnalyser = function () { window.air = this; return createAnalyser.call(this); };
     AudioBufferSourceNode.prototype.start = function (...more) { window.starts.push(Math.round(this.buffer.duration * 100) / 100); return start.apply(this, more); };`);
-  await run("const real = window.fetch; window.dropped = 0; window.fetch = (path, ...more) => { if (!window.dropped && String(path).startsWith('read/look/player')) { window.dropped += 1; return Promise.reject(new TypeError('Failed to fetch')); } return real(path, ...more); }"); // a line that breaks once
+  await run("const real = window.fetch; window.dropped = []; window.fetch = (path, ...more) => { const one = ['read/look/player', 'scenes/', '.glb'].find((its) => String(path.url ?? path).includes(its)); if (one && !window.dropped.includes(one)) { window.dropped.push(one); return Promise.reject(new TypeError('Failed to fetch')); } return real(path, ...more); }"); // a line that breaks once for each
   await run(`const real = window.fetch; Object.assign(window, { lose: 0, deaf: 0, asked: {}, steered: 0 });
     window.fetch = (path, ...more) => {
       const asks = decodeURIComponent(String(path));
@@ -84,9 +84,10 @@ drive(async ({ call, run, shot }) => {
   out.again = await state();
   await click("$('plays')"); // Stop, and the next time its sounds can't be read
   await until("$('game').hidden");
-  await run('window.deaf = 2');
+  await run('window.deaf = 4'); // as often as the page asks
   await click("$('plays')");
   await until(`!$('game').hidden && ${game('header .gold')}?.innerText === '100 gold'`);
+  await until(`window.deaf === 0 && ${game('.sound')}.getAttribute('aria-pressed') === 'false'`);
   out.deaf = { ...await state(), title: await run(`return ${game('header b')}.innerText`), left: await run('return window.deaf') };
   await click(game('.sound'));
   await says('Wind');

@@ -291,7 +291,8 @@ class Page(unittest.TestCase):
         """The engine makes the next look while the page still fetches the one before. A page that got "not here" read it as a picture, and drew nothing from then on"""
         text = (HERE / "page" / "small.js").read_text("utf-8")
         own = re.search(r"(?ms)^const sceneOf = .*?^\};", text)[0]
-        asks = f"""{own}
+        asks = f"""const asks = (...more) => fetch(...more);
+            {own}
             const tries = async (...there) => {{
               const [asked, names] = [[], ['one', 'two', 'three']];
               globalThis.read = async (what, key) => {{ asked.push(key); return {{ scene: names[asked.length - 1] }}; }};
@@ -301,6 +302,18 @@ class Page(unittest.TestCase):
             console.log(JSON.stringify([await tries('scenes/one.json'), await tries('scenes/two.json'), await tries('scenes/three.json')]));"""
         got = subprocess.run([NODE, "--input-type=module", "-e", asks], capture_output=True, text=True, creationflags=NO_WINDOW)
         self.assertEqual((got.stderr, json.loads(got.stdout or "null")), ("", [["scenes/one.json", 1], ["scenes/two.json", 2], ["Error: What it looks like was not to be found. Try it once more.", 2]]))
+
+    @unittest.skipUnless(NODE, "needs Node.js")
+    def test_what_only_reads_is_asked_again_when_a_line_breaks(self):
+        """A computer of GitHub had no room for one more line (ERR_NO_BUFFER_SPACE, 2026-12-29). The model of a floor was asked for once, and the hall never came"""
+        text = (HERE.parent / "previewer/page/oncemore.js").read_text("utf-8").replace("export ", "")
+        asks = f"""{text}
+            console.info = () => {{}};
+            const tries = async (breaks, err) => {{ let asked = 0; return [await oncemore(async () => {{ if (asked++ < breaks) throw err; return 'there'; }}, [1, 1, 1]).catch((what) => what.message), asked]; }};
+            const [broke, says_no] = [new TypeError('Failed to fetch'), new Error('404')];
+            console.log(JSON.stringify([await tries(0, broke), await tries(1, broke), await tries(3, broke), await tries(9, broke), await tries(9, says_no)]));"""
+        got = subprocess.run([NODE, "--input-type=module", "-e", asks], capture_output=True, text=True, creationflags=NO_WINDOW)
+        self.assertEqual((got.stderr, json.loads(got.stdout or "null")), ("", [["there", 1], ["there", 2], ["there", 4], ["Failed to fetch", 4], ["404", 1]]))
 
     def test_the_window_is_a_browser_without_its_bars(self):
         asks = f"""import {{ command, show }} from {json.dumps((HERE / 'window.mjs').as_uri())};
