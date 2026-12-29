@@ -115,6 +115,7 @@ from jobs import COMPASS, ENDINGS, Jobs, NotAsPlanned, lacking, listed  # noqa: 
 from land import Land
 from module_check import digest, load_gff, normal_code, objects_in, packed, read_once
 import popups
+import present
 import preview as pictures_of
 import progress
 import reading
@@ -860,6 +861,8 @@ def tool(fn, library=None):
                 late = holds(fn.__name__, given)
                 doing = "" if fn.__name__ in held.STILL else rehearsal.in_short(fn.__name__, given).strip()
                 step_begins(fn.__name__, own, given)
+                if not in_steps.get():
+                    is_here(present.in_words(fn.__name__, given, {fn.__name__: own.doing} if own and own.doing else None), calling[1])
             late += "" if helper else read_anew()
             if fast_until and time.time() > fast_until:  # it was forgotten: the next request starts at the normal pace
                 set_pace(False)
@@ -930,6 +933,8 @@ def tool(fn, library=None):
                 if not helper:
                     doing, at_work = "", time.monotonic()
                     step_ended()
+                    if not in_steps.get():
+                        is_here()
             if isinstance(session, Driver) and session.last_save > begun and not (helper or hold.on or in_steps.get()):
                 with contextlib.suppress(Exception):  # the work is done and saved. What fails here comes with the next call
                     jobs().give_back()
@@ -1163,9 +1168,31 @@ def area_file(name):
     return name
 
 
+presence = present.Here(DATA)  # who this server works for, for our own toolset
+
+
+def boxes():
+    """Where the user's words lie: for whoever comes first, and for this agent alone"""
+    return DATA / "inbox", PAGE_SAID or presence.box
+
+
+def is_here(does="", client=""):
+    """Tells our own toolset who works here, and at what. Whoever only has this server started and never calls isn't at work"""
+    if os.environ.get("AURORA_HAND") == "1" or not (client or presence.about):
+        return
+    presence.says(does=does, module=module.stem if (module := its_module()) else "", **({"name": present.called(client), "model": os.environ.get("AURORA_ITS_MODEL", "").split(" ")[0]} if client else {}))
+
+
+def listens():
+    """A local agent hears its box from the beginning, also while it does nothing"""
+    if PAGE_SAID:
+        presence.box = PAGE_SAID
+        presence.says(name="Local agent", model=os.environ.get("AURORA_ITS_MODEL", "").split(" ")[0], wakes=True, does="")
+
+
 def heard():
-    """What the user left with tell.cmd since the last answer."""
-    said = [*inbox.take(DATA / "inbox"), *(inbox.take(PAGE_SAID) if PAGE_SAID else ()), *(on_the_page.pop(0) for _ in range(len(on_the_page)))]
+    """What the user left since the last answer, with tell.cmd or in our own toolset"""
+    said = [*(text for box in boxes() for text in inbox.take(box)), *(on_the_page.pop(0) for _ in range(len(on_the_page)))]
     return "".join(f"\n\nTHE USER SAYS, WHILE YOU WORK: {text}" for text in said) + (
         "\nIf this is about the open module: adjust before your next step and keep what is already right. If it is about "
         "something else: finish this step, save_module, and answer that apart from this work." if said else "")
@@ -2260,7 +2287,7 @@ def do_steps(steps: list[dict[str, Any]]):
             many, missed[n] = 1, str(err)
             text.append(f"Step {n + 1}: NOT DONE: {err}")
         n += many
-        if n < len(steps) and (on_the_page or any(inbox.waiting(folder) for folder in (DATA / "inbox", PAGE_SAID) if folder)):
+        if n < len(steps) and somebody_waits():
             return ends(f"PAUSED after step {n} of {len(steps)}: the user has something to say. The rest was not done.")
     if missed:
         several = len(missed) > 1
@@ -5379,7 +5406,7 @@ def seen_words(lines, name, tileset, more):
 
 def somebody_waits():
     """Whether the user said something that nobody has heard yet"""
-    return bool(on_the_page) or any(inbox.waiting(folder) for folder in (DATA / "inbox", PAGE_SAID) if folder)
+    return bool(on_the_page) or any(map(inbox.waiting, boxes()))
 
 
 def of_others(steps):
@@ -7071,6 +7098,7 @@ def begins():
     allowed.started()
     if os.name == "nt":
         panic.watched()  # it stops what is only planned or computed, too, and not just the toolset
+    listens()
 
 
 if __name__ == "__main__":

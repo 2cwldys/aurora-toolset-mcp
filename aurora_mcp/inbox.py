@@ -2,7 +2,11 @@
 
     python inbox.py some words     leave one message
     python inbox.py                ask for messages until an empty line
+
+Some agents have a box of their own, a folder in this one: present.py. What was said to several of them at once lies in each box as {"text", "id", "first", "later"}: whoever takes it first does it, and the others
+hear that, so nothing is made twice.
 """
+import json
 import sys
 import time
 from pathlib import Path
@@ -20,14 +24,44 @@ def leave(text, folder=None):
     part.rename(folder / f"{name}.txt")  # so a half-written one is never read
 
 
+def written(folder):
+    """The messages of a box, oldest first"""
+    return sorted((path for path in folder.glob("*.*") if path.suffix in (".txt", ".json")), key=lambda path: path.name)
+
+
 def waiting(folder=None):
-    return any((folder or FOLDER).glob("*.txt"))
+    return bool(written(folder or FOLDER))
+
+
+def is_first(box, number):
+    """Whether nobody else has taken what was said to several. box: who takes it"""
+    shared = box.parent / "shared"
+    shared.mkdir(parents=True, exist_ok=True)
+    for old in shared.iterdir():
+        try:
+            if time.time() - old.stat().st_mtime > TOO_OLD:
+                old.unlink()
+        except OSError:
+            pass  # another one did
+    try:
+        with (shared / number).open("x", encoding="utf-8") as file:
+            file.write(box.name)
+        return True
+    except FileExistsError:
+        return False
+
+
+def in_full(path, text):
+    if path.suffix != ".json":
+        return text
+    said = json.loads(text)
+    return f"{said['text']}\n{said['first' if is_first(path.parent, Path(said['id']).name) else 'later']}"
 
 
 def take(folder=None, since=0):
     """All messages, oldest first. Each is given once. since: only those that were left after this moment of the clock, the others stay"""
     said = []
-    for path in sorted((folder or FOLDER).glob("*.txt")):
+    for path in written(folder or FOLDER):
         if since and path.stem.isdigit() and int(path.stem) < since * 10**9:
             continue
         try:
@@ -36,7 +70,10 @@ def take(folder=None, since=0):
         except OSError:
             continue  # another session got it
         if text and fresh:
-            said.append(text)
+            try:
+                said.append(in_full(path, text))
+            except (ValueError, KeyError, TypeError, OSError):
+                continue  # nobody of us has written that
     return said
 
 

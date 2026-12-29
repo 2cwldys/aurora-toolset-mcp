@@ -124,4 +124,6 @@ export async function call(tool, given = {}, more = {}) {
 export const put = async (pile, file) => got(await fetch(`put/${pile}/${encodeURIComponent(file.name)}`, { method: 'POST', body: file }).catch(lost));
 /** do: 'open' lays a script into the person's own editor, 'end' takes it back from there, see outside.mjs */
 export const outside = async (what) => got(await fetch('outside', { method: 'POST', body: JSON.stringify(what) }).catch(lost));
+/** Something for this window's own server, which asks no engine: agents.mjs */
+export const send = async (place, what) => got(await fetch(place, { method: 'POST', body: JSON.stringify(what) }).catch(lost));
 export const reply = (number, answer) => fetch('answer', { method: 'POST', body: JSON.stringify({ number, answer }) });

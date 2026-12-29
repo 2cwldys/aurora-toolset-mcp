@@ -66,6 +66,7 @@ Here you say nothing, you click. This is what is there today:
 | Walk around in your module and play it | **Play**, below the picture. [More of it](#play-it-while-it-is-still-being-built) |
 | Find a button by what it does | **Ctrl+K**, and type a word such as "night" or "compile". Enter does it |
 | Find out how something is done | **Help** at the top, and type. The page opens in the window, with [Try it here](#read-the-wiki-and-try-it-at-once) beside its examples |
+| Tell your agent what you would like changed | The line below the picture, or **T**. [More of it](#say-it-to-your-agent-from-here) |
 | Play it in the game | **Hand over**, which says where it lies and what opens it |
 
 The settings have the names and the tabs of the Aurora toolset's windows, so what you know from there counts here. Names of appearances, sounds, factions and scripts come as lists with a search, and next to a color you see the color itself.
@@ -1465,6 +1466,29 @@ Press **Make it**, and the thing stands in the area before you, with light aroun
 
 Your agent can do more in the module than this window yet. [The whole list](../../docs/TOOLSET_PARITY.md) names each thing that the Aurora toolset and Moonglow have, and whether it is here already.
 
+## Say it to your agent from here
+
+Below the picture is a line that is always there: **What would you like changed?** Press **T**, write it or [say it](speak.md), and press Enter. You never have to leave the window for that, not even while you play or while your agent is at work.
+
+<div align="center">
+<img src="../../docs/images/toolset_tells.webp" alt="The toolset with a tavern in the middle, in which somebody plays. Below the picture stands: a round table with candles and stools here: Claude hears it with its next step, and a button Take it back. Below that the button Claude with a green dot, then the box What would you like changed? with a microphone, and Send" width="100%">
+</div>
+
+**Your agent knows what "this" and "here" are.** With your words it gets the area that you see, what is chosen there, and where you stand while you play. So *"a bit larger"*, *"turn these around"* and *"a barrel here"* are enough.
+
+**You choose who hears you:** Claude, the local agent, or both. With *Both* everybody hears it, and whoever is first does it. The others are told so, and nothing is made twice.
+
+**You see when it was heard.** Above the box stands who is there and what they do just now, then *"Claude hears it with its next step"*, and at last *"Claude has heard it"*. Until then **Take it back** puts your words into the box again.
+
+| Who | When they hear you |
+|---|---|
+| Claude, while it works | With its next step. It adjusts, and doesn't begin anew |
+| Claude, while it rests | As soon as you write to it in its own window. Nothing from outside can wake it |
+| The local agent | At once, also while it rests |
+| Nobody is there yet | Your words wait for an hour. The first agent that comes takes them. *Who can hear me?* opens the local agent |
+
+What they make appears in your module without a click, and **Undo** takes it back. What they answer in words stands in their own window.
+
 ## Read the wiki, and try it at once
 
 This wiki is in the window, too. You read how something is done, press a button beside it, and it is done in your own module.
@@ -1552,6 +1576,7 @@ The Aurora toolset, Moonglow or another editor saved the same file. Nothing is w
 1. `make_script` and `verify_script` say what a compiled script does when it runs, played without the game, and what was taken for granted. Read it: it shows a wrong tag or a wrong person before the user meets it.
 1. The window is a client of this server, like you. A change by hand is `set_properties` or `edit_blueprint` with the names that you use, and `open_module(NAME, back_to="undo")` and `back_to="redo"` are its two arrows. You can call those, too: they take back the last step of the editor for files, whoever made it.
 2. It runs a server of its own, and both can be in the same module. `open_module` says so. You then work on its files, like that window, even if the Aurora toolset is installed. Before each step your server reads anew what they did, and tells it to you: "In their own toolset the user has meanwhile changed this module: Chest, Name: The iron chest". Theirs does the same with what you did. An answer that begins with NOT DONE means that both saved at the same moment too often in a row: do that step once more.
+3. What the user says in the line below the picture comes with your next answer, as THE USER SAYS. Behind it stands in brackets what they have before them: the module, the area, what is chosen (`hall > creature/0` is what `set_properties` takes), and where they stand while they play. *This*, *these* and *here* mean that. Does it say that another agent has heard it first? Then that one makes it, and you only mind what of it concerns your own work.
 3. Your previews appear in that window instead of the browser, with no call of your own. A yes, a tag or a word comes back to you as always.
 4. Do you have the module open in the Aurora toolset, and they open it in theirs later? Then `save_module` refuses as soon as they have changed something. Close without the changes, open it again, and do once more what wasn't saved.
 5. What a person changes there is made at once and not shown first. That holds only for the server that the window has started. In yours, preview comes first as always.

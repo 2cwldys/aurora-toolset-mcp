@@ -46,6 +46,7 @@ import settings
 import turns
 from calls import FORM, MARK, REFUSED, REMINDER, read
 from engine import NotThere, Problem
+from present import WORDS, in_words  # noqa: F401  (the screens and the tests ask for them here)
 from talks import Talks
 from terminal import Terminal
 from toolbox import CHARS, Toolbox, undone
@@ -410,36 +411,6 @@ def trimmed(messages, room):
     if dropped and wish and wish not in talk:
         talk.insert(0, wish)
     return [head, *talk]
-
-
-WORDS = {"more_tools": "Takes out more tools: {group}", "furnish": "Furnishes {area}: {what}", "guide": "Reads the guide: {topic}", "look_up": "Looks up: {question}", "open_module": "Opens the module {module}", "look": "Looks at the toolset",
-         "choose_menu": "Menu: {command}", "choose_popup": "Right-click menu: {command}", "choose_item": "Chooses {path}",
-         "read_form": "Reads the window", "read_lists": "Reads the lists", "read_table": "Reads the table",
-         "set_field": "Sets {id} to {value}", "press_button": "Presses {text}", "choose_tab": "Opens the tab {name}",
-         "choose_cell": "Table: {row} {value}", "type_text": "Types: {text}", "press_key": "Presses {keys}", "wait": "Waits",
-         "click_world": "Places it in the area", "fit_view": "Brings {area} into view", "move_camera": "Moves the camera: {move}",
-         "place": "Places things in {area}", "make_thing": "Makes {what}", "make_person": "Makes {name} {who}", "preview": "Shows {what} {area} in the browser", "make_it": "Makes what the preview showed", "look_at_tags": "Looks at your tags",
-         "show_in_game": "The running game: {how} {haks}", "make_release": "Packs the module for others {version}",
-         "prefer": "Keeps in mind: {what} {choice}", "world": "The palette of your world: {says}", "color_chart": "Looks at the colors for {what}", "set_properties": "Settings of {what}", "new_area": "New area {name} {rooms} {inside_of}",
-         "shape_terrain": "Shapes the ground of {area}", "where_fits": "Looks where {what} fits in {area}", "area_map": "Reads the map of {area}",
-         "list_tilesets": "Looks through the tilesets", "review_area": "Looks over the finished area {area}", "describe_tiles": "Looks at what tiles show", "describe_tileset": "Looks at the tileset {tileset}",
-         "link_areas": "Links {tag} with {to_tag}", "find_blueprints": "Looks for {contains}",
-         "edit_blueprint": "Edits the {kind} {name}", "write_conversation": "Writes the conversation {name}", "make_script": "Writes and compiles {name}",
-         "write_script": "Writes the script {name}", "compile_script": "Compiles {name}",
-         "read_script": "Reads the script {name}", "change_script": "Changes the script {name}", "save_module": "Saves the module",
-         "update_original": "Your own module: {module}", "add_haks": "Adds {haks}",
-         "set_parameters": "Sets the script's parameters: {values}", "close_toolset": "Closes the toolset"}
-
-
-def in_words(name, args, doing=None):
-    """A step as a person would say it. doing: what the libraries say of their tools"""
-    says = WORDS | (doing or {})
-    class Known(dict):
-        def __missing__(self, key):
-            return ""
-    plain = {k: " > ".join(map(str, v)) if isinstance(v, list) else v for k, v in args.items()}
-    text = says[name].format_map(Known(plain)) if name in says else f"{name.replace('_', ' ')} {plain.get('name') or plain.get('area') or ''}"
-    return " ".join(text.split())[:160]
 
 
 def in_lines(messages, doing=None):

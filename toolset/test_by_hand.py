@@ -85,11 +85,11 @@ with paper.opened(test_panels.game().with_files(paper.prints("trigger", {"newgen
     aurora_mcp.mcp.run()
 '''
 AGENT = '''
-import sys
+import os, sys
 from pathlib import Path
 from unittest import mock
 sys.path.insert(0, sys.argv[1])
-import find_game, allowed, test_smallgame, aurora_mcp, paper, toolset
+import find_game, allowed, test_smallgame, aurora_mcp, paper, present, toolset
 data, page = Path(sys.argv[2]), aurora_mcp.page
 real = {name: getattr(page, name) for name in ("show", "ask", "tell")}
 with paper.opened(test_smallgame.world(), looks_first=True), mock.patch.object(toolset.Aurora, "lacking", return_value="It isn't here."):
@@ -98,6 +98,8 @@ with paper.opened(test_smallgame.world(), looks_first=True), mock.patch.object(t
     for name, do in real.items():
         setattr(page, name, do)  # a module on paper has a page of its own that nobody sees
     aurora_mcp.session, aurora_mcp.DATA, page.folder, allowed.may = None, data, data / "stage", lambda path, write=False: True
+    aurora_mcp.presence, aurora_mcp.PAGE_SAID = present.Here(data), Path(os.environ["AURORA_PAGE_SAID"]) if os.environ.get("AURORA_PAGE_SAID") else None
+    aurora_mcp.listens()
     aurora_mcp.mcp.run()
 '''
 
@@ -1109,9 +1111,40 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["before"]["around"], ["Open Door", "Open Gate", "Talk to Ada", "Use Chest"])
             self.assertEqual(saw["after"], saw["before"] | {"around": ["Open Door", "Open Gate", "Talk to Ada", "Talk to Ada", "Use Chest"]})
             self.assertEqual((saw["talk"]["gold"], saw["talk"]["talk"]), ("40 gold", "The beds are all taken."))
+            self.assertEqual(saw["flew"], 0) # the camera stays with them and doesn't go to what was made
         with self.subTest("it plays the same module by itself, and that is another game"):
             self.assertRegex(saw["played"], "(?s)^PLAYED.*Ada: The beds are all taken.*with 100 gold")
             self.assertEqual(saw["still"], saw["talk"])
+
+    def test_somebody_tells_their_agents_what_they_want(self):
+        """The line below the picture: Claude, a local agent and both of them hear it, and know what "this" and "here" mean"""
+        saw, folder = self.seen("with_tells.mjs", json.dumps([sys.executable, "-X", "utf8", "FOLDER/agent.py", str(ENGINE), "FOLDER/data"]), "FOLDER/data", before=plays,
+                                around=lambda folder: {"TOOLSET_LOCAL": json.dumps([sys.executable, "-c", f"open({str(folder / 'began.txt')!r}, 'w').close()"])})
+        self.assertEqual(saw["errors"], [])
+        with self.subTest("nobody is there yet: it says so, and how one gets somebody"):
+            self.assertEqual((saw["nobody"]["line"], saw["nobody"]["chips"]), ("No agent is here yet. What you say waits an hour for whoever comes first.", ["Who can hear me?"]))
+            self.assertIn("Open the local agent", saw["nobody"]["asks"])
+            self.assertTrue((folder / "began.txt").exists())
+            self.assertRegex(saw["nobody"]["waits"], '^"a well in the yard": Whoever of your agents comes first hears it, within an hour')
+            self.assertEqual(saw["nobody"]["back"], "a well in the yard")
+        with self.subTest("Claude comes, and hears what was said with its next step"):
+            self.assertEqual((saw["claude"]["chips"], saw["claude"]["chosen"]), (["Claude"], ["Claude"]))
+            self.assertRegex(saw["claude"]["line"], "^Claude is at work")
+            self.assertEqual(saw["claude"]["waits"], '"give this one a green hat": Claude hears it with its next step.Take it back')
+            self.assertRegex(saw["claude"]["hears"], r"THE USER SAYS, WHILE YOU WORK: give this one a green hat\n\(Said in our own toolset\. Open there: the module yard, the area Hall\. Chosen there: Ada \(hall > creature/0\)\. That is \"this\"")
+            self.assertEqual(saw["claude"]["line2"], 'Claude has heard it: "give this one a green hat"')
+        with self.subTest("a local agent, and both at once: whoever is first does it"):
+            self.assertEqual((saw["both"]["chips"], saw["both"]["chosen"]), (["Claude", "Local agent", "Both"], ["Both"]))
+            self.assertRegex(saw["both"]["local"], r"a hearth in the hall\n[^\n]*You have no module open: open_module\(\"yard\"\) first\.\)\n\(Claude hears this, too, and leaves the work to you, for you were the first\.\)")
+            self.assertRegex(saw["both"]["line"], '^"a hearth in the hall": Local agent does it, and Claude will hear of it')
+            self.assertRegex(saw["both"]["claude"], r"a hearth in the hall\n[^\n]*\n\(Local agent has heard this before you and does it\. Don't make it a second time")
+        with self.subTest("a finger meets each button on a phone, too"):
+            self.assertEqual(saw["both"]["phone"], [])
+        with self.subTest("one says it while one plays, and doesn't walk by typing"):
+            self.assertEqual(saw["plays"]["at"], saw["plays"]["still"])
+            self.assertRegex(saw["plays"]["hears"], rf'wasd here a barrel\n[^\n]*They play in it just now and stand at {", ".join(saw["plays"]["at"].split()).replace(".", "[.]")} in Hall: that is "here"')
+        with self.subTest("whoever goes is named no more"):
+            self.assertEqual(saw["gone"], ["Claude"])
 
     def test_somebody_fights_searches_the_dead_and_wakes_up_at_the_temple(self):
         def with_rats(files):

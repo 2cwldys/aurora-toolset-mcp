@@ -24,6 +24,7 @@ with a taproom, a kitchen and guest rooms.
 ## Change your mind while it works
 Just say so in the chat: Claude reads it before its next step and adjusts, as long as it is about the same module. If your program
 can't pass on messages in between, use `local_agent\tell.cmd`: type a line there and Claude gets it with its next answer.
+In [our own toolset](../aurora_mcp/study/toolset.md#say-it-to-your-agent-from-here) a line for that is always there, below the picture, for Claude, the local agent or both.
 
 The toolset, and the area or editor you are in, stay open between requests. Ask if you want it closed.
 

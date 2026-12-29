@@ -18,7 +18,7 @@ const RUNS = 4, WALKS = 1.7; // meters in a second, as in creaturespeed.2da of t
 const REACH = 3.2; // so near one stands to use something
 const TURNS = 9; // how quickly they turn to where they go, and the camera follows a little
 const [FAR, DOWN] = [7.5, 27]; // the camera at first: meters behind them, degrees down
-const AFTER = [['Walk', 'W A S D, or a click on the ground'], ['Use what is near, or attack an enemy', 'E, or a click on it'], ['Walk slowly', 'Shift'], ['Freeze the world, or let it go on', 'F'], ['Look around', 'Drag, or Q and Z. The wheel comes closer']];
+const AFTER = [['Walk', 'W A S D, or a click on the ground'], ['Use what is near, or attack an enemy', 'E, or a click on it'], ['Walk slowly', 'Shift'], ['Freeze the world, or let it go on', 'F'], ['Say something to your agent', 'T'], ['Look around', 'Drag, or Q and Z. The wheel comes closer']];
 const WAYS = { KeyW: [1, 0], ArrowUp: [1, 0], KeyS: [-1, 0], ArrowDown: [-1, 0], KeyA: [0, -1], ArrowLeft: [0, -1], KeyD: [0, 1], ArrowRight: [0, 1] };
 const SIGNS = ['waypoint', 'sound', 'trigger', 'encounter', 'store', 'start']; // what players don't see
 const DOES = { creature: 'Talk to', door: 'Open', placeable: 'Use', item: 'Take' };
@@ -468,6 +468,7 @@ export class Play {
       this.held.set(code, WAYS[code]);
       return true;
     }
+    if (code === 'KeyT') { this.held.clear(); return false; } // to the line below the picture. They stand still meanwhile
     if (code === 'KeyF') { this.freezes(); return true; }
     if (code === 'KeyE' && this.how === 'frozen' && !front) { this.says(ICE, 'no'); return true; }
     if (code === 'KeyE') { if (talk) { this.box.querySelector('.speaks .answers button')?.click(); } else { this.nearest(); if (this.close) this.uses(this.close[0]); } return true; } // what was drawn anew just now knows it only with the next picture

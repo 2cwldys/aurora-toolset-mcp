@@ -7,9 +7,9 @@ const VERSION = '2025-06-18'; // of MCP: a version that the engine speaks with e
 const LAST = 4000; // characters of what the engine writes beside its answers, for when it ends by itself
 
 export class Engine {
-  /** command: [program, ...arguments]; asks(question) answers what the engine wants to know of a person -> {action, content}; far({...}) hears how far a long step is; ended(why) that it is gone */
-  constructor(command, { cwd, env = {}, asks = async () => ({ action: 'cancel' }), far = () => {}, ended = () => {} } = {}) {
-    Object.assign(this, { command, cwd, env, asks, far, ended, waiting: new Map(), number: 0, said: '', worker: null });
+  /** command: [program, ...arguments]; name: what it calls itself; asks(question) answers what the engine wants to know of a person -> {action, content}; far({...}) hears how far a long step is; ended(why) that it is gone */
+  constructor(command, { cwd, env = {}, name = 'toolset window', asks = async () => ({ action: 'cancel' }), far = () => {}, ended = () => {} } = {}) {
+    Object.assign(this, { command, cwd, env, name, asks, far, ended, waiting: new Map(), number: 0, said: '', worker: null });
   }
 
   /** Starts it, or gives the start that is on its way */
@@ -39,7 +39,7 @@ export class Engine {
     };
     worker.on('error', (err) => gone(`The engine couldn't be started: ${err.message}`));
     worker.on('exit', (code) => gone(`The engine has ended (${code}). ${this.said.trim().split('\n').at(-1) ?? ''}`.trim()));
-    this.about = await this.#ask('initialize', { protocolVersion: VERSION, capabilities: { elicitation: {} }, clientInfo: { name: 'toolset window', version: '1' } });
+    this.about = await this.#ask('initialize', { protocolVersion: VERSION, capabilities: { elicitation: {} }, clientInfo: { name: this.name, version: '1' } });
     this.#write({ method: 'notifications/initialized' });
   }
 

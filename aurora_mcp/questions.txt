@@ -485,6 +485,7 @@ lesson control: stop; undo; pause; who decides; say yes or no; back; it does som
 lesson driving: how does it control the toolset; clicks in the background; why do I not see the mouse move
 lesson engine: how is this program built; add a library; plugin; extend it
 lesson extras: optional downloads; what can be installed besides; updates; moonglow; install more; uninstall
+lesson toolset: write to claude from the toolset; input bar in the toolset; tell both agents at once; does my agent hear me while I play; chat box in the nodejs toolset
 lesson speak: speak instead of typing; talk to it; microphone; voice input; dictate; speech to text; I can't type; hex; remove hex again; uninstall the voice input
 lesson from_change_to_page: patch notes; what is new; updates; new version
 lesson haks: own hak; merge haks; installed packs; conflicts; missing files

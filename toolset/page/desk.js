@@ -1,5 +1,6 @@
 // The page of the toolset: which module is open, what is chosen in it, and what is shown of that at the left, in the middle and at the right
 import { Acts } from './acts.js';
+import { AgentBar } from './agentbar.js';
 import { Ahead } from './ahead.js';
 import { Aim } from './aim.js';
 import { BESIDE, Beside, between, cameOver, goesOver } from './beside.js';
@@ -61,6 +62,11 @@ const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0, (who, area
 const fields = new Fields($('right'), change, (key, title, slides, hilly) => acts.of(key, title, slides, hilly));
 const preview = new Preview();
 const narrow = new Narrow(() => preview.front(false));
+/** What an agent has to know of this window to understand "this" and "here" */
+const agentBar = new AgentBar({ rest: () => $('view').focus(), about: () => {
+  const area = middle?.area ?? '', of = (key) => { const { title = '' } = nodeOf(key) ?? {}; return /^thing:/.test(key) ? `${title} (${key.slice(6).replace('/', ' > ')})` : `${title || key} (${key})`; };
+  return { module: module?.name ?? '', area: module?.areas.find(({ code }) => code === area)?.title ?? '', stands: play?.on ? play.at.slice(0, 2) : null, chosen: (middle?.many.length ? middle.many : bunch.length ? bunch : [chosen]).filter((key) => key && !/^(area|module)/.test(key)).map(of) };
+} });
 tree.added = (key) => ({ areas: another, talks: talking, scripts: scripting, quests: questing, windows: windowing, factions: siding })[key]().catch(wrong);
 const talk = new Talk($('read'), { go: (key) => choose(key, true).catch(wrong), does: (...step) => does(...step), has: (key) => tree.way(key).length > 0 });
 const ownWin = new OwnWin($('read'), { go: (key) => choose(key, true).catch(wrong), does: (...step) => does(...step), has: (key) => tree.way(key).length > 0 });
@@ -771,7 +777,7 @@ $('search').addEventListener('keydown', (event) => {
 });
 addEventListener('keydown', (event) => {
   if (event.target.matches('input:not([type=checkbox]), textarea, select') || !module || $('ask').open) return;
-  if (BESIDE && (['/', 'p', 'F9', 'h'].includes(event.key) && !event.ctrlKey || event.ctrlKey && (event.key.toLowerCase() === 'k' || event.altKey && event.code === 'KeyA'))) { // these are for what is around both
+  if (BESIDE && (['/', 'p', 'F9', 'h', 't'].includes(event.key) && !event.ctrlKey || event.ctrlKey && (event.key.toLowerCase() === 'k' || event.altKey && event.code === 'KeyA'))) { // these are for what is around both
     const { key, code, ctrlKey, altKey } = event;
     event.preventDefault();
     tell({ key: { key, code, ctrlKey, altKey } });
@@ -789,7 +795,7 @@ addEventListener('keydown', (event) => {
   if (play?.key(event)) { event.preventDefault(); return; }
   if (/^(talk|line):/.test(chosen) && talk.typed(event) || /^(window|part):/.test(chosen) && ownWin.typed(event) || hands.aim.key(event) || hands.key(event) || acts.key(event, chosen)) { event.preventDefault(); return; }
   if (steer?.key(event)) { event.preventDefault(); return; }
-  const keys = { '/': () => $('search').focus(), p: () => side($('palette').hidden ? 'palette' : 'tree').catch(wrong), f: () => middle.near(), h: () => roomy(), Home: () => middle.home(), F9: () => check.look().catch(wrong) }[event.key];
+  const keys = { '/': () => $('search').focus(), p: () => side($('palette').hidden ? 'palette' : 'tree').catch(wrong), f: () => middle.near(), h: () => roomy(), t: () => agentBar.focus(), Home: () => middle.home(), F9: () => check.look().catch(wrong) }[event.key];
   if (keys && !event.ctrlKey) { event.preventDefault(); keys(); }
 });
 
@@ -815,6 +821,7 @@ news.addEventListener('message', ({ data }) => {
   if (what.said) inRow(() => answered(what.said)).catch(wrong);
   if (what.written) written(what.written).catch(wrong);
   if (what.plays) play.goesOn(what.plays);
+  if (what.agents) agentBar.at(what.agents);
   if (what.outside?.names) script.lies(what.outside.names);
   if (what.outside?.back) inRow(async () => { await during('Showing what is new', renewed()); script.returned(what.outside.back, what.outside.said, what.outside.both); }).catch(wrong);
   if (what.ask) question(what.ask);

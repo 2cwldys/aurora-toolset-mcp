@@ -83,6 +83,12 @@ addEventListener('error', ({ target }) => {
       <header><h2>Check</h2><p id="stale" role="status"></p><input type="search" id="only" placeholder="Only with these words" aria-label="Show only what has these words" autocomplete="off"><button type="button" id="written" title="All that is shown here, as a text file">Save as text</button><button type="button" id="closer" title="Only what is in the area that is shown, and a close look at it: where nobody can walk, ways that end in the open, empty corners, and how much there is of each" aria-pressed="false">This area</button><button type="button" id="again">Check again</button><button type="button" id="shut">Close</button></header>
       <div id="faults"></div>
     </section>
+    <form id="tells" aria-label="Say something to your agent">
+      <p id="toldso" role="status"></p>
+      <div id="towhom" role="group" aria-label="Whom you speak to"></div>
+      <div class="box"><textarea id="tell" rows="1" maxlength="2000" autocomplete="off" aria-label="What would you like changed?"></textarea></div>
+      <button type="submit" title="Enter">Send</button>
+    </form>
   </section>
   <aside id="right" aria-label="Settings"></aside>
 </div>

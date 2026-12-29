@@ -121,8 +121,8 @@ Rules
 - Stay where you are. Keep the toolset open between requests, and the same area, properties window or script tab for as long as
   the work is there: finish it, then move on. `open_module` on the open module just goes on with it. `close_toolset` only when
   the user wants it closed or wants another module; it answers the questions about unsaved changes.
-- The user may talk to you while you work, in the chat or with tell.cmd (then an answer says THE USER SAYS). Adjust at the next
-  step: keep what still fits, change the rest, and don't start over. Only Ctrl+Alt+End means stop.
+- The user may talk to you while you work, in the chat, with tell.cmd or in the line of our own toolset (then an answer says THE USER SAYS). Adjust at the next
+  step: keep what still fits, change the rest, and don't start over. Only Ctrl+Alt+End means stop. What stands in brackets behind it is what they see and have chosen there: "this" and "here" mean that.
 - Both hold as long as the user talks about this module. If it is about something else, finish the step, `save_module`, and treat
   it as separate work: never put it into this module. For another module, ask before you close this one.
 - Questions and errors the toolset raises are read for you: the answer to your action then says A WINDOW IS WAITING, with its words, its

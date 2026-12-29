@@ -2764,6 +2764,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A line that is always below the picture made the buttons on a phone too low for a finger and pushed an open panel out of the picture** (`narrow.css`): the tests of the narrow page
+  (`test_a_phone_…`, `test_somebody_plays_on_a_phone`) measure each button and each panel. Whoever adds something to the page that is there all the time runs them, and gives its height a name
+  (`--tells`), so that what stands above it can count with it.
+  the camera 20 meters out before anybody looked; and the light around new things called the camera over there. Whoever plays keeps their lens and their distance, and the light comes without a flight.
+  What moves the camera asks `middle.walks` first. It was seen only in a film of the whole window: a test that reads what stands in the page says nothing about where the camera is.
 - **A card that is placed by numbers lands somewhere else inside a dialog.** `position: fixed` counts from the corner of the page, but in a window with a frame, a transform or a filter of its own it
   counts from that one. The card "Remove Hex?" hung half below the screen. Put it at 0, 0, measure where it really stands, and move it by the difference (`previewer/page/speak.js: asking`).
 - **A key that comes between two pictures was lost.** What stands nearest was looked up once for each picture, and drawing the game anew forgot it until the next one. Whoever closed a chest and
