@@ -1,0 +1,9 @@
+called: stirs?, stirring, cooks?, cooking, brews?, brewing
+by: the makers of this project, GPLv3
+holds: a long spoon or a staff in the right hand
+life: work
+long: 2.0
+0: feet apart, bends 12, looks down 30 and right 4, left hand on the hip, right hand 0.22 right and 0.42 ahead and 1.16 up, spoon points down and a little ahead, elbows out 55
+0.5: bends 14, twists left 6, looks down 31, right hand 0.1 right and 0.5 ahead and 1.16 up
+1.0: bends 13, twists left 9, looks down 30 and left 4, right hand 0.02 left and 0.42 ahead and 1.16 up
+1.5: bends 11, twists left 2, looks down 30, right hand 0.1 right and 0.34 ahead and 1.16 up

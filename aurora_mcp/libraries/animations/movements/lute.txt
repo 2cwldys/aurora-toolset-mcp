@@ -1,0 +1,13 @@
+called: (?:plays?|playing|strums?|strumming)(?: (?:the|a|his|her|its|their))? (?:lute|guitar|mandolin)s?, bards?, minstrels?
+by: the makers of this project, GPLv3
+holds: a lute in the left hand
+life: play
+long: 1.6
+0: feet apart, right hand 0.05 right and 0.23 ahead and 1.2 up, left hand 0.5 left and 0.2 ahead and 1.46 up, elbows out 55, left elbow out 20, left elbow ahead 20, looks left 14 and down 16, leans right 2, twists left 4
+0.2: right hand 0.11 right and 0.25 ahead and 1.08 up, leans right 1
+0.4: right hand 0.05 right and 0.23 ahead and 1.2 up, left hand 0.46 left and 0.2 ahead and 1.44 up, leans right 0, looks left 10 and down 14
+0.6: right hand 0.11 right and 0.25 ahead and 1.08 up, left hand 0.43 left and 0.2 ahead and 1.42 up, leans left 1, looks left 6 and down 13
+0.8: right hand 0.05 right and 0.23 ahead and 1.2 up, left hand 0.4 left and 0.2 ahead and 1.4 up, leans left 2, looks left 4 and down 12
+1.0: right hand 0.11 right and 0.25 ahead and 1.08 up, leans left 1, looks left 6 and down 13
+1.2: right hand 0.05 right and 0.23 ahead and 1.2 up, left hand 0.46 left and 0.2 ahead and 1.44 up, leans right 0, looks left 10 and down 14
+1.4: right hand 0.11 right and 0.25 ahead and 1.08 up, left hand 0.5 left and 0.2 ahead and 1.46 up, leans right 1, looks left 13 and down 15

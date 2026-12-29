@@ -1,0 +1,5 @@
+called: (?:crosses|crossing|with) (?:its |his |her |their |the )?arms(?: crossed)?, arms (?:crossed|folded), folds? (?:its |his |her |their )?arms, bouncers?
+by: the makers of this project, GPLv3
+long: 3.2
+0: feet apart, leans back 3, right hand 0.17 left and 0.18 ahead and 1.33 up, left hand 0.18 right and 0.2 ahead and 1.25 up, elbows out 42, elbows ahead 30, looks ahead
+1.6: looks left 5, leans back 2

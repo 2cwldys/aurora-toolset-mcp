@@ -1,0 +1,6 @@
+called: thinks?, thinking, ponders?, pondering, wonders?, considers?
+by: the makers of this project, GPLv3
+long: 4.8
+0: left foot ahead, left hand 0.12 right and 0.24 ahead and 1.18 up, left elbow out 35, left elbow ahead 25, right hand 0.03 right and 0.17 ahead and 1.6 up, right elbow out 10, right elbow ahead 62, bends 5, looks down 12 and left 6
+2.2: looks down 4 and left 14, bends 3, twists left 4
+3.6: looks down 16 and right 4, bends 6, twists right 2

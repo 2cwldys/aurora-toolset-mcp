@@ -1,0 +1,7 @@
+called: waves?(?: (?:to|at) .*)?, waving
+by: the makers of this project, GPLv3
+long: 1.0
+0: left hand down, right hand 0.66 right and 0.1 ahead and 1.78 up, right elbow out 42, leans left 2, looks up 3 and right 4
+0.25: right hand 0.5 right and 0.1 ahead and 1.86 up
+0.5: right hand 0.32 right and 0.12 ahead and 1.84 up, leans left 1
+0.75: right hand 0.5 right and 0.1 ahead and 1.86 up

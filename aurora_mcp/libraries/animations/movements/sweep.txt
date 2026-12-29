@@ -1,0 +1,9 @@
+called: sweeps?, sweeping, brooms?, mops?, mopping
+by: the makers of this project, GPLv3
+holds: a broom or a staff in both hands
+life: sweep
+long: 2.2
+0: left foot ahead, hips 0.04 right and 0.03 lower, bends 12, twists right 24, looks down 34 and right 8, right hand 0.16 right and 0.4 ahead and 1.34 up, left hand 0.19 right and 0.46 ahead and 1.08 up, hold the shaft, elbows out 40
+0.9: hips 0.05 left and 0.04 ahead and 0.05 lower, bends 14, twists left 18, looks down 36 and left 14, right hand 0.04 right and 0.42 ahead and 1.33 up, left hand 0.06 left and 0.48 ahead and 1.09 up, hold the shaft
+1.2: bends 12, twists left 16, looks down 34 and left 10, right hand 0.06 right and 0.42 ahead and 1.42 up, left hand 0.03 left and 0.49 ahead and 1.18 up, hold the shaft
+2.0: hips 0.04 right and 0.02 lower, bends 11, twists right 24, looks down 32 and right 8, right hand 0.17 right and 0.4 ahead and 1.43 up, left hand 0.2 right and 0.46 ahead and 1.17 up, hold the shaft

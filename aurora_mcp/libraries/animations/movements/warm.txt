@@ -1,0 +1,10 @@
+called: warms? (?:its |his |her |their |the )?hands(?: .*)?, warming (?:its |his |her |their |the )?hands(?: .*)?, (?:at|by) the (?:camp)?fire
+by: the makers of this project, GPLv3
+long: 3.4
+0: feet apart, bends 18, looks down 22, right hand 0.2 right and 0.56 ahead and 1.12 up, left hand 0.2 left and 0.56 ahead and 1.12 up, both hands point ahead and up, elbows out 25
+1.2: right hand 0.19 right and 0.58 ahead and 1.14 up, left hand 0.19 left and 0.54 ahead and 1.1 up
+1.6: bends 13, right hand 0.05 right and 0.42 ahead and 1.22 up, left hand 0.05 left and 0.4 ahead and 1.16 up
+1.85: right hand 0.05 right and 0.4 ahead and 1.16 up, left hand 0.05 left and 0.42 ahead and 1.22 up
+2.1: right hand 0.05 right and 0.42 ahead and 1.22 up, left hand 0.05 left and 0.4 ahead and 1.16 up
+2.35: right hand 0.05 right and 0.4 ahead and 1.16 up, left hand 0.05 left and 0.42 ahead and 1.22 up
+2.8: bends 18, right hand 0.2 right and 0.56 ahead and 1.12 up, left hand 0.2 left and 0.56 ahead and 1.12 up
