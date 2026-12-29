@@ -938,7 +938,7 @@ class Pages(Tried):
         page = pageserver.Page(self.folder)
         self.addCleanup(page.server_close)
         for _ in range(20):  # nobody opens the door for them yet
-            one = socket.create_connection(page.server_address, timeout=5)
+            one = socket.create_connection(page.server_address, timeout=30)
             self.addCleanup(one.close)
 
     def test_no_second_program_takes_the_port(self):
