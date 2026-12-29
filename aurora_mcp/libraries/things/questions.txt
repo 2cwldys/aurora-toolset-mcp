@@ -18,4 +18,5 @@ guide things ~ Larger things from parts: build something out of parts; gallows; 
 
 lesson own_things: own objects; altar; statue; model from blender; sign
 guide things ~ on a table: playing cards on a table; dice and coins for gamblers
+guide things ~ a yard, a harbor, a house: a rowing boat on the beach; a barrier across the road; a cannon; a clock; a snowman; a saw; a pool of water; a kennel for the dog
 guide things ~ a feast, a farm, a stage: a maypole for the festival; a pumpkin; a scarecrow; a wedding cake; scenery for a theater; an arch of roses; a hammock

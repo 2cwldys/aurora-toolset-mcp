@@ -80,6 +80,22 @@ class Things(base.WithToolset):
         with self.assertRaisesRegex(ValueError, r"No shape is known in 'a fishing net'.*furnish\(area=\.\.\., what='a fishing net'\)"):  # the same step came back thirteen times
             maker.understood("a fishing net hanging from a post")
 
+    def test_what_somebody_holds_or_stands_on_is_not_made_instead(self):
+        """"A farmer with a shovel" became a shovel, "a raven on a pedestal" a pedestal and "a tavern with a stage" a platform, and nobody was told"""
+        for sentence in ("a farmer with a shovel", "a raven on a pedestal", "a farmer with a straw hat", "a spaceship with a ladder", "a tavern with a clock", "a ship at anchor", "a sailor in a boat"):
+            with self.assertRaisesRegex(ValueError, "No shape is known in", msg=sentence):
+                maker.understood(sentence)
+        self.assertEqual([maker.understood(text).shape for text in ("two rows of barrels", "of old oak with iron bands, a chest", "a big one of stone, with runes: an altar", "a machine with a wheel", "a table with a candle on it")],
+                         ["barrel", "chest", "altar", "winch", "table"])
+
+    def test_plain_things_of_a_yard_a_harbor_and_a_house(self):
+        """A saw, a barrier, a boat: nobody could have one"""
+        for sentence, name in (("a barrier across the road", "barrier"), ("a small rowing boat", "boat"), ("two oars", "oar"), ("an anchor", "anchor"), ("a ship's cannon", "cannon"), ("a pile of cannonballs", "cannonballs"), ("a harbor crane", "crane"),
+                               ("a dog house", "kennel"), ("a garden swing", "swing"), ("a snowman", "snowman"), ("an old saw", "saw"), ("a broomstick", "broom"), ("a grandfather clock", "clock"), ("a duck pond", "pool"), ("a bath tub", "bathtub"),
+                               ("a cradle", "cradle"), ("a trap door", "trapdoor"), ("a wrapped gift", "parcel"), ("a cushion", "pillow")):
+            self.assertEqual(maker.understood(sentence).shape, name, sentence)
+        self.assertEqual([maker.understood(text).shape for text in ("a tub", "a bowl", "a sign post", "a tree trunk chest")], ["open box", "bowl", "signpost", "chest"])  # as before
+
     def test_a_stone_lion_is_no_stone(self):
         """It became a boulder, and "I did not use these words: lion" stood at the end of the answer"""
         for sentence in ("a stone lion", "a huge stone lion with golden eyes", "a stone angel at the gate"):

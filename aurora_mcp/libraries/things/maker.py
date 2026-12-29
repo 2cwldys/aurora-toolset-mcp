@@ -30,6 +30,8 @@ CUT = re.compile(r"\s*(?:[,;:!?]|\.(?!\d)|\b(?:with|having|has|have|whose|made (
                  r"is|are|it'?s|its|gonna be|going to be|will be|should be|on (?:the|its|it|all|every|each|top)|from|for)\b)\s*")
 # what follows says where it is, and names another thing: "a net hanging from a post" became a post, "a crate near the dock" a platform
 PLACED = re.compile(r"\b(?:near|at (?:the|an?)|next to|beside|besides|close to|in front of|behind|hung from|(?:hanging|dangling) (?:from|over|on)|(?:tied|moored|nailed) to|leaning (?:on|against))\b")
+UPON = re.compile(r"(.*?)\b(?:up)?(?:on|in|inside|under|over|by)\s+(?:an?|the|his|her|its)\b")
+MANY_OF = r"(?:rows?|lines?|piles?|stacks?|heaps?|bundles?|groups?|pairs?|couples?|lots?|dozens?|numbers?|bunch(?:es)?|circles?|rings?|sets?|kinds?|sorts?|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|several|few|many|wooden|metal|stone)"  # "a row of barrels" are barrels
 UNITS = {"m": 1.0, "meter": 1.0, "metre": 1.0, "meters": 1.0, "metres": 1.0, "cm": 0.01, "ft": 0.3048, "feet": 0.3048, "foot": 0.3048, "inch": 0.0254, "inches": 0.0254}
 UNIT = r"(meters?|metres?|cm|ft|feet|foot|inch(?:es)?|m)\b"
 NUMBER = r"(\d+(?:\.\d+)?)"
@@ -41,7 +43,7 @@ FINE = {"fine": 0.6, "tight": 0.6, "dense": 0.6, "small": 0.65, "thin": 0.65, "n
 VARIANTS = (("table", r"\bround\b", "round table"), ("pillar", r"\b(broken|ruined|fallen|toppled|crumbling)\b", "broken pillar"), ("cylinder", r"\bbox\b", "cylinder"),
             ("box", r"\blid(ded)?\b|\b(that|it|can|which) (can )?opens?\b|\bopen(able|ing)\b", "lidded box"), ("crate", r"\blid(ded)?\b|\b(that|it|can|which) (can )?opens?\b|\bopen(able|ing)\b", "lidded box"),
             ("box", r"\b(open|empty|hollow)\b", "open box"), ("crate", r"\b(open|empty|hollow)\b", "open box"),
-            ("curtain", r"\b(torn|tattered|ragged|shredded|ripped|moth[- ]eaten)\b", "torn curtain"), ("post", r"\bribbons?\b", "maypole"), ("arch", r"\b(roses?|flowers?|floral|vines?|ivy|blossoms?|wedding)\b", "flower arch"))
+            ("curtain", r"\b(torn|tattered|ragged|shredded|ripped|moth[- ]eaten)\b", "torn curtain"), ("post", r"\bribbons?\b", "maypole"), ("heap", r"\bcannon ?balls?\b", "cannonballs"), ("arch", r"\b(roses?|flowers?|floral|vines?|ivy|blossoms?|wedding)\b", "flower arch"))
 FITTINGS = r"\b(bands?|straps?|hoops?|fittings?|trims?|hinges?|handles?|corners?|edges?|feet|foot|legs?|caps?|rims?|lids?|tops?|base|locks?|borders?|frames?|roofs?|canopy|awning|cushions?|bars|spokes|" \
            r"chains?|hilt|guard|pommel|grip|ornaments?|inlays?)\b"
 PARTS = ("what", "name", "says", "size", "at", "turn", "on", "from", "to", "thick", "outline", "profile", "repeat", "step", "around", "radius", "mirror", "material", "pattern", "trim")
@@ -144,6 +146,8 @@ def understood(text, material="", pattern="", trim="", says=""):
         head = None
     if head and nearest.gap_of(" ".join(clauses[at][head[0]:].split()[:2]), gaps=nearest.THINGS):  # "a straw hat" became a bale of hay
         head = None
+    if head and (before := [*clauses[:at], *([on[1]] if (on := UPON.match(clauses[at][:head[0] - head[1]])) else [])]) and another(before):  # "a farmer with a shovel" became a shovel, and "a raven on a pedestal" a pedestal
+        head = None
     if head is None:
         raise ValueError(unknown(whole))
     name = next((new for old, pattern_, new in VARIANTS if old == head[2] and re.search(pattern_, whole)), head[2])
@@ -224,6 +228,17 @@ def understood(text, material="", pattern="", trim="", says=""):
     if says:
         patterns, lit = [[p for p in some if p != "runes"] + (["text"] if some is patterns or "runes" in some else []) for some in (patterns, lit)]
     return Wish(name, material or main, trim or second, light, tuple(lit), other, tuple(dict.fromkeys(patterns)), fine, sized(shape, given, all_, larger, longer), use, solid, left, says, called)
+
+
+def another(clauses):
+    """Whether these words name something that no shape is known for, so that what follows only belongs to it. "Of old oak, with iron bands" names nothing yet"""
+    for clause in clauses:
+        for a, b in sorted({(a, b) for a, b, _ in (*paintbox.materials_in(clause), *paintbox.marks_in(clause))}, reverse=True):
+            clause = clause[:a] + " " + clause[b:]
+        clause = re.sub(rf"\b(?:{'|'.join((*LARGER, *LONGER, *FINE, *paintbox.known().colors))}|round|open|opens|broken|made|thing|things|something|one|piece|of|in|by|{MANY_OF})\b", " ", re.sub(FITTINGS, " ", clause))
+        if re.search(r"[a-z]{3}", re.sub(FILL, " ", clause)):
+            return True
+    return False
 
 
 def plain_kind(material):

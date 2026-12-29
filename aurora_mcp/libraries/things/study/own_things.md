@@ -42,6 +42,7 @@ A good sentence says what it is, what it is made of, and what is special about i
 | Village and road | well, fountain, market stall, tent, cart, sign, signpost, noticeboard, fence, gate, wall, arch, stairs, platform, barricade |
 | Graves and temples | altar, pedestal, obelisk, pillar, broken pillar, sarcophagus, coffin, gravestone, grave cross, painted cross |
 | A feast, a farm, a stage | maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery, rose arch, winch, wig, herbs, sledge, hammock |
+| A yard, a harbor, a house | barrier, boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock, pool, bathtub, cradle, trapdoor, parcel, pillow |
 | Small things for a table | coin stacks, playing cards, dice |
 | Work | anvil, ladder, wheel, lever, bell, target, cage, pickaxe, shovel |
 | Nature and magic | boulder, ore, stalagmite, mushroom, log pile, hay bale, heap, crystal, gem, orb, portal, book |
@@ -52,6 +53,12 @@ Anything else can be put together from these, or from plain bodies such as a cyl
 <div align="center">
 <img src="../../../../docs/images/things_feast.webp" alt="Eight things side by side: a tall pole with colored ribbons, an orange pumpkin, a scarecrow with a straw hat, an arch of roses, a white wedding cake with three tiers, a torn red curtain on a rod, playing cards in five hands, and a hammock between two posts" width="100%">
 </div>
+
+<div align="center">
+<img src="../../../../docs/images/things_yard.webp" alt="Eight things, each beside a person: a red and white barrier, a rowing boat with two oars, a cannon on a carriage with wheels, a wooden crane with a hook, a kennel with a thatched roof, a snowman with a hat, a tall clock with a pendulum, and a round pool of stone" width="100%">
+</div>
+
+For a border, a harbor, a yard and a house: *"a barrier across the road"*, *"a rowing boat"*, *"a cannon"*, *"a harbor crane"*, *"a kennel"*, *"a snowman"*, *"a clock"*, *"a pool"*.
 
 <div align="center">
 <img src="../../../../docs/images/things_school.webp" alt="A blackboard on a wooden stand with four lines of handwriting and a drawn house in chalk, and beside it a stuffed owl with yellow eyes on a perch" width="80%">
