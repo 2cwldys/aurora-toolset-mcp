@@ -3265,6 +3265,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The first library with a page of its own in the wiki was red on GitHub** (`shelving.py`): the check of a library read all of its files, also `study/NAME.md`, and a job that runs these tests
   doesn't start when only such a page has changed. The page is looked at by `unexplained` now, which the tests of the docs and `shelf.py check` ask. Test:
   test_a_new_one_has_the_draft_of_its_page_in_the_wiki
+- **One file with a slip in it stopped the whole rule for libraries** (`shelving.py: brought`): a file that can't be read was named as a fault, and the next question about it, what it imports, fell over. So the
+  check ended with a traceback, and nobody heard of the other faults. Who has named a fault goes on without that file. It was found by planting one fault for each sentence of the rule: a check that is only ever
+  seen green is not known to work. Test: `test_shelf.py Shelf.test_each_sentence_of_the_rule_finds_its_fault`
+- **The rule for libraries took apart each source four times, and the whole engine once more for every library** (`shelving.py: read`): each question had a small function of its own, and each of these began with
+  `ast.parse`. Forty libraries made 14,000 readings of 330 files out of that. One walk answers all of them now, and `every` hands on what the engine imports. Test: `Shelf.test_the_whole_rule_reads_each_source_once`
 - **It is called online, and nobody can see it** (`wiki.py`): a push had gone through, or only a picture of the page was there. The owner looked, and the page was as before. Online is what the front
   page shows to somebody without a key: the harness opens it after publishing, and says when the update isn't there. Test: `test_only_what_the_front_page_shows_is_called_online`.
 - **What somebody wrote on the wiki is gone after the next update** (`wiki.py`): the pages were made anew from the docs, and nobody was told that one had been changed by hand. Now what was changed
