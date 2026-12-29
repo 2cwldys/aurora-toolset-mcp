@@ -1848,6 +1848,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Somebody of a race has another voice than all others of it** (`voicesets.py: before, give`): `shelf.Giver.give` is asked for everybody who is made or changed, and at that time their blueprint is
   among the files of the module already. "Is there a file?" says "yes" for somebody new, too. Only `before` knows who is new: it gets None for what they were until now. So it writes down their file
   name, and `give` reads that. Whoever was there before keeps the voice that the user gave them.
+- **"false" stood in the texts of a module, or a word that was only to get a capital was called right** (`spelling.py: meant`): what comes from an agent as the right word may be `false`, a number or
+  nothing at all, and `str()` makes a text of each. Only words are taken, and what is refused changes nothing. `test_only_a_word_is_the_right_one`
+- **Two words are put right, and both become the second one** (`spelling.py: put_right`): {"tavren": "tavern", "tavern": "inn"} was done one after the other. Several replacements in a text are one
+  pattern and one pass. `test_what_was_put_right_is_not_put_right_again`
+- **A line in quotes is parted at its ";"** (`voicesets.py: pieces`): only straight quotes were known, and a phone writes round ones. Whoever looks for quotes asks `dialogs.QUOTED`.
+  `test_a_line_may_stand_in_the_quotes_of_any_keyboard`
+- **A race gets a voice, and somebody loses the one that was made for them** (`voicesets.py: born_with`): whoever has a set of their own keeps it, and the answer names them and the call that changes
+  that. `test_whoever_has_a_set_of_their_own_keeps_it`
 - **Whoever removes several by their number begins with the highest.** Each that goes moves the others up, and the second half of a long list was somebody else then. `jobs.every_one` sorts them before
   it cuts the list into parts. Test: `test_all_of_them_go_and_the_right_ones_stay`
 - **"All themes" meant everything** (`allof.py`): the word *the* was taken away from the beginning of *themes*, and *m...* was looked for. A word that may be left out needs its end in the pattern,

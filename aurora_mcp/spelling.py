@@ -4,6 +4,7 @@ stands there and one stands there often that it is only a slip away from: two le
     spelling.of_module(files)              Report: rows of what is doubted, each with its place, and what to say
     spelling.put_right(files, {"Tavren": "Tavern"})   ({file: its new bytes}, how many), only in what players read
 It is measured, too: of 97,000 words in five modules of the game 14 are doubted, and all of those are slips."""
+import difflib
 import functools
 import re
 import struct
@@ -32,6 +33,7 @@ ALSO = (("our", "or"), ("ise", "ize"), ("isi", "izi"), ("isa", "iza"), ("yse", "
 VOWELS, SOUNDS = set("aeiouy"), {frozenset(two) for two in ("cs", "ck", "sz", "mn", "gj", "fv", "dt", "bp")}
 OFTEN = 4  # whoever writes a word so often means it
 MOST = 200
+SIGNS = {"true", "false", "yes", "no", "right", "wrong", "none", "null"}  # an answer to a question, unless what stands there looks like that word
 ALLOWED = "right_words.txt"
 
 
@@ -254,18 +256,33 @@ def told(files):
     return "\n".join([*lines, *said, *how])
 
 
+def meant(values):
+    """What somebody says about words, {"Tavren": "Tavern", "Zvim": True} -> ([those that are right as they are], {word: the right one}). Whatever else stands there would go into the texts of the module"""
+    right, words = [], {}
+    for word, other in values.items():
+        said = other.strip() if isinstance(other, str) else ""
+        if other is True or said and said == word.strip():
+            right.append(word)
+        elif not re.search(r"[^\W\d_]", said) or said.lower() in SIGNS and not difflib.get_close_matches(said.lower(), [word.lower()], cutoff=0.7):
+            raise ValueError(f"{word!r}: {other!r} is no word to put there. Give the right word, such as {{\"Tavren\": \"Tavern\"}}, or true without quotes if it is right as it is. "
+                             "To take a word out, change that text itself. Nothing was changed.")
+        else:
+            words[word] = said
+    return right, words
+
+
 def put_right(files, words):
-    """words: {as it stands there: the right one} -> ({file: its new bytes}, {word: how many times})"""
-    wanted = {word: everywhere._whole(word) for word in words}
+    """words: {as it stands there: the right one} -> ({file: its new bytes}, {word: how many times}). All in one go: what was put there is no word to be put right"""
+    wanted = re.compile("|".join(everywhere._whole(word).pattern for word in sorted(words, key=len, reverse=True)))
     out, many = {}, Counter()
 
     def changed(text):
-        for word, pattern in wanted.items():
-            text, times = pattern.subn(lambda _, word=word: words[word], text)
-            many[word] += times
-        return text
+        def one(hit):
+            many[hit[0]] += 1
+            return words[hit[0]]
+        return wanted.sub(one, text)
     for name, data in files.items():
-        if not any(pattern.search(text) for _, _, text in _read(name, data) for pattern in wanted.values()):
+        if not any(wanted.search(text) for _, _, text in _read(name, data)):
             continue
         if name.endswith(windowbook.ENDING):
             window = windowbook.read(data)
