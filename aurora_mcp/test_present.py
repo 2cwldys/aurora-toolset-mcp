@@ -112,8 +112,19 @@ class Works(Place):
     def call(self, client):
         return SimpleNamespace(request_context=SimpleNamespace(meta={}), session=SimpleNamespace(client_params=SimpleNamespace(client_info=SimpleNamespace(name=client))))
 
+    def test_whoever_only_calls_the_tools_tells_nobody(self):
+        """A kept result calls them, too, and found a folder in the project that nobody had wished for"""
+        with mock.patch.object(aurora_mcp, "presence", self.here), mock.patch.dict(os.environ, AURORA_HAND=""):
+            aurora_mcp.mcp._tool_manager.get_tool("guide").fn("start", call=self.call("somebody"))
+            self.assertEqual((self.here.about, self.here.thread), ({}, None))
+            with mock.patch.object(aurora_mcp, "PAGE_SAID", None), mock.patch.object(self.here, "says") as says:
+                aurora_mcp.listens()
+                aurora_mcp.mcp._tool_manager.get_tool("guide").fn("start", call=self.call("somebody"))
+            self.assertEqual(says.call_args_list[0].kwargs["name"], "Somebody")
+
     def test_a_call_says_who_and_what(self):
         told = []
+        self.here.serves = True
         with mock.patch.object(aurora_mcp, "presence", self.here), mock.patch.object(self.here, "says", lambda **what: told.append(what)), mock.patch.dict(os.environ, AURORA_ITS_MODEL="", AURORA_HAND=""):
             aurora_mcp.mcp._tool_manager.get_tool("guide").fn("start", call=self.call("claude-code"))
             self.assertEqual([(one.get("name"), one["does"]) for one in told[:1]], [("Claude", "Reads the guide: start")])

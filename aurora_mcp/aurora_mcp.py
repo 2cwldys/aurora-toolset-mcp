@@ -1178,13 +1178,14 @@ def boxes():
 
 def is_here(does="", client=""):
     """Tells our own toolset who works here, and at what. Whoever only has this server started and never calls isn't at work"""
-    if os.environ.get("AURORA_HAND") == "1" or not (client or presence.about):
+    if not presence.serves or os.environ.get("AURORA_HAND") == "1" or not (client or presence.about):
         return
     presence.says(does=does, module=module.stem if (module := its_module()) else "", **({"name": present.called(client), "model": os.environ.get("AURORA_ITS_MODEL", "").split(" ")[0]} if client else {}))
 
 
 def listens():
-    """A local agent hears its box from the beginning, also while it does nothing"""
+    """From now on somebody works with this server: a test or a kept result that only calls its tools tells nobody. A local agent hears its box from the beginning, also while it does nothing"""
+    presence.serves = True
     if PAGE_SAID:
         presence.box = PAGE_SAID
         presence.says(name="Local agent", model=os.environ.get("AURORA_ITS_MODEL", "").split(" ")[0], wakes=True, does="")
