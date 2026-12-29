@@ -2,20 +2,28 @@
 agent finds out by itself whether a quest comes to its end, before a person walks into it. Nothing is written into the module, and no window is needed.
 
 Whoever builds the module knows it by names, so names are enough: of a person, a thing, a tag, an area. A step that can't be done says why, and what there is instead."""
+import math
 import re
 
 import leadsto
+import outlines
 import playthrough
 
 NAME = "agent"  # its game goes on with "play on: ..."
 BEGINS = re.compile(r"play( on)?\s*(?:[:>,]\s*|$)(.*)", re.I | re.S)
 PARTS = re.compile(r"\s*(?:[;,\n]|->|>|\bthen\b)\s*", re.I)
+QUOTE = '"'
+QUOTED = re.compile(r'"[^"]*"')
+JOINED = 4  # so many parts can be one name: "Hulda, the Baker"
+SPACE = 0.25  # meters between two looks at what lies on the way
 THE = re.compile(r"^(?:the|a|an|my|his|her|their)\s+", re.I)
 DEEDS = (  # what a step says -> what is done. The first that fits counts
     (r"with (\d+) gold", "gold"), (r"(?:begin|start|be|stand)? ?(?:in|at) (.+)", "begin"), (r"(?:talk|speak) (?:to|with) (.+)", "talk"), (r"(?:say |answer )?(\d+)", "number"), (r"(?:say|answer) (.+)", "say"),
-    (r"(?:take|loot) (?:all|everything)(?: .+)?", "all"), (r"buy (.+)", "buy"), (r"(?:close|leave|end|bye|goodbye|say goodbye)(?: .+)?", "leave"), (r"(?:go|walk|travel) (?:to|into|in|through|down to|up to|back to) (.+)", "go"),
+    (r"(?:take|loot) (?:all|everything)(?: .+)?", "all"), (r"buy (.+)", "buy"), (r"(?:close|leave|end|bye|goodbye|say goodbye)(?: (?:it|now|the (?:shop|store|talk|conversation)))?", "leave"), (r"(?:close|shut) (.+)", "close"),
+    (r"(?:go|walk|travel) (?:to|into|in|through|down to|up to|back to) (.+)", "go"), (r"(?:leave|exit) (.+)", "nowhere"), (r"((?:sell|attack|fight|kill|cast|rest|sleep|equip|wear|wield|drop|give|steal|pickpocket|disarm|sneak|jump|follow)\b.*)", "unplayed"),
     (r"(?:step|walk|run) (?:on|onto|over) (.+)", "step"), (r"take (.+)", "take"), (r"(?:open|use|click|click on|pull|push|unlock|read|try|touch|pick up) (.+)", "use"))
-KINDS = {"talk": ("creature",), "step": ("trigger", "encounter"), "use": ("placeable", "door", "creature", "item")}
+KINDS = {"talk": ("creature",), "step": ("trigger", "encounter"), "use": ("placeable", "door", "creature", "item"), "take": ("item",)}
+KINDS["go"] = KINDS["use"] + KINDS["step"] + ("waypoint",)
 AROUND = 12  # so many of what is there are named
 
 
@@ -23,8 +31,34 @@ class Undone(ValueError):
     """A step can't be done, and why"""
 
 
-def split(words):
-    return [one for part in PARTS.split(words) if (one := part.strip(" .!\"'"))]
+def parts(words):
+    """[(where a step begins, where it ends)]. What stands in quotes is one"""
+    masked, out, at = QUOTED.sub(lambda hit: "_" * len(hit[0]), words), [], 0
+    for hit in PARTS.finditer(masked):
+        out.append((at, hit.start()))
+        at = hit.end()
+    return [(begin, end) for begin, end in (*out, (at, len(words))) if words[begin:end].strip(" .!\"'")]
+
+
+def bare(words):
+    """A step without what stands around it. Quotes stay if they belong to it"""
+    words = words.strip(" .!")
+    return words if QUOTED.search(words) else words.strip("\"'")
+
+
+def understood(step):
+    """-> (what is done, [the words that it is about])"""
+    return next(((does, [*hit.groups()]) for words, does in DEEDS if does != "begin" and (hit := re.fullmatch(words, step, re.I | re.S))), ("answers_or_uses", [step]))
+
+
+def fitting(words, names):
+    """Which of these names is meant: the whole of one before whole words in one -> its place, or None. "no" is no part of "I know" """
+    said, names = plain(words), [plain(one) for one in names]
+    if not said:
+        return None
+    if said in names:
+        return names.index(said)
+    return next((n for n, one in enumerate(names) if re.search(rf"(?<!\w){re.escape(said)}(?!\w)", one)), None)
 
 
 def called(one):
@@ -32,10 +66,10 @@ def called(one):
 
 
 class Steps:
-    """One who plays from words. way(area, from, to): whether one can walk there, or None if nobody can tell"""
+    """One who plays from words. way(area, from, to): the spots at which one turns on the way there, nothing if no way leads there, or None if nobody can tell"""
     def __init__(self, files, find, way=None):
         self.files, self.find, self.way, self.now = files, find, way, None
-        self.answers, self.lines = {}, []
+        self.answers, self.lines, self.known = {}, [], {}
 
     # ---- where all of it stands ----------------------------------------------------------------------------------
     def kept(self):
@@ -56,9 +90,11 @@ class Steps:
         root = playthrough.fields_in(bytes(self.files["module.ifo"])) if "module.ifo" in self.files else {}
         first = str(root.get("Mod_Entry_Area") or "").lower()
         place, turn = [float(root.get(f"Mod_Entry_{axis}", 0) or 0) for axis in "XYZ"], 0.0
-        code = self.area(area) if area else first if f"{first}.git" in self.files else next((name[:-4] for name in sorted(self.files) if name.endswith(".git")), "")
+        code = self.areas(area)[0] if area else first if f"{first}.git" in self.files else next((name[:-4] for name in sorted(self.files) if name.endswith(".git")), "")
         if not code:
             raise Undone("the module has no area yet")
+        if not area and code != first:
+            self.lines.append(f"  WRONG: {f'players begin in the area {first}, and that is not there' if first else 'nothing says where players begin'}, so in the game nobody gets into this module. Here it begins in {self.titles()[code]}")
         if code != first:
             rows = playthrough.rows_in(bytes(self.files[f"{code}.git"]))
             one = next((row for kind in ("waypoint", "door", "creature", "placeable") for key, row in rows.items() if key.startswith(kind)), {})
@@ -66,13 +102,17 @@ class Steps:
         playthrough.GAMES.pop(NAME, None)
         self.deed("begins", code, *place, turn)
 
-    def area(self, words):
-        words = plain(words)
-        titles = {name[:-4]: str(playthrough.spoken(playthrough.fields_in(bytes(self.files[name])).get("Name")) or "") for name in sorted(self.files) if name.endswith(".are")}
-        for fits in (lambda one: one == words, lambda one: words in one):
-            if found := [code for code, title in titles.items() if fits(plain(title)) or fits(code)]:
-                return found[0]
-        raise Undone(f'there is no area "{words}". There are: {", ".join(title or code for code, title in titles.items())}')
+    def titles(self):
+        return {name[:-4]: str(playthrough.spoken(playthrough.fields_in(bytes(self.files[name])).get("Name")) or "") or name[:-4] for name in sorted(self.files) if name.endswith(".are")}
+
+    def areas(self, words, whole=False):
+        """The codes of all areas that are called so. whole: only by the whole name"""
+        said, titles = plain(words), self.titles()
+        found = [code for code, title in titles.items() if said in (plain(title), code)]
+        found = found or [] if whole else found or [code for code, title in titles.items() if fitting(said, [title, code]) is not None]
+        if not found and not whole:
+            raise Undone(f'there is no area "{said}". There are: {", ".join(titles.values())}')
+        return found
 
     # ---- who is meant --------------------------------------------------------------------------------------------
     def those(self, kinds):
@@ -81,17 +121,34 @@ class Steps:
         every = [*((key, one) for key, one in world.places.items()), *((world.key(one), one) for one in world.came)]
         return sorted((((one.at[0] - you.at[0]) ** 2 + (one.at[1] - you.at[1]) ** 2) ** 0.5, key, one) for key, one in every if one.area is you.area and one.kind in kinds and not one.gone and not isinstance(one.at, str))
 
-    def one(self, words, kinds):
-        """Who is called so: by the whole name before a part of it, and the nearest of several -> its key"""
+    def named(self, words, kinds, whole=False):
+        """[(key, one)] of all here that are called so: by the whole name before a part of it, the nearest first"""
         said, there = plain(words), self.those(kinds)
-        for fits in (lambda name: name == said, lambda name: re.search(rf"\b{re.escape(said)}\b", name), lambda name: said in name):
-            if found := [(key, one) for _, key, one in there if any(fits(name) for name in {plain(one.name), one.tag.lower(), one.resref.lower()} if name)]:
-                break
-        else:
-            raise Undone(f'nobody and nothing here is called "{words}". {self.around(kinds)}')
-        if len({called(one) for _, one in found}) < len(found):
-            self.lines.append(f"  (the nearest of {len(found)})")
-        return found[0]
+        for fits in (lambda name: name == said, *(() if whole else (lambda name: fitting(said, [name]) is not None, lambda name: said in name))):
+            if said and (found := [(key, one) for _, key, one in there if any(fits(name) for name in {plain(one.name), one.tag.lower(), one.resref.lower()} if name)]):
+                return found
+        return []
+
+    def one(self, words, kinds):
+        """Who is meant -> (its key, it, where one stands before it): of several with one name the nearest to which a way leads"""
+        found = self.named(words, kinds)
+        if not found:
+            if any(fitting(words, [item.name, item.tag]) is not None for item in self.world.player.items if not item.gone):
+                raise Undone(f'"{plain(words)}" is in the bag. What an item does when somebody uses it isn\'t played')
+            raise Undone(f'nobody and nothing here is called "{words.strip(QUOTE)}". {self.around(kinds)}')
+        why = ""
+        for key, one in found:
+            try:
+                self.reach(key, one)
+            except Undone as err:
+                why = why or str(err)
+                continue
+            others = [other for _, other in found if other is not one and called(other) == called(one)]
+            if others:
+                tags = [*dict.fromkeys(other.tag for other in others if other.tag and other.tag != one.tag)]
+                self.lines.append(f"  (one of {len(others) + 1}, the nearest to which a way leads{f'. The tags of the others: {', '.join(tags[:6])}' if tags else ''})")
+            return key, one
+        raise Undone(why)
 
     def around(self, kinds=("creature", "door", "placeable", "item", "trigger")):
         usable = [one for _, _, one in self.those(kinds) if one.kind != "placeable" or int(self.world.row(one).get("Useable", 0) or 0)]
@@ -99,30 +156,90 @@ class Steps:
         more = f" and {len(names) - AROUND} more" if len(names) > AROUND else ""
         return f"There is: {', '.join(names[:AROUND])}{more}" if names else "There is nobody and nothing of that kind here"
 
+    def place(self, one):
+        """Where somebody stands who is there. A trigger is meant in its middle"""
+        corners = outlines.of(self.world.row(one)) if one.kind in KINDS["step"] else []
+        return (*outlines.middle(corners), one.at[2]) if len(corners) > 2 else tuple(float(value) for value in one.at)
+
     def reach(self, key, one):
-        """Goes there, if a way leads there"""
-        you = self.world.player
-        if self.way and one.area and self.way(one.area.resref, tuple(you.at[:2]), tuple(one.at[:2])) is False:
-            raise Undone(f"no way leads from {you.at[0]:.0f}, {you.at[1]:.0f} to {called(one)} at {one.at[0]:.0f}, {one.at[1]:.0f}. area_map shows the walls")
-        return [float(value) for value in one.at]
+        """-> the spots on the way there, [] if nobody can tell. Undone if no way leads there"""
+        you, goal = self.world.player, self.place(one)
+        asks = (one.area.resref, tuple(you.at[:2]), goal[:2]) if self.way and one.area else None
+        if asks and asks not in self.known:  # whoever is chosen from several was asked for before
+            self.known[asks] = self.way(*asks)
+        way = self.known.get(asks)
+        if way is not None and not way:
+            raise Undone(f"no way leads from {you.at[0]:.0f}, {you.at[1]:.0f} to {called(one)} at {goal[0]:.0f}, {goal[1]:.0f}. area_map shows the walls")
+        return way if isinstance(way, list) else []
+
+    def walks(self, key, one):
+        """Goes there. Whatever they step on happens on the way, as it does to a player"""
+        world, area = self.world, self.world.player.area
+        way = self.reach(key, one)
+        grounds = [(its, there, corners) for its, there in world.places.items() if there.area is area and there.kind in KINDS["step"] and its != key and len(corners := outlines.of(world.row(there))) > 2] if len(way) > 1 else []
+        within = {its for its, _, corners in grounds if outlines.holds(corners, *way[0][:2])}
+        for (x1, y1), (x2, y2) in zip(way, way[1:]):
+            many = max(1, math.ceil(math.dist((x1, y1), (x2, y2)) / SPACE))
+            for n in range(1, many + 1):
+                x, y = x1 + (x2 - x1) * n / many, y1 + (y2 - y1) * n / many
+                for its, there, corners in grounds:
+                    if bool(outlines.holds(corners, x, y)) == (its in within) or there.gone:
+                        continue
+                    within ^= {its}
+                    if its not in within and there.kind != "trigger":
+                        continue
+                    self.deed("steps" if its in within else "leaves", its, x, y, 0.0)
+                    if its in within or self.now["lines"]:
+                        self.lines.append(f"  (on the way {'onto' if its in within else 'off'} {called(there)}, at {x:.0f}, {y:.0f})")
+                        self.told()
+                    if self.now["area"] != area.resref or self.now["went"] is not None:
+                        raise Undone(f"on the way to {called(one)} one steps on {called(there)}, and that leads to {self.now['title']}, {self.now['at'][0]:.0f}, {self.now['at'][1]:.0f}")
+                    if self.now["talk"]:
+                        raise Undone(f"on the way to {called(one)} one steps on {called(there)}, and {self.now['talk']['who']} begins to talk. Answer, and go on from there")
+        return [*self.place(one)]
 
     def on(self, deed, key, one):
-        self.deed(deed, key, *self.reach(key, one))
+        self.deed(deed, key, *self.walks(key, one))
 
     # ---- the steps -----------------------------------------------------------------------------------------------
     def talk(self, words):
+        """To somebody, or to a thing that has something to say, such as a sign"""
+        if not self.named(words, KINDS["talk"]) and self.named(words, ("placeable", "door")):
+            return self.use(words)
         self.on("uses", *self.one(words, KINDS["talk"]))
 
     def use(self, words):
-        self.on("uses", *self.one(words, KINDS["use"]))
+        key, one = self.one(words, KINDS["use"])
+        if one.kind == "placeable" and (int((row := self.world.row(one)).get("Static", 0) or 0) or not int(row.get("Useable", 0) or 0)):
+            raise Undone(f"{called(one)} can't be used: {'it is Static' if int(row.get('Static', 0) or 0) else 'its Useable is off'}")
+        self.on("uses", key, one)
+
+    def close(self, words):
+        """A door, or what is open just now"""
+        doors = self.named(words, ("door",))
+        if not doors or self.now.get("holds") and fitting(words, [self.now["holds"]["name"]]) is not None:
+            return self.leave() if self.now.get("holds") or self.now.get("shop") else self.lines.append("  (that wasn't open)")
+        key, one = self.one(words, ("door",))
+        if not self.world.is_so(one, "open"):
+            return self.lines.append("  (it is closed already)")
+        self.on("uses", key, one)
+
+    def nowhere(self, words):
+        raise Undone(f'say where to: "go to AREA". To leave {plain(words)} is no place')
+
+    def unplayed(self, words):
+        raise Undone(f'"{words.split()[0].lower()}" isn\'t played here, only talks, scripts, doors, chests, shops and ways. For the rest the game is there')
+
+    def gold(self, *_):
+        raise Undone('the gold with which one begins is said first: "play: with 500 gold, ..."')
 
     def step(self, words):
         self.on("steps", *self.one(words, KINDS["step"]))
 
     def number(self, words):
         shown = (self.now.get("talk") or {}).get("open", [])
-        if self.now.get("shop"):
-            return self.deed("buys", int(words) - 1)
+        if self.now.get("shop") and not shown:
+            return self.buy(words)
         if not self.now.get("talk"):
             raise Undone(f"nobody is asking anything, so there is no answer {words}")
         if not 0 < int(words) <= len(shown):
@@ -130,16 +247,17 @@ class Steps:
         self.deed("says", shown[int(words) - 1]["way"])
 
     def say(self, words):
-        shown, said = (self.now.get("talk") or {}).get("open", []), plain(words)
-        for fits in (lambda one: one == said, lambda one: said in one):
-            if found := [one for one in shown if fits(plain(one["words"]))]:
-                return self.deed("says", found[0]["way"])
-        raise Undone(f'"{words}" is none of the answers that one can give now')
+        shown = (self.now.get("talk") or {}).get("open", [])
+        n = fitting(words, [one["words"] for one in shown])
+        if n is None:
+            raise Undone(f'"{plain(words)}" is none of the answers that one can give now')
+        if plain(shown[n]["words"]) != plain(words):
+            self.lines.append(f"  (the answer: {shown[n]['words']})")
+        self.deed("says", shown[n]["way"])
 
     def answers_or_uses(self, words):
         """A step that says nothing of what is done: an answer if somebody waits for one, else the name of something"""
-        said = plain(words)
-        if any(said in plain(one["words"]) for one in (self.now.get("talk") or {}).get("open", [])):
+        if fitting(words, [one["words"] for one in (self.now.get("talk") or {}).get("open", [])]) is not None:
             return self.say(words)
         return self.use(words)
 
@@ -149,57 +267,101 @@ class Steps:
         self.deed("takes", None)
 
     def take(self, words):
-        holds, said = self.now.get("holds"), plain(words)
-        if not holds:
-            return self.on("uses", *self.one(words, ("item",)))
-        n = next((n for n, (name, _) in enumerate(holds["items"]) if said in plain(name)), None)
+        holds = self.now.get("holds")
+        if not holds or fitting(words, [name for name, _ in holds["items"]]) is None and self.named(words, KINDS["take"]):
+            return self.on("uses", *self.one(words, KINDS["take"]))
+        n = fitting(words, [name for name, _ in holds["items"]])
         if n is None:
-            raise Undone(f'there is no "{words}" in it, only: {", ".join(name for name, _ in holds["items"]) or "nothing"}')
+            raise Undone(f'there is no "{plain(words)}" in it, only: {", ".join(name for name, _ in holds["items"]) or "nothing"}')
         self.deed("takes", n)
 
     def buy(self, words):
         shop, said = self.now.get("shop"), plain(words)
         if not shop:
             raise Undone("no shop is open")
-        n = int(said) - 1 if said.isdigit() else next((n for n, (name, _) in enumerate(shop["goods"]) if said in plain(name)), None)
+        n = int(said) - 1 if said.isdigit() else fitting(words, [name for name, _ in shop["goods"]])
         if n is None or not 0 <= n < len(shop["goods"]):
-            raise Undone(f'the shop has no "{words}", only: {", ".join(name for name, _ in shop["goods"]) or "nothing"}')
+            raise Undone(f'the shop has no "{said}", only: {", ".join(name for name, _ in shop["goods"]) or "nothing"}')
         self.deed("buys", n)
 
     def leave(self, *_):
+        if not any(self.now.get(one) for one in ("talk", "holds", "shop")):
+            return self.lines.append("  (nothing was open, and nobody was talking any more)")
         self.deed("ends" if self.now.get("talk") else "closes")
 
     def go(self, words):
-        """Into another area, through as many doors as it takes, or to somebody or something here"""
-        try:
-            goal = self.area(words)
-        except Undone:
-            key, one = self.one(words, KINDS["use"] + KINDS["step"] + ("waypoint",))
-            if one.kind in ("door", "trigger"):
-                return self.on("steps" if one.kind == "trigger" else "uses", key, one)
-            self.world.player.at = tuple(self.reach(key, one))
-            return None
-        here = self.world.player.area.resref
-        if goal == here:
-            self.lines.append("  (they are there already)")
-            return None
-        there, ways, todo = leadsto.places(self.files), {here: []}, [here]
+        """Into another area, through as many doors as it takes, or to somebody or something here. A whole name counts before a part of one"""
+        areas = self.areas(words, whole=True)
+        if not areas and not self.named(words, KINDS["go"], whole=True):
+            try:
+                areas = self.areas(words)
+            except Undone:
+                pass
+        if areas:
+            return self.travels(areas)
+        key, one = self.one(words, KINDS["go"])
+        if one.kind in ("door", "trigger"):
+            return self.on("steps" if one.kind == "trigger" else "uses", key, one)
+        self.world.player.at = tuple(self.walks(key, one))
+        return None
+
+    def ways(self):
+        """({area: [(a door or a way out in it, the area behind it)]}, {area: the areas through which one comes there}) from where they are"""
+        world, there, leads = self.world, leadsto.places(self.files), {}
+        for key, (area, _, kind, _) in there.items():
+            one = world.places.get(key)
+            goal = world.everyone.get(world.targets.get(one.number)) if one else None  # a script has given it another one
+            others = [goal.area.resref] if goal and goal.area else [there[other][0] for other in leadsto.other_side(key, there)[:1]] if kind != "waypoint" else []
+            leads.setdefault(area, []).extend((key, other) for other in others if other != area)
+        out, todo = {world.player.area.resref: []}, [world.player.area.resref]
         for area in todo:
-            for key, (its, _, kind, _) in there.items():
-                if its == area and kind != "waypoint" and (leads := leadsto.other_side(key, there)) and (next_ := there[leads[0]][0]) not in ways:
-                    ways[next_] = [*ways[area], (key, next_)]
-                    todo.append(next_)
-        if goal not in ways:
-            raise Undone(f'no door and no way out leads there from here. From here one comes to: {", ".join(dict.fromkeys(title for area, title, _, _ in there.values() if area in ways and area != here)) or "nowhere"}')
-        for key, next_ in ways[goal]:
-            one = self.world.places[key]
-            self.on("steps" if one.kind == "trigger" else "uses", key, one)
-            if self.now["area"] != next_:
+            for _, other in leads.get(area, ()):
+                if other not in out:
+                    out[other] = [*out[area], other]
+                    todo.append(other)
+        return leads, out
+
+    def travels(self, areas):
+        """areas: the codes of all that are meant, of which it takes the nearest"""
+        titles, (leads, comes) = self.titles(), self.ways()
+        goal = min((one for one in areas if one in comes), key=lambda one: len(comes[one]), default=None)
+        if goal is None:
+            raise Undone(f'no door and no way out leads to {" or to ".join(titles[one] for one in areas[:4])} from here. From here one comes to: {", ".join(titles.get(one, one) for one in comes if comes[one]) or "nowhere"}')
+        if len(areas) > 1:
+            self.lines.append(f"  (to {titles[goal]}, the nearest of {len(areas)} areas with these words)")
+        if not comes[goal]:
+            self.lines.append("  (they are there already)")
+        for next_ in comes[goal]:
+            here, why = self.world.player.area.resref, []
+            for key in [key for key, other in leads[here] if other == next_]:
+                one = self.world.places[key]
+                try:
+                    self.on("steps" if one.kind == "trigger" else "uses", key, one)
+                except Undone as err:
+                    if self.world.player.area.resref != here:
+                        raise
+                    why.append(str(err))
+                    continue
+                if self.now["area"] != here:
+                    break
                 self.told()
-                raise Undone(f"{called(one)} doesn't lead there now")
+                why.append(f"{called(one)} doesn't lead there now")
+            if self.now["area"] != next_:
+                raise Undone("; ".join(why) if self.now["area"] == here else f"one comes to {self.now['title']} instead")
             if next_ != goal:
                 self.told()
-        return None
+
+    def belongs(self, text, todo):
+        """How many of the parts are one step, for a name or an answer can have a comma in it. Most often one"""
+        for many in range(min(JOINED, len(todo)), 1, -1):
+            does, given = understood(bare(text[todo[0][0]:todo[many - 1][1]]))
+            names = [one["words"] for one in (self.now.get("talk") or {}).get("open", [])] if does in ("say", "answers_or_uses") else []
+            names += [name for what, its in (("take", "holds"), ("buy", "shop")) if does == what and self.now.get(its) for name, _ in self.now[its].get("items") or self.now[its].get("goods") or ()]
+            if plain(given[0] if given else "") in map(plain, names) or does == "go" and self.areas(given[0], whole=True):
+                return many
+            if does in ("talk", "use", "step", "take", "go", "close", "answers_or_uses") and self.named(given[0], KINDS.get(does, KINDS["use"]), whole=True):
+                return many
+        return 1
 
     # ---- telling -------------------------------------------------------------------------------------------------
     def told(self):
@@ -235,35 +397,45 @@ def plain(words):
 def told(files, find, words, way=None):
     """For compiler.PLAYS. words: "play: talk to Hulda, 1", or "play on: ..." for more steps in the same game -> what happens, line by line"""
     asked = BEGINS.fullmatch(words.strip())
-    steps, me = split(asked[2]), Steps(files, find, way)
+    text, me = asked[2], Steps(files, find, way)
+    todo = parts(text)
+    first = lambda: bare(text[slice(*todo[0])]) if todo else ""
     try:
-        while steps and (hit := re.fullmatch(DEEDS[0][0], steps[0], re.I)):
-            me.answers[playthrough.key_of(playthrough.PURSE_ASKED)] = int(hit[1])
-            steps.pop(0)
         if asked[1]:
             if not me.kept():
                 return 'NOT DONE: no game is going on. Begin with "play: ..."'
-            me.answers = me.answers or me.kept().answers
+            me.answers = me.kept().answers
             me.deed()
         else:
-            hit = steps and re.fullmatch(DEEDS[1][0], steps[0], re.I)
+            while hit := re.fullmatch(DEEDS[0][0], first(), re.I):
+                me.answers[playthrough.key_of(playthrough.PURSE_ASKED)] = int(hit[1])
+                todo.pop(0)
+            hit = re.fullmatch(DEEDS[1][0], first(), re.I)
             me.begins(hit[1] if hit else "")
-            steps = steps[1:] if hit else steps
-            me.lines.append(f"Begins in {me.now['title'] or me.now['area']}")
+            del todo[:bool(hit)]
+            while hit and (rich := re.fullmatch(DEEDS[0][0], first(), re.I)):  # "in the hall, with 500 gold"
+                me.answers[playthrough.key_of(playthrough.PURSE_ASKED)] = int(rich[1])
+                todo.pop(0)
+                me.begins(hit[1])
+            me.lines.insert(0, f"Begins in {me.now['title'] or me.now['area']}")
             me.told()
-        if not steps:
+        if not todo:
             me.lines.append(me.around() + '. Say what they do: "play: talk to NAME, 1, open NAME, take all, go to AREA"')
     except Undone as err:
         return f"NOT DONE: {err}"
-    for n, step in enumerate(steps, 1):
+    n = 0
+    while todo:
+        many = me.belongs(text, todo)
+        step, n = bare(text[todo[0][0]:todo[many - 1][1]]), n + 1
+        del todo[:many]
         me.lines.append(f"{n}. {step}")
-        does, given = next(((does, hit.groups()) for words_, does in DEEDS if does not in ("gold", "begin") and (hit := re.fullmatch(words_, step, re.I))), ("answers_or_uses", (step,)))
+        does, given = understood(step)
         try:
             got = me.now
             getattr(me, does)(*given)
             if me.now is not got:
                 me.told()
         except Undone as err:
-            return "\n".join([f"NOT DONE, step {n} of {len(steps)}: {err}.", *me.lines, *me.stands()])
+            return "\n".join([f"NOT DONE, step {n} of {n + len(todo)}: {err}.", *me.lines, *me.stands()])
     wrong = sum("WRONG: " in line for line in me.lines)
-    return "\n".join([f"PLAYED{f', all {len(steps)} steps' if len(steps) > 1 else ''}" + (f", but look at the {'line' if wrong == 1 else f'{wrong} lines'} with WRONG" if wrong else "") + ".", *me.lines, *me.stands()])
+    return "\n".join([f"PLAYED{f', all {n} steps' if n > 1 else ''}" + (f", but look at the {'line' if wrong == 1 else f'{wrong} lines'} with WRONG" if wrong else "") + ".", *me.lines, *me.stands()])

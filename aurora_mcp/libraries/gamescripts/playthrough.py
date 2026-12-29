@@ -8,8 +8,9 @@ import math
 import re
 from typing import NamedTuple
 
+import gamesounds
 import talkbook
-from enacting import NOBODY, World, key_of
+from enacting import NOBODY, Place, World, key_of
 from machine import Trouble
 from module_check import LISTS, load_gff
 from palette import spoken
@@ -25,6 +26,11 @@ KNOWN = {"is": "are", "has": "have", "does": "do", "goes": "go", "was": "were"}
 COINS = "nw_it_gold001"  # a pile of these is gold as soon as somebody has it
 DEEDS = ("begins", "steps", "leaves", "uses", "closes", "takes", "buys", "says", "ends")  # what a player can do
 HAVE = ("nw_", "x0_", "x1_", "x2_", "x3_")  # how the game's own scripts begin
+HELLO = 34  # the place of the greeting in the voice set of a creature, as VOICE_CHAT_HELLO
+NOISES = {"gold": "it_coins", "item": "it_pickup", "journal": "gui_journaladd", "done": "gui_quest_done"}  # files of the game that tell a player of it
+MOST_HEARD = 12  # sounds that one deed brings
+JUMPS = 6  # areas through which scripts lead somebody with one deed, and so many times things that were got bring others
+HOSTILE = 1  # the faction of the enemies in each module
 
 
 @functools.lru_cache(256)
@@ -52,7 +58,9 @@ class Played(World):
         self.keys = {one.number: place for place, one in self.places.items()}
         self.states, self.changes, self.came = {}, [], []  # {key: {"open": .., "locked": .., "gone": ..}}, [[when, key, the same]] since the last deed, [who was made by a script]
         self.begun = self.shop = self.went = None  # what a script has opened: (who speaks, the talk), a store, another place
+        self.sounds, self.greets = [], True  # [[when, the key of what is heard as hearing.py knows it, where or None]] since the last deed, whether the talk that begins has a greeting before it
         self.stocked, self.targets = set(), {}
+        self.got = self.taken = None  # the item of which the module's OnAcquireItem or the OnDisturbed of a chest is told: (it, from whom)
 
     def row(self, one):
         """The fields of something that stands in an area, {} for what came later"""
@@ -70,8 +78,34 @@ class Played(World):
     def key(self, one):
         return self.keys.get(one.number) or f"new/{one.number}"
 
+    def hears(self, key, one=None):
+        """Something is heard once. key: as in hearing.py, one: where, or it is in the ear of the player"""
+        if len(self.sounds) < MOST_HEARD:
+            self.sounds.append([self.now, key, [round(float(v), 2) for v in one.at] if one and one.at and one is not self.player else None])
+
+    def voiced(self, one, which):
+        """A door or a chest "opens", or somebody says what stands at this place of their voice set"""
+        place, ending = self.keys.get(one.number), {"creature": "utc", "placeable": "utp"}.get(one.kind)
+        if place or ending and one.resref:
+            self.hears(f"thing:{place}~{which}" if place else f"blueprint:{one.resref}.{ending}~{which}", one)
+
+    def _PlaySound(self, its, name):
+        if name and (self.find(f"{name.lower()}.wav") or gamesounds.data_of(name)):
+            self.hears(f"file:{name.lower()}.wav", self.me)
+            return self.tell("a sound is heard")
+        self.tell(f'no sound is heard: there is no "{name}"', "wrong")
+
+    def _PlayVoiceChat(self, its, which, who=0):
+        one = self.everyone.get(who)
+        if not one:
+            return self.tell("nobody calls out: PlayVoiceChat is given somebody who isn't there", "wrong")
+        self.tell(f"{one} calls out: {self.words(which, 'int', its.takes[0][1])}")
+        self.voiced(one, int(which))
+
     def becomes(self, one, **what):
         key = self.key(one)
+        if one.kind in ("door", "placeable") and "open" in what and what["open"] != self.is_so(one, "open"):
+            self.voiced(one, "opens" if what["open"] else "closes")
         self.states.setdefault(key, {}).update(what)
         self.changes.append([self.now, key, what])
 
@@ -140,6 +174,46 @@ class Played(World):
         item.gone = True
         return True
 
+    def _GetModuleItemAcquired(self, its):
+        return self.got[0].number if self.got else NOBODY
+
+    def _GetModuleItemAcquiredBy(self, its):
+        return self.player.number if self.got else NOBODY
+
+    def _GetModuleItemAcquiredFrom(self, its):
+        return self.got[1].number if self.got and self.got[1] else NOBODY
+
+    def _GetModuleItemAcquiredStackSize(self, its):
+        return getattr(self.got[0], "many", 1) if self.got else 0
+
+    def _GetInventoryDisturbItem(self, its):
+        return self.taken[0].number if self.taken else NOBODY
+
+    def _GetInventoryDisturbType(self, its):
+        return self.known.get("INVENTORY_DISTURB_TYPE_REMOVED", 1)
+
+    def _GetLastDisturbed(self, its):
+        return self.player.number
+
+    def _ChangeToStandardFaction(self, its, who, faction):
+        if one := self.everyone.get(who):
+            one.hostile = faction == self.known.get("STANDARD_FACTION_HOSTILE", 0)
+            self.tell(f"{one} changes to the faction {self.words(faction, 'int', its.takes[1][1])}")
+
+    def _ChangeFaction(self, its, who, other):
+        one, member = self.everyone.get(who), self.everyone.get(other)
+        if one and member:
+            one.hostile = member is not self.player and self.is_foe(member)
+            self.tell(f"{one} changes to the faction of {member}")
+
+    def is_foe(self, one):
+        """Whether players are its enemies: by what a script made of it, else by its faction"""
+        if hasattr(one, "hostile"):
+            return one.hostile
+        rows = fields_in(bytes(self.files["repute.fac"])).get("RepList", ()) if "repute.fac" in self.files else ()
+        side = int(self.row(one).get("FactionID", 2) or 0)
+        return next((int(row.get("FactionRep", 100)) <= 10 for row in rows if int(row.get("FactionID1", -1)) == 0 and int(row.get("FactionID2", -1)) == side), side == HOSTILE)
+
     def answer(self, its, given, words):
         """Who plays here comes in plain clothes, and nobody has to be asked for each slot"""
         return NOBODY if its.name == "GetItemInSlot" and self.everyone.get(given[1]) is self.player else super().answer(its, given, words)
@@ -150,6 +224,9 @@ class Played(World):
         if len(self.lines) > had and who is self.player:
             its = quests_in(bytes(self.files["module.jrl"])).get(quest) if "module.jrl" in self.files else None
             self.lines[had:] = [(self.now, f"New in your journal: {str(spoken(its.get('Name')) or quest) if its else quest}", "good") if its else (self.now, f"The journal of the module has no quest {quest}", "wrong")]
+            if its:
+                over = any(int(one.get("ID", -1)) == entry and int(one.get("End", 0) or 0) for one in its.get("EntryList", ()))
+                self.hears(f"file:{NOISES['done' if over else 'journal']}.wav")
 
     # ---- talks, shops, doors and places ------------------------------------------------------------------------
     def begins(self, one, talk):
@@ -158,8 +235,8 @@ class Played(World):
     def _BeginConversation(self, its, talk="", *_):
         self.begins(self.me, talk)
 
-    def _ActionStartConversation(self, its, whom, talk="", *_):
-        other = self.everyone.get(whom)
+    def _ActionStartConversation(self, its, whom, talk="", alone=0, greets=1, *_):
+        other, self.greets = self.everyone.get(whom), bool(greets)
         self.begins(other if self.me is self.player and other else self.me, talk)
 
     def _SpeakOneLinerConversation(self, its, talk="", *_):
@@ -169,6 +246,15 @@ class Played(World):
             scene.speak(scene.talk.root["StartingList"])
             if scene.says:
                 self.tell(f"{one} says: {scene.says['words']}", "says")
+                self.spoken(scene)
+
+    def spoken(self, scene, first=False):
+        """The line that somebody says is heard if it has a sound. Else they greet whoever comes to them"""
+        if scene.says and scene.says["sound"]:
+            self.hears(f"file:{scene.says['sound'].lower()}.wav", scene.who)
+        elif scene.says and first and self.greets:
+            self.voiced(scene.who, HELLO)
+        self.greets = True
 
     def _OpenStore(self, its, store, who, dearer=0, cheaper=0):
         one = self.everyone.get(store)
@@ -245,7 +331,8 @@ class Game:
         self.files, self.find = files, find
         self.scene = self.held = self.shop = None  # the talk, the chest and the shop that are open
         self.wrong, self.start, self.been = "", 0.0, set()
-        self.heard = {"lines": [], "changes": [], "went": None, "wrong": ""}  # what the page wasn't told yet
+        self.place, self.had = None, set()  # the area whose OnEnter has run, the numbers of the items whose OnAcquireItem has run
+        self.silence()
 
     # ---- finding -------------------------------------------------------------------------------------------------
     def mark(self, deed):
@@ -265,19 +352,31 @@ class Game:
     # ---- doing ---------------------------------------------------------------------------------------------------
     def do(self, deed):
         world = self.world
-        world.lines, world.changes, world.begun, world.shop, world.went, self.start, self.wrong = [], [], None, None, None, world.now, ""
+        world.lines, world.changes, world.sounds, world.begun, world.shop, world.went, self.start, self.wrong = [], [], [], None, None, None, world.now, ""
+        gold, items = world.player.gold, len(world.player.items)
         if deed[0] not in DEEDS:
             raise Trouble(f"{deed[0]} is nothing that a player does")
         if deed[0] in ("steps", "leaves", "uses") and "/" in (key := str(deed[1])) and not key.startswith("new/") and world.player.area and key.split("/")[0] != world.player.area.resref:
             return  # they have gone on meanwhile, through a door that was still opening
         try:
+            source = self.held or self.shop and self.shop[0]
             getattr(self, f"_{deed[0]}")(*deed[1:])
+            self.arrives()
+            self.gains(source)
             self.opens()
+            if self.scene and self.scene.who.gone and self.scene.open:
+                self.scene.open = []
+                world.tell(f"the talk ends here, for {self.scene.who} is gone", "note")
         except Trouble as err:
             self.wrong = str(err)
         except LOST as err:
             self.wrong = f"A script loses track of its own values here ({type(err).__name__})"
+        if world.player.gold != gold:
+            world.hears(f"file:{NOISES['gold']}.wav")
+        if len(world.player.items) > items:
+            world.hears(f"file:{NOISES['item']}.wav")
         since, heard = self.start, self.heard
+        heard["sounds"] += [[round(max(0.0, at - since), 2), key, place] for at, key, place in world.sounds]
         heard["lines"] += sorted(([round(max(0.0, at - since), 2), plainly(words), kind] for at, words, kind in world.lines), key=lambda one: one[0])
         heard["changes"] += [[round(max(0.0, at - since), 2), key, what] for at, key, what in world.changes]
         heard["went"] = heard["went"] if world.went is None else round(max(0.0, world.went - since), 2)
@@ -285,7 +384,7 @@ class Game:
 
     def silence(self):
         """What was told before isn't told again"""
-        self.heard = {"lines": [], "changes": [], "went": None, "wrong": ""}
+        self.heard = {"lines": [], "changes": [], "sounds": [], "went": None, "wrong": ""}  # what the page wasn't told yet
 
     def opens(self):
         """What a script has begun"""
@@ -293,21 +392,57 @@ class Game:
         if world.begun:
             (one, talk), world.begun = world.begun, None
             self.talks(one, talk)
-        if world.shop:
+        if world.shop:  # a talk goes on beside it
             self.shop, world.shop = world.shop, None
-            self.scene = None
+            self.run(world.row(self.shop[0]).get("OnOpenStore"), self.shop[0])
+
+    def arrives(self):
+        """They are in another area by now, through a door or because a script says so: what hangs at leaving the one and at coming into the other happens"""
+        world, you = self.world, self.world.player
+        for _ in range(JUMPS):
+            if you.area is self.place:
+                return
+            old, self.place = self.place, you.area
+            if self.scene and self.scene.who.area is not you.area:
+                world.tell(f"{self.scene.who} says: {self.scene.says['words']}", "says")
+                self._ends()
+            if self.held or self.shop:
+                self._closes()
+            self.run(self.of_area(old, "OnExit"), old)
+            if you.area is self.place:
+                world.tell(f"you come to {you.area.name}", "good")
+                self.comes(you.area)
+
+    def of_area(self, area, event):
+        return fields_in(bytes(self.files[f"{area.resref}.are"])).get(event) if area and f"{area.resref}.are" in self.files else ""
+
+    def gains(self, source=None):
+        """The module's OnAcquireItem, for each item that is new in their bag. source: the chest or the shop from which it is"""
+        world, script = self.world, fields_in(bytes(self.files["module.ifo"])).get("Mod_OnAcquirItem") if "module.ifo" in self.files else ""
+        for _ in range(JUMPS):
+            new = [item for item in world.player.items if item.number not in self.had and not item.gone]
+            if not new:
+                return
+            self.had |= {item.number for item in new}
+            for item in new:
+                world.got = item, source
+                self.run(script, world.module, own=True)
+                world.got = None
 
     def run(self, script, me, own=False):
         """A script that hangs somewhere. own: only if the module brings it along, for what the game's own do there changes nothing that is played here -> whether it was there"""
         script = str(script or "").lower()
         if not script or own and f"{script}.ncs" not in self.files and script.startswith(HAVE):
             return False
+        if not script.startswith(HAVE) and not self.find(f"{script}.ncs"):
+            self.world.tell(f'the script "{script}" ' + ("isn't compiled" if f"{script}.nss" in self.files else "isn't there") + ", so nothing happens", "wrong")
+            return True
         self.world.play(script, me)
         return True
 
     def one(self, key):
         thing = self.world.places.get(key) if not key.startswith("new/") else self.world.everyone.get(int(key[4:]))
-        if not thing or thing.gone:
+        if not thing or thing.gone or self.world.states.get(key, {}).get("gone"):
             raise Trouble("That isn't there any more")
         return thing, self.world.row(thing)
 
@@ -325,6 +460,7 @@ class Game:
         root = fields_in(bytes(self.files["module.ifo"])) if "module.ifo" in self.files else {}
         for name in ("Mod_OnModLoad", "Mod_OnClientEntr"):
             self.run(root.get(name), world.module, own=True)
+        self.place = home
         self.comes(home)
 
     def comes(self, home):
@@ -335,20 +471,38 @@ class Game:
             for key, one in [*world.places.items()]:
                 if one.area is home and one.kind == "creature" and str(script := world.row(one).get("ScriptSpawn") or "").lower() and f"{str(script).lower()}.ncs" in self.files:
                     self.run(script, one)
-        self.run(fields_in(bytes(self.files[f"{home.resref}.are"])).get("OnEnter") if f"{home.resref}.are" in self.files else "", home)
+        self.run(self.of_area(home, "OnEnter"), home)
 
     def _steps(self, key, *at):
         """Into a trigger, or into the ground of an encounter"""
         one, row = self.one(key)
         self.stands(*at)
+        self.leaves_it()
         if one.kind == "encounter":
             return self.met(one, row)
         self.run(row.get("ScriptOnEnter"), one)
-        if int(row.get("Type", 0) or 0) == 2 and int(row.get("TrapFlag", 0) or 0):
-            self.world.tell(f"the trap {one.name or one.tag} goes off", "wrong")
-            self.run(row.get("OnTrapTriggered"), one)
-        elif int(row.get("Type", 0) or 0) == 1 and not self.world.went:
+        if int(row.get("Type", 0) or 0) == 2:
+            self.trapped(one, row)
+        elif int(row.get("Type", 0) or 0) == 1 and not self.world.went and not self.run(row.get("OnClick"), one, own=True):  # a script there takes the place of the way out
             self.goes(one, row)
+
+    def trapped(self, one, row):
+        """A trap goes off. Most are gone after that"""
+        world = self.world
+        if not int(row.get("TrapFlag", 0) or 0) or world.states.get(world.key(one), {}).get("sprung"):
+            return
+        if int(row.get("TrapOneShot", 1) or 0):
+            world.becomes(one, sprung=True)
+        world.tell(f"the trap {one.name or one.tag} goes off" if one.kind == "trigger" else f"the trap of {one} goes off")
+        if not self.run(row.get("OnTrapTriggered"), one):
+            world.tell("what it does to whoever steps into it isn't played", "note")
+
+    def leaves_it(self):
+        """Whoever goes on to something else closes the chest and the shop, and ends the talk"""
+        if self.held or self.shop:
+            self._closes()
+        if self.scene:
+            self._ends()
 
     def _leaves(self, key, *at):
         one, row = self.one(key)
@@ -367,7 +521,7 @@ class Game:
         for n in range(min(many, 8)):
             x, y, z = spots[n % len(spots)]
             aside = n // len(spots)
-            place = type("Spot", (), {"area": one.area, "at": (x + 1.2 * aside, y, z), "facing": math.degrees(math.atan2(self.world.player.at[1] - y, self.world.player.at[0] - x)), "by": None})()
+            place = Place(one.area, (x + 1.2 * aside, y, z), math.degrees(math.atan2(self.world.player.at[1] - y, self.world.player.at[0] - x)))
             self.world._CreateObject(None, 1, beasts[n % len(beasts)], place)
         if many:
             self.world.tell("in the game a fight would begin here. Fights aren't played", "note")
@@ -378,13 +532,9 @@ class Game:
         other = world.everyone.get(world.targets.get(one.number)) or next((there for there in world.everyone.values() if tag and there.kind in kinds and there.tag.lower() == tag.lower() and there is not one), None)
         if not other or not other.area:
             return world.tell(f'{one} leads nowhere: there is no {" or ".join(kinds)} with the tag "{tag}"' if tag else f"{one} leads nowhere yet", "wrong")
-        old, its = world.player.area, world.row(other)
+        its = world.row(other)
         turn = math.degrees(math.atan2(float(its.get("YOrientation", 0)), float(its.get("XOrientation", 1) or 1e-9))) if other.kind == "waypoint" else math.degrees(float(its.get("Bearing", 0))) - 90
         world.moves(world.player, other.area, other.at, turn)
-        if other.area is not old:
-            self.run(fields_in(bytes(self.files[f"{old.resref}.are"])).get("OnExit") if old and f"{old.resref}.are" in self.files else "", old)
-            world.tell(f"you come to {other.area.name}", "good")
-            self.comes(other.area)
 
     def shut(self, one, row):
         """Whether it stays locked: a key opens it, if one has it"""
@@ -401,23 +551,43 @@ class Game:
             return False
         missing = tag and not self.has_key(tag)
         world.tell(f"{one} is locked" + (f'. The key has the tag "{tag}"' if tag else "") + (", and no item of the module has it" if missing else ""), "wrong" if missing else "no")
+        world.voiced(one, "locked")
         if one.kind == "door":
             self.run(row.get("OnFailToOpen"), one)
         return True
 
     def has_key(self, tag):
-        """Whether the module has such an item, lying about or as a blueprint"""
-        return any(one.tag == tag for one in self.world.everyone.values() if one.kind == "item") or any(str(fields_in(bytes(data)).get("Tag") or "") == tag for name, data in self.files.items() if name.endswith(".uti"))
+        """Whether anybody can ever have an item with this tag: one lies about, in a chest, in a shop or with somebody, there is a blueprint, or a script knows the tag"""
+        def lies(rows):
+            for row in rows:
+                code = str(row.get("InventoryRes") or row.get("TemplateResRef") or "").lower()
+                if str(row.get("Tag") or "") == tag or code and (data := self.find(f"{code}.uti")) and str(fields_in(bytes(data)).get("Tag") or "") == tag:
+                    return True
+                if any(lies(row.get(name) or ()) for name in ("ItemList", "StoreList", "Equip_ItemList")):
+                    return True
+            return False
+        if any(one.tag == tag for one in self.world.everyone.values() if one.kind == "item"):
+            return True
+        for name, data in self.files.items():
+            if name.endswith(".uti") and str(fields_in(bytes(data)).get("Tag") or "") == tag or name.endswith(".ncs") and tag.encode("cp1252", "replace") in bytes(data):
+                return True
+            if name.endswith(".git") and any(lies([row]) for row in rows_in(bytes(data)).values()) or name.endswith((".utc", ".utp", ".utm")) and lies([fields_in(bytes(data))]):
+                return True
+        return False
 
     def _uses(self, key, *at):
         """A click on it"""
         one, row = self.one(key)
         self.stands(*at)
-        self.held = self.shop = self.scene = None
+        self.leaves_it()
         getattr(self, f"use_{one.kind}", lambda *_: self.world.tell(f"nothing happens with {one}", "note"))(one, row)
 
     def use_creature(self, one, row):
         world, script, talk = self.world, str(row.get("ScriptDialogue") or "").lower(), str(row.get("Conversation") or "").lower()
+        if int(row.get("IsDead", 0) or 0):
+            return world.tell(f"{one} is dead", "no")
+        if world.is_foe(one):
+            return world.tell(f"{one} is an enemy, so in the game a click attacks. Fights aren't played", "no")
         if script and f"{script}.ncs" in self.files:
             had = len(world.lines)
             self.run(script, one)
@@ -435,6 +605,7 @@ class Game:
         world = self.world
         if self.shut(one, row):
             return
+        self.trapped(one, row)
         leads = row.get("LinkedTo") or one.number in world.targets
         if not world.is_so(one, "open"):
             world.becomes(one, open=True)
@@ -444,7 +615,7 @@ class Game:
             world.becomes(one, open=False)
             world.tell(f"you close {one}")
             self.run(row.get("OnClosed"), one)
-        if leads and not world.went and not (self.run(row.get("OnClick"), one, own=True) and world.went):
+        if (leads or row.get("OnClick")) and not world.went and not self.run(row.get("OnClick"), one, own=True) and leads:  # a script there takes the place of the way through
             self.goes(one, row)
 
     def use_placeable(self, one, row):
@@ -453,12 +624,15 @@ class Game:
             return world.tell(f"{one} can't be used: Useable is off", "note")
         if self.shut(one, row):
             return
+        self.trapped(one, row)
         if chest:
             world.becomes(one, open=True)
             self.held = one
             world.stock(one)
             self.run(row.get("OnOpen"), one)
         used = self.run(row.get("OnUsed"), one)
+        if not chest:
+            world.voiced(one, "used")
         if not used and not chest and row.get("Conversation"):
             world.tell(f"{one} has a conversation, and nothing begins it. Its OnUsed needs nw_g0_convplac", "wrong")
         elif not used and not chest:
@@ -470,40 +644,54 @@ class Game:
         self.world.player.items.append(one)
         self.world.states.setdefault(self.world.key(one), {})["gone"] = True
         self.world.changes.append([self.world.now, self.world.key(one), {"gone": True}])
+        one.area = None  # it lies nowhere any more
         self.world.tell(f"you take {one.name or one.tag}", "good")
 
     def _closes(self, *_):
         """The chest or the shop"""
-        one, self.held, self.shop = self.held, None, None
+        one, shop, self.held, self.shop = self.held, self.shop, None, None
         if one:
             self.world.becomes(one, open=False)
             self.run(self.world.row(one).get("OnClosed"), one)
+        if shop:
+            self.run(self.world.row(shop[0]).get("OnStoreClosed"), shop[0])
 
     def _takes(self, n):
-        items = [item for item in (self.held.items if self.held else ()) if not item.gone]
+        world, chest = self.world, self.held
+        items = [item for item in (chest.items if chest else ()) if not item.gone]
         for item in items if n is None else items[n:n + 1]:
-            self.held.items.remove(item)
-            if self.world.purses(item):
-                self.world.tell(f"you take {item.many} gold", "good")
-                item.gone = True
-                continue
-            self.world.player.items.append(item)
-            self.world.tell(f"you take {item.name or item.tag}", "good")
+            if item not in chest.items:
+                continue  # a script has taken it away meanwhile
+            chest.items.remove(item)
+            if world.purses(item):
+                world.tell(f"you take {item.many} gold", "good")
+            else:
+                world.player.items.append(item)
+                world.tell(f"you take {item.name or item.tag}", "good")
+            world.taken = item, chest
+            self.run(world.row(chest).get("OnInvDisturbed"), chest)
+            world.taken = None
 
     # ---- shops ---------------------------------------------------------------------------------------------------
+    def wares(self, store):
+        """What a shop has: [its blueprint, its fields, its name, whether there is always one more, the item if a script has put it there]. What it has only once is gone when it is sold"""
+        if not hasattr(store, "wares"):
+            store.wares = []
+            for page in self.world.row(store).get("StoreList", ()):
+                for one in page.get("ItemList", ()):
+                    code = str(one.get("InventoryRes") or one.get("TemplateResRef") or "").lower()
+                    fields = {**(fields_in(bytes(data)) if (data := self.find(f"{code}.uti")) else {}), **one}
+                    store.wares.append((code, fields, named(fields) or code, bool(int(one.get("Infinite", 0) or 0)), None))
+        come = [(item.resref, fields_in(bytes(data)) if (data := self.find(f"{item.resref}.uti")) else {}, item.name or item.tag, False, item) for item in store.items if not item.gone]
+        return [*store.wares, *come]
+
     def goods(self):
         """[(its blueprint, what it is called, the price)] of the open shop"""
         if not self.shop:
             return []
         store, dearer, _ = self.shop
-        row, out = self.world.row(store), []
-        more = int(row.get("MarkUp", 100) or 100) + dearer
-        for page in row.get("StoreList", ()):
-            for one in page.get("ItemList", ()):
-                code = str(one.get("InventoryRes") or one.get("TemplateResRef") or "").lower()
-                fields = {**(fields_in(bytes(data)) if (data := self.find(f"{code}.uti")) else {}), **one}
-                out.append((code, named(fields) or code, max(1, (int(fields.get("Cost", 0) or 0) + int(fields.get("AddCost", 0) or 0)) * more // 100)))
-        return out
+        more = int(self.world.row(store).get("MarkUp", 100) or 100) + dearer
+        return [(code, name, max(1, (int(fields.get("Cost", 0) or 0) + int(fields.get("AddCost", 0) or 0)) * more // 100)) for code, fields, name, _, _ in self.wares(store)]
 
     def _buys(self, n):
         world, those = self.world, self.goods()
@@ -512,9 +700,16 @@ class Game:
         code, name, price = those[n]
         if self.gold() < price:
             return world.tell(f"{name} costs {price} gold, and you have {self.gold()}", "no")
-        fields = fields_in(bytes(data)) if (data := self.find(f"{code}.uti")) else {}
-        item = world.new("item", name, str(fields.get("Tag") or ""), code)
-        item.fields = fields
+        store = self.shop[0]
+        its = self.wares(store)[n]
+        _, fields, _, always, item = its
+        if item:
+            store.items.remove(item)
+        else:
+            item = world.new("item", name, str(fields.get("Tag") or ""), code)
+            item.fields = fields
+            if not always:
+                store.wares.remove(its)
         world.player.items.append(item)
         world.player.gold -= price
         world.tell(f"you buy {name} for {price} gold", "good")
@@ -523,11 +718,14 @@ class Game:
     def talks(self, one, talk):
         if f"{talk}.dlg" not in self.files:
             return self.world.tell(f'{one} would say something, but there is no conversation "{talk}"' if talk else f"{one} has no conversation", "wrong")
-        self.scene, self.held, self.shop = Scene(talk, self.files, self.find, world=self.world, who=one), None, None
+        self.leaves_it()
+        self.scene = Scene(talk, self.files, self.find, world=self.world, who=one)
         self.scene.speak(self.scene.talk.root["StartingList"])
         if not self.scene.says:
             self.scene = None
             self.world.tell(f"{one} has nothing to say now: every first line has a condition, and none is true", "wrong")
+        else:
+            self.world.spoken(self.scene, first=True)
         self.over()
 
     def over(self):
@@ -539,8 +737,10 @@ class Game:
     def _says(self, way):
         if self.scene:
             before = [*self.world.lines]
-            self.scene.answer(way)
+            said = self.scene.answer(way)
             self.world.lines = before + self.world.lines
+            if said:
+                self.world.spoken(self.scene)
             self.over()
 
     def _ends(self, *_):

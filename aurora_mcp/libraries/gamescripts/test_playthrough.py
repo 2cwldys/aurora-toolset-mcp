@@ -19,6 +19,8 @@ object GetEnteringObject();
 object GetWaypointByTag(string sWaypointTag);
 void JumpToObject(object oToJumpTo, int nWalkStraightLineToPoint=1);
 void DestroyObject(object oDestroy, float fDelay=0.0f);
+void PlaySound(string sSoundName);
+void PlayVoiceChat(int nVoiceChatID, object oTarget=OBJECT_SELF);
 """
 THEIRS = {
     "sells": 'void main() { OpenStore(GetObjectByTag("GOODS"), GetPCSpeaker()); }',
@@ -44,7 +46,7 @@ def rooms(greets="bed", **more):
             "Encounter List": [thing("RATS", LocalizedName=named("Rats"), Active=gff.Byte(1), RecCreatures=gff.Int(2), CreatureList=gff.List([gff.Struct(0, ResRef=res("zz_rat"))]),
                                      SpawnPointList=gff.List([gff.Struct(0, X=gff.Float(2), Y=gff.Float(3), Z=gff.Float(0))]))],
             "List": [thing("THE_KEY", LocalizedName=named("Rusty key"))],
-            "StoreList": [thing("GOODS", LocName=named("Hulda's shop"), MarkUp=gff.Int(200), StoreList=gff.List([gff.Struct(0, ItemList=gff.List([gff.Struct(0, InventoryRes=res("zz_potion"))]))]))]}
+            "StoreList": [thing("GOODS", LocName=named("Hulda's shop"), MarkUp=gff.Int(200), StoreList=gff.List([gff.Struct(0, ItemList=gff.List([gff.Struct(n, InventoryRes=res("zz_potion"), Infinite=gff.Byte(1 - n)) for n in range(2)]))]))]}
     hall["List"][0]["Tag"] = gff.CExoString("KEY")
     hall.update(more)
     cellar = {"WaypointList": [thing("BELOW", 3, 4, XOrientation=gff.Float(0), YOrientation=gff.Float(1))]}
@@ -103,8 +105,9 @@ class Plays(unittest.TestCase):
         self.now["bed.dlg"] = gff_of(b"DLG ", EntryList=gff.List([gff.Struct(0, Text=in_words("Look around."), Script=gff.ResRef("sells"), RepliesList=gff.List([]))]), ReplyList=gff.List([]),
                                      StartingList=gff.List([gff.Struct(0, Index=gff.Dword(0), Active=gff.ResRef(""))]))
         shop = self.play(["uses", "hall/creature/0", 5, 4])["shop"]
-        self.assertEqual((shop["name"], shop["goods"]), ("Hulda's shop", [["Healing draught", 60]]))  # twice its worth
-        self.assertEqual(self.play(["buys", 0])["gold"], 40)
+        self.assertEqual((shop["name"], shop["goods"]), ("Hulda's shop", [["Healing draught", 60], ["Healing draught", 60]]))  # twice its worth
+        once = self.play(["buys", 1])
+        self.assertEqual((once["gold"], once["shop"]["goods"]), (40, [["Healing draught", 60]]), "what she has once is sold once, and of the other there is always more")
         poor = self.play(["buys", 0])
         self.assertEqual((poor["gold"], self.words(poor), poor["items"]), (40, ["Healing draught costs 60 gold, and you have 40"], [["Healing draught", 1]]))
 
@@ -130,13 +133,147 @@ class Plays(unittest.TestCase):
         late = self.play(["steps", "hall/trigger/0", 5, 5])  # the page had told it before it heard of the cellar
         self.assertEqual((late["area"], late["at"], late["lines"], late["went"]), ("cellar", [3, 4, 0], [], None))
 
+    def sounds(self, said):
+        return [key for _, key, _ in said["sounds"]]
+
+    def test_what_happens_is_heard_where_it_happens(self):
+        met = self.play(["uses", "hall/creature/0", 5, 4])
+        self.assertEqual(met["sounds"], [[0.0, "thing:hall/creature/0~34", [5.0, 5.0, 0.0]]], "who is spoken to greets")
+        paid = self.play(["says", met["talk"]["open"][0]["way"]])
+        self.assertEqual(sorted(self.sounds(paid)), ["file:gui_quest_done.wav", "file:it_coins.wav"])
+        self.assertEqual({place for _, _, place in map(tuple, paid["sounds"])}, {None}, "coins and the journal are in the ear of whoever plays")
+        self.assertEqual(self.sounds(self.play(["ends"], ["uses", "hall/placeable/0", 5, 4])), ["thing:hall/placeable/0~locked"])
+        self.assertEqual(self.sounds(self.play(["uses", "hall/item/0", 5, 4])), ["file:it_pickup.wav"])
+        self.assertEqual(self.sounds(self.play(["uses", "hall/placeable/0", 5, 4])), ["thing:hall/placeable/0~opens"])
+        self.assertEqual(self.sounds(self.play(["closes"])), ["thing:hall/placeable/0~closes"])
+        self.assertEqual(self.sounds(self.play(["uses", "hall/placeable/1", 5, 4])), ["thing:hall/placeable/1~used"])
+        self.assertEqual(self.sounds(self.play(["uses", "hall/door/0", 5, 4])), ["thing:hall/door/0~opens"])
+        self.assertEqual(self.play(begins=False)["sounds"], [], "whoever only asks how all stands hears nothing twice")
+
+    def test_a_line_with_a_voice_of_its_own_has_no_greeting_before_it(self):
+        line = gff.Struct(0, Text=in_words("Halt!"), Sound=gff.ResRef("zz_halt"), RepliesList=gff.List([]))
+        self.now["bed.dlg"] = gff_of(b"DLG ", EntryList=gff.List([line]), ReplyList=gff.List([]), StartingList=gff.List([gff.Struct(0, Index=gff.Dword(0), Active=gff.ResRef(""))]))
+        self.assertEqual(self.sounds(self.play(["uses", "hall/creature/0", 5, 4])), ["file:zz_halt.wav"])
+
+    def test_a_script_makes_a_noise_and_one_that_nobody_has_is_said(self):
+        for does, heard, said in (('PlaySound("ZZ_Bell")', ["file:zz_bell.wav"], ["A sound is heard", "does"]), ('PlaySound("zz_none")', [], ['No sound is heard: there is no "zz_none"', "wrong"]),
+                                  ('PlayVoiceChat(42, GetObjectByTag("KEEPER"))', ["thing:hall/creature/0~42"], None), ("PlayVoiceChat(42, OBJECT_INVALID)", [], ["Nobody calls out: PlayVoiceChat is given somebody who isn't there", "wrong"])):
+            with self.subTest(does):
+                self.done = 0
+                self.now["zz_bell.wav"] = b"RIFF"
+                self.now["warns.nss"] = f"void main() {{ {does}; }}".encode()
+                self.now["warns.ncs"] = comp.Compiler(self.now.get, debug_info=False).compile("warns")[0]
+                got = self.play(["steps", "hall/trigger/0", 5, 5])
+                self.assertEqual(self.sounds(got), heard)
+                if said:
+                    self.assertEqual([one[1:] for one in got["lines"]], [said])
+
     def test_a_script_can_lead_them_away(self):
         fell = self.play(["steps", "hall/trigger/1", 5, 5])
         self.assertEqual((fell["area"], fell["at"]), ("cellar", [3, 4, 0]))
 
+    def hangs(self, **scripts):
+        for name, code in scripts.items():
+            self.now[f"{name}.nss"] = f"void main() {{ {code} }}".encode()
+            self.now[f"{name}.ncs"] = comp.Compiler(self.now.get, debug_info=False).compile(name)[0]
+
+    def test_whoever_is_led_away_by_a_script_leaves_and_arrives_like_through_a_door(self):
+        self.hangs(goes='SpeakString("They are gone");', comes='SpeakString("They are here");')
+        for name, title, event in (("hall", "The hall", "OnExit"), ("cellar", "The cellar", "OnEnter")):
+            self.now[f"{name}.are"] = gff_of(b"ARE ", Name=in_words(title), **{event: gff.ResRef("goes" if event == "OnExit" else "comes")})
+        for deed in (["steps", "hall/trigger/1", 5, 5], ["uses", "hall/door/0", 5, 4]):
+            self.done = 0
+            said = self.words(self.play(deed))
+            self.assertEqual([one for one in said if "They are" in one or "come to" in one], [next(one for one in said if "gone" in one), "You come to The cellar", next(one for one in said if "They are here" in one)])
+
+    def test_a_script_at_the_click_takes_the_place_of_the_way(self):
+        self.hangs(clicks='SpeakString("Not today");')
+        door = lambda **more: {"Door List": [thing("DOWN", LocName=in_words("Cellar door"), LinkedTo=gff.CExoString("BELOW"), LinkedToFlags=gff.Byte(2), **more)],
+                               "TriggerList": [thing("WAY", Type=gff.Int(1), LinkedTo=gff.CExoString("BELOW"), LinkedToFlags=gff.Byte(2), **more)]}
+        for script, area in (("clicks", "hall"), ("nw_g0_transition", "cellar"), ("", "cellar")):
+            for deed in (["uses", "hall/door/0", 5, 4], ["steps", "hall/trigger/0", 5, 4]):
+                self.done = 0
+                self.now.update(rooms(**door(OnClick=gff.ResRef(script))))
+                self.assertEqual(self.play(deed)["area"], area, (script, deed))
+        self.now.update(rooms(**door(OnClick=gff.ResRef("zz_nobody"))))
+        self.done = 0
+        self.assertIn(['The script "zz_nobody" isn\'t there, so nothing happens', "wrong"], [one[1:] for one in self.play(["uses", "hall/door/0", 5, 4])["lines"]])
+
+    def test_what_hangs_at_an_item_at_a_chest_and_at_a_shop_happens(self):
+        self.now["nwscript.nss"] += b"object GetModuleItemAcquired();\nobject GetInventoryDisturbItem();\nstring GetTag(object oObject);\n" if b"string GetTag(" not in self.now["nwscript.nss"] else b"object GetModuleItemAcquired();\nobject GetInventoryDisturbItem();\n"
+        self.hangs(gets='SpeakString("got " + GetTag(GetModuleItemAcquired()));', stirs='SpeakString("without " + GetTag(GetInventoryDisturbItem()));', greets='SpeakString("Welcome in");', waves='SpeakString("Come again");')
+        self.now["module.ifo"] = gff_of(b"IFO ", Mod_OnAcquirItem=gff.ResRef("gets"))
+        chest = thing("CHEST", LocName=in_words("Chest"), Useable=gff.Byte(1), HasInventory=gff.Byte(1), OnInvDisturbed=gff.ResRef("stirs"), OnClosed=gff.ResRef("waves"), ItemList=gff.List([gff.Struct(0, InventoryRes=gff.ResRef("zz_potion"))]))
+        store = thing("GOODS", LocName=in_words("Shop"), OnOpenStore=gff.ResRef("greets"), OnStoreClosed=gff.ResRef("waves"))
+        self.now.update(rooms(**{"Placeable List": [chest], "StoreList": [store], "TriggerList": [thing("STEP", ScriptOnEnter=gff.ResRef("warns"))]}))
+        self.hangs(warns='OpenStore(GetObjectByTag("GOODS"), GetEnteringObject());')
+        heard = lambda *deeds: [words.split(": ", 1)[1] for words in self.words(self.play(*deeds)) if ": " in words]
+        self.assertEqual(heard(["uses", "hall/item/0", 5, 4]), ["got KEY"])
+        self.assertEqual(heard(["uses", "hall/placeable/0", 5, 4], ["takes", 0]), ["without DRAUGHT", "got DRAUGHT"])
+        self.assertEqual(heard(["steps", "hall/trigger/0", 5, 4]), ["Come again", "Welcome in"], "who goes on closes the chest")
+        self.assertEqual(heard(["closes"]), ["Come again"])
+
+    def test_what_a_script_puts_into_a_shop_is_for_sale_and_the_talk_goes_on_beside_it(self):
+        self.hangs(sells='CreateItemOnObject("zz_potion", GetObjectByTag("GOODS")); OpenStore(GetObjectByTag("GOODS"), GetPCSpeaker());')
+        self.now.update(rooms(StoreList=[thing("GOODS", LocName=in_words("Shop"))]))
+        lines = [gff.Struct(0, Text=in_words("Look around."), Script=gff.ResRef("sells"), RepliesList=gff.List([gff.Struct(0, Index=gff.Dword(0), Active=gff.ResRef(""))]))]
+        self.now["bed.dlg"] = gff_of(b"DLG ", EntryList=gff.List(lines), ReplyList=gff.List([gff.Struct(0, Text=in_words("Thanks."), EntriesList=gff.List([]))]), StartingList=gff.List([gff.Struct(0, Index=gff.Dword(0), Active=gff.ResRef(""))]))
+        both = self.play(["uses", "hall/creature/0", 5, 4])
+        self.assertEqual((both["talk"]["says"]["words"], both["shop"]["goods"]), ("Look around.", [["Healing draught", 30]]))
+        bought = self.play(["buys", 0])
+        self.assertEqual((bought["gold"], bought["items"], bought["shop"]["goods"]), (70, [["Healing draught", 1]], []))
+
+    def test_who_is_gone_says_no_more(self):
+        self.hangs(sells="DestroyObject(OBJECT_SELF);")
+        lines = [gff.Struct(0, Text=in_words("Farewell!"), Script=gff.ResRef("sells"), RepliesList=gff.List([gff.Struct(0, Index=gff.Dword(0), Active=gff.ResRef(""))]))]
+        self.now["bed.dlg"] = gff_of(b"DLG ", EntryList=gff.List(lines), ReplyList=gff.List([gff.Struct(0, Text=in_words("Wait!"), EntriesList=gff.List([]))]), StartingList=gff.List([gff.Struct(0, Index=gff.Dword(0), Active=gff.ResRef(""))]))
+        last = self.play(["uses", "hall/creature/0", 5, 4])
+        self.assertEqual((last["talk"]["says"]["words"], last["talk"]["open"], self.words(last)[-1]), ("Farewell!", [], "The talk ends here, for Hulda is gone"))
+
+    def test_an_enemy_does_not_talk(self):
+        foe = lambda **more: rooms(**{"Creature List": [thing("KEEPER", FirstName=in_words("Hulda"), Conversation=gff.ResRef("bed"), **more)]})
+        thinks = gff_of(b"FAC ", RepList=gff.List([gff.Struct(0, FactionID1=gff.Dword(0), FactionID2=gff.Dword(side), FactionRep=gff.Dword(rep)) for side, rep in ((1, 100), (7, 5))]))
+        for more, says in (({"FactionID": gff.Word(1)}, "is an enemy"), ({"FactionID": gff.Word(2)}, ""), ({"FactionID": gff.Word(7)}, ""), ({"IsDead": gff.Byte(1)}, "is dead")):
+            self.done = 0
+            self.now.update(foe(**more))
+            said = self.play(["uses", "hall/creature/0", 5, 4])
+            self.assertEqual((said["talk"] is None, says in " ".join(self.words(said))), (bool(says), True), more)
+        self.now["repute.fac"] = thinks
+        for side, talks in ((1, True), (7, False)):
+            self.done = 0
+            self.now.update(foe(FactionID=gff.Word(side)))
+            self.assertEqual(self.play(["uses", "hall/creature/0", 5, 4])["talk"] is not None, talks, "what the factions of the module think counts")
+
+    def test_a_trap_goes_off_once_and_is_no_fault(self):
+        for once, times in ((1, 1), (0, 2)):
+            self.done = 0
+            self.now.update(rooms(TriggerList=[thing("SPIKES", Type=gff.Int(2), TrapFlag=gff.Byte(1), TrapOneShot=gff.Byte(once), OnTrapTriggered=gff.ResRef("warns"))]))
+            said = self.play(["steps", "hall/trigger/0", 5, 5], ["steps", "hall/trigger/0", 5, 5])["lines"]
+            self.assertEqual((sum(words.startswith("The trap SPIKES goes off") for _, words, _ in said), any(kind == "wrong" for _, _, kind in said)), (times, False))
+        self.done = 0
+        self.now.update(rooms(**{"Placeable List": [thing("CHEST", LocName=in_words("Chest"), Useable=gff.Byte(1), HasInventory=gff.Byte(1), TrapFlag=gff.Byte(1))]}))
+        self.assertIn("The trap of Chest goes off", self.words(self.play(["uses", "hall/placeable/0", 5, 4])))
+
+    def test_a_key_that_somebody_can_have_is_not_missing(self):
+        held = lambda tag: gff.List([gff.Struct(0, InventoryRes=gff.ResRef("zz_potion"), Tag=gff.CExoString(tag))])
+        chest = lambda **more: thing("CHEST", LocName=in_words("Chest"), Useable=gff.Byte(1), HasInventory=gff.Byte(1), Locked=gff.Byte(1), KeyName=gff.CExoString("ODD_KEY"), **more)
+        kind = lambda: [one[2] for one in self.play(["uses", "hall/placeable/0", 5, 4])["lines"] if "is locked" in one[1]]
+        for where in ({"Placeable List": [chest(), thing("BOX", ItemList=held("ODD_KEY"))]}, {"Placeable List": [chest()], "Creature List": [thing("KEEPER", ItemList=held("ODD_KEY"))]},
+                      {"Placeable List": [chest()], "StoreList": [thing("GOODS", StoreList=gff.List([gff.Struct(0, ItemList=held("ODD_KEY"))]))]}):
+            self.done = 0
+            self.now.update(rooms(**where))
+            self.assertEqual(kind(), ["no"], [*where])
+        self.done = 0
+        self.now.update(rooms(**{"Placeable List": [chest()]}))
+        self.assertEqual(kind(), ["wrong"])
+        self.done = 0
+        self.hangs(fills='CreateItemOnObject("zz_potion", GetEnteringObject(), 1, "ODD_KEY");')
+        self.assertEqual(kind(), ["no"], "a script makes it")
+
     def test_an_ambush_comes_once(self):
         met = self.play(["steps", "hall/encounter/0", 5, 5])
         self.assertEqual([(one["name"], one["code"], one["kind"]) for one in met["came"]], [("Rat", "zz_rat", "creature")] * 2)
+        self.assertTrue(any("Rat appears at 2, 3" in one for one in self.words(met)), self.words(met))
         self.assertEqual(len(self.play(["steps", "hall/encounter/0", 5, 5])["came"]), 2)
 
     def test_what_is_changed_meanwhile_is_there_and_all_that_was_done_stays(self):
@@ -162,7 +299,7 @@ class Plays(unittest.TestCase):
         words = self.words(said)
         self.assertEqual(words[:2], ["You take Rusty key", "Rusty key unlocks Chest"])
         self.assertTrue(any("Mind the step!" in one for one in words))
-        self.assertEqual([key for _, key, _ in said["changes"]], ["hall/item/0", "hall/placeable/0", "hall/placeable/0"])
+        self.assertEqual([key for _, key, _ in said["changes"]], ["hall/item/0", "hall/placeable/0", "hall/placeable/0", "hall/placeable/0"])  # whoever goes on closes it
 
     def test_an_engine_that_was_started_anew_asks_for_all_of_it(self):
         self.play(["uses", "hall/item/0", 5, 4])

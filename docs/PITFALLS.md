@@ -521,6 +521,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A test tool says WRONG, and nothing is** (`playthrough.py: has_key`): a key was missing for it, though it lay in another chest, in a shop, or a script gave it a tag of its own. An agent then
+  "mends" a module that was right. WRONG is only said when every place was looked at where the thing could come from.
+- **A module is played without the game, all is well, and in the game it is not** (`playthrough.py`): what plays it knew fewer rules than the game, and said nothing about those it left out. A script
+  at OnClick of a door takes the place of the way through, a jump runs OnExit and OnEnter, an enemy is attacked and not spoken to, a thing that a shop has once is gone when it is sold, OnAcquireItem
+  and OnInvDisturbed carry half of all quests. Whoever adds a deed asks for each event of what it touches: does it hang there, does it run, and if not, does the answer say so?
 - **A pile of 30 coins out of a chest was one thing called "Gold Piece" in the bag** (`playthrough.py: purses`): the world in which scripts are played knew what a script makes, but not how many, and
   not that gold is gold as soon as somebody has it. It took playing a whole quest to see that, for each script alone looked right.
 - **The speller looked for the game although it held the words already, and was red wherever no game is** (`aurora_mcp/spelling.py: of_module`): it asked `palette.talk_table()` only to know that there
@@ -2576,6 +2581,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **A name with a comma falls apart** (`playsteps.py: belongs`): "talk to Hulda, the Baker" became a talk and a second step. Whoever cuts a sentence at commas asks before each cut whether the piece
+  before and the piece after it are together the name of something that is there.
+- **"say no" was answered with "I know, I will help."** (`playsteps.py: fitting`): the letters were looked for inside of words. What somebody writes means a whole name first, then whole words of one,
+  and what was understood stands in the answer whenever it is not letter for letter what they wrote.
 - **"May I look that up on the web?" was answered once, and then another place is asked, too** (`allowed.py`): a yes counts for the places that the question named. A new place, such as the live list
   of the wiki, gets a name and a question of its own in `ONLINE`, even if no word of the user goes there.
 - **A person reads words that were meant for an agent: "ask the user", "call play_with_friends(...)"** (`shelf.py: for_whom`, `friends.py`, `nwnx.py`): since our own toolset calls the same tools,
@@ -2730,6 +2739,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **The music stops at each door while one plays** (`middle.js: show`): whatever belongs to an area ended when another one was shown. While somebody walks, the sounds go over into those of the next
+  area, also into silence, and the ear stays open.
 - **Two deeds came in one request, and the page heard only of the second** (`playthrough.py: Game.do`): each deed began with an empty list of what happened. What the page has not been told yet is
   gathered until it was told. The same page also tells a step that was still made in the old area when the door had led on already: a deed names its area, and one from another area than the player is
   in is left out.
@@ -2888,6 +2899,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **"The toolset is not there any more", and it is** (`small.js: read`): one question got no answer, as happens when the network of the computer changes, and the window gave up. A question that
+  changes nothing is asked a second time. One that changes something is not: nobody knows whether the first one arrived.
 - **A trial placed a dog, the engine said OK, and no dog was to be seen**: the trial had called the engine past the page. What a person does goes through `desk.js: does`, which looks at the module
   again afterwards, and what an agent does is noticed within seconds. A call of the page itself is neither.
 - **That no way leads somewhere was said, and nobody read it** (`play.js: walks`): it went among the things that no player sees. And what the toolset had to say lay on top of the last lines of the
