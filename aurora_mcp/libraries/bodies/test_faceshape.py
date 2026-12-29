@@ -12,6 +12,7 @@ import facewords
 import faceshape
 import growths
 import heads
+import panels
 import settings
 import skins
 import test_panels
@@ -87,6 +88,18 @@ class Sliders(test_panels.Window):
         self.assertEqual(len(painter.asked), 1)
         self.assertNotEqual(self.look(its["start"], {"jaw": 60}), plain, "what was painted of just this face is seen from then on")
         self.assertEqual(len(painter.asked), 1)
+
+    def test_a_look_is_still_there_while_the_next_one_is_made(self):
+        """All looks had one name, so each new one took away the one before, and a page that was about to fetch it waited for ever. Of many steps only the last ones stay"""
+        start = self.ask(f"sliders face of {ADA}")["start"]
+        def scene(jaw):
+            said = test_panels.reads(aurora_mcp.its_look, f"slid:face/{json.dumps({'of': ADA, 'start': start, 'set': {'jaw': jaw}})}")
+            return Path(said["folder"]) / "scenes" / f"{said['scene']}.json"
+        with mock.patch.object(panels, "FEW", 2):
+            first, second = scene(10), scene(20)
+            self.assertEqual((first.is_file(), second.is_file(), scene(10)), (True, True, first))  # whoever comes back finds the same one
+            third = scene(30)
+            self.assertEqual([one.is_file() for one in (first, second, third)], [True, False, True])
 
     def test_another_person_begins_anew(self):
         its = self.ask(f"sliders face of {ADA}")

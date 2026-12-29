@@ -7,13 +7,18 @@ const ADA = 'thing:hall/creature/0';
 drive(async ({ call, run, shot }) => {
   const phone = process.argv[6] === 'phone', name = phone ? 'with_slides_phone' : 'with_slides';
   const hand = atHand({ call, run, shot }, name), { until, calm, worked, opens, mouse, begin } = hand;
-  const { fingers, tap, button, measured, pages, to } = withFingers({ call, run, shot }, hand, name);
+  const { fingers, tap, opened, button, measured, pages, to } = withFingers({ call, run, shot }, hand, name);
   const press = phone ? button : async (words, where = '#ask') => run(`[...document.querySelectorAll('${where} button')].find((one) => one.innerText === ${JSON.stringify(words)}).click()`);
   const undo = () => run("return $('undo').disabled ? '' : $('undo').title");
   /** What is seen of her, as a number: another look is another number */
   const look = () => run(`const from = document.querySelector('#ask .seenso canvas'), to = new OffscreenCanvas(64, 64).getContext('2d'); to.drawImage(from, 0, 0, 64, 64);
     return to.getImageData(0, 0, 64, 64).data.reduce((all, one, n) => (all * 31 + one * (n % 7 + 1)) % 1000000007, 7);`);
-  const drawn = (of) => until(`$('ask').open && document.querySelector('#ask .seenso canvas') && document.querySelector('#ask .seenso').dataset.of.includes(${JSON.stringify(of)}) && !document.querySelector('#ask .hint').innerText.startsWith('One moment')`);
+  /** Until she is seen like that. What the window says instead went wrong, and nobody tries it again: so that is told at once */
+  const drawn = (of) => until(`(() => {
+    const said = document.querySelector('#ask .hint')?.innerText ?? '';
+    if ($('ask').open && said && !/^(One moment|Pull at)/.test(said)) throw new Error('The sliders say: ' + said);
+    return $('ask').open && document.querySelector('#ask .seenso canvas') && document.querySelector('#ask .seenso').dataset.of.includes(${JSON.stringify(of)}) && said.startsWith('Pull at');
+  })()`);
   const pull = async (slider, value) => { await run(`const one = document.querySelector('#ask [name="${slider}"]'); one.value = ${value}; one.dispatchEvent(new Event('input'));`); await drawn(`"${slider}",${value}`); };
   const stands = () => run("return Object.fromEntries([...document.querySelectorAll('#ask [type=range]')].map((one) => [one.name, Number(one.value)]))");
   const open = async () => { await press('Shape the face', '#right'); await drawn('['); };
@@ -24,8 +29,7 @@ drive(async ({ call, run, shot }) => {
   if (!await run(`return Boolean(document.querySelector('#tree [data-key="${ADA}"]'))`)) await run("document.querySelector('#tree [data-key=\"in:hall/creature\"]').click()");
   if (phone) {
     await until(`document.querySelector('#tree [data-key="${ADA}"]')`);
-    await tap(`#tree [data-key="${ADA}"]`);
-    await calm();
+    await opened(ADA);
     await to('right');
   } else await opens(ADA);
   await open();

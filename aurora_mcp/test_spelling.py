@@ -83,6 +83,21 @@ class Spelling(unittest.TestCase):
         one = load_gff(trees["guard.utc"])[0]
         self.assertEqual((*one["FirstName"].entries.values(), one["Tag"], one["Comment"], *one["Description"].entries.values()), ("Guard", "GAURD", "a gaurd", "The guard of the old tavren is here."))
 
+    def test_what_was_put_right_is_not_put_right_again(self):
+        """One word after the other was looked for in what the one before had left, so both became the last one"""
+        out, many = spelling.put_right(self.module(), {"tavren": "tavern", "tavern": "inn", "old": "tavern"})
+        text = str(spelling.load_gff(out["guard.utc"])[0]["Description"])
+        self.assertIn("of the tavern tavern is here", text)
+        self.assertEqual(dict(many), {"old": 1, "tavren": 1})
+
+    def test_only_a_word_is_the_right_one(self):
+        """false was written into the texts as "False", an empty text left two spaces, and whoever only wanted a capital was told that the word is right"""
+        self.assertEqual(spelling.meant({"tavern": "Tavern", "Zvim": True, "Grom": "Grom", "treu": "true", "rigth": "right", "alot": " a lot "}),
+                         (["Zvim", "Grom"], {"tavern": "Tavern", "treu": "true", "rigth": "right", "alot": "a lot"}))
+        for other in (False, "", "  ", 3, 0.5, "true", "False", "yes", "...", "12"):
+            with self.subTest(other), self.assertRaisesRegex(ValueError, "'tavren': .* is no word to put there. .* Nothing was changed"):
+                spelling.meant({"gaurd": "guard", "tavren": other})
+
     def test_the_settings_of_one_thing_say_it_beside_their_texts(self):
         field = lambda label, now, **more: {"label": label, "kind": "text", "now": now, **more}
         sheet = {"tabs": [{"name": "Basic", "fields": [field("Name", "The Tavren", colors=True), field("Tag", "TAVREN"), field("Description", "Der alte Gaurd", colors=True, tongue="German"), field("Hit Points", 5)]}]}
@@ -122,6 +137,11 @@ class Tools(unittest.TestCase):
         with self.assertRaisesRegex(Exception, "'Tavren' stands in nothing that players read"):
             small.call("set_properties", what="spelling", values={"Tavren": "Tavern"})
         self.assertEqual(json.loads(aurora_mcp.its_faults("spelling"))["many"], 0)
+        before = small.files()
+        with self.assertRaisesRegex(Exception, "'tavern': False is no word to put there"):
+            small.call("set_properties", what="spelling", values={"stands": True, "tavern": False})
+        self.assertEqual((small.files(), spelling.allowed()), (before, {"gaurd"}))
+        self.assertIn("'tavern' is 'Tavern' now in 1 place", small.call("set_properties", what="spelling", values={"tavern": "Tavern"})[0])
 
 
 if __name__ == "__main__":

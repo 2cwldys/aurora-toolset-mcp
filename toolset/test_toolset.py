@@ -286,6 +286,22 @@ class Page(unittest.TestCase):
         self.assertEqual({name for name in asked if f'id="{name}"' not in page}, set())
         self.assertGreater(len(asked), 20)
 
+    @unittest.skipUnless(NODE, "needs Node.js")
+    def test_a_look_that_is_gone_is_asked_for_once_more(self):
+        """The engine makes the next look while the page still fetches the one before. A page that got "not here" read it as a picture, and drew nothing from then on"""
+        text = (HERE / "page" / "small.js").read_text("utf-8")
+        own = re.search(r"(?ms)^const sceneOf = .*?^\};", text)[0]
+        asks = f"""{own}
+            const tries = async (...there) => {{
+              const [asked, names] = [[], ['one', 'two', 'three']];
+              globalThis.read = async (what, key) => {{ asked.push(key); return {{ scene: names[asked.length - 1] }}; }};
+              globalThis.fetch = async (what) => {{ const ok = there.includes(what); return {{ ok, json: async () => {{ if (!ok) throw new SyntaxError('no JSON'); return what; }} }}; }};
+              return [await sceneOf('slid:x').catch((err) => `${{err.name}}: ${{err.message}}`), asked.length];
+            }};
+            console.log(JSON.stringify([await tries('scenes/one.json'), await tries('scenes/two.json'), await tries('scenes/three.json')]));"""
+        got = subprocess.run([NODE, "--input-type=module", "-e", asks], capture_output=True, text=True, creationflags=NO_WINDOW)
+        self.assertEqual((got.stderr, json.loads(got.stdout or "null")), ("", [["scenes/one.json", 1], ["scenes/two.json", 2], ["Error: What it looks like was not to be found. Try it once more.", 2]]))
+
     def test_the_window_is_a_browser_without_its_bars(self):
         asks = f"""import {{ command, show }} from {json.dumps((HERE / 'window.mjs').as_uri())};
             const at = 'http://127.0.0.1:1/x/', edge = 'C:\\\\P\\\\Microsoft\\\\Edge\\\\Application\\\\msedge.exe';

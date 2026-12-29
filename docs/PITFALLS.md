@@ -1853,6 +1853,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Somebody of a race has another voice than all others of it** (`voicesets.py: before, give`): `shelf.Giver.give` is asked for everybody who is made or changed, and at that time their blueprint is
   among the files of the module already. "Is there a file?" says "yes" for somebody new, too. Only `before` knows who is new: it gets None for what they were until now. So it writes down their file
   name, and `give` reads that. Whoever was there before keeps the voice that the user gave them.
+- **"false" stood in the texts of a module, or a word that was only to get a capital was called right** (`spelling.py: meant`): what comes from an agent as the right word may be `false`, a number or
+  nothing at all, and `str()` makes a text of each. Only words are taken, and what is refused changes nothing. `test_only_a_word_is_the_right_one`
+- **Two words are put right, and both become the second one** (`spelling.py: put_right`): {"tavren": "tavern", "tavern": "inn"} was done one after the other. Several replacements in a text are one
+  pattern and one pass. `test_what_was_put_right_is_not_put_right_again`
+- **A line in quotes is parted at its ";"** (`voicesets.py: pieces`): only straight quotes were known, and a phone writes round ones. Whoever looks for quotes asks `dialogs.QUOTED`.
+  `test_a_line_may_stand_in_the_quotes_of_any_keyboard`
+- **A race gets a voice, and somebody loses the one that was made for them** (`voicesets.py: born_with`): whoever has a set of their own keeps it, and the answer names them and the call that changes
+  that. `test_whoever_has_a_set_of_their_own_keeps_it`
 - **Whoever removes several by their number begins with the highest.** Each that goes moves the others up, and the second half of a long list was somebody else then. `jobs.every_one` sorts them before
   it cuts the list into parts. Test: `test_all_of_them_go_and_the_right_ones_stay`
 - **"All themes" meant everything** (`allof.py`): the word *the* was taken away from the beginning of *themes*, and *m...* was looked for. A word that may be left out needs its end in the pattern,
@@ -2859,6 +2867,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A new part of the check in the toolset made an older click test red** (`toolset/test_by_hand.py ByHand.test_a_chest_gets_a_name_and_the_module_is_handed_over`): it took the list of the parts apart
   as two, and with the speller there are three. Whoever adds a part, a button or a field to something that several tests look at searches them for its name (`grep -n faults toolset/*.mjs
   toolset/test_by_hand.py`) and runs each of those.
+- **A face with sliders was never drawn, and the click test waited for ever** (`panels.py: Looks.of`): all looks of the sliders were kept under one name, so each new one took away the scene of the
+  one before, also while the page was about to fetch it. Each has its own key now, and `lately` leaves the last few of them. The page (`small.js: sceneOf`) asks once more if a scene is gone. Tests:
+  `test_a_look_is_still_there_while_the_next_one_is_made`, `test_a_look_that_is_gone_is_asked_for_once_more`
+- **A click test on the phone's screen says "is not to be seen" at once, and only on a slow computer** (`toolset/at_hand.mjs: opened`): to read the settings of what was tapped sets nothing to work,
+  so `calm()` was over before its buttons were there. `opened(key)` waits for the page of just that one. To find such a place, let `read/settings` come 1.5 s late in the page and run the test.
+- **A click test waited two minutes for a picture, and the window had long said what was wrong** (`toolset/with_slides.mjs: drawn`): a wait that knows the words of a failure throws them at once
 - **"Failed to fetch" for the largest file of a page, and only sometimes** (`workflow_harness/test_docs.py: Drawn`, `aurora_mcp/phone_browser.mjs: run`): `http.server` speaks HTTP/1.0 unless it is
   told otherwise, and closes the line right after the last byte. On Windows the end of what was still on its way was cut off then: with a file of 3 MB, 12 readers at once, 23 of 48 got all
   but the last 62 KB, and the browser said ERR_CONNECTION_RESET. With `protocol_version = "HTTP/1.1"` and a Content-Length the line stays open, and none of 72 was cut. The server of the preview page
@@ -2876,7 +2890,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_thing_of_the_palette_is_seen_large_before_it_is_taken`, which has a second area for it.
 - **A window that was closed went on drawing into the next one** (`toolset/page/slides.js: draw`): all questions of the toolset share one box, so `box.open` is true again as soon as another one is
   opened, also for the one before that still waits for an answer of the engine. Each window has an `open` of its own, and asks that one after each `await`.
-- **A test of the sliders was red on GitHub, and nobody could see why** (`toolset/test_by_hand.py: seen`): the page of a run shows only the last 3000 letters of a failure, and behind the words of the
+- **A test of the sliders was red on GitHub, and nobody could see why** (`toolset/test_by_hand.py: seen`): the page of a run showed only the last 3000 letters of a failure, and behind the words of the
   browser stood three thousand more about where the engine was. What says why goes last. In the same test a wait was over before it began: it looked for a person whose number no longer starts with 0,
   and none ever did. Whoever waits for something new keeps what stands there now, does it, and waits until it is another one. Test: `toolset/test_by_hand.py
   ByHand.test_a_face_is_shaped_with_sliders_while_one_sees_it`
@@ -3146,6 +3160,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   full. Both lists mark them now (`harness.checks: draws`).
 - **A red job said "exit code 1" and nothing else** (`previewer.yml`): only who has an account at GitHub can read what a job has printed. A job that runs one file with tests does it through
   `all_tests.py FILE`: then each test that failed stands on the public page of the run, with its reason.
+- **Of ten failures in one file the page of a run showed only the last one** (`all_tests.py: both_ends`): it had the last 3000 letters of what a file had said, and the first failure is often the one
+  that says why. Now it begins with the first failure, ends with the end, and says how many letters are left out between them and before. How much of each end stays (`ENDS`) was measured in real red
+  runs, for the reason stands early in one kind of test and last in another. Whoever writes a test with a long message puts the reason into its first line or its last ones. Test:
+  `test_of_a_long_failure_both_ends_stand_there`
+- **A check of 25 minutes was red for one `timeout=5` in a test, and said so at its very end** (`harness.py: check_now`): the rules that only read (`left_out` with `lost`, `unasked` and `hasty`) were
+  asked first, and what they found was told last. They take a few seconds, so they stop the check now before any test begins. The programs that only read, such as `leaks.py` and `tests_stay.py`, run
+  next, in a group of their own, and a red one stops the rest, too. A new rule goes into `left_out`, and a new program that only reads gets `first=True` in `checks`: measure it before, for all others wait
+  for the slowest of these. Tests:
+  `test_what_only_reads_is_asked_before_anything_long_begins`, `test_a_program_that_only_reads_goes_first_and_a_red_one_stops_the_rest`
 - **A part of the click tests was red after exactly 300 s, and nothing was wrong with it** (`harness.PARTS`, `previewer.yml`): the file had grown from 42 to 57 tests, and each part may take `MOST`
   seconds here. It has four parts now. When a part needs more than 250 s, give the file one more, in both places.
 - **After a merge without any conflict no ring and no amulet could be shown** (`scenes.py`, `Stage.card` and `Stage.card_of`): two lines of work had each given the class a `card`. Python takes the

@@ -130,6 +130,31 @@ class Here(unittest.TestCase):
                 self.assertEqual(all_tests.main(["test_two.py"], self.dir, said.append), 1)
             self.assertEqual(page.getvalue().count("::error title=FAIL%3A test_b::"), there, page.getvalue())
 
+    def test_of_a_long_failure_both_ends_stand_there(self):
+        """Only its last 3000 letters did: of a red browser test these were where each thread waits, and not what the browser had said. Of ten failures in one file one saw the last"""
+        browser = "FAIL: test_a (T.test_a)\n" + "call\n" * 200 + "AssertionError: 1 != 0 : Error: never: it is open\n" + "  File waiting\n" * 400 + "\nFAILED (failures=1)"
+        clicked = "FAIL: test_d (T.test_d)\n" + "call\n" * 100 + "AssertionError: 1 != 0 : Engine 1 of 1: 30 s\n" + "  File waiting\n" * 400 + "\nError: never: it is shut" + "\n    at some place of the page" * 50 + "\n\nFAILED (failures=1)"
+        deep = "ERROR: test_b (T.test_b)\n" + "  File call\n" * 900 + "ValueError: " + "no such tileset, " * 40 + "\n\nRan 67 tests in 73.818s\n\nFAILED (errors=1)\n"
+        noise = "..Tool 'place' failed: it is busy\n" * 300
+        for said, seen in ((browser, ("FAIL: test_a", "never: it is open", "FAILED (failures=1)")), (clicked, ("FAIL: test_d", "Engine 1 of 1", "never: it is shut", "FAILED (failures=1)")),
+                           (deep, ("ERROR: test_b", "ValueError: no such", "FAILED (errors=1)")),
+                           (noise + browser + "\n" + "=" * 70 + "\n" + deep, (f"... {len(noise)} letters before it", "FAIL: test_a", "never: it is open", "ValueError: no such", "FAILED (errors=1)")),
+                           (noise + "FAIL: test_c\nwhy", (f"... {len(noise)} letters before it", "FAIL: test_c", "why")), ("begins\n" + noise + "timed out", ("begins", "timed out"))):
+            with self.subTest(said[:20]):
+                short = all_tests.both_ends(said)
+                self.assertLess(len(short), 4000)
+                places = [short.find(one) for one in seen]
+                self.assertEqual((-1 in places, places), (False, sorted(places)), short)
+                kept = sum(len(part) for part in re.split(r"\s*\.\.\. \d+ letters (?:before it )?are left out(?: here)? \.\.\.\s*", short))
+                self.assertAlmostEqual(kept + sum(map(int, re.findall(r"\.\.\. (\d+) letters", short))), len(said.strip()), delta=6)  # what it says of the rest is so, but for empty lines
+        self.assertEqual(all_tests.both_ends("\n..F\nFAIL: test_a\nwhy\n"), "..F\nFAIL: test_a\nwhy")  # a short one stays whole
+        (self.dir / "test_long.py").write_text("import unittest\n\n\nclass T(unittest.TestCase):\n    def test_a(self):\n        self.fail('the reason ' + 'x' * 9000 + ' the end')\n\n\nunittest.main()\n", "utf-8")
+        page = io.StringIO()
+        with mock.patch.dict("os.environ", {"GITHUB_ACTIONS": "true"}), contextlib.redirect_stdout(page):
+            all_tests.told([sys.executable, "test_long.py"], self.dir, "test_long.py", [].append)
+        for one in ("the reason", "letters are left out here", "the end"):
+            self.assertIn(one, page.getvalue())
+
     def test_all_tests_are_found_and_each_runs_once(self):
         """test.cmd, linux/aurora.sh and both jobs on GitHub begin with it"""
         self.write("aurora_mcp/test_harness.py", "import sys\nprint('ran', *sys.argv[1:])\nclass Tests:\n" + "".join(f"    def test_{n}(self): pass\n" for n in range(7)))
@@ -419,6 +444,45 @@ class Here(unittest.TestCase):
                     self.assertEqual(harness.check_now(False, 1, "main", said.append, "HEAD", True), not bad)
                 self.assertEqual(green.read_text("utf-8").split(), after)
         self.assertIn("Skipped, for nothing of it changed since it was green here, at older: 1 of 4 checks. check --all looks at them, too", said)
+
+    def test_what_only_reads_is_asked_before_anything_long_begins(self):
+        """One timeout=5 in a test was red, and the check said so after 25 minutes, when all the tests were done"""
+        self.write("aurora_mcp/test_lamps.py", "import subprocess\nimport unittest\n\n\nclass T(unittest.TestCase):\n    def test_oil(self):\n        subprocess.run(['lamp'], timeout=5)\n")
+        self.write(".github/workflows/checks.yml", "jobs:\n  windows:\n    # covers: aurora_mcp\n")
+        git = lambda *args, **_: "aurora_mcp/test_lamps.py" if args[0] == "ls-files" else "" if args[0] == "status" else "new"
+        with mock.patch.multiple(harness, git=git, greens=lambda: self.dir / "green", checks=lambda *_: [harness.Check("tests", [], self.dir)], as_committed=lambda _: contextlib.nullcontext(self.dir), ROOT=self.dir), \
+             mock.patch.object(harness, "run_all", return_value=[]) as long, mock.patch.dict(sys.modules, find_game=mock.Mock()):
+            for here, all_of_it in ((False, False), (True, False), (False, True)):
+                with self.subTest(here=here, all_of_it=all_of_it):
+                    (self.dir / "green").write_text("new\n", "utf-8")
+                    said = []
+                    self.assertFalse(harness.check_now(here, 1, "main", said.append, "HEAD", all_of_it))
+                    long.assert_not_called()
+                    self.assertRegex("\n".join(said), r"(?s)== aurora_mcp/test_lamps\.py, line 7, gives something only 5 s.*No test was started: mend this first.*=> RED")
+                    self.assertEqual((self.dir / "green").read_text("utf-8").split(), ["new"] if here else [])  # what isn't committed says nothing of the commit
+            self.write("aurora_mcp/test_lamps.py", "import subprocess\nimport unittest\n\n\nclass T(unittest.TestCase):\n    def test_oil(self):\n        subprocess.run(['lamp'], timeout=120)\n")
+            self.assertTrue(harness.check_now(False, 1, "main", [].append, "HEAD", False))
+            long.assert_called_once()
+
+    def test_a_program_that_only_reads_goes_first_and_a_red_one_stops_the_rest(self):
+        """Each stays a check with a note of its own, so what was green for this commit is skipped the next time, in either group"""
+        self.assertEqual({one.name for one in harness.checks(harness.ROOT) if one.first}, {"compile", "docs and wiki", "patch notes", "old tests stay", "nothing secret"})
+        self.write(".github/workflows/checks.yml", "# anything else: everything\njobs:\n  windows:\n    # covers: aurora_mcp\n  docs:\n    # covers: docs\n")
+        every = [harness.Check("lamps", [], self.dir, ("windows",)), harness.Check("wiki", [], self.dir, ("docs",), first=True), harness.Check("secrets", [], self.dir, ("docs",), first=True)]
+        git = lambda *args, **_: "" if args[0] in ("status", "diff") else "one"
+
+        def run_all(some, most, say, longest, ended):
+            ran.append(" ".join(one.name for one in some))
+            ended += [(one, one.name not in red, []) for one in some]
+            return [(one, "FAIL: x") for one in some if one.name in red]
+        with mock.patch.multiple(harness, git=git, greens=lambda: self.dir / "green", checks=lambda *_: every, left_out=lambda _: [], as_committed=lambda _: contextlib.nullcontext(self.dir), run_all=run_all), \
+             mock.patch.dict(sys.modules, find_game=mock.Mock()):
+            for red, names in (("wiki", ["wiki secrets"]), ("wiki", ["wiki"]), ("lamps", ["wiki", "lamps"]), ("", ["lamps"])):
+                ran, said = [], []
+                self.assertEqual(harness.check_now(False, 1, "main", said.append, "HEAD", False), not red)
+                self.assertEqual(ran, names, red)
+                self.assertEqual(any(harness.NOT_BEGUN in line for line in said), red == "wiki", said)
+                self.assertEqual("one" in (self.dir / "green").read_text("utf-8").split(), not red)
 
     def test_a_fresh_copy_gets_the_patterns_of_the_check_before(self):
         first, second = self.dir / "first", self.dir / "second"

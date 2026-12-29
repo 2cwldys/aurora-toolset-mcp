@@ -129,6 +129,23 @@ class InAModule(unittest.TestCase):
         self.assertIn("deep, slow", self.said(module, "give_voice", who="Bror"))
         self.assertRaisesRegex(Exception, "No race of this module", module.call, "give_voice", who="the race of moon rabbits: high")
 
+    def test_whoever_has_a_set_of_their_own_keeps_it(self):
+        """All dwarves got the voice of their people, and the set that the user had made for one of them was gone"""
+        module = self.opened()
+        self.said(module, "make_person", who="Marta: a dwarf woman who says 'Eat!'\nHild: a dwarf woman who says 'Aye!'", area="Royal Hall", x=20, y=20)
+        self.said(module, "give_voice", who="a voice set for Marta: high")
+        hers = int(self.fields(module, "marta")["SoundSetFile"])
+        told = self.said(module, "give_voice", who="the race of dwarves: deep, slow")
+        its = int(self.fields(module, "hild")["SoundSetFile"])
+        self.assertEqual((int(self.fields(module, "marta")["SoundSetFile"]), its == hers), (hers, False))
+        self.assertIn("1 of the module has that voice now: Hild", told)
+        self.assertIn(f'Marta keeps the voice set that was made for them. If they shall sound like their people, too: edit_blueprint("marta", "creature", {{"Sound Set": {its}}})', told)
+        self.said(module, "edit_blueprint", name="marta", kind="creature", values={"Sound Set": its})  # what it says works
+        self.assertEqual(int(self.fields(module, "marta")["SoundSetFile"]), its)
+        told = self.said(module, "give_voice", who="the race of dwarves: high\na voice set for Hild: slow")
+        self.assertNotIn("keeps", told)  # both in one call: the one for herself is newer
+        self.assertNotIn(int(self.fields(module, "hild")["SoundSetFile"]), (hers, its))
+
     def test_players_of_a_race_get_it_if_the_user_wants(self):
         module = self.opened()
         self.said(module, "give_voice", who="the race of dwarves, players too: deep")
@@ -144,6 +161,19 @@ class InAModule(unittest.TestCase):
         (row,) = self.rows(module.haks()["my_things"]).values()
         self.assertEqual((row["TYPE"], row["GENDER"], int(self.fields(module, "marta")["SoundSetFile"])), ("2", "1", row["row"]))
         self.assertIn("deeper", told)
+
+    def test_a_line_may_stand_in_the_quotes_of_any_keyboard(self):
+        """A phone writes round ones, and a ; between those parted the line in two: "“Now' is no number of find_sounds" """
+        for line in ('"Now; or never!"', "\u201cNow; or never!\u201d", "\u201eNow; or never!\u201c", "\u00abNow; or never!\u00bb", "'Now; or never!'"):
+            with self.subTest(line):
+                (order,), rest = voicesets.parted(f"voice set \u201cBrunhild\u201d: a gruff dwarf woman; battle cry: {line}; hello: {line}\nyodel: {line}")
+                self.assertEqual((order.name, [(cry.name, value) for cry, value in order.cries], order.lost, rest), ("Brunhild", [("battle cry", line), ("hello", line)], ("yodel",), ""))
+                self.assertEqual(voicesets.own_ones(order, "vs_brunh1234_f", ())[0], {1: "Now; or never!", 2: "Now; or never!", 3: "Now; or never!", 34: "Now; or never!"})
+
+    def test_a_line_that_says_nothing_is_refused_with_the_reason(self):
+        for line in ('""', ",", '" "', "?!"):
+            with self.subTest(line), self.assertRaisesRegex(ValueError, "^hello: .* says nothing. Give what they say in quotes"):
+                voicesets.own_ones(voicesets.parted(f'voice set "Brunhild": a gruff dwarf woman\nhello: {line}')[0][0], "vs_brunh1234_f", ())
 
     def test_a_line_that_is_no_place_is_told(self):
         module = self.opened()

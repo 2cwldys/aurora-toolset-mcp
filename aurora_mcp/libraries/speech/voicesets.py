@@ -67,12 +67,17 @@ class Voiced(NamedTuple):
 # ---- what is asked for -------------------------------------------------------------------------------------------------------------------
 def pieces(text):
     """The sentences of a call: one in each line, and what a ; parts, unless it stands in a line that somebody says"""
-    return [one.strip() for line in str(text).splitlines() for one in re.split(r";(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", line) if one.strip()]
+    out = []
+    for line in str(text).splitlines():
+        said = [hit.span() for hit in re.finditer(dialogs.QUOTED, line)]  # in the quotes of any keyboard: a phone writes round ones
+        ends = [hit.start() for hit in re.finditer(";", line) if not any(first < hit.start() < last for first, last in said)]
+        out += [line[a + 1:b].strip() for a, b in zip([-1, *ends], [*ends, len(line)])]
+    return [one for one in out if one]
 
 
 def begins(sentence):
     """Whether it asks for a set, and not for somebody's conversations to be spoken"""
-    bare = re.sub(r"\"[^\"]*\"|“[^”]*”", " ", sentence)
+    bare = re.sub(dialogs.QUOTED, " ", sentence)
     return bool(re.search(rf"{CALLED}|{FOR_PLAYERS}|{OF_RACE}", bare, re.I))
 
 
@@ -89,7 +94,7 @@ def parted(who):
             if not name and (name := re.search(r"\b(?:called|named)\s+([^\W\d_][\w'-]*(?:\s+(?:the\s+)?[A-Z][\w'-]*)*)", one)):
                 title = name[1]
             orders.append(Order(title.strip(), " ".join((one.replace(name[0], " ") if name else one).split()), (), ()))
-        elif colon and orders and not rest and re.fullmatch(r"\s*[\"“'].*[\"”']\s*", value):
+        elif colon and orders and not rest and re.fullmatch(r"\s*[\"“„«'‘].*[\"”“»'’]\s*", value):
             orders[-1] = orders[-1]._replace(lost=(*orders[-1].lost, head.strip()))  # a line in quotes for a place that no set has
         else:
             rest.append(one)
@@ -148,6 +153,8 @@ def own_ones(order, code, haks):
     """What the user says for single places -> ({number: line}, {number: name of a sound}, {file: bytes}, [what to say])"""
     lines, sounds, files, told = {}, {}, {}, []
     for cry, value in order.cries:
+        if not re.search(r"\w", value):
+            raise ValueError(f"{cry.name}: {value} says nothing. Give what they say in quotes, or a sound: {cry.name}: \"Well met!\". Without that line they say one of ours. Nothing was made.")
         said = [next(filter(None, one)) for one in re.findall(dialogs.QUOTED, value)] if re.match(r"\s*[\"“„«'‘]", value) else []
         those = said or ([value] if re.search(r"[.!?]$", value) and not re.search(r"[\\/]", value) else [part.strip() for part in value.split(",") if part.strip()])
         if len(those) > len(cry.numbers):
@@ -309,7 +316,9 @@ def given(orders, hak):
     people, info = {}, plan.players_too and any(one.race >= 0 for one in plan.sets)
     if races:
         files[f"{TABLE}.2da"] = rows_for(races, of_people([path.stem, *haks] if path.is_file() else haks)).data()
-        people, said = born_with(races, plan.files)
+        own = {code for code, one in plan.book.items() if int(one.get("race", -1)) < 0}
+        theirs = {n for n, row in enumerate(table.rows) if str(row[table.column("RESREF")] or "").lower() in own}
+        people, said = born_with(races, plan.files, theirs, {one.lines[0].who.code for one in plan.sets if one.race < 0 and one.kind == LISTED})
         told += said
     for one in plan.sets:
         if one.race < 0 and one.kind == LISTED:  # the set of a person
@@ -341,18 +350,23 @@ def given(orders, hak):
     return "\n".join(filter(None, told))
 
 
-def born_with(races, files):
-    """Those of the module who belong to these races sound like their people now -> ({blueprint: bytes}, [what to say])"""
-    out, names = {}, []
+def born_with(races, files, own=(), apart=()):
+    """Those of the module who belong to these races sound like their people now -> ({blueprint: bytes}, [what to say]). own: rows of sets that were made for somebody, and whoever has one keeps it;
+    apart: the names of those who get one of their own in the same call"""
+    out, names, keep = {}, [], []
     for name in sorted(files):
         if name.endswith(".utc"):
             fields, kind = load_gff(files[name])
             row = races.get(int(fields.get("Race", 6)), {}).get("Woman" if int(fields.get("Gender", 0)) == 1 else "Man")
-            if row is not None and int(fields.get("SoundSetFile", 0xFFFF)) != row:
+            if row is None or name[:-4] in apart:
+                continue
+            if int(fields.get("SoundSetFile", 0xFFFF)) in own:
+                keep.append(f"{creatures.called(fields) or name[:-4]} keeps the voice set that was made for them. If they shall sound like their people, too: edit_blueprint(\"{name[:-4]}\", \"creature\", {{\"Sound Set\": {row}}})")
+            elif int(fields.get("SoundSetFile", 0xFFFF)) != row:
                 fields["SoundSetFile"] = gff.Word(row)
                 out[name] = packed(fields, kind)
                 names.append(creatures.called(fields) or name[:-4])
-    return out, [f"{len(names)} of the module {'have' if len(names) > 1 else 'has'} that voice now: {', '.join(names[:6])}{' and more' if len(names) > 6 else ''}"] * bool(names)
+    return out, [f"{len(names)} of the module {'have' if len(names) > 1 else 'has'} that voice now: {', '.join(names[:6])}{' and more' if len(names) > 6 else ''}"] * bool(names) + keep[:6] + [f"{len(keep) - 6} more keep theirs"] * (len(keep) > 6)
 
 
 fresh = set()  # the file names of those who are being made: whoever was there before keeps the voice that the user gave them

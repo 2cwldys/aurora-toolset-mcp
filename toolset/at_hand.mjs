@@ -91,6 +91,12 @@ export function withFingers({ call, run, shot }, { until, calm }, name) {
     if (typeof at === 'string') { await shot(`${name}_stuck`); throw new Error(`${what} ${at}`); }
     await touch(at);
   };
+  /** Taps on it in the tree, and waits for its own page at the right: reading that sets nothing to work, so calm() knows nothing of it, and on a slow computer its buttons weren't there yet */
+  const opened = async (key) => {
+    await tap(`#tree [data-key="${key}"]`);
+    await until(`$('right').dataset.of === '${key}'`);
+    await calm();
+  };
   /** The same with the button that is called so, wherever it is */
   const button = async (words, where = '#ask') => {
     await run(`for (const one of document.querySelectorAll('[data-tapped]')) delete one.dataset.tapped;
@@ -120,5 +126,5 @@ export function withFingers({ call, run, shot }, { until, calm }, name) {
     await shot(`${name}_${page}`);
   };
   const to = async (one) => { await tap(`#parts [data-part=${one}]`); await until(`document.body.dataset.part === '${one}'`); };
-  return { fingers, touch, tap, button, part, pages, measured, to };
+  return { fingers, touch, tap, opened, button, part, pages, measured, to };
 }

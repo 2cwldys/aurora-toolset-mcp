@@ -69,6 +69,7 @@ class Check(NamedTuple):
     again: tuple = ()  # what runs those of its tests with the game that were skipped without it
     game: bool = False  # it needs the installed game and much of the computer. Two of these at the same time are enough
     draws: bool = False  # it starts a real browser that draws rooms. Without a graphics card one of these takes a whole computer
+    first: bool = False  # it only reads, and that takes seconds. These run before all others, and one that is red stops the rest. engine_rule.py is none: it calls the tools of each library
 
 
 @contextmanager
@@ -128,13 +129,13 @@ def checks(folder, base="origin/main"):
     out += [Check(f"{name} as on Linux", github("linux", LONG, *some), folder, ("wine",)) for name, some in in_parts(folder, LONG)]
     out += [Check(file, github("windows", file), folder, what_changed.run_by(workflow(folder), file), github("here", file), draws=draws(file)) for file in test_files(folder) if file not in PARTS]
     out += [Check(f"{file} with a plain Python", github("plain", file), folder, what_changed.run_by(workflow(folder), file)) for file in re.findall(r"(?m)^ *(?:run: *)?python3 (\w+/test_\w+\.py)", workflow(folder))]
-    out += [Check("compile", [*python, "-m", "compileall", "-q", "-f", *(re.search(r"compileall -q (.+)", workflow(folder)) or ["", "."])[1].split()], folder, ("windows",)),
-            Check("docs and wiki", [*python, "docs/make_wiki.py", "--check"], folder, ("docs",)), Check("cards", [*python, "docs/make_cards.py", "--check"], folder, ("docs",)),
+    out += [Check("compile", [*python, "-m", "compileall", "-q", "-f", *(re.search(r"compileall -q (.+)", workflow(folder)) or ["", "."])[1].split()], folder, ("windows",), first=True),
+            Check("docs and wiki", [*python, "docs/make_wiki.py", "--check"], folder, ("docs",), first=True), Check("cards", [*python, "docs/make_cards.py", "--check"], folder, ("docs",)),
             Check("engine and libraries", [*python, "workflow_harness/engine_rule.py", "check", "--base", base], folder, ("rule",)),
-            Check("patch notes", [*python, "patchnotes/notes.py", "check", "--base", base], folder, ("notes",)),
-            Check("old tests stay", [*python, "workflow_harness/tests_stay.py", "check", "--base", base], folder, ("old",)),
+            Check("patch notes", [*python, "patchnotes/notes.py", "check", "--base", base], folder, ("notes",), first=True),
+            Check("old tests stay", [*python, "workflow_harness/tests_stay.py", "check", "--base", base], folder, ("old",), first=True),
             Check("how previews look", [*python, "aurora_mcp/kept.py", "check", "--drawn"], folder, ("old",)),
-            Check("nothing secret", [*python, "workflow_harness/leaks.py", "check", "--base", base], folder, ("secrets",)),
+            Check("nothing secret", [*python, "workflow_harness/leaks.py", "check", "--base", base], folder, ("secrets",), first=True),
             *(Check(f"kept results that need the game {n}/2", [*python, "aurora_mcp/kept.py", "check", "--with-game", "--part", f"{n}/2"], folder, ("old",), game=True) for n in (1, 2))]  # GitHub has none
     if (electron := ROOT / "window/electron/program/electron.exe").is_file():
         out.append(Check("the window as a program", [*python, "window/test_window.py", "--electron", str(electron)], folder, ("frame",)))
@@ -392,6 +393,9 @@ def check(here=False, most=0, base="origin/main", say=print, commit="HEAD", all_
         return check_now(here, most or max(2, min(12, round((os.cpu_count() or 4) * (share or 50) / 100))), base, say, commit, all_of_it, only_owed)
 
 
+NOT_BEGUN = "No test was started: mend this first, and then the check does the rest"
+
+
 def check_now(here, most, base, say, commit, all_of_it, only_owed=False):
     import find_game  # noqa: F401  it tells by the environment where the game is. The copy of a commit has no settings.txt that could
     began, commit, ended = time.time(), git("rev-parse", f"{commit}^{{commit}}"), []
@@ -402,20 +406,27 @@ def check_now(here, most, base, say, commit, all_of_it, only_owed=False):
         say(f"Not committed, so not looked at (check --here takes it along):\n{open_ones}\n")
 
     def go(folder):
-        every, missing = checks(folder, base), left_out(folder)
+        if missing := left_out(folder):  # these only read, and take a few seconds. Whatever they find is red at the end, too, so nothing long begins before it is mended
+            say("\n".join([*(f"\n== {line}" for line in missing), f"\n{NOT_BEGUN}"]))
+            return False
+        every = checks(folder, base)
         some, since = (every, []) if all_of_it else ([], []) if only_owed else to_do(folder, commit, here, every, base)
         if all_of_it and os.environ.get("NWN_ROOT"):  # then each test runs with the game, too, whether it asked for it or not
             some = [one._replace(again=()) for one in some] + [Check(f"{one.name}, with the game", [*one.again, *one.command[len(one.again):]], one.folder, one.jobs, game=True) for one in some if one.again]
         if since:
             say(f"Skipped, for nothing of it changed since it was green here, at {' and '.join(one[:7] for one in since)}: {len(every) - len(some)} of {len(every)} checks. check --all looks at them, too")
-        bad = run_all([*owed_now(folder, some), *some], most, say, 0, ended)
+        quick = [one for one in some if one.first]
+        stopped = bad = run_all(quick, most, say, 0, ended) if quick else []
+        if not stopped:
+            bad = run_all([*owed_now(folder, some), *(one for one in some if not one.first)], most, say, 0, ended)
         for one, text in bad:
             say(told(one.name, text))
-        for line in missing:
-            say(f"\n== {line}")
+        if stopped:
+            say(f"\n{NOT_BEGUN}")
+            return False
         if left := every_workflow.told(every_workflow.found(folder, [one.command for one in every], test_files(folder), base)):
             say("\n" + "\n".join(left))
-        return not bad and not missing
+        return not bad
     if here:
         good = go(ROOT)
     else:

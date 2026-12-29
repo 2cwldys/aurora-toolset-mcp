@@ -148,6 +148,9 @@ def scene_in(folder, code):
     return json.loads((folder / "scenes" / f"{code}.json").read_text("utf-8"))
 
 
+FEW = 12  # looks of a slider that stay
+
+
 class Looks:
     """Draws for the window, into the same folder as for the preview page, so each model is only converted once. It remembers which scene shows what, for most changes are none to look at"""
     def __init__(self, folder):
@@ -173,7 +176,7 @@ class Looks:
             table, number = rowlooks.keyed(code)
             return self.kept(key, on, on.together("one_row", code, [rowlooks.piece(on, table, number)], state="saved"))
         if kind == "slid":  # somebody as they would be with what the sliders say
-            return self.kept(kind, on, on.together("slid", code.partition("/")[0], [sliding.shown(on, code)], state="saved"))
+            return self.lately(kind, on, self.kept(key, on, on.together("slid", code.partition("/")[0], [sliding.shown(on, code)], state="saved")))
         if kind == "set":
             its, are, git = ownsets.opened(code)
             on = scenes.Stage(self.folder, haks, None, its)
@@ -198,8 +201,15 @@ class Looks:
         if had:
             file(made if same else had).unlink(missing_ok=True)
         made = had if same else made
+        self.last.pop(key, None)  # so the newest stands last
         self.last[key] = look, made
         return {"scene": made, "folder": str(on.folder)}
+
+    def lately(self, kind, on, said):
+        """Each step of a slider is a look of its own, and few come back to one: of these only the last ones stay. More than one, for the page may still fetch the one before"""
+        for key in [key for key in self.last if key.startswith(f"{kind}:")][:-FEW]:
+            (on.folder / "scenes" / f"{self.last.pop(key)[1]}.json").unlink(missing_ok=True)
+        return said
 
 
 # ---- what the next change will need ------------------------------------------------------------------------------------------
