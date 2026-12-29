@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 568 | 2026-12-28 | [A talk for the translator, and a large look at what you take](0568-a-talk-for-the-translator-and-a-large-look-at-what.md) |
+| 567 | 2026-12-28 | [Hear a voice before somebody gets it](0567-hear-a-voice-before-somebody-gets-it.md) |
 | 566 | 2026-12-28 | [A map to hand out to your players](0566-a-map-to-hand-out-to-your-players.md) |
 | 565 | 2026-12-28 | [Read the wiki in the toolset, and try it at once](0565-read-the-wiki-in-the-toolset-and-try-it-at-once.md) |
 | 564 | 2026-12-28 | [Hear a whole area at once](0564-hear-a-whole-area-at-once.md) |
