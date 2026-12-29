@@ -15,6 +15,7 @@ call: review_area(area="Inn")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, persistent tilesense.REMARKS, persistent use_ready_part, rooms shelf.PLANNERS
 accepted: after update 383, 2026-12-27, 674e5fc7: the first one
+accepted: after update 566, 2026-12-28, 082a27a7: the look over an area also says when nothing at all is heard in it
 ---
 said 1
   - Made and saved: inn (Inn), Keep, 12 x 12 tiles
@@ -102,6 +103,7 @@ said 12
   - IMPORTANT: Smugglers' Hole at (18, 22) leads nowhere: nothing in the module has the tag (empty) (To)
   - Maybe: Corridor ends in the open on tile (1, 1): lead it to a building, another path or the border, or give the end a reason, such as a camp or a ruin.
   - Tiles with buildings and features 1%, roads, streams and walls 2%, bare ground 96%, trees 0%, water 0%, rocks 0%.
+  - Nothing at all is heard in it: no music, no background, no sound.
   picture: 1100 x 1018
     | #20242f #20242f #8d7f6f #998876
     | #67615c #67615c #9f8a72 #a58e74

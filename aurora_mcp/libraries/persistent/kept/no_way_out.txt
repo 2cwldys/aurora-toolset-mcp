@@ -8,6 +8,7 @@ accepted: after update 506, 2026-12-28, 6d8d1e0c: the first one
 accepted: after update 506, 2026-12-28, b34d9fad: the owner wants no notice that it was not tried in the game
 accepted: after update 506, 2026-12-28, 463f7d18: A settlement brings the scripts for houses that players build along, too: they are parts of its own two
 accepted: after update 506, 2026-12-28, ace41959: A settlement brings the scripts for houses that players build along, too: they are parts of its own two
+accepted: after update 566, 2026-12-28, c7830010: the look over an area also says when nothing at all is heard in it
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Keep, 12 x 12 tiles
@@ -45,6 +46,7 @@ said 3
   - Maybe: The same tile lies beside itself 10 times (walls up to 3 m). Another look in between: do "look" with "varied".
   - Maybe: Nothing but bare ground on 7 x 7 tiles from (5, 5). A clearing or field for something? If not, put trees, rocks or a building there.
   - Tiles with buildings and features 1%, roads, streams and walls 2%, bare ground 86%, trees 0%, water 0%, rocks 0%.
+  - Nothing at all is heard in it: no music, no background, no sound.
   picture: 810 x 1100
     | #38383c #20242f #20242f #20242f
     | #887867 #8b7a69 #8b7a69 #8b7a69

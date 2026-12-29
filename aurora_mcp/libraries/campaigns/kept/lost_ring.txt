@@ -13,6 +13,7 @@ shows: campaigns jobs.TALKS, campaigns make_quest, equipment wardrobe.CUTS 2, li
 accepted: after update 358, 2026-12-26, ed04a4b4: the first one
 accepted: after update 359, 2026-12-27, a5c3d6cd: the bar of the tavern is called Bar in the game since f2025fb2
 accepted: after update 453, 2026-12-27, 1ba57f13: a dress is called a dress, and no longer Conjurer's Robe
+accepted: after update 566, 2026-12-28, e04f3716: the look over an area also says when nothing at all is heard in it
 ---
 said 1
   - Made and saved: oldcrypt (Old Crypt), Keep, 6 x 6 tiles
@@ -73,6 +74,7 @@ said 7
 said 8
   - Maybe: Corridor ends in the open on tiles (3, 1), (3, 2), (2, 4): lead it to a building, another path or the border, or give the end a reason, such as a camp or a ruin.
   - Tiles with buildings and features 3%, roads, streams and walls 22%, bare ground 47%, trees 0%, water 0%, rocks 0%.
+  - Nothing at all is heard in it: no music, no background, no sound.
   picture: 1100 x 918
     | #978471 #796d61 #34353b #20242f
     | #20242f #20242f #36353a #20242f

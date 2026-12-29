@@ -8,11 +8,11 @@ call: review_area(area="oldcrypt", wish="why doesn't the guard walk?")
 call: preview(area="Old Crypt > map notes")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, waypoints scenes.LINES, waypoints shelf.MAKERS, waypoints tilesense.REMARKS
-accepted: after update 331, 2026-12-26, 1e1ffa61: "in the hall" is the largest room now, for none is called hall. The note lay in the middle of the area before
 accepted: after update 331, 2026-12-26, eaa5473a: all is made first and looked at then, so fast mode imports only once
 accepted: after update 358, 2026-12-26, 017d8ab9: since the levels count: the guard has the hit points and the challenge of its level now, as the toolset writes them, and rots away as others do
 accepted: after update 383, 2026-12-27, 15a39c1f: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 accepted: after update 464, 2026-12-27, 44a412ca: what is written into a file stands exactly where it was asked for, also where four tiles meet
+accepted: after update 566, 2026-12-28, b4979793: the look over an area also says when nothing at all is heard in it
 ---
 said 1
   - Made and saved: oldcrypt (Old Crypt), Keep, 8 x 8 tiles
@@ -56,6 +56,7 @@ said 5
   - Maybe: Corridor ends in the open on tiles (2, 1), (2, 2), (4, 4): lead it to a building, another path or the border, or give the end a reason, such as a camp or a ruin.
   - Maybe: The same tile lies beside itself 5 times (walls up to 3 m). Another look in between: do "look" with "varied".
   - Tiles with buildings and features 2%, roads, streams and walls 20%, bare ground 53%, trees 0%, water 0%, rocks 0%.
+  - Nothing at all is heard in it: no music, no background, no sound.
   picture: 1100 x 877
     | #796c61 #484647 #817364 #9a8772
     | #20242f #3f3e42 #776a5d #8d7a68

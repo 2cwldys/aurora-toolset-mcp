@@ -8,6 +8,7 @@ call: review_area(area="Old Mill")
 shows: systems tilesense.REMARKS, systems tilesense.REMARKS 3
 accepted: after update 506, 2026-12-28, 01ef6442: the first one
 accepted: after update 506, 2026-12-28, 3429b900: the first one
+accepted: after update 566, 2026-12-28, e3494cb4: the look over an area also says when nothing at all is heard in it
 ---
 said 1
   - Made and saved: oldmill (Old Mill), Keep, 12 x 12 tiles
@@ -39,6 +40,7 @@ said 5
   - IMPORTANT: Banker is a banker, and nobody can ask them about an account: "I want to see my account." isn't in their talk banker_talk
   - Maybe: The same tile lies beside itself 10 times (walls up to 3 m). Another look in between: do "look" with "varied".
   - Tiles with buildings and features 1%, roads, streams and walls 2%, bare ground 86%, trees 0%, water 0%, rocks 0%.
+  - Nothing at all is heard in it: no music, no background, no sound.
   picture: 810 x 1100
     | #38383c #20242f #20242f #20242f
     | #887867 #8b7a69 #8b7b69 #8b7a69

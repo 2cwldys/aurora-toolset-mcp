@@ -9,6 +9,7 @@ also: shown first, and made after a yes
 shows: encounters make_encounter, life jobs.FINISHES, rooms shelf.PLANNERS
 accepted: after update 301, 2026-12-26, 74b2f949: the first one
 accepted: after update 321, 2026-12-26, 05e7ba58: Those of an encounter look to where the players walk in: the game counts the way of a spawn point from the north
+accepted: after update 566, 2026-12-28, 88c0efb8: the look over an area also says when nothing at all is heard in it
 ---
 said 1
   - Made and saved: keep (Keep), Keep, 12 x 12 tiles
@@ -52,6 +53,7 @@ said 5
   - Maybe: Corridor ends in the open on tiles (2, 4), (2, 6), (3, 9), (3, 10), (5, 10): lead it to a building, another path or the border, or give the end a reason, such as a camp or a ruin.
   - Maybe: The same tile lies beside itself 8 times (walls up to 3 m). Another look in between: do "look" with "varied".
   - Tiles with buildings and features 1%, roads, streams and walls 6%, bare ground 75%, trees 0%, water 0%, rocks 0%.
+  - Nothing at all is heard in it: no music, no background, no sound.
   picture: 915 x 1100
     | #3d3c40 #4c4848 #544e4c #3a3a3e
     | #807062 #75685b #20242f #20242f

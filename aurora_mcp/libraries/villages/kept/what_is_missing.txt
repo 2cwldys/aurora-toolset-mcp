@@ -8,6 +8,7 @@ shows: rooms shelf.PLANNERS, villages jobs.ALIKE, villages jobs.LACKS
 accepted: after update 115, 2026-12-25, 9dabe3ac: the first one
 accepted: after update 232, 2026-12-25, 84cb5710: the count of all that was asked for is told first now
 accepted: after update 232, 2026-12-25, 6303af1a: The library villages now hears temples, cottages and wells itself and counts them in the files
+accepted: after update 566, 2026-12-28, 0ced11d7: the look over an area also says when nothing at all is heard in it
 ---
 said 1
   - Made and saved: green (Green), tgreen, 8 x 8 tiles
@@ -21,6 +22,7 @@ said 3
   - IMPORTANT: the wish names temple (0 of 1), cottages (1 of 2), well (0 of 1), and they aren't in green. place(area="green", things=[{"kind": "building", "what": "temple"}, {"kind": "building", "what": "cottage"}, {"kind": "building", "what": "well"}]), each finds its spot by itself
   - Maybe: Nothing but bare ground on 4 x 4 tiles from (4, 4). A clearing or field for something? If not, put trees, rocks or a building there.
   - Tiles with buildings and features 2%, roads, streams and walls 0%, bare ground 98%, trees 0%, water 0%, rocks 0%.
+  - Nothing at all is heard in it: no music, no background, no sound.
   picture: 60 x 60
     | #20242f #20242f #20242f #20242f
     | #20242f #20242f #20242f #20242f

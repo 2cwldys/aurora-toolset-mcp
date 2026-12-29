@@ -6,6 +6,7 @@ call: set_properties(what="oldmill", values={"Player vs. Player": "No PvP"})
 call: review_area(area="Old Mill")
 shows: systems tilesense.REMARKS 2
 accepted: after update 506, 2026-12-28, 7bc5be65: the first one
+accepted: after update 566, 2026-12-28, d02d4958: the look over an area also says when nothing at all is heard in it
 ---
 said 1
   - Made and saved: oldmill (Old Mill), Keep, 12 x 12 tiles
@@ -35,6 +36,7 @@ said 4
   - IMPORTANT: players can't hurt each other in this territory of the war: Player vs. Player has to be Full
   - Maybe: The same tile lies beside itself 10 times (walls up to 3 m). Another look in between: do "look" with "varied".
   - Tiles with buildings and features 1%, roads, streams and walls 2%, bare ground 86%, trees 0%, water 0%, rocks 0%.
+  - Nothing at all is heard in it: no music, no background, no sound.
   picture: 810 x 1100
     | #38383c #20242f #20242f #20242f
     | #887867 #8b7a69 #8b7b69 #8b7a69

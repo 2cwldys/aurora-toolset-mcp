@@ -12,6 +12,7 @@ also: shown first, and made after a yes
 shows: equipment wardrobe.CUTS 2, life jobs.FINISHES, life scenes.POSERS, life scenes.TELLS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, shops jobs.TALKS, shops make_shop, shops scenes.TELLS
 accepted: after update 321, 2026-12-26, f007a530: the first one
 accepted: after update 348, 2026-12-26, b54aae32: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
+accepted: after update 566, 2026-12-28, fc1b3e4a: the look over an area also says when nothing at all is heard in it
 ---
 said 1
   - Made and saved: smithy (Smithy), Keep, 6 x 6 tiles
@@ -71,6 +72,7 @@ said 6
 said 7
   - Maybe: The same tile lies beside itself 4 times (walls up to 3 m). Another look in between: do "look" with "varied".
   - Tiles with buildings and features 3%, roads, streams and walls 17%, bare ground 47%, trees 0%, water 0%, rocks 0%.
+  - Nothing at all is heard in it: no music, no background, no sound.
   picture: 1100 x 804
     | #968470 #645b54 #20242f #20242f
     | #807061 #524c49 #20242f #20242f
