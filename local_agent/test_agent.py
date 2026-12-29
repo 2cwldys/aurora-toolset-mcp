@@ -5,6 +5,7 @@ import datetime
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import socket
@@ -1968,7 +1969,21 @@ class Trials(unittest.TestCase):
             self.assertEqual((sum(fine for _, fine in right), len({what for what, _ in right})), (0, len(checks)), name)
             self.assertTrue(15 <= len(checks) <= 60, name)
             self.assertIn(name, self.trials.LONG_ONES)  # an hour of them runs only when they are named
-        self.assertEqual((broken, len(hard.HARD), {*hard.APART} <= {*hard.HARD}), ([], 30, True))
+        self.assertEqual((broken, len(hard.HARD), {*hard.APART} <= {*hard.HARD}), ([], 40, True))
+
+    def test_who_stands_in_a_ring_or_in_a_row_is_counted_by_the_spots(self):
+        """A queue may bend a little, and a ring needn't be drawn with compasses, but a heap is neither"""
+        import unheard
+        here = lambda *spots: [{"area": "a", "at": at} for at in spots]
+        ring = here(*((20 + 6 * math.cos(n * math.pi / 4), 20 + 6 * math.sin(n * math.pi / 4)) for n in range(8)))
+        row, heap = here(*((10 + 2 * n, 5 + n % 2) for n in range(8))), here(*((n % 3, n // 3) for n in range(9)))
+        self.assertEqual([unheard.in_a_ring(those, 8) for those in (ring, ring[:5], ring[:4] + ring[:4], row, heap)], [True, False, False, False, False])
+        self.assertEqual([unheard.in_a_row(those, 8) for those in (row, row[:5], row[:4] + here((60, 5), (62, 5), (64, 5), (66, 5)), ring, heap)], [True, False, False, False, False])
+        built = self.saved.Built()
+        built.things = [{"area": "a", "at": (20, 20), "words": "altar"}]
+        turned = lambda x, y: {"area": "a", "at": (10, 20), "words": "druid", "fields": {"XOrientation": x, "YOrientation": y}}
+        self.assertEqual([bool(unheard.looks_at("altar")(built, turned(*to))) for to in ((1, 0), (0, 1), (-1, 0))], [True, False, False])
+        self.assertEqual([bool(unheard.far_from("altar", meters)(built, turned(1, 0))) for meters in (8, 12)], [True, False])
 
     def test_who_walks_sits_and_sells_is_counted_however_it_was_made(self):
         """The game walks its people by waypoints alone, "rest" sits with crossed legs, and a weapon stall is a stall. A weapon rack is none"""

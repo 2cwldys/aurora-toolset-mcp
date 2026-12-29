@@ -37,6 +37,7 @@ import popup
 import proven
 import shelf
 import fresh  # noqa: F401  ten more hard wishes come with it
+import unheard  # noqa: F401  with this one, too
 import unseen  # noqa: F401  and with this one
 import walk
 import wardrobe
