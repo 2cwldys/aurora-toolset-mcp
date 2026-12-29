@@ -87,6 +87,10 @@ class Scene:
         self.world.lines, self.world.asked = kept, asked
         self.open = [{"way": self.way(ANSWERS, one), "words": self.words(its), "shown": now, "when": str(one.get("Active") or ""), "late": now != then, "line": its} for (one, its), now, then in zip(those, seen, again)]
 
+    def left(self):
+        """Whether whoever speaks is gone by now. Who goes in a while still says what they have to say"""
+        return getattr(self.who, "gone", False) and not getattr(self.who, "later", False)
+
     def begin(self):
         self.world.lines = []
         self.speak(self.talk.root["StartingList"])
@@ -98,7 +102,11 @@ class Scene:
             return False
         self.world.lines, self.start, self.world.me = [], self.world.now, self.who
         self.does(chosen["line"])
-        self.speak(chosen["line"].get(BELOW[ANSWERS], ()))
+        if self.left():
+            self.says, self.open = None, []
+            self.world.tell(f"the talk ends here, for {self.who} is gone", "note")
+        else:
+            self.speak(chosen["line"].get(BELOW[ANSWERS], ()))
         return True
 
     def tells(self):

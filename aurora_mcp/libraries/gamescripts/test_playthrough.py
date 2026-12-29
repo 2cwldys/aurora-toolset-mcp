@@ -1,4 +1,5 @@
 """Tests of playthrough.py: somebody plays a small module from the first step to the reward, and it goes on when the module is changed meanwhile"""
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -229,6 +230,53 @@ class Plays(unittest.TestCase):
         self.now["bed.dlg"] = gff_of(b"DLG ", EntryList=gff.List(lines), ReplyList=gff.List([gff.Struct(0, Text=in_words("Wait!"), EntriesList=gff.List([]))]), StartingList=gff.List([gff.Struct(0, Index=gff.Dword(0), Active=gff.ResRef(""))]))
         last = self.play(["uses", "hall/creature/0", 5, 4])
         self.assertEqual((last["talk"]["says"]["words"], last["talk"]["open"], self.words(last)[-1]), ("Farewell!", [], "The talk ends here, for Hulda is gone"))
+
+    def test_who_goes_with_an_answer_does_not_say_the_next_line(self):
+        ways = lambda title: {title: gff.List([gff.Struct(0, Index=gff.Dword(0), Active=gff.ResRef(""))])}
+        told = {"0.0f": (None, "The talk ends here, for Hulda is gone"), "5.0f": ("Still here.", "")}  # who goes in a while still says it
+        for wait, (says, note) in told.items():
+            self.done = 0
+            self.hangs(sells=f"DestroyObject(OBJECT_SELF, {wait});")
+            both = gff.List([gff.Struct(0, Text=in_words("Go away!"), **ways("RepliesList")), gff.Struct(1, Text=in_words("Still here."), RepliesList=gff.List([]))])
+            reply = gff.Struct(0, Text=in_words("As you wish."), Script=gff.ResRef("sells"), EntriesList=gff.List([gff.Struct(0, Index=gff.Dword(1), Active=gff.ResRef(""))]))
+            self.now["bed.dlg"] = gff_of(b"DLG ", EntryList=both, ReplyList=gff.List([reply]), **ways("StartingList"))
+            met = self.play(["uses", "hall/creature/0", 5, 4])
+            last = self.play(["says", met["talk"]["open"][0]["way"]])
+            self.assertEqual((last["talk"] and last["talk"]["says"]["words"], not note or note in self.words(last)), (says, True), self.words(last))
+
+    def test_a_door_whose_own_script_makes_the_usual_jump(self):
+        """"The place to jump to isn't there", and the door works in the game: GetTransitionTarget found nothing"""
+        self.now["nwscript.nss"] += b"object GetTransitionTarget(object oTransition);\nobject GetClickingObject();\n"
+        self.hangs(jumps="object oThere = GetTransitionTarget(OBJECT_SELF); AssignCommand(GetClickingObject(), JumpToObject(oThere));", mixes="AssignCommand(GetClickingObject(), JumpToObject(GetTransitionTarget(OBJECT_SELF)));")
+        self.now.update(rooms(**{"Door List": [thing("DOWN", LocName=in_words("Cellar door"), LinkedTo=gff.CExoString("BELOW"), LinkedToFlags=gff.Byte(2), OnClick=gff.ResRef("jumps"))]}))
+        gone = self.play(["uses", "hall/door/0", 5, 4])
+        self.assertEqual(gone["area"], "cellar", self.words(gone))
+        for more in ({"OnClick": gff.ResRef("jumps")}, {"OnClick": gff.ResRef("mixes"), "LinkedTo": gff.CExoString("BELOW"), "LinkedToFlags": gff.Byte(2)}):  # in the second one OBJECT_SELF is the player, in the game, too
+            self.done = 0
+            self.now.update(rooms(**{"Door List": [thing("DOWN", LocName=in_words("Cellar door"), **more)]}))
+            stays = self.play(["uses", "hall/door/0", 5, 4])
+            self.assertEqual((stays["area"], [(words, kind) for _, words, kind in stays["lines"] if "stay" in words]), ("hall", [("You stay: the place to jump to isn't there. In AssignCommand, OBJECT_SELF is whoever gets the command: a variable before it keeps the place", "wrong")]))
+
+    def test_no_recipe_of_ours_mixes_them_up(self):
+        """rc_respawn asked for GetResRef(OBJECT_SELF) in a command for the module, so nobody ever came back"""
+        engine, mixed = Path(playthrough.__file__).parents[2], []
+        for page in (*engine.glob("guides/*.md"), *engine.glob("study/*.md"), *engine.glob("libraries/*/guides/*.md"), *engine.glob("libraries/*/study/*.md")):
+            mixed += [f"{page.name}: {hit[0]}" for hit in re.finditer(r"AssignCommand\((?!OBJECT_SELF)[^;]*,[^;]*\bOBJECT_SELF\b[^;]*;", "\n".join(re.findall(r"(?s)```c\n(.*?)```", page.read_text("utf-8"))))]
+        self.assertEqual(mixed, [])
+
+    def test_each_thing_is_got_before_the_next_and_a_lost_one_is_told(self):
+        self.now["nwscript.nss"] += b"object GetModuleItemAcquired();\nobject GetInventoryDisturbItem();\nstring GetTag(object oObject);\nobject GetItemPossessedBy(object oCreature, string sItemTag);\n"
+        self.hangs(got='SpeakString("got " + GetTag(GetModuleItemAcquired()));', taken='SpeakString("taken " + GetTag(GetInventoryDisturbItem()));', lost='SpeakString("lost");', falls='DestroyObject(GetItemPossessedBy(GetEnteringObject(), "A"));')
+        self.now["module.ifo"] = gff_of(b"IFO ", Mod_OnAcquirItem=gff.ResRef("got"), Mod_OnUnAqreItem=gff.ResRef("lost"))
+        lies = [gff.Struct(0, InventoryRes=gff.ResRef("zz_potion"), Tag=gff.CExoString(tag)) for tag in "AB"]
+        self.now.update(rooms(**{"Placeable List": [thing("CHEST", LocName=in_words("Chest"), Useable=gff.Byte(1), HasInventory=gff.Byte(1), OnInvDisturbed=gff.ResRef("taken"), ItemList=gff.List(lies))]}))
+        self.play(["uses", "hall/placeable/0", 5, 4])
+        said = " ".join(self.words(self.play(["takes", None])))
+        self.assertEqual([word for word in ("taken A", "got A", "taken B", "got B") if word in said], sorted(("taken A", "got A", "taken B", "got B"), key=said.find), said)
+        self.assertLess(said.find("got A"), said.find("taken B"), said)
+        note = '"lost", which the module has at OnUnAcquireItem, isn\'t played here'
+        self.assertIn(note, self.words(self.play(["steps", "hall/trigger/1", 5, 5])))
+        self.assertNotIn(note, said)
 
     def test_an_enemy_does_not_talk(self):
         foe = lambda **more: rooms(**{"Creature List": [thing("KEEPER", FirstName=in_words("Hulda"), Conversation=gff.ResRef("bed"), **more)]})

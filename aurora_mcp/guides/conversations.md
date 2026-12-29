@@ -66,11 +66,12 @@ people, things, tags and areas. A number is the answer they give, "say WORDS" do
 
 - **Do it after each quest, shop, lock and door**, before you say that it is done: once to its end, and once the wrong way: `"play: with 5 gold, talk to Hulda, 2, buy torch"`, or to the locked chest without its key.
 - **WRONG** is what would be wrong in the game, too: a door that leads nowhere, a talk without a first line, a key that nobody can have, no place where players begin. **hidden** names an answer that they don't see, and the condition that says no.
+- **came to nothing** in the first line: that step did nothing, for the door is locked, the purse too empty, or somebody is an enemy.
 - **NOT DONE** says which step wasn't possible, and what there is instead. "no way leads from ..." means a wall: `area_map` shows it.
 - **on the way** names a trigger that they walk over: what hangs there happens, and one that leads them away or begins a talk ends the step.
 - Of several with one name it takes the nearest to which a way leads, and names the tags of the others. A name with a comma, or `"in quotes"`, is one name.
 - `"play on: 2"` goes on in the same game, also after you changed something. All that they did stays done. The gold with which they begin belongs to the beginning: `"play: with 5 gold, ..."`.
-- An enemy doesn't talk, and what is sold once is gone. Fights, spells and the use of items aren't played. Somebody in our own toolset presses *Play* and walks there themselves.
+- An enemy doesn't talk, and what is sold once is gone. Fights, spells, the use of items and OnUnAcquireItem aren't played. Somebody in our own toolset presses *Play* and walks there themselves.
 
 ## Journal
 **A whole quest** with its journal, lines, thing and reward: `make_quest` with the user's own words, guide `quests`. What follows is for the journal alone.

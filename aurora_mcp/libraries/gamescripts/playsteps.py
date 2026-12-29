@@ -19,9 +19,9 @@ SPACE = 0.25  # meters between two looks at what lies on the way
 THE = re.compile(r"^(?:the|a|an|my|his|her|their)\s+", re.I)
 DEEDS = (  # what a step says -> what is done. The first that fits counts
     (r"with (\d+) gold", "gold"), (r"(?:begin|start|be|stand)? ?(?:in|at) (.+)", "begin"), (r"(?:talk|speak) (?:to|with) (.+)", "talk"), (r"(?:say |answer )?(\d+)", "number"), (r"(?:say|answer) (.+)", "say"),
-    (r"(?:take|loot) (?:all|everything)(?: .+)?", "all"), (r"buy (.+)", "buy"), (r"(?:close|leave|end|bye|goodbye|say goodbye)(?: (?:it|now|the (?:shop|store|talk|conversation)))?", "leave"), (r"(?:close|shut) (.+)", "close"),
+    (r"(?:take|loot) (?:all|everything)(?: .+)?", "all"), (r"buy (.+)", "buy"), (r"(?:close|leave|end|bye|goodbye|say goodbye)(?: (?:it|now|the (?:(shop|store)|talk|conversation)))?", "leave"), (r"(?:close|shut) (.+)", "close"),
     (r"(?:go|walk|travel) (?:to|into|in|through|down to|up to|back to) (.+)", "go"), (r"(?:leave|exit) (.+)", "nowhere"), (r"((?:sell|attack|fight|kill|cast|rest|sleep|equip|wear|wield|drop|give|steal|pickpocket|disarm|sneak|jump|follow)\b.*)", "unplayed"),
-    (r"(?:step|walk|run) (?:on|onto|over) (.+)", "step"), (r"take (.+)", "take"), (r"(?:open|use|click|click on|pull|push|unlock|read|try|touch|pick up) (.+)", "use"))
+    (r"(?:step|walk|run) (?:on|onto|over) (.+)", "step"), (r"take (.+)", "take"), (r"loot (.+)", "loot"), (r"(?:open|search|look in|look into|use|click|click on|pull|push|unlock|read|try|touch|pick up) (.+)", "use"))
 KINDS = {"talk": ("creature",), "step": ("trigger", "encounter"), "use": ("placeable", "door", "creature", "item"), "take": ("item",)}
 KINDS["go"] = KINDS["use"] + KINDS["step"] + ("waypoint",)
 AROUND = 12  # so many of what is there are named
@@ -69,7 +69,7 @@ class Steps:
     """One who plays from words. way(area, from, to): the spots at which one turns on the way there, nothing if no way leads there, or None if nobody can tell"""
     def __init__(self, files, find, way=None):
         self.files, self.find, self.way, self.now = files, find, way, None
-        self.answers, self.lines, self.known = {}, [], {}
+        self.answers, self.lines, self.known, self.vain = {}, [], {}, False
 
     # ---- where all of it stands ----------------------------------------------------------------------------------
     def kept(self):
@@ -214,6 +214,13 @@ class Steps:
             raise Undone(f"{called(one)} can't be used: {'it is Static' if int(row.get('Static', 0) or 0) else 'its Useable is off'}")
         self.on("uses", key, one)
 
+    def loot(self, words):
+        """Opens it and takes all that is in it"""
+        self.use(words)
+        if self.now.get("holds"):
+            self.told()
+            self.all()
+
     def close(self, words):
         """A door, or what is open just now"""
         doors = self.named(words, ("door",))
@@ -228,6 +235,8 @@ class Steps:
         raise Undone(f'say where to: "go to AREA". To leave {plain(words)} is no place')
 
     def unplayed(self, words):
+        if self.named(words, KINDS["use"], whole=True):  # a door that is called "Rest room"
+            return self.use(words)
         raise Undone(f'"{words.split()[0].lower()}" isn\'t played here, only talks, scripts, doors, chests, shops and ways. For the rest the game is there')
 
     def gold(self, *_):
@@ -238,10 +247,8 @@ class Steps:
 
     def number(self, words):
         shown = (self.now.get("talk") or {}).get("open", [])
-        if self.now.get("shop") and not shown:
-            return self.buy(words)
         if not self.now.get("talk"):
-            raise Undone(f"nobody is asking anything, so there is no answer {words}")
+            raise Undone(f"nobody is asking anything, so there is no answer {words}" + (f'. The shop is open: "buy {words}" buys what stands there at this place' if self.now.get("shop") else ""))
         if not 0 < int(words) <= len(shown):
             raise Undone(f"there is no answer {words}, only {len(shown)}")
         self.deed("says", shown[int(words) - 1]["way"])
@@ -284,9 +291,12 @@ class Steps:
             raise Undone(f'the shop has no "{said}", only: {", ".join(name for name, _ in shop["goods"]) or "nothing"}')
         self.deed("buys", n)
 
-    def leave(self, *_):
+    def leave(self, shop=None):
+        """shop: the word for it, if that is what they leave. A talk beside it goes on then"""
         if not any(self.now.get(one) for one in ("talk", "holds", "shop")):
             return self.lines.append("  (nothing was open, and nobody was talking any more)")
+        if shop and self.now.get("shop"):
+            return self.deed("closes")
         self.deed("ends" if self.now.get("talk") else "closes")
 
     def go(self, words):
@@ -346,6 +356,7 @@ class Steps:
                     break
                 self.told()
                 why.append(f"{called(one)} doesn't lead there now")
+            self.vain = False  # another door has led them there
             if self.now["area"] != next_:
                 raise Undone("; ".join(why) if self.now["area"] == here else f"one comes to {self.now['title']} instead")
             if next_ != goal:
@@ -359,7 +370,7 @@ class Steps:
             names += [name for what, its in (("take", "holds"), ("buy", "shop")) if does == what and self.now.get(its) for name, _ in self.now[its].get("items") or self.now[its].get("goods") or ()]
             if plain(given[0] if given else "") in map(plain, names) or does == "go" and self.areas(given[0], whole=True):
                 return many
-            if does in ("talk", "use", "step", "take", "go", "close", "answers_or_uses") and self.named(given[0], KINDS.get(does, KINDS["use"]), whole=True):
+            if does in ("talk", "use", "step", "take", "loot", "go", "close", "answers_or_uses") and self.named(given[0], KINDS.get(does, KINDS["use"]), whole=True):
                 return many
         return 1
 
@@ -367,6 +378,7 @@ class Steps:
     def told(self):
         """What came of the last deed"""
         now = self.now
+        self.vain = self.vain or any(kind == "no" for _, _, kind in now["lines"])
         for at, words, kind in now["lines"]:
             self.lines.append(f"  {'WRONG: ' if kind == 'wrong' else '(unseen) ' if kind in ('note', 'call', 'light') else ''}{f'after {at:g} s: ' if at >= 0.1 else ''}{words}")
         if now["wrong"]:
@@ -423,13 +435,14 @@ def told(files, find, words, way=None):
             me.lines.append(me.around() + '. Say what they do: "play: talk to NAME, 1, open NAME, take all, go to AREA"')
     except Undone as err:
         return f"NOT DONE: {err}"
-    n = 0
+    n, vain = 0, []
     while todo:
         many = me.belongs(text, todo)
         step, n = bare(text[todo[0][0]:todo[many - 1][1]]), n + 1
         del todo[:many]
         me.lines.append(f"{n}. {step}")
         does, given = understood(step)
+        me.vain = False
         try:
             got = me.now
             getattr(me, does)(*given)
@@ -437,5 +450,9 @@ def told(files, find, words, way=None):
                 me.told()
         except Undone as err:
             return "\n".join([f"NOT DONE, step {n} of {n + len(todo)}: {err}.", *me.lines, *me.stands()])
+        vain += [str(n)] if me.vain else []
     wrong = sum("WRONG: " in line for line in me.lines)
-    return "\n".join([f"PLAYED{f', all {n} steps' if n > 1 else ''}" + (f", but look at the {'line' if wrong == 1 else f'{wrong} lines'} with WRONG" if wrong else "") + ".", *me.lines, *me.stands()])
+    these = "it" if n == 1 else f"step {vain[0]}" if len(vain) == 1 else f"the steps {', '.join(vain[:-1])} and {vain[-1]}" if vain else ""
+    but = [f"{these} came to nothing"] if vain else []
+    but += [f"look at the {'line' if wrong == 1 else f'{wrong} lines'} with WRONG"] if wrong else []
+    return "\n".join([f"PLAYED{f', all {n} steps' if n > 1 else ''}{', but ' if but else ''}{', and '.join(but)}.", *me.lines, *me.stands()])

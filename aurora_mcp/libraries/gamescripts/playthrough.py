@@ -30,6 +30,8 @@ HELLO = 34  # the place of the greeting in the voice set of a creature, as VOICE
 NOISES = {"gold": "it_coins", "item": "it_pickup", "journal": "gui_journaladd", "done": "gui_quest_done"}  # files of the game that tell a player of it
 MOST_HEARD = 12  # sounds that one deed brings
 JUMPS = 6  # areas through which scripts lead somebody with one deed, and so many times things that were got bring others
+LATER = 1.0  # seconds: who is gone only then still says the next line
+LEADS_TO = {None: ("waypoint", "door"), 1: ("door",), 2: ("waypoint",)}  # LinkedToFlags: what is meant by LinkedTo
 HOSTILE = 1  # the faction of the enemies in each module
 
 
@@ -265,7 +267,7 @@ class Played(World):
 
     def moves(self, one, area, at, facing=None):
         if not area:
-            return self.tell(f"{one} stays: the place to jump to isn't there", "wrong")
+            return self.tell(f"{one} stays: the place to jump to isn't there" + (". In AssignCommand, OBJECT_SELF is whoever gets the command: a variable before it keeps the place" if one is self.player else ""), "wrong")
         one.area, one.at = area, tuple(at)
         one.facing = one.facing if facing is None else facing
         if one is self.player:
@@ -306,6 +308,16 @@ class Played(World):
     def _SetTransitionTarget(self, its, who, target):
         self.targets[who] = target
 
+    def beyond(self, one):
+        """What is on the other side of a door or a way out: what a script has said, else what the module says"""
+        row = self.row(one)
+        tag, kinds = str(row.get("LinkedTo") or "").lower(), LEADS_TO.get(int(row.get("LinkedToFlags", 0) or 0), LEADS_TO[None])
+        return self.everyone.get(self.targets.get(one.number)) or next((there for there in self.everyone.values() if tag and there.kind in kinds and there.tag.lower() == tag and there is not one), None)
+
+    def _GetTransitionTarget(self, its, who):
+        other = self.beyond(one) if (one := self.everyone.get(who)) else None
+        return other.number if other else NOBODY
+
     def _CreateObject(self, its, kind, blueprint, place, *rest):
         number = super()._CreateObject(its, kind, blueprint, place, *rest)
         if number != NOBODY:
@@ -319,7 +331,7 @@ class Played(World):
     def _DestroyObject(self, its, who, wait=0.0, *rest):
         super()._DestroyObject(its, who, wait, *rest)
         if (one := self.everyone.get(who)) and one.kind != "item":
-            one.gone = True
+            one.gone, one.later = True, wait >= LATER
             self.states.setdefault(self.key(one), {})["gone"] = True
             self.changes.append([self.now + max(0.0, wait), self.key(one), {"gone": True}])
 
@@ -331,6 +343,7 @@ class Game:
         self.files, self.find = files, find
         self.scene = self.held = self.shop = None  # the talk, the chest and the shop that are open
         self.wrong, self.start, self.been = "", 0.0, set()
+        self.untold = False  # whether it was said that nothing is done when an item is lost
         self.place, self.had = None, set()  # the area whose OnEnter has run, the numbers of the items whose OnAcquireItem has run
         self.silence()
 
@@ -353,7 +366,7 @@ class Game:
     def do(self, deed):
         world = self.world
         world.lines, world.changes, world.sounds, world.begun, world.shop, world.went, self.start, self.wrong = [], [], [], None, None, None, world.now, ""
-        gold, items = world.player.gold, len(world.player.items)
+        gold, items, carried = world.player.gold, len(world.player.items), [item for item in world.player.items if not item.gone]
         if deed[0] not in DEEDS:
             raise Trouble(f"{deed[0]} is nothing that a player does")
         if deed[0] in ("steps", "leaves", "uses") and "/" in (key := str(deed[1])) and not key.startswith("new/") and world.player.area and key.split("/")[0] != world.player.area.resref:
@@ -364,13 +377,14 @@ class Game:
             self.arrives()
             self.gains(source)
             self.opens()
-            if self.scene and self.scene.who.gone and self.scene.open:
+            if self.scene and self.scene.left() and self.scene.open:
                 self.scene.open = []
                 world.tell(f"the talk ends here, for {self.scene.who} is gone", "note")
         except Trouble as err:
             self.wrong = str(err)
         except LOST as err:
             self.wrong = f"A script loses track of its own values here ({type(err).__name__})"
+        self.loses(carried)
         if world.player.gold != gold:
             world.hears(f"file:{NOISES['gold']}.wav")
         if len(world.player.items) > items:
@@ -428,6 +442,13 @@ class Game:
                 world.got = item, source
                 self.run(script, world.module, own=True)
                 world.got = None
+
+    def loses(self, carried):
+        """What hangs at OnUnAcquireItem isn't run, for it isn't known for which of all these ways the game does it. That is said once"""
+        script = str(fields_in(bytes(self.files["module.ifo"])).get("Mod_OnUnAqreItem") or "").lower() if "module.ifo" in self.files else ""
+        if f"{script}.ncs" in self.files and not self.untold and any(item.gone or item not in self.world.player.items for item in carried):
+            self.untold = True
+            self.world.tell(f'"{script}", which the module has at OnUnAcquireItem, isn\'t played here', "note")
 
     def run(self, script, me, own=False):
         """A script that hangs somewhere. own: only if the module brings it along, for what the game's own do there changes nothing that is played here -> whether it was there"""
@@ -528,8 +549,8 @@ class Game:
 
     def goes(self, one, row):
         """Through a door or a transition to where it leads"""
-        world, tag, kinds = self.world, str(row.get("LinkedTo") or ""), {1: ("door",), 2: ("waypoint",)}.get(int(row.get("LinkedToFlags", 0) or 0), ("waypoint", "door"))
-        other = world.everyone.get(world.targets.get(one.number)) or next((there for there in world.everyone.values() if tag and there.kind in kinds and there.tag.lower() == tag.lower() and there is not one), None)
+        world, tag, kinds = self.world, str(row.get("LinkedTo") or ""), LEADS_TO.get(int(row.get("LinkedToFlags", 0) or 0), LEADS_TO[None])
+        other = world.beyond(one)
         if not other or not other.area:
             return world.tell(f'{one} leads nowhere: there is no {" or ".join(kinds)} with the tag "{tag}"' if tag else f"{one} leads nowhere yet", "wrong")
         its = world.row(other)
@@ -671,6 +692,7 @@ class Game:
             world.taken = item, chest
             self.run(world.row(chest).get("OnInvDisturbed"), chest)
             world.taken = None
+            self.gains(chest)
 
     # ---- shops ---------------------------------------------------------------------------------------------------
     def wares(self, store):

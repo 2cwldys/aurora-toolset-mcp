@@ -42,7 +42,8 @@ Creature respawn: creature OnDeath. The corpse is destroyed later, so the module
 void Respawn(string sRef, location lWhere) { CreateObject(OBJECT_TYPE_CREATURE, sRef, lWhere); }
 void main() { ExecuteScript("nw_c2_default7", OBJECT_SELF);
     location lHome = GetLocalInt(OBJECT_SELF, "HAS_HOME") ? GetLocalLocation(OBJECT_SELF, "HOME") : GetLocation(OBJECT_SELF);
-    AssignCommand(GetModule(), DelayCommand(300.0, Respawn(GetResRef(OBJECT_SELF), lHome))); }
+    string sRef = GetResRef(OBJECT_SELF); // before it: in AssignCommand OBJECT_SELF is the module
+    AssignCommand(GetModule(), DelayCommand(300.0, Respawn(sRef, lHome))); }
 ```
 Spawn setup (gear, stats): creature OnSpawn. Run the script that was there (x2_def_spawn or nw_c2_default9).
 ```c

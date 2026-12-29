@@ -521,6 +521,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A creature never comes back, a door leads nowhere, and the script looks right** (`recipes.md: rc_respawn`): in `AssignCommand(GetModule(), Respawn(GetResRef(OBJECT_SELF)))` OBJECT_SELF is the
+  module, for whatever stands in the command is only asked when it runs. The value goes into a variable before it. `inspect_module("play: ...")` says so with a jump that finds no place.
 - **A test tool says WRONG, and nothing is** (`playthrough.py: has_key`): a key was missing for it, though it lay in another chest, in a shop, or a script gave it a tag of its own. An agent then
   "mends" a module that was right. WRONG is only said when every place was looked at where the thing could come from.
 - **A module is played without the game, all is well, and in the game it is not** (`playthrough.py`): what plays it knew fewer rules than the game, and said nothing about those it left out. A script
@@ -3148,6 +3150,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A transition's arrival waypoint** may be made inside the trigger. `verify_transitions` reports it.
 
 ## Its tables and drawn controls
+- **A library writes a .gui or asks a hak past the one shared way** (`newlook.py`): `gff.write` leaves words in color as they are, and `hakbox.files_of` knows only the disk, so two things of one wish
+  got the same number. `gfftree.write` and `hakbox.all_names` are the ways, and test_colortext and test_rehearsal look for whoever goes another one. Both run in the whole check only, so run them after
+  a new library.
 - **What is laid out of tiles has no `things` in its scene.** The picture of a building stayed empty without a word: `thingsOf` gives what stands in a scene, and `lookOf('ground', …)` its tiles as
   well. A picture that may be missing says so in the test: look at its points, not only at its element (`faces.js`).
 - **One more row above a sheet needs a row in the grid of the page.** The tabs of a tileset stood above the table and pushed it over its own buttons, for the page was laid out for two rows. No test

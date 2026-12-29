@@ -20,7 +20,7 @@
   conversation scripts. The player is never OBJECT_SELF in those: use GetEnteringObject, GetPCSpeaker and so on.
 - Invalid objects are OBJECT_INVALID: test GetIsObjectValid. Functions fail quietly, not with an error.
 - Action...() functions queue on OBJECT_SELF and run later. To make someone else act: AssignCommand(o, Action...()).
-  Inside an assigned command OBJECT_SELF is o. It runs after the current script ends, so do not test its result next line.
+  Inside an assigned command OBJECT_SELF is o: what belongs to this object goes into a variable before it. It runs after the current script ends, so do not test its result next line.
 - DelayCommand(s, call) and AssignCommand accept only a call to a void function (wrap CreateObject in your own void
   function). The call's arguments are worked out when it RUNS; your local variables are kept as they were.
 - A delayed command dies with its object. After DestroyObject or a creature's death, hand it to something that lasts:

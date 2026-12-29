@@ -1029,8 +1029,8 @@ class OwnLooks(unittest.TestCase):
         """hakbox.all_names and all_files know what the wish has made so far. Who asks the disk gives two things of one wish the same number"""
         here = Path(aurora_mcp.__file__).parent
         asks = [path.name for path in (here / "modelbox.py", *sorted((here / "libraries").rglob("*.py"))) if not path.name.startswith("test_") and re.search(r"hakbox\.(?:files_of|contents)\(", path.read_text("utf-8"))]
-        # they only read: which tables the user's hak has (what is only shown so far is asked for beside it), tables and sounds for a page, the pictures of a hak that somebody named, a tileset that lies ready in one
-        self.assertEqual(asks, ["owntables.py", "rulelist.py", "soundlist.py", "sharper.py", "tilemix.py"])
+        # they only read: which tables the user's hak has (what is only shown so far is asked for beside it), tables and sounds for a page, the pictures of a hak that somebody named, a tileset that lies ready in one. newlook.py takes files out of the hak on the disk again
+        self.assertEqual(asks, ["owntables.py", "rulelist.py", "newlook.py", "soundlist.py", "sharper.py", "tilemix.py"])
 
 
 class WithoutSomebody(unittest.TestCase):

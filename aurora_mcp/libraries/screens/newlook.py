@@ -12,6 +12,7 @@ import allowed
 import flatview
 import gamepictures
 import gamewindows
+import gfftree
 import hakbox
 import reskin
 import terrain
@@ -69,8 +70,7 @@ def noted_loose():
 def in_hak(hak):
     """{the name of each file that lies in it by now, also of what is only shown so far: a function that gives its bytes}"""
     path = hakbox.hak_path(hak)
-    there = {name: (lambda name=name: Hak(path)[name]) for name in hakbox.files_of(path, missing=())} if path.exists() else {}
-    return there | {name: (lambda name=name: terrain.over[name]) for name in terrain.over}
+    return {name: (lambda name=name: terrain.over[name] if name in terrain.over else Hak(path)[name]) for name in hakbox.all_names(hak)}
 
 
 def in_folder():
@@ -99,7 +99,7 @@ def lettered(name, color):
             for axis, one in zip("RGB", color):
                 said[WORDS + axis] = gff.Float(one / 255)
     out = io.BytesIO()
-    gff.write(out, whole, kind)
+    gfftree.write(out, whole, kind)
     return out.getvalue()
 
 

@@ -78,7 +78,7 @@ class Told(unittest.TestCase):
 
     def test_what_is_wrong_in_the_module_is_counted_and_an_empty_purse_is_not(self):
         self.assertEqual(self.play("play: open old door")[0], "PLAYED, but look at the line with WRONG.")
-        self.assertEqual(self.play("play: open the chest")[:4], ["PLAYED.", "Begins in The hall", "1. open the chest", '  Chest is locked. The key has the tag "KEY"'])
+        self.assertEqual(self.play("play: open the chest")[:4], ["PLAYED, but it came to nothing.", "Begins in The hall", "1. open the chest", '  Chest is locked. The key has the tag "KEY"'])
         self.now.update(test_playthrough.rooms(List=[]))
         self.assertIn('  WRONG: Chest is locked. The key has the tag "KEY", and no item of the module has it', self.play("play: open the chest"))
 
@@ -152,6 +152,30 @@ class Told(unittest.TestCase):
         self.stands(**self.two_doors())
         said = self.play("play: go to the cellar")
         self.assertEqual((said[0], [one for one in said if "door" in one or "come" in one]), ("PLAYED.", ['  Front door is locked. The key has the tag "KEY"', "  You open Back door", "  You come to The cellar"]))
+
+    def test_the_first_line_says_which_step_came_to_nothing(self):
+        self.stands(**{"Creature List": [test_playthrough.thing("WOLF", FirstName=text("Wolf"), FactionID=gff.Word(1)), test_playthrough.thing("DEAD", FirstName=text("Old Tom"), IsDead=gff.Byte(1))]})
+        self.assertEqual(self.play("play: talk to the wolf")[0], "PLAYED, but it came to nothing.")
+        self.assertEqual(self.play("play: take rusty key, talk to old Tom")[0], "PLAYED, all 2 steps, but step 2 came to nothing.")
+        self.assertEqual(self.play("play: talk to the wolf, open old door, take rusty key, talk to Tom")[0], "PLAYED, all 4 steps, but the steps 1 and 4 came to nothing, and look at the line with WRONG.")
+
+    def test_a_shop_beside_a_talk_is_closed_by_its_name_and_no_number_buys(self):
+        line = lambda words: gff.Struct(0, Text=text(words), Script=gff.ResRef("sells"), EntriesList=gff.List([]))
+        self.now["bed.dlg"] = gff_of(b"DLG ", EntryList=gff.List([gff.Struct(0, Text=text("Look around."), Script=gff.ResRef("sells"), RepliesList=gff.List([gff.Struct(0, Index=gff.Dword(0), Active=gff.ResRef(""))]))]),
+                                     ReplyList=gff.List([gff.Struct(0, Text=text("Thanks."), EntriesList=gff.List([]))]), StartingList=gff.List([gff.Struct(0, Index=gff.Dword(0), Active=gff.ResRef(""))]))
+        said = self.play("play: talk to Hulda, close the shop, thanks")
+        self.assertEqual((said[0], "For sale" in " ".join(said[said.index("2. close the shop"):])), ("PLAYED, all 3 steps.", False), said)
+        said = self.play("play: talk to Hulda, 1, 1")
+        self.assertIn('"buy 1" buys', said[0])
+        self.assertIn("Now: in The hall with 100 gold. Bag: empty.", said)
+        self.assertIn("  You buy Healing draught for 60 gold", self.play("play on: buy 1"))
+
+    def test_loot_opens_and_takes_and_a_name_counts_before_a_verb(self):
+        self.stands(**{"Door List": [test_playthrough.thing("BEDS", LocName=text("Rest room"))]})
+        said = self.play("play: take rusty key, loot the chest, rest room")
+        self.assertEqual((said[0], said[-2]), ("PLAYED, all 3 steps.", "Now: in The hall with 100 gold. Bag: Rusty key, Healing draught."))
+        self.assertIn("  You open Rest room", said)
+        self.assertIn('"rest" isn\'t played here', self.play("play: rest")[0])
 
     def test_a_goal_that_a_script_has_given_a_door_counts(self):
         self.now["nwscript.nss"] += b"void SetTransitionTarget(object oTransition, object oTarget);\n"
