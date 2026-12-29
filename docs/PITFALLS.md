@@ -2824,6 +2824,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **An agent that has ended is still shown at work for some seconds** (`aurora_mcp/present.py`): Windows refuses to put a new file in place of one that somebody reads at that moment, and the page
+  reads it all the time. What was refused waited for the next sign of life, five seconds later, and could be refused again. Whatever tells others how things stand is written again at once until it
+  stands there, a limited number of times, and only then waits for its next turn.
 - **A frame that was begun with the space bar caught nothing** (`toolset/page/many.js`, `aim.js`), for two reasons. It was drawn on the screen, and an area is seen from a corner most of the time: as far to the
   right as down is a line there, and in a line nothing lies. A frame of the keys lies on the floor now, between two places. And the arrows go along the edges of the tiles, the nearest ones: seen from the corner both
   are as near, so the last digit of a number decided, and when the camera came along, left became up on the way. `aim.js: way` stays with one until the camera was really turned. The first mend only ended the flight

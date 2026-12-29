@@ -16,6 +16,7 @@ from pathlib import Path
 
 OFTEN = 5     # seconds between two signs of life. toolset/agents.mjs takes one that is silent for GONE of them for gone
 SOON = 0.05   # and so long it waits for more, before it writes down what is new: steps can come quickly
+TRIES = 40    # so often it tries again at once what was refused, before it waits for the next sign of life
 
 WORDS = {"more_tools": "Takes out more tools: {group}", "furnish": "Furnishes {area}: {what}", "guide": "Reads the guide: {topic}", "look_up": "Looks up: {question}", "open_module": "Opens the module {module}", "look": "Looks at the toolset",
          "choose_menu": "Menu: {command}", "choose_popup": "Right-click menu: {command}", "choose_item": "Chooses {path}",
@@ -72,21 +73,25 @@ class Here:
                 atexit.register(self.leaves)
 
     def goes_on(self):
+        again = 0
         while not self.gone:
-            self.new.wait(OFTEN)
+            if not again:
+                self.new.wait(OFTEN)
             time.sleep(SOON)
             self.new.clear()
-            self.writes()
+            again = 0 if self.writes() or again == TRIES else again + 1
 
     def writes(self):
+        """Whether it stands there now"""
         part = self.file.with_suffix(".partial")
         try:
             self.file.parent.mkdir(parents=True, exist_ok=True)
             part.write_text(json.dumps({**self.about, "box": str(self.box)}), "utf-8")
             if not self.gone:
                 part.replace(self.file)
-        except OSError:  # somebody reads it just now, or the disk is full: the next one comes soon
-            pass
+        except OSError:  # somebody reads it just now, or the disk is full
+            return False
+        return True
 
     def leaves(self):
         self.gone = True

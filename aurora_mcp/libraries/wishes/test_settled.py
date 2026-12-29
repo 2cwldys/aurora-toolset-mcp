@@ -10,8 +10,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
 import find_game  # noqa: E402, F401  must come before nwn.environ is used
 from nwn import gff
 
+from PIL import Image
+
 import creatures
 import demands
+import paintbox
 import ready
 import shelf
 
@@ -420,6 +423,9 @@ class Settled(unittest.TestCase):
             self.assertEqual(self.lines(wish), lines, wish)
 
     def test_the_door_leads_to_what_lies_behind_it(self):
+        paintbox.made_of.cache_clear()
+        self.addCleanup(paintbox.made_of.cache_clear)
+        self.enterContext(mock.patch.object(paintbox, "opened", lambda _: Image.new("RGB", (64, 64), "gray")))  # what iron looks like stands in the game's own pictures
         self.assertEqual(self.hows("A hall and a treasury. The treasury lies behind a locked iron door with two traps.", "thing"),
                          ['make_door(what="a locked iron door with a trap to the treasury", area="AREA"), then grade(area="AREA", what="a trap on the way to the treasury, for level 3")'])  # a door holds one trap
 
