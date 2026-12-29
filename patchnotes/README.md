@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 591 | 2026-12-29 | [Remove Hex again with one press](0591-remove-hex-again-with-one-press.md) |
 | 590 | 2026-12-29 | [A script that tells somebody to walk to themselves is noticed](0590-a-script-that-tells-somebody-to-walk-to-themselves.md) |
 | 589 | 2026-12-29 | [Freeze the world while you play, and build in peace](0589-freeze-the-world-while-you-play-and-build-in-peace.md) |
 | 588 | 2026-12-29 | [You are asked whether you want to speak](0588-you-are-asked-whether-you-want-to-speak.md) |
