@@ -6,6 +6,7 @@ call: make_person(who="Skarr: a lizardfolk king in chainmail with a greataxe, a 
 shows: bodies shelf.GIVERS, bodies shelf.SHAPES, people shelf.FOLK, rooms shelf.PLANNERS, rules make_rule, rules shelf.GIVERS
 accepted: after update 253, 2026-12-25, be686cf2: the first one
 accepted: after update 288, 2026-12-26, 1492f6fb: a hall without rooms says that it has no floor yet
+accepted: after update 593, 2026-12-29, c90034b4: the portraits go to rows 1334 to 1339, for Ossian has reserved 1328 to 1333
 ---
 said 1
   - Made and saved: hall (Hall), Castle Interior, 2 x 2 tiles
@@ -447,12 +448,12 @@ hak my_things
     row 1325, changed: BaseResRef hu_m_07_, Sex 0, Race 30, Plot 0
     row 1326, changed: BaseResRef hu_f_01_, Sex 1, Race 30, Plot 0
     row 1327, changed: BaseResRef hu_f_02_, Sex 1, Race 30, Plot 0
-    row 1328, changed: BaseResRef hu_f_03_, Sex 1, Race 30, Plot 0
-    row 1329, changed: BaseResRef hu_f_04_, Sex 1, Race 30, Plot 0
-    row 1330, changed: BaseResRef hu_f_05_, Sex 1, Race 30, Plot 0
-    row 1331, changed: BaseResRef hu_f_06_, Sex 1, Race 30, Plot 0
-    row 1332, changed: BaseResRef hu_f_07_, Sex 1, Race 30, Plot 0
-    row 1333, changed: BaseResRef hu_f_08_, Sex 1, Race 30, Plot 0
+    row 1334, changed: BaseResRef hu_f_03_, Sex 1, Race 30, Plot 0
+    row 1335, changed: BaseResRef hu_f_04_, Sex 1, Race 30, Plot 0
+    row 1336, changed: BaseResRef hu_f_05_, Sex 1, Race 30, Plot 0
+    row 1337, changed: BaseResRef hu_f_06_, Sex 1, Race 30, Plot 0
+    row 1338, changed: BaseResRef hu_f_07_, Sex 1, Race 30, Plot 0
+    row 1339, changed: BaseResRef hu_f_08_, Sex 1, Race 30, Plot 0
   race_bodies.2da: 31 rows, a new table
     Race
       | none none none none none none none none none none none none none none none none none none none none
