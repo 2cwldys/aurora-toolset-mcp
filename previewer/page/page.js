@@ -173,8 +173,8 @@ function about() {
   $('read').style.setProperty('--many', Math.max(1, (scene.read ?? []).filter(({ picture }) => picture).length));
   leaf($('read'), scene.read ?? [], (key) => hand?.has(key), (key) => hand.choose(key), false, play, scene.choose ? taken : null);
   $('sounds').hidden = !listen;
-  list($('sounds'), scene.sounds ?? [], (take, name) => {
-    send('said', JSON.stringify({ words: `Take this sound: ${take} (${name})` }));
+  list($('sounds'), scene.sounds ?? [], (take, name, voice) => {
+    send('said', JSON.stringify({ words: `Take this ${voice ? 'voice' : 'sound'}: ${take} (${name})` }));
     notice('Taken. Your agent uses it with its next step. If it has stopped, tell it in the chat.', 5200);
   });
   $('texts').hidden = !scene.shows?.length;

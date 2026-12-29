@@ -5,6 +5,8 @@ You can't hear, the user can. So let them listen, and let them take one.
 ## Find one
 - `find_sounds("old door creaks")` looks through the game's sounds and those made here, by what one hears. The page plays them, shows who made each, and has a button "Take it".
   You hear what they took with your next step (THE USER SAYS), or at once with `wait=120`.
+- **A whole voice for somebody:** `find_sounds("voices of a gruff dwarf")`, or `where="voices"` with any words. The page plays each by what it is said for: hello, battle cry, attack, hurt, death.
+  What a line begins with is the voice: `{"Sound Set": "Dwarf, Male, Older, Grouch"}` in `set_properties` or `edit_blueprint` gives it to somebody.
 - They like none of these? `where="online"` finds free ones on the internet: public domain first, then those whose author only wants to be named. Say it when nothing fits well.
 - Before anything goes out the user is asked: "Only now" is for this one search, "Always" for all to come. A no is a no: go on with the others and don't ask again.
   Only the words you look for go out. Keep them plain ("wooden door creak"), without names of the user, their module or their people.

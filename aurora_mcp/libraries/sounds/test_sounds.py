@@ -38,6 +38,7 @@ import settings
 import shelf
 import soundbook
 import switcher
+import voicebook
 import voices
 import wavebox
 from module_check import load_gff
@@ -309,6 +310,38 @@ class Sounds(unittest.TestCase):
         for wanted, where, asks in (("game", "", False), ("made", "", False), ("online", "", True), ("online", "game", False), ("game", "online", True), ("offline", "online", False), ("offline", "", False)):
             settings_say(f"sounds: {wanted}")
             self.assertEqual(soundbook.goes_online("bell", where), asks, (wanted, where))
+
+    def test_a_voice_is_found_by_who_speaks(self):
+        """find_sounds("voices of a gruff dwarf"): who it is counts before how they are, and nobody is asked about the internet for it"""
+        names = {1: ("Human, Male, Guard, Gruff", "vs_a"), 2: ("Dwarf, Male, Older, Grouch", "vs_b"), 3: ("Dwarf, Female, Typical", "vs_c"), 4: ("Dragon, Old", "vs_d"), 5: ("Dwarf, Male, Mute", "vs_mute")}
+        sets = {code: {1: (f"{code}_bat", 0), 11: (f"{code}_at1", 0), 12: (f"{code}_at2", 0), 34: (f"{code}_hel", 0)} for _, code in names.values()}
+        sound, heard = file_of(tone()), []
+
+        def data_of(name, haks=()):
+            heard.append(name)
+            return None if "mute" in name else sound
+        with mock.patch.object(voicebook, "named", lambda haks=(): names), mock.patch.object(gamesounds, "set_of", lambda code, haks=(): sets[code]), mock.patch.object(gamesounds, "data_of", data_of):
+            found = lambda text: [row["name"] for row in voicebook.find(text, ("none",))[0]]
+            self.assertEqual(found("voices of a gruff dwarf"), ["Dwarf, Male, Older, Grouch", "Dwarf, Female, Typical", "Human, Male, Guard, Gruff"])  # the one without a sound is left out
+            self.assertEqual((found("an old dragon's voice"), found("a dwarven woman"), found("some man")), (["Dragon, Old"], ["Dwarf, Female, Typical"], ["Human, Male, Guard, Gruff", "Dwarf, Male, Older, Grouch"]))
+            self.assertEqual(voicebook.find("voices of the crowd", ("none",))[0], [])
+            self.assertIn("Dragon, Old; Dwarf, Female, Typical", voicebook.find("voices of the crowd", ("none",))[1][0])
+            row = voicebook.find("gruff", ("none",))[0][0]
+            self.assertEqual((row["take"], row["from"], row["like"], row["says"]), ("Human, Male, Guard, Gruff", "voice 1", "battlecry, attack, hello", {"battlecry": ["vs_a_bat"], "attack": ["vs_a_at1", "vs_a_at2"], "hello": ["vs_a_hel"]}))
+            self.assertEqual(heard[-1], "vs_a_hel")  # the greeting is what stands for it
+            for text, where, meant in (("voices of a dwarf", "", True), ("a gruff voice", "", True), ("voices", "", True), ("dwarf", "voices", True), ("voices in a crowd", "", False), ("voices of the dead", "", False),
+                                       ("a gruff voice", "game", False)):
+                self.assertEqual(voicebook.meant(text, where), meant, (text, where))
+            settings.FILE.write_text("sounds: online", "utf-8")
+            questions, text = self.asked(["No"], words="voices of a gruff dwarf")
+            self.assertEqual(questions, [])
+            self.assertRegex(text, r"(?m)^Dwarf, Male, Older, Grouch \| fits partly: Dwarf, Male, Older, Grouch \| voice 2 \| battlecry, attack, hello$")
+            self.assertIn('{"Sound Set": "..."}', text)
+        with mock.patch.object(voicebook, "named", lambda haks=(): {n: ("Dwarf, Male", "vs_b") for n in range(20)}), mock.patch.object(gamesounds, "set_of", lambda code, haks=(): sets[code]), \
+                mock.patch.object(gamesounds, "data_of", data_of):
+            rows, said = voicebook.find("dwarf", ("none",))
+        self.assertEqual((len(rows), rows[0]["take"], rows[3]["take"]), (voicebook.MOST, "0", "3"))  # several are called the same: only the number tells them apart
+        self.assertIn("20 voices fit, these are 12 of them", said[0])
 
     def test_who_made_it_goes_along_with_the_hak(self):
         self.web(hit("Slam", 1, "by"), hit("Creak", 2))

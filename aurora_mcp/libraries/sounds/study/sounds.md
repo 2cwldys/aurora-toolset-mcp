@@ -17,6 +17,7 @@ The agent cannot hear. You can. So it looks for sounds by words, the page plays 
 | *"A crackling fire, very quietly, at night, next to the well"* | A quiet loop by night |
 | *"Make the crows quieter"* | The same sound, softer, also where it is placed |
 | *"Find me a sound like an old door"* | A list to listen to |
+| *"Let me hear voices for a gruff dwarf"* | A list of whole voices, each played by what it is said for |
 | *"The night wolf growls when it attacks, and the old chest creaks"* | Sounds of their own for one creature and one chest. All others of their kind stay as they are |
 
 ## Step by step
@@ -27,6 +28,21 @@ find_sounds("old door creaks", where="game")
 ```
 
 Each line has a name in front, such as `as_cv_woodframe1`. That name is the sound: give it to `make_sound` in `sounds`. `where="made"` shows the ones made on your computer, and `where="online"` looks for free ones on the internet. Before anything goes out you are asked, and only the words you search for are sent.
+
+### A voice for somebody
+```python
+find_sounds("voices of a male dwarf")
+```
+
+<div align="center">
+<img src="../../../../docs/images/sounds_voices.webp" alt="The page for the words voices of a male dwarf: four voices, Veteran, Older Grouch, Typical and Evil Thug, each with a play button, its wave, the buttons Battle cry, Attack, Hurt, Death and Hello, and a button Take it" width="100%">
+</div>
+
+A voice is more than one sound: a greeting, a battle cry, what is heard when it strikes, is hurt or dies. The big button plays the greeting, and each small one what it is named after. A cry with several versions plays the next one with every click.
+
+- **Say who speaks, and how:** *a noble elven woman*, *a male guard*, *an old dragon*. Who it is counts first. If no voice fits all of it, those that fit best come, and the answer says "fits partly".
+- Press **Take it**, and the agent gives that voice to whom you meant. For somebody who is there already: *"give the gate guard this voice"*.
+- To let somebody speak whole sentences of your own is another thing: that is [voices for conversations](../../../study/talk.md).
 
 ### 2. Put it into an area
 ```python

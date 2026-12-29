@@ -338,6 +338,22 @@ class Drawn(unittest.TestCase):
         saw = self.used("page_ears.mjs")
         self.assertEqual((saw["errors"], saw["before"], saw["day"], saw["night"], saw["off"]), ([], "", "A tune", "Wind", ["", "false"]))
 
+    def test_a_voice_is_heard_before_somebody_gets_it(self):
+        """find_sounds("voices of a dwarf"): each click on "Attack" plays the next of its attacks, and the one that is taken is said to the agent"""
+        on = scenes.Stage(self.page.folder)
+        tone = lambda high: wavebox.written(wavebox.Sound(8000, array.array("h", (((n % high) - high // 2) * 500 for n in range(4000)))))
+        tones = {name: tone(high) for name, high in (("atk1", 20), ("atk2", 30), ("hel", 40))}
+        row = lambda take, name, says: {"take": take, "name": name, "from": "voice", "data": tones["hel"], "wave": [0.5] * 90, "like": ", ".join(says), "says": says}
+        with mock.patch.object(on.pictures, "find", lambda name: tones.get(name.removesuffix(".wav"))):
+            code = on.listen("voices of a dwarf", [row("130", "Dwarf, Male, Veteran", {"attack": ["atk1", "atk2"], "hello": ["hel"]}), row("141", "Dwarf, Male, Older", {"hello": ["hel"]})])
+            files = [on.sound(tones[name]).split("/")[1] for name in ("atk1", "atk2", "atk1", "hel")]
+        self.page.start()
+        self.page.tell(show=code)
+        saw = self.used("page_voices.mjs")
+        self.assertEqual((saw["errors"], saw["rows"], saw["heard"]), ([], [["Dwarf, Male, Veteran", ["Attack", "Hello"]], ["Dwarf, Male, Older", ["Hello"]]], files))
+        said = [self.page.said.get_nowait() for _ in range(self.page.said.qsize())]
+        self.assertIn("Take this voice: 141 (Dwarf, Male, Older)", str(said))
+
     def test_a_scene_is_played_again_and_again(self):
         """Somebody casts a spell: each thing comes and goes in its time, flies from here to there, and after the last one it begins anew"""
         throne = next(thing for thing in self.page.about(self.scene)["things"] if "throne" in thing["name"].lower())["model"]

@@ -473,11 +473,12 @@ class Stage:
             return []
 
     def listen(self, title, rows, **more):
-        """A list to listen to. rows: take: what a tool gets, name, from, like, data: the file, wave, loop, parts, variants: names of others of the game like it"""
+        """A list to listen to. rows: take: what a tool gets, name, from, like, data: the file, wave, loop, parts, variants: names of others of the game like it,
+        says: {when: names of sounds} of a whole voice"""
         shown = []
         for row in rows:
             files = [[name, self.sound(data)] for name in row.get("variants", ())[:9] if (data := gamesounds.data_of(name, self.haks))]
-            one = {**row, "data": None, "near": None, "file": self.sound(row["data"]), "variants": [pair for pair in files if pair[1]]}
+            one = {**row, "data": None, "near": None, "file": self.sound(row["data"]), "variants": [pair for pair in files if pair[1]], "says": self.voices_of(row.get("says") or {}), "like": None if row.get("says") else row.get("like")}
             shown.append({key: value for key, value in one.items() if value not in (None, [], False)})
         return self.written(title, {"title": title, "state": "sounds", "sounds": shown} | more)
 

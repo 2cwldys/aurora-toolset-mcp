@@ -1,6 +1,7 @@
 # What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
 
 guide sounds ~ find_sounds: find a sound; creaking door; which sounds does the game have; scream; wolf howl; sound effect; footsteps; thunder
+guide sounds ~ A whole voice for somebody: let me hear the voices for my guard; which voices are there for a dwarf; choose a voice by listening; other voice for the innkeeper; voice of an old woman
 guide sounds ~ where="online": sound from the internet; free sounds; freesound; download a sound
 guide sounds ~ prefer("sounds": which sounds do I like better
 guide sounds ~ crows now and then: birds; wind in the trees; waterfall; crowd in the market; crackling fire; rats; whispering; owls at night; waves of the sea; sound for the forest; dripping water

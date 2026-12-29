@@ -14,6 +14,7 @@ import settings
 import soundbook
 import soundlist
 import switcher
+import voicebook
 from module_check import load_gff
 from shelf import Library, Net, bench
 
@@ -36,11 +37,17 @@ here = Library(
             "the owl": lambda old, new: any(part.startswith("owl") for sound in new.sounds for part in sound.replace("_", " ").split())})])
 
 
-@here.tool(asks=("sounds", lambda given: soundbook.goes_online(given["words"], given.get("where") or "")), always=True, doing="Looks for a sound: {words}", less=("wait",))
-def find_sounds(words: str, where: Literal["", "game", "made", "online"] = "", wait: int = 0):
-    """Sounds by what one hears, such as "old door creaks", of the game and made here; where="online": free ones from the internet, if the user likes none of these or prefers those.
+@here.tool(asks=("sounds", lambda given: soundbook.goes_online(given["words"], given.get("where") or "") and not voicebook.meant(given["words"], given.get("where") or "")), always=True, doing="Looks for a sound: {words}", less=("wait",))
+def find_sounds(words: str, where: Literal["", "game", "made", "online", "voices"] = "", wait: int = 0):
+    """Sounds by what one hears: "old door creaks", of the game and made here; where="online": free ones from the internet, if the user likes none of these or prefers those.
     The page plays them, and the user takes one there: wait up to so many seconds for it, or go on and hear it later. What a line begins with is what make_sound,
     make_placeable, make_monster and edit_blueprint take. 14.2 is the second part of 14."""
+    if voicebook.meant(words, where):
+        rows, said = voicebook.find(words)
+        if not rows:
+            raise ToolError(" ".join(said or [f"No voice for {words!r} has a sound here."]))
+        return "\n".join([*(f"{row['take']} | {'fits partly: ' if row['near'] else ''}{row['name']} | {row['from']} | {row['like']}" for row in rows),
+                          *said, *bench.played(words, rows, wait), 'Somebody gets it with {"Sound Set": "..."}, or by the words of make_person.'])
     try:
         rows, said = soundbook.find(words, where, tuple(bench.module_haks()))
     finally:

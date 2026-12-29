@@ -65,7 +65,7 @@ function drawn(sound) {
   return { picture, moved };
 }
 
-/** The list. taken(name of the sound, its title) is called when somebody wants one */
+/** The list. taken(name of the sound, its title, whether it is a whole voice) is called when somebody wants one */
 export function list(place, sounds, taken) {
   stop();
   place.replaceChildren(...sounds.map((sound) => {
@@ -93,11 +93,21 @@ export function list(place, sounds, taken) {
       });
       told.append(parts);
     }
+    if (sound.says?.length) { // a whole voice: what it says when it greets, fights or is hurt
+      const says = element('div', 'Says', { className: 'parts says' });
+      for (const [when, files] of sound.says) {
+        let next = 0; // each click plays the next one of these
+        const one = element('button', when, { type: 'button', title: files.length > 1 ? `Listen. Each click plays another one of ${files.length}` : 'Listen' });
+        one.addEventListener('click', () => { play(one, files[next % files.length]); next += 1; });
+        says.append(one);
+      }
+      told.append(says);
+    }
     const take = element('button', 'Take it', { type: 'button', className: 'take' });
     take.addEventListener('click', () => {
       stop();
       for (const other of place.children) other.setAttribute('aria-selected', other === row);
-      taken(row.dataset.take ?? sound.take, sound.name);
+      taken(row.dataset.take ?? sound.take, sound.name, Boolean(sound.says));
     });
     row.append(button, picture, told, take);
     return row;
