@@ -554,6 +554,8 @@ def settles(wish, some):
         inner = next(other for other in those if other.of.startswith(f"{yard.name} > ")).name
         both = [one for one in placed if one.kind == "mood" and one.place in (inner, yard.name)]
         placed = [one._replace(place=yard.name) if one.kind == "mood" and one.place == inner and ("make_sound" not in one.how or WEATHER.search(one.words)) else one for one in placed]
+    if those[0].outside and ships.spoken_of(wish):
+        placed = ships.settled(wish, placed, those[0].name, those[1].name if len(those) > 1 else "")
     whole = [one for one in placed if not one.place]
     out = []
     for n, site in enumerate(those):
