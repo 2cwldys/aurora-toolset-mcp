@@ -688,6 +688,7 @@ LATER = {  # what a script puts off, begins in somebody else, or does twice
     "sells_below": 'OpenStore(GetObjectByTag("GOODS"), GetEnteringObject());',
     "reaps": 'AssignCommand(GetObjectByTag("REAPER"), ActionStartConversation(GetLastPlayerDied(), "soul"));',
     "kills_and_leads": """object oPC = GetEnteringObject(); ApplyEffectToObject(0, EffectDeath(), oPC); AssignCommand(oPC, DelayCommand(10.0, JumpToObject(GetWaypointByTag("BELOW"))));""",
+    "kills_and_resets": 'ApplyEffectToObject(0, EffectDeath(), GetEnteringObject()); DelayCommand(1.0, SpeakString("ready again"));',
     "eats": 'DestroyObject(GetModuleItemAcquired());',
     "kills_and_clears": 'object oWolf = GetObjectByTag("WOLF"); ApplyEffectToObject(0, EffectDeath(), oWolf); DestroyObject(oWolf);',
     "calls_and_clears": 'object oWolf = GetObjectByTag("WOLF"); SignalEvent(oWolf, EventUserDefined(5)); DestroyObject(oWolf);',
@@ -804,6 +805,18 @@ class WhatIsStillToCome(Further):
         said = self.play(["uses", "hall/door/0", 5, 4])
         self.assertEqual((self.words(said).count("You die"), self.words(said).count("You are alive again"), said["wrong"]), (1, 1, ""))
         self.assertLessEqual(max(at for at, *_ in said["lines"]), 10)
+
+    def test_nobody_arrives_before_they_are_up_again(self):
+        """What the trap does while they lie there doesn't turn the clock back"""
+        self.at("kills_and_resets", temple=True)
+        said = self.steps()
+        self.assertEqual([self.when(said, words) for words in ("You die", "You press Respawn", "You come to The cellar")], [0, 3, 3])
+
+    def test_what_ends_a_talk_before_the_answer_is_told_once(self):
+        self.at("burns")
+        self.steps()
+        way = self.talks()["talk"]["open"][0]["way"]
+        self.assertEqual(self.words(self.play(["says", way])).count("You die"), 1)
 
     def test_the_game_s_own_scripts_tell_of_what_a_script_did_too(self):
         fields = {"ScriptDamaged": "nw_c2_default6", "ScriptDeath": "nw_c2_default7", "ScriptUserDefine": "counts"}
