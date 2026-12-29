@@ -176,6 +176,8 @@ class Pieces(test_panels.Window):
                 elif do == "remove":
                     with self.assertRaisesRegex(Exception, "no feature or building stands on tile"):
                         called("shape_terrain", area="hall", steps=[{"do": do, "tiles": [[1, 1]]}], plan_only=True)
+                elif do == "light":  # chooses tiles only: their light is set at the right, see test_tilelook.py
+                    self.assertEqual(what, "")
                 else:  # the name is understood. Whether there is a tile for it just there is another thing
                     said = called("shape_terrain", area="hall", steps=[{"do": do, "what": what, "corners" if do in ("paint", "raise", "lower", "level") else "tiles": [[1, 1]]}], plan_only=True)
                     self.assertNotIn("has no", str(said))
