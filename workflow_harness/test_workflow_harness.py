@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -788,22 +789,67 @@ esac"""}
             self.assertEqual([MIXED(own, home / "runtime") for home in (own, plain)], ["", ""])
             self.assertIn(f"belongs to another folder of the project, {other}, ", MIXED(own, other / "runtime"))
         with mock.patch.object(harness, "mixed", lambda: "Another one."), mock.patch.object(harness, "check") as looked, contextlib.redirect_stdout(io.StringIO()) as said:
-            for do in ("check", "try", "ship", "push", "owed"):
+            for do in ("check", "try", "ship", "push", "trial", "owed"):
                 with mock.patch.object(sys, "argv", ["harness.py", do]):
                     self.assertTrue(harness.main())
         looked.assert_not_called()
-        self.assertEqual(said.getvalue(), "Another one.\n\n=> RED: nothing was looked at\n" * 5)
+        self.assertEqual(said.getvalue(), "Another one.\n\n=> RED: nothing was looked at\n" * 6)
 
     def test_only_green_commits_reach_main(self):
         with mock.patch.object(sys, "argv", ["harness.py", "ship"]), mock.patch.object(harness, "ship") as shipped:
+            both = dict(was_green=lambda commit: False, may_be_tried=lambda commit: True, on_trial=lambda commit: None)
             for local, trial in ((False, True), (True, False)):
-                with mock.patch.multiple(harness, check=lambda **_: local, tried=lambda commit: trial):
+                with mock.patch.multiple(harness, check=lambda **_: local, awaited=lambda commit, say: trial, **both):
                     self.assertTrue(harness.main())
+            with mock.patch.multiple(harness, was_green=lambda commit: True, tried=lambda commit: False):
+                self.assertTrue(harness.main())
             shipped.assert_not_called()
-            with mock.patch.multiple(harness, check=lambda **_: True, tried=lambda commit: True):
+            with mock.patch.multiple(harness, check=lambda **_: True, awaited=lambda commit, say: True, **both):
                 shipped.return_value = True
                 self.assertFalse(harness.main())
             shipped.assert_called_once()
+
+    def test_github_looks_at_the_same_time_as_this_computer(self):
+        """One after the other it was an hour. Each waits here for the other to have begun, so nothing of this ends if they don't run side by side"""
+        here, there, said = threading.Event(), threading.Event(), io.StringIO()
+
+        def awaited(commit, say):
+            there.set()
+            say("\n=> green\n")
+            return here.wait(harness.SOON)
+        with mock.patch.multiple(harness, may_be_tried=lambda commit: True, awaited=awaited, check=lambda **_: here.set() or there.wait(harness.SOON)), contextlib.redirect_stdout(said):
+            self.assertTrue(harness.side_by_side("abc1234", 0))
+        self.assertEqual(self.pushed, ["--force-with-lease origin abc1234:refs/heads/try/next"])
+        self.assertIn("GitHub: => green", said.getvalue())
+
+    def test_what_goes_wrong_while_one_waits_for_github_is_not_lost(self):
+        """A server of somebody else had trouble, or GitHub answers no more questions: the line of pushes has to hear which"""
+        for err in (harness.Outside("theirs"), harness.Limit(0), SystemExit("Still not done")):
+            with mock.patch.multiple(harness, may_be_tried=lambda commit: True, awaited=mock.Mock(side_effect=err), check=lambda **_: True), contextlib.redirect_stdout(io.StringIO()), self.assertRaises(type(err)):
+                harness.side_by_side("abc1234", 0)
+
+    def test_red_here_waits_for_nobody(self):
+        ends = threading.Event()
+        self.addCleanup(ends.set)
+        with mock.patch.multiple(harness, may_be_tried=lambda commit: True, awaited=lambda *_: ends.wait(harness.SOON), check=lambda **_: False), contextlib.redirect_stdout(io.StringIO()) as said:
+            self.assertFalse(harness.side_by_side("abc1234", 0))
+        self.assertIn("harness.py look try/next tells how that ends", said.getvalue())
+
+    def test_nothing_secret_goes_to_the_trial_branch_either(self):
+        """Everybody can read it, and what is out once stays out"""
+        looked = []
+
+        def run_all(some, *_):
+            looked.extend(one.name for one in some)
+            return [(some[0], "a name that is private")]
+        with mock.patch.multiple(harness, as_committed=lambda commit: contextlib.nullcontext(harness.ROOT), run_all=run_all), mock.patch.object(harness, "check") as whole, contextlib.redirect_stdout(io.StringIO()) as said:
+            self.assertFalse(harness.side_by_side("abc1234", 0))
+            with mock.patch.object(sys, "argv", ["harness.py", "trial", "abc1234"]), mock.patch.object(harness, "git", lambda *what: "abc1234"):
+                self.assertTrue(harness.main())
+        self.assertEqual((sorted({*looked}), self.pushed), (["nothing secret", "patch notes"], []))
+        whole.assert_not_called()
+        self.assertIn("a name that is private", said.getvalue())
+        self.assertIn("Nothing went to try/next", said.getvalue())
 
     def test_speed_is_measured_in_its_turn_and_only_when_asked(self):
         with mock.patch.object(sys, "argv", ["harness.py", "speed", "abc"]), mock.patch.multiple(harness.turns, turn=mock.Mock(return_value=contextlib.nullcontext()), cap=mock.Mock()), \
@@ -817,6 +863,31 @@ esac"""}
         with mock.patch.object(harness, "renew_wiki", return_value=""):
             self.assertTrue(harness.ship("abc1234"))
         self.assertEqual(self.pushed, ["origin abc1234:refs/heads/main", "origin --delete try/next"])
+
+
+@unittest.skipUnless(BASH, "needs a bash")
+class Hook(unittest.TestCase):
+    """What git asks before a push. A made-up Python writes down what it was called with"""
+    def asked(self, *lines):
+        """What the harness is called with for these lines of git: [(commit, where it goes)]"""
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True)))
+        run = lambda *args: subprocess.run(args, cwd=folder, check=True, stdin=subprocess.DEVNULL, capture_output=True, creationflags=harness.NO_WINDOW)
+        run("git", "init", "-q", ".")
+        (python := folder / "runtime" / "python.exe").parent.mkdir()
+        python.write_text('#!/bin/sh\nshift 3\necho "$@"\n', "utf-8", newline="\n")
+        python.chmod(0o755)
+        text = (harness.ROOT / ".githooks" / "pre-push").read_text("utf-8").replace("\r\n", "\n")
+        done = subprocess.run([BASH, "-c", text], cwd=folder, input="".join(f"refs/heads/x {commit} {there} {'1' * 40}\n" for commit, there in lines).encode(), capture_output=True, creationflags=harness.NO_WINDOW)
+        self.assertEqual((done.returncode, done.stderr), (0, b""))
+        return done.stdout.decode().strip()
+
+    def test_only_a_push_to_the_trial_branch_alone_is_looked_at_shortly(self):
+        trial, main, gone = "refs/heads/try/next", "refs/heads/main", "0" * 40
+        for lines, asked in (([("a1", trial)], "trial a1"), ([("a1", main)], "push a1"), ([("a1", trial), ("b2", main)], "push a1 b2"), ([("b2", main), ("a1", trial)], "push b2 a1"),
+                             ([("a1", "refs/heads/try/next2")], "push a1"), ([("a1", "refs/tags/try/next")], "push a1"), ([("a1", "refs/heads/x/refs/heads/try/next")], "push a1"),
+                             ([(gone, trial)], ""), ([(gone, "refs/heads/old"), ("a1", trial)], "trial a1")):
+            with self.subTest(lines):
+                self.assertEqual(self.asked(*lines), asked)
 
 
 class Workflows(unittest.TestCase):

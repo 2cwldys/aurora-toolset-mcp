@@ -134,8 +134,8 @@ job does ever reads them, so a new page of the wiki doesn't start the long tests
 | `check` | Every check of which something changed, at the same time, as GitHub sees the last commit: without the game, and once more with the names of Linux. Then what needs the game, or only looked for it, with the one of this computer. `check --here` takes along what isn't committed yet, and `check --all` skips nothing |
 | `owed` | The tests that could not be done while a game ran. `check` does them by itself, too, once no game runs |
 | `look` | Every job of `main`, or of the branch or the link to GitHub that you name: what failed first, what that means, and what helps |
-| `try` | `check`, then a push to `try/next`, and it waits for every job there |
-| `ship` | `try`, then the same commit goes to `main`. Nothing gets there unless every job was green, also the experimental one for Linux, which doesn't turn the run red by itself. Then the wiki is made anew from it, and the harness looks whether its front page shows the update to everybody |
+| `try` | A push to `try/next`, where every job of GitHub looks at it, and `check` here at the same time. It ends when both have. Before that push it only looks whether anything secret would go out, and whether each change has its patch note |
+| `ship` | `try`, then the same commit goes to `main`. Nothing gets there unless `check` was green here and every job there, also the experimental one for Linux, which doesn't turn the run red by itself. Then the wiki is made anew from it, and the harness looks whether its front page shows the update to everybody |
 | `wiki` | Only that: the pages of the [wiki](https://github.com/2cwldys/aurora-toolset-mcp/wiki) from what is on `main` |
 | `speed` | Is anything slower than on `main`, or than in the commit that you name? It takes some minutes, so it only runs when you ask. On GitHub it is measured with each push, and [Quality](QUALITY.md#speed) says how |
 
@@ -163,7 +163,7 @@ You only have a fork? `check` is all you need: your pull request runs the rest. 
 GitHub answers 60 questions an hour without a key. The harness spreads them, and waits when they are used up. If `GITHUB_TOKEN` is set, it uses that.
 
 **Every push passes it by itself** once git knows the hook: `git config core.hooksPath .githooks`, once for your copy. What was green already goes out at once, anything else is checked first, which takes
-a minute or two. A push with something red in it is refused. After the push GitHub runs the same checks again, and `ship` waits for them and says how they ended.
+a minute or two. A push with something red in it is refused. One that goes to `try/next` and nowhere else is only searched for what is secret and for missing patch notes, for GitHub looks at all the rest there. `main` always needs everything. After the push GitHub runs the same checks again, and `ship` waits for them and says how they ended.
 
 **Heavy work waits for its turn.** A program that works the processor hard for more than a few seconds is started with `turns.run(command, "what it is", seconds, folder)`, or within `with turns.turn(turns.BIG, "what it is"):`.
 Then it stands in the one line for this computer and keeps to `limits.ini`: 2 big tasks and 3 small ones at a time. What it starts itself belongs to it and needs no turn. The harness is a big task, too.

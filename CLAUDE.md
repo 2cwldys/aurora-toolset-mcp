@@ -7,7 +7,7 @@ agent and its helper, engine and libraries. `docs/STATUS.md` says what is proven
   use the tool. `notes.py look` shows which commit is in no note yet. One that is in none, or in two, is refused. `git config core.hooksPath .githooks` (once) lets git check that before every push.
 - An MCP engine first, with libraries on top: the engine never imports what knows how to make things (rooms, people, clothes, monsters ..). See "Engine and libraries" in `docs/DEVELOPING.md`.
 - Local agents can use everything that Claude can: a new tool also goes into `local_agent/toolbox.py`.
-- Every push passes `runtime\python.exe workflow_harness\harness.py check`: the hook in `.githooks` runs it. To `main` only with `ship`. A new kind of workflow error gets its line in `workflow_harness/causes.py`.
+- Every push passes `runtime\python.exe workflow_harness\harness.py check`: the hook in `.githooks` runs it. Only for the trial branch `try/next` the search for what is private and the patch notes are enough. To `main` only with `ship`. A new kind of workflow error gets its line in `workflow_harness/causes.py`.
 - Before you change a file, read what went wrong in it before: `runtime\python.exe patchnotes\notes.py pitfalls FILE ...`.
 - Whatever you mend goes into the pitfalls, in the same commit: a line in `docs/PITFALLS.md`, and for agents that build a module in `aurora_mcp/guides/pitfalls.md` or `aurora_mcp/pitfalls.py`. The patch note names it
   in its line "Pitfalls", or says "none: " and why.

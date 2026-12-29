@@ -21,6 +21,8 @@ GitHub's computers have no Neverwinter Nights, and waiting there for an answer i
 | **As GitHub runs it** (`as_github.py`) | A test file without the game, then with it where it wants it |
 | **The harness** (`harness.py`) | All jobs of the workflows, side by side, with what is committed. `ship` also pushes, waits and goes on to main |
 
+**Your computer and GitHub look at the same time.** `ship` sends the commit to the branch `try/next` first, where GitHub begins with its jobs, and checks it at home meanwhile. Only what is green at both places goes to main. That trial branch can be read by everybody, so even before that push it is searched for keys and private names, and each change needs its patch note.
+
 **The workflows on GitHub**
 
 | File | When | What it asks |

@@ -7,11 +7,12 @@
                     mend only what was red runs again, and what the mend touches
     owed            the tests that could not be done while a game ran, for nothing heavy works beside one. check does them by itself, too, once no game runs
     look [BRANCH]   every job of the newest commit there: what failed first, what that means, and what helps. Also for the link of a run or a job on GitHub
-    try             check, then push to try/next, and wait until every job there has ended
-    ship            try, then the same commit goes to main, and its jobs are waited for as well. Then the wiki is made anew from it
+    try             push to try/next, where every job of GitHub looks at it, and check it here at the same time. It ends when both have
+    ship            try, then the same commit goes to main if all was green here and there, and its jobs are waited for as well. Then the wiki is made anew from it
     wiki [COMMIT]   only that: the pages of the wiki on GitHub, from what is on main
     speed [COMMIT]  is anything slower than in that commit, or else than on main? Some minutes, and only when somebody asks: on GitHub it is measured with every push (speed.py)
     push COMMIT ... what git runs by itself before each push (.githooks/pre-push): check, for each commit that wasn't found green yet
+    trial COMMIT .. the same before a push that goes to try/next and nowhere else: nothing secret goes out, and every change has its patch note. That takes seconds, and GitHub looks at the rest
 
 It is one of the big tasks of limits.ini: it waits for its turn, and uses no more of the processor than that file says. Nothing goes to main unless every job was green, also the experimental one. Needs only Python and git. GITHUB_TOKEN, if it is set, is used for asking GitHub, and for nothing else."""
 import argparse
@@ -25,6 +26,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -45,6 +47,7 @@ sys.path.append(str(ROOT / "aurora_mcp"))
 import turns  # noqa: E402  (who may work now)
 
 TRIAL = "try/next"
+FOR_A_TRIAL = "nothing secret", "patch notes"  # these checks come before a push there, too: what is out once stays out
 OUTSIDE = 75  # what "try" and "ship" end with if only a server of somebody else had trouble: push_queue.py counts that as no try
 API = "https://api.github.com"
 LONG = "aurora_mcp/test_harness.py"  # the longest one
@@ -593,15 +596,57 @@ def look(branch):
     return verdict(jobs)
 
 
-def tried(commit):
-    """Whether each job was green for this commit on the trial branch"""
+def may_be_tried(commit, base="origin/main", say=print):
+    """Whether it may go to the trial branch. Everybody can read that, so nothing secret goes there, and each change has its patch note"""
+    with as_committed(commit) as folder:
+        bad = run_all([one for one in checks(folder, base) if one.name in FOR_A_TRIAL], len(FOR_A_TRIAL), say)
+    for one, text in bad:
+        say(told(one.name, text))
+    return not bad
+
+
+def on_trial(commit):
     git("push", "--force-with-lease", "origin", f"{commit}:refs/heads/{TRIAL}")
-    print(f"\n{commit[:7]} is on {TRIAL}. Waiting for its jobs:")
-    jobs = wait_for(commit, TRIAL)
-    show(jobs)
-    print(f"\n=> {verdict(jobs)}")
+    print(f"\n{commit[:7]} is on {TRIAL}. Waiting for its jobs:", flush=True)
+
+
+def awaited(commit, say=print):
+    """Whether each job was green for this commit on the trial branch"""
+    jobs = wait_for(commit, TRIAL, say)
+    show(jobs, say)
+    say(f"\n=> {verdict(jobs)}")
     nobodys_fault(jobs)
     return verdict(jobs) == "green"
+
+
+def tried(commit):
+    """The same for one that was green here already"""
+    on_trial(commit)
+    return awaited(commit)
+
+
+def side_by_side(commit, most):
+    """Whether it is green at GitHub and here. Both look at the same time, for one after the other took twice as long. What is red here ends it at once, and what is red there is said at once"""
+    if not may_be_tried(commit):
+        print(f"\n=> RED: mend this first. Nothing went to {TRIAL}")
+        return False
+    on_trial(commit)
+    came = []
+
+    def asks():
+        try:
+            came.append(awaited(commit, lambda words: print("\n".join(f"GitHub: {line}" for line in str(words).splitlines() if line.strip()), flush=True)))
+        except BaseException as err:  # it is raised where everybody hears it
+            came.append(err)
+    (there := threading.Thread(target=asks, daemon=True)).start()
+    if not check(most=most, commit=commit):
+        if there.is_alive():
+            print(f"GitHub still works at it: harness.py look {TRIAL} tells how that ends")
+        return False
+    there.join()
+    if isinstance(came[0], BaseException):
+        raise came[0]
+    return came[0]
 
 
 def ship(commit):
@@ -636,13 +681,13 @@ def main():
     for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"):  # git tells them to a hook, but the copy to look at is another one
         os.environ.pop(name, None)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("do", choices=("check", "look", "try", "ship", "push", "speed", "owed", "wiki"))
+    parser.add_argument("do", choices=("check", "look", "try", "ship", "push", "trial", "speed", "owed", "wiki"))
     parser.add_argument("what", nargs="*", help="a commit for check, speed and wiki; a branch, or a link to GitHub, for look")
     parser.add_argument("--here", action="store_true")
     parser.add_argument("--all", action="store_true", dest="all_of_it", help="skip nothing")
     parser.add_argument("--at-once", type=int, default=0, help="how many checks run at the same time")
     args = parser.parse_args()
-    if args.do in ("check", "try", "ship", "push", "owed") and (why := mixed()):
+    if args.do in ("check", "try", "ship", "push", "trial", "owed") and (why := mixed()):
         print(f"{why}\n\n=> RED: nothing was looked at")
         return True
     try:
@@ -661,6 +706,8 @@ def main():
             with turns.turn(turns.BIG, "speed"):
                 turns.cap(None, turns.limits(turns.BIG).percent)
                 return subprocess.run([sys.executable, "-X", "utf8", str(HERE / "speed.py"), "compare", "--base", (args.what or ["origin/main"])[0]], stdin=subprocess.DEVNULL, creationflags=NO_WINDOW, env=turns.inside()).returncode
+        if args.do == "trial":
+            return not all([may_be_tried(commit) for commit in dict.fromkeys(git("rev-parse", f"{one}^{{commit}}") for one in args.what)])
         if args.do == "push":
             new = [commit for commit in dict.fromkeys(git("rev-parse", f"{one}^{{commit}}") for one in args.what) if not was_green(commit)]
             if new:
@@ -671,7 +718,7 @@ def main():
         if args.do == "ship" and git("merge-base", "origin/main", commit) != git("rev-parse", "origin/main"):
             print("main on GitHub has commits that aren't here. Merge origin/main first.")
             return True
-        return not ((was_green(commit) or check(most=args.at_once)) and tried(commit) and (args.do == "try" or ship(commit)))
+        return not ((tried(commit) if was_green(commit) else side_by_side(commit, args.at_once)) and (args.do == "try" or ship(commit)))
     except Outside as why:
         print(why)
         return OUTSIDE
