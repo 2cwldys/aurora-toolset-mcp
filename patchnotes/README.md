@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 609 | 2026-12-29 | [An area that got lost on the way is asked for again](0609-an-area-that-got-lost-on-the-way-is-asked-for-agai.md) |
 | 608 | 2026-12-29 | [Both hands on the shaft, for every body](0608-both-hands-on-the-shaft-for-every-body.md) |
 | 607 | 2026-12-29 | [A gorge with one bridge, and bridges that stand on their stream](0607-a-gorge-with-one-bridge-and-bridges-that-stand-on.md) |
 | 606 | 2026-12-29 | [People and things stand where they make sense, also outdoors](0606-people-and-things-stand-where-they-make-sense-also.md) |
