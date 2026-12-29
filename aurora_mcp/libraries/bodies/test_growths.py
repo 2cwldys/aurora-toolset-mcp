@@ -86,6 +86,9 @@ class Words(unittest.TestCase):
                                         ("a lich with a spiked iron crown", "a lich", "spiked", "iron"), ("a queen who wears a diadem", "a queen", "diadem", ""), ("the king without his crown", "the king", "none", "")):
             left, wishes = heard(line)
             self.assertEqual((left, wishes["crown"].form, wishes["crown"].color), (rest, form, color), line)
+        for line, rest, form, color in (("a bride with a wreath of daisies on her head", "a bride", "daisies", ""), ("a poet with a golden laurel wreath", "a poet", "laurel", "golden"), ("a girl with flowers in her hair", "a girl", "flowers", ""), ("a lady with a wreath of white roses", "a lady", "roses", "white")):
+            left, wishes = heard(line)  # made in the same way, for it goes around the same head
+            self.assertEqual((left, wishes["crown"].form, wishes["crown"].color), (rest, form, color), line)
         for line in ("a guard in a tabard with a golden crown", "a knight with a crown on the chest", "the crown prince", "a guard with a crown emblem"):
             self.assertEqual(heard(line), (line, None))
 
@@ -196,7 +199,7 @@ class Shapes(unittest.TestCase):
             faces = limbs.surface(modeltext.read(model("h", box_)))
             for form, kind in crownforms.CROWNS.items():
                 layers = crownforms.crown(form, faces, (200, 160, 50))
-                self.assertEqual(len(layers), 1 + len({stone[0] for stone in kind.stones}), form)
+                self.assertEqual(len(layers), 1 + len({stone[0] for stone in kind.stones}) + (1 + 2 * len(kind.bloom)) * (kind.metal == "leaf"), form)
                 metal = layers[0][1]
                 around = {round(math.degrees(math.atan2(p[0], p[1])) / 45) % 8 for p in metal.spots}
                 self.assertEqual(around, {*range(8)}, form)  # closed

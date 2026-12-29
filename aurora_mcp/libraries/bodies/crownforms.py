@@ -1,12 +1,21 @@
 """Crowns for heads: what there is stands in CROWNS, a new one is one more entry: a ring around the head that follows its measures, whatever its race, with a height all around, tips and stones.
 growths.py understands the words and makes the head they sit on; limbs.py paints and joins. A helmet would take the whole head away, a crown on a head of its own doesn't."""
 import math
+import random
 from typing import Callable, NamedTuple
 
 import limbs
 from hairforms import Lock, Skull
 
+LEAF, TWIG = (74, 122, 50), (92, 70, 40)
 STONES = {"ruby": (190, 22, 34), "sapphire": (34, 70, 196), "emerald": (24, 140, 66), "pearl": (226, 222, 212), "onyx": (30, 28, 34)}
+
+
+class Bloom(NamedTuple):
+    petals: tuple  # (red, green, blue)
+    heart: tuple
+    many: int = 5  # petals
+    wide: float = 0.013  # meters from its middle to the tip of a petal, for a man
 
 
 class Crown(NamedTuple):
@@ -19,6 +28,8 @@ class Crown(NamedTuple):
     metal: str = "gold"
     stones: tuple = ()  # (a key of STONES, (degrees from the front ...), size in meters, how high: 0 on the ring, 1 on the tip)
     many: int = 64  # columns
+    bloom: tuple = ()  # what flowers on it, in turn: then it is a wreath of leaves
+    leaf: float = 0.024  # how long a leaf of a wreath is
 
 
 def tips(many, high, low, front=0.0, sharp=1.0):
@@ -34,7 +45,20 @@ def bow(high, low, wide=95):
     return lambda turn: low + (high - low) * max(0.0, math.cos(math.radians(min(90.0, abs(turn) / wide * 90)))) ** 1.6 * (0.86 + 0.14 * math.cos(math.radians(turn * 18)))
 
 
+DAISY, ROSE, VIOLET = Bloom((234, 232, 226), (226, 172, 44), 11, 0.019), Bloom((176, 26, 42), (112, 10, 26), 6, 0.019), Bloom((112, 78, 178), (232, 206, 92), 5, 0.016)
+
+
+def wreath(title, words, *bloom, leaf=0.024):
+    return Crown(title, words, lambda turn: 0.007, 0.007, 0.0, 0.5, "leaf", bloom=bloom, leaf=leaf)
+
+
 CROWNS = {
+    "daisies": wreath("a wreath of daisies", r"dais(?:y|ies)|chamomiles?|camomiles?|marguerites?", DAISY),
+    "roses": wreath("a wreath of roses", r"roses?|poppy|poppies|carnations?", ROSE),
+    "violets": wreath("a wreath of violets", r"violets?|bluebells?|cornflowers?|lavender|forget-me-nots?", VIOLET),
+    "sunflowers": wreath("a wreath of sunflowers", r"sunflowers?|marigolds?|buttercups?|dandelions?", Bloom((230, 176, 36), (92, 56, 24), 13, 0.022)),
+    "flowers": wreath("a wreath of flowers", r"(?:wild ?)?flowers?|flowery|blossoms?|blooms?", DAISY, ROSE, VIOLET),
+    "laurel": wreath("a wreath of leaves", r"laurels?|leaves|leafy|oak|ivy|olive|bay|holly|mistletoe", leaf=0.036),
     "spiked": Crown("a spiked crown", r"spik(?:ed|y)|thorn(?:s|ed|y)?|jagged|dark lord'?s?|evil|tall", tips(10, 0.095, 0.02, 0.012, 1.7), 0.018, 0.16, metal="steel", stones=(("onyx", (0,), 0.0085, 0.0),), many=80),
     "tiara": Crown("a tiara", r"tiaras?", bow(0.05, 0.008), 0.008, 0.04, metal="silver", stones=(("sapphire", (0,), 0.007, 0.45), ("pearl", (-40, -20, 20, 40), 0.0042, 0.95))),
     "diadem": Crown("a diadem", r"diadems?", bow(0.034, 0.015, 60), 0.015, 0.02, stones=(("ruby", (0,), 0.0085, 0.3),)),
@@ -46,6 +70,15 @@ CROWNS = {
 def beaten(u, v):
     """Metal: bright streaks up and down, dark along both edges"""
     return 128 + 34 * math.sin(u * math.tau * 8) * math.sin(u * math.tau * 3 + 1) - 62 * max(0, 1 - v / 0.1) - 30 * max(0, 1 - (1 - v) / 0.08) + 30 * max(0, 1 - abs(v - 0.42) / 0.05), "skin"
+
+
+def green(u, v):
+    """A leaf: a light vein in its middle, dark at the stalk"""
+    return 118 + 40 * v - 46 * abs(u - 0.5) + 34 * max(0, 1 - abs(u - 0.5) / 0.08), "skin"
+
+
+def petals(many):
+    return lambda u, v: (96 + 62 * abs(math.sin(math.pi * u * many)) ** 0.7 - 34 * max(0, v - 0.55), "skin")
 
 
 def cut(u, v):
@@ -70,6 +103,36 @@ def ring(skull, seat):
     return at, min(1.35, max(0.7, wide * more / 0.1))
 
 
+def grown(kind, at, size, tint):
+    """A wreath: [(sheet, part)] of its leaves and of what flowers between them. tint: the color that was asked for, or None"""
+    leaves, chance = Lock.on(limbs.Sheet(32, 64, LEAF if kind.bloom or not tint else tint), green), random.Random(kind.title)
+    for ring, (side, away) in enumerate(((1, 0.62), (-1, 0.5), (1, 0.15))):  # they point along the wreath, upwards and downwards from it
+        for n in range(26):
+            turn, long = (n + ring / 3) * 360 / 26 - 180, kind.leaf * size * chance.uniform(0.82, 1.15)
+            lift = side * math.radians(chance.uniform(16, 44)) if away < 0.6 or side > 0 else -0.4
+            middle, a = at(turn, 0.002 * size, 0.0), math.radians(turn)
+            ahead, out = (math.cos(a) * math.cos(lift), -math.sin(a) * math.cos(lift), math.sin(lift)), (math.sin(a), math.cos(a), 0.0)
+            across = (-math.cos(a) * math.sin(lift), math.sin(a) * math.sin(lift), math.cos(lift))
+            put = lambda x, y, z: tuple(m + p * x + q * y + r * z for m, p, q, r in zip(middle, across, ahead, out))
+            wide = long * 0.24
+            leaves.grid([[put(side_ * wide * w, long * far, away * long * far * (1 - 0.35 * far) + 0.0035 * size - 0.12 * long * abs(side_) * w) for side_ in (-1, 0, 1)] for far, w in ((0.0, 0.2), (0.35, 1.0), (0.7, 0.75), (1.0, 0.04))], "all", both=True)
+    out = [(leaves.sheet, leaves.part)]
+    for k, bloom in enumerate(kind.bloom):
+        crowned, heart = Lock.on(limbs.Sheet(128, 32, tint or bloom.petals), petals(bloom.many)), Lock.on(limbs.Sheet(32, 32, bloom.heart), cut)
+        for n in range(k, 14, len(kind.bloom)):
+            turn, wide, spin = n * 360 / 14 - 180 + chance.uniform(-4, 4), bloom.wide * size * chance.uniform(0.85, 1.12), chance.uniform(0, math.tau)
+            middle, a, up = at(turn, 0.011 * size, chance.uniform(-0.003, 0.006) * size), math.radians(turn), math.radians(24)
+            right, ahead = (math.cos(a), -math.sin(a), 0.0), (math.sin(a) * math.cos(up), math.cos(a) * math.cos(up), math.sin(up))
+            high = (-math.sin(a) * math.sin(up), -math.cos(a) * math.sin(up), math.cos(up))
+            put = lambda x, y, z: tuple(m + p * x + q * y + r * z for m, p, q, r in zip(middle, right, high, ahead))
+            turns = [math.tau * i / (bloom.many * 4) for i in range(bloom.many * 4 + 1)]
+            edge = lambda t: 1 - 0.34 * abs(math.cos(t * bloom.many / 2)) ** 3
+            crowned.grid([[put(math.sin(t + spin) * wide * r * (edge(t) if r > 0.5 else 1), math.cos(t + spin) * wide * r * (edge(t) if r > 0.5 else 1), z * wide) for t in turns] for r, z in ((1.0, 0.16), (0.6, 0.02), (0.05, -0.12))], "all", both=True)
+            heart.grid([[put(math.sin(t) * wide * r, math.cos(t) * wide * r, z * wide) for t in (math.tau * i / 8 for i in range(9))] for r, z in ((0.3, -0.04), (0.22, 0.14), (0.02, 0.2))], "all", both=True)
+        out += [(crowned.sheet, crowned.part), (heart.sheet, heart.part)]
+    return out
+
+
 def crown(form, faces, tint=None, much=1.0, brow=None):
     """-> [(limbs.Sheet, glb.Part)] for a head. faces: its surface, see limbs.surface; tint: the color of its metal; much: how high it is;
     brow: (how far to the front its skull goes, how high its eyes and its top are) for a head that isn't a human's"""
@@ -80,7 +143,7 @@ def crown(form, faces, tint=None, much=1.0, brow=None):
         skull.eyes, skull.top = brow[1:]
         skull.middle = 0.0, brow[0] * 0.35, skull.eyes
     (at, size), out = ring(skull, kind.seat), []
-    metal = Lock.on(limbs.Sheet(256, 64, tint), beaten)
+    metal = Lock.on(limbs.Sheet(256, 64, TWIG if kind.metal == "leaf" else tint), beaten)
     turns = [-180 + 360 * n / kind.many for n in range(kind.many + 1)]
     tall = lambda turn: max(kind.band, kind.high(turn if turn < 180 else -180) * (much if kind.high(0) > 0.03 else 1)) * size
     rows = []
@@ -101,6 +164,8 @@ def crown(form, faces, tint=None, much=1.0, brow=None):
                     net = [[put(math.cos(a) * r * away, -math.sqrt(max(0.0, 1 - r * r)) * away, math.sin(a) * r * away) for a in (math.tau * n / 8 for n in range(9))] for r in (0.02, 0.72)] + net
                 one.grid(net, "all")
         out.append((one.sheet, one.part))
+    if kind.metal == "leaf":
+        out += grown(kind, at, size, tint if tint != LEAF else None)
     for _, part in out:
         part.soft = None  # nothing of it swings
     return out

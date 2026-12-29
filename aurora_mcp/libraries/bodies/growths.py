@@ -24,9 +24,9 @@ import visages
 from heads import Wish
 
 OWN = {"bone": (204, 192, 160), "ivory": (222, 212, 184), "horn": (150, 120, 84), "ebony": (30, 28, 30), "silver": (176, 182, 192), "gold": (206, 160, 54), "golden": (206, 160, 54), "brass": (186, 146, 66),
-       "copper": (176, 98, 58), "bronze": (150, 104, 58), "obsidian": (26, 24, 32), "steel": (130, 136, 146), "iron": (88, 90, 96), "platinum": (196, 200, 204), "white": (228, 226, 220), "black": (36, 34, 38)}
+       "copper": (176, 98, 58), "bronze": (150, 104, 58), "obsidian": (26, 24, 32), "steel": (130, 136, 146), "iron": (88, 90, 96), "platinum": (196, 200, 204), "leaf": crownforms.LEAF, "white": (228, 226, 220), "black": (36, 34, 38)}
 SIZES = {r"very long|huge|enormous|gigantic": 1.18, r"long|large|big|great": 1.1, r"small|little|tiny": 0.8, r"short": 0.72}
-NOUNS = {"tail": r"tails?|tailed", "wings": r"wings?|winged", "horns": r"horns?|horned", "crown": r"crown(?:s|ed)?|circlets?|tiaras?|diadems?|coronets?"}
+NOUNS = {"tail": r"tails?|tailed", "wings": r"wings?|winged", "horns": r"horns?|horned", "crown": r"crown(?:s|ed)?|circlets?|tiaras?|diadems?|coronets?|wreaths?|garlands?|flowers?(?= in (?:his|her|their|its) hair)"}
 FORMS = {"tail": bodyforms.TAILS, "wings": bodyforms.WINGS, "horns": bodyforms.HORNS, "crown": crownforms.CROWNS}
 PLAIN = {"tail": "spade", "wings": "", "horns": "swept", "crown": "crown"}
 ON_TOP = ("horns", "crown")  # what a head of the game can carry as it is
@@ -90,9 +90,12 @@ def found_in(text, what, noun, out):
         out[what] = Wish(games=True)
         return text[:start] + re.sub(GAMES, lambda m: " " * len(m[0]), text[start:hit.start()]) + text[hit.start():]
     if what == "crown":
-        made_of = re.match(rf"\s+(?:made )?of ((?:(?:pure|solid|{SHADE}|thorns?|spikes)\b ?)+)", text[hit.end():])
-        out[what] = wish_of(what, f"{made_of[1] if made_of else ''} {said} {'' if hit[0].startswith('crown') else hit[0]}")
-        worn = re.match(r"\s+(?:up)?on (?:his|her|its|their|the) (?:head|brow|hair)\b", text[hit.end() + len(made_of[0].rstrip() if made_of else ""):])
+        blooming = "|".join(form.words for form in crownforms.CROWNS.values() if form.metal == "leaf")
+        made_of = re.match(rf"\s+(?:made )?of ((?:(?:pure|solid|fresh|dried|wild|{SHADE}|thorns?|spikes|{blooming}|and)\b ?)+)", text[hit.end():])
+        out[what] = wish_of(what, f"{made_of[1] if made_of else ''} {said} {'' if re.match('crown|wreath|garland', hit[0]) else hit[0]}")
+        if re.match("wreath|garland|flower", hit[0]) and crownforms.CROWNS.get(out[what].form, crownforms.CROWNS["crown"]).metal != "leaf":
+            out[what] = out[what]._replace(form="flowers")
+        worn = re.match(r"\s+(?:(?:up)?on|in|around) (?:his|her|its|their|the) (?:head|brow|hair)\b", text[hit.end() + len(made_of[0].rstrip() if made_of else ""):])
         end = hit.end() + len(made_of[0].rstrip() if made_of else "") + len(worn[0] if worn else "")
         return text[:start] + " " * (end - start) + text[end:]
     out[what] = wish_of(what, said)
@@ -449,7 +452,8 @@ def grown_head(said, wishes, values, before, unused, shelf, body, dyes, told):
         pieces.append(f"{bodyforms.HORNS[horns.form or PLAIN['horns']].title}, {color}")
     if top := grown.get("crown"):
         kind = crownforms.CROWNS[top.form or PLAIN["crown"]]
-        pieces.append(f"{kind.title} of {top.color if top.color and top.color not in DYES.values() else kind.metal}".replace("golden", "gold"))
+        color = top.color if top.color and top.color not in DYES.values() else ""
+        pieces.append(kind.title.replace(" of ", f" of {color} ").replace("  ", " ") if kind.metal == "leaf" else f"{kind.title} of {color or kind.metal}".replace("golden", "gold"))
     told.append(f"it has {' and '.join(filter(None, (', '.join(pieces[:-1]), pieces[-1])))}, which made the new head {number}")
     return number
 

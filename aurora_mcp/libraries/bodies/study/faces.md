@@ -13,6 +13,7 @@ The game has a few dozen heads for each race, and after ten villagers your playe
 | A face you have in mind | *"a guard with a gaunt face, a hooked nose and thin lips"* |
 | Hair | *"a clerk with red hair combed back"*, *"a maid with long blonde hair and bangs"* |
 | A beard | *"a dwarf with a braided red beard"* |
+| A wreath or a crown | *"a bride with a wreath of daisies on her head"*, *"a poet with a golden laurel wreath"* |
 | To change one thing | *"give Marta fuller lips"* |
 | To say how much | *"jaw +70%, nose -30%"* |
 | Real skin | *"a guard with a realistic face"* |
@@ -38,6 +39,10 @@ make_person(who="thinner eyebrows and a smaller nose", name="Marta")
 **4. Try other hair.** These are ours, and each of them grows on every head:
 
 <img src="../../../../docs/images/faces_hair.webp" alt="Hair combed back, parted, tousled, long, with bangs and as a bob cut, each from the front and from the side" width="100%">
+
+**5. For a feast: a wreath.** Of daisies, roses, violets, sunflowers, laurel or flowers of all colors, with a color if you like: *"a wreath of white roses"*. It goes around the hair they have, and *"without her wreath"* takes it off again.
+
+<img src="../../../../docs/images/faces_wreaths.webp" alt="Four people side by side: a woman with red hair and a wreath of daisies, a dwarf in a green coat with violets, a man in white with a golden laurel wreath, an elven lady in blue with white roses" width="100%">
 
 <details><summary><b>All words for a face</b></summary>
 
@@ -96,7 +101,7 @@ Nothing of the game's own art is in these heads. What we took from it are measur
 2. **Somebody comes of it.** One remembers people as *"the gaunt one with the hawk nose"*, so each new face starts as one of twelve sorts of people whose features belong together, one that fits your words. Chance changes it a little and may add stubble, freckles, rough skin or lines. Nobody in your module gets the same face twice, and who has one keeps it when you change a detail.
 3. **A net is bent into that shape,** with most of its corners where the eyes, the nose and the mouth are.
 4. **The skin is painted for that shape.** Light falls from above, as on the heads of the game, and the picture gets the same share of light and dark.
-5. **Hair, beards, scars and crowns grow on it** as on any other head.
+5. **Hair, beards, scars, crowns and wreaths grow on it** as on any other head.
 
 ## When it goes wrong
 

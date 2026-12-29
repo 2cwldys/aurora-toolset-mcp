@@ -13,6 +13,7 @@ If the game has a head that fits the words, somebody gets that one. What it lack
 | War paint | a band over the eyes, stripes on the cheeks, running down from the eyes, on the chin, a skull: "blue war paint in stripes" |
 | A face of its own | gaunt, narrow, broad, round, long, heart-shaped, sharp-edged, delicate, weathered, wrinkled, friendly, grim, sad; a strong or narrow jaw, a pointed, strong or weak chin, high cheekbones, hollow cheeks, a high, low or sloping forehead, a heavy brow, thick or thin eyebrows; deep-set, big, small, narrow or slanted eyes; full or thin lips, a wide or small mouth; a big, hooked, small, broad or narrow nose; big ears, freckles, stubble |
 | Crown | crown, spiked crown, circlet, tiara, diadem, in any metal: "a crowned king", "a queen with a silver tiara", "a crown of iron" |
+| Wreath | of daisies, roses, violets, sunflowers, flowers of all colors, laurel: "a bride with a wreath of daisies", "a poet with a golden laurel wreath", "a wreath of white roses", "flowers in her hair", "a garland of violets" |
 
 - **A face of its own:** `make_person("a guard with a gaunt face, a hooked nose and thin lips")`. As soon as the words describe a face, somebody gets one that nobody else has, for every race and both sexes; "with a face of his own" is
   enough. Two people with the same words are two people. `make_person("give Marta fuller lips")` changes only her lips, "another face" makes somebody else of her. Hair, beards, scars, tusks, horns and crowns grow on it as on any other head.
@@ -23,7 +24,7 @@ If the game has a head that fits the words, somebody gets that one. What it lack
 - **Color:** hair and beard share the one hair color that a person has, war paint has the color of the tattoos. The toolset's own fields for skin, hair and tattoos change them later.
 - **Light and dark:** new hair and new beards take over the strands of the hair on the same head, so that both look like one person's. On a bald head they get those of the game's own hair, and a full beard thins out into stubble before the ear. Whoever wants one bright even
   color says so: "a flat white beard", "a bright white beard", "a ponytail without shading".
-- **Crowns** leave the face free, which a helmet doesn't. Gold and stones are no colors of a person, so the picture of such a head holds its colors: change skin and hair with `make_person`, not with the toolset's
+- **Crowns and wreaths** leave the face free, which a helmet doesn't. Gold and stones are no colors of a person, so the picture of such a head holds its colors: change skin and hair with `make_person`, not with the toolset's
   fields. "without his crown" takes it off again. It is an emblem only if the words say where: "with a crown on the chest", "a tabard with a golden crown".
 - **Size:** "a very long braid", "a short ponytail".
 - **For somebody who is there:** `make_person("give the guard a long black ponytail and a scar over the left eye")`. They keep their face, and what grew on it before, if their old hair comes off. Else they get the nearest

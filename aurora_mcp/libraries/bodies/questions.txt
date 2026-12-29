@@ -3,6 +3,7 @@
 guide faces ~ If the game has a head: new head; other face; beautiful face; ugly head
 guide faces ~ Hair: hairstyle; long hair; ponytail; mohawk; braids; bald; curly; bangs; combed back; messy hair; parting; bob
 guide faces ~ Beard: long beard; moustache; goatee; braided beard; stubble; shave him
+guide faces ~ Wreath: wreath of flowers; daisies in her hair; laurel wreath; garland; flower crown for the bride
 guide faces ~ Scar: scars in the face; claw marks; burned face; wound
 guide faces ~ Ears: elf ears; cat ears; pointed ears
 guide faces ~ Teeth, nose, eyes: fangs; vampire teeth; tusks; crooked nose; eye patch; one eye; pirate face

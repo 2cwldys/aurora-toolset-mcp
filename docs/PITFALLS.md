@@ -825,6 +825,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **What is small on a head has to be larger than in nature.** The daisies of the first wreath had their right size beside the leaves, and nobody could tell what they were. A crown, a wreath or a
+  brooch is looked at from some steps away: draw it, look at it from there, and make larger what one has to recognize.
 - **"too many values to unpack (expected 3)" for boots in ice blue** (`armory.py: rgb_of`): a color that is noted as "#a9c8dc" went on as text, where three numbers were meant. So every color in
   numbers failed, for boots, rings and glowing runes
 - **A newer version of a movement pack was put in, and the dwarves moved as before** (`animations/kindred.py`): with "both hands on the shaft" the hak of the module has a copy of the file for their
