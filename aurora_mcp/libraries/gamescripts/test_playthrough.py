@@ -32,6 +32,9 @@ THEIRS = {
 }
 
 
+PLACES = b"location GetLocation(object oObject);\nobject CreateObject(int nObjectType, string sTemplate, location lLocation, int bUseAppearAnimation=FALSE, string sNewTag=\"\");\n"
+
+
 def thing(tag, x=5.0, y=5.0, **more):
     return gff.Struct(4, Tag=gff.CExoString(tag), X=gff.Float(x), Y=gff.Float(y), Z=gff.Float(0), XPosition=gff.Float(x), YPosition=gff.Float(y), ZPosition=gff.Float(0), **more)
 
@@ -342,6 +345,24 @@ class Plays(unittest.TestCase):
         self.assertEqual([(one["name"], one["code"], one["kind"]) for one in met["came"]], [("Rat", "zz_rat", "creature")] * 2)
         self.assertTrue(any("Rat appears at 2, 3" in one for one in self.words(met)), self.words(met))
         self.assertEqual(len(self.play(["steps", "hall/encounter/0", 5, 5])["came"]), 2)
+
+    def rats_wake(self, **scripts):
+        """The rats of the ambush have a script at OnSpawn"""
+        self.now["nwscript.nss"] = self.now["nwscript.nss"].replace(b"STRUCTURES 1\n", b"STRUCTURES 2\n").replace(b"STRUCTURE_0 effect\n", b"STRUCTURE_0 effect\n#define ENGINE_STRUCTURE_1 location\n") + PLACES
+        self.now["zz_rat.utc"] = gff_of(b"UTC ", FirstName=in_words("Rat"), Tag=gff.CExoString("RAT"), ScriptSpawn=gff.ResRef("wakes"))
+        self.hangs(**scripts)
+
+    def test_whoever_is_brought_begins_as_the_game_begins_them(self):
+        """Their OnSpawn ran only for those who stood there from the beginning, so nobody dressed, counted or named a rat of an ambush"""
+        self.rats_wake(wakes='SetLocalInt(OBJECT_SELF, "AWAKE", 1); SpeakString("Squeak!");',
+                       warns='object oRat = CreateObject(1, "zz_rat", GetLocation(GetEnteringObject())); SetLocalInt(oRat, "FIRST", 1); SpeakString("Look there!");')
+        self.assertEqual([words for words in self.words(self.play(["steps", "hall/encounter/0", 5, 5])) if "Squeak" in words], ["Rat says: Squeak!"] * 2)
+        told = [words for words in self.words(self.play(["steps", "hall/trigger/0", 5, 5])) if "!" in words]
+        self.assertEqual([words.split(": ")[-1] for words in told], ["Look there!", "Squeak!"], "after the script that brings them")
+
+    def test_creatures_that_bring_creatures_come_to_an_end(self):
+        self.rats_wake(wakes='CreateObject(1, "zz_rat", GetLocation(OBJECT_SELF));')
+        self.assertIn("without an end", self.play(["steps", "hall/encounter/0", 5, 5])["wrong"])
 
     def test_what_is_changed_meanwhile_is_there_and_all_that_was_done_stays(self):
         self.play(["uses", "hall/item/0", 5, 4], ["steps", "hall/trigger/0", 5, 5])

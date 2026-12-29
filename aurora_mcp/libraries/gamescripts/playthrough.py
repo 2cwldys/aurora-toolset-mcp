@@ -11,7 +11,7 @@ from typing import NamedTuple
 import gamesounds
 import talkbook
 from comrades import Comrades
-from enacting import NOBODY, Place, World, key_of
+from enacting import MANY, NOBODY, Place, World, key_of
 from fought import HAVE, Fights, Wounded
 from machine import Trouble
 from module_check import LISTS, load_gff, variables_of
@@ -69,7 +69,7 @@ class Played(Wounded, Comrades, World):
         self.player.called = "you"
         self.keys = {one.number: place for place, one in self.places.items()}
         self.states, self.changes, self.came = {}, [], []  # {key: {"open": .., "locked": .., "gone": ..}}, [[when, key, the same]] since the last deed, [who was made by a script]
-        self.along = []
+        self.along, self.born = [], 0
         self.begun = self.shop = self.went = None  # what a script has opened: (who speaks, the talk), a store, another place
         self.sounds, self.greets = [], True  # [[when, the key of what is heard as hearing.py knows it, where or None, the area of that place or ""]] since the last deed, whether the talk that begins has a greeting before it
         self.stocked, self.targets = set(), {}
@@ -392,7 +392,17 @@ class Played(Wounded, Comrades, World):
             endings = {"creature": "utc", "placeable": "utp", "item": "uti", "store": "utm"}
             one.fields = fields_in(bytes(data)) if one.kind in endings and (data := self.find(f"{one.resref}.{endings[one.kind]}")) else {}
             self.came.append(one)
+            if one.kind == "creature" and f"{str(one.fields.get('ScriptSpawn') or '').lower()}.ncs" in self.files:
+                self.wait(0.0, lambda: self.awakes(one), one, getattr(self, "machine", None))
         return number
+
+    def awakes(self, one):
+        """What hangs at the OnSpawn of somebody whom a script or an encounter has brought, as soon as that one is through"""
+        self.born += 1
+        if self.born > MANY:
+            raise Trouble("Creatures bring more and more creatures, without an end")
+        with self.at_event(one, "SPAWN_IN", own=True):
+            self.runs(str(one.fields["ScriptSpawn"]), one)
 
     def _DestroyObject(self, its, who, wait=0.0, *rest):
         super()._DestroyObject(its, who, wait, *rest)
@@ -616,6 +626,7 @@ class Game(Fights):
             aside = n // len(spots)
             place = Place(one.area, (x + 1.2 * aside, y, z), math.degrees(math.atan2(self.world.player.at[1] - y, self.world.player.at[0] - x)))
             self.world._CreateObject(None, 1, beasts[n % len(beasts)], place)
+        self.world.rest()
         if many:
             self.world.tell("in the game they attack at once. Here they wait until you do", "note")
 

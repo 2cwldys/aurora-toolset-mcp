@@ -192,7 +192,7 @@ class World:
         return self.me.number if number == 0 else NOBODY
 
     def wait(self, wait, later, me, player):
-        if not isinstance(later, Later):
+        if not isinstance(later, Later) and not callable(later):
             return
         if len(self.waits) >= MANY:
             raise Trouble("It puts off more and more, without an end")
@@ -218,7 +218,13 @@ class World:
 
     def play(self, script, me=None):
         """-> what a condition answers, or None"""
-        left, began, hears = self.runs(script, me or self.me), self.now, [getattr(self, one) for one in HEARS]
+        left = self.runs(script, me or self.me)
+        self.rest()
+        return left[-1] if left and isinstance(left[-1], int) else None
+
+    def rest(self):
+        """What was put off, in its order"""
+        began, hears = self.now, [getattr(self, one) for one in HEARS]
         mine = getattr(self, "machine", None)  # none if the script isn't there
         while self.waits:
             if self.waits[0][0] > began + self.long and self.long < LONG:
@@ -231,10 +237,9 @@ class World:
             for name, value in zip(HEARS, heard):  # what was so when it was put off
                 setattr(self, name, value)
             if not who.gone:
-                self.machine.run(later)
+                self.machine.run(later) if isinstance(later, Later) else later()
         for name, value in zip(HEARS, hears):
             setattr(self, name, value)
-        return left[-1] if left and isinstance(left[-1], int) else None
 
     # ---- what the functions of the game do -------------------------------------------------------------------
     def call(self, its, given):

@@ -2750,6 +2750,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **Whoever a script or an ambush brings has an OnSpawn, too.** The play ran it only for those who stood in the area from the beginning. So the rats of an ambush had no names, no weapons in their
+  hands and nobody who counted them, and the quest behind them could not end. It runs as soon as the script that brings them is through, and creatures that bring creatures come to an end after 400.
 - **A door can hang deep in its wall.** From a doorway of a keep it was 3.4 meters to the first ground, and "as near as 2.5 meters" was meant for whoever is sent to a chest in a wall. So no way led
   from the door into the room, and a good quest was called impossible. Whoever comes in through a door gets out of it, however deep it is: `leaves` of `ways.between`.
 - **A companion who is one step behind stays behind.** At the same speed nobody ever catches up. They walk a little faster than who they follow as long as they are away from their place, and they run
