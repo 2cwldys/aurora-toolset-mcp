@@ -72,19 +72,20 @@ def together(made):
 
 def built(wish, look, note=lambda line: None):
     """The tools make a module of a wish. look: is given its path while its haks are still there -> (what that returned, [(tool, arguments, answer)], the count by our own checks)"""
-    log, tries, refused = [], {}, []
+    log, tries, vain = [], {}, []  # vain: what was refused, or accepted and changed nothing
     with paper.opened(None) as game, mock.patch.object(aurora_mcp, "told_along", lambda call: (wish, "local agent")):
         def do(tool, given, anew=False):
             """anew: what it needs was only just made"""
-            if (tool, given) in refused and not anew:  # the same words get the same answer
-                note(f"-- not sent again: {tool}, refused before with just these words")
+            if (tool, given) in vain and not anew:  # the same words get the same answer
+                note(f"-- not sent again: {tool}, it changed nothing before with just these words")
                 return False
-            began = time.time()
+            before, began = game.files(), time.time()
             try:
                 answer = "\n".join(map(str, game.call(tool, **given)))
             except Exception as err:  # what a model would read, too
                 answer = f"ERR {type(err).__name__} {err}"
-                refused.append((tool, given))
+            if answer.startswith("ERR") or game.files() == before:
+                vain.append((tool, given))
             log.append((tool, given, answer))
             note(f"## {tool}({', '.join(f'{key}={str(value)[:150]!r}' for key, value in given.items())}) {time.time() - began:.1f} s")
             for line in filter(TROUBLE.search, answer.splitlines()):

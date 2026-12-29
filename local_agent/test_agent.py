@@ -2265,6 +2265,26 @@ class Alone(unittest.TestCase):
         self.assertFalse([one for n, one in enumerate(sent) if one in sent[:n]])
         self.assertEqual(len(log), len(sent))  # and what was not sent is not counted as refused
 
+    def test_a_call_that_changed_nothing_is_not_sent_again(self):
+        """It was accepted ten times over, "There already", while others waited for their turn"""
+        sent, held = [], {}
+        one = demands.Demand("a cook", "person", start=0, place="hall", how='make_person(area="hall", who="a cook")')
+
+        class Game:
+            module = "on_paper.mod"
+            files, areas = staticmethod(lambda: dict(held)), staticmethod(lambda: ["hall"])
+
+            @staticmethod
+            def call(tool, **given):
+                sent.append(tool)
+                held["hall.git"] = min(sent.count("make_person"), 2)  # the second time something is mended, and then no more
+                return ["There already"]
+
+        with mock.patch.object(self.alone.paper, "opened", lambda *_: contextlib.nullcontext(Game)), mock.patch.object(self.alone.demands, "heard", lambda wish: [one]), \
+                mock.patch.object(self.alone.demands, "checked", lambda *_: [one._replace(state=demands.MISSING)]), mock.patch.object(self.alone.demands, "next_ones", lambda some, *_, **__: some):
+            self.alone.built("a cook", str)
+        self.assertEqual(sent.count("make_person"), 3)
+
     def test_a_door_is_tried_again_when_its_house_was_just_put_there(self):
         """The same call may be right the second time: what it needed was only missing"""
         sent, there = [], []
