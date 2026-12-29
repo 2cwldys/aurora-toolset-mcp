@@ -4,16 +4,24 @@
 The tests use the same check (test_layers.py). Engine."""
 import ast
 import builtins
+import collections
+import contextlib
 import functools
+import hashlib
 import inspect
+import json
+import os
 import re
 import symtable
+import time
 import types
 import typing
 from pathlib import Path
+from typing import NamedTuple
 
 import allowed
 import shelf
+import turns
 
 HOME = Path(__file__).resolve().parent
 NAME = re.compile(r"[a-z]\w{0,29}", re.A)
@@ -32,31 +40,83 @@ HANDS = {"button", "cell", "choose", "click", "color", "drag", "field", "file", 
 OUTSIDE = {"urllib.request": "online.fetch", "http.client": "online.fetch", "requests": "online.fetch", "httpx": "online.fetch", "socket": "online.fetch"}
 
 
+class Read(NamedTuple):
+    """What a source shows to all who ask"""
+    imports: tuple  # the names of the modules, whole: urllib.request
+    hands: tuple    # what of an editor it takes: .desk, .desktop, .act("click"), .do("button")
+    twice: tuple    # the names that are given twice
+
+
+@functools.lru_cache(None)
+def read(source):
+    """Each source is read once, and in one go: there are more than a thousand, and four rules ask each of them -> Read"""
+    imports, hands, double, stores = [], set(), set(), {}
+    todo = collections.deque([(ast.parse(source), ())])
+    while todo:
+        node, classes = todo.popleft()  # classes: those that it stands in
+        kind = type(node)
+        if kind is ast.Import:
+            imports += [one.name for one in node.names]
+        elif kind is ast.ImportFrom:
+            imports += [node.module] if node.module and not node.level else []
+        elif kind is ast.Attribute:
+            if node.attr in ("desk", "desktop"):
+                hands.add(f".{node.attr}")
+            if classes and type(node.ctx) is ast.Store and type(node.value) is ast.Name and node.value.id == "self":
+                for one in classes:
+                    stores[one].add(node.attr)
+        elif kind is ast.Call:
+            if type(node.func) is ast.Attribute and node.func.attr in ("act", "do") and node.args and getattr(node.args[0], "value", None) in HANDS:
+                hands.add(f".{node.func.attr}(\"{node.args[0].value}\")")
+        elif kind is ast.ClassDef or kind is ast.Module:
+            names, methods = given_in(node)
+            double |= {name for name in names if names.count(name) > 1}
+            if methods:
+                classes = (*classes, frozenset(methods))
+                stores.setdefault(classes[-1], set())
+        for name in node._fields:
+            value = getattr(node, name, None)
+            if type(value) is list:
+                todo += [(one, classes) for one in value if isinstance(one, ast.AST)]
+            elif name != "ctx" and isinstance(value, ast.AST):
+                todo.append((value, classes))
+    return Read(tuple(imports), tuple(sorted(hands)), tuple(sorted(double.union(*(methods & its for methods, its in stores.items())))))
+
+
+def given_in(scope):
+    """The names that the lines of a file or of a class give -> ([all], {the methods of a class})"""
+    names, methods = [], set()
+    for node in scope.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            if not any(isinstance(one, ast.Attribute) and one.attr in ("setter", "getter", "deleter") for one in node.decorator_list):  # they belong to a property
+                names.append(node.name)
+                methods |= {node.name} if isinstance(scope, ast.ClassDef) and not node.decorator_list else set()
+        elif isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id not in {one.id for one in ast.walk(node.value) if isinstance(one, ast.Name)}:  # not X = more(X)
+            names.append(node.targets[0].id)
+    return names, methods
+
+
 def imported(source, whole=False):
     """The names of all modules that a source imports, also those inside of functions. whole: urllib.request, not only urllib"""
-    short = (lambda name: name) if whole else (lambda name: name.split(".")[0])
-    for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.Import):
-            yield from (short(one.name) for one in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
-            yield short(node.module)
+    return [name if whole else name.split(".")[0] for name in read(source).imports]
 
 
 def by_hand(source):
     """What a source does in the windows of an editor: [the files it takes for that, .desk, .desktop, .act("click"), .do("button")]"""
-    out = {*imported(source)} & WINDOWS
-    for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.Attribute) and node.attr in ("desk", "desktop"):
-            out.add(f".{node.attr}")
-        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("act", "do") and node.args and getattr(node.args[0], "value", None) in HANDS:
-            out.add(f".{node.func.attr}(\"{node.args[0].value}\")")
-    return sorted(out)
+    return sorted({*imported(source)} & WINDOWS | {*read(source).hands})
 
 
-@functools.lru_cache(None)
 def brought(source):
-    """The same once for all: every library asks each file of the engine"""
-    return frozenset(imported(source))
+    """The same as a set, and an empty one if it can't be read: that is a fault of its own, which slips tells"""
+    try:
+        return frozenset(imported(source))
+    except (SyntaxError, ValueError):
+        return frozenset()
+
+
+def brings(home=HOME):
+    """{the name of each file of the engine: what it imports}. Every library asks for that, so whoever checks them all hands it over"""
+    return {path.name: brought(text_of(path)) for path in sorted(home.glob("*.py")) if not path.stem.startswith("test_")}
 
 
 def unknown(source):
@@ -80,19 +140,7 @@ def unknown(source):
 def twice(source):
     """The names that are given twice, at the top of a file or in one class: the second one replaces the first without a word, for everybody who uses it.
     self.NAME = ... replaces a method, too, as soon as that line has run"""
-    tree, found = ast.parse(source), set()
-    for scope in (tree, *(node for node in ast.walk(tree) if isinstance(node, ast.ClassDef))):
-        names, methods = [], set()
-        for node in scope.body:
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                if not any(isinstance(one, ast.Attribute) and one.attr in ("setter", "getter", "deleter") for one in node.decorator_list):  # they belong to a property
-                    names.append(node.name)
-                    methods |= {node.name} if scope is not tree and not node.decorator_list else set()
-            elif isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id not in {one.id for one in ast.walk(node.value) if isinstance(one, ast.Name)}:  # not X = more(X)
-                names.append(node.targets[0].id)
-        its = {one.attr for one in ast.walk(scope) if isinstance(one, ast.Attribute) and isinstance(one.ctx, ast.Store) and isinstance(one.value, ast.Name) and one.value.id == "self"}
-        found |= {name for name in names if names.count(name) > 1} | methods & its
-    return sorted(found)
+    return [*read(source).twice]
 
 
 def slips(name, source):
@@ -166,7 +214,7 @@ def in_its_sheet(library):
     for what, pattern in (("words", library.words), *((f"the part {part[0]!r}", part[1]) for part in library.parts)):
         if catches_all(pattern):
             out.append(f"{what} fits nearly everything that a user says: {pattern!r}. Name only what is special about it")
-    if "editors.EDITORS" not in library.hung and (asks := [path.name for path in files_in(library.folder) if path.suffix == ".py" and not path.name.startswith("test_") and "editors" in imported(text_of(path))]):
+    if "editors.EDITORS" not in library.hung and (asks := [path.name for path in files_in(library.folder) if path.suffix == ".py" and not path.name.startswith("test_") and "editors" in brought(text_of(path))]):
         out.append(f"{asks[0]} asks who has the module open, and brings no editor itself. What it does has to work in each of them: see Editors in docs/ENGINE.md")
     own = {one.do.__name__ for one in library.tools}
     for what, _, how, *_ in library.parts:
@@ -202,14 +250,14 @@ def hints(name):
     return [*([f"ahead_of names {' and '.join(lost)}, and there is no such library here"] if lost else []), *(['no wish shows yet that a local model can use it: tries=[("a wish in plain words", {"what must be right then": check})] in its library.py, see docs/ENGINE.md'] if library and not library.tries else [])]
 
 
-def around(library, home=HOME):
-    """What others do with it, and it with others"""
+def around(library, home=HOME, engine=None):
+    """What others do with it, and it with others. engine: its files, as brings gives them"""
     out, own = [], {path.stem for path in library.folder.glob("*.py") if path.stem != "library"}
-    for path in sorted(home.glob("*.py")):
-        if not path.stem.startswith("test_") and (used := sorted(own & brought(path.read_text("utf-8")))):
-            out.append(f"{path.name} imports {', '.join(used)} from it. That file belongs to the engine, which works without any library: hang it up in one of the hooks of docs/ENGINE.md, or hand it over as an argument")
+    for name, brings_in in (brings(home) if engine is None else engine).items():
+        if used := sorted(own & brings_in):
+            out.append(f"{name} imports {', '.join(used)} from it. That file belongs to the engine, which works without any library: hang it up in one of the hooks of docs/ENGINE.md, or hand it over as an argument")
     others = {path.stem: one.name for one in shelf.SHELF.values() if one is not library for path in one.folder.glob("*.py") if path.stem != "library"}
-    used = {others[name] for path in library.folder.glob("*.py") if not path.stem.startswith("test_") for name in brought(path.read_text("utf-8")) if name in others}
+    used = {others[name] for path in library.folder.glob("*.py") if not path.stem.startswith("test_") for name in brought(text_of(path)) if name in others}
     if lost := sorted(used - {*library.needs}):
         out.append(f"it uses the library {' and '.join(lost)}: say needs=({', '.join(map(repr, lost))},) in library.py, so that it is opened first")
     if idle := sorted({*library.needs} - used):
@@ -284,7 +332,7 @@ def why_closed(name):
     return f"it takes names that are there already: {', '.join(f'{kind} {one} of {owner.get((kind, one), "the engine")}' for kind, one in taken)}. Each name is there only once: call the new one differently"
 
 
-def check(name, folder=shelf.FOLDER, home=HOME):
+def check(name, folder=shelf.FOLDER, home=HOME, engine=None):
     """[what is wrong with this library, in plain words], or []"""
     here = Path(folder) / name
     if not here.is_dir():
@@ -293,7 +341,7 @@ def check(name, folder=shelf.FOLDER, home=HOME):
     if (here / "library.py").is_file():
         shelf.load(Path(folder))
         if name in shelf.SHELF:
-            out += in_its_sheet(shelf.SHELF[name]) + around(shelf.SHELF[name], home) + (unseen(name) + too_early([one.do for one in shelf.SHELF[name].tools]) if Path(folder) == shelf.FOLDER else [])
+            out += in_its_sheet(shelf.SHELF[name]) + around(shelf.SHELF[name], home, engine) + (unseen(name) + too_early([one.do for one in shelf.SHELF[name].tools]) if Path(folder) == shelf.FOLDER else [])
         else:
             out.append(why_closed(name))
     return out
@@ -313,7 +361,40 @@ def engine(home=HOME):
 
 def every(folder=shelf.FOLDER, home=HOME):
     """{the name of each library, and "" for the engine: what is wrong with it}. This is the whole rule"""
-    return {"": engine(home), **{path.name: check(path.name, folder, home) for path in sorted(folder.iterdir()) if path.is_dir() and any(files_in(path))}}
+    files = brings(home)
+    return {"": engine(home), **{path.name: check(path.name, folder, home, files) for path in sorted(folder.iterdir()) if path.is_dir() and any(files_in(path))}}
+
+
+
+HANDED = "AURORA_RULE"  # the folder of a full check, in which one program leaves its answer for the next, see run_all in harness.py
+
+
+def once():
+    """every() for those who ask it of our own shelf in a full check: the first works it out, and whoever asks meanwhile or later in that check gets the same answer. It takes a minute and a half, and two asked.
+    An answer counts only for the files it was made from. Outside of a full check this is every()"""
+    if not (there := os.environ.get(HANDED)):
+        return every()
+    note, made_from = Path(there, "rule.json"), as_they_are()
+    with Path(there, "rule.lock").open("a+b") as file:  # it is free again when this program ends, however it ends
+        while True:
+            try:
+                turns.lock(file)
+                break
+            except OSError:
+                time.sleep(0.2)
+        with contextlib.suppress(OSError, ValueError, KeyError):
+            said = json.loads(note.read_text("utf-8"))
+            if said["made from"] == made_from:
+                return said["wrong"]
+        wrong = every()
+        note.write_text(json.dumps({"made from": made_from, "wrong": wrong}), "utf-8")
+        return wrong
+
+
+def as_they_are():
+    """One word for all files that the rule looks at, as they lie there now"""
+    those = [*sorted(HOME.glob("*.py")), *files_in(shelf.FOLDER)]
+    return hashlib.sha256(repr([(path.relative_to(HOME).as_posix(), (now := path.stat()).st_size, now.st_mtime_ns) for path in those]).encode()).hexdigest()
 
 
 # ---- a new one ---------------------------------------------------------------------

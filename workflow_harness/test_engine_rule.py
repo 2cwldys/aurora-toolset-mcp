@@ -7,6 +7,7 @@ import re
 import shutil
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -47,6 +48,56 @@ class Rule(unittest.TestCase):
         self.assertEqual(sum(line.startswith("FAIL: ") for line in said), 4)
         self.assertTrue(out["answer"].startswith("**No.** the engine: jobs.py uses oil") and out["answer"].endswith("(and 3 more, see below)"), out["answer"])
         self.assertIn(f"| aurora_mcp/jobs.py | the library equipment: {LEANS} |", out["page"])
+
+    def test_a_full_check_works_the_rule_out_once_and_one_fault_turns_both_places_red(self):
+        """engine_rule.py and test_layers.py each asked for the whole of it, a minute and a half of work each"""
+        import test_layers  # it opens the shelf
+        asked, planted = [], {"": [], **{name: [] for name in shelving.shelf.SHELF}, "life": ["life.py gives the name lit twice"]}
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(shelving, "every", lambda: asked.append(1) or planted), mock.patch.dict(os.environ, {shelving.HANDED: folder, "GITHUB_ACTIONS": ""}), \
+                contextlib.redirect_stdout(io.StringIO()) as printed, mock.patch.object(sys, "argv", ["engine_rule.py", "check"]):
+            tests = unittest.defaultTestLoader.loadTestsFromName("Layers.test_every_library_in_a_folder_is_whole", test_layers)
+            done = unittest.TextTestRunner(stream=io.StringIO()).run(tests)
+            self.assertEqual(engine_rule.main(), 1)
+        self.assertEqual((len(asked), len(done.failures), len(done.errors)), (1, 1, 0))
+        self.assertIn("life.py gives the name lit twice", done.failures[0][1])
+        self.assertIn("the library life: life.py gives the name lit twice", printed.getvalue())
+
+    def test_an_answer_is_handed_on_only_for_the_same_files(self):
+        asked, somebody_waits, lock = [], threading.Event(), shelving.turns.lock
+
+        def every():
+            asked.append(1)
+            somebody_waits.wait(60)
+            return SHELF
+
+        def locks(file):
+            try:
+                lock(file)
+            except OSError:
+                somebody_waits.set()
+                raise
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(shelving, "every", every), mock.patch.object(shelving.turns, "lock", locks), mock.patch.dict(os.environ, {shelving.HANDED: folder}):
+            got = []
+            both = [threading.Thread(target=lambda: got.append(shelving.once())) for _ in range(2)]  # who comes while it is worked out waits for it
+            for one in both:
+                one.start()
+            for one in both:
+                one.join(60)
+            self.assertEqual((got, len(asked)), ([SHELF, SHELF], 1))
+            self.checked({"": []})  # a made-up shelf goes to nobody
+            self.assertEqual((shelving.once(), len(asked)), (SHELF, 1))
+            with mock.patch.object(shelving, "as_they_are", lambda: "others by now"):
+                self.assertEqual((shelving.once(), len(asked)), (SHELF, 2))
+            Path(folder, "rule.json").write_text("half of", "utf-8")
+            self.assertEqual((shelving.once(), len(asked)), (SHELF, 3))
+            Path(folder, "rule.json").unlink()
+            with mock.patch.object(shelving, "every", mock.Mock(side_effect=ZeroDivisionError)):
+                self.assertRaises(ZeroDivisionError, shelving.once)
+            self.assertEqual((shelving.once(), len(asked)), (SHELF, 4))  # who falls over leaves nothing, and nobody waits for them
+        with mock.patch.object(shelving, "every", every), mock.patch.dict(os.environ):
+            os.environ.pop(shelving.HANDED, None)
+            shelving.once(), shelving.once()
+        self.assertEqual(len(asked), 6)
 
     def test_a_good_one_is_told_in_one_line(self):
         green, said, out = self.checked({"": [], "equipment": [], "people": []})

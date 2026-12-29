@@ -55,6 +55,59 @@ def make_wicks(what: str) -> str:
 '''.replace("LONG", "long " * 200)
 
 
+LAMPS = r'''from shelf import Library
+import lamps
+here = Library(__file__, "1.0", "lamps", words=r"\blamps?\b", parts=[["a lamp", r"\blamp\b", "make_lamp"]])
+
+@here.tool(doing="Makes {what}")
+def make_lamp(what: str) -> str:
+    "Hangs up a lamp."
+    return lamps.lit(what)
+'''
+LIT = "def lit(what): return what\n"
+# One fault for each sentence of the rule, planted alone into a library without any: (file, what stands there, what comes in its place, how the sentence begins). None for what stands there: a new file.
+# None for what comes: it goes. A file of home/ is one of the engine
+PLANTED = (
+    ("library.py", None, None, "library.py is missing"),
+    ("test_lamps.py", None, None, "it has no tests"),
+    ("bang.wav", None, "RIFF", "bang.wav looks like a part of a game"),
+    ("names.txt", None, "a" * 1_000_001, "names.txt has 1.0 MB"),
+    ("names.txt", None, "made in C:/Us" + "ers/anna/lamps", "names.txt holds something private"),
+    ("lamps.py", LIT, LIT + "def dark(): return night\n", "lamps.py uses night, and nothing gives it that name"),
+    ("lamps.py", LIT, LIT + LIT, "lamps.py gives the name lit twice"),
+    ("lamps.py", LIT, LIT + "class Lamp:\n    def oil(self): self.oil = 1\n", "lamps.py gives the name oil twice"),
+    ("wicks.py", None, "def lit(:\n", "wicks.py can't be read"),
+    ("lamps.py", LIT, "import http.client\n" + LIT, "lamps.py goes online by itself with http.client"),
+    ("lamps.py", LIT, "def far():\n    from urllib.request import urlopen\n    return urlopen\n" + LIT, "lamps.py goes online by itself with urllib.request"),
+    ("lamps.py", LIT, "def lit(what): return what.desktop\n", "lamps.py works in the windows of one editor with .desktop"),
+    ("lamps.py", LIT, "def lit(what): return what.act('key')\n", "lamps.py works in the windows of one editor with .act(\"key\")"),
+    ("lamps.py", LIT, "import driver\n" + LIT, "lamps.py works in the windows of one editor with driver"),
+    ("guides/lamps.md", "<!--", "<--", "guides/lamps.md has to begin with its line for the wiki"),
+    ("library.py", '"lamps", words', '" ", words', "it doesn't say in one line what it is for"),
+    ("library.py", 'words=r"\\blamps?\\b", ', "", "it has tools and no words"),
+    ("library.py", r"\blamps?\b", r"\w+", "words fits nearly everything"),
+    ("library.py", r"\blamp\b", r"\w+", "the part 'a lamp' fits nearly everything"),
+    ("lamps.py", LIT, "import editors\n" + LIT, "lamps.py asks who has the module open"),
+    ("library.py", '"make_lamp"]', '"make_it"]', "the part 'a lamp' doesn't say with which of its tools"),
+    ("library.py", '"lamps", words', '"lamps", alive=["a lamp"], words', "alive has two texts"),
+    ("library.py", '"lamps", words', '"lamps", traps={"make_lamp": ""}, words', "traps has a short text for each tool"),
+    ("library.py", '"lamps", words', '"lamps", tries=[("a lamp", {})], words', "tries has wishes with their checks"),
+    ("library.py", '    "Hangs up a lamp."\n', "", "make_lamp says nothing about itself"),
+    ("library.py", "Hangs up a lamp.", "long " * 200, "the text of make_lamp is too long: 1000 characters"),
+    ("library.py", '"Hangs up a lamp."', '"""Hangs up.\n\n    ' + "long " * 1300 + '"""', "the text of make_lamp is too long: 9 characters"),
+    ("library.py", "{what}", "{it}", "make_lamp has no argument it"),
+    ("library.py", 'doing="', 'less=("size",), doing="', "make_lamp has no argument size"),
+    ("library.py", 'doing="', 'means=print, doing="', "make_lamp says with means what preview shall show"),
+    ("library.py", 'doing="', 'asks=("fire", bool), doing="', "make_lamp asks for 'fire'"),
+    ("home/engine.py", "", "def f():\n    import lamps\n    return lamps\n", "engine.py imports lamps from it"),
+    ("lamps.py", LIT, "import candles\n" + LIT + "drop = candles\n", "it uses the library candles: say needs=('candles',)"),
+    ("library.py", '"lamps", words', '"lamps", needs=("candles",), words', "it says that it needs candles, and imports nothing of it"),
+    ("library.py", "here =", "here = =", "it can't be opened: SyntaxError"),
+    ("jobs.py", None, "", "it takes names that are there already: file jobs of the engine"),
+)
+OF_THE_ENGINE = (("def f(): return lost\n", "engine.py uses lost, and nothing gives it that name"), ("def f(): pass\nf = 1\n", "engine.py gives the name f twice"), ("def f(:\n", "engine.py can't be read"))
+
+
 class Shelf(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory(dir=base.HOME)
@@ -344,6 +397,60 @@ class Shelf(unittest.TestCase):
         shelf.load()
         with mock.patch.object(kept, "cases", lambda *_: []):
             self.assertIn("no kept result shows its make_rule, so nobody", "\n".join(shelving.check("rules")))
+
+    def ruled(self, *planted):
+        """What the whole rule says of a small engine and its two libraries, with these faults in them"""
+        for name in ("lamps", "candles", "wicks", "jobs"):
+            sys.modules.pop(name, None)
+        shelf.SHELF.clear(), shelf.BROKEN.clear()
+        with tempfile.TemporaryDirectory(dir=self.dir) as folder, mock.patch.object(sys, "path", [*sys.path]):
+            there, home = Path(folder, "libraries"), Path(folder, "home")
+            for path, text in ((there / "lamps/library.py", LAMPS), (there / "lamps/lamps.py", LIT), (there / "lamps/test_lamps.py", ""), (there / "lamps/guides/lamps.md", "<!-- wiki: 1 | Lamps | Lamps | The world -->\n# Lamps\n"),
+                               (there / "candles/library.py", 'from shelf import Library\nhere = Library(__file__, "1.0", "candles")\n'), (there / "candles/candles.py", ""), (there / "candles/test_candles.py", ""), (home / "engine.py", "")):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, "utf-8")
+            for file, old, new in planted:
+                path = home / file[5:] if file.startswith("home/") else there / "lamps" / file
+                if new is None:
+                    path.unlink()
+                    continue
+                self.assertEqual(old is None, not path.exists(), file)
+                self.assertIn(old or "", "" if old is None else (was := path.read_text("utf-8")))
+                path.write_text(new if not old else was.replace(old, new), "utf-8")
+            return shelving.every(there, home)
+
+    def test_each_sentence_of_the_rule_finds_its_fault(self):
+        """Each fault alone, so that the one who finds it is that sentence and no other"""
+        self.assertEqual(self.ruled(), {"": [], "lamps": [], "candles": []})
+        for file, old, new, begins in PLANTED:
+            with self.subTest(begins):
+                found = self.ruled((file, old, new))
+                if begins.startswith("it can't be opened"):  # its file says the same by itself
+                    self.assertIn("library.py can't be read", found["lamps"].pop(0))
+                self.assertEqual({name: [one[:len(begins)] for one in wrong] for name, wrong in found.items()}, {"": [], "lamps": [begins], "candles": []})
+        for source, begins in OF_THE_ENGINE:
+            with self.subTest(begins):
+                found = self.ruled(("home/engine.py", "", source))
+                self.assertEqual({name: [one[:len(begins)] for one in wrong] for name, wrong in found.items()}, {"": [begins], "lamps": [], "candles": []})
+        both = self.ruled(*(one[:3] for one in PLANTED if one[0] in ("test_lamps.py", "home/engine.py", "bang.wav")))
+        self.assertEqual([one.split(" ")[0] for one in both["lamps"]], ["it", "bang.wav", "engine.py"])
+        there = self.dir / "Night-Lamps"
+        there.mkdir()
+        (there / "library.py").write_text("", "utf-8")
+        self.assertIn("its folder needs a simple name", shelving.in_its_files(there)[0])
+
+    def test_the_check_of_our_own_asks_what_nobody_sees_and_what_falls_over(self):
+        shelf.load()
+        with mock.patch.object(kept, "lacks", lambda name: [f"{name} is never shown"]), mock.patch.object(shelving, "too_early", lambda tools: [f"{tools[0].__name__} falls over"]):
+            self.assertEqual(shelving.check("rules"), ["rules is never shown", "make_rule falls over"])
+
+    def test_the_whole_rule_reads_each_source_once(self):
+        """Each of the forty libraries read all of the engine anew, and four rules took each source apart, each for itself. That was most of what the check waited for"""
+        shelving.read.cache_clear()
+        parse, opened = shelving.ast.parse, []
+        with mock.patch.object(shelving.ast, "parse", lambda source, *more: (opened.append(source), parse(source, *more))[1]), mock.patch.object(shelf, "needs_of", lambda *_: []):
+            self.ruled(("lamps.py", LIT, "import candles\n" + LIT + "drop = candles\n"), ("home/engine.py", "", "def f(): pass\n"))
+        self.assertEqual(sorted(opened), sorted({*opened}))
 
     def test_the_check_says_what_is_missing(self):
         shelving.new("lamps", self.dir)

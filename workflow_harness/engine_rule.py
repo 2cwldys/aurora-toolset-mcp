@@ -36,10 +36,10 @@ def whose(path):
 
 
 # ---- the rule --------------------------------------------------------------------
-def faults():
-    """-> (how many libraries there are, [Fault])"""
+def faults(ask=None):
+    """-> (how many libraries there are, [Fault]). ask: who works it out, shelving.every if nobody is named"""
     import shelving
-    out, every = [], shelving.every()
+    out, every = [], (ask or shelving.every)()
     for name, wrong in every.items():
         home = f"aurora_mcp/libraries/{name}" if name else "aurora_mcp"
         for one in wrong:
@@ -93,8 +93,8 @@ def told(count, wrong, better, changed):
     return answer, "\n\n".join(parts)
 
 
-def check(base="", say=print):
-    count, wrong = faults()
+def check(base="", say=print, ask=None):
+    count, wrong = faults(ask)
     base = tests_stay.since(base) if base else None
     changed = changed_since(base) if base else []
     better = advice(changed)
@@ -115,7 +115,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("what", choices=("check",))
     parser.add_argument("--base", default="", help="the commit to compare with")
-    return 0 if check(parser.parse_args().base) else 1
+    base = parser.parse_args().base
+    import shelving
+    return 0 if check(base, ask=shelving.once) else 1  # in a full check test_layers.py asks the same
 
 
 if __name__ == "__main__":
