@@ -25,6 +25,12 @@ class Sheet(NamedTuple):
     moments: tuple = ()  # (time, words)
     life: str = ""    # what the library "life" calls the same, see doing.py
 
+    @property
+    def shaft(self):
+        """Whether both hands hold one thing all the time"""
+        told = [words for _, words in self.moments if "hand" in words]
+        return bool(told) and all("hold the shaft" in words for words in told)
+
 
 def read(name, text):
     """A sheet from its file. Raises ValueError with what is wrong in it"""

@@ -6,7 +6,7 @@ The game lets people sit, drink, read and bend down. It has no smith who hammers
 - **What is there?** `make_movement()` lists all movements, how long each takes, and what belongs into the hands.
 - **Slower, faster, with the other hand:** `make_movement("sweeps slowly", who="Berta")`, `make_movement("hammers twice as fast with the left hand", who="the smith")`.
 - **Several people:** `who="Borin, the guards"`. **Several movements for scripts:** `make_movement("bows; yawns; waves")`, or `"all"`.
-- **A movement of one's own**, moment by moment: `make_movement("salutes 0: right hand at the brow, right elbow out 80, looks up 5 1.5: right hand at the brow", who="the guards")`. It goes on from the last moment to the first one. `make_movement()` says at its end how a pose is told.
+- **A movement of one's own**, moment by moment: `make_movement("salutes 0: right hand at the brow, right elbow out 80, looks up 5 1.5: right hand at the brow", who="the guards")`. From the last moment it goes back to the first one, in as much time as the step before took. If it ends as it began, it goes on from there. A CHECK line says what everybody would see: an arm that goes through the chest, a foot that slides, a jump. `make_movement()` says at its end how a pose is told.
 - **Back to what they did before:** say it with `build_into`: "Borin works at the anvil".
 
 ## Poses in words

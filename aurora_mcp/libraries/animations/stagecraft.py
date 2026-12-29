@@ -24,7 +24,7 @@ def seen(body, pose):
     short, whole, spots = dict(body.short), {}, {}
     for bone in body.bones:
         if not bone.above:
-            whole[bone.name], spots[bone.name] = STILL, bone.spot
+            whole[bone.name], spots[bone.name] = STILL, body.usual[bone.name]
             continue
         above = bone.above.name
         whole[bone.name] = product(whole[above], turns.get(bone.name, STILL))

@@ -4,7 +4,6 @@ import re
 from typing import NamedTuple
 
 import hakbox
-import hakfile
 import moves
 import terrain
 
@@ -47,8 +46,7 @@ def text(haks):
 
 def of_hak(hak):
     """The same of a hak, and {} if it has none"""
-    path = hakbox.hak_path(hak)
-    return own_ones(hakfile.Hak(path)[FILE].decode("latin-1").replace("\r\n", "\n")) if path.is_file() and FILE in hakbox.files_of(path) else {}
+    return own_ones(hakbox.all_files(hak, like=re.escape(FILE)).get(FILE, b"").decode("latin-1").replace("\r\n", "\n"))
 
 
 def own_ones(text_):

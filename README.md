@@ -147,6 +147,7 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🎙️&nbsp;**Or&nbsp;say&nbsp;it** | [Press the microphone](docs/USING.md#speak-instead-of-typing) beside the box, and what you say stands there as text, also while your agent works. You read it and send it yourself |
 | 🔢&nbsp;**The&nbsp;game's&nbsp;numbers** | [*"Arrows stack to 500"*](aurora_mcp/libraries/recipes/study/tweaks.md): changed in a hak of your own |
 | 🧙&nbsp;**People** | [From one sentence](#-people-clothes-and-colors), or step by step: classes, skills, feats, spells, portraits, factions |
+| 🔨&nbsp;**Movements** | [The smith hammers, the maid sweeps](aurora_mcp/libraries/animations/study/own_movements.md), and the guards salute as you describe it: the game has no movement for that |
 | 🐺&nbsp;**Encounters** | [Ambushes, nests and waves](docs/USING.md#ambushes-and-waves): where all have to pass, and out of the dark |
 | 🧭&nbsp;**Patrols&nbsp;and&nbsp;maps** | [See who walks where](aurora_mcp/libraries/waypoints/study/patrols.md), learn why a guard stands still, and write notes on the map that players open |
 | 📏&nbsp;**The&nbsp;right&nbsp;size** | *"Is the crypt too empty? Does my module lead to level 5?"* [Answered with the numbers of the game's own areas](aurora_mcp/libraries/scaling/study/scaling.md) |

@@ -55,7 +55,7 @@ salutes
 1.5: right hand at the brow
 ```
 
-You only say where the hands are, how the back bends, where somebody looks and how they stand. Shoulder, elbow, wrist, hip and knee follow by themselves, with the measures of the game's own bodies. If a hand can't reach the place that you named, you hear how many centimeters are missing.
+You only say where the hands are, how the back bends, where somebody looks and how they stand. Shoulder, elbow, wrist, hip and knee follow by themselves, with the measures of the game's own bodies. If a hand can't reach the place that you named, you hear how many centimeters are missing. You also hear of an arm that goes through the chest and of a foot that slides. After the last moment they go back to the first one, and it begins again.
 
 - **Hands:** at the mouth, at the brow, on the hips, on the knee, above the head, on the table, on the ground, and *0.1 higher* or *0.2 to the left* of any of these
 - **What they hold:** *the hammer points up*, *hold the shaft* for both hands on one staff
@@ -71,6 +71,8 @@ You only say where the hands are, how the back bends, where somebody looks and h
 | He walks around instead | He has a round to walk, and that goes before. *"Borin stands at the anvil"* ends it |
 | "The right hand can't reach so far, 12 cm are missing" | Bring the goal closer, or let him bend: *"bends 15"* |
 | "A joint jerks at 0.40 s" | Too little time between two moments. Give the second one more |
+| "The right arm goes through the trunk, 4 cm at the worst moment" | Lift the elbow, *"right elbow out 60"*, or bring the hand farther ahead |
+| "The left foot slides, 11 cm at the worst moment" | One foot steps from one moment to the next. Say the same feet in both |
 | "… as a file for the game alone" | Another hak brings the same file, and nobody can write into it. Its maker has the text of it |
 | He should do what he did before | *"Borin works at the anvil"* |
 

@@ -33,12 +33,8 @@ THEIRS = "newanim custom6lp a_ba_custom\n  length 1.0\n  transtime 0.25\n  animr
 def body(name, *moves_):
     """The made-up skeleton of test_puppet.py as a model with this name"""
     bones = test_puppet.bones()
-    nodes = [modelbox.dummy(one.name, name if one.above.above is None else one.above.name, puppet_minus(one.spot, one.above.spot if one.above.above else (0, 0, 0))) for one in bones if one.above]
+    nodes = [modelbox.dummy(one.name, name if one.above.above is None else one.above.name, one.here) for one in bones if one.above]
     return modelbox.model(name, nodes, moves=moves_)
-
-
-def puppet_minus(a, b):
-    return tuple(x - y for x, y in zip(a, b))
 
 
 BONES = skeletons.skeleton("pmh0", {"pmh0.mdl": body("pmh0")})[0]
@@ -142,6 +138,19 @@ class Wishes(unittest.TestCase):
 
     def test_nobody_knows_it(self):
         self.assertRaisesRegex(ValueError, "Nothing here is called 'flies'.*hammer.*moment by moment", teaching.sheets, "flies")
+
+    def test_one_of_ones_own_goes_back_to_its_beginning(self):
+        """It took as long as its last moment, and at two seconds or later it jumped from there to the first one"""
+        for told, long in (("prays 0: bends 5 2: bends 30", 4), ("nods 0: looks down 5 0.5: looks down 20 1: looks down 5", 1), ("nods 0: looks down 5 0.5: looks down 20 1: looks down 10", 1.5), ("waits 0: right hand on the hip", 2)):
+            (_, sheet, *_), = teaching.sheets(told)
+            self.assertEqual(sheet.long, long, told)
+            self.assertEqual(teaching.worked_out("own", sheet, 1.0, False, 41, BONES).checks, [], told)
+
+    def test_what_everybody_would_see_of_ones_own_is_told(self):
+        checks = lambda told: "\n".join(line for name, *how in teaching.sheets(told) for line in teaching.worked_out(name, *how, 41, BONES).checks)
+        self.assertRegex(checks("slides 0: feet apart 1: left foot ahead"), r"CHECK slides: the left foot slides, \d+ cm at the worst moment")
+        self.assertNotIn("shaft", checks("slides 0: feet apart 1: left foot ahead"))  # nobody said that there is one
+        self.assertEqual(checks("salutes 0: right hand at the brow, right elbow out 80 1.5: right hand at the brow"), "")
 
     def test_the_other_hand_holds_it_then(self):
         self.assertEqual(teaching.other_hand("a hammer in the right hand, and tongs in the left one"), "a hammer in the left hand, and tongs in the right one")

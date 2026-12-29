@@ -9,6 +9,7 @@ call: preview(area="Smithy")
 also: shown first, and made after a yes
 shows: animations make_movement, equipment wardrobe.CUTS 2, life jobs.FINISHES, life scenes.TELLS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 593, 2026-12-29, d87964ea: the first one
+accepted: after update 594, 2026-12-29, a40291d1: a movement of one's own goes back to its beginning in as much time as the step before took, so the salute takes three seconds
 ---
 said 1
   - Made and saved: smithy (Smithy), Keep, 4 x 4 tiles
@@ -38,7 +39,7 @@ said 3
   - CHECK hammer slowly: rforearm_g jerks at 1.13 s. Give it more time
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
 said 4
-  - salutes: 2 s, again and again. In a script: ActionPlayAnimation(64, 1.0, 10.0)
+  - salutes: 3 s, again and again. In a script: ActionPlayAnimation(64, 1.0, 10.0)
   - Guard does it from now on.
   - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
 said 5
@@ -142,7 +143,7 @@ module
       VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
 hak my_things
   a_ba_custom.mdl: 0 triangles
-    movements: custom41lp 1.86 s, custom42lp 2.00 s, custom43lp 3.40 s, custom6lp 1.00 s
+    movements: custom41lp 1.86 s, custom42lp 3.00 s, custom43lp 3.40 s, custom6lp 1.00 s
 page
   Smithy: 3 creatures, 1 door, 44 placeables
     Borin: still at 13.1 30.8, looks to 270°

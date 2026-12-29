@@ -7,7 +7,8 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2])]
 import puppet
 from gamemodels import rotated
-from puppet import AHEAD, DOWN, Body, Pose, dot, plus, unit
+from moves import Bone
+from puppet import AHEAD, DOWN, Body, Pose, dot, minus, plus, unit
 from stagecraft import ball, bent, seen
 
 # about as tall as a man of the game: the bone, the one above it, and where it is while the body hangs, for the right side
@@ -16,19 +17,13 @@ LIMBS = (("bicep_g", "torso_g", (0.2, -0.05, 1.56)), ("forearm_g", "bicep_g", (0
          ("thigh_g", "pelvis_g", (0.11, 0.01, 1.03)), ("shin_g", "thigh_g", (0.08, -0.01, 0.56)), ("foot_g", "shin_g", (0.06, -0.08, 0.14)))
 
 
-class Bone:
-    def __init__(self, name, above, spot):
-        self.name, self.above, self.spot = name, above, tuple(map(float, spot))
-
-    def place(self, spot):
-        return plus(self.spot, spot)
-
-
 def bones():
-    out = {}
+    """The engine's own bones, as skeletons.skeleton gives them: a made-up kind would have more, or less, than a real one"""
+    out, where = {}, {"": (0.0, 0.0, 0.0)}
     rows = [*MIDDLE, *((f"{short}{name}", above if above in ("torso_g", "pelvis_g") else f"{short}{above}", (sign * x, y, z)) for short, sign in puppet.SIDES.values() for name, above, (x, y, z) in LIMBS)]
     for name, above, spot in rows:
-        out[name] = Bone(name, out.get(above), spot)
+        where[name] = tuple(map(float, spot))
+        out[name] = Bone(name, out.get(above), minus(where[name], where[above]), puppet.STILL)
     return list(out.values())
 
 

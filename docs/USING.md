@@ -620,6 +620,16 @@ weather of the area go with it.
 
 Players need your hak to see it. A sky that is always the same has 2.8 MB, one that goes through the day has 11 MB. It stands still, as the skies of the game do.
 
+## Movements of your own
+Say "the smith hammers slowly", "Berta sweeps the floor" or "the guard at the gate crosses his arms". The game has no movement for that. You see them do it on the page first, and after your yes they do it in your module, all day long.
+
+- **What there is:** hammer, chop, saw, dig, sweep, scrub, wash, knead, stir, fish, lute, flute, fiddle, drum, think, read, write, warm one's hands, rock a child, drink, yawn, wave, bow, point, cross one's arms, kneel, weep.
+- **Another way:** "slowly", "faster", "with the left hand".
+- **One of your own:** "the guards salute: right hand at the brow, elbow out, hold it for a second and a half". Say two to six moments, as you would tell an actor.
+- **Something in the hand:** if a smith has no hammer, you are told, and how to give him one.
+
+Players need your hak to see it. [More about movements, with two clips](../aurora_mcp/libraries/animations/study/own_movements.md).
+
 ## Doors of your own
 Say "the front door becomes a round green door with a brass knob, locked, and the innkeeper has the key". You stand before it on the page first and see how it opens. After your yes it hangs in that doorway, exactly as large as it.
 

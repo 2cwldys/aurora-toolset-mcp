@@ -8,9 +8,11 @@ from nwn import gff
 import living
 import moves
 import ownmoves
+import puppet
 import rhythm
 import scenes
 import skeletons
+import stagecraft
 from jobs import full_names
 from module_check import load_gff, packed, variables_of, with_variables
 from shelf import bench
@@ -21,7 +23,9 @@ ALL = re.compile(r"\W*(?:all|every one|everything)(?: of them)?\W*", re.I)
 MOMENT = re.compile(r"(?:^|(?<=[\s,;.:]))(\d+(?:\.\d+)?)\s*(?:s(?:ec(?:onds?)?)?)?\s*:(?=\s)")  # "1.5: " begins the next moment of a movement
 OUT = 0.04  # meters: farther from where it shall be a hand is told of
 FAST = 1500  # degrees a second: nobody's joint is faster
-THINGS = ((r"hammer", "nw_wblhl001", "Light Hammer"), (r"axe", "nw_waxbt001", "Battleaxe"), (r"staff|broom|shovel|spoon", "nw_wdbqs001", "Quarterstaff"))  # what the game has for what a movement needs
+THINGS = ((r"hammer", "nw_wblhl001", "Light Hammer"), (r"axe", "nw_waxbt001", "Battleaxe"), (r"staff|broom|shovel", "nw_wdbqs001", "Quarterstaff"))  # what the game has for what a movement needs
+MAKER = "the maker of this module"
+WHILE = 20.0  # seconds: a longer movement than this is not looked at picture by picture
 MOST = 8  # who are shown side by side
 RESTS = ("sit", "low", "sleep", "rest")
 
@@ -59,7 +63,7 @@ def sheets(what):
         name = " ".join(re.findall(r"[\w'-]+", line))[:40].lower().lstrip("0123456789 ")  # a number behind "move63" is how long it takes, see au_life.nss
         if not name:
             raise ValueError("What is it called? Say it in what. Nothing was changed.")
-        return [(name, gestures.read(name, "\n".join([f"called: {re.escape(name)}", "by: the maker of this module", *lines])), 1.0, False)]
+        return [(name, gestures.read(name, "\n".join([f"called: {re.escape(name)}", f"by: {MAKER}", f"long: {whole(lines)}", *lines])), 1.0, False)]
     if ALL.fullmatch(line):
         return [(name, sheet, 1.0, False) for name, sheet in gestures.every().items()]
     out = []
@@ -71,12 +75,31 @@ def sheets(what):
     return out
 
 
+def whole(lines):
+    """How many seconds a movement takes that begins again and again: after the last moment it goes back to the first one, in as much time as the step before took. If it ends as it began, it is back already"""
+    told = [(float(time), pose.strip()) for time, _, pose in (line.partition(":") for line in lines)]
+    (first, start), (last, end) = told[0], told[-1]
+    return last if len(told) > 2 and start == end else last + (last - told[-2][0] if len(told) > 1 else 2.0)
+
+
 def worked_out(name, sheet, pace, other, place, bones):
     """-> Learned"""
     acted = [(time / pace, gestures.mirrored(pose) if other else pose) for time, pose in gestures.acted(sheet, bones)]
     own = ownmoves.Own(place, name, round(sheet.long / pace, 2), sheet.loops, other_hand(sheet.holds) if other else sheet.holds)
-    move, short = rhythm.movement(own.node, bones, acted, own.long, own.loops, tuple(time / pace for time in sheet.hits))
-    return Learned(own, move, [f"CHECK {name}: {one}" for one in judged(bones, move, short)])
+    hits = tuple(time / pace for time in sheet.hits)
+    move, short = rhythm.movement(own.node, bones, acted, own.long, own.loops, hits)
+    wrong = judged(bones, move, short) + (looked_at(bones, sheet, acted, own, hits) if sheet.by == MAKER and own.long <= WHILE else [])
+    return Learned(own, move, [f"CHECK {name}: {one}" for one in wrong])
+
+
+def looked_at(bones, sheet, acted, own, hits):
+    """What everybody would see of a movement that somebody has made up. Those of the library have been looked at"""
+    found = stagecraft.faults(puppet.Body(bones), rhythm.poses(acted, own.long, own.loops, hits), own.long, own.loops, sheet.shaft)
+    return [f"{what}{much_of(what, much)}" for what, much in found.items() if "beside its place" not in what]  # that a hand can't reach so far is told already
+
+
+def much_of(what, much):
+    return f", by {much:.0f} degrees at the worst moment" if "bends" in what else "" if "jumps" in what else f", {much * 100:.0f} cm at the worst moment"
 
 
 def other_hand(words):

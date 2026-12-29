@@ -17,7 +17,7 @@ CALM = "stands, right hand 0.2 right and 0.4 ahead and 1.2 up, left hand 0.2 lef
 def wrong(sheet, mirrored=False):
     body = Body(bones())
     moments = [(time, gestures.mirrored(pose) if mirrored else pose) for time, pose in gestures.acted(sheet, body.bones)]
-    return faults(body, rhythm.poses(moments, sheet.long, sheet.loops, sheet.hits), sheet.long, sheet.loops, all("hold the shaft" in words for _, words in sheet.moments if "hand" in words))
+    return faults(body, rhythm.poses(moments, sheet.long, sheet.loops, sheet.hits), sheet.long, sheet.loops, sheet.shaft)
 
 
 class Movements(unittest.TestCase):
