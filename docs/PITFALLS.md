@@ -3075,6 +3075,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A test borrowed a function from another test, and was red only with GitHub's plain Python** (`workflow_harness/test_docs.py`): the other one loads the engine, and that needs packages which the job
+  of the pages doesn't have. What two jobs share stands in a file of its own that imports nothing but what comes with Python: `workflow_harness/doubles.py`. After each new `import` in a test look how
+  its job runs it, and try it so: `workflow_harness/as_github.py . plain workflow_harness/test_docs.py`
 - **Another folder's Python takes another state of the project** (`push_queue.py: python_of`, `harness.py: mixed`): the folder `runtime` of each copy says that `..\aurora_mcp` belongs to its modules.
   The queue was started with the Python of an older worktree. The tests themselves ran right, for `as_github.py` takes that folder away, but each program that a test starts, such as the server of the
   page, loaded the old modules: `KeyError: 'here'`, `module 'browser' has no attribute 'roomy'`, a broken line without an answer. An hour of checking was red for things that were right, and what was
