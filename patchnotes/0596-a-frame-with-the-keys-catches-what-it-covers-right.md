@@ -4,15 +4,17 @@
 
 ## What changed
 
-- **A frame with Shift and the space bar catches what you see in it, right away.** When you had just chosen something in the list, the camera was still on its way there, the picture moved on below the frame, and nothing or something else was chosen.
+- **A frame with Shift and the space bar lies on the floor now**, between the place where you began and the cross, and catches all that stands in it. It was drawn on the screen before. An area is mostly seen from a corner, so as far to the right as down was only a line, and caught nothing.
+- **The arrows keep their direction.** Seen from a corner, right could become up in the middle of the way, as soon as the camera came along.
 
 ## What it does for you
 
-You choose several things with the keys alone, without waiting for the camera.
+You choose several things with the keys alone, and you see on the floor what will be chosen.
 
 ## Good to know
 
-- The space bar stops the camera now, as a press of the mouse always did.
+- The camera comes along while you draw the frame, so it can be larger than the picture.
+- What stands on the line counts, too.
 - **Local agents** Nothing to do. It is about people who work without a mouse
 - **Pitfalls** [A frame that was begun with the space bar caught nothing](../docs/PITFALLS.md#a-toolset-of-our-own)
 - **Wiki** none: the page of the toolset says it as it is now
