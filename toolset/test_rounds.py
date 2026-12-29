@@ -90,5 +90,30 @@ class OnTheirRounds(unittest.TestCase):
         self.assertLess(self.of("sleeps")[0], 8)
 
 
+@unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+class WhereTheyCannotGo(unittest.TestCase):
+    """What the round of one guard in an open hall doesn't show: another beginning, a door that stays shut, and somebody who isn't there any more"""
+    of = OnTheirRounds.of
+
+    def test_the_nearest_station_comes_first_and_not_the_first_one(self):
+        self.assertEqual(self.of("nearest")["rests"][:6], [[4, 5], [10, 5], [4, 5], [16, 5], [4, 5], [10, 5]])  # the second, on to the last, and back to the first
+
+    def test_a_door_that_nobody_opens_stays_in_their_way(self):
+        got = self.of("shut")
+        self.assertTrue(8.5 < got["far"] < 10, f"they go up to it, and not through it: {got['far']}")
+        self.assertEqual(got["whom"], ["door/0,creature/0"])
+        self.assertTrue(1 < got["asked"] < 12, f"they come back later, and don't ask with each picture: {got['asked']}")
+
+    def test_nobody_goes_through_a_door_that_is_locked(self):
+        got = self.of("locked")
+        self.assertLess(got["far"], 10)
+        self.assertEqual(got["asked"], 0)
+
+    def test_who_is_gone_walks_no_further(self):
+        got = self.of("gone")
+        self.assertGreater(got["had"][0], 4)
+        self.assertEqual((got["then"], got["told"]), (got["had"], 0))
+
+
 if __name__ == "__main__":
     unittest.main()

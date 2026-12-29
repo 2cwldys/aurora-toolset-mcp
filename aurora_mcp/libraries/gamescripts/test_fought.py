@@ -195,5 +195,124 @@ class Fought(unittest.TestCase):
         self.assertIn("nobody here is an enemy", self.told("play on: kill all enemies")[0])
 
 
+HOOKS = """object GetLastDamager(object oObject=OBJECT_SELF);
+object GetLastHostileActor(object oVictim=OBJECT_SELF);
+object GetLastPlayerDying();
+void SetImmortal(object oCreature, int bImmortal);
+"""
+HAPPENS = "int EVENT_SCRIPT_CREATURE_ON_MELEE_ATTACKED = 5003;\nint EVENT_SCRIPT_CREATURE_ON_DAMAGED = 5004;\nint EVENT_SCRIPT_DOOR_ON_MELEE_ATTACKED = 10005;\nint EVENT_SCRIPT_DOOR_ON_DAMAGE = 10006;\nint EVENT_SCRIPT_DOOR_ON_DEATH = 10009;\n"
+WHO = 'string Who(object o) { return o == GetObjectByTag("WOLF") ? "the wolf" : o == GetObjectByTag("STEP") ? "the step" : o == OBJECT_INVALID ? "nobody" : "the player"; } '
+WOLF = 'GetObjectByTag("WOLF")'
+TOLD = {  # what each of them says when it runs
+    "attacked": 'void main() { SpeakString("ATTACKED " + (GetCurrentlyRunningEvent() == EVENT_SCRIPT_CREATURE_ON_MELEE_ATTACKED ? "yes" : "no") + " by " + Who(GetLastAttacker())); }',
+    "damaged": 'void main() { SpeakString("DAMAGED " + (GetCurrentlyRunningEvent() == EVENT_SCRIPT_CREATURE_ON_DAMAGED ? "yes" : "no") + " by " + Who(GetLastDamager())); }',
+    "dead": 'void main() { SpeakString("DEAD " + (GetCurrentlyRunningEvent() == EVENT_SCRIPT_CREATURE_ON_DEATH ? "yes" : "no") + " by " + Who(GetLastKiller())); }',
+    "at_door": """void main() { int n = GetCurrentlyRunningEvent();
+        SpeakString((n == EVENT_SCRIPT_DOOR_ON_MELEE_ATTACKED ? "HIT" : n == EVENT_SCRIPT_DOOR_ON_DAMAGE ? "CRACKED" : n == EVENT_SCRIPT_DOOR_ON_DEATH ? "BROKEN by " + Who(GetLastKiller()) : "something else")); }""",
+    "dying": 'void main() { object oPC = GetLastPlayerDying(); SpeakString("DYING " + Who(oPC) + (GetIsDead(oPC) ? ", down" : ", up") + " by " + Who(GetLastHostileActor(oPC))); }',
+    "death": 'void main() { object oPC = GetLastPlayerDied(); SpeakString("DEATH " + Who(oPC) + (GetIsDead(oPC) ? ", down" : ", up") + " by " + Who(GetLastHostileActor(oPC))); }',
+    "looks": 'void main() { SpeakString(GetIsDead(GetEnteringObject()) ? "down" : "up"); }',
+    "strikes": f"void main() {{ ApplyEffectToObject(0, EffectDamage(20), {WOLF}); }}",
+    "slays": f"void main() {{ ApplyEffectToObject(0, EffectDeath(), {WOLF}); }}",
+    "plots": "void main() { SetPlotFlag(OBJECT_SELF, TRUE); }",
+    "endures": "void main() { SetImmortal(OBJECT_SELF, TRUE); }",
+    "yields_plot": f"void main() {{ SetPlotFlag({WOLF}, FALSE); }}",
+    "yields_immortal": f"void main() {{ SetImmortal({WOLF}, FALSE); }}",
+}
+
+
+@unittest.skipUnless(comp, "needs the compiler")
+class HooksOfAFight(unittest.TestCase):
+    """What hangs at a fight runs with the event that has brought it about, and learns who it was. The wolf stands in the hall, and STEP is a spot on its floor"""
+    play, words, setUp = hall.Plays.play, hall.Plays.words, hall.Plays.setUp
+
+    @classmethod
+    def setUpClass(cls):
+        Fought.setUpClass.__func__(cls)
+        cls.files["nwscript.nss"] = (cls.files["nwscript.nss"].decode().replace(EVENTS, EVENTS + HAPPENS) + HOOKS).encode()
+        for name, code in TOLD.items():
+            cls.files[f"{name}.nss"] = (WHO + code).encode()
+        for name in TOLD:
+            cls.files[f"{name}.ncs"] = comp.Compiler(cls.files.get, debug_info=False).compile(name)[0]
+
+    def there(self, step="", module=(), doors=(), **wolf):
+        """The hall with the wolf, whose fields these are. step: the script of STEP"""
+        self.done = 0
+        self.now.update(hall.rooms(**{"Creature List": [hall.thing("WOLF", FirstName=text("Wolf"), FactionID=gff.Word(1), MaxHitPoints=gff.Short(20), **{name: gff.ResRef(value) if isinstance(value, str) else value for name, value in wolf.items()})],
+                                      "TriggerList": [hall.thing("STEP", ScriptOnEnter=gff.ResRef(step))], "Door List": [*doors]}))
+        self.now["module.ifo"] = gff_of(b"IFO ", **{name: gff.ResRef(script) for name, script in dict(module).items()})
+
+    def fights(self, *more, whom="hall/creature/0"):
+        return self.play(["fights", whom, 5, 4, 0, *more])
+
+    def steps(self):
+        return self.play(["steps", "hall/trigger/0", 5, 5])
+
+    def said(self, played):
+        """What scripts have said, without who it was"""
+        return [words.partition(" says: ")[2] for words in self.words(played) if " says: " in words]
+
+    def alive(self, played):
+        return "hall/creature/0" in played["foes"] and "dead" not in played["things"].get("hall/creature/0", {})
+
+    def test_attacked_hurt_and_killed_one_after_the_other_by_the_player(self):
+        self.there(ScriptAttacked="attacked", ScriptDamaged="damaged", ScriptDeath="dead")
+        said = self.fights()
+        self.assertEqual(self.said(said), ["ATTACKED yes by the player", "DAMAGED yes by the player", "DEAD yes by the player"])
+        self.assertEqual([at for at, words, _ in said["lines"] if " says: " in words], [0, 2.4, 2.4])  # it is attacked at once, and the rest comes when the fight is over
+
+    def test_whoever_wins_was_attacked_and_never_hurt(self):
+        self.there(ScriptAttacked="attacked", ScriptDamaged="damaged", ScriptDeath="dead")
+        self.assertEqual(self.said(self.fights(False)), ["ATTACKED yes by the player"])
+
+    def test_the_killer_is_whoever_did_it_and_not_always_the_player(self):
+        for step in ("slays", "strikes"):
+            with self.subTest(step):
+                self.there(step, ScriptDeath="dead")
+                played = self.steps()
+                self.assertEqual((self.said(played), self.alive(played)), (["DEAD yes by the step"], False))
+
+    def test_a_script_kills_nobody_who_cannot_die(self):
+        for name, why in (("Plot", "Wolf can't be hurt: Plot is on"), ("IsImmortal", "Wolf can't die: Immortal is on")):
+            for step in ("slays", "strikes"):
+                with self.subTest(f"{name}, {step}"):
+                    self.there(step, ScriptDeath="dead", **{name: gff.Byte(1)})
+                    played = self.steps()
+                    self.assertEqual((self.said(played), self.alive(played)), ([], True))
+                    self.assertIn(why, self.words(played))
+
+    def test_a_script_that_says_so_when_they_are_attacked_or_hurt_saves_them(self):
+        for field in ("ScriptAttacked", "ScriptDamaged"):
+            for script, why in (("plots", "Wolf can't be hurt: Plot is on"), ("endures", "Wolf can't die: Immortal is on")):
+                with self.subTest(f"{field}, {script}"):
+                    self.there(ScriptDeath="dead", **{field: script})
+                    played = self.fights()
+                    self.assertEqual((self.said(played), self.alive(played)), ([], True))
+                    self.assertIn(why, self.words(played))
+                    self.assertNotEqual(played["fight"]["won"], True)
+
+    def test_a_script_takes_it_back_and_then_they_die(self):
+        for name, step in (("Plot", "yields_plot"), ("IsImmortal", "yields_immortal")):
+            with self.subTest(name):
+                self.there(step, ScriptDeath="dead", **{name: gff.Byte(1)})
+                self.assertTrue(self.alive(self.fights()))
+                self.steps()
+                played = self.fights()
+                self.assertEqual((self.said(played), self.alive(played)), (["DEAD yes by the player"], False))
+
+    def test_the_module_hears_of_the_dying_first_and_of_the_dead_then(self):
+        self.there(module={"Mod_OnPlrDying": "dying", "Mod_OnPlrDeath": "death"})
+        self.assertEqual(self.said(self.fights(False)), ["DYING the player, down by the wolf", "DEATH the player, down by the wolf"])
+
+    def test_who_has_got_up_again_is_not_dead(self):
+        self.there("looks")
+        self.fights(False)
+        self.assertEqual(self.said(self.steps()), ["up"])
+
+    def test_a_door_is_attacked_cracks_and_breaks(self):
+        self.there(doors=[hall.thing("GATE", LocName=text("Gate"), **{name: gff.ResRef("at_door") for name in ("OnMeleeAttacked", "OnDamaged", "OnDeath")})])
+        self.assertEqual(self.said(self.fights(whom="hall/door/0")), ["HIT", "CRACKED", "BROKEN by the player"])
+
+
 if __name__ == "__main__":
     unittest.main()
