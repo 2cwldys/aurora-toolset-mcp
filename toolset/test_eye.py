@@ -44,6 +44,13 @@ class TheEye(unittest.TestCase):
             with self.subTest(pictures_in_a_second=rate):
                 self.assertEqual((got["hides"], got["sways"]), (0, 0))
 
+    def test_it_doesnt_turn_against_a_hand(self):
+        """Whoever walks and turns the picture with the mouse meanwhile had the camera against them"""
+        self.assertEqual(self.said["turns"]["held"], 0)
+        self.assertGreater(self.said["turns"]["free"], 20)
+        page = (HERE / "page/play.js").read_text(encoding="utf-8")
+        self.assertEqual([page.count(f"this.drags = {it}") for it in ("true", "false")], [1, 1], "and the page says when they do")
+
     def test_neither_a_counter_nor_people_bring_it_closer(self):
         """One looks over the counter, and people go on again"""
         for case in ("counter", "people"):

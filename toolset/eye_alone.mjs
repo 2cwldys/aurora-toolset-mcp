@@ -57,6 +57,13 @@ const cases = {
   counter: (rate) => { const its = stage({ things: [{ key: 'placeable/0', mesh: box(0, -0.8, 0.5, 3, 0.6, 1) }] }); return goes(its, 2, rate); }, // so low that one looks over it
   passes: (rate) => { const its = stage({ tiles: [-4, -2, 0, 2, 4, 6, 8, 10].map((y) => box(0, y, 2.9, 6, 0.25, 0.3)) }); return goes(its, 4, rate, (now, step) => { its.play.at = [0, its.play.at[1] + 2 * step, 0]; }); }, // beams across, one behind the other
 };
+const drags = (held) => { // they walk to the east and turn the picture with the mouse meanwhile: how far the camera turned by itself, in degrees
+  const its = stage({}), angle = () => { const { x, z } = its.camera.position.clone().sub(its.world.controls.target); return THREE.MathUtils.radToDeg(Math.atan2(x, z)); }, was = angle();
+  Object.assign(its.play, { drags: held, turn: 0 });
+  goes(its, 1, 60, (now, step) => { its.play.at = [its.play.at[0] + 2 * step, 0, 0]; });
+  return Math.round(Math.abs(angle() - was));
+};
 const out = {};
 for (const [name, run] of Object.entries(cases)) out[name] = Object.fromEntries([60, 8].map((rate) => [rate, run(rate)])); // so many pictures in a second, also on a slow computer
+out.turns = { held: drags(true), free: drags(false) };
 process.stdout.write(JSON.stringify(out));

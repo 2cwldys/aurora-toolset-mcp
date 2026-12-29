@@ -45,6 +45,8 @@ export class Play {
     addEventListener('hearing', () => { if (this.on) { this.sound ||= middle.ears.ear.on; this.draw(); } }); // it began or ended. Whoever looks at something else for a moment still wants to hear the game afterwards
     this.box.addEventListener('pointerdown', () => { this.tabs = false; }); // with a mouse in the hand the arrows walk, whatever was clicked last
     $('hears').addEventListener('click', () => { if (this.on) this.sound = !this.sound; });
+    $('view').addEventListener('pointerdown', () => { this.drags = true; }); // while they turn the picture themselves the camera doesn't turn it back
+    for (const over of ['pointerup', 'pointercancel']) addEventListener(over, () => { this.drags = false; });
     $('view').addEventListener('wheel', () => { if (this.on) requestAnimationFrame(() => { if (!this.near) this.far = this.away(); }); }, { passive: true });
     $('plays').addEventListener('click', () => (this.on ? this.stop() : this.begin()).catch(wrong));
     const { world } = middle, frame = world.onframe, drawn = middle.drawn;
