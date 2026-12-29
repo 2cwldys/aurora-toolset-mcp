@@ -120,6 +120,14 @@ class Found(Hexed):
         with mock.patch.dict(os.environ, PATH=str(self.folder)):
             self.assertTrue(self.hex.program()[0].endswith("hex.com"))
 
+    def test_an_empty_answer_of_windows_about_its_processor_is_no_crash(self):
+        def nothing():
+            raise KeyError("Architecture")
+        with mock.patch("platform.machine", nothing), mock.patch.dict(os.environ, PROCESSOR_ARCHITECTURE="ARM64"):
+            self.assertEqual(extra_hex.processor(), "arm64")
+        with mock.patch("platform.machine", lambda: "AMD64"):
+            self.assertEqual(extra_hex.processor(), "amd64")
+
     @unittest.skipUnless(ON_WINDOWS, "what Windows shows as the version of a program")
     def test_its_version_stands_in_its_file(self):
         self.assertRegex(extra_hex.version_of(Path(os.environ["SystemRoot"]) / "System32" / "cmd.exe"), r"^v10\.0\.\d+$")
