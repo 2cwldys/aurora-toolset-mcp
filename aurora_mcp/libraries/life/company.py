@@ -82,6 +82,18 @@ def toward(x, y, to_x, to_y):
     return degrees((to_x - x, to_y - y)) if math.dist((x, y), (to_x, to_y)) > 0.05 else 0.0
 
 
+FEET, CROWN = 0.6, 1.35  # meters from where somebody stands to their feet and to the top of their head, once they lie on their back (deadbck). Measured at the game's own bodies, the tallest of them
+
+
+def lying(piece):
+    """Where somebody lies in a bed that looks to the south -> (meters to the right of its spot, meters behind it, meters up). They fall on their back, the head to the pillow, and all of them has to be on it: not every
+    bed has its spot in its middle, and in a short one there is just room enough. A narrow board is its end and no pillow"""
+    flat = [box for high, box in piece.tops if 0.2 < high < 1.2 and box[2] - box[0] > piece.wide / 2 and box[3] - box[1] > 0.25] or [(piece.box[0], piece.box[1], piece.box[3], piece.box[4])]
+    left, low, right, high = min(box[0] for box in flat), min(box[1] for box in flat), max(box[2] for box in flat), max(box[3] for box in flat)
+    along = max(high - CROWN, low + FEET) if high - low > CROWN else (low + high) / 2 + (CROWN - FEET) / 2
+    return (left + right) / 2, along, max((up for up, box in piece.tops if 0.2 < up < 1.0 and (box[2] - box[0]) * (box[3] - box[1]) > 0.6), default=0.0)
+
+
 def there(git_data, ground, store):
     """What stands in an area: ([(number in the Placeable List, Thing)], [(x, y)] of its people, the names of all: [(name, x, y)])"""
     root, things, named = load_gff(git_data)[0], [], []
@@ -565,9 +577,10 @@ class Company:
             bed = beds[0]
             self.used.append(Seat(bed.x, bed.y, 0, bed.thing))
             spot = self.near(bed.x, bed.y, 4, 0.8) or (bed.x, bed.y)
-            up = max((high for high, box in bed.thing.piece.tops if 0.2 < high < 1.0 and (box[2] - box[0]) * (box[3] - box[1]) > 0.6), default=0.0)
-            foot = self.side(bed._replace(turn=bed.thing.turn), "front", -bed.deep / 2 + 0.7)  # they fall on their back, the head to the pillow at its back
-            return self.settled(one, Place(*spot, toward(*spot, bed.x, bed.y), at=f"in {bed.name}", bed=(round(foot[0], 2), round(foot[1], 2), (bed.thing.turn + 180) % 360, up)))
+            aside, along, up = lying(bed.thing.piece)
+            cos, sin = math.cos(math.radians(bed.thing.turn)), math.sin(math.radians(bed.thing.turn))
+            at = round(bed.x + aside * cos - along * sin, 2), round(bed.y + aside * sin + along * cos, 2)
+            return self.settled(one, Place(*spot, toward(*spot, bed.x, bed.y), at=f"in {bed.name}", bed=(*at, (bed.thing.turn + 180) % 360, up)))
         if act.do == "sleep" and goal and goal.thing is not None and goal.thing.role in SAME["bed"]:  # all are taken: "in the bed" would be inside of somebody
             self.note(f"no free bed for {title}: {'they lie' if one.many > 1 else 'lies'} on the ground beside it. furnish(area, 'a bed') brings one", True)
             act, goal = act._replace(how="next to"), goals[n % len(goals)]

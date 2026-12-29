@@ -1100,6 +1100,30 @@ class ByHand(unittest.TestCase):
             self.assertRegex(saw["played"], "(?s)^PLAYED.*Ada: The beds are all taken.*with 100 gold")
             self.assertEqual(saw["still"], saw["talk"])
 
+    def test_a_guard_walks_the_rounds_while_somebody_plays(self):
+        def on_her_rounds(files):
+            root, form = load_gff(plays(files)["hall.git"])
+            ada = root["Creature List"][0]
+            by_night = gff.Struct(0, Name=gff.CExoString("NW_GENERIC_MASTER"), Type=gff.Dword(1), Value=gff.Int(0x400000))
+            ada.update(ScriptSpawn=gff.ResRef("ada_walks"), WalkRate=gff.Int(4), VarTable=gff.List([*ada.get("VarTable", ()), by_night]))
+            root["WaypointList"] = gff.List([*root["WaypointList"], *(gff.Struct(5, Tag=gff.CExoString(f"{kind}_{ada['Tag']}_0{n}"), XPosition=gff.Float(x), YPosition=gff.Float(y), ZPosition=gff.Float(0),
+                                                                                XOrientation=gff.Float(1), YOrientation=gff.Float(0)) for kind, n, x, y in (("WP", 1, 21, 23), ("WP", 2, 38, 21), ("WN", 1, 9, 20)))])
+            files["hall.git"], files["ada_walks.nss"] = packed(root, form), b"void main() { WalkWayPoints(); }"
+            return files
+        saw, _ = self.seen("with_play_rounds.mjs", before=on_her_rounds)
+        self.assertEqual((saw["errors"], saw["began"]), ([], [21, 18]))
+        with self.subTest("she goes to the other end of the hall"):
+            self.assertLess(saw["far"][0], 9)
+            self.assertGreaterEqual(saw["far"][-1], 12)
+        with self.subTest("whoever wants to talk to her finds her where she is by then, and she stands still for it"):
+            self.assertGreater(saw["met"][0], 25)
+            self.assertLessEqual(max(saw["stands"]), 3)
+        with self.subTest("then she goes on"):
+            self.assertGreaterEqual(saw["goes"], 5)
+        with self.subTest("at night she goes to her other post and stays there"):
+            self.assertEqual(len({*saw["night"]}), 1)
+            self.assertGreaterEqual(saw["night"][0], 14)
+
     def test_somebody_plays_on_a_phone(self):
         saw, _ = self.seen("with_phone_play.mjs", before=plays)
         self.assertEqual(saw["errors"], [])

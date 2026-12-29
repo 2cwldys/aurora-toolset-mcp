@@ -212,7 +212,7 @@ class Walkers:
 
     def pace(self, entry):
         """How many meters a second somebody walks. 0 for one who can't move"""
-        return self.rated.walks(entry) * self.rated.cell("creaturespeed", 0, "WALKRATE", 2.0)
+        return self.rated.meters(entry)
 
     # ---- where it leads -----------------------------------------------------------------------------------------------
     def legs(self, one):
@@ -226,6 +226,22 @@ class Walkers:
     def meters(self, one):
         """How long the whole way is, or None if a part of it isn't known"""
         return sum(math.dist(a, b) for leg in legs for a, b in zip(leg, leg[1:])) if all(legs := self.legs(one)) else None
+
+
+def strolls(files, area, haks=()):
+    """For ways.WALKERS: who walks from station to station in this area once the game runs, and to which. A post is a single one. Whoever nothing lets walk isn't among them"""
+    data = files[f"{area}.git"]
+    if not SPEAKS.search(data):
+        return {}
+    walkers, those, out = Walkers(files, haks, grounds=False), waypoints(area, data), {}
+    spots = lambda ways: [[round(one.x, 2), round(one.y, 2), round(one.turn, 1) if one.turns else None] for one in ways]
+    for n, who in enumerate(demands.opened(data).get("Creature List") or ()):
+        wp, post, wn, night = (found_by_game(kind, str(who.get("Tag", "")), those, spot_of(who)) for kind in ("WP", "POST", "WN", "NIGHT"))
+        day, dark = wp or post, wn or night
+        if not (day or dark) or int(who.get("IsDead", 0) or 0) or walkers.starts(who) not in ("spawn", "later") or not (pace := walkers.pace(who)):
+            continue
+        out[f"creature/{n}"] = {"day": spots(day), "pace": round(pace, 2), **({"night": spots(dark)} if walkers.by_night(who) else {})}
+    return out
 
 
 # ---- in words -----------------------------------------------------------------------------------------------------------

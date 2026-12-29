@@ -386,7 +386,19 @@ class Plays(unittest.TestCase):
     def test_only_what_a_player_can_do_is_done(self):
         self.assertIn("nothing that a player does", self.play(["_init__", {}])["wrong"])
         self.assertIn("isn't there any more", self.play(["uses", "hall/creature/9", 5, 4])["wrong"])
-        self.assertEqual(self.words(self.play(["uses", "hall/creature/1", 5, 4])), ["Tom has nothing to say"])
+        self.assertEqual([one[1:] for one in self.play(["uses", "hall/creature/1", 5, 4])["lines"]], [["Tom has nothing to say", "no"]], "whoever clicked is told, and not only behind the scenes")
+
+    def test_somebody_on_their_rounds_opens_a_door(self):
+        """toolset/page/rounds.js. It is no deed of the player: a talk goes on beside it, and nobody is led anywhere"""
+        self.play(["uses", "hall/creature/0", 5, 4])
+        got = self.play(["opens", "hall/door/0", "hall/creature/1"])
+        self.assertEqual([one[1:] for one in got["lines"]], [["Tom opens Cellar door", "note"]])
+        self.assertEqual((got["area"], got["things"]["hall/door/0"]["open"], bool(got["talk"]), self.sounds(got)), ("hall", True, True, ["thing:hall/door/0~opens"]))
+        self.assertEqual(self.play(["opens", "hall/door/0", "hall/creature/1"])["lines"], [], "it is open already")
+        self.now.update(rooms(**{"Door List": [thing("DOWN", LocName=in_words("Cellar door"), Locked=gff.Byte(1))]}))
+        self.done = 0
+        shut = self.play(["opens", "hall/door/0", "hall/creature/1"], id="another")
+        self.assertEqual((shut["lines"][1:], shut["things"].get("hall/door/0", {}).get("open", False)), ([], False), "nor one that is locked")
 
     def test_words_are_said_to_whoever_plays(self):
         for words, said in {"You gets 5 gold": "You get 5 gold", "You goes": "You go", "You carries it": "You carry it", "You has it": "You have it", "You passes": "You pass", 'The chest "Box" opens': 'The chest "Box" opens', 'the door "Oak" opens': "Oak opens"}.items():

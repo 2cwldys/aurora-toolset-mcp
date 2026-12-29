@@ -110,6 +110,10 @@ class Ratings:
         """How fast somebody walks, as a part of how fast players do: as their own speed says, and only with "Default" there, or without any, as one who looks like that does"""
         return self.pace_once(int(fields.get("WalkRate", -1)), int(fields.get("Appearance_Type", 0)))
 
+    def meters(self, fields):
+        """How many meters a second somebody walks. 0 for one who can't move"""
+        return self.walks(fields) * self.cell("creaturespeed", 0, "WALKRATE", 2.0)
+
     def pace(self, row, look):
         if not (speeds := self.table("creaturespeed")):
             return 1.0

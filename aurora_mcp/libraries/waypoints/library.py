@@ -12,6 +12,7 @@ import scenes
 import shelf
 import switcher
 import tilesense
+import ways
 from module_check import load_gff
 from shelf import Library, Maker
 
@@ -95,5 +96,6 @@ demands.CHECKS.append(noted.checks)
 demands.MEANT.append(noted.meant_by)
 shelf.LOOSE.append(patrols.loose)
 scenes.LINES.append(lines)
+ways.WALKERS.append(patrols.strolls)
 tilesense.REMARKS.append(remarks)
 switcher.SHOWS.append(switcher.Kind("patrol", "Patrols", "Nobody walks anywhere yet. Ask for it: \"a guard who patrols from the gate to the well\".", rows, drawn))

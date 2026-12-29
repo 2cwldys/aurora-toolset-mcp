@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { Model } from '../view/model.js';
 import { spot } from '../view/world.js';
 import { Floor, inside } from './floor.js';
+import { timeOf } from '../view/earshot.js';
+import { Rounds } from './rounds.js';
 import { $, KINDS, element, lookOf, notice, read, thingsOf } from './small.js';
 import { happened, question } from './try.js';
 
@@ -65,6 +67,8 @@ export class Play {
       this.sound ||= middle.ears.ear.on;
       middle.walks = true;
       Object.assign(this, { on: true, area: middle.area, floor, id: Math.random().toString(36).slice(2, 10), deeds: [], told: 0, answers: {}, now: null, log: [], behind: [], open: '', seen: new Set(), known: new Map(), far: FAR, near: 0, way: null, heads: null });
+      this.rounds = new Rounds({ model: (key) => this.modelOf(`${this.area}/${key}`), opens: (door, who) => this.deed('opens', `${this.area}/${door}`, `${this.area}/${who}`) });
+      this.rounds.begin(this.area, floor);
       world.scene.add(this.body.root);
       this.hides();
       middle.choose('');
@@ -170,6 +174,7 @@ export class Play {
     this.put();
     this.body.update(passed);
     for (const one of this.came.values()) one.update(passed);
+    this.rounds.frame(passed, { night: timeOf(this.middle.light) === 'night', you: this.at, talks: this.heads?.key.slice(this.area.length + 1) });
     this.follows(from, passed);
     if (far) { this.meets(); this.tellsWhere(); }
     this.nearest();
@@ -284,7 +289,12 @@ export class Play {
     const does = () => { this.turn = Math.atan2(place[1] - this.at[1], place[0] - this.at[0]); this.deed('uses', key, ...this.at); };
     const far = (this.floor.from(key.slice(this.area.length + 1), this.at) ?? Math.hypot(place[0] - this.at[0], place[1] - this.at[1]));
     if (far < REACH * 0.7) { does(); return; }
-    this.walks(place, does, key);
+    this.walks(place, key.slice(this.area.length + 1) in this.floor.walks ? () => this.uses(key) : does, key); // whoever walks about has gone on meanwhile
+  }
+
+  /** Whoever stands in the picture for "hall/creature/3" */
+  modelOf(key) {
+    return this.middle.world.models[this.middle.things.find((one) => one.key === `thing:${key}`)?.at];
   }
 
   placeOf(key) {
@@ -382,6 +392,8 @@ export class Play {
     if (!ear.on) return;
     const from = ear.where(), { known } = this; // where they stand now, and not when the file has come
     if (!known.has(key)) known.set(key, read('heard', key).then(({ sounds }) => sounds.flatMap(([, files]) => files)).catch(() => { known.delete(key); return []; })); // not everybody has a voice
+    const who = /^thing:(.+\/creature\/\d+)~/.exec(key)?.[1], at = who && this.placeOf(who); // people may have walked away from where they were put
+    if (at && place) place = [...at, place[2]];
     const files = await known.get(key);
     if (files.length && this.on) ear.once(files[Math.floor(Math.random() * files.length)], place, from);
   }
@@ -396,6 +408,7 @@ export class Play {
       await this.go(area);
       this.floor = await this.floorOf(area);
       this.settle(this.now);
+      this.rounds.begin(area, this.floor);
     }
     this.hides();
     const place = this.floor.near(at[0], at[1]) ?? at, aside = Math.hypot(place[0] - at[0], place[1] - at[1]);
@@ -407,12 +420,14 @@ export class Play {
     if (!this.here) { this.box.classList.add('away'); return; }
     this.hides();
     this.settle(this.now);
+    this.rounds.put();
     this.known = new Map(); // somebody may have another voice by now
     if (this.sound && !this.middle.ears.ear.on) this.listens(true).catch(this.wrong); // they have looked at something else meanwhile
     const area = this.area, floor = await this.floorOf(area);
     if (!this.on || area !== this.area) return;
     this.floor = floor;
     for (const [key, what] of Object.entries(this.now?.things ?? {})) this.ways(key, what);
+    this.rounds.begin(area, floor);
     this.row = this.row.then(() => this.tell(true)).catch(this.wrong);
     await this.row;
   }
@@ -433,6 +448,7 @@ export class Play {
     const model = this.came.get(key) ?? this.middle.world.models[this.middle.things.find((one) => one.key === `thing:${key}`)?.at];
     if (!model) return;
     if (what.gone) { model.root.visible = false; model.root.userData.gone = true; }
+    if (what.at && what.area === this.area && key.startsWith(`${this.area}/`)) this.rounds.moved(this.area, key.slice(this.area.length + 1), what.at);
     if (what.at && what.area === this.area) { model.root.position.copy(spot(...what.at)); model.root.updateMatrixWorld(true); }
     if (typeof what.open === 'boolean') {
       const names = OPENS[what.open], name = (still ? names.slice(2) : names).find((one) => model.moves.some((move) => move.name === one));

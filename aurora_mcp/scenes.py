@@ -32,6 +32,7 @@ import tilebook
 import tilesense
 import wardrobe
 import wavebox
+import ways
 import windowbook
 from gamepictures import read_picture
 from module_check import load_gff
@@ -542,9 +543,12 @@ class Stage:
         tiles = [(*spot, int(tile["Tile_ID"]), int(tile["Tile_Orientation"]) % 4, int(tile.get("Tile_Height", 0)) * tileset.step) for spot, tile in spots]
         ground, lamps, flames, box = self.ground(tiles, tileset, lights, solid=bool(stands))
         things, notes = [*flames], []
+        strolls = ways.strolling(self.own, name, self.haks) if f"{name}.git" in self.own else {}
+        walkers = [(entry, ["walk", "cwalk", *(one[3]["does"] for when in ("day", "night") for one in its[when] if len(one) > 3 and one[3]["does"])])
+                   for n, entry in enumerate(git.get("Creature List", ())) if (its := strolls.get(f"creature/{n}"))]
         for kind, entry in placed(git):
             try:
-                things.append(self.standing(kind, entry, git.get("Placeable List", ())))
+                things.append(self.standing(kind, entry, git.get("Placeable List", ()), next((moves for one, moves in walkers if one is entry), ())))
             except (ValueError, KeyError, IndexError) as err:
                 notes.append(f"{palette_name(entry)}: {err}")
         later, tags, who, broken = self.coming(git) if coming and not stands else ([], [], [], [])
@@ -623,13 +627,13 @@ class Stage:
                 continue
         return out
 
-    def standing(self, kind, entry, around=()):
-        """A placed creature, placeable or door where it stands. around: the things of the area: who sits on one of them is seen there"""
+    def standing(self, kind, entry, around=(), moves=()):
+        """A placed creature, placeable or door where it stands. around: the things of the area: who sits on one of them is seen there. moves: what a creature does besides once somebody plays"""
         at = [round(float(entry.get(name, entry.get(name[0], 0)) or 0), 3) for name in ("XPosition", "YPosition", "ZPosition")]
         name = palette_name(entry)
         if kind == "creature":
             pose, seat = next((found for one in POSERS if (found := one(entry, around)) != ("", None)), ("", None))
-            piece = self.creature(entry, name, [pose, "pause1", "cpause1"] if pose else ["pause1", "cpause1"], start=pose)
+            piece = self.creature(entry, name, [*dict.fromkeys([*([pose] if pose else []), *WAITS, *moves])], start=pose)
             turn = math.degrees(math.atan2(float(entry.get("YOrientation", 1)), float(entry.get("XOrientation", 0)))) - 90
             if seat is not None:
                 at, turn = [round(float(seat.get(name, 0) or 0), 3) for name in "XYZ"], math.degrees(float(seat.get("Bearing", 0) or 0)) + 180

@@ -2,6 +2,7 @@
 doing.py knows what people do and the words for it, one more is one more entry there; company.py finds everybody a place that fits; living.py puts them there; speaking.py has what they answer when a player clicks on them; reacting.py reads how they react, responding.py and wiring.py write it; scripts/ is what they run in the game"""
 import deeds
 import demands
+import evenings
 import jobs
 import living
 import module_check
@@ -10,6 +11,7 @@ import reacting
 import responding
 import scenes
 import speaking
+import ways
 import wiring
 from shelf import LIVES, LOOSE, Library, Life
 
@@ -23,6 +25,7 @@ LIVES.append(Life(responding.heard, living.without, responding.lived, living.unb
 jobs.FINISHES.append(living.finish)
 scenes.POSERS.append(living.pose_of)
 scenes.TELLS.append(wiring.tells)
+ways.WALKERS.append(evenings.evenings)
 LOOSE.append(living.loose_ends)
 module_check.CHAINS.append({"au_life": "AU_NEXT", "au_react": {"OnOpen": "AU_NEXT_OPENED", **{field: f"AU_NEXT_{name}" for name, field in wiring.FIELDS.items()}}})
 demands.WHOLE.append(reacted.hears)

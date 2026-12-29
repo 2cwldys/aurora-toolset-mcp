@@ -172,6 +172,21 @@ class Rules(unittest.TestCase):
         (weight, said), = self.faults(somebody("GUARD", rate=1), point("WP_GUARD_01"), point("WP_GUARD_02"))
         self.assertEqual((weight, said), (patrols.MUST, "Guard: it can't move at all: its Movement Rate is the one of a statue."))
 
+    # ---- for whoever plays in our own toolset ------------------------------------------------------------------------------
+    def test_who_walks_about_while_somebody_plays(self):
+        """ways.WALKERS, for toolset/page/rounds.js: only those whom something lets walk, by day and by night"""
+        self.assertIn(patrols.strolls, [*ways.WALKERS])
+        ways_, night = [point("WP_GUARD_02", 15), point("WP_GUARD_01", 4, own={patrols.TURNS: 1})], [point("WN_GUARD_01", 8)]
+        of = lambda *those: ways.strolling(module(hall=those), "hall", ())
+        day = [[4.0, 5.0, -90.0], [15.0, 5.0, None]]  # east is a quarter turn with the clock from north
+        self.assertEqual(of(somebody("COOK"), somebody("GUARD"), *ways_), {"creature/1": {"day": day, "night": day, "pace": 1.75}})
+        self.assertEqual(of(somebody("GUARD", own={"NW_GENERIC_MASTER": patrols.NIGHT}), *ways_, *night)["creature/0"]["night"], [[8.0, 5.0, None]])
+        self.assertEqual(of(somebody("GUARD"), *ways_, *night)["creature/0"]["night"], day, "without the flag nobody looks for them")
+        self.assertEqual(of(somebody("GUARD"), point("POST_GUARD", 12))["creature/0"]["day"], [[12.0, 5.0, None]])
+        for what, those in {"nothing lets them walk": (somebody("GUARD", spawn="nothing"), *ways_), "a statue": (somebody("GUARD", rate=1), *ways_), "no way for them": (somebody("GUARD"), point("WP_COOK_01"))}.items():
+            with self.subTest(what):
+                self.assertEqual(of(*those), {})
+
     # ---- what somebody asks ----------------------------------------------------------------------------------------------
     def test_why_somebody_does_not_walk(self):
         ask = lambda words, *whom: patrols.asked(self.walkers, "hall", words, whom)
@@ -363,6 +378,19 @@ class OnPaper(unittest.TestCase):
         self.assertEqual((len(scene["lines"][0]["ways"]), len(scene["lines"][0]["gaps"])), (1, 0))
         with mock.patch.object(scenes, "LINES", []), self.assertRaisesRegex(aurora_mcp.ToolError, "patrols"):  # without this library nobody knows the word
             self.module.call("preview", area="Old Crypt > patrols")
+
+    def test_who_walks_has_the_movement_for_it_and_nobody_else(self):
+        """Whoever plays sees them walk (toolset/page/rounds.js), and a hall full of people who stay where they are costs nothing for it"""
+        self.patrol()
+        self.module.call("make_person", who="Berta, a cook", area="Old Crypt")
+        self.module.call("preview", area="Old Crypt")
+        page = self.module.on_page()[-1]
+        moves = {}
+        for thing in page["things"]:
+            if thing.get("is", ("",))[0] == "creature":
+                data = (aurora_mcp.page.folder / thing["model"]).read_bytes()
+                moves[thing["name"]] = {name for name in ("walk", "pause1") if f'"{name}"'.encode() in data}
+        self.assertEqual(moves, {"Guard": {"walk", "pause1"}, "Berta": {"pause1"}})
 
     def test_an_area_where_nobody_walks(self):
         self.assertIn("Nobody in oldcrypt has a patrol or a post.", self.module.call("preview", area="Old Crypt > patrols")[0])

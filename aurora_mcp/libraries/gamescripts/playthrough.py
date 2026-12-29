@@ -24,7 +24,7 @@ PURSE_ASKED = "With how much gold do you begin?"
 PURSE = 100  # gold with which one begins, unless "What if?" says otherwise
 KNOWN = {"is": "are", "has": "have", "does": "do", "goes": "go", "was": "were"}
 COINS = "nw_it_gold001"  # a pile of these is gold as soon as somebody has it
-DEEDS = ("begins", "steps", "leaves", "uses", "closes", "takes", "buys", "says", "ends")  # what a player can do
+DEEDS = ("begins", "steps", "leaves", "uses", "closes", "takes", "buys", "says", "ends", "opens")  # what a player can do, and last what somebody else does on their way
 HAVE = ("nw_", "x0_", "x1_", "x2_", "x3_")  # how the game's own scripts begin
 HELLO = 34  # the place of the greeting in the voice set of a creature, as VOICE_CHAT_HELLO
 NOISES = {"gold": "it_coins", "item": "it_pickup", "journal": "gui_journaladd", "done": "gui_quest_done"}  # files of the game that tell a player of it
@@ -400,7 +400,7 @@ class Game:
         world.purse, world.rung = (world.player.gold, len(world.player.items)), set()
         if deed[0] not in DEEDS:
             raise Trouble(f"{deed[0]} is nothing that a player does")
-        if deed[0] in ("steps", "leaves", "uses") and "/" in (key := str(deed[1])) and not key.startswith("new/") and world.player.area and key.split("/")[0] != world.player.area.resref:
+        if deed[0] in ("steps", "leaves", "uses", "opens") and "/" in (key := str(deed[1])) and not key.startswith("new/") and world.player.area and key.split("/")[0] != world.player.area.resref:
             return  # they have gone on meanwhile, through a door that was still opening
         try:
             source = self.held or self.shop and self.shop[0]
@@ -647,7 +647,7 @@ class Game:
         if talk:
             world.begins(one, talk)
         elif not world.begun:
-            world.tell(f"{one} has nothing to say", "note")
+            world.tell(f"{one} has nothing to say", "no")  # whoever clicked waits for something
 
     def use_door(self, one, row):
         world = self.world
@@ -665,6 +665,15 @@ class Game:
             self.run(row.get("OnClosed"), one)
         if (leads or row.get("OnClick")) and not world.went and not self.run(row.get("OnClick"), one, own=True) and leads:  # a script there takes the place of the way through
             self.goes(one, row)
+
+    def _opens(self, key, who):
+        """Somebody who walks about opens a door that is in their way. One that is locked stays shut"""
+        one, row = self.one(key)
+        world = self.world
+        if one.kind != "door" or world.is_so(one, "open") or world.is_so(one, "locked"):
+            return
+        world.becomes(one, open=True)
+        world.tell(f"{world.places.get(who) or 'somebody'} opens {one}", "note")
 
     def use_placeable(self, one, row):
         world, chest = self.world, bool(int(row.get("HasInventory", 0) or 0))

@@ -198,7 +198,8 @@ Is the door in the right place? Does the innkeeper really pay? Does the quest en
 4. **Answer** with a click or a number key. The scripts behind each line run: gold is paid, a quest comes into your journal, a stone lies in your bag.
 5. **Through a door** you come into the next area.
 6. **Sound** lets you hear all of it: the music and the wind of the place, the brook that gets louder as you come closer, the greeting of whoever you talk to, doors, chests and coins. It is off until you press it.
-7. **Stop** ends it. Nothing of what you did is written into the module.
+7. **People go about their day.** A guard walks from post to post and opens the doors on the way. Whoever you talk to stands still for it. Press **Night**, and those who have a bed go to it, lie down, and get up again with **Day**.
+8. **Stop** ends it. Nothing of what you did is written into the module.
 
 **Change something while you play.** Give somebody other words, place a dog, move the chest, or let your agent do it. It is there at once, and you still stand where you stood, with your gold, your quests and all that people know about you.
 
@@ -210,7 +211,13 @@ Is the door in the right place? Does the innkeeper really pay? Does the quest en
 | **Red lines** | What would be wrong in the game, too: a door that leads nowhere, a chest whose key nobody can have, a talk without a first line, a script that isn't there, a sound that nobody has |
 
 > [!NOTE]
-> It is played by the toolset itself, not by the game. Fights aren't played: an ambush appears, and stays peaceful. People stand where you put them and don't walk about.
+> It is played by the toolset itself, not by the game. Fights aren't played: an ambush appears, and stays peaceful. Who walks about are those who patrol, have a post, or have another place at night; that somebody follows or leads you, and what they do when it rains or at a single hour, isn't played.
+
+**Ask for people like these:** *"a town guard with a halberd who patrols from the entrance to the fireplace"*, *"a cook who works at the stove by day and sleeps in a bed at night"*. Then press *Play* and watch them.
+
+<div align="center">
+<img src="../../docs/images/toolset_play_day.webp" alt="Two pictures of the same tavern while somebody plays. Left: a guard in mail with a halberd over her shoulder walks past the player. Right: at night a cook in a white dress lies in her bed, and the player stands beside it" width="100%">
+</div>
 
 **For an agent:** ask the person to press *Play* once a quest or a talk is made, and go on building. They see each of your changes while they walk. And play it yourself first, in words: `inspect_module("play: talk to Hulda, 1, 1, go to Smugglers Cave")` walks through the same module in less than a second, and tells you what each step brought, which answers are hidden and why, whether a way leads there, and on what they step on the way. No window is needed for that, and no game.
 

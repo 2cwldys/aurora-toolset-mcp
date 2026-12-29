@@ -3,7 +3,10 @@ import heapq
 import math
 
 from module_check import load_gff
+from shelf import Hook
 from terrain import TILE
+
+WALKERS = Hook("ways.WALKERS", tools=False)  # libraries that know who walks about once the game runs, see strolling: walkers({name: bytes} of the module, area, haks) -> {"creature/3": {"day": [station], "night": .., "pace": meters a second}}
 
 STEP = TILE / 14  # meters. Shorter than the room that somebody needs (twice walk.ROOM), so no step goes over a fence, and short enough for a doorway. It fits into a tile, so equal tiles are looked at once
 
@@ -25,6 +28,17 @@ def entrances(root, code, files, entry=None):
             middle = [sum(float(corner[f"Point{axis}"]) for corner in corners) / len(corners) for axis in "XY"]
             spots.append((float(one["XPosition"]) + middle[0], float(one["YPosition"]) + middle[1]))
     return spots
+
+
+def strolling(files, area, haks):
+    """Who walks about in an area by all that libraries know: {"creature/3": {"day": [station], "night": [station], "pace": meters a second}}. A station is [x, y, how many degrees from north they look there or None], and
+    [.., {"does": the movement in the models that shows what they do there, "on": whether they are on the spot itself, such as a seat, "up": meters above the floor}] if they do something. A library may know only the
+    day or only the night of somebody. Whoever has no other place at night stays with that of the day, and without one by day they are where they were put"""
+    out = {}
+    for walkers in WALKERS:
+        for key, its in walkers(files, area, haks).items():
+            out[key] = {**its, **out.get(key, {})}
+    return {key: {"day": [], **its, "night": its.get("night", its.get("day", []))} for key, its in out.items()}
 
 
 def course(way, at, reach=2.0):

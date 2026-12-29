@@ -19,6 +19,7 @@ import aurora_mcp
 import company
 import dialogs
 import doing
+import evenings
 import furniture
 import footprint
 import jobs
@@ -859,6 +860,39 @@ class Places(World):
         self.assertIn(f"POST_{entry['Tag']}", self.waypoints())
         self.assertIn(str(values["AU_AT_N"]), self.waypoints())
         self.assertEqual({name for name in plan.drv.check.kept if name.startswith("au_")}, {"au_life.nss", "au_life.ncs"})
+        its = evenings.evenings(plan.drv.check.kept, area)["creature/0"]
+        bed = self.waypoints()[str(values["AU_AT_N"])]
+        self.assertNotIn("day", its, "where a guard walks by day the patrols know")
+        self.assertEqual((its["night"][0][:2], its["night"][0][3]["does"], its["night"][0][3]["on"]), ([round(float(bed["XPosition"]), 2), round(float(bed["YPosition"]), 2)], "deadbck", True))
+
+    def test_all_of_somebody_lies_on_the_bed(self):
+        """Everybody lay 0.7 m from the middle of every bed. In the usual one the feet hung in the air, and in that of the dwarves they lay on its edge"""
+        for name, box, tops, spot in (
+                ("Bed", (-0.6, -1, 0, 0.6, 1, 1.05), ((0.45, (-0.55, -1, 0.55, 0.51)), (0.59, (-0.46, -0.82, 0.46, 0.41)), (0.5, (-0.52, 0.53, 0.52, 0.85)), (1.05, (-0.43, 0.87, 0.43, 1))), (0, -0.4, 0.59)),
+                ("one with its spot at the side", (-0.9, -1, 0, 0.3, 1, 1.05), ((0.45, (-0.86, -1, 0.3, 0.51)), (0.5, (-0.84, 0.53, 0.2, 0.85))), (-0.28, -0.4, 0.45)),
+                ("a double one, whose foot is far away", (-1.5, -2.35, 0, 1.4, 1.27, 1.4), ((0.93, (-1.3, -2.29, 1.2, 0.05)), (1.16, (-1.3, 0.17, 1.2, 0.9))), (-0.05, -0.45, 0.93)),
+                ("furs on the ground", (-1, -1, 0, 1, 1, 0.1), (), (0, -0.35, 0.0))):
+            with self.subTest(name):
+                got = company.lying(furniture.Piece("x", box, tops))
+                self.assertEqual(tuple(round(value, 2) for value in got), spot)
+                self.assertGreaterEqual(got[1] - company.FEET, box[1] - 0.01, "the feet")
+                self.assertLessEqual(got[1] + company.CROWN, box[4] + 0.01, "the head")
+
+    def test_where_somebody_is_by_day_and_at_night(self):
+        """ways.WALKERS, for whoever plays in our own toolset"""
+        def of(*things, **does):
+            own = gff.List([gff.Struct(0, Name=gff.CExoString(name), Type=gff.Dword(3), Value=gff.CExoString(value)) for name, value in does.items()])
+            who = gff.Struct(4, Tag=gff.CExoString("BOB"), ScriptHeartbeat=gff.ResRef("au_life"), XPosition=gff.Float(5), YPosition=gff.Float(5), XOrientation=gff.Float(1), YOrientation=gff.Float(0), VarTable=own)
+            root = gff.Struct(0xFFFFFFFF, **{"Creature List": gff.List([who]), "Placeable List": gff.List([*things])})
+            return evenings.evenings({"hall.git": packed(root, b"GIT ")}, "hall").get("creature/0")
+        thing = lambda tag, x, y: gff.Struct(9, Tag=gff.CExoString(tag), X=gff.Float(x), Y=gff.Float(y), Bearing=gff.Float(0))
+        chairs = thing("CHAIR", 30, 5), thing("CHAIR", 9, 5)
+        got = of(*chairs, thing("ANVIL", 2, 2), AU_DO="work", AU_AT="ANVIL", AU_DO_N="sit", AU_AT_N="CHAIR")
+        self.assertEqual(got["day"], [[2.0, 2.0, None, {"does": "getmid", "on": False, "up": 0.0}]], "before the anvil, and they look at it")
+        self.assertEqual(got["night"], [[9.0, 5.0, -180.0, {"does": "sit", "on": True, "up": 0.0}]], "on the nearest chair with that tag")
+        self.assertEqual(of(AU_DO="stand", AU_DO_N="pray")["night"], [[5.0, 5.0, -90.0, {"does": "meditate", "on": False, "up": 0.0}]], "without a thing they are where they were put")
+        self.assertIsNone(of(AU_DO="work", AU_AT="ANVIL"), "the same all day")
+        self.assertIsNone(of(AU_DO="guard", AU_DO_N="sleep", AU_AT_N="NOBODY_HERE"), "a bed in another area")
 
     def test_rooms_by_their_number(self):
         """"In the last chamber" has become "in room 3" before it comes here, see roomsense.py"""

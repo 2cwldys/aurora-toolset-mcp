@@ -17,8 +17,8 @@ export function inside([x, y], corners) {
 
 export class Floor {
   /** there and cut: [x, y, z, ...], things: [[its key, x, y, turn, left, low, right, high]], uses: the keys of what one can click on, leads: {key of a door: the area behind it}. free: keys of what is in nobody's way now, such as an open door */
-  constructor({ step, there = [], cut = [], things = [], uses = [], leads = {} }) {
-    Object.assign(this, { step, leads, high: new Map(), uses: new Set(uses), free: new Set() });
+  constructor({ step, there = [], cut = [], things = [], uses = [], leads = {}, walks = {}, shut = [] }) {
+    Object.assign(this, { step, leads, walks, high: new Map(), uses: new Set(uses), free: new Set(), shut: new Set(shut) });
     for (const spots of [there, cut]) for (let n = 0; n < spots.length; n += 3) this.high.set(this.cell(spots[n], spots[n + 1]), spots[n + 2]);
     this.things = new Map(things.map(([key, x, y, turn, ...ground]) => [key, { x, y, cos: Math.cos(turn), sin: Math.sin(turn), ground, reach: Math.hypot(...ground) }]));
   }

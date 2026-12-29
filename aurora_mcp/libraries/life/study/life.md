@@ -57,6 +57,9 @@ The answer names each place: here the king on the throne, the guests at the tabl
 
 *"The baker"* is whoever is one, also if her name is Berta: you said *"Berta, a baker"* when she was made. *"She"* is the last one in your sentence who fits. If nobody in the area is a baker, one is made.
 
+### 4. Watch them for a day
+Press *Play* in [our own toolset](../../../study/toolset.md): guards walk from post to post. Press *Night*, and whoever has a bed goes there and lies down. Press *Day*, and they get up and go back to work.
+
 ## When it goes wrong
 
 - **Somebody stands in a strange spot.** Say where, with the name of a thing in the room.

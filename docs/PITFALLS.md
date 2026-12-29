@@ -1879,6 +1879,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **Somebody who sleeps lay with their feet in the air, and in a bed of the dwarves on its edge.** The spot was "0.7 meters from the middle of the bed", for every bed. A movement has its own room
+  around the spot: whoever lies on their back (`deadbck`) reaches 0.6 meters before it with the feet and 1.35 meters behind it with the head, and not every bed has its spot in its middle. So measure
+  both, the body in its movement (`easel.stands`) and the flat parts of the thing (`Piece.tops`), and place the one on the other: `company.lying` in the library `life`. Whether it is right shows a
+  picture of somebody IN the bed, not one of the bed.
 - **Somebody of a race has another voice than all others of it** (`voicesets.py: before, give`): `shelf.Giver.give` is asked for everybody who is made or changed, and at that time their blueprint is
   among the files of the module already. "Is there a file?" says "yes" for somebody new, too. Only `before` knows who is new: it gets None for what they were until now. So it writes down their file
   name, and `give` reads that. Whoever was there before keeps the voice that the user gave them.
