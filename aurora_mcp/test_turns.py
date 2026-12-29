@@ -62,6 +62,14 @@ class Tests(unittest.TestCase):
         with mock.patch.object(turns, "programs", lambda: [("castle.exe", r"d:\my own\castle.exe")]), mock.patch.object(turns, "known_to_windows", lambda: known), mock.patch.object(turns, "seen_game", [-1e9, ""]):
             self.assertEqual(turns.game(), "castle.exe")  # one that somebody builds lies in no folder of a shop, but Windows has recognized it
         (self.home / "limits.local.ini").write_text("[games]\nalso = Mine.exe, other.exe\n", "utf-8")
+        both = [("chat.exe", r"c:\chat\chat.exe"), ("blade.exe", r"c:\users\someone\appdata\local\blade\blade.exe")]
+        with mock.patch.object(turns, "filled", set()), mock.patch.object(turns, "known_to_windows", set):
+            for wide, seen in (set(), ""), ({r"c:\program files\google\chrome\application\chrome.exe", r"c:\windows\explorer.exe"}, ""), ({both[1][1]}, "blade.exe"), (set(), "blade.exe"):  # one that no list knows, but it fills the screen. In front of a chat it still runs
+                with self.subTest(wide), mock.patch.object(turns, "programs", lambda: both), mock.patch.object(turns, "fill_the_screen", lambda wide=wide: wide), mock.patch.object(turns, "seen_game", [-1e9, ""]):
+                    self.assertEqual(turns.game(), seen)
+            with mock.patch.object(turns, "programs", lambda: both[:1]), mock.patch.object(turns, "fill_the_screen", set), mock.patch.object(turns, "seen_game", [-1e9, ""]):
+                self.assertEqual(turns.game(), "")  # and when it is closed, nobody plays
+        self.assertIsInstance(turns.fill_the_screen(), set)
         with mock.patch.object(turns, "programs", lambda: [("mine.exe", "")]), mock.patch.object(turns, "seen_game", [-1e9, ""]):
             self.assertEqual(turns.game(), "mine.exe")
             with mock.patch.object(turns, "programs", side_effect=AssertionError("asked again within a moment")):

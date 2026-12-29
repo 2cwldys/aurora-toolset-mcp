@@ -30,7 +30,7 @@ These are the numbers as the project comes. Put your own into `limits.local.ini`
 - **All worktrees of the project share one line,** so two copies of the code don't run over each other.
 - **The share is real:** Windows holds the program and all that it starts to it. Through Wine it can't.
 
-**A game goes first, where the work knows to ask.** A game is Neverwinter Nights, a program from a folder where Steam, Epic, GOG or Xbox put games, or one that you name under `[games]`. Then:
+**A game goes first, where the work knows to ask.** A game is Neverwinter Nights, a program from a folder where Steam, Epic, GOG or Xbox put games, one that fills a whole screen, or one that you name under `[games]`. A browser with a film is no game. Then:
 
 - Blender does not start, so sculpting waits.
 - The local model that is lent to Claude is refused, and unloaded if it is there.

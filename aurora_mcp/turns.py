@@ -38,6 +38,8 @@ mine = threading.local()
 GAMES = re.compile(r"\\(?:steamapps\\common|epic games|gog games|gog galaxy\\games|xboxgames|riot games)\\")
 NO_GAME = re.compile(r"\\(?:neverwinter nights|wallpaper_engine|steamworks shared|blender|launcher|epic online services)\\")  # they lie there, too: the toolset, and what runs all day
 WINDOWS_ERRS = re.compile(r"\\appdata\\|\\(?:microsoft vs code|discord|windows)\\")  # Windows takes an editor or a chat for a game, too, and those run all day
+NO_PLAY = re.compile(r"\\(?:microsoft vs code|discord|google\\chrome|chromium|microsoft\\edge|mozilla firefox|brave-browser|vivaldi|opera[^\\]*|videolan|mpc-hc[^\\]*|obs-studio|microsoft office)\\|^[a-z]:\\windows\\")  # what fills the screen, too, and is no game: a film, a page, an editor
+filled = set()  # programs that filled the whole screen since this one runs. Whoever looks into a chat for a moment still plays
 seen_game = [-1e9, ""]  # when it was asked, and the answer
 
 
@@ -203,11 +205,47 @@ def known_to_windows():
     return {path for path in out if not NO_GAME.search(path) and not WINDOWS_ERRS.search(path)}
 
 
+def fill_the_screen():
+    """{path in lower case} of the programs of which a window without a frame fills a whole screen, as games do. Only asked where Windows says that something does. It is only read"""
+    state, out = ctypes.c_int(), set()
+    if not hasattr(ctypes, "WinDLL") or ctypes.WinDLL("shell32").SHQueryUserNotificationState(ctypes.byref(state)) or state.value not in (2, 3):  # busy, or drawing on all of the screen
+        return out
+    user, api, look, handle, long = ctypes.WinDLL("user32"), ctypes.WinDLL("kernel32"), ctypes.WinDLL("dwmapi"), ctypes.c_void_p, ctypes.c_long
+    each = ctypes.WINFUNCTYPE(ctypes.c_int, handle, handle)
+    user.MonitorFromWindow.restype = api.OpenProcess.restype = handle
+    user.EnumWindows.argtypes, user.IsWindowVisible.argtypes, user.IsIconic.argtypes = [each, handle], [handle], [handle]
+    user.GetWindowLongW.argtypes, user.GetWindowRect.argtypes, user.MonitorFromWindow.argtypes = [handle, ctypes.c_int], [handle, handle], [handle, ctypes.c_uint32]
+    user.GetMonitorInfoW.argtypes, user.GetWindowThreadProcessId.argtypes, look.DwmGetWindowAttribute.argtypes = [handle, handle], [handle, handle], [handle, ctypes.c_uint32, handle, ctypes.c_uint32]
+    api.OpenProcess.argtypes, api.CloseHandle.argtypes, api.QueryFullProcessImageNameW.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32], [handle], [handle, ctypes.c_uint32, ctypes.c_wchar_p, handle]
+
+    def seen(window, _):
+        hidden, here, screen, pid = ctypes.c_int(), (long * 4)(), (long * 10)(40), ctypes.c_uint32()  # screen: its size, where it lies, the same without the bar of Windows, what it is
+        if not user.IsWindowVisible(window) or user.IsIconic(window) or user.GetWindowLongW(window, -16) & 0xC00000 == 0xC00000 or user.GetWindowLongW(window, -20) & 0x80800A0:  # with a title, or a sheet over all that clicks go through
+            return 1
+        look.DwmGetWindowAttribute(window, 14, ctypes.byref(hidden), 4)
+        user.GetWindowRect(window, here)
+        user.GetMonitorInfoW(user.MonitorFromWindow(window, 2), screen)
+        if hidden.value or [*here] != screen[1:5]:
+            return 1
+        user.GetWindowThreadProcessId(window, ctypes.byref(pid))
+        if program := api.OpenProcess(0x1000, False, pid.value):  # only to ask for its path
+            size, text = ctypes.c_uint32(1024), ctypes.create_unicode_buffer(1024)
+            if api.QueryFullProcessImageNameW(program, 0, text, ctypes.byref(size)):
+                out.add(text.value.lower())
+            api.CloseHandle(program)
+        return 1
+
+    user.EnumWindows(each(seen), None)
+    return out
+
+
 def game():
-    """The game that runs now, also in a window, or "": Neverwinter Nights, one from a folder where shops put games, one that Windows knows as a game, or one that the user named in limits.ini. Programs of this tool are none"""
+    """The game that runs now, also in a window, or "": Neverwinter Nights, one from a folder where shops put games, one that Windows knows as a game, one that filled the screen, or one that the user named in limits.ini. Programs of this
+    tool are none"""
     if time.monotonic() - seen_game[0] > 3:
         named = {name.strip().lower() for name in ini_now().get("games", "also", fallback="").split(",")} - {""}
-        known = known_to_windows()
+        filled.update(path for path in fill_the_screen() if not NO_GAME.search(path) and not NO_PLAY.search(path) and not path.startswith(str(HOME).lower()))
+        known = known_to_windows() | filled
         seen_game[:] = time.monotonic(), next((name for name, path in programs() if name == "nwmain.exe" or name in named or path in known or GAMES.search(path) and not NO_GAME.search(path)), "")
     return seen_game[1]
 
