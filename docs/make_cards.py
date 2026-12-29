@@ -22,7 +22,7 @@ NIGHT, GOLD, PALE = (13, 18, 38), (245, 223, 160), (224, 230, 244)
 CARDS = (
     ("areas", "Areas", "Hills, water, roads, houses, light", "#-an-area-that-got-too-small", "banner.jpg", (60, 270, 720)),
     ("caves", "Caves and castles", "Rooms, light and fog from a sentence", "#-caves-castles-and-houses", "caves.jpg", (0, 5, 640)),
-    ("rooms", "Furnished rooms", "28 kinds, from crypt to tavern", "#rooms-furnish-themselves", "rooms.jpg", (100, 274, 434)),
+    ("rooms", "Furnished rooms", "30 kinds, from crypt to tavern", "#rooms-furnish-themselves", "rooms.jpg", (100, 274, 434)),
     ("ways", "Ways between them", "Doors and zones, linked both ways", "#it-links-areas", "cliff.jpg", (160, 30, 480)),
     ("tilesets", "Tilesets", "Use, change, or make your own", "#-tilesets", "blend.jpg", (972, 40, 478)),
     ("sounds", "Sounds", "Crows at dawn, a mill that creaks", "#-sounds", "sounds.jpg", (110, 90, 720)),
