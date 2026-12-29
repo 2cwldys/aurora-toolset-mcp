@@ -1097,7 +1097,7 @@ class ByHand(unittest.TestCase):
         saw, _ = self.seen("with_play_ears.mjs", before=with_a_cellar, haks={"oak": noises})
         self.assertEqual(saw["errors"], [])
         on = {"sound": "true", "bar": "true", "air": "running"}
-        self.assertEqual(saw["dropped"], [1, ""], "a question that got lost is asked once more, and nobody is told that the toolset is gone")
+        self.assertEqual([sorted(saw["dropped"][0]), saw["dropped"][1]], [[".glb", "read/look/player", "scenes/"], ""], "a question that got lost is asked once more, and nobody is told that the toolset is gone")
         with self.subTest("no page makes a noise by itself, and one click begins it"):
             self.assertEqual((saw["quiet"]["line"], saw["quiet"]["sound"], saw["quiet"]["starts"]), ("", "false", 0))
             self.assertEqual(saw["on"] | {"line": ""}, on | {"line": ""})

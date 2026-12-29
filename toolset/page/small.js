@@ -1,4 +1,6 @@
 // What all parts of the page need
+import { oncemore } from '../view/oncemore.js';
+
 export const $ = (id) => document.getElementById(id);
 
 export function element(kind, text, more = {}) {
@@ -80,8 +82,8 @@ async function got(answer) {
   return what;
 }
 const lost = (err) => { console.warn(`No answer: ${err}`); throw new Error('The toolset is not there any more. Close this window and start it again.'); };
-/** A question that changes nothing is asked once more before the toolset counts as gone: a browser drops a line now and then, such as when the network of the computer changes */
-const asks = (path) => fetch(path).catch((err) => { console.info(`Asked once more, for ${err}`); return new Promise((done) => setTimeout(done, 300)).then(() => fetch(path)).catch(lost); });
+/** A question that changes nothing is asked again before the toolset counts as gone */
+export const asks = (path, more) => oncemore(() => fetch(path, more)).catch(lost);
 
 /** Data of the engine, see aurora_mcp/panels.py. read('look', 'area:harbor') */
 export const read = async (what, key) => got(await asks(`read/${what}${key === undefined ? '' : `/${encodeURIComponent(key)}`}`));
@@ -100,7 +102,7 @@ export const looks = (kind) => kind in ENDS || kind === 'ground' || kind === 'se
 export const seenAs = (kind, code) => (code && ENDS[kind] ? `blueprint:${code}.${ENDS[kind]}` : '');
 /** What it looks like. If something was changed right after the engine had answered, that scene is gone already: then it is asked once more */
 const sceneOf = async (key, again = true) => {
-  const got = await fetch(`scenes/${(await read('look', key)).scene}.json`, { cache: 'no-store' });
+  const got = await asks(`scenes/${(await read('look', key)).scene}.json`, { cache: 'no-store' });
   if (got.ok) return got.json();
   if (again) return sceneOf(key, false);
   throw new Error('What it looks like was not to be found. Try it once more.');
