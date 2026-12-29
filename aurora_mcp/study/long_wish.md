@@ -57,6 +57,31 @@ The libraries add what they know. One hears who is asked for, one things that so
 
 You can cross a demand out: the preview page sends `Leave out: "a dog"`, and you may type it too. The demand is then no longer counted.
 
+## How far it comes
+
+We measure this with **hard wishes**: ten long texts that ask for thirty to forty things each. A sewer with a thieves' hideout, a wedding, a haunted theater, a dragon with his hoard. What must be true of the finished module is written down by hand, one line for each thing, and a program reads the saved file and counts.
+
+<div align="center">
+<img src="../../docs/images/long_dragon_hall.webp" alt="A huge red dragon sits on a floor of dark stone in the middle of a lake of lava with burning rocks. Kobolds with spears stand around him, a knight in silver armor faces him, and gold lies behind his claws" width="100%">
+</div>
+
+*"The lair of an ancient red dragon, a hall where rivers of lava flow"*: the dragon, his kobolds, his gold and the knight who came for it, all from one text.
+
+| Ten hard wishes, made by the tools alone | Found in the file |
+|---|---|
+| Counted for the first time | 301 of 366, 82 % |
+| After the faults that this showed were mended | 363 of 366, 99 % |
+
+Read these numbers for what they are. The second one is from the same ten wishes that we had looked at and mended for, so a text of your own comes out lower. And the program counts **what is there, not whether it stands well**: a bride can be counted and still stand ten steps from her arch of roses. So look at the picture, and say what should stand elsewhere: *"the couple and the priest stand at the arch"*.
+
+<div align="center">
+<img src="../../docs/images/long_theater.webp" alt="A dark stone hall at night: a torn red curtain hangs before a stage of light boards, and three pale, see-through ghosts of actors stand on it and beside it" width="100%">
+</div>
+
+These ghosts of actors play in *"an abandoned theater that is haunted, a stage with a torn red curtain"*. The curtain is a thing of our own, for the game has none.
+
+Everybody can repeat the count, without a model and without a graphics card: `local_agent\alone.py theater`. With a wish of your own in quotes it tells what was understood and what was not.
+
 ## All of it in one call
 
 In fast mode, or when you say *"just get it done"*, an agent doesn't send thirty calls one after the other. It sends one, `do_steps`, with all of them in it, for as many areas as you like. An inn with an innkeeper and two guards, a sword, a forest with a camp and wolves, a crypt with skeletons and the quest that leads there are ten steps in one call. On paper they took **ten seconds** on our computer, and the module is opened once for all of them, not ten times.

@@ -54,7 +54,8 @@ growl snarl grunt
 roar growl
 scream shriek yell cry
 whisper murmur mutter
-laugh giggle cackle
+clap applause applaud ovation
+laugh laughter giggle chuckle cackle
 fire flame burn crackle campfire fireplace bonfire
 stream river brook creek
 drip drop
@@ -200,6 +201,10 @@ def of_the_game():
             head = re.sub(r"[\d.]+$", "", str(row[looks.column(column)] or "").lower())
             if head in heads:
                 tell(head, label, 0.6)
+    for head, words in sure.items():  # "sludggrat" is a grate and "chnratl" a rattle, and neither of them a rat
+        if "rat" in words and re.search(r"grat|ratl|ratt", head) and not re.search(r"(?:^|_)(?:were)?rat", head):
+            del words["rat"]
+            words.pop("squeak", None)
     return {head: (titles.get(head) or taken_apart(names[0]), sure[head], names) for head, names in heads.items()}
 
 

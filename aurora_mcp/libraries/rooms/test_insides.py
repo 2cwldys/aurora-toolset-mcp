@@ -734,6 +734,13 @@ class Insides(unittest.TestCase):
         for name, file, door in (("The Drowned Bell", "tin01", "nw_door_normal"), ("The Drowsy Cat", "tin01", "nw_door_normal"), ("The Slumbering Giant", "tin01", "nw_door_normal"), ("Drow Outpost", "tid01", "nw_door_jeweled"), ("The Slums", "tin01", "nw_door_weak")):
             self.assertEqual((insides.fitting(name, inn)[0], insides.door(name)), (file, door), name)  # the drowned were taken for drow, and got a hall of theirs with purple light
 
+    def test_what_it_lies_in_is_what_it_is_made_of(self):
+        """A brewery in the mines had the walls of a tavern, and rivers of lava flowed nowhere"""
+        for name, rooms, file in (("Dwarven Brewery", "a dwarven brewery in the mines, a tasting room", "tdm01"), ("Hideout", "a hideout in the sewers, a treasury", "tds01"), ("Brewery", "a brewery, a tasting room", "tin01"), ("Brewery", "", "tin01"),
+                                  ("Dragon Lair", "a hall with rivers of lava and an island in the middle", "tde01"), ("Tavern", "a tavern, a cellar in the back", "tin01")):
+            self.assertEqual(insides.fitting(name, rooms)[0], file, (name, rooms))
+        self.assertIn("a large brewery", insides.fitting("Brewery")[3])  # nobody said which rooms
+
     def test_what_a_place_is_stands_last(self):
         for name, words, file in (("Smugglers Cave", "a smugglers' cave with a hidden store", "tdm01"), ("Cottage", "a haunted lighthouse keeper's cottage", "tin01"), ("Thieves Den", "a thieves' den under the tavern", "tdm01"),
                                   ("Drow House", "", "tid01"), ("Chapel of Rest", "", "tdc01"), ("Mage Guild", "", "tic01")):

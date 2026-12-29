@@ -146,6 +146,19 @@ class People(base.WithToolset):
         self.assertIn("too large", " ".join(who("a halfling with a longbow").told))
         self.assertNotIn("too large", " ".join(who("a human with a longbow").told))
 
+    def test_who_plays_sells_and_carries_a_lamp(self):
+        """A flute player was a commoner without a rapier, a honey seller had the clothes of a farmer, and a lantern in a hand was left out without a word"""
+        who, job = self.society(), lambda words: next((job.roles for job in people.JOBS if re.fullmatch(job.words, words, re.I)), "")
+        self.assertEqual({job(words) for words in ("bard", "fiddler", "flute player", "drummer", "violinists")}, {"bard"})
+        self.assertEqual({job(words) for words in ("merchant", "seller", "hawkers", "stallkeeper")}, {"merchant"})
+        self.assertEqual(job("player"), "")  # whoever plays the module is no bard
+        dagger = next(row for row in self.rows if row["path"][-1] == "Dagger")
+        self.rows.append(dagger | {"path": [*dagger["path"][:-1], "Torch"]})
+        guard = who("a guard with a lantern")
+        self.assertIn("torch", guard.wears)
+        self.assertIn("the game has no lantern that a hand can hold, so it is a torch", guard.told)
+        self.assertNotIn("torch", who("a guard").wears)
+
     def test_a_name_stays_in_one_piece(self):
         who = self.society()
         for name in ("Fire and Ice", "Blade without Mercy", "Doom, the Last One"):
@@ -249,7 +262,7 @@ class People(base.WithToolset):
         who = self.society()
         for words, side in (("a necromancer who attacks everybody", "Hostile"), ("a guard with a greatsword who attacks on sight", "Hostile"), ("two guards who attack everyone they see", "Hostile"), ("a farmer, attacks all players at once", "Hostile"),
                             ("an old man who always attacks anybody who comes too close, with a red cloak", "Hostile"), ("a farmer who is hostile to players", "Hostile"), ("a farmer who kills strangers on sight", "Hostile"),
-                            ("a farmer who attacks wolves", "Commoner"), ("a farmer who attacks everybody who draws a weapon", "Commoner"), ("a farmer who is attacked by everybody", "Commoner"), ("a guard who never attacks anybody", "Defender")):
+                            ("a farmer who attacks wolves", "Commoner"), ("a farmer who attacks everybody who draws a weapon", "Commoner"), ("a farmer who is attacked by everybody", "Commoner"), ("a guard who never attacks anybody", "Defender"), ("a bandit", "Hostile"), ("a bandit with a sword, not hostile", "Commoner"), ("two bandits who are not hostile at first", "Commoner"), ("a farmer who is not yet hostile", "Commoner")):
             one = who(words)
             self.assertEqual((one.values["Faction"], one.unused if side == "Hostile" else []), (side, []), words)
         self.assertIn("red cloak", who("an old man who attacks everybody, with a red cloak").wears)

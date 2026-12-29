@@ -65,6 +65,7 @@ class Job(NamedTuple):
 
 
 MASTERS = r"harbou?r|dock|guild|stable|school|head|quarter|house|station|post|toll|ring|horse|kennel|ware ?house|feast|hunt"  # "the harbor master" is no master of anything else
+PLAYERS = r"(?:flute|lute|harp|drum|fiddle|violin|horn|lyre|pipe|bagpipe|cello|organ|piano)[ -]?players?"  # a plain "player" is the one who plays the module
 JOBS = [
     Job(r"(?:town |city |palace |temple |royal |house |caravan )?guards?(?:m[ae]n|wom[ae]n)?|watchm[ae]n|sentr(?:y|ies)|sentinels?|jailers?|gatekeepers?|doorkeepers?|doorm[ae]n|bouncers?|bodyguards?", "Fighter", "chainmail", ("longsword", "large shield"), "Defender", "guard"),
     Job(r"soldiers?|militia(?:m[ae]n)?|troopers?|infantr(?:y|ym[ae]n)|legionnaires?|men[- ]at[- ]arms|man[- ]at[- ]arms", "Fighter", "chainmail", ("longsword", "large shield"), "Defender", "guard fighter"),
@@ -92,13 +93,13 @@ JOBS = [
     Job(r"rangers?|hunters?|huntsm[ae]n|huntress(?:es)?|trackers?|trappers?|woodsm[ae]n|foresters?|gamekeepers?", "Ranger", "leather armor", ("longbow",), "", "ranger"),
     Job(r"barbarians?|savages?|tribes(?:m[ae]n|wom[ae]n)|berserkers?|warchiefs?", "Barbarian", "barbarian's outfit", ("greataxe",), "", "barbarian"),
     Job(r"monks?|martial artists?|senseis?", "Monk", "monk's outfit", (), "", "monk"), Job(r"ninjas?", "Monk", "assassin's garb", ("kama",), "", "assassin monk"),
-    Job(r"bards?|minstrels?|musicians?|singers?|troubadours?|storytellers?|poets?", "Bard", "bard's tunic", ("rapier",), "", "bard"),
+    Job(rf"bards?|minstrels?|musicians?|singers?|troubadours?|storytellers?|poets?|fiddlers?|drummers?|pipers?|flutists?|lutists?|harpists?|violinists?|{PLAYERS}", "Bard", "bard's tunic", ("rapier",), "", "bard"),
     Job(r"performers?|entertainers?|dancers?|acrobats?", "Bard", "performer's outfit", (), "", "bard"), Job(r"jesters?|fools?|clowns?", "Bard", "jester's outfit", (), "", "jester bard"),
     Job(r"kings?|queens?|emperors?|empress(?:es)?|monarchs?", "Commoner", f"{crowds.ROYAL}|noble outfit", (), "", "noble"),
     Job(r"nobles?(?:m[ae]n|wom[ae]n)?|lords?|lad(?:y|ies)|barons?|baroness(?:es)?|dukes?|duchess(?:es)?|counts?|countess(?:es)?|princes?|princess(?:es)?|aristocrats?|mayors?|governors?|diplomats?|"
         r"ambassadors?|dames?|(?:court |royal )?advis[eo]rs?|counsell?ors?|chancellors?|viziers?|chamberlains?|(?:court |royal |high )?stewards?|ministers?", "Commoner", f"{crowds.FINE}|noble outfit", (), "", "noble"),
     Job(rf"(?:{MASTERS})[- ]?(?:masters?|mistress(?:es)?)", "Commoner", "dark blue coat over a white shirt and gray trousers|green noble's tunic", (), "", "merchant noble", 5),
-    Job(r"merchants?|traders?|shopkeepers?|shop owners?|vendors?|jewell?ers?|peddlers?|tailors?|bankers?", "Commoner", "dark green doublet with gold sleeves and brown trousers|green noble's tunic", (), "Merchant", "merchant"),
+    Job(r"merchants?|traders?|shopkeepers?|shop owners?|vendors?|sellers?|hawkers?|stall ?(?:keepers?|holders?)|jewell?ers?|peddlers?|tailors?|bankers?", "Commoner", "dark green doublet with gold sleeves and brown trousers|green noble's tunic", (), "Merchant", "merchant"),
     Job(r"inn-?keepers?|bartenders?|barkeep(?:er)?s?|tavern ?keepers?|cooks?|bakers?|butchers?|brewers?", "Commoner", "white apron over a beige shirt and brown trousers|commoner's outfit", (), "", "innkeeper"),
     Job(r"barmaids?|waitress(?:es)?|maids?|maidens?|housewi(?:fe|ves)|seamstress(?:es)?|nurses?|midwi(?:fe|ves)", "Commoner", "blue dress", (), "", "innkeeper commoner"),
     Job(r"(?:black|gold|silver)?smiths?|weaponsmiths?|armou?rers?|tanners?|cobblers?|shoemakers?", "Commoner", "leather apron over a gray shirt and dark brown trousers|commoner's outfit", ("light hammer",), "", "smith commoner"),
@@ -322,6 +323,7 @@ class Reader:
         self.classes, self.rank, self.align, self.stout = [], 0, ("", ""), False
         self.dressed_heads = {}  # {one of LOOKS: with which words it was said, "straw hat"}
         self.tags, self.without, self.unused, self.things = set(), set(), [], []
+        self.instead = []  # what the user should know of a thing that the game has only as something else
 
     # ---- things ------------------------------------------------------------------------------------
     def kind_of(self, row):
@@ -372,6 +374,9 @@ class Reader:
         text = re.sub(r"\b(?:gold(?:en)? )?(?:crown|diadem|tiara|coronet)$", "golden circlet", text)  # the only crown for a king that the game has
         for said, named in ((r"\b(?:(?:death|skull|bone)(?:'s)?[ -](?:head )?mask)$", "mask of the skull"), (r"(?<!moonstone )\b(?:(?:face|leather|cloth|beaked|long|plague|bird) )*mask$", "mask of persuasion"), (r"\bgoggles$", "goggles of night")):
             text = re.sub(said, named, text)
+        if (lamp := LAMP.search(text)) and self.row_of("torch")[0]:
+            self.instead.append(f"the game has no {lamp[1].lower()} that a hand can hold, so it is a torch")
+            text = "torch"
         text = wardrobe.spaced(text, self.items)
         for words in dict.fromkeys((text, text.partition(" of ")[0])):
             tail, split = text[len(words):].removeprefix(" of ").strip(), words.split()
@@ -512,6 +517,8 @@ class Reader:
         for tag, pattern in (("old", OLD), ("young", YOUNG)):
             if self.take(pattern):
                 self.tags.add(tag)
+        if self.take(r"(?:but |who (?:is|are) |that (?:is|are) )?not (?:yet )?(?:hostile|aggressive|(?:an )?enem(?:y|ies))(?: (?:at first|yet|at the (?:start|beginning)|to (?:the )?(?:players?|party|everybody|everyone)))?"):  # it was read as hostile
+            self.side = "Commoner"
         for pattern, side in SIDES:
             if self.take(pattern):
                 self.side = side
@@ -938,7 +945,7 @@ class Sentence:
             self.told.append(f"{', '.join(map(repr, dict.fromkeys(inner)))} can show only in what {'they say' if self.many > 1 else 'is said'}")
         own = {*str(title).lower().split(), *(("dead",) if read.kind == "Ghost" else ())}  # "Berta: a baker. Berta bows"
         unused = [" ".join(word for word in one.split() if word.lower() not in own) for one in read.unused]
-        return Person(code if fresh else self.code, title, base, values, wears, self.many, self.told, [one for one in unused if one])
+        return Person(code if fresh else self.code, title, base, values, wears, self.many, [*self.told, *dict.fromkeys(read.instead)], [one for one in unused if one])
 
     def again(self):
         """-> Person, if it is there already: only its name was said, or a sentence from which somebody was made before. Else None"""
@@ -1170,7 +1177,7 @@ class Sentence:
             out[n:n + 1] = [instead] if plain and self.fits(instead := self.dressed(plain, cls)) else []
         by_arms = next((kind for kind, said in BY_ARMS.items() if re.fullmatch(said, read.called or "")), "") if read.beast and not self.old else ""  # a gnoll archer has a bow, and a gnoll guard keeps what a gnoll has
         if (fresh or by_arms and not read.is_such(read.in_hand(read.beast), by_arms)) and not arms and read.job and not read.without & {"weapon"} and not (read.classes and read.classes[-1][0] != read.job.cls and read.job.cls == "Commoner"):
-            shield = any(t.kind == "shield" for t in read.things) or "shield" in read.without
+            shield = any(t.kind in ("shield", "left hand") for t in read.things) or "shield" in read.without  # with a torch in it that hand is full
             for what in map(self.fitting, read.job.arms):
                 if any(word in what for word in read.without):  # "a wizard without a staff"
                     continue
@@ -1362,6 +1369,7 @@ def heads_there(body, haks=()):
     return frozenset(int(n[-7:-4]) for names in (hakbox.all_names(*haks), game()) for n in names if n.startswith(begin) and re.fullmatch(r"\d{3}\.mdl", n[len(begin):]))
 
 
+LAMP = re.compile(r"\b(lanterns?|lamps?)$", re.I)
 BODIES = ("Dwarf", "Elf", "Gnome", "Halfling", "Half-Elf", "Half-Orc", "Human")  # the first rows of appearance.2da, which are made of parts
 
 

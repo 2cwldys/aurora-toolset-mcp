@@ -58,12 +58,13 @@ def pools(model, haks=()):
 
 @functools.cache
 def floor(model, haks=()):
-    """[(three corners, is it walkable)] of a tile's ground, in meters from its middle. None if it has no walk map."""
+    """[(three corners, is it walkable)] of a tile's ground, in meters from its middle. None if it has no walk map, and [] if its walk map is empty: nobody walks
+    there, as in the basin of the sewers, which is all water. As "not known" it was free ground, and people stood down there whom nobody could reach"""
     try:
         text = found_file(f"{model}.wok", haks)[0].decode("latin1")
     except ValueError:
         return None
-    return [(corners, int(kind) not in solid()) for corners, kind in triangles(text)] or None
+    return [(corners, int(kind) not in solid()) for corners, kind in triangles(text)] or (None if not text.strip() or text.startswith("BWM") else [])
 
 
 @functools.cache

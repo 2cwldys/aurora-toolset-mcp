@@ -1240,6 +1240,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **Travelers that nobody asked for** (`asked.py: OF_WHOM`): "he wants to see the papers of every traveler" placed a traveler at the gate. Of whom something is said to belong is not yet there.
+- **A password became an errand** (`demands.py: LET_IN`, `favors.py`): "asks everybody for the password" was heard as something to fetch, with a journal entry and a reward. What a guard wants to see
+  before somebody passes is only said. The words for it stand in one place, for five libraries hear them.
+- **"A crypt with three ghouls and a chest" had no ghouls** (`cast.py: alone`): the line for the people went on to the end of the list, and `make_person` refuses a chest. What stands beside somebody
+  in a list is nothing of theirs, unless they carry it.
+- **A sound is found by half a word** (`soundbook.py`, `listened.py`): "rats" found the file of a sludge grate, "squeaking" a rope pulley, "singing" a chant of magic in a brewery of dwarves. The names
+  that lead astray are named, and what is only a background of the sewers counts for no kettle.
+- **Nobody eats from an empty table** (`props.py: meals`): "five hunters eat roast boar" made hunters who sat before nothing. What is eaten is a thing of the wish, too.
+- **What a wish says of a room was lost** (`props.py: into_rooms`, `sites.py: FLOWS`): "thirty barrels stacked in a side cave" stood where there was most room, and "a hall where rivers of lava flow"
+  was a hall. The room goes into `where`, and what lies in it into the plan.
+- **"Not hostile" was read as hostile** (`people.py`): only the word was looked for. And a troll who demands gold has to be heard first (`telling.py: calm`): whoever talks in a wish, and who stands
+  with them, attacks nobody at sight, unless the wish says so.
 - **"Asks you to escort him" means whoever asks.** The guard asked the players to escort him to Fort Elm, and a new man called "Man" was made for it. Him, her, them and me behind "escort", "take" or
   "bring" are the one who speaks. And who has a conversation of their own needs a line "Come with me." in it, too, else nobody can set out with them.
 - **A new window led to its helper script** (`desk.js: windowing`): after "New window" the page chose the first new thing in the module, and that was `au_window`. If one step brings several files, the
@@ -1912,6 +1924,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **The same person three times** (`demands.py: way`): a check that wrongly says "not as you said" has the call made again, up to three times, and each of them makes somebody. A check that can not
+  tell says so, and says nothing is wrong.
 - **A place that was said and left out in silence.** `make_person("Ada sweeps", x=.., y=..)` looked for a place that fits and never told that x and y were not used, for whoever is there already goes
   another way than somebody new (`living.there_already`). A tool that takes a value either uses it or says that it did not.
 - **"Rolf sweeps, at night sleeps in the Old Mill" put a second Rolf into the mill.** Another area was only understood for the night if its name was a word for a building that we know, such as "inn".
@@ -2267,6 +2281,21 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"A cauldron bubbles" looked for a thing named bubbles** (`fittings.py: named`): the palette has a thing for nearly every word. A name right behind a thing that was found is what that thing does.
+- **A door lost its trap to the next call** (`doorways.py: armed`): it carried the mark of the traps that `grade` lays, and `grade` takes its own away before it lays new ones. And the game's list of
+  doors has 3200 rows, nearly all of them blank: a blank row is free for a door of one's own (`doorheard.py: is_new`).
+- **Chairs for the theater stood in the dressing room** (`jobs.py: room_called`): the largest room without a kind came first. The room after which the whole place is named comes before it.
+- **A bedroom without a bed** (`housing.py: furnished`): the small room of the City Interior is a ready-made parlour, and what is ready-made was never furnished. It gets a bed when it shall be a
+  bedroom.
+- **Ten chairs around one stool, seven barrels of thirty** (`interiors.py: CROWD, HEAP`): "near the seat" and one heap were all that a large number got. Many seats stand in rows, and many barrels in
+  several heaps.
+- **"In a mountain" had walls of wood** (`insides.py: DEEP`): the kind of a building chose the tileset, and where it lies was not asked. What it lies in comes first. Lava has only one tileset of the
+  game.
+- **A room that nobody knows gets any furniture** (`interiors.py: ROOMS`): the hall of a brewery became a living room and its tasting room a bedroom, and nothing was reported. A new kind of room
+  stands in four lists: `ROOMS`, `rooms.KINDS`, `roomsense.NAMED` and `insides.BEHIND`.
+- **Deep ground that is called something else** (`terrain.py: wet`): the "Pit" of the sewers shows water. Whether ground is water is told by its picture, and not by its name.
+- **An empty walk map is no missing one** (`walk.py: floor`): the deep water of the sewers has a walk map without one triangle, which says that nobody walks there. It was taken for "not known", and a
+  fence with two rats stood at the bottom of the basin.
 - **A thing without a walk map counts as free ground** (`recipes.py: solid`): people were placed in the pole of a maypole. Only what one can walk through is made without one.
 - **Hearing an area took four seconds before it began** (`earshot.py`, `scenes.py: sound`): the long background sounds of the game are packed (IMA ADPCM), and Python unpacked 25 s of rain number by
   number. The page does that itself now (`earshot.js: unpacked`), and a test holds both to the same numbers.

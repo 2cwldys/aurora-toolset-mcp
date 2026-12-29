@@ -44,6 +44,15 @@ class Listened(unittest.TestCase):
     def test_how_it_is_brought(self):
         self.assertEqual([one.how for one in demands.heard("dripping water") if one.kind == "mood"], ['make_sound(area="AREA", what="dripping water, everywhere")'])
 
+    def test_who_laughs_sings_and_squeaks(self):
+        """A crowd that claps was heard as one that cheers, squeaking was a grate, and whoever wanted singing got a spell"""
+        how = lambda wish: [one.how for one in demands.heard(wish) if one.kind == "mood"]
+        self.assertEqual(how("The crowd laughs and claps."), ['make_sound(area="AREA", what="a laughing crowd, everywhere")', 'make_sound(area="AREA", what="a clapping crowd, everywhere")'])
+        self.assertEqual(how("applause"), ['make_sound(area="AREA", what="a clapping crowd, everywhere")'])
+        self.assertIn("as_pl_chantingm1", how("singing")[0])
+        self.assertNotIn("as_pl_chantingm1", how("A haunted crypt. singing.")[-1])
+        self.assertIn('make_sound(area="AREA", what="squeaking rats, everywhere")', how("A cellar with rats. squeaking."))
+
     def test_music(self):
         self.enterContext(mock.patch.object(moods, "table", lambda name, haks=(): [{}] * 91))  # as many as the game has
         self.assertEqual(self.state("soft music", area()), [MISSING])

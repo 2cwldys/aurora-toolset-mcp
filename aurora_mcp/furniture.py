@@ -181,6 +181,7 @@ ROLES = {
     "trophy": {"*": ("tm_pl_trophydeer", "tm_pl_trophyboar", "tm_pl_trophybear", "x0_hangshield")},
     "shield": {"*": ("x0_hangshield",)},
     "torch": {"*": ("x3_plc_torch003",)},
+    "broken chair": {"*": ("x0_brokenchair1", "x0_brokenchair2", "x0_brokenchair3", "x0_brokenchair4")}, "lantern": {"*": ("tm_pl_lantern01",)}, "market stall": {"*": ("x3_plc_market",)},
     "standing light": {"*": ("plc_candelabra",), "poor": ("plc_brazier",), "dark": ("plc_brazier",), "dwarf": ("x3_plc_brazier",), "wild": ("plc_brazier",)},
     "brazier": {"*": ("plc_brazier",), "royal": ("x3_plc_brazier",), "rich": ("x3_plc_brazier",)},
     "statue": {"*": ("x3_plc_statuec", "plc_statue1"), "royal": ("x3_plc_statuec",), "dark": ("nw_stat_garg",), "drow": ("nw_stat_garg",), "dwarf": ("tm_pl_statdwarfl@0.7",), "elf": ("x2_plc_statue_la",), "holy": ("x2_plc_statue_f", "x3_plc_statuec")},
@@ -222,11 +223,11 @@ ROLES = {
 
 # what people say to them, where that is more than their name
 CALLED = {
-    "armchair": "arm ?chairs?", "chair": "chairs?|seats?", "bench": "bench(?:es)?", "couch": "couch(?:es)?|sofas?|settees?|divans?", "long table": "(?:long|large|big|great|high|banquet(?:ing)?|dining|feast(?:ing)?) tables?",
+    "armchair": "arm ?chairs?", "broken chair": "(?:broken|smashed|shattered|splintered|ruined)(?: (?:old|wooden|dusty))? (?:chairs?|stools?|seats?)", "chair": "chairs?|seats?", "bench": "bench(?:es)?", "couch": "couch(?:es)?|sofas?|settees?|divans?", "long table": "(?:long|large|big|great|high|banquet(?:ing)?|dining|feast(?:ing)?) tables?",
     "side table": "side ?tables?", "sideboard": "sideboards?|cupboards?|cabinets?|buffets?", "wardrobe": "wardrobes?|armoires?", "night table": "night ?(?:tables?|stands?)|bedside tables?", "drawers": "(?:chests? of )?drawers|dressers?|commodes?",
     "bookcase": "book ?(?:cases?|shel(?:f|ves))|shel(?:f|ves)", "desk": "desks?|writing tables?", "large bed": "(?:large|big|great|double|four ?poster|canopy|royal|king ?size(?:d)?) beds?", "bunk": "bunks?(?: beds?)?",
     "fireplace": "fire ?places?|hearths?|chimneys?", "campfire": "camp ?fires?|bon ?fires?|fire ?pits?", "banner": "banners?|flags?|tapestr(?:y|ies)", "great banner": "(?:great|large|big|huge) (?:banners?|flags?)",
-    "painting": "paintings?|pictures?|portraits?", "trophy": "troph(?:y|ies)|(?:stuffed|animal|boar|deer|stag|mounted) heads?|antlers", "torch": "torch(?:es)?", "standing light": "candelabr\\w+|candle ?(?:stands?|sticks?|holders?)|standing lights?|lamps?",
+    "painting": "paintings?|pictures?|portraits?", "trophy": "troph(?:y|ies)|(?:stuffed|animal|boar|deer|stag|mounted) heads?|antlers", "torch": "torch(?:es)?", "lantern": "(?:(?:street|hanging|paper|standing) )?lanterns?|street ?(?:lamps?|lights?)", "market stall": "(?:(?:market|food|fish|fruit|merchants?'?) )?stalls?|(?:market )?(?:booths?|stands?(?= of ))", "standing light": "candelabr\\w+|candle ?(?:stands?|sticks?|holders?)|standing lights?|lamps?",
     "brazier": "braziers?|fire ?bowls?", "statue": "statues?|sculptures?|suits? of armou?r", "great statue": "(?:great|large|big|huge|giant) statues?", "plant": "(?:potted )?plants?|ferns?", "flower bed": "flower ?beds?|(?:beds|fields?) of (?:\\w+ )?(?:flowers|roses|tulips|lilies)", "flowers": "(?:flower|floral) (?:arrangements?|vases?|pots?)|(?:bouquets?|vases?|pots?) (?:of|with) (?:\\w+ )?(?:flowers|roses|lilies)|(?:(?:wild|white|red|pink|yellow|blue|fresh) ?)?(?:flowers?|roses?|lil(?:y|ies)|tulips?|daisies|bouquets?)|vases?|garlands?|wreaths?", "rug": "rugs?|carpets?",
     "round rug": "round (?:rugs?|carpets?)", "runner": "(?:long |red )?runners?|(?:red|long) carpets?", "plate": "plates?|dishes", "cup": "cups?|goblets?|mugs?|tankards?|chalices?", "food": "food|fruits?|breads?|cheese|pies?|cakes?|roasts?|turkeys?|meals?",
     "bottle": "bottles?|wine|potions?|elixirs?", "books": "books?|tomes?", "open book": "open books?", "stove": "stoves?|ovens?", "cauldron": "cauldrons?|kettles?", "keg": "kegs?|casks?", "meat": "meat|sausages?|hams?|carcass(?:es)?", "sacks": "sacks?|bags?",
@@ -265,10 +266,15 @@ class Ask(NamedTuple):
     where: str  # "corner", "door", "head", "middle", "top" (of a table), "wall", "beside throne", "before altar", "behind desk" or ""
 
 
+STABLED = re.compile(r"\b(?:stables?|barns?|byres?|horses?|pon(?:y|ies)|cows?|pigs?|cattle)\b")  # a stall in there is where an animal stands, and nothing is sold at it
+
+
 def spans(text, more=None):
     """Where these words name furniture: [(start, end, role)]"""
     found = []
     for role, said in {**CALLED, **(more or {})}.items():
+        if role == "market stall" and "market" not in text and STABLED.search(text):
+            continue
         found += [(hit.end() - hit.start(), hit.start(), hit.end(), role) for hit in re.finditer(rf"\b(?:{said})\b", text)]
     kept = []
     for _, start, end, role in sorted(found, key=lambda one: (-one[0], one[1])):  # "a long table" isn't a table, too, and "a pair of barrels" are barrels

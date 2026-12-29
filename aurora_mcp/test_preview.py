@@ -739,6 +739,18 @@ class Plans(Planned):
         self.assertEqual([ground.up(x, y, free=True) for x, y in ((2, 5), (7.5, 5), (15, 7.5))], [0, None, None])
         self.assertEqual([ground.up(x, y) for x, y in ((25, 5), (-1, 5), (5, 11))], [None] * 3)
 
+    def test_an_empty_walk_map_is_ground_that_nobody_walks_on(self):
+        """The basin of the sewers has one. It counted as "not known", so people stood down in the water, where nobody could reach them"""
+        for known in (walk.floor, terrain.is_wet):
+            known.cache_clear()
+            self.addCleanup(known.cache_clear)
+        self.game |= {"deep.wok": b"beginwalkmeshgeom deep\r\n  verts 0\r\n  faces 0\r\nendwalkmeshgeom deep\r\n", "none.wok": b"", "deep.mdl": b"newmodel deep\n  bitmap Tds01_Water01\n", "dry.mdl": b"newmodel dry\n  bitmap tds01_floor\n"}
+        with mock.patch.object(terrain, "game_file", lambda name: self.game[name]):
+            self.assertEqual((walk.floor("deep"), walk.floor("none"), walk.floor("lost")), ([], None, None))
+            sewers = types.SimpleNamespace(terrains=["Wall", "Floor", "Pit"], tiles={0: [("pit", 0)] * 4, 1: [("floor", 0)] * 4, 2: [("pit", 0), ("floor", 0), ("floor", 0), ("floor", 0)]}, models={0: "deep", 1: "dry", 2: "dry"})
+            self.assertEqual(terrain.wet(sewers), {"pit"})  # whatever it is called, one sees water in it
+            self.assertEqual(terrain.wet(types.SimpleNamespace(terrains=["Water", "Pit"], tiles={0: [("pit", 0)] * 4}, models={0: "dry"})), {"water"})  # and a dry pit is none
+
     def test_things_stand_on_the_ground(self):
         self.game |= {f"m{n}.wok": FLOOR.format(up=2, kind=3).encode() for n in range(80)}
         area = self.plan.new_area("Slope", self.set, 2, 2)

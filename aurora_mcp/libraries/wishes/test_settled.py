@@ -87,7 +87,7 @@ class Settled(unittest.TestCase):
 
     def test_one_place_is_heard_once(self):
         """"a cave" was an area and also a room of it: one that nobody can check"""
-        self.assertEqual([one.kind for one in self.of("Make a goblin lair in a cave: three chambers") if one.words == "a cave"], ["area"])
+        self.assertEqual([(one.kind, one.words) for one in self.of("Make a goblin lair in a cave: three chambers")], [("area", "a goblin lair in a cave"), ("room", "three chambers")])
 
     def test_groups_stand_apart(self):
         self.assertEqual(self.lines("Below: three groups of ghouls"), ["two ghouls stand in the second chamber", "two ghouls stand in the third chamber", "two ghouls stand in the last chamber"])
@@ -202,7 +202,8 @@ class Settled(unittest.TestCase):
         things = [given["things"][0] for tool, given in self.calls("A captured scout in chains sits in a corner", "looks") if tool == "place"]
         self.assertEqual(things, [{"kind": "placeable", "what": "plc_flrshackles", "next_to": "captured scout"}])
         self.assertIn(("make_thing", "Green and White Banner"), [(tool, given.get("name")) for tool, given in self.calls("Two banners in green and white hang in a hall", "thing")])
-        self.assertIn(("make_thing", "Dice", "a table"), [(tool, given.get("name"), given.get("next_to")) for tool, given in self.calls("Three robbers play dice at a round table", "looks")])
+        dice = next(one.how for one in self.of("Three robbers play dice at a round table", "looks"))
+        self.assertEqual([given for _, given in ready.calls(dice)], [{"what": "dice on the table", "area": "AREA"}, {"what": "dice", "area": "AREA", "next_to": "a table"}])  # on it, or else beside it
 
     def test_an_inn_has_its_name_on_a_sign(self):
         wish = "a village with an inn called The Merry Otter, and a cook named Bram"
@@ -336,6 +337,91 @@ class Settled(unittest.TestCase):
         self.assertEqual(things("A priest digs next to seven fresh graves"), [("seven fresh graves", 7)])
         self.assertEqual([one.how for one in self.of("In the hall a big fire burns", "thing")], ['furnish(area="AREA", what="a fireplace")'])
         self.assertIn("make_thing(", next(one.how for one in self.of("On the beach a big fire burns", "thing")))
+
+    # ---- the third set of hard wishes: what no tool had understood
+    def hows(self, wish, kind, words=""):
+        return [one.how.split("\n")[0] for one in self.of(wish, kind) if words in one.words]
+
+    def test_whoever_talks_is_heard_before_anybody_draws_a_sword(self):
+        """A troll who demands gold attacked at sight, so nobody ever heard his price"""
+        wish = "A bridge with trolls. The big troll Grumm demands 50 gold from everybody who wants to cross, and two smaller trolls stand behind him. If the player attacks Grumm, the smaller ones help him."
+        self.assertEqual([line for line in self.lines(wish) if "not hostile" in line], ["Grumm: The big troll stands behind him, not hostile", "two smaller trolls stand behind Grumm, not hostile"])
+        self.assertEqual(self.hows(wish, "doing", "attacks"), ['make_person(area="AREA", who="If the player attacks Grumm, the smaller trolls help him")'])  # nobody is called "ones"
+        self.assertTrue(self.lines("A bridge. The big troll Grumm demands 50 gold and attacks everybody who does not pay.")[0].endswith(", not hostile"))
+        self.assertNotIn("not hostile", self.lines("A bridge. The big troll Grumm demands 50 gold and attacks everybody.")[0])
+
+    def test_what_they_do_afterwards_is_no_part_of_what_they_say(self):
+        said = self.hows("A bridge. The big troll Grumm demands 50 gold and attacks everybody who does not pay.", "talk")[0]
+        self.assertIn("Tell me about 50 gold.", said)
+        self.assertNotIn("attacks", said)
+
+    def test_a_guard_asks_for_the_password_or_the_papers(self):
+        for wish, asks, answers in (("A hideout. A guard asks for the password.", "What is the password?", 3), ("A hideout. A guard asks everybody for the password.", "What is the password?", 3),
+                                    ("A gate. A soldier wants to see the papers of every traveler.", "Your papers, if you please.", 2), ("A gate where a sentinel demands a permit.", "Your permit, if you please.", 2)):
+            with self.subTest(wish):
+                some = self.of(wish)
+                self.assertEqual([one.kind for one in some if one.kind in ("talk", "quest")], ["talk"])  # nobody has to bring him a password
+                self.assertEqual(sum(one.kind == "person" for one in some), 1)  # the traveler with the papers is only spoken of
+                lines = next(given["lines"] for one in some if one.kind == "talk" for _, given in ready.calls(one.how))
+                self.assertIn(asks, lines[0]["text"])
+                self.assertEqual(len(lines[0]["replies"]), answers)
+        self.assertFalse([one for one in self.of("A gate. A clerk wants to hear the password.") if one.kind == "mood"])  # and it is no sound
+
+    def test_what_was_stolen_is_what_the_help_is_for(self):
+        for wish in ("Someone stole the prize, a silver cup. The mayor asks the player for help and gives 75 gold.", "The prize, a silver cup, was stolen. The mayor asks the player for help and gives 75 gold."):
+            with self.subTest(wish):
+                asks = favors.favor(wish)
+                self.assertEqual([(one.task, one.gold) for one in asks], [("bring back the prize, a silver cup", 75)])
+        self.assertEqual(favors.favor("The mayor asks the player for help."), [])  # nobody said what the matter is
+
+    def test_barrels_lie_in_the_room_that_was_named(self):
+        """Thirty barrels for "a side cave" closed the hall where the vats stand"""
+        self.assertEqual(self.hows("A brewery with a side cave. Thirty barrels are stacked in the side cave.", "thing"), ['furnish(area="AREA", what="Thirty barrels")'])  # "are" stands between them
+        self.assertEqual(self.hows("A brewery with a side cave and a tasting room. Thirty barrels stacked in the side cave.", "thing"), ['furnish(area="AREA", what="Thirty barrels", where="the side cave")'])
+
+    def test_what_they_eat_stands_on_their_table(self):
+        self.assertEqual([(one.words, one.how.split("\n")[0]) for one in self.of("A lodge with a long table. Five hunters eat roast boar.", "thing")][1:], [("roast boar", 'furnish(area="AREA", what="food on the long table")')])
+        self.assertEqual(self.hows("Two dwarves eat venison there.", "thing"), ['furnish(area="AREA", what="food on the table")'])
+
+    def test_a_cake_stands_on_a_table(self):
+        self.assertEqual(self.hows("A garden. A white cake on a table of its own.", "thing", "cake"), ['furnish(area="AREA", what="a table"), then make_thing(what="a white cake on the table", area="AREA")'.replace("a white", "A white")])
+        self.assertFalse([one for one in self.of("A baker sells cake.") if one.kind == "thing" and "sells" in one.words])
+
+    def test_half_of_the_chairs_are_broken(self):
+        chairs = lambda wish: [(one.many, one.how.split("\n")[0]) for one in self.of(wish, "thing")]
+        self.assertEqual(chairs("Twenty old chairs, half of them broken"), [(10, 'furnish(area="AREA", what="10 old chairs")'), (10, 'furnish(area="AREA", what="10 broken chairs")')])
+        self.assertEqual([many for many, _ in chairs("Twelve chairs, three of them smashed")], [9, 3])
+
+    def test_small_things_lie_on_the_table_that_was_named(self):
+        self.assertEqual(self.hows("A round table with cards and coins", "thing")[1:], ['make_thing(what="playing cards on the round table", area="AREA")', 'make_thing(what="coin stacks on the round table", area="AREA")'])
+        self.assertEqual(self.hows("A desk with money", "thing", "money"), ['make_thing(what="coin stacks on the desk", area="AREA")'])
+
+    def test_a_stall_says_itself_what_it_sells(self):
+        some = self.of("A market with two market stalls. A stall sells honey and candles, another one sells wooden toys. Somebody stands behind each stall.")
+        self.assertEqual([given["what"] for one in some if one.kind == "shop" for _, given in ready.calls(one.how)],
+                         ["Honey Seller: a woman in a brown dress who stands behind the Honey Stall and sells honey and candles", "Toy Seller: a man in a green outfit who stands behind the Toy Stall and sells wooden toys"])
+        self.assertEqual([given["name"] for one in some if one.words.endswith("two market stalls") for _, given in ready.calls(one.how)], ["Honey Stall", "Toy Stall"])
+        self.assertEqual([one.many for one in some if one.kind == "person"], [2])  # each has one, and nobody else is there
+
+    def test_it_is_what_was_named_before(self):
+        self.assertEqual(self.lines("A tall pole stands there, and six villagers dance around it."), ["six villagers dance around the pole"])
+
+    def test_children_play_games_and_no_flutes(self):
+        self.assertEqual(self.lines("Two children play hide and seek."), ["Two children wander around"])
+        self.assertEqual(self.lines("Four children play tag around the well."), ["Four children wander around the well"])
+
+    def test_in_a_list_a_thing_is_none_of_theirs(self):
+        self.assertEqual(self.lines("A hall: a table, six thieves who drink, a practice dummy, and hammocks"), ["six thieves who drink"])
+
+    def test_a_chest_beside_the_ghouls_is_nothing_of_theirs(self):
+        """ "A crypt with three ghouls and a chest": nobody was made, for the call began with ghouls and ended with a chest"""
+        for wish, lines in (("A crypt with three ghouls and a chest.", ["three ghouls"]), ("A cellar with six thieves, a table and three beds.", ["six thieves"]), ("A camp with four bandits and a campfire, and a cage", ["four bandits"]),
+                            ("A guard with a sword and a shield", ["A guard with a sword and a shield"]), ("A priest, an altar and two candles.", ["A priest"]), ("A maid and a cook stand there", ["A maid stands there", "a cook stands there"])):
+            self.assertEqual(self.lines(wish), lines, wish)
+
+    def test_the_door_leads_to_what_lies_behind_it(self):
+        self.assertEqual(self.hows("A hall and a treasury. The treasury lies behind a locked iron door with two traps.", "thing"),
+                         ['make_door(what="a locked iron door with a trap to the treasury", area="AREA"), then grade(area="AREA", what="a trap on the way to the treasury, for level 3")'])  # a door holds one trap
 
 
 if __name__ == "__main__":

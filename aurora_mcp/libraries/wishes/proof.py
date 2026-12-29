@@ -2,7 +2,7 @@
 of a preview, never what somebody says about them. Where the files can't tell, such as whether somebody is loyal, it says so and doesn't count it as seen"""
 import re
 
-import asked, colors, creatures, demands, faces, footprint, furniture, people, wardrobe
+import asked, colors, creatures, demands, faces, footprint, furniture, growths, people, wardrobe
 from demands import MISSING, THERE, WRONG
 from shelf import bench
 
@@ -108,7 +108,8 @@ def person(demand, files, areas):
     if re.search(r"\bone$|^another$", demand.words, re.I) and (kind := re.search(r'who="(?:[^":]*:\s*)?(?:an?|another)\s+([\w-]+)', demand.how)):  # "three wolves and a bigger one": a second kind of them
         kinds = {str(one.get("TemplateResRef", "")).lower() for words, one, *_ in folk(files, areas) if re.search(rf"\b{re.escape(kind[1].lower())}", words)}
         return (THERE, "") if len(kinds) > 1 or kinds and demand.words.lower() == "another" else (MISSING, f"only one kind of {kind[1]} is there")
-    called, good, wrong, left = those(demand.words, files, areas)
+    more = re.search(r"\b(?:more|others)$", demand.words, re.I) and re.search(r'who="[\w-]+\s+(?:[\w-]+\s+)??(\w+s|\w*(?:men|women|children|folk))\b', demand.how)  # "ten more", of those who were told before: the call says who that is
+    called, good, wrong, left = those(more[1] if more else demand.words, files, areas)
     if demand.many == 0:
         return (WRONG, f"{len(good)} still there") if good else (THERE, "")
     if not called and (name := OF_THEIRS.search(demand.how)):  # "her son Pim": he stands there as Pim, and whose son he is no file tells
@@ -154,9 +155,16 @@ def looks_so(words, one, haks):
         kind, held = furniture.one_of(hit[0].split()[-1]), [wears[slot] for slot in (16, 32) if slot in wears]
         base = lambda its: str(wardrobe.base_items(haks).get(int(its.get("BaseItem", -1)), {}).get("label") or "").lower()
         has = [f"{name} {base(its)}" for name, its in held]
-        return bool(held) if kind == "weapon" else any(kind in text for text in has), f"holds {', '.join(name or 'something' for name, _ in held) or 'nothing'}"
+        kinds = ("torch", "lantern", "lamp") if kind in ("torch", "lantern", "lamp") else (kind,)  # the game has no lantern for a hand
+        return bool(held) if kind == "weapon" else any(one in text for text in has for one in kinds), f"holds {', '.join(name or 'something' for name, _ in held) or 'nothing'}"
     pattern, slots, called = next((place for place in PLACES if re.search(rf"\b(?:{place[0]})\b", low)), ("", (2, 64), ""))
     has = [wears[slot] for slot in slots if slot in wears]
+    if not has and re.search(r"\b(?:hats?|caps?|hoods?)\b", low) and (race := next((name for name, number in NUMBERS.items() if number == int(fields.get("Race", 6))), None)):  # it belongs to the head
+        head = faces.words_of(f"p{'f' if int(fields.get('Gender', 0)) else 'm'}{people.LETTER[race]}0", int(fields.get("xAppearance_Head") or fields.get("Appearance_Head") or 0))
+        if head & {"hat", "hood"}:
+            return True, ""
+    if not has and re.search(rf"\b(?:{growths.NOUNS['crown']})\b", low) and "crown" in growths.on_a_head(fields, haks):
+        return True, ""  # one of our own sits on a head of its own, for as a helmet it would take the hair away
     if not has:
         return False, "wears none" if pattern else "wears nothing of that color"
     if called and not any(re.search(called, name) for name, _ in has):

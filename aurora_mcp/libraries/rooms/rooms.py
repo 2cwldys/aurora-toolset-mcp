@@ -17,6 +17,7 @@ import furniture
 import interiors
 import phrases
 import roomsense
+import terrain
 import tilebook
 import tilesense
 from land import AROUND, SIDE_NAMES, SIDES, edge, shape, turned
@@ -26,7 +27,7 @@ NUMBERS = {word: n for n, word in enumerate("no one two three four five six seve
 KINDS = re.compile(r"\b(dining ?(?:halls?|rooms?)|(?:banquet(?:ing)?|feast(?:ing)?|mess|great|mead|grand) ?halls?|refector(?:y|ies)|throne ?(?:rooms?|halls?)|audience ?(?:rooms?|halls?|chambers?)|court ?rooms?|kitchens?"
                    r"|(?:guest|sick|bed|sleeping) ?(?:rooms?|chambers?)|dormitor(?:y|ies)|infirmar(?:y|ies)|librar(?:y|ies)|archives?|scriptorium|studys?|studies|offices?|barracks|guard ?(?:rooms?|houses?)|armou?r(?:y|ies)|arsenals?"
                    r"|smith(?:y|ies)|temples?|chapels?|church(?:es)?|shrines?|sanctuar(?:y|ies)|sanctum|cathedral|crypts?|tombs?|treasur(?:y|ies|e ?(?:rooms?|vaults?|chambers?|halls?))|vaults?|laborator(?:y|ies)|labs?|observator(?:y|ies)|taverns?|pubs?"
-                   r"|(?:tap|bar|common) ?rooms?|shops?|stores?|storages?(?: ?rooms?)?|store ?rooms?|cellars?|warehouses?|pantr(?:y|ies)|larders?|attics?|(?:council|meeting|war|map) ?(?:rooms?|chambers?|halls?)|class ?rooms?|lecture ?(?:rooms?|halls?)|theat(?:er|re)s?|auditoriums?|cabins?|galleys?|cargo ?(?:holds?|rooms?)"
+                   r"|(?:tap|bar|common) ?rooms?|shops?|stores?|storages?(?: ?rooms?)?|store ?rooms?|cellars?|warehouses?|pantr(?:y|ies)|larders?|attics?|(?:council|meeting|war|map) ?(?:rooms?|chambers?|halls?)|class ?rooms?|lecture ?(?:rooms?|halls?)|theat(?:er|re)s?|auditoriums?|brewer(?:y|ies)|brew ?houses?|distiller(?:y|ies)|tasting ?rooms?|cabins?|galleys?|cargo ?(?:holds?|rooms?)"
                    r"|entrance ?(?:halls?|rooms?)|lobb(?:y|ies)|foyers?|vestibules?|galler(?:y|ies)|museums?|(?:music|drawing|living|sitting|ball) ?rooms?|parlou?rs?|salons?|workshops?|stables?|barns?|jails?|prisons?|torture ?(?:rooms?|chambers?))\b")
 PEOPLE = re.compile(r"\b(kings?|queens?|prince(?:ss)?e?s?|lords?|lady|ladies|nobles?|noble(?:wo)?m[ae]n|dukes?|barons?|knights?|guards?|soldiers?|captains?|servants?|maids?|butlers?|cooks?|priests?|priestess(?:es)?|monks?|nuns?|merchants?|traders?"
                     r"|inn ?keepers?|bar ?(?:tenders?|keepers?|maids?)|patrons?|guests?|jesters?|bards?|musicians?|dancers?|blacksmiths?|wizards?|mages?|witch(?:es)?|sorcerers?|farmers?|peasants?|villagers?|commoners?|beggars?|children|child|boys?|girls?|wom[ae]n"
@@ -247,6 +248,7 @@ class Wish:
             self.number, text = int(found[1]), text.replace(found[0], " ")
         self.set, grounds = tileset, [n.lower() for n in tileset.terrains]
         self.called = {n: tileset.called.get(n, n).lower() for n in grounds}
+        self.called |= {n: "water" for n in terrain.wet(tileset)}
         self.gaps = {kind: next((n for name in names for n in grounds if name in (n, self.called[n])), None) for kind, names in roomsense.ALSO.items()}
         solid, deep = [n for word in roomsense.SOLID for n in grounds if word in (n, self.called[n])], next((n for n in self.gaps.values() if n), None)
         over = re.search(r"\b(islands?|platforms?|islets?)\b|\b(?:over|above|across) (?:an? |the )?(?:[a-z]+ )?(?:chasm|abyss|pit|lake|lava|water|sea)\b", text)  # islands in a chasm instead of holes in the rock
@@ -529,7 +531,7 @@ class Wish:
                     return None
         gap = next((kind for kind, those in GAPS.items() if re.search(rf"\b({those})\b", LED["stream"][0].sub(" ", part) if "stream" in self.led else part)), None)
         if gap and self.solid in self.gaps.values():
-            part, gap = re.sub(rf"\b(?:in|over|above|across|on)?\s*(?:an?|the)?\s*(?:[a-z]+ )?({GAPS[gap]})\b", " ", part), None  # it is all around already
+            part, gap = re.sub(rf"\b(?:in|over|above|across|on|with)?\s*(?:an?|the)?\s*(?:[a-z]+ )?(?:(?:lakes?|rivers?|streams?|pools?|seas?|flows?) of )?({GAPS[gap]})\b", " ", part), None  # it is all around already
         inside = lambda words: self.set.interior and KINDS.search(words) or (at or not whole and (self.set.interior or self.spare())) and CAMP.search(words) or None
         if gap and not ROOM.search(rest := re.sub(GAPS[gap], "", part)) and not inside(rest):  # "a harbor tavern" is a tavern
             if somebody(part):  # "a fisherman on the pier" is somebody, and there is water for them

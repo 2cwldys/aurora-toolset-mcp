@@ -13,3 +13,4 @@ guide rooms ~ One thing that it is about: room looks boring; how to arrange furn
 guide rooms ~ No room is left: does not fit into the room; room is full
 
 lesson rooms: furnish rooms; furniture; tavern room; throne room; bedroom
+guide rooms ~ Where it lies: a brewery inside a mountain; a hideout in the sewers; a hall full of lava; a temple in a cave

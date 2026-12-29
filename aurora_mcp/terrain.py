@@ -242,6 +242,26 @@ def game_file(name, haks=()):
     return found_file(name, haks)[0]
 
 
+@functools.cache
+def is_wet(models):
+    """Whether one of these tiles shows water: its model names a texture of it"""
+    for name in models:
+        try:
+            if re.search(rb"[a-z0-9_]*water[a-z0-9_]*", game_file(f"{name}.mdl").lower()):
+                return True
+        except ValueError:  # it lies in a hak, or nowhere
+            continue
+    return False
+
+
+def wet(tileset):
+    """{the grounds that are water, whatever they are called}: in the game's sewers that is the "pit" """
+    own = {name.lower() for name in tileset.terrains}
+    deep = {name for name in own if re.search("pit|chas", name)}
+    whole = {name: tuple(sorted(tileset.models[n] for n, corners in tileset.tiles.items() if all(corner == name for corner, _ in corners) and tileset.models.get(n)))[:2] for name in deep}
+    return {name for name in own if "water" in name} | {name for name, models in whole.items() if models and is_wet(models)}
+
+
 over = {}  # {file: bytes} that counts more than any hak while a wish is only shown, see rehearsal.py
 
 

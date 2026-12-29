@@ -12,3 +12,5 @@ guide doors ~ hang only in doorways: door without a building; gate that stands f
 lesson doors: own door; round door; portcullis; vault door
 
 about make_door: round green door; portcullis; bookcase with a hidden passage; iron door with runes; red curtain in the doorway; rolling stone before the tomb; other door for the tavern; name on a door; make the door bigger; door of black iron
+guide doors ~ A door holds one trap: a door with two traps; several traps before the treasury
+guide doors ~ Which one: which door is locked when there are several; the treasury lies behind a locked door

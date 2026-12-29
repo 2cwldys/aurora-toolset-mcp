@@ -20,6 +20,12 @@ SMALL = ((re.compile(r"\bmends?\s+(?:(?:their|his|her|the)\s+)?(?P<what>nets?)\b
 WHOLE = {"crates": "plc_crate1", "barrels": "plc_barrel", "sacks": "plc_sacks"}  # not all that fell from a cart is broken
 BEHIND = re.compile(r'inside_of="(?P<land>[^">]+) > (?!Stairs)')  # an inn that is a place of its own stands in this one
 CARDS = re.compile(r"\bplays?\s+(?P<what>cards|dice)\b", re.I)
+MADE_SMALL = {"card": "playing cards", "dice": "dice", "coin": "coin stacks", "money": "coin stacks", "gold": "coin stacks"}  # what the palette doesn't have for a table: its coins are a heap on the floor
+LAID = re.compile(rf"\b(?P<table>(?:[\w-]+\s+)?(?:tables?|desks?|counters?))\s+(?:with|full of|covered (?:with|in))\s+(?P<those>(?:(?!\b(?:who|that|which|where|and\s+(?:an?|{demands.NUMBER.pattern}))\b)[^.;:!?\n]){{3,80}})", re.I)
+SO_SMALL = re.compile(r"\b(?:(?:some|a few|scattered|stacks? of|piles? of|gold|silver|playing|marked)\s+)*(?P<what>cards?|dice|coins?|money|gold)\b", re.I)
+
+CAKE = re.compile(r"\b(?:an?|the|one)\s+(?:(?!(?:and|of|with|on|who|that|sells?|bakes?|eats?|cuts?|offers?|brings?|serves?|makes?|has|wants?|likes?)\b)[\w-]+\s+){0,2}?cake\b(?P<on>\s+on\s+(?:an?|the|its)\s+(?:own\s+)?(?:[\w-]+\s+)?table\b)?", re.I)
+OF_THEM = re.compile(rf"\b(?P<part>half|some|most|many|several|a few|{demands.NUMBER.pattern})\s+(?:of\s+(?:them|these|those|which)\s+)?(?:(?:are|lie|already)\s+)*(?P<how>broken|smashed|shattered|overturned|splintered)\b(?=\s*(?:[,.;:!?\n]|$|and\b))", re.I)  # "twenty old chairs, half of them broken"
 
 
 def said(demand):
@@ -71,8 +77,28 @@ def settles(wish, some):
     for hit in CARDS.finditer(wish):
         who = before(hit.start())
         beside = "a table" if re.match(r"\s+(?:at|on|around)\s+(?:(?:an?|the|their)\s+)?(?:\w+\s+)?table\b", wish[hit.end():], re.I) or not who else telling.called(who)
-        name = "Playing Cards" if hit["what"].lower() == "cards" else "Dice"
-        some.append(Demand(hit["what"], "looks", 1, "", hit.start("what"), place=who.place if who else "", how=f'make_thing(what="a small flat box, 0.1 m wide and 0.03 m high", name="{name}", area="AREA", next_to="{beside}")'))
+        made = "playing cards" if hit["what"].lower() == "cards" else "dice"
+        some.append(Demand(hit["what"], "looks", 1, "", hit.start("what"), place=who.place if who else "", how=f'make_thing(what="{made} on the table", area="AREA")\nmake_thing(what="{made}", area="AREA", next_to="{beside}")'))
+    for hit in LAID.finditer(wish):  # "a round table with cards and coins"
+        table = " ".join(word for word in hit["table"].lower().split() if word not in ("a", "an", "the", "at", "of", "one", "two", "three", "four", "their", "his", "her", "its"))
+        for one in SO_SMALL.finditer(hit["those"]):
+            at = hit.start("those") + one.start("what")
+            there = next((other.place for other in some if other.kind == "thing" and lies(other, hit.start(), hit.end())), "")
+            made = MADE_SMALL[furniture.one_of(one["what"].lower())]
+            instead(at, at + len(one["what"]), Demand(one["what"], "thing", 1, start=at, place=there, how=f'make_thing(what="{made} on the {furniture.one_of(table)}", area="AREA")\nmake_thing(what="{made}", area="AREA", next_to="{furniture.one_of(table)}")'))
+    for hit in CAKE.finditer(wish):
+        if there := next((one for one in some if one.kind == "thing" and not one.about and lies(one, *hit.span())), None):  # what a baker sells is a ware
+            words = re.sub(r"\s+on\s.*$", "", hit[0], flags=re.I)
+            how = f'make_thing(what="{words} on the table", area="AREA")'
+            instead(*hit.span(), there._replace(words=words, start=hit.start(), many=1, how=f'furnish(area="AREA", what="a table"), then {how}' if hit["on"] else f'{how}\nmake_thing(what="{words}", area="AREA")'))
+    for hit in OF_THEM.finditer(wish):
+        those = [one for one in some if one.kind == "thing" and one.many > 1 and one.start < hit.start() and not re.search(r"[.;!?\n]", wish[one.start:hit.start()]) and furniture.one_of(one.words.lower().split()[-1]) == "chair"]
+        if those:
+            whole = max(those, key=lambda one: one.start)
+            part = {"half": whole.many // 2, "most": whole.many * 3 // 4}.get(hit["part"].lower()) or min(whole.many - 1, demands.number(hit["part"], "x") if demands.NUMBER.fullmatch(hit["part"]) else max(2, whole.many // 3))
+            left = whole.many - part
+            some[some.index(whole)] = whole._replace(many=left, how=re.sub(r'(what=")[^"]*', rf"\g<1>{left} {' '.join(whole.words.split()[1:])}", whole.how, count=1))
+            some.append(Demand(hit[0], "thing", part, start=hit.start(), place=whole.place, how=f'furnish(area="AREA", what="{part} broken chairs")'))
     return some
 
 
@@ -90,8 +116,12 @@ def checks(demand, files, areas):
         words = ["(?:shackle|chain|plc flrshackles)"]
     elif hit := DYED.fullmatch(demand.words):
         words = [furniture.one_of(hit["what"].lower()), hit["one"], *([hit["two"]] if hit["two"] else ())]
-    elif demand.kind in ("thing", "looks") and re.fullmatch(r"nets?|(?:wol(?:f|ves)|bear|animal|foot)\s*(?:tracks|prints)|cards|dice", demand.words, re.I):
-        words = [{"net": "net", "car": "card", "dic": "dice"}.get(demand.words.lower()[:3], "tracks")]
+    elif demand.kind in ("thing", "looks") and re.fullmatch(r"nets?|(?:wol(?:f|ves)|bear|animal|foot)\s*(?:tracks|prints)|cards|dice", demand.words, re.I) or demand.kind == "thing" and "coin stacks" in demand.how:
+        words = [{"net": "net", "car": "card", "dic": "dice", "coi": "coin", "mon": "coin", "gol": "coin"}.get(demand.words.lower()[:3], "tracks")]
+    elif demand.kind == "thing" and re.search(r"\bcake$", demand.words, re.I) and "make_thing" in demand.how:
+        words = ["cake"]
+    elif demand.kind == "thing" and OF_THEM.fullmatch(demand.words):
+        words = ["broken ?chair"]
     else:
         return None
     there = named(files, areas, words)

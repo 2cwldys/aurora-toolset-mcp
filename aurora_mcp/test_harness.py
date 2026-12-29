@@ -3698,6 +3698,7 @@ endnode
     def test_a_stream_has_an_edge_as_a_lake_has_one(self):
         """A lake is land of its own kind. A stream lies across the land from tile to tile, so "nothing is called water" was the answer beside it"""
         plan, land = jobs.Jobs.__new__(jobs.Jobs), mock.Mock(corner={(x, y): ("Water" if x > 2 else "Grass", 0) for x in range(5) for y in range(5)}, edge={(0, 1, "h"): "Stream", (1, 2, "v"): "Road", (1, 1, "v"): "stream"})
+        land.set = mock.Mock(terrains=["Grass", "Water"], tiles={}, models={})
         plan.drv = mock.Mock(check=mock.Mock(files=lambda: {"green.are": b""}))
         with mock.patch.object(plan, "land", lambda area: land, create=True):
             lake, stream = [(25.0, 10.0 * y) for y in (2, 1, 3, 0, 4)], [(10.0, 15.0), (5.0, 10.0)]
@@ -4070,7 +4071,7 @@ endnode
         work = jobs.Jobs(self.drv, None, None)
         self.drv.check = mock.Mock(files=lambda: {"a.are": b""})
         corner = {(x, y): ("Water" if x > 2 else "Cobble", 0) for x in range(5) for y in range(5)}
-        with mock.patch.multiple(work, land=lambda area: mock.Mock(corner=corner, edge={}), all_in=lambda *_: [("Boat", (45, 45, 0, (0, 0, 1, 1)))], called_so=lambda *_: [], middle_of_room=lambda *_: None):
+        with mock.patch.multiple(work, land=lambda area: mock.Mock(corner=corner, edge={}, set=mock.Mock(terrains=["Cobble", "Water"], tiles={}, models={})), all_in=lambda *_: [("Boat", (45, 45, 0, (0, 0, 1, 1)))], called_so=lambda *_: [], middle_of_room=lambda *_: None):
             self.assertEqual([work.meant("a", name)[:2] for name in ("Pier", "the wooden dock", "water's edge")], [(25, 20)] * 3)
             self.assertIn("Nothing is called Pier, so the edge of the water was taken, (25, 20) m", work.notes)
             self.assertEqual([work.finds("a", name) for name in ("Pier", "the wooden dock", "water", "fountain")], [True, True, True, False])  # so a sentence knows what next_to= takes

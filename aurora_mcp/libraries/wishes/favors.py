@@ -3,6 +3,8 @@ the staff". It is a quest all the same: tasks.py hears it, telling.py writes the
 import re
 from typing import NamedTuple
 
+import demands
+
 GERUNDS = {"bringing": "bring", "driving": "drive", "making": "make", "taking": "take", "rescuing": "rescue", "saving": "save", "chasing": "chase", "solving": "solve", "giving": "give", "removing": "remove", "leaving": "leave", "getting": "get", "stopping": "stop", "digging": "dig"}
 TELLS = r"[^.;!?\n]"
 PLAYER = r"(?:the\s+(?:players?|party|adventurers?|heroes|hero|visitors?)|whoever|anybody|anyone|somebody|someone|everybody|everyone)"
@@ -15,13 +17,16 @@ FAVORS = (
     re.compile(rf"\b(?:needs|is looking for|looks for|searches for|misses|wants)\s+(?P<thing>(?:an?|the|his|her|some|two|three|four|five|six|seven|eight|ten|\d+)\s+(?!player){TELLS}+?)(?P<and>\s+and\s+(?:gives?|pays?|offers?|promises)\s+(?P<gets>{TELLS}+?)(?:\s+for\s+(?:it|them|that|him|her))?)?{END}", re.I))
 MORE = (  # further ways to say it, each with the words for the task
     (re.compile(rf"\bwants?\s+(?P<what>(?:the|an?|his|her|their|all|these|those)\s+(?:[\w'’-]+\s+){{1,3}}?)(?:gone|dead|killed|driven (?:out|away)|out of (?:the|his|her)\s+[\w-]+)\b(?:\s+and\s+(?:gives?|pays?|offers?|promises)\s+(?:with\s+)?(?P<gets>{TELLS}+?))?{END}", re.I), "kill {what}"),
-    (re.compile(rf"\b(?:asks?|begs?|sends?)\s+{PLAYER}\s+for\s+(?!help\b|advice\b)(?P<what>(?:an?|the|his|her|their|some|two|three|four|five)\s+{TELLS}+?){END}", re.I), "bring me {what}"),
+    (re.compile(rf"\b(?:asks?|begs?|sends?)\s+{PLAYER}\s+for\s+(?!help\b|advice\b|(?:the|an?|their|his|her)\s+{demands.LET_IN}\b)(?P<what>(?:an?|the|his|her|their|some|two|three|four|five)\s+{TELLS}+?){END}", re.I), "bring me {what}"),
     (re.compile(rf"\b(?:pays?|offers?|promises|gives?)\s+(?P<gets>\d+\s+(?:gold|gp|coins?)(?:\s+(?:pieces|coins))?)\s+for\s+(?P<what>(?:an?|the|his|her|their|each|every)\s+{TELLS}+?){END}", re.I), "bring me {what}"),
     (re.compile(rf"\b(?:pays?|offers?|promises|gives?)\s+(?P<gets>{TELLS}{{3,60}}?)\s+(?:if|when|once|as soon as)\s+(?P<what>(?:the|his|her|their|nobody|everybody|all)\s+{TELLS}+?\s+(?:is|are)\s+{TELLS}+?){END}", re.I), "see to it that {what}"))
+HELP = re.compile(rf"\b(?:asks?|begs?|implores?|needs?)\s+(?:{PLAYER}\s+for\s+help|help\s+(?:from|of)\s+{PLAYER})(?P<with>\s+(?:with|against)\s+{TELLS}+?)?(?:\s*,?\s+and\s+(?:gives?|pays?|offers?|promises)\s+(?P<gets>{TELLS}+?))?{END}", re.I)  # what for, that was told before
 LOST = re.compile(r"\b(?:lost|loses|hidden|hides|hid|stole|stolen|steals|took|taken|dropped|buried|misplaced|missing|miss(?:es)?)\s+(?P<what>(?:the|his|her|their|an?)\s+[\w'’-]+(?:\s+(?!(?:and|but|in|at|on|from|for|to|of|who|that|which|is|are|was)\b)[\w'’-]+)?(?:\s+of\s+(?:the|his|her|their|an?)\s+[\w'’-]+)?)", re.I)
+IS_GONE = re.compile(r"\b(?P<what>(?:the|his|her|their)\s+(?:(?!(?:and|but|who|that|which|is|are|was|were)\b)[\w'’-]+\s+){0,2}?[\w'’-]+)(?=(?:,\s+(?:an?|the|his|her|their)\s+[^,.;:!?\n]+,)?\s+(?:was|were|is|are|has been|have been)\s+(?:stolen|lost|taken|missing|hidden|gone)\b)", re.I)  # "the prize, a silver cup, was stolen"
 WHAT = r"(?:an?|the|his|her|their|some|\d+|one|two|three|five|ten|twenty)\s+[^.;,!?\n]+"
 
 
+OTHER_WORDS = re.compile(r",\s+(?:an?|the|his|her|their)\s+(?:[\w'’-]+\s+){0,3}[\w'’-]+(?=\s*(?:[,.;:!?\n]|$))", re.I)
 NO_GOODS = re.compile(r"\b(?:kiss(?:es)?|hand|thanks|blessings?|smile|love|life|heart|friendship|help|advice|word|promise|freedom|song|dance|beer for life)\b", re.I)  # nobody can put these into a pack
 TOLL = re.compile(r"^(?:\d+|an?|some)\s+(?:gold|gp|coins?)\b[^.;]*\bfrom\s+(?:every|any)(?:body|one)\b", re.I)
 
@@ -46,10 +51,17 @@ def plain(verb):
 def favor(wish, start=0, stop=None):
     """[Favor] of this part of the wish, each once"""
     out = []
-    for n, said in [*((-1, one) for one in MORE), *enumerate(FAVORS)]:
+    for n, said in [*((-1, one) for one in (*MORE, (HELP, "{what}"))), *enumerate(FAVORS)]:
         said, words = said if n < 0 else (said, "")
         for hit in said.finditer(wish, start, len(wish) if stop is None else stop):
             has = hit.groupdict()
+            if said is HELP:
+                gone = sorted([*LOST.finditer(wish, 0, hit.start()), *IS_GONE.finditer(wish, 0, hit.start())], key=lambda one: one.start())
+                if not has["with"] and not gone:
+                    continue  # nobody said what the matter is
+                has["what"] = f"help{has['with']}" if has["with"] else f"bring back {re.sub(r'^(?:an?|the)[ ]', 'the ', gone[-1]['what'], flags=re.I)}"
+                if not has["with"] and (more := OTHER_WORDS.match(wish, gone[-1].end("what"))):  # "the prize, a silver cup": nobody finds a prize without knowing what it is
+                    has["what"] += more[0]
             task = words.format(what=has["what"].strip()) if words else has.get("do") or (f"{plain(has['finds'])} {has['it']}" if has.get("finds") else f"{plain(has['ing'])} {has['it']}" if has.get("ing") else f"bring me {has['thing']}")
             if n == 4 and not re.search(r"\s(?:from|out of|back|that|which)\b|\bstolen|lost\b", has["thing"], re.I) and not has.get("gets"):
                 continue  # "he needs a rest" is no errand

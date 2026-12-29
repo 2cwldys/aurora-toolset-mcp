@@ -128,6 +128,11 @@ class Words(unittest.TestCase):
             self.assertFalse(self.understood(sentence)[1], sentence)
         self.assertEqual((self.understood("a widow who weeps at the altar")[1], self.understood("a widow who weeps at the altar")[2].says), (("", "at", "altar"), ("*weeps*",)))
 
+    def test_games_drunkards_and_who_is_tied(self):
+        for sentence, rest, act in (("two children play hide and seek", "two children", ("patrol", "", "")), ("a boy plays tag around the well", "a boy", ("patrol", "around", "well")), ("a dwarf sleeps drunk behind the barrels", "a dwarf drunk", ("sleep", "behind", "barrels")),
+                                    ("a man sits tied on the floor", "a man", ("rest", "on", "floor")), ("a baker who counts money", "a baker", ("work", "", "")), ("a priest holds a long speech", "a priest", ("talk", "", ""))):
+            self.assertEqual(self.understood(sentence)[:2], (rest, act), sentence)
+
     def test_who_lies_somewhere_is_asleep_there(self):
         """"A sick man lies in the bed" stood in the middle of the room, and "two dogs lie at the fire" anywhere but there: nobody knew the word"""
         for sentence, rest, act in (("a sick man lies in the bed", "a sick man", ("sleep", "in", "bed")), ("two dogs lie at the fire", "two dogs", ("sleep", "at", "fire")), ("a wolf lying beside the campfire", "a wolf", ("sleep", "beside", "campfire")),
@@ -549,7 +554,7 @@ class Places(World):
         self.settle(plan, area, ("a man, working", "commoner", 1, "Man"))
         x, y = (float(self.root["Creature List"][0][f"{axis}Position"]) for axis in "XY")
         outdoors = copy.copy(plan.land(area))
-        outdoors.set = SimpleNamespace(interior=False, entries=[], groups=[], called={})
+        outdoors.set = SimpleNamespace(interior=False, entries=[], groups=[], called={}, terrains=[], tiles={}, models={})
         tile = [(int(x // 10), int(y // 10))]
         with mock.patch.object(plan, "land", lambda _: outdoors), mock.patch.object(plan, "standing", lambda _: [{"name": "Well", "covers": tile}]), mock.patch.object(plan, "bridges", lambda _: []), \
                 mock.patch.object(living, "begins", lambda *_: None):
@@ -571,7 +576,7 @@ class Places(World):
         self.settle(plan, area, ("a man, working", "commoner", 1, "Man"))
         x, y = (float(self.root["Creature List"][0][f"{axis}Position"]) for axis in "XY")
         outdoors = copy.copy(plan.land(area))
-        outdoors.set = SimpleNamespace(interior=False, entries=[], groups=[], called={})
+        outdoors.set = SimpleNamespace(interior=False, entries=[], groups=[], called={}, terrains=[], tiles={}, models={})
         with mock.patch.object(plan, "land", lambda _: outdoors), mock.patch.object(living, "begins", lambda *_: (x + 3, y, 1, 0)), mock.patch.object(company, "way_in", lambda *_: (x, y, (1, 0))), mock.patch.object(living, "middle", lambda *_: (x + 1, y)):
             told = self.settle(plan, area, ("two guards at the gate", "guard", 2, "Guard"))
             self.assertIn("at the way in", told)
@@ -1065,7 +1070,7 @@ class Calls(World):
         """"A blacksmith, next to the smithy" was told that nothing is called so, though room 3 of the plan is, with the anvil in it. She got no place and no shop"""
         plan, area, told = self.plan, self.area, []
         outdoors = copy.copy(plan.land(area))
-        outdoors.set = SimpleNamespace(interior=False, entries=[], groups=[], called={})
+        outdoors.set = SimpleNamespace(interior=False, entries=[], groups=[], called={}, terrains=[], tiles={}, models={})
         sides = sorted(outdoors.tiles())
         near, far = {sides[0]}, set(sides[len(sides) // 2:])
         plan.land, plan.standing, plan.bridges, plan.rooms_in = lambda _: outdoors, lambda _: [], lambda _: [], lambda *_: {1: (near, ""), 3: (far, "smithy")}

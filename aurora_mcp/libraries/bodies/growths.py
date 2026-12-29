@@ -19,6 +19,7 @@ import modelpack
 import modeltext
 import races
 import skins
+import terrain
 import visages
 from heads import Wish
 
@@ -275,6 +276,19 @@ def made_wings(shelf, wish, form, dyes):
     if not shelf.has(f"{name}.mdl"):
         shelf.files |= limbs.recolored(kind.model, name, shelf.get, dye, tint, kind.middle, kind.wide, dyes, note_of("wings", form, wish))
     return shelf.row("wingmodel", name, f"Wings, {form}, {wish.color if tint else f'{dye.rstrip(chr(49) + chr(50))} {dyes[dye]}'}")
+
+
+def on_a_head(fields, haks=()):
+    """What of ours has grown on somebody's head: {"crown"}, {"hair", "beard"}. Their fields tell only its number, its model says the rest"""
+    number = int(fields.get("xAppearance_Head") or fields.get("Appearance_Head") or 0)
+    letter = NUMBERS.get(int(fields.get("Race", 6)))
+    if number < 200 or not letter:
+        return set()
+    try:
+        first = modelpack.beginning(terrain.found_file(head_file(f"p{'f' if int(fields.get('Gender', 0)) else 'm'}{letter}0", number), haks)[0])
+    except ValueError:
+        return set()
+    return {hit[1].decode() for hit in NOTE.finditer(first.split(b"\n")[0])} if GROWN_ON.match(first) else set()
 
 
 def head_file(body, number):

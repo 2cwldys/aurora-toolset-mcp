@@ -7,10 +7,14 @@ from unittest import mock
 sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]  # the engine, and its library
 import test_hamlet as world  # noqa: E402  it loads the shelf
 
+from nwn import gff
+
+import creatures
 import demands
 import homes
 import plans
 from demands import MISSING, THERE, WRONG
+from module_check import load_gff, packed
 
 
 class Homes(unittest.TestCase):
@@ -37,6 +41,16 @@ class Homes(unittest.TestCase):
         self.assertEqual(self.heard("a captain walks from the quay to the inn"), [])  # that is his way
         self.assertEqual(self.heard("a captain. The captain tells of a ship that never came back"), [])
         self.assertEqual(self.heard("a village without a road"), [("a village", "area", 1), ("without a road", "area", 0)])
+
+    def test_a_camp_is_a_fire_with_something_to_sleep_on(self):
+        """It was made as a building that nobody could place, or one bedroll was the whole camp"""
+        camp = next(one for one in demands.heard("A bridge over a river. A camp of travelers with tents stands beside it.") if one.words == "A camp")
+        self.assertEqual(camp.how, 'furnish(area="AREA", what="a camp")')
+        thing = lambda name, x: gff.Struct(9, LocName=creatures.text(name), Tag=gff.CExoString("T"), TemplateResRef=gff.ResRef("x"), X=gff.Float(x), Y=gff.Float(20.0), Z=gff.Float(0))
+        root, kind = load_gff(self.plan.drv.check.files()[f"{self.area}.git"])
+        for some, state in (([], MISSING), ([("Campfire", 20.0)], MISSING), ([("Campfire", 20.0), ("Bedroll", 60.0)], MISSING), ([("Campfire", 20.0), ("Bedroll", 24.0)], THERE)):
+            root["Placeable List"] = gff.List([thing(*one) for one in some])
+            self.assertEqual(homes.checks(camp, self.plan.drv.check.files() | {f"{self.area}.git": packed(root, kind)}, (self.area,))[0], state, some)
 
     def test_land_that_is_only_painted_or_a_heap_is_none(self):
         """A theater with a painted forest was built in a forest, and a cave with a mountain of gold on a mountain"""

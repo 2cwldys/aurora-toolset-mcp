@@ -12,7 +12,7 @@ import shelf
 SAME = [re.compile(rf"\b(?:{words})s?\b", re.I) for words in (
     "house|cottage|home|hut|cabin|hovel|dwelling|shack|lodge|farmhouse", "well", "inn|tavern|pub|alehouse", "temple|church|chapel|shrine", "barn|stable|granary", "watchtower|guard tower|tower", "windmill|mill",
     "farm|farmstead", "market|market stall|stall|bazaar", "field|crop", "garden", "grave|graveyard|cemetery", "barracks|garrison", "mausoleum|crypt|tomb", "camp|campsite|encampment", "ship|boat", "fountain", "wagon|cart|caravan",
-    "bridge|footbridge", "cave|cavern|grotto", "city gate|castle gate|gate")]
+    "bridge|footbridge", "sewer entrance|manhole|sewer grate|sewer hole", "cave|cavern|grotto", "city gate|castle gate|gate")]
 ROAD = re.compile(r"\b(?:roads?|streets?|paths?|trails?|lanes?)\b(?! ?side)", re.I)
 GATE = re.compile(r"\bgates?$", re.I)
 UNLIKE = re.compile(r"\b(?:burned|destroyed|ruined|ruin|evil|breach|door|gate|webbed|wizard|floating|exit)\b", re.I)  # only who says so means such a one

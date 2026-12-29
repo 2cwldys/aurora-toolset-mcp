@@ -275,6 +275,20 @@ def theater(a):
     lit(a, 6)
 
 
+def dressing_room(a):
+    """Where actors put on their costumes: a mirror over a table with candles for each, wardrobes, chests full of old clothes"""
+    f = a.frame
+    for table in a.at_wall("side table", ("left", "right"), 2, before=1.2, apart=3):
+        a.seat(table, "stool")
+        a.on(table, "candle", 0.4)
+    a.hang("mirror", ("left", "right", "head"), 2, apart=3)
+    a.at_wall("wardrobe", many=2)
+    a.at_wall("chest", many=2, before=0.8)
+    a.rug(f.long * 0.5, 0, "rug") if f.broad > 7 else None
+    a.stand("couch", *f.at(f.long * 0.5, 0), a.facing("back")) if a.style in ("royal", "rich") and f.broad > 7 else None
+    lit(a, 3)
+
+
 def crypt(a):
     """The dead in rows, the one that counts at the end"""
     f = a.frame
@@ -349,6 +363,18 @@ def storage(a):
     a.at_wall("chest", many=2)
     a.at_wall("wheelbarrow", before=0.3)
     a.at_wall("drawers")
+    lit(a, 4)
+
+
+def brewery(a):
+    """The vats in the middle, where one walks around them, the fire under it all, and what is ready in barrels along the walls"""
+    f = a.frame
+    for forge in a.at_wall("forge", ("head", "left", "right"), before=1.8, near=(f.long, 0)):
+        a.at_wall("firewood", near=f.of(forge.x, forge.y))
+    a.rows("vat", f.long * 0.3, f.long * 0.72, 3.6, aisle=1.4, across=2) if f.broad > 8 else a.at_wall("vat", many=2, before=1.2)
+    a.at_wall("side table", before=0.9)
+    for roles in (["barrel", "barrel", "keg"], ["barrel", "keg"], ["sacks", "sacks", "crate"]):
+        a.heap(roles, 5 if f.long * f.broad > 90 else 3)
     lit(a, 4)
 
 
@@ -544,12 +570,12 @@ def stable(a):
 
 # (the words for it, the recipe): the first one that fits
 ROOMS = ((r"dining ?(?:halls?|rooms?)|banquet\w*|feast\w*|mess ?halls?|great halls?|mead ?halls?|refector\w+", dining_hall), (r"throne ?(?:rooms?|halls?)|audience\w*|grand halls?|court ?rooms?|(?:king|queen|lord|lady|ladie|prince|princess|duke|baron)\W?s?\W? halls?|royal halls?|halls? of (?:the )?(?:\w+ )?(?:king|queen|lord)s?", throne_room),
-         (r"class ?rooms?|lecture\w*|school ?rooms?", classroom), (r"theat(?:er|re)s?|auditoriums?|opera\w*|playhouse|concert\w*|stages?", theater),
+         (r"class ?rooms?|lecture\w*|school ?rooms?", classroom), (r"(?:dressing|changing|costume|make ?up|powder) ?(?:rooms?|chambers?)|cloak ?rooms?|wardrobe rooms?", dressing_room), (r"theat(?:er|re)s?|auditoriums?|opera\w*|playhouse|concert\w*|stages?", theater),
          (r"kitchens?|cook\w*|scullery|galleys?", kitchen), (r"guest ?rooms?|dormitor\w+|infirmar\w+|sick ?rooms?|hospital\w*", guest_room), (r"bed ?(?:rooms?|chambers?)|(?<!log )(?<!hunting )cabins?|sleeping\w*|chambers? of the (?:king|queen|lord|lady)|nursery", bedroom),
          (r"librar\w+|archives?|scriptorium", library), (r"stud(?:y|ys|ies)|offices?|den of a (?:scholar|noble)", study), (r"barracks|guard ?(?:rooms?|houses?)|garrison", barracks), (r"armou?r(?:y|ies)|training\w*|arsenal", armory),
          (r"smith\w*|forges?|blacksmith\w*", smithy), (r"temples?|chapels?|church\w*|shrines?|sanctuar\w+|cathedral|altars?|sanctum", temple), (r"crypts?|tombs?|mausoleum\w*|burial\w*|catacombs?|ossuar\w+|graves?|coffins?|barrows?", crypt),
          (r"jails?|prisons?|dungeons?|torture\w*|cells?", prison), (r"treasur\w+|vaults?|hoard", treasury), (r"laborator\w+|labs?|alchem\w+|wizards?|mages?|sorcer\w+|warlocks?|observator\w+|arcane\w*|ritual\w*|summoning\w*", laboratory),
-         (r"taverns?|tap ?rooms?|inns?|pubs?|bar ?rooms?|common ?rooms?|ale ?houses?|bordello|brothel", tavern), (r"shops?|stores?(?! ?rooms?)|markets?|boutique|trader\w*|merchants?", shop),
+         (r"brew\w*|distiller\w+|still ?rooms?|vat ?rooms?", brewery), (r"taverns?|tasting ?rooms?|tap ?rooms?|inns?|pubs?|bar ?rooms?|common ?rooms?|ale ?houses?|bordello|brothel", tavern), (r"shops?|stores?(?! ?rooms?)|markets?|boutique|trader\w*|merchants?", shop),
          (r"storages?|store ?rooms?|cellars?|warehouses?|cargo\w*|pantr\w+|larders?|basements?|attics?|closets?|hold", storage), (r"council\w*|meeting ?\w*|war ?rooms?|conference|map ?rooms?|strategy", council),
          (r"entrance ?(?:halls?|rooms?|chambers?)?|lobb(?:y|ies)|foyer|vestibule|galler(?:y|ies)|corridors?|hall ?ways?|museum", entrance), (r"music\w*|parlou?rs?|salons?|ball ?rooms?|drawing ?rooms?", parlor),
          (r"living ?rooms?|sitting ?rooms?|homes?|houses?|cottages?|huts?|farm\w*", living_room), (r"workshops?|tailor\w*|carpenter\w*|atelier|weaver\w*", workshop), (r"stables?|barns?|stalls?", stable),
@@ -640,11 +666,12 @@ def wished(words, rows=()):
     from rooms import wanted  # which needs furniture, too
     recipe, asks, lost = None, [], []
     text = re.sub(r"\bwithout (?:any )?", "no ", " ".join(re.sub(r"[_-]", " ", str(words).lower()).split()))
+    of_animals = furniture.STABLED.search(text) and "market" not in text  # "a stable with four stalls"
     for part in (part.strip() for part in re.split(r"[,;.\n]|\band\b|\bwith\b|\bplus\b", text)):
         if not re.search(r"[a-z]{3}", part):
             continue
         room, more, there = next(((hit, one) for said, one in ROOMS if (hit := re.search(rf"\b(?:{said})\b", part))), None), {}, furniture.spans(part)
-        if room and not any(start < room[0].start() or (start, end) == room[0].span() or start == room[0].end() + 1 for start, end, _ in there):  # not "a chest for the kitchen", "a kitchen table"
+        if room and not any(start < room[0].start() or start == room[0].start() and end >= room[0].end() or start == room[0].end() + 1 for start, end, _ in there):  # not "a chest for the kitchen", "a kitchen table", "a market stall"
             recipe, part = recipe or room[1], part[room[0].end():]
             there = furniture.spans(part)
         elif not there and (like := furniture.ready_made(part)):  # a logbook is a book
@@ -657,7 +684,7 @@ def wished(words, rows=()):
             else:
                 lost.append(part)
         each = next((many for role, many, _ in reversed(asks) if role in TABLES), 1) if re.search(r"\beach\b(?! (?:side|end|corner|wall))|\bat each\b", part) else 1  # "two tables with four chairs each"
-        asks += [(ask.role, wanted(ask, each if ask.role in furniture.SEATS else 1), ask.where or f"beside {ask.role}" * bool(re.search(r"\b(?:another|second)\b", ask.before))) for ask in furniture.asked(part, more)]
+        asks += [(ask.role, wanted(ask, each if ask.role in furniture.SEATS else 1), ask.where or f"beside {ask.role}" * bool(re.search(r"\b(?:another|second)\b", ask.before))) for ask in furniture.asked(part, more) if not (of_animals and ask.role == "market stall")]
     return recipe, asks, lost
 
 
@@ -728,9 +755,11 @@ ON_TOP = ("plate", "cup", "candle", "food", "bottle", "books", "open book", "sca
 HANGING = ("banner", "great banner", "painting", "trophy", "shield", "torch", "wall map", "dartboard", "window")
 TOPS = ("long table", "table", "round table", "side table", "desk", "altar", "bar", "counter", "night table", "sideboard")  # what these can stand on
 LYING = ("flower bed", "bones", "skulls", "mushrooms", "treasure", "skeleton", "rock", "web", "bedroll", "log", "hay", "fish")
-FREE = ("altar", "lectern", "pedestal", "fountain", "orb", "campfire", "tomb", "coffin", "bar", "counter", "throne", "anvil", "dummy", "drum", "harp", "easel", "sawhorse", "vat", "cauldron")  # nothing has to be behind them
+FREE = ("altar", "lectern", "pedestal", "fountain", "orb", "campfire", "tomb", "coffin", "bar", "counter", "throne", "anvil", "dummy", "drum", "harp", "easel", "sawhorse", "vat", "cauldron", "market stall")  # nothing has to be behind them
+HEAP = 10  # so many barrels lie together, and more of them make another heap
+CROWD = 4  # more seats than these, and nobody says at what: they stand in rows
 USUAL = {"altar": "head", "throne": "head", "great statue": "head", "lectern": "head", "campfire": "middle", "fountain": "middle", "orb": "middle", "long table": "middle", "round table": "middle",
-         "table": "middle"}  # where something new belongs in a room, if nobody says it. All others stand at a wall
+         "table": "middle", "market stall": "middle"}  # where something new belongs in a room, if nobody says it. All others stand at a wall
 
 
 def near_it(thing, asks):
@@ -754,6 +783,13 @@ def thrones(a, many, where):
             if done < many and a.instead("throne", ("armchair", "chair", "stool", "standing light", "plant"), None, (first.x + far * math.cos(turn), first.y + far * math.sin(turn), first.turn)):
                 done += 1
     return done
+
+
+def in_rows(a, role, many):
+    """Seats for an audience: rows across the room with a way between them -> how many of them found a place"""
+    f, before = a.frame, len(a.things)
+    a.rows(role, 2.2, f.long - 2.6, 1.15, aisle=0.7)
+    return min(many, len(a.things) - before)
 
 
 def extra(a, role, many, where=""):
@@ -794,10 +830,15 @@ def extra(a, role, many, where=""):
             if not any(a.round(u, v, 4 if its is None else its, chair=seat) if role == "round table" else a.table(u, v, role=role, chair=seat, guests=its) for u, v in a.around(*(spots.get(where) or (f.long / 2, 0)), 0.75)):
                 break  # where one finds no place the next one doesn't either
     elif role in furniture.SEATS and where in ("", f"beside {other}") and (place := beside or next((thing for thing in reversed(a.things) if thing.role in furniture.AT_IT), None)) and place.role in furniture.AT_IT:
-        if left := many - len(a.seats(place, role, many)):
+        left = many - len(a.seats(place, role, many))
+        if left > CROWD and not beside:  # so many don't sit around one small table
+            left -= in_rows(a, role, left)
+        if left > 0:
             a.near(role, *f.of(place.x, place.y), left, beside=None)
     elif role == "pew":
         a.rows(role, 3.0, f.long - 5, 1.7)
+    elif role in ("chair", "stool") and not where and many > CROWD and (lost := many - in_rows(a, role, many)) >= 0:
+        a.near(role, f.long * 0.5, 0, lost, a.facing("back")) if lost else None
     elif where == "corner":
         a.corner(role, many)
         a.at_wall(role, many=many - (len(a.things) - before), before=0.3, near=(f.long, f.broad / 2)) if len(a.things) - before < many else None
@@ -806,7 +847,9 @@ def extra(a, role, many, where=""):
     elif role in LYING:
         a.loose(role, many, 0.1, near=(*spots[where], 4) if where in spots else None)
     elif many > 2 and role in ("barrel", "crate", "sacks", "pots", "keg"):
-        a.heap([role], many, near=spots.get(where))
+        left = many
+        while left > 0 and (heaped := a.heap([role], min(left, HEAP), near=spots.get(where))):  # thirty barrels are three heaps
+            left -= len(heaped)
     else:
         a.at_wall(role, many=many, before=0.5, near=spots.get(where))
         if len(a.things) - before < many:

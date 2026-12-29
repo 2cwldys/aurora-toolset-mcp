@@ -60,7 +60,7 @@ class OnTop(unittest.TestCase):
         """-> (where it stands, what is said) in a hall with the king at 12.35, 10 and a maid far away from any table"""
         work = Pretend({"hall.git": an_area(("King Aldric", "KING", "king", 12.35, 10), ("Berta", "BERTA", "berta", 30, 30))})
         there = {"King Aldric": (12.35, 10), "Berta": (30, 30), "Long Table": (10, 10), "Statue": (5, 5)}
-        work.meant = lambda area, name, x=None, y=None: (*there[whereto.handle(name)[0]], 0, (-0.3, -0.3, 0.3, 0.3))
+        work.meant = lambda area, name, x=None, y=None, newest=False: (*there[whereto.handle(name)[0]], 0, (-0.3, -0.3, 0.3, 0.3))
         work.choice, work.ground, work.on_ground = lambda kind, name: {"resref": name, "path": ["New", name.title()]}, lambda area: None, lambda *_: 0.0
         pieces = {"goblet": GOBLET, "statue": STATUE}
         with mock.patch.object(furniture, "Store", lambda *_: pieces.__getitem__), mock.patch.object(placed, "standing", lambda *_: (HALL, [])):
@@ -79,6 +79,17 @@ class OnTop(unittest.TestCase):
         spots, notes = self.on("on the Long Table")
         self.assertEqual((spots[0][2], notes), (0.87, ["Goblet stands on Long Table"]))
         self.assertEqual(self.on("on the Statue"), (None, ["There is no free place on Statue for Goblet, so it is beside it"]))
+
+    def test_of_several_tables_the_newest_is_meant(self):
+        """Cards lay on one round table, and the coins that belong to them on another"""
+        asked = []
+        work = Pretend({"hall.git": an_area()})
+        work.choice, work.ground, work.on_ground = lambda kind, name: {"resref": name, "path": ["New", name.title()]}, lambda area: None, lambda *_: 0.0
+        work.meant = lambda area, name, x=None, y=None, newest=False: asked.append(newest) or (10, 10, 0, (-0.3, -0.3, 0.3, 0.3))
+        with mock.patch.object(furniture, "Store", lambda *_: {"goblet": GOBLET}.__getitem__), mock.patch.object(placed, "standing", lambda *_: (HALL, [])):
+            work.set_on("hall", "on the round table", "goblet")
+            work.set_on("hall", "the round table", "goblet")
+        self.assertEqual(asked, [True, False])
 
     def test_nothing_small_lies_in_another_on_the_floor(self):
         """The second goblet next to the maid stood in the first one"""

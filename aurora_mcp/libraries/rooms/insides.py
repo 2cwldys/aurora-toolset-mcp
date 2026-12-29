@@ -41,7 +41,8 @@ BEHIND = (
     (r"banks?|counting ?house|money ?(?:lender|changer)s?", [("tic01", 7, 7, "an entrance hall, a treasury, two offices", "castle, candle light")]),
     (r"(?:town|city) ?halls?|court ?houses?|embass(?:y|ies)|consulate|mayor\w*|magistrate\w*", [("tic01", 8, 8, "a large council hall, an entrance hall, two offices, an archive", "castle, candle light")]),
     (r"brothels?|bordellos?|casinos?|gambling\w*|festhalls?", [("tin01", 6, 5, "a large taproom, four small bedrooms, a kitchen", "tavern, warm red light")]),
-    (r"brewer(?:y|ies)|winer(?:y|ies)|distiller(?:y|ies)|wine ?cellars?", [("tin01", 5, 4, "a cellar, a taproom, a storage room, a bedroom", "tavern, warm fire light")]),
+    (r"brewer(?:y|ies)|brew ?houses?|distiller(?:y|ies)", [("tin01", 5, 4, "a large brewery, a taproom, a storage room, a bedroom", "tavern, warm fire light")]),
+    (r"winer(?:y|ies)|wine ?cellars?", [("tin01", 5, 4, "a cellar, a taproom, a storage room, a bedroom", "tavern, warm fire light")]),
     (r"orphanages?|nurser(?:y|ies)", [("tin01", 5, 4, "a dormitory, a living room, a kitchen, a bedroom", "house, cozy, fire light")]),
     (r"alchemist\w*|apothecar(?:y|ies)|herbalist\w*", [("tin01", 4, 4, "a shop, a laboratory, a bedroom", "shop, candle light")]),
     (r"tailor\w*|weaver\w*|cobbler\w*|jewell?er\w*|carpenter\w*|potter\w*|tanner\w*|artisan\w*", [("tin01", 4, 4, "a workshop, a shop, a bedroom", "house, warm candle light")]),
@@ -99,6 +100,7 @@ OPEN = ((r"court ?yards?|ramparts?|battlements?|moats?|drawbridges?|(?:castle|pa
         (r"forests?|woods|woodlands?|grove|glade", "ttf01"), (r"city|town|streets?|alleys?|harbou?r|docks?|plaza|(?<!village )market ?(?:squares?|places?)", "tcn01"),
         (r"village|hamlet|farms?|fields?|meadows?|hills?|roads?|paths?|rivers?|lakes?|ponds?|countryside|rural|plains?|camp|swamps?|marsh\w*|garden|graveyard|cemetery|valley|clearing|outside|outdoors", "ttr01"))
 SKY = re.compile(rf"\b(?:{'|'.join(words for words, _ in OPEN)})\b", re.I)
+DEEP = re.compile(r"\b(?:sewers?|catacombs?|crypts?|ice ?caves?|caves?|caverns?|mines?|dungeons?)$", re.I)
 WITHIN = re.compile(r"\b(?:in|inside|within|beneath|below|under)((?: [\w']+){1,4})", re.I)  # "a camp in a cave" is in a cave
 # buildings that one means the inside of when the name ends with them: a "City Bank" is no street, but a river bank no house
 TRADE = re.compile(r"\b(?:hospitals?|monaster(?:y|ies)|abbeys?|convents?|schools?|academ(?:y|ies)|universit(?:y|ies)|colleges?|theat(?:er|re)s?|operas?|playhouses?|(?<!river )(?<!west )(?<!east )banks?|embass(?:y|ies)|"
@@ -192,6 +194,10 @@ def fitting(name, rooms="", mood=""):
         return "ttr01" if file == "ttf01" and re.search(r"\b(?:lakes?|ponds?|sea|islands?|river\w*)\b", text) else file, 0, 0, "", ""  # the woods have no open water, the country has both
     if not rooms and (whole := next((one for words, one in ALONE if said(words, name)), None)):
         return whole
+    if re.search(r"\b(?:lava|magma)\b", rooms, re.I):
+        return "tde01", 0, 0, "", "dungeon, dark, red light"  # the only ground of the game with lava in it
+    if deep := next((those for part in (name, re.split(r"[,;.]", rooms)[0]) for hit in WITHIN.finditer(part) if (kind := DEEP.search(hit[1])) and (those := choices(kind[0]))), None):
+        return deep[0]  # "a brewery in the mines" has walls of rock, whatever a brewery is made of elsewhere
     found = (said_last(name) or said_last(rooms) or choices(text) or next((those for words, those in ROOMS_OF if re.search(rf"\b(?:{words})\b", text)), None) or HOUSE)[0]
     return next(one for words, one in SPOKEN if re.search(rf"\b(?:{words})\b", text)) if rooms and found[3].startswith("= ") else found
 

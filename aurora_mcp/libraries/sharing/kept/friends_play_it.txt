@@ -7,32 +7,33 @@ call: play_with_friends(what="my friend can't join")
 shows: sharing play_with_friends
 accepted: after update 392, 2026-12-27, 226faa47: the first one
 accepted: after update 548, 2026-12-28, 1cc2d833: it says what to do, one friend before all of them, and no longer that nobody has tried it
+accepted: after update 598, 2026-12-29, 746f7cd3: the made-up game knows six more things that rooms are furnished with, so the next free row of its placeables is another one
 ---
 said 1
   - Made HOME/hak/inn_top.hak, placeables.2da starting from the base game:
-  - row 222: Label dd_pl_paint1 -> Long_Table (a copy of row 0)
+  - row 228: Label dd_pl_paint1 -> Long_Table (a copy of row 0)
   - The module doesn't use it yet: add_haks(['inn_top']). With on_top=True it wins over the haks the module has.
 said 2
   - Added and saved: inn_top
 said 3
   - Ready: HOME/workspace/nwsync/on_paper
-  - It holds 1 file of inn_top.hak: 19 KB, packed 3 KB, 1 of them new. Each was read back and is right. The module itself isn't in it, it stays on the server.
+  - It holds 1 file of inn_top.hak: 20 KB, packed 3 KB, 1 of them new. Each was read back and is right. The module itself isn't in it, it stays on the server.
   - Let one friend try it before all of them come.
   - WHAT IS LEFT FOR THE USER, tell them each step:
-  - 1. Everything in that folder goes to the web space, as it is: first data, then manifests, and latest at the end. Then https://files.example.org/inn/latest shows 9b893cdfde807b4981423124f65c0230038d8ad9 in a browser.
-  - 2. The server has the module and its haks in its own folders, as always, and is started with: nwserver -module "on_paper" -nwsyncurl https://files.example.org/inn -nwsynchash 9b893cdfde807b4981423124f65c0230038d8ad9 -reloadwhenempty 0
+  - 1. Everything in that folder goes to the web space, as it is: first data, then manifests, and latest at the end. Then https://files.example.org/inn/latest shows 38b8a435260c1e4746e6fbd97f239dc1103b2778 in a browser.
+  - 2. The server has the module and its haks in its own folders, as always, and is started with: nwserver -module "on_paper" -nwsyncurl https://files.example.org/inn -nwsynchash 38b8a435260c1e4746e6fbd97f239dc1103b2778 -reloadwhenempty 0
   - 3. -reloadwhenempty 0 has to be there (or reload-when-empty = false under [server] in the server's settings.tml). By default the server loads its module anew when the last player has left, and then no longer tells anybody where the files are: a friend who comes alone downloads everything, comes back, and is turned away.
   - 4. Friends choose the server in the game, and the game gets the files before they enter. From outside of the network port 5121/udp has to be open in the router.
   - After each change of a hak: save, the same call again, send what is new, and start the server with the new number. Friends get only what changed.
   - MISSING OR BROKEN: 11 scripts nowhere to be found: nw_o0_death (the module); nw_o0_dying (the module); nw_o0_respawn (the module); x2_mod_def_act (the module); x2_mod_def_aqu (the module); x2_mod_def_equ (the module); x2_mod_def_load (the module); x2_mod_def_rest (the module) ...
-  - MISSING OR BROKEN: inn_top.hak: placeables.2da, row 222 Long_Table, Label: there is no model Long_Table
+  - MISSING OR BROKEN: inn_top.hak: placeables.2da, row 228 Long_Table, Label: there is no model Long_Table
   - If they prefer not to use NWSync or can't get it to work: DeltaPatcher brings friends the files of your haks instead, play_with_friends("with DeltaPatcher").
 said 4
-  - The folder HOME/workspace/nwsync/on_paper is whole: every file of the list 9b893cdfde807b4981423124f65c0230038d8ad9 was read back and is right.
+  - The folder HOME/workspace/nwsync/on_paper is whole: every file of the list 38b8a435260c1e4746e6fbd97f239dc1103b2778 was read back and is right.
   - The rest only the user can see. Go through it with them, in this order:
-  - 1. https://files.example.org/inn/latest in a browser shows exactly 9b893cdfde807b4981423124f65c0230038d8ad9. If not: the folder isn't there, lies one folder deeper, or an old one is still there.
-  - 2. https://files.example.org/inn/manifests/9b893cdfde807b4981423124f65c0230038d8ad9 is offered as a file. If the first works and this doesn't, the web space refuses files without an ending: allow them in its settings, or take another one.
-  - 3. The server was started with: nwserver -module "on_paper" -nwsyncurl https://files.example.org/inn -nwsynchash 9b893cdfde807b4981423124f65c0230038d8ad9 -reloadwhenempty 0
+  - 1. https://files.example.org/inn/latest in a browser shows exactly 38b8a435260c1e4746e6fbd97f239dc1103b2778. If not: the folder isn't there, lies one folder deeper, or an old one is still there.
+  - 2. https://files.example.org/inn/manifests/38b8a435260c1e4746e6fbd97f239dc1103b2778 is offered as a file. If the first works and this doesn't, the web space refuses files without an ending: allow them in its settings, or take another one.
+  - 3. The server was started with: nwserver -module "on_paper" -nwsyncurl https://files.example.org/inn -nwsynchash 38b8a435260c1e4746e6fbd97f239dc1103b2778 -reloadwhenempty 0
   - 4. It works for the first friend and not for one who comes alone later: that is the reload when empty, so -reloadwhenempty 0 is missing.
   - 5. Nobody even sees the server: that isn't NWSync. Port 5121/udp has to be open in the router.
   - If they prefer not to use NWSync or can't get it to work: DeltaPatcher brings friends the files of your haks instead, play_with_friends("with DeltaPatcher").
@@ -40,5 +41,5 @@ module
   module.ifo
     Mod_HakList: inn_top
 hak inn_top
-  placeables.2da: 223 rows
-    row 222, new: Label Long_Table, ModelName dd_pl_paint1, LightOffsetX 0, LightOffsetY 0, LightOffsetZ 0
+  placeables.2da: 229 rows
+    row 228, new: Label Long_Table, ModelName dd_pl_paint1, LightOffsetX 0, LightOffsetY 0, LightOffsetZ 0

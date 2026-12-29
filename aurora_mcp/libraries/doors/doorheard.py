@@ -66,20 +66,41 @@ def heard(pieces, where):
         return {"what": "\n".join(bare), "area": where["area"]}
 
 
+HIDES = re.compile(r"\b(?:the|an?|his|her|their)\s+(?P<room>(?:[\w'’-]+\s+){0,2}?[\w'’-]+)\s+(?:lies|is|stands|waits|is hidden|can be found)\s+behind\s+$", re.I)  # "the treasury lies behind a locked iron door"
+HIDDEN = re.compile(r"\s+(?:lies|is|waits)\s+(?:the|an?|his|her|their)\s+(?P<room>(?:[\w'’-]+\s+){0,2}?[\w'’-]+)(?=\s*(?:[,.;:!?\n]|$|\b(?:with|and|where)\b))", re.I)  # "behind a locked iron door lies the treasury"
+TRAPS = re.compile(rf"\b(?P<many>{demands.NUMBER.pattern})\s+(?P<kind>(?:[\w-]+\s+){{0,2}})traps\b", re.I)
+
+
+def with_all(words, wish, start, end):
+    """The call for a door, with the room that lies behind it, and with the traps for which it has no room: a door holds one"""
+    room = HIDES.search(wish[:start]) or re.search(r"\bbehind\s+$", wish[:start], re.I) and HIDDEN.match(wish, end)
+    to = f" to the {room['room'].lower()}" if room and not re.search(r"\bto (?:the|an?)\b", words, re.I) else ""
+    traps = TRAPS.search(words)
+    more = demands.number(traps["many"], "x") - 1 if traps else 0
+    said = words[:traps.start()] + f"a {traps['kind']}trap" + words[traps.end():] if traps else words
+    level = next((hit[1] for hit in [re.search(r"\blevel\s+(\d+)", wish, re.I)] if hit), "3")
+    at = f"on the way{to}" if to else "on the way to the last room"
+    call = f'make_door(what="{said}{to}", area="AREA")'
+    return call + (f', then grade(area="AREA", what="{"a" if more == 1 else more} {traps["kind"]}trap{"s" * (more > 1)} {at}, for level {level}")' if more > 0 else "")
+
+
 def hears(wish, so_far=()):
     """The guard whom one hears of in "and the guard has the key" is none to be made here, and iron bands are no thing that stands in a room"""
     taken = [(one.start, one.end) for one in so_far if one.kind in ("person", "looks", "doing", "talk")]
     out = []
     for start, end in spans(wish):
+        if re.search(r"\bbehind\s+$", wish[:start], re.I) and (lies := next((hit for hit in HIDDEN.finditer(wish, start, len(wish)) if start < hit.start() < end), None)):
+            end = lies.start()  # "behind a locked iron door lies the treasury": what lies there is said of the room
         words = wish[start:end]
         if is_own(words) and all(end <= a or start >= b for a, b in taken):
-            out.append(Demand(words, "thing", start=start, how=f'make_door(what="{words}", area="AREA")'))
+            out.append(Demand(words, "thing", start=start, how=with_all(words, wish, start, end)))
     return out
 
 
 def is_new(door):
     """Whether it has a look that the game doesn't know"""
-    return int(door.get("Appearance") or 0) == 0 and int(door.get("GenericType_New") or 0) >= len(hakbox.read_table("genericdoors", ())[0].rows)
+    table, row = hakbox.read_table("genericdoors", ())[0], int(door.get("GenericType_New") or 0)  # the game's has 3200 rows, nearly all of them free
+    return int(door.get("Appearance") or 0) == 0 and (row >= len(table.rows) or not table.rows[row][table.column("ModelName")])
 
 
 def doors_in(files, areas=None):

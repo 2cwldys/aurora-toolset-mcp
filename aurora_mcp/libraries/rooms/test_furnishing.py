@@ -1,5 +1,6 @@
 """Tests of rooms with depth and furniture: what belongs where, rooms that are there already, and finished areas that are given to the toolset. The rooms are those of the
 pretend cave of test_insides.py, and every piece of furniture is a made-up box: neither the game nor the toolset is needed."""
+import collections
 import io
 import itertools
 import math
@@ -597,6 +598,53 @@ class Furnishing(unittest.TestCase):
             for one, other in itertools.combinations(benches, 2):
                 aside = abs(one.x - other.x) if one.turn % 180 < 1 else abs(one.y - other.y)
                 self.assertTrue(aside >= one.piece.wide - 0.1 or math.dist((one.x, one.y), (other.x, other.y)) >= 0.9, (style, one, other))
+
+    def test_many_chairs_without_a_table_stand_in_rows(self):
+        """Twenty chairs for a theater were heaped around the one stool that stood there"""
+        for words in ("twelve chairs", "a stool", "ten more chairs"):
+            plan, area, _ = self.planned("one large chamber, empty") if words == "twelve chairs" else (plan, area, None)
+            plan.fitted_out(area, words)
+        chairs = [one for one in plan.drv.check.fields(f"{area}.git", "Placeable List") if furniture.ROLE_OF.get(str(one["TemplateResRef"])) == "chair"]
+        self.assertGreaterEqual(len(chairs), 18)
+        rows = [collections.Counter((round(one[way], 1), round(one["Bearing"], 2)) for one in chairs) for way in ("X", "Y")]
+        self.assertGreaterEqual(max(max(those.values()) for those in rows), 4)  # beside each other, and all look the same way
+        spots = [(one["X"], one["Y"]) for one in chairs]
+        self.assertGreater(min(math.dist(a, b) for a, b in itertools.combinations(spots, 2)), 0.55)
+
+    def test_thirty_barrels_are_several_heaps(self):
+        """Ten found a place, and nobody was told of the others"""
+        plan, area, _ = self.planned("one large chamber, empty", 14, 14)
+        plan.fitted_out(area, "thirty barrels")
+        spots = [(one["X"], one["Y"]) for one in plan.drv.check.fields(f"{area}.git", "Placeable List")]
+        self.assertGreaterEqual(len(spots), 20)
+        heaps = []
+        for spot in spots:
+            near = [heap for heap in heaps if any(math.dist(spot, other) < 4 for other in heap)]
+            heaps = [heap for heap in heaps if heap not in near] + [[spot, *itertools.chain(*near)]]
+        self.assertGreaterEqual(len(heaps), 2, heaps)  # one heap of thirty closes a whole corner
+
+    def test_what_is_asked_for_stands_in_the_room_that_the_place_is_named_after(self):
+        """Chairs for the Abandoned Theater stood in its dressing room, since nobody had said which room"""
+        for words in ("a small theater, a large dressing room", "a dressing room, a theater", "a large dressing room, a theater behind it"):
+            with self.subTest(words):
+                plan, area, _ = self.planned(words, 16, 12, name="Abandoned Theater")
+                theater = next(n for n, name in plan.rooms_in(area).names.items() if "theater" in name)
+                self.assertIn(f"room {theater} of Abandoned Theater", "\n".join(plan.fitted_out(area, "six old chairs")))
+
+    def test_a_brewery_has_vats_and_a_fire(self):
+        for words in ("a large brewery", "a large distillery"):
+            with self.subTest(words):
+                _, _, layout, _ = self.hall(words)
+                roles = collections.Counter(thing.role for thing in layout.things)
+                self.assertGreaterEqual(roles["vat"], 2, roles)
+                self.assertTrue(roles["forge"] and roles["barrel"] >= 3, roles)
+                self.well(layout)
+
+    def test_a_dressing_room_has_mirrors_and_wardrobes(self):
+        _, _, layout, _ = self.hall("a large dressing room")
+        roles = collections.Counter(thing.role for thing in layout.things)
+        self.assertTrue(roles["mirror"] and roles["wardrobe"] and roles["stool"], roles)
+        self.assertFalse(roles["bed"])
 
     def test_a_room_keeps_the_name_of_the_wish(self):
         """The hall of the chief was called "Floor", and lay before the guard room that it should lie behind"""

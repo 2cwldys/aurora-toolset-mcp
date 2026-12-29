@@ -43,9 +43,9 @@ PLAINER = ((r"\b(?:who\s+|that\s+)?lie(?P<s>s?)\s+(?:(?:dead|wounded|sick|injure
            (r"(?<!the )(?<!his )(?<!her )(?<!an )(?<!a )(?<!to )\b(?:roll|shovel|haul|drag|stack|peel|pluck|scrub|load|unload|knead|grind|churn|spin|repair|mend|fix)(?P<s>s?)\b(?:\s+(?!(?:at|in|on|beside|next|near|behind|before|with|and|who|around|into|from)\b)[\w'-]+){1,5}(?:\s+(?:into|onto|from)\s+(?:an?|the|his|her)\s+[\w-]+)?", r"work\g<s>"),
            (r"\b(?:lift|push|pull|roll|heave|carve|examine|inspect|search|ring|strike|pet|stroke|brush|groom)(?P<s>s?)\s+(?:an?|the|his|her|their)\s+(?=[a-z])", r"stand\g<s> beside the "), (r"\bstrikes\s+(?:an?|the)\s+(?=[a-z])", "stands beside the "),
            (r"\b(?:hand|give|share|deal|pass)(?P<s>s?)\s+out\s+(?:[\w-]+\s+){1,3}from\s+(?:an?|the|his|her)\s+", r"stand\g<s> beside the "), (r"\b(?:hand|give|share|deal|pass)(?P<s>s?)\s+out\s+[\w-]+(?:\s+[\w-]+)?", r"stand\g<s>"),
-           (r"\b(?:hide|cower|crouch)(?P<s>s?)\b", r"stand\g<s>"), (r"\b(?:lurk|loiter|linger)(?P<s>s?)\b", r"wait\g<s>"), (r"\btake(?P<s>s?)\s+(?:bets|money|coins|names|notes|tickets|orders)\b", r"stand\g<s>"), (r"\bbet(?P<s>s?)\b(?=\s+(?:at|on)\b)", r"stand\g<s>"),
+           (r"\bplay(?P<s>s?)\s+(?:hide[- ]and[- ]seek|tag|catch|ball|leapfrog)\b|\bromp(?P<r>s?)\b", r"run\g<s> around"), (r"\b(?:hide|cower|crouch)(?P<s>s?)\b", r"stand\g<s>"), (r"\b(?:lurk|loiter|linger)(?P<s>s?)\b", r"wait\g<s>"), (r"\btake(?P<s>s?)\s+(?:bets|money|coins|names|notes|tickets|orders)\b", r"stand\g<s>"), (r"\bbet(?P<s>s?)\b(?=\s+(?:at|on)\b)", r"stand\g<s>"),
            (r"\b(?:run|race|hop|trot)(?P<s>s?)\s+(?:from\s+(?P<a>[\w-]+)\s+to\s+(?P=a)|around|about|to and fro)\b", r"wander\g<s> around"), (r"\bwarm(?P<s>s?)\s+(?:his|her|their)\s+hands\b", r"stand\g<s>"),
-           (r"\bspeak(?P<s>s?)\s+to\b", r"talk\g<s> with"), (r"\b(?:walk|stroll)(?P<s>s?)\s+(?:around|about)\b", r"wander\g<s> around"), (r"\bsit(?P<s>s?)\s+in\s+a\s+cage\b", r"rest\g<s> in the cage"), (r"\bmourn(?P<s>s?)\b", r"pray\g<s>"))
+           (r"\bspeak(?P<s>s?)\s+to\b", r"talk\g<s> with"), (r"\b(?:walk|stroll)(?P<s>s?)\s+(?:around|about)\b", r"wander\g<s> around"), (r"\bsit(?P<s>s?)\s+in\s+a\s+cage\b", r"rest\g<s> in the cage"), (r"\bmourn(?P<s>s?)\b", r"pray\g<s>"), (r"\baround\s+around\b", "around"))
 # somebody "at a stall", of whom nothing else is said any more since the shop has their goods
 BEHIND = re.compile(r"^(?P<who>(?:(?!\b(?:stand|sit|work|wait|sleep|drink|lean|walk|talk|pray|sing|play|dance|look|eat|haggle|shout)s?\b|(?<=[a-z] )(?<!\ban )(?<!\bthe )(?<!\btwo )(?<!\bthree )(?<!\bsome )(?:cook|guard)s\b)[^,.;])*?)\s+at\s+(?:an?|the|his|her|their)\s+(?=(?:[\w-]+\s+)?(?:stall|booth|counter)\b)", re.I)
 FROM = re.compile(r"\s*\bfrom\s+the\s+(?P<where>(?:(?:far|high|deep)\s+)?(?:desert|north|south|east|west|mountains|islands|jungle|forest|sea|coast|steppe|swamp|city|capital))\b", re.I)
@@ -200,7 +200,17 @@ def named(wish, spots):
     return out | {n: name for n, one in enumerate(spots) if n not in out and re.match(rf"(?:an?|the|his|her|their|my|our)\s|{WHOSE}", wish[one[0]:one[1]], re.I) and (name := name_of(wish, *one)) and name not in out.values()}
 
 
-def figures(wish, folk, talks=()):
+BESIDES = re.compile(rf"(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?:an?|some|several|{NUMBER.pattern})\s+(?P<item>(?:(?!(?:and|or|who|that|with)\b)[\w'’-]+\s+){{0,3}}?(?!(?:and|or|who|that|with)\b)[\w'’-]+)(?=\s*(?:[,.;:!?\n]|$)|\s+(?:and|with|in|on|at|beside|near|stands?|is|are)\b)", re.I)
+
+
+def alone(text, said, things=()):
+    """ "Three ghouls and a chest": the chest stands there, too, and is nothing of theirs"""
+    item = BESIDES.match(text, len(said)) if text.startswith(said) else None
+    known = item and (any(end == len(item["item"]) for _, end, _ in furniture.spans(item["item"].lower())) or any(f" {words.lower()}".endswith(f" {item['item'].lower()}") for words in things))
+    return said if known else text
+
+
+def figures(wish, folk, talks=(), things=()):
     """[Figure] for [(start, end, noun)]. talks: [(start, end)] of what they say, for that is no part of how they look"""
     out, spots, last, crowd = [], [*folk], {}, {}
     kind = lambda n: bool(OBJECT.search(before := wish[sentence(wish, spots[n][0])[0]:spots[n][0]]) or AMONG.search(before)) and bool(re.search(r"\w", before)) and any(sentence(wish, spots[n][0])[0] <= one[0] < spots[n][0] for one in spots[:n])
@@ -293,7 +303,10 @@ def figures(wish, folk, talks=()):
         gone = [(a - base, b - base) for a, b in talks if a >= base]
         if not objects[n]:
             text = ASKS.sub("", cut(text, 0, len(text), gone) if text.startswith(wish[base:base + 12]) and len(text) <= till - base else text)
+            text = alone(text, said, things) if not title else text
             text = re.sub(r"\s+:\s.*$", "", text, flags=re.S)  # "asks for help: his flour is gone" is what they say
+            if ":" in wish[begin:start] and (does := re.search(r"\bwho\b", text)) and (item := re.search(rf",\s+(?:and\s+)?(?:an?|{NUMBER.pattern})\s", text[does.end():], re.I)):
+                text = text[:does.end() + item.start()]  # "a hall: a table, six thieves who drink, a practice dummy, and hammocks" is a list of what is there, and the dummy isn't theirs
         if not title and re.search(r"\bat the (?:very )?end\s*(?:is|waits|sits|stands|lives)?\s*$", wish[begin:start], re.I) and many == 1 and "chamber" not in text:
             text = f"{trimmed(text)} who stands at the end of the last chamber"
         if (party := re.search(LEVEL_OF, wish, re.I)) and many == 1 and re.search(r"\b(?:chief(?:tain)?|boss|warlord|overlord|matriarch|patriarch)$", what, re.I) and not re.search(LEVEL_OF, text, re.I):

@@ -10,9 +10,10 @@ The user sees it on the page first, closed and open. One sentence is about one d
   a knob, a wheel, a sign that says '..'), "double" for two leaves, "arched", "with a stone frame", and for a round door "in a wall of white plaster" (without it the wall beside the doorway goes on by itself: say nothing about it unless the user does).
 - **How it opens:** to both sides on its hinges; or it slides aside, sinks into the ground, rises, falls open like a drawbridge. A curtain is drawn aside, a stone rolls, a web and a veil fade away.
 - **Lock:** "locked", "locked, DC 25", "a very hard lock", "only its key opens it", "unlocked". **Key:** "the innkeeper has the brass key", "its key lies in the desk": it makes the key and gives it to them. They have to be there, in this area or another one.
-- **Trap:** "trapped", "trapped with fire", "a deadly gas trap", "for level 7"; "no trap". **Words:** "it says 'Go away!' when it is locked" is read by whoever can't open it.
+- **Trap:** "trapped", "trapped with fire", "a deadly gas trap", "for level 7"; "no trap". A door holds one trap: of "two traps" the other one lies on the way to it, `grade(area, what="a trap on the way to the treasury, for level 3")`. **Words:** "it says 'Go away!' when it is locked" is read by whoever can't open it.
   "Nobody can break it", "200 hit points", "it stands open".
 - **Words that leave the look out change only the rest:** "the front door is locked" keeps the old door. What its owner gave it stays: its name, its tag, its scripts and where it leads.
+- **Which one:** "a locked iron door to the treasury" hangs before the treasury. Without such a word a door that shall be locked is the one farthest from where players come in, so that nobody is locked out.
 - **What is behind it:** make_door builds nothing there. The answer writes out the call: `new_area(name="Wine Cellar", inside_of="The Rusty Anchor > NormalDoor at 55, 15", rooms="a wine cellar with barrels")`.
   A door to an area that is there already: `link_areas`.
 - Without an area only the look is made: `make_door("Old Gate: a portcullis of black iron")`. It then stands under Custom in the palette of doors, and is as large as the usual doorway. The same name again changes it.

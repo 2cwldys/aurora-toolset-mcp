@@ -91,6 +91,7 @@ def whole(wish, start):
     return start - len(clause) + groups.start() if groups else start
 
 
+LET_IN = r"(?:secret\s+|right\s+|magic\s+)?(?:password|passphrase|pass ?word|watchword|code ?word|word|papers?|permits?|pass|tickets?|invitations?|letter of safe conduct|seal|badge)"  # what a guard asks for before somebody may go in
 WHO_IS = re.compile(r"(?P<name>[A-ZÀ-Þ][\w'’-]+(?:\s+(?:the\s+)?[A-ZÀ-Þ][\w'’-]+)?)(?:\s*,|\s+is|\s+was)\s+an?\s")  # "Marta, a stout innkeeper"
 
 
@@ -410,8 +411,18 @@ class Ledger:
 
 
 def in_order(some):
-    """As they are made: the kinds one after another, and in each as they were said. What nobody knows comes last"""
-    return sorted(some, key=lambda one: (KINDS.index(one.kind) if one.kind in KINDS else len(KINDS), one.start))
+    """As they are made: the kinds one after another, and in each as they were said. What nobody knows comes last, and a cellar comes after the house in which it is"""
+    own = lambda one: (KINDS.index(one.kind) if one.kind in KINDS else len(KINDS), one.start)
+    makes = {}
+    for one in some:
+        for name in re.findall(r'^new_area\(name="([^"]+)"', one.how):
+            makes.setdefault(name, one)
+
+    def when(one):
+        inside = re.match(r'new_area\((?:(?!, then |\n).)*?inside_of="([^">]+?) > ', one.how)
+        first = makes.get(inside[1]) if inside else None
+        return max(own(one), (*own(first), one.start)) if first and first is not one else own(one)
+    return sorted(some, key=when)
 
 
 def ticks(some):

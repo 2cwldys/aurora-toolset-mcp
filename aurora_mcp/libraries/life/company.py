@@ -25,9 +25,9 @@ DOOR = r"(?:door|gate|entrance|doorway|gateway|exit)s?"
 HOUSE = r"inn|tavern|kitchen|smithy"  # in a street these are a building, and in a hall what stands in such a room
 SAME = {"fire": ("fireplace", "campfire", "brazier", "stove"), "hearth": ("fireplace", "campfire", "stove"), "forge": ("forge", "anvil"), "anvil": ("anvil", "forge"), "smithy": ("forge", "anvil"), "table": ("long table", "table", "round table", "side table", "desk"),
         "bed": ("bed", "large bed", "bunk", "bedroll"), "bedroom": ("large bed", "bed", "bunk"), "seat": SOFT, "chair": ("chair", "armchair", "stool"), "throne": ("throne",), "bar": ("bar", "counter"), "counter": ("counter", "bar"), "tavern": ("bar", "round table", "table"),
-        "inn": ("bar", "round table", "table"), "stall": ("counter", "side table", "table"), "kitchen": ("stove", "cauldron", "campfire"), "stove": ("stove", "cauldron", "campfire", "fireplace"), "altar": ("altar", "lectern"), "cell": ("cage",), "well": ("fountain",), "stage": ("round rug", "rug")}
+        "inn": ("bar", "round table", "table"), "stall": ("market stall", "counter", "side table", "table"), "kitchen": ("stove", "cauldron", "campfire"), "stove": ("stove", "cauldron", "campfire", "fireplace"), "altar": ("altar", "lectern"), "cell": ("cage",), "well": ("fountain",), "stage": ("round rug", "rug")}
 NIGHTLY = {"sleep": ("large bed", "bed", "bunk", "bedroll")}  # where one does it, if nothing is said
-AT = {"couple": ("altar", "lectern"), "witness": ("altar", "lectern"), "cook": ("stove", "cauldron", "campfire", "fireplace", "table", "side table"), "smith": ("anvil", "forge"), "priest": ("altar", "lectern"), "worshipper": ("altar", "statue", "great statue"), "innkeeper": ("bar", "counter"), "merchant": ("counter", "bar", "side table", "crate"),
+AT = {"couple": ("altar", "lectern"), "witness": ("altar", "lectern"), "cook": ("stove", "cauldron", "campfire", "fireplace", "table", "side table"), "smith": ("anvil", "forge"), "priest": ("altar", "lectern"), "worshipper": ("altar", "statue", "great statue"), "innkeeper": ("bar", "counter"), "merchant": ("market stall", "counter", "bar", "side table", "crate"),
       "scholar": ("lectern", "bookcase", "desk"), "pet": ("fireplace", "campfire", "brazier"), "bard": ("fireplace", "harp"), "prisoner": ("cage",), "farmer": ("trough", "hay", "sacks", "crate", "barrel")}
 BEHIND = ("innkeeper", "merchant")  # they look over it at whoever comes in
 AROUND = ("campfire", "cauldron", "fountain", "statue", "great statue", "brazier", "anvil", "round table", "harp")  # these have no front that counts
@@ -74,7 +74,7 @@ class Target(NamedTuple):
     wide: float = 0.6
     deep: float = 0.6
     name: str = ""
-    kind: str = "thing"  # or "door", "wall", "corner", "middle", "end", "somebody", "room", "between"
+    kind: str = "thing"  # or "door", "wall", "corner", "middle", "end", "somebody", "room", "between", "stage"
     thing: object = None
 
 
@@ -255,6 +255,8 @@ class Company:
             return [Target(*f.at(f.long / 2), None, name="the wall", kind="wall")]
         if one == "corner":
             return [Target(*f.at(u, v), None, name="the corner", kind="corner") for u, v in ((f.long, -f.broad / 2), (f.long, f.broad / 2), (0, -f.broad / 2), (0, f.broad / 2))]
+        if re.search(r"\bstage$", one) and (found := self.by_name(said) or self.by_name("stage")):  # one that was made stands somewhere, any other is just the open middle
+            return [goal._replace(kind="stage") for goal in found]
         if re.search(r"middle|cent(?:er|re)|floor|ground|dance|hall$|room$|stage|courtyard|square", said) and not self.thing_targets(SAME.get(one, ())):
             return [Target(*self.open_spot(), None, name="the middle", kind="middle")]
         if one in ("head", "end"):
@@ -357,7 +359,7 @@ class Company:
                     todo.append(near)
         return seen if len(seen) > len(self.room.high) / 8 else set()  # two barrels in the passage: then nothing can be said of this room, and everybody would come to stand in its door
 
-    def can_be_met(self, x, y, near=4.0):  # also over a bar with its stools before it
+    def can_be_met(self, x, y, near=3.4):  # also over a bar with its stools before it
         """Whether players get close enough to talk with somebody there. Outside, and in a room without a doorway, everybody can be met"""
         if not self.inside or not self.walked:
             return True
@@ -445,7 +447,7 @@ class Company:
                 x, y = goal.x + far * math.sin(way), goal.y - far * math.cos(way)
                 if self.fits(x, y, min(gap, CLOSE)):
                     return round(x, 2), round(y, 2), toward(x, y, goal.x, goal.y)
-        behind = how == "behind" or not how and one.trade in BEHIND and goal.thing is not None and goal.thing.role in ("bar", "counter", "side table", "table")
+        behind = how == "behind" or not how and one.trade in BEHIND and goal.thing is not None and goal.thing.role in ("bar", "counter", "market stall", "side table", "table")
         ways = ("back", "left", "right") if behind else ("right", "left", "front") if how in ("beside", "next to", "by", "near", "close to") else ("front", "right", "left", "back")
         if one.trade in ("priest", "witness") and goal.thing is not None and goal.thing.role == "altar" and not how:
             ways = ("right", "left", "front")  # before it is the place of who gets married
@@ -458,6 +460,7 @@ class Company:
                 x, y = self.side(goal, way)
                 if spot := self.near(x, y, 1.2, less, group=group, ok=lambda a, b, way=way: self.gap_to_target(goal, a, b) > 0.25):
                     look = toward(*spot, *focus) if focus else (goal.turn + 180) % 360 if goal.turn is not None and (behind or goal.kind == "somebody") else toward(*spot, goal.x, goal.y)
+                    look = (look + 180) % 360 if goal.kind == "stage" else look  # whoever speaks or plays there looks at those who listen
                     return *spot, look
         spot = self.near(goal.x, goal.y, max(goal.wide, goal.deep) / 2 + 4, gap, group=group)
         return spot and (*spot, toward(*spot, goal.x, goal.y))
@@ -620,7 +623,8 @@ class Company:
         if not found:
             self.note(f"no room was left for {title}")
             return None
-        how = "at" if goal and goal.kind == "water" and act.how in ("on", "in") else act.how or "at"  # whoever stands on a pier that nobody has stands at the water
+        # nobody can stand on a thing: the game keeps everybody on the ground, so the stage is behind them
+        how = "before" if goal and goal.kind == "stage" and act.how in ("on", "at", "in", "") else "at" if goal and goal.kind == "water" and act.how in ("on", "in") else act.how or "at"  # whoever stands on a pier that nobody has stands at the water
         return self.settled(one, Place(*found, at=(f"{how} {at}" if goal and goal.kind != "between" and at else at) or "in the open", low=low))
 
     def on_guard(self, one, n):

@@ -50,6 +50,8 @@ def named(text):
     found = [(start, end) for start, end in found if not (re.fullmatch(furniture.CALLED["lances"], low[start:end]) and IN_HAND.search(low[:start]))]
     names = "|".join(sorted((re.escape(name) for name in furniture.names_in(rows()) if name.split()[0] not in furniture.VAGUE and name not in naming.MORE and name not in NO_THING), key=lambda one: (len(one), one), reverse=True)) or "(?!)"
     for hit in re.finditer(rf"(?<![\w-])(?:{names})s?(?![\w'’-])", low):
+        if any(low[b:hit.start()] == " " for a, b in found if b < hit.start()):  # "a cauldron bubbles" is one thing and what it does
+            continue
         if all(hit.end() <= a or hit.start() >= b for a, b in found) and not REFERS.search(low[:hit.start()]):
             found.append(hit.span())
     return sorted(found)

@@ -92,7 +92,15 @@ Once the rooms stand, say the place and the number in the same breath as the thi
 <details>
 <summary><b>What a room can be</b></summary>
 
-Dining hall, throne room, kitchen, bedroom, guest room, library, study, classroom, theater, barracks, armory, smithy, temple, crypt, prison, treasury, laboratory, tavern, shop, storage, council room, entrance hall, music room, living room, workshop, stable, camp, lair, and whole buildings by name such as school, hospital, bank or ship.
+Dining hall, throne room, kitchen, bedroom, guest room, library, study, classroom, theater, dressing room, barracks, armory, smithy, temple, crypt, prison, treasury, laboratory, tavern, tasting room, brewery, shop, storage, council room, entrance hall, music room, living room, workshop, stable, camp, lair, and whole buildings by name such as school, hospital, bank or ship.
+
+Where it lies counts, too: *"a brewery inside a mountain"*, *"a hideout in the sewers"* and *"a temple in a cave"* get walls of rock or of the sewers. *"A hall with rivers of lava and an island in the middle"* gets real lava.
+
+<div align="center">
+<img src="../../../../docs/images/rooms_brewery.webp" alt="A brewery in a cave of a mountain: two large round vats full of golden beer, big barrels on stands along the rock wall, a dwarf with red hair and one in a mail hood between them, and a forge of stone in front" width="90%">
+</div>
+
+That is *"a dwarven brewery inside a mountain"*: rock instead of walls, vats with steps, barrels on their stands, and the dwarves who work there.
 
 Its style can be royal, rich, plain, poor, holy, dark, dwarven, elven, drow or goblin.
 

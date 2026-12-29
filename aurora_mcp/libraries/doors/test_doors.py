@@ -129,6 +129,12 @@ class Words(unittest.TestCase):
         self.assertTrue(read("nobody can break the front door").firm)
         self.assertTrue(read("the front door stands open").open)
 
+    def test_two_traps_are_one_trap_for_a_door(self):
+        """ "With two traps" was left over, and the door had none"""
+        for text in ("a locked iron door with two traps", "a locked iron door with several traps"):
+            self.assertTrue(read(text).trap, text)
+            self.assertFalse(read(text).lost if hasattr(read(text), "lost") else (), text)
+
     def test_the_wall_around_a_round_door_is_a_look_and_no_place(self):
         for text, which, around, wall in (("a round green door in a wall of white plaster, locked", (), "", "white plaster"), ("a rolling stone in a plaster wall", (), "", "plaster"), ("an oak door with a stone frame", (), "stone", ""),
                                           ("the door in the north wall is a round door with a stone frame", (("in", "the north wall"),), "stone", ""), ("an iron door in a brick wall", (), "brick", ""),
@@ -349,6 +355,15 @@ class Whole(unittest.TestCase):
             self.assertTrue(work.ways("oldkeep").guessed)
             self.assertEqual(doorways.front(work, "oldkeep", those), those[-1:])
 
+    def test_the_door_that_shall_be_locked_is_the_deepest_one(self):
+        """ "A locked iron door" was the one by which players come in, and nobody came in any more"""
+        self.keep()
+        work = making.bench.jobs()
+        rooms = work.rooms_in("oldkeep")
+        middle = lambda tiles: [(sum(v) / len(tiles) + 0.5) * 10 for v in zip(*tiles)]
+        those = [doorways.Spot(*middle(tiles), 0.0, 0.0, 0, None) for _, (tiles, _) in sorted(rooms.items()) if len(tiles) > 1]
+        self.assertNotEqual(doorways.deepest(work, "oldkeep", those), doorways.front(work, "oldkeep", those))
+
     def test_a_door_is_no_thing_that_stands_somewhere(self):
         with self.assertRaisesRegex(aurora_mcp.ToolError, r'make_door\(what="an oak door with iron bands"'):
             self.ask("make_thing", what="an oak door with iron bands")
@@ -362,6 +377,14 @@ class Heard(unittest.TestCase):
                             ("a crypt behind a stone slab door with glowing runes, and four skeletons", ["a stone slab door with glowing runes"]), ("the front door of the inn is locked, a fat innkeeper stands behind the bar", ["the front door of the inn is locked"]),
                             ("make the door to the cellar an iron door, and let Tom the guard carry its key", ["the door to the cellar an iron door, and let Tom the guard carry its key"])):
             self.assertEqual([one.words for one in demands.heard(wish) if one.how.startswith("make_door")], words, wish)
+
+    def test_what_lies_behind_it_and_how_many_traps(self):
+        """The door was hung where one comes in, and of its two traps one was never made: a door holds only one"""
+        how = lambda wish: [one.how for one in demands.heard(wish) if one.how.startswith("make_door")]
+        for wish in ("The treasury lies behind a locked iron door with two traps.", "Behind a locked iron door with two traps lies the treasury."):
+            self.assertEqual(how(wish), ['make_door(what="a locked iron door with a trap to the treasury", area="AREA"), then grade(area="AREA", what="a trap on the way to the treasury, for level 3")'], wish)
+        self.assertEqual(how("A crypt for level 7. The hoard is behind a locked iron door with three fire traps."), ['make_door(what="a locked iron door with a fire trap to the hoard", area="AREA"), then grade(area="AREA", what="2 fire traps on the way to the hoard, for level 7")'])
+        self.assertEqual(how("A hall with a locked iron door."), ['make_door(what="a locked iron door", area="AREA")'])
 
     def test_whether_it_hangs_there(self):
         with paper.opened(world()) as module:

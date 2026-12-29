@@ -361,6 +361,16 @@ class Making(unittest.TestCase):
         self.assertTrue(b"horns ram" in first and b"crown crown|silver" in first and b"on 22" in first, first)
         self.assertEqual(growths.dressed({"crown": heads.Wish("none")}, {}, who | {"Appearance_Head": 200}, (), self.one)[0], {"Head": 22})
 
+    def test_what_has_grown_on_a_head_can_be_read_from_it(self):
+        """A crown of ours is no helmet, so the king of a wish had none for whoever looked only at what he wears"""
+        who = {"Appearance_Type": 6, "Gender": 0, "Appearance_Head": 22, "Color_Skin": 3, "Color_Hair": 5, "Race": 6}
+        self.dressed("a silver crown", who)
+        with mock.patch.object(growths.terrain, "found_file", lambda name, haks=(): (self.one.files[name], "")):
+            self.assertEqual(growths.on_a_head(who | {"xAppearance_Head": 200}), {"crown"})
+            self.assertEqual(growths.on_a_head(who), set())  # a head of the game
+        with mock.patch.object(growths.terrain, "found_file", mock.Mock(side_effect=ValueError)):
+            self.assertEqual(growths.on_a_head(who | {"xAppearance_Head": 200}), set())  # its hak isn't here
+
     def test_a_face_of_its_own_stays_when_the_lips_change(self):
         who = {"Appearance_Type": 6, "Gender": 0, "Appearance_Head": 22, "Color_Skin": 3, "Color_Hair": 5}
         made = lambda number: {hit[1].decode(): (hit[2].decode(), hit[3].decode()) for hit in growths.NOTE.finditer(self.one.files[f"pmh0_head{number}.mdl"].split(b"\n")[0])}

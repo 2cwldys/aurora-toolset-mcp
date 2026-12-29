@@ -9,7 +9,7 @@ from demands import MISSING, THERE, Demand
 
 SEATS = {"table": "chairs", "desk": "chairs"}
 AT = re.compile(r"\b(?:at|on|in|around|beside|behind|over|before)\s+(?P<what>(?:an?|some|\w+ (?=\w+s\b))?\s*(?:(?:big|small|long|round|large|wooden|iron|old|low|simple)\s+)*(?P<noun>tables?|desks?|anvils?|forges?|bedrolls?|cages?|bench(?:es)?|stools?|chairs?|beds?|logs?|"
-                r"altars?|bars?|counters?|thrones?|cauldrons?|looms?|pillor(?:y|ies)))(?P<with>\s+with\s+(?:an?\s+)?(?:maps?|candles?|food|books?|papers?))?(?![\w'-])", re.I)
+                r"altars?|bars?|counters?|thrones?|cauldrons?|looms?|pillor(?:y|ies)|stages?|platforms?|podiums?))(?P<with>\s+with\s+(?:an?\s+)?(?:maps?|candles?|food|books?|papers?))?(?![\w'-])", re.I)
 # what one stands at that has no seat: "under an arch of roses", "around the fountain", "next to seven fresh graves"
 LANDMARK = re.compile(rf"\b(?:at|around|round|under|underneath|beneath|before|beside|next to|near|behind|in front of|into)\s+(?P<what>(?P<first>the|an?|{demands.NUMBER.pattern})\s+(?:(?!of\b)[\w-]+\s+){{0,2}}?"
                       r"(?P<noun>arch(?:es)?|fountains?|statues?|graves?|gravestones?|tombstones?|furnaces?|forges?|pyres?|bonfires?|obelisks?|shrines?)(?:\s+of\s+(?:(?:the|an?)\s+)?[\w-]+)?)(?![\w'-])", re.I)
@@ -37,9 +37,55 @@ def landmarks(wish, some):
         some.append(Demand(words, "thing", many, start=start, place=here, how=how))
 
 
+AT_IT = re.compile(r"\b(?P<how>around|round|beside|behind|near|before|under|on|at|in front of|next to)\s+(?P<it>it|them)\b(?!\s+[a-z]+s?\s+(?:is|are|on|in|with)\b)")
+
+
+def what_it_is(some):
+    """ "A tall pole, and six villagers dance around it": make_person hears only the second half, so "it" becomes the thing that was named last"""
+    things = sorted((one for one in some if one.kind == "thing" and one.many), key=lambda one: one.start)
+    for n, one in enumerate(some):
+        if one.kind not in ("person", "doing") or not (hit := AT_IT.search(one.how)) or re.search(r"\b(?:an?|the|\d+)\s+(?:[\w-]+\s+)?[\w-]+\b.*\b(?:and|which|that)\b", one.how[one.how.index('who="') + 5:hit.start()] if 'who="' in one.how else ""):
+            continue
+        begins = next((old.start for old in some if old.kind == "person" and old.words == one.about), one.start) if one.kind == "doing" else one.start
+        meant = next((old for old in reversed(things) if old.start < begins and (hit["it"] == "them") == (old.many > 1)), None)
+        if meant:
+            noun = re.split(r"\s+(?:with|of|in|on|at|from|that|which|full)\b", meant.words)[0].split()[-1].lower()
+            some[n] = one._replace(how=AT_IT.sub(lambda it: f"{it['how']} the {noun}", one.how))
+
+
+def into_rooms(wish, some):
+    """ "thirty barrels stacked in a side cave" stand there, and not where there is most room"""
+    rooms = "|".join(dict.fromkeys(re.escape(one.words.lower().split()[-1]) for one in some if one.kind in ("room", "area") and one.many == 1 and len(one.words.split()) > 1))
+    for n, one in enumerate(some):
+        plain = re.match(r'furnish\(area="AREA", what="([^"]+)"\)(?=\n|$)', one.how) if one.kind == "thing" and one.many and rooms else None
+        room = plain and re.match(rf"\s+(?:[a-z]+\s+)?(?:in|inside)\s+(?:the|an?|his|her|its|their)\s+(?P<room>(?:[\w-]+\s+){{0,2}}?(?:{rooms}))\b(?!['’])", wish[one.start + len(one.words):], re.I)
+        if room and not re.search(rf"\b{re.escape(room['room'].split()[-1])}\b", one.words, re.I):
+            some[n] = one._replace(how=f'furnish(area="AREA", what="{plain[1]}", where="the {room["room"].lower()}")\n{one.how}')
+
+
+EATS = re.compile(r"\b(?:eats?|eating|devours?|dines? on|feasts? on)\s+(?P<meal>(?:(?:the|an?|some|their|his|her)\s+)?(?:(?:roast(?:ed)?|fried|grilled|boiled|smoked|fresh|hot|cold|thick)\s+)?(?:boar|pork|beef|venison|deer|ham|meat|stew|soup|bread|cheese|"
+                  r"chicken|goose|turkey|fish|sausages?|pies?|cakes?|porridge|supper|dinner|breakfast|lunch|apples?|fruits?))\b", re.I)
+
+
+def meals(wish, some):
+    """ "Five hunters eat roast boar": it stands on their table"""
+    for hit in EATS.finditer(wish):
+        begin = max((stop.end() for stop in re.finditer(r"[.;!?\n]", wish[:hit.start()])), default=0)
+        who = next((one for one in some if one.kind == "person" and one.many and begin <= one.start < hit.start()), None)
+        table = next((one for one in some if one.kind == "thing" and one.many and re.search(r"\btables?$", one.words, re.I)), None)
+        noun = hit.end("meal") - len(hit["meal"].split()[-1])
+        some[:] = [one for one in some if one.kind != "thing" or one.about or not hit.start("meal") <= one.start < noun or one.start + len(one.words) > noun]  # "roast" alone is a dish of its own
+        if who and not any(one.kind in ("thing", "person", "loot") and one.start < hit.end() and hit.start("meal") < one.start + len(one.words) for one in some):
+            on = f"on the {'long' if table and 'long' in table.words.lower() else 'round' if table and 'round' in table.words.lower() else ''} table".replace("  ", " ")
+            some.append(Demand(hit["meal"], "thing", start=hit.start("meal"), place=who.place, how=f'furnish(area="AREA", what="food {on}")\nfurnish(area="AREA", what="food")'))
+
+
 def settles(wish, some):
     some = list(some)
     landmarks(wish, some)
+    meals(wish, some)
+    into_rooms(wish, some)
+    what_it_is(some)
     folk = sorted((one for one in some if one.kind == "person" and one.many), key=lambda one: one.start)
     for hit in AT.finditer(wish):
         if re.match(r"(?:the|his|her|their|its|that|this|each|every|all)\b", hit["what"], re.I):
@@ -60,8 +106,9 @@ def settles(wish, some):
         where = f', where="{re.sub(r"^(?:his|her|an?)\b", "the", room["room"], flags=re.I)}"' if room else ""
         chairs = f" and {max(2, sit)} chairs" if noun.split()[-1] in SEATS and sit else ""
         with_ = (hit["with"] or "").strip()
+        made = re.fullmatch("stage|platform|podium", noun)  # the game has none of these
         some[:] = [one for one in some if not (with_ and one.kind == "thing" and hit.start("with") <= one.start < hit.end())]
-        some.append(Demand(wish[start:hit.end("noun")], "thing", many, start=start, place=who.place, how=f'furnish(area="AREA", what="{words}{chairs}"{where})'))
+        some.append(Demand(wish[start:hit.end("noun")], "thing", many, start=start, place=who.place, how=f'make_thing(what="{re.sub("^some ", "a ", hit["what"], flags=re.I)}", area="AREA")' if made else f'furnish(area="AREA", what="{words}{chairs}"{where})'))
         if with_:
             on = re.sub(r"^with\s+", "", with_, flags=re.I)
             some.append(Demand(on, "thing", 1, start=hit.end() - len(on), place=who.place, how=f'furnish(area="AREA", what="{on} on the {noun}")\nmake_thing(what="{on}", area="AREA", next_to="{noun}")'))
@@ -71,6 +118,8 @@ def settles(wish, some):
 def checks(demand, files, areas):
     """demands.CHECKS: a table for four is one with four chairs around it, and the small one at the wall of a store is none"""
     hit = re.match(r'furnish\(area="AREA", what="(?:an?|\d+) (?P<noun>(?:[\w]+ )?(?:table|desk))s? and (?P<chairs>\d+) chairs', demand.how) if demand.kind == "thing" else None
+    if demand.kind == "thing" and demand.how.startswith('furnish(area="AREA", what="food') and EATS.fullmatch(f"eats {demand.words}"):
+        return ((THERE, "") if demands.meant("food", files, areas) else (MISSING, "nothing to eat stands there")) + (True,)
     if not hit:
         return None
     noun = hit["noun"].split()[-1]

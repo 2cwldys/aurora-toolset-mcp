@@ -80,6 +80,21 @@ class Proof(unittest.TestCase):
         self.assertEqual(self.states("no guards"), [("no guards", "there")])
         self.assertEqual(self.states("a king", somebody("King Tom"), somebody("King Bob")), [("a king", "wrong")])
 
+    def test_ten_more_are_counted_with_those_before(self):
+        wish = "Three guards stand there. Two more sleep"
+        guards = [somebody(f"Guard {n}") for n in range(5)]
+        state = lambda *some: dict(self.states(wish, *some)).get("Two more")
+        self.assertEqual((state(*guards), state()), (demands.THERE, demands.MISSING))
+
+    def test_a_hat_that_belongs_to_the_head_and_a_lamp_that_is_a_torch(self):
+        """The game has heads with a hat or a hood on them, and no lantern for a hand"""
+        with mock.patch.object(proof.faces, "words_of", lambda body, number: frozenset(["hood"] if number == 2 else ["short"])):
+            self.assertEqual([self.states("a guard in a hood", somebody("Guard", head=head))[1][1] for head in (2, 1)], ["there", "wrong"])
+        with mock.patch.object(proof.wardrobe, "base_items", lambda haks=(): {1: {"label": "torch"}, 16: {"label": "armor"}}):
+            self.assertEqual(self.states("a guard with a lantern", somebody("Guard", [item("Torch", HAND)]))[1], ("a lantern", "there"))
+        with mock.patch.object(proof.growths, "on_a_head", lambda fields, haks=(): {"crown"}):
+            self.assertEqual(self.states("a king with a crown", somebody("King"))[1], ("a crown", "there"))
+
     def test_a_kings_guard_is_no_king(self):
         """Neither by a name nor by the sentence that somebody was made from"""
         self.assertEqual(self.states("the king", somebody("The King's Guard")), [("the king", "missing")])

@@ -12,6 +12,7 @@ accepted: after update 383, 2026-12-27, 39a62691: the first one
 accepted: after update 383, 2026-12-27, 9ea812da: the key lies in the palette under Miscellaneous > Other, no longer under Bullets
 accepted: after update 394, 2026-12-27, 95a62be9: the frame of a round door is a flat ring as deep as the wall since be3f29cb, with half as many faces as the round one before
 accepted: after update 595, 2026-12-29, 25ae2147: Whoever hammers, stirs or sweeps only bends over it in the game, and the answer names the call for the real movement now
+accepted: after update 598, 2026-12-29, 27e03e51: a trap that a door got by its own sentence no longer carries the mark of those that grade lays, so grade doesn't take it away
 ---
 said 1
   - Made and saved: oldkeep (Old Keep), Keep, 6 x 6 tiles
@@ -85,7 +86,7 @@ module
         Model: Part1 21, Part2 21, Part3 21
       VarTable: AU_DO work
     door green_door: at 21.0 55.0, 270°, DisarmDC 22, KeyName key_brass, Lockable 1, Locked 1, OnFailToOpen au_barred, Plot 1, Tag nw_door_normal, TrapDetectDC 10, TrapFlag 1
-      VarTable: AU_TEXT "Come back tomorrow", AU_TRAP 3
+      VarTable: AU_TEXT "Come back tomorrow"
     placeable plc_barrel: at 35.5 11.0, 90°
     placeable plc_barrel: at 54.6 12.8, 275°
     placeable plc_bones: at 5.6 35.5, 0°

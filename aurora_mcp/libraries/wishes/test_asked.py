@@ -88,6 +88,17 @@ class Asked(unittest.TestCase):
         with mock.patch.object(asked, "rows", lambda: [*ROWS, {"path": ["Animals", "Owl"], "resref": "owl", "tab": "Standard"}]):
             self.assertEqual([one.words for one in demands.heard("a yard. Dogs, an owl, and a bell that tolls.") if one.kind == "person"], [])
 
+    def test_ten_more_are_more_of_the_same(self):
+        """ "Ten more" were nobody, or somebody called More"""
+        with mock.patch.object(asked, "rows", lambda: ROWS):
+            for wish, line in (("Six villagers dance. Ten more sit at long tables.", "Ten villagers sit at long tables"), ("A fiddler plays. Six villagers dance. Ten more stand there.", "Ten villagers stand there")):
+                more = [one for one in demands.heard(wish) if one.words == "Ten more"]
+                self.assertEqual([(one.many, line in one.how) for one in more], [(10, True)], wish)
+
+    def test_who_counts_money_is_no_count(self):
+        self.assertEqual([one[0] for one in self.heard("Five thieves drink and count money")], ["Five thieves"])
+        self.assertEqual([one[0] for one in self.heard("A count drinks there")], ["A count"])
+
 
 if __name__ == "__main__":
     unittest.main()

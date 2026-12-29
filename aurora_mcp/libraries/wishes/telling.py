@@ -22,6 +22,8 @@ GIVES = re.compile(r"\bgives? (?:the|a|his|her) quest\b", re.I)
 GREETS = re.compile(r"\b(?:greets?|invites?|welcomes?)\s+(?:the\s+)?(?:players?|visitors?|guests?|everybody|everyone)\b", re.I)
 BEGS = re.compile(r"\bbegs?\s+for\s+(?P<what>[\w' -]+?)(?=\s*(?:[,.;:]|\band\b|$))", re.I)
 AFTER = {"the way": "how it happened"}
+ASKS_FOR = re.compile(rf"\b(?:asks?|demands?|wants?)\s+(?:(?:(?:the|every)\s+)?(?:players?|visitors?|strangers?|guests?|travell?ers?)\s+|(?:every|any)(?:body|one)\s+)?(?:for\s+|to (?:hear|see)\s+)?(?:the|a|an|your|his|her|their)\s+(?P<what>{demands.LET_IN})\b", re.I)
+WORDS_KEPT = ("Black Ladder", "Silver Rat", "Cold Ashes", "Blind Moon", "Third Bell", "Empty Purse")  # passwords, one for each wish
 ABOUT = re.compile(r"\b(?:tells?|telling|speaks?|talks?|warns?|says?|explains?|complains?|confess(?:es)?|admits?|reveals?|whispers?|suspects?|knows?|wants?|demands?)\s+(?:(?:to\s+)?(?:the\s+)?(?:players?|everybody|everyone|him|her|them|visitors?)\s+)?(?:(?P<of>of|about)\s+)?(?P<topic>.+)$", re.I)
 SCRIPTS = {
     "quest_at": 'int StartingConditional()\n{\n    // The parameters: quest, the tag in the journal, and step, how far the player is with it. 0: not begun\n    object oPC = GetPCSpeaker();\n'
@@ -140,6 +142,21 @@ def answer(topic, wish, some, who):
 
 def demand_warns(some, words):
     return any(one.kind == "talk" and words.lower() in one.words.lower() and re.search(r"\bwarns?\b", one.words, re.I) for one in some)
+
+
+def at_the_door(talk, what, wish):
+    """Somebody asks everybody who comes for the password or the papers. One answer is right, one is wrong, and one can say that one has none"""
+    if "word" in what or what == "passphrase":
+        n = sum(map(ord, wish)) % len(WORDS_KEPT)
+        right, wrong = WORDS_KEPT[n], WORDS_KEPT[(n + 1) % len(WORDS_KEPT)]
+        talk.first.append(f"Not one step further. What is the {what}?")
+        answers = [line(f"{wrong}.", line(f"Wrong. That is not the {what}. Turn around while you still can.")), line(f"{right}.", line("Go on in. And keep your hands where we can see them.")),
+                   line(f"I don't know any {what}.", line("Then you have no business here.", line("Who would know it?", line("Somebody who already belongs to us. Now go."))))]
+    else:
+        those = "them" if what.endswith("s") else "it"
+        talk.first.append(f"Halt! Your {what}, if you please.")
+        answers = [line("Here you are.", line(f"Let me see {those}. Good, all is in order. You may pass.")), line(f"I have no {what}.", line(f"Then you stay out. Nobody comes in here without {'an' if what[0] in 'aeiou' and not what.endswith('s') else '' if what.endswith('s') else 'a'} {what}.".replace("  ", " ")))]
+    talk.replies += answers
 
 
 def choice(talk, wish, demand, some, spoken):
@@ -292,6 +309,25 @@ def gift(words):
     return name, f'edit_blueprint(name="{name}", kind="item", copy_of="{like["resref"]}", values={json.dumps({"Item Name": name})})'
 
 
+WILD = re.compile(r"\b(?:trolls?|ogres?|giants?|orcs?|goblins?|hobgoblins?|bugbears?|kobolds?|gnolls?|minotaurs?|medusas?|dragons?|demons?|devils?|vampires?|harp(?:y|ies)|lizardfolk|bandits?|robbers?)\b", re.I)
+AT_ONCE = re.compile(r"\b(?:hostile|attacks?\s+(?:(?:every|any)(?:one|body)(?!\s+who\b)|at once|on sight))\b", re.I)
+NOT_SAID = re.compile(r"\s*,?\s+(?:and|but|or)\s+(?:then\s+)?(?:attacks?|fights?|kills?|eats?|robs?|throws?|chases?|arrests?)\b.*$", re.I | re.S)  # "demands 50 gold and attacks everybody who does not pay": what they do, and no words of theirs
+
+
+def calm(wish, some, talks):
+    """A troll who demands gold has to be heard first: whoever talks, and who stands with them, attacks nobody at sight. And "the smaller ones" are the smaller trolls -> the same demands"""
+    folk = [one for one in some if one.kind == "person" and one.many]
+    speak = [one for one in folk if one.start in talks and WILD.search(one.words)]
+    near = [one for one in folk if WILD.search(one.words) and one not in speak and any(re.search(rf"\b(?:behind|beside|next to|with|near|around)\s+(?:the\s+)?(?:[\w-]+\s+)?{re.escape(called(boss))}\b", one.how) for boss in speak)]
+    if not AT_ONCE.search(wish):
+        for one in [*speak, *near]:
+            some = [other._replace(how=other.how.replace(one.how, re.sub(r'(who="[^"]+)"', r'\1, not hostile"', one.how, count=1))) if one.how and "\\n" not in one.how else other for other in some]
+    for one in folk:
+        size = re.search(r"\b(small|smaller|big|bigger|young|younger|old|older|other)\s+([\w-]+)$", one.words, re.I)
+        some = [other._replace(how=re.sub(rf"\bthe {size[1]} ones\b", f"the {size[1]} {size[2]}", other.how, flags=re.I)) if size and other.kind == "doing" else other for other in some]
+    return some
+
+
 def settles(wish, some):
     """demands.PLACED: the calls for all talks and quests, one for each who speaks"""
     some, talks = list(some), {}
@@ -312,9 +348,11 @@ def settles(wish, some):
             mine_[n] = speaker
             if one.many > 1:
                 choice(talk, wish, one, some, talk.first)
+            elif asks := ASKS_FOR.search(one.words):
+                at_the_door(talk, asks["what"].lower(), wish)
             elif said := ABOUT.search(one.words):
                 if re.match(r"what happened\b", said["topic"], re.I) or "topic" in said.groupdict() and not re.search(r"\bwho (?:fled|escaped|survived)\b", said["topic"], re.I):
-                    words, asks = answer(said["topic"], wish, some, speaker)
+                    words, asks = answer(NOT_SAID.sub("", said["topic"]), wish, some, speaker)
                     talk.first.append(words)
                     talk.asks = asks, words
         elif one.kind == "doing" and speaker and (begs := BEGS.search(one.words)):
@@ -332,6 +370,8 @@ def settles(wish, some):
             talk.first.append("Welcome! Look around as long as you like, and ask if you need anything.")
         elif talk.greets and not talk.first[0].startswith("Welcome"):
             talk.first.insert(0, "Welcome!")
+    some = calm(wish, some, talks)
+    folk = [one for one in some if one.kind == "person" and one.many]
     lines = {one.words: one.how for one in folk if one.how}
     for n, one in enumerate(some):
         if one.kind == "doing" and one.about in lines and not ((new := re.search(r'who="the ([^"]+)"', one.how)) and not any(" ".join(said.lower().split()[-3:]) in lines[one.about].lower() for said in (new[1], cast.plainer(new[1])))):  # "the baker runs away when ..." is said of who is there. the whole sentence about them again: a part of it, such as "the old woman sits near the inn", would be somebody new
@@ -339,7 +379,9 @@ def settles(wish, some):
         elif one.kind == "doing" and "\\n" in lines.get(one.about, "") and not re.search(r"\b(?:when|if|while|until|night|day)\b", one.words, re.I):  # "four carry gold, four guard the entrance": said of all of them it would take the others from their places
             some[n] = one._replace(how=lines[one.about])
         elif one.kind == "looks" and one.about in lines and "the name of" in one.how:
-            some[n] = one._replace(how=one.how.replace(f"the name of {one.about} who is there", called(who(one.about))))
+            name = called(who(one.about))
+            dead = re.search(rf'who="(?:an?|the)\s+((?:ghost|spirit|spect(?:er|re)|skeleton|zombie)\s+{re.escape(name)})\b', lines[one.about], re.I)  # "the ghosts of five actors: a king ...": he stands there as Ghost King
+            some[n] = one._replace(how=one.how.replace(f"the name of {one.about} who is there", dead[1] if dead else name))
         if n in mine_:
             some[n] = one._replace(how=talks[mine_[n].start].call(), place=mine_[n].place)
         elif asked.get(n):

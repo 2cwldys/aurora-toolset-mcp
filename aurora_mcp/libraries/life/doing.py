@@ -62,17 +62,17 @@ def forms(verbs):
 
 
 # what hands do, and only with what they do it to: "carries a sword" holds one, "picks a lock" is a thief, and a saw is a tool
-HANDS = "dig chop split saw stack gather collect rake plant water pick weed harvest reap cut plough plow till milk shear brush groom paint sew knit spin weave hang mine break carve shovel grind mix brew write polish carry haul drag roll lift pluck peel scrub"
+HANDS = "dig chop split saw stack gather collect rake plant water pick weed harvest reap cut plough plow till milk shear brush groom paint sew knit spin weave hang mine break carve shovel grind mix brew write polish carry haul drag roll lift pluck peel scrub count weigh"
 OBJECT = (r"(?:graves?|holes?|ditch(?:es)?|trench(?:es)?|tunnels?|(?:fire)?wood|logs?|planks?|boards?|trees?|hay|branch(?:es)?|sticks|stones?|bricks?|rocks?|leaves|flowers?|herbs?|crops?|wheat|corn|apples?|berries|grapes?|fruits?|vegetables?|cabbages?|turnips?"
           r"|pumpkins?|potatoes|roses?|mushrooms?|seeds?|gardens?|flower ?beds?|fields?|soil|earth|cows?|goats?|sheep|horses?|pon(?:y|ies)|walls?|pictures?|portraits?|signs?|dress(?:es)?|scar(?:f|ves)|socks?|wool|cloth(?:es)?|laundry|shirts?|linen|yarn|ore|coal|crystals?"
-          r"|statues?|figures?|snow|dirt|sand|manure|flour|grain|potions?|medicines?|ale|beer|letters?|books?|notes?|glass(?:es)?|mugs?|tankards?|silver|boots|sacks?|crates?|barrels?|boxes|bales?|buckets?|floors?)")
+          r"|statues?|figures?|snow|dirt|sand|manure|flour|grain|potions?|medicines?|ale|beer|letters?|books?|notes?|glass(?:es)?|mugs?|tankards?|silver|boots|sacks?|crates?|barrels?|boxes|bales?|buckets?|floors?|money|coins?|gold(?! ?(?:rings?|teeth|crowns?))|loot|treasures?|days)")
 LIES = r"(?<!\ba )(?<!\bthe )l(?:ies?|ying)(?: (?:asleep|awake|ill|sick|still|down|there|curled up|stretched out))*(?= (?:in|on|at|by|beside|next to|near|close to|before|in front of|around|against|between)\b)(?! in (?:wait|ambush)\b)"
 VERBS = {
     "sleep": rf"sleeps?|sleeping|is asleep|asleep|naps?|napping|snor(?:es?|ing)|dozes?|dozing|goes to (?:bed|sleep)|{LIES}",  # "a sick man lies in the bed", "two dogs lie at the fire"
-    "sit": r"(?:sits?|sitting)(?: down)?(?! on the (?:floor|ground)\b)|seated|enthroned|(?:plays?|playing|rolls?|rolling) (?:at )?(?:cards?|dice|chess|draughts|a game(?: of [\w'-]+)?)|gambles?|gambling",  # one sits down for a game
+    "sit": r"(?:sits?|sitting)(?: down)?(?! (?:on the (?:floor|ground)|(?:(?:there|tied|bound|chained|shackled|up|and|gagged) ?)*(?:tied|bound|chained|shackled))\b)|seated|enthroned|(?:plays?|playing|rolls?|rolling) (?:at )?(?:cards?|dice|chess|draughts|a game(?: of [\w'-]+)?)|gambles?|gambling",  # one sits down for a game
     "guard": r"(?:guards?|guarding|protects?|protecting|watch(?:es|ing)? over)(?=\s+(?:the|an?|his|her|its|their|this|that|each|every)\b)|(?:stand(?:s|ing)?|on|keep(?:s|ing)?) (?:guard|watch)|stand(?:s|ing)? sentry",
     "patrol": r"patrol(?:s|l?ing)?|(?:mak(?:es?|ing)|walk(?:s|ing)?|do(?:es|ing)?) (?:his |her |their |its |the )?rounds|(?:walk|pac|stroll|wander|march)(?:e?s|ing|e)?(?= (?:up and down|back and forth|to and fro|between|from|around|round|along|about)\b)|pac(?:es|ing)|wander(?:s|ing)"
-              r"|chas(?:es?|ing) (?:each other|one another)|(?:runs?|running)(?= (?:up and down|back and forth|to and fro|between|around|round|along|about)\b)",  # children, a dog. Nobody runs in there, but they are on their way
+              r"|play(?:s|ing)? (?:hide[- ]and[- ]seek|tag|catch|ball|leapfrog)|chas(?:es?|ing) (?:each other|one another)|(?:runs?|running)(?= (?:up and down|back and forth|to and fro|between|around|round|along|about)\b)",  # children, a dog. Nobody runs in there, but they are on their way
     "dance": r"danc(?:es?|ing)|juggl(?:es?|ing)|perform(?:s|ing)?|tumbl(?:es?|ing)|caper(?:s|ing)?|entertain(?:s|ing)?",
     "work": rf"(?:cook(?:s|ing)|bak(?:es|ing)|stir(?:s|ring)) {ITS}{FOOD}(?: and {ITS}{FOOD})?|" + r"work(?:s|ing)?(?= (?:at|in|on|by|behind|near|there)\b|\s*(?:[,.]|$|and\b|during\b|all\b))|cook(?:s|ing)(?= )|hammer(?:s|ing)|forg(?:es|ing)|bak(?:es|ing)|stir(?:s|ring)|clean(?:s|ing)|wash(?:es|ing)(?: (?:the|his|her|some|their) [\w'-]+| clothes)?|(?:serv(?:es?|ing)|pour(?:s|ing)|bring(?:s|ing)|offer(?:s|ing)|carr(?:ies|ying)|fetch(?:es|ing)|prepar(?:es|ing)) " + rf"{ITS}{FOOD}(?: and {ITS}{FOOD})?" + r"(?: (?:to|for|from) (?:(?:the|all|his|her|their) )*[\w'-]+)?|feed(?:s|ing) (?:(?:the|his|her|its|their|an?|some) )[\w'-]+|count(?:s|ing) (?:(?:the|his|her|their|some|all) )*(?:coins?|money|gold|silver)|serv(?:es?|ing)(?=\s*(?:[ ,.;]|$))|tend(?:s|ing)(?= )|" + rf"(?:{forms(HANDS)})(?: up| down)? {ITS}{OBJECT}(?: and {ITS}{OBJECT})?|" + r"(?:mend|repair|patch|sew|weav|knit|carv|polish|sharpen|sort|pack|load|unload)(?:e?s|e|t?ing)? (?:(?:an?|the|his|her|its|their|some|old|torn|broken|fishing|wooden|big|little)\s+)*(?:nets?|sails?|boats?|clothes|baskets?|ropes?|crates?|barrels?|shoes?|fences?|roofs?|carts?|wagons?|wheels?|chairs?|tables?|doors?|armou?r|shields?|axes?|spears?|blades?|tools?|toys?|wood|swords?|knife|knives|fish)\b|chop(?:s|ping)",
     "sweep": r"sweep(?:s|ing)?|scrub(?:s|bing)?|mop(?:s|ping)",
@@ -82,8 +82,9 @@ VERBS = {
     "play": r"play(?:s|ing) (?:(?:the|an?|his|her|some|on|for|sad|old|merry) ?)*(?:music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?)|sing(?:s|ing)|mak(?:es|ing) music"
             r"|play(?:s|ing)(?=\s*(?:[,.;]|$)|\s+(?:for|by|at|near|beside|next to|before|in|on|and)\b(?! (?:an?|the|his|her|some) (?:lute|harp|flute|drum|fiddle|pipe)))",  # a bard who only "plays"
     "beg": r"beg(?:s|ging)(?: for (?:coins?|money|food|alms))?",
-    "rest": r"rest(?:s|ing)?(?= )|sit(?:s|ting)? on the (?:floor|ground)|lounges?|lounging",
-    "talk": r"talk(?:s|ing)?|chat(?:s|ting)?|gossip(?:s|ing)?|convers(?:es?|ing)|speak(?:s|ing)?(?= (?:with|to)\b)|argu(?:es?|ing)|discuss(?:es|ing)?|whisper(?:s|ing)?(?= (?:with|to)\b)|debat(?:es?|ing)",
+    "rest": r"rest(?:s|ing)?(?= )|(?:sits?|sitting|lies|lying|is|are)(?: there)? (?:tied|bound|chained|shackled)(?: up)?(?: and gagged)?|sit(?:s|ting)? on the (?:floor|ground)|lounges?|lounging",
+    "talk": r"talk(?:s|ing)?|chat(?:s|ting)?|gossip(?:s|ing)?|convers(?:es?|ing)|speak(?:s|ing)?(?= (?:with|to)\b)|argu(?:es?|ing)|discuss(?:es|ing)?|whisper(?:s|ing)?(?= (?:with|to)\b)|debat(?:es?|ing)"
+            r"|(?:hold|giv|mak|deliver)(?:e?s|ing) (?:(?:an?|the|his|her|their|long|short|solemn|fiery) )*(?:speech(?:es)?|sermons?|lectures?|address|eulogy)|preach(?:es|ing)?",
     "drink": r"(?:drink(?:s|ing)|eat(?:s|ing)) " + rf"{ITS}{FOOD}(?: and {ITS}{FOOD})?" + r"|drink(?:s|ing)|toast(?:s|ing)|feast(?:s|ing)|eat(?:s|ing)|din(?:es|ing)",
     "cheer": r"cheer(?:s|ing)?|applaud(?:s|ing)?|celebrat(?:es?|ing)",
     "laugh": r"laugh(?:s|ing)?|giggl(?:es?|ing)|chuckl(?:es?|ing)",
@@ -95,6 +96,7 @@ SEVERAL = {  # the same of more than one: "servants bring wine", "two guards who
     "drink": r"(?:drink|eat) " + rf"{ITS}{FOOD}(?: and {ITS}{FOOD})?" + r"|drink|eat|dine|feast",
     "play": r"play (?:(?:the|an?|their|some|sad|old|merry) ?)*(?:music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?)|sing|make music",
     "read": r"study",
+    "stand": r"(?:lean|hide|lurk|fish|crouch)(?= (?:in|on|at|by|behind|beside|next to|near|against|under|among|over|around|between|from|there)\b)",
 }
 THOSE = r"(?:[^\W\d_]*[^\W\d_s]s|\w*men|women|children|\w*people|\w*folk)"
 ARE_SEVERAL = re.compile(rf"\W*(?:[^:]*:)?\W*(?:[\w'-]+\s+){{0,4}}?{THOSE}(?![\w'’-])", re.I)
@@ -120,7 +122,7 @@ QUOTE = r"(?:\"[^\"]*\"|“[^”]*”)"
 # what somebody shows now and then, in a line that au_life plays with its movement: "two servants bow to the king"
 WHOM = r"(?:\s+(?:(?:to|before|at|towards?)\s+)?(?:(?:(?:the|his|her|their|its|each|every|all|any)\s+)+[\w'-]+|every(?:body|one)|them|him|her|people|guests|visitors|strangers))?"
 GESTURES = {"*bows*": rf"bow(?:s|ing)?(?=\s+(?:to|before|deeply|low|down)\b)(?:\s+(?:deeply|low|down))*{WHOM}", "*curtsies*": rf"curts(?:y|ies|eys?|ying|eying)(?:\s+(?:deeply|low))*{WHOM}", "*salutes*": rf"salut(?:es?|ing){WHOM}", "*waves*": rf"wav(?:es?|ing){WHOM}",
-            "*greets everybody*": rf"(?:greet(?:s|ing)?|welcom(?:es?|ing)){WHOM}", "*yawns*": r"yawn(?:s|ing)?", "*coughs*": r"cough(?:s|ing)?", "*whistles*": r"whistl(?:es?|ing)", "*weeps*": r"weep(?:s|ing)?|cr(?:ies|ying)|sob(?:s|bing)?",
+            "*greets everybody*": rf"(?:greet(?:s|ing)?|welcom(?:es?|ing)){WHOM}", "*yawns*": r"yawn(?:s|ing)?|(?:is |are )?half[- ]asleep|(?:is |are )?(?:very )?(?:sleepy|drowsy)(?=\s*(?:[,.;]|$))", "*coughs*": r"cough(?:s|ing)?", "*whistles*": r"whistl(?:es?|ing)", "*weeps*": r"weep(?:s|ing)?|cr(?:ies|ying)|sob(?:s|bing)?",
             "*shivers*": r"shiver(?:s|ing)?|trembl(?:es?|ing)", "*stretches*": r"stretch(?:es|ing)(?! (?:from|along|to)\b)"}
 WATER = r"(?:piers?|docks?|quays?(?:ide)?|whar(?:f|fs|ves)|jett(?:y|ies)|shores?|harbou?r|water(?:front|side)?)(?:['’]?s edge)?"  # the edge of the water, where a tile shows them and no thing has that name
 AT_WATER = r"fisher|sailor|angler|ferrym[ae]n"  # who works there, if nobody says where
@@ -168,6 +170,7 @@ def understood(sentence, names=(), speech=True, here=()):
     if hit := re.search(TOGETHER, covered(text), re.I):
         huddle, text = True, text[:hit.start()].rstrip(" ,") + " " + text[hit.end():]
     # only what the sentence can mean: with the names of all that stands in the area the patterns were others after each thing, and to build them took most of the time
+    text = re.sub(rf"\b((?:sleep|snor|l[iy]|sit|sway)\w*)\s+(drunk)\s+(?=(?:{WHERE})\b)", r"\2 \1 ", text, flags=re.I)  # "sleeps drunk behind the barrels": who that is, what they do, and where
     low = text.lower()
     place, acts = named([name for name in names if all(word in low for word in str(name).lower().split())]), []  # [(do, how, what, to, stations, time)]
     adjective = re.match(rf"((?:[^:]*:)?\W*(?:(?:an?|the|some|\w+)\s+){{0,3}}?)({BEFORE_NOUN})\s+(?!(?:{WHERE}|with|to|and|for|the|an?|his|her|from|between|about|together|there)\b)(?=[a-z])", covered(text), re.I)
@@ -232,7 +235,8 @@ def understood(sentence, names=(), speech=True, here=()):
         joint = ", " if before.strip() and re.match(r"\s*[^\s,.;:]", after) and not re.match(r"\s*(?:with|in|wearing|holding|and|who)\b", after) else " "
         text, start = before.rstrip(" ,;") + joint + after.lstrip(" ,;"), len(before.rstrip(" ,;"))
     if not acts or all(act[0] in (*BESIDES, "stand") and not act[2] for act in acts):  # "two guards at the door"
-        if hit := re.search(rf"\s*,?\s*\b(?P<how>{WHERE})\s+(?P<what>{SMALL}(?:(?P<thing>{'|'.join(said for role, said in furniture.CALLED.items() if role in ('throne', 'altar', 'bar', 'fireplace', 'stove', 'forge', 'anvil', 'counter', 'campfire'))})|{ROOMS}|{WATER}|{whereto.GREEN}|bridges?{''.join(f'|{re.escape(word)}' for word in here)}))(?!\w)", covered(text), re.I):
+        called = "".join(f"{re.escape(name)}|" for name in map(str, names) if name.lower() in low and re.search(rf"\s(?:{ROOMS})$", name, re.I))  # "a merchant behind the Toy Stall", which stands there under that name
+        if hit := re.search(rf"\s*,?\s*\b(?P<how>{WHERE})\s+(?P<what>{SMALL}(?:{called}(?P<thing>{'|'.join(said for role, said in furniture.CALLED.items() if role in ('throne', 'altar', 'bar', 'fireplace', 'stove', 'forge', 'anvil', 'counter', 'campfire'))})|{ROOMS}|{WATER}|{whereto.GREEN}|bridges?{''.join(f'|{re.escape(word)}' for word in here)}))(?!\w)", covered(text), re.I):
             how, before = hit["how"].lower(), text[:hit.start()]
             lies = hit["thing"] and how in ("on", "in", "inside", "along", "against") and re.search(  # "with a hammer on the anvil": it lies there. "In a red cloak on the throne", "with a sword at the door": that is where somebody is
                 r"\b(?:an?|his|her|its|their|with) [\w ]*(?:chain|sword|staff|axe|shield|hammer)s?$|\bwith (?:(?!in\b|wearing\b)[\w'-]+ )*(?:belt|robe|cloak|dress)s?$", before, re.I)
@@ -289,7 +293,7 @@ TRADES = {
     "cook": r"cooks?|chefs?|bakers?|kitchen (?:maids?|boys?)",
     "servant": r"servants?|butlers?|maids?|maidens?|stewards?|pages?|squires?|waiters?|waitress(?:es)?|barmaids?|footm[ae]n|slaves?|chamberlains?|handmaids?|attendants?|cupbearers?",
     "jester": r"(?:court )?jesters?|fools?|clowns?|acrobats?|dancers?|jugglers?|performers?|entertainers?|tumblers?",
-    "bard": r"bards?|minstrels?|musicians?|singers?|troubadours?|harpists?|lutenists?|flutists?|drummers?",
+    "bard": r"bards?|minstrels?|musicians?|singers?|troubadours?|harpists?|lut(?:en)?ists?|flutists?|drummers?|fiddlers?|violinists?|pipers?|(?:flute|lute|harp|drum|pipe|fiddle|violin|horn|bagpipe)[- ]?players?",
     "innkeeper": r"inn-?keepers?|bartenders?|barkeep(?:er)?s?|tavern ?keepers?|landlords?",
     "smith": r"(?:black|gold|silver|weapon|sword)?smiths?|armou?rers?",
     "priest": r"(?:high )?priest(?:ess(?:es)?|s)?|clerics?|bishops?|preachers?|acolytes?|druids?|shamans?",

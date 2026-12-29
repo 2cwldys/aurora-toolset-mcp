@@ -21,3 +21,4 @@ about find_sounds: find a sound; is there a sound of a creaking door; sound from
 about make_sound: birds in the trees; sound of a waterfall; make it louder; wind; crowd noise; creepy whispers; fire crackles; remove the sound; quieter; spooky sounds in the graveyard; one should hear steps; noise of boots on stone
 about make_sound: waves at the beach; dogs bark far away; snoring; hammer of the smith; the ghost whispers; rattling chains; the wind howls; market noise; it is too silent here
 about make_sound: the fire should crackle; clock ticks; rain on the roof; screams from the dungeon; creaking ship; laughing children; loud bang; heartbeat
+guide sounds ~ What people do is heard by its own word: a crowd that laughs and claps; applause; people who sing; squeaking rats

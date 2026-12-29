@@ -13,6 +13,7 @@ import ready
 import shelf
 
 shelf.load()
+import fittings  # noqa: E402
 import sites  # noqa: E402  the shelf knows where it stands
 
 
@@ -170,6 +171,36 @@ class Sites(unittest.TestCase):
     def test_what_is_told_of_the_further_place_lies_there(self):
         some = demands.heard("A forest at noon with a well. There one finds the bandits' cave with a chest. In the back of the cave a boy sits. A table stands in front of the cave.")
         self.assertEqual({one.words: one.place for one in some if one.words in ("a well", "a chest", "a boy", "A table")}, {"a well": "Forest", "a chest": "Bandits' Cave", "a boy": "Bandits' Cave", "A table": "Forest"})
+
+    def test_what_a_place_is_made_of_goes_with_its_name(self):
+        """ "A brewery inside a mountain" had the walls of a house, and a camp in a cave stood under the open sky"""
+        for wish, name, rooms in (("A dwarven brewery inside a mountain, with a tasting room. Six dwarves work there.", "Dwarven Brewery", "a dwarven brewery in the mines, a tasting room"), ("A smithy in the mines. A dwarf hammers there.", "Smithy", "a smithy in the mines"),
+                                  ("A bandit camp in a cave. Four bandits sleep there.", "Bandit Camp", "a bandit camp in the cave")):
+            with self.subTest(wish):
+                self.assertEqual({name: one["rooms"] for name, one in self.calls(wish).items()}, {name: rooms})
+
+    def test_where_one_comes_from_is_a_place_as_well(self):
+        made = self.calls("The hideout of a thieves' guild in the old sewers, with a treasury. A manhole with a ladder leads down from an alley.")
+        self.assertEqual({name: (one["rooms"], one.get("inside_of")) for name, one in made.items()}, {"Alley": ("a manhole", None), "Hideout": ("a hideout in the sewers, a treasury", "Alley > manhole")})
+
+    def test_what_flows_in_a_hall_is_said_in_its_call(self):
+        for wish in ("A hall where rivers of lava flow, with an island in the middle. Kobolds pray there.", "A lair of a dragon: a hall where rivers of lava flow, with an island in the middle"):
+            with self.subTest(wish):
+                self.assertIn("a hall with rivers of lava and an island in the middle", [*self.calls(wish).values()][0]["rooms"])
+
+    def test_the_place_around_comes_before_the_one_in_it(self):
+        """A cellar was made before its house, and then nothing led down to it"""
+        call = 'new_area(name="{}", inside_of="{}")'
+        some = [demands.Demand("a cellar", "area", start=0, how=call.format("Cellar", "Inn > Stairs Down")), demands.Demand("an inn", "room", start=30, how='new_area(name="Inn", rooms="an inn")')]
+        self.assertEqual([one.words for one in demands.in_order(some)], ["an inn", "a cellar"])
+
+    def test_who_can_store_gold_needs_no_shop(self):
+        self.assertEqual({name: one["rooms"] for name, one in self.calls("A thief who can store gold in a barn.").items()}, {"Barn": "a barn"})
+
+    def test_what_a_thing_does_is_no_second_thing(self):
+        """The palette has a placeable called Bubbles"""
+        with mock.patch.object(fittings, "rows", lambda *_: [{"path": ["Visual Effects", "Bubbles"], "resref": "plc_bubbles", "tab": "Standard"}]):
+            self.assertEqual([one.words for one in demands.heard("A cauldron bubbles in the kitchen") if one.kind == "thing"], ["A cauldron"])
 
 
 if __name__ == "__main__":

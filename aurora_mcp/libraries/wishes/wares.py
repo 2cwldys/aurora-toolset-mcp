@@ -4,6 +4,7 @@ import json
 import re
 
 import demands
+import naming
 import telling
 from demands import MISSING, THERE, Demand
 
@@ -24,8 +25,13 @@ GOODS = (
 ANY = ("", "Market", "Merchant", "a man in a brown outfit", "", "nw_storgenral001", "Look at my goods! You will find nothing better today.")
 NAMES = "|".join(row[0] for row in GOODS)
 STALLS = re.compile(rf"(?P<many>{demands.NUMBER.pattern})\s+(?:[\w-]+\s+)?(?P<stalls>(?:market )?(?:stalls?|(?<!s )stands|booths))\b(?P<rest>[^.;!?\n]*)", re.I)
-SOMEBODY = re.compile(r"\beach\s+(?:one\s+)?(?:of them\s+)?(?:with|has)\s+(?:somebody|someone|an?\s+(?:seller|merchant|trader|vendor))\b[^.;!?\n]*", re.I)
+SOMEBODY = re.compile(r"\b(?:somebody|someone|an?\s+(?:seller|merchant|trader|vendor))\s+(?:stands?|sits?|waits?|is)\s+(?:behind|at)\s+(?:each|every|both|all)\b[^.;!?\n]*|\beach\s+(?:one\s+)?(?:of them\s+)?(?:with|has)\s+(?:somebody|someone|an?\s+(?:seller|merchant|trader|vendor))\b[^.;!?\n]*", re.I)
 SELLS = re.compile(rf"\bsells?\s+(?:(?:his|her|their|some|the|fresh)\s+)*(?P<what>[\w'-]+)(?:\s+(?:at|from|behind)\s+(?P<stall>(?:an?|the|his|her)\s+(?:[\w-]+\s+)?(?:stall|stand|booth|counter|table)))?", re.I)
+A_STALL = r"(?:market )?(?:stalls?|(?<!s )stands?|booths?)"
+# "A stall sells honey and candles, another one sells wooden toys": the stall says what lies there, and somebody has to be behind it
+STALL_SELLS = re.compile(rf"\b(?P<who>(?:an?|the|one|each|every|{demands.NUMBER.pattern})\s+(?:[\w-]+\s+)??{A_STALL}|(?:the\s+)?(?:another|other|first|second|third|fourth|next|last)(?:\s+(?:one|{A_STALL}))?|one)\s+(?:of\s+(?:them|the\s+stalls)\s+)?"
+                         rf"(?:(?:that|which)\s+)?(?:sells?|offers?)\s+(?P<goods>[^.;:!?\n]+?)(?=\s*(?:[.;:!?\n]|$)|\s*,?\s*\b(?:and\s+)?(?:another|one|the\s+(?:other|second|third|fourth|next|last)|each|both|all|with|where|while|behind)\b)", re.I)
+LOOKS = "a woman in a brown dress", "a man in a green outfit", "an old woman in a gray dress", "a young man in a blue outfit"  # of those who sell what GOODS doesn't know, one after the other
 MIDDLE = re.compile(r"\b(?:fountain|well)\b", re.I)
 SCRIPT = "open_shop"
 CODE = 'void main()\n{\n    // Opens the shop that stands nearest to whoever is spoken to\n    object oShop = GetNearestObject(OBJECT_TYPE_STORE);\n    if (GetIsObjectValid(oShop)) OpenStore(oShop, GetPCSpeaker());\n}\n'
@@ -39,6 +45,62 @@ def goods_in(text):
         if row not in [one for _, one in out]:
             out.append((hit, row))
     return out
+
+
+def row_of(goods, n=0):
+    """The row for what one stall sells, by the first thing that is said: "honey and candles" -> the Honey Stall and the Honey Seller"""
+    first = re.split(r"\s*(?:,|\band\b|\bor\b)\s*", goods.strip(), maxsplit=1)[0]
+    if known := goods_in(first):
+        return known[0][1]
+    noun = naming.singular(first.split()[-1]).capitalize()
+    return "", noun, f"{noun} Seller", LOOKS[n % len(LOOKS)], "", ANY[5], ANY[6]
+
+
+def of_animals(wish, hit):
+    """A stall in a stable, at which nothing is sold"""
+    return bool(re.search(r"\b(?:horses?|stables?)\b", wish[max(0, hit.start() - 40):hit.end()], re.I))
+
+
+def behind_stalls(wish, some, middle):
+    """[Demand] with the stalls of a wish that say themselves what they sell: each has its name, somebody behind it and a shop with just these goods"""
+    first = re.search(rf"\b{A_STALL}\b", wish, re.I)
+    hits = [hit for hit in STALL_SELLS.finditer(wish) if first.start() < hit.end("who")]
+    lies = lambda one, start, end: one.start < end and start < one.start + len(one.words)
+    place = next((one.place for one in some if lies(one, hits[0].start(), hits[-1].end())), "")
+    known, of_each = [], []
+    for hit in hits:  # "two stalls sell fruit and flowers" are a Fruit Stall and a Flower Stall, and one gets both at each of them
+        parts = re.split(r"\s*(?:,\s*(?:and\s+)?|\band\b)\s*", hit["goods"].strip())
+        many = min(demands.number(re.split(r"\s+", hit["who"].strip())[0], "x"), 8) if re.search(r"s$", hit["who"], re.I) else 1
+        of_each.append([row_of(parts[n % len(parts)], len(known) + n) for n in range(max(1, many))])
+        known += of_each[-1]
+    rows = known
+    call = lambda row, goods: f'make_shop(area="AREA", what="{row[2]}: {row[3]} who stands behind the {row[1]} Stall and sells {goods}")'.replace("\n", " ")
+    calls = [", then ".join(call(row, hit["goods"]) for row in dict.fromkeys(its)) for hit, its in zip(hits, of_each)]
+    some = [one for one in some if not any(lies(one, *hit.span()) for hit in hits)]
+    count = next((hit for hit in [STALLS.search(wish)] if hit and demands.number(hit["many"], "x") > 1), None)
+    if count and count.start() < hits[0].end("who"):  # "two market stalls. A stall sells ..": these are the two
+        many, start, words = demands.number(count["many"], "x"), count.start(), wish[count.start():count.end("stalls")]
+        some = [one for one in some if not (one.kind == "thing" and lies(one, start, start + len(words)))]
+        some.append(Demand(words, "thing", many, start=start, place=place, how=", then ".join(stall(row, middle) for row in dict.fromkeys((rows + [ANY] * many)[:max(many, len(rows))]))))
+    hows = []
+    for hit, its, how in zip(hits, of_each, calls):
+        if not count and not re.search(A_STALL, hit["who"], re.I):  # "another one" is a stall that nobody has named, and it has to stand there first
+            how = ", then ".join([*(stall(row, middle) for row in dict.fromkeys(its)), how])
+        hows.append(how)
+        if re.search(A_STALL, hit["who"], re.I) and not (count and lies(Demand(count[0], "", start=count.start()), *hit.span("who"))):
+            some.append(Demand(hit["who"], "thing", len(its), start=hit.start("who"), place=place, how=", then ".join(stall(row, middle) for row in dict.fromkeys(its))))
+        words = wish[hit.end("who") if re.search(A_STALL, hit["who"], re.I) else hit.start("who"):hit.end()].strip()
+        some.append(Demand(words, "shop", 1, start=hit.end() - len(words), place=place, how=how))
+        for word, row in goods_in(hit["goods"]):
+            if row not in its or not row[4]:
+                continue
+            some.append(Demand(word[0], "thing", 1, start=hit.start("goods") + word.start(), place=place, how=f'place(area="AREA", things=[{{"kind": "placeable", "what": "{row[4]}", "next_to": "{row[1]} Stall"}}])'))
+    if who := SOMEBODY.search(wish, hits[0].end()):
+        words = re.search(r"somebody|someone|an?\s+\w+", who[0], re.I)
+        at = who.start() + words.start()
+        some = [one for one in some if not (one.kind in ("person", "talk") and lies(one, at, who.end()))]
+        some.append(Demand(words[0], "person", len(rows), start=at, place=place, how=", then ".join(hows)))
+    return some
 
 
 def stall(row, middle=""):
@@ -59,7 +121,10 @@ def settles(wish, some):
     some = list(some)
     middle = next((hit[0].lower() for hit in [MIDDLE.search(wish)] if hit), "")
     lies = lambda one, start, end: one.start < end and start < one.start + len(one.words)
-    if (hit := STALLS.search(wish)) and demands.number(hit["many"], "x") > 1 and not re.search(r"\b(?:horses?|stables?)\b", wish[max(0, hit.start() - 40):hit.end()], re.I):
+    said = [hit.span() for hit in STALL_SELLS.finditer(wish) if (first := re.search(rf"\b{A_STALL}\b", wish[:hit.end("who")], re.I)) and not of_animals(wish, first)]
+    if said:
+        some = behind_stalls(wish, some, middle)
+    elif (hit := STALLS.search(wish)) and demands.number(hit["many"], "x") > 1 and not of_animals(wish, hit):
         many, named = demands.number(hit["many"], "x"), goods_in(hit["rest"])
         rows = ([row for _, row in named] + [ANY] * many)[:many]
         start, end = hit.start(), hit.end("stalls")
@@ -72,6 +137,7 @@ def settles(wish, some):
             if row[4]:
                 some.append(Demand(each[0], "thing", 1, start=at, place=place, how=f'place(area="AREA", things=[{{"kind": "placeable", "what": "{row[4]}", "next_to": "{row[1]} Stall"}}])'))
         if who := SOMEBODY.search(wish, hit.end("stalls")):
+            some = [one for one in some if not (one.kind == "person" and lies(one, who.start(), who.end()))]
             folk = list(dict.fromkeys(rows))
             lines = "\\n".join(f"{row[2]}: {row[3]} stands behind the {row[1].lower()} stall" for row in folk)
             words = re.search(r"somebody|someone|an?\s+\w+", who[0], re.I)
@@ -80,7 +146,7 @@ def settles(wish, some):
             some.append(Demand(sells[0] if sells else "praises their goods", "talk", len(folk), "", who.start() + (sells.start() if sells else words.end() - words.start() + 6), place=place, how=shop([(row[2], row) for row in folk])))
     for hit in SELLS.finditer(wish):
         seller = next((one for one in reversed(some) if one.kind == "person" and one.many == 1 and one.start < hit.start() and not re.search(r"[.;!?\n]", wish[one.end:hit.start()])), None)
-        if not seller or hit["what"].lower() in ("them", "it", "goods", "well"):
+        if not seller or any(a < hit.end() and hit.start() < b for a, b in said) or hit["what"].lower() in ("them", "it", "goods", "well"):
             continue
         row = next((row for _, row in goods_in(hit["what"])), ANY)
         if hit["stall"]:

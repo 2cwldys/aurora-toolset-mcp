@@ -73,7 +73,7 @@ from module_check import LISTS, keeps_in, load_gff, objects_in, packed
 from palette import FILES
 from scenes import adjusted
 from shelf import Hook
-from terrain import TILE, buildings, door_slots, doors_near, found_file, turned_by
+from terrain import TILE, buildings, door_slots, doors_near, found_file, turned_by, wet as its_waters
 
 # kind: (icon above the palette, folder in the module's list)
 KINDS = {"creature": ("tbCreatures", "Creatures"), "door": ("tbDoors", "Doors"), "item": ("tbItems", "Items"),
@@ -1622,7 +1622,8 @@ class Jobs:
         if f"{area}.are" not in self.drv.check.files():
             return []
         land = self.land(area)
-        wet = {at for at, (name, _) in land.corner.items() if "water" in name.lower()}
+        waters = its_waters(land.set)
+        wet = {at for at, (name, _) in land.corner.items() if name.lower() in waters}
         middle = [max(at[axis] for at in land.corner) / 2 for axis in (0, 1)]
         shore = [(x + dx / 2, y + dy / 2) for x, y in wet for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (x + dx, y + dy) in land.corner and (x + dx, y + dy) not in wet]
         flows = [(x + 0.5, y) if side == "h" else (x, y + 0.5) for (x, y, side), what in land.edge.items() if FLOWS.search(what) or "water" in what.lower()]
@@ -1643,9 +1644,10 @@ class Jobs:
         best_ = min(free, key=lambda tile: (math.dist(tile, (x, y)) - around(tile) / 4, tile), default=None)
         return best_ and tuple((at + 0.5) * TILE for at in best_)
 
-    def meant(self, area, name, x=None, y=None, ground=None, spread=False):
+    def meant(self, area, name, x=None, y=None, ground=None, spread=False, newest=False):
         """The building or object of this name, as (x, y, turn, its ground). ground: what will stand there, too. With it nobody can be asked any more: of several
-        with this name the newest counts. spread: the one with the least around it, so that three fishermen at three boats stand at one each"""
+        with this name the newest counts. spread: the one with the least around it, so that three fishermen at three boats stand at one each.
+        newest: the one that came last, for cards and coins "on the round table" belong on one and the same"""
         middle = middle_of
         name, *spot, _ = whereto.handle(name)
         x, y = (x, y) if spot[0] is None else spot
@@ -1672,7 +1674,7 @@ class Jobs:
                 every.sort(key=lambda n: -difflib.SequenceMatcher(None, name.lower(), n.lower()).ratio())
             raise ValueError(f"Nothing in {area} is called {name!r}, so nothing was placed next to it. If it is still to be built, build it first. "
                              f"There are: {', '.join(every[:SOME])}" + (f" and {len(every) - SOME} more, inspect_module '{area}.git' lists them" if len(every) > SOME else ""))
-        if len(hits) > 1 and ground and (x is None or y is None):
+        if len(hits) > 1 and (ground or newest) and (x is None or y is None):
             self.notes.append(f"{len(hits)} are called {name!r}. The one at ({middle(hits[-1][1])[0]:.0f}, {middle(hits[-1][1])[1]:.0f}) m was taken")
             hits = hits[-1:]
         if len(hits) > 1 and spread and (x is None or y is None):
@@ -1705,7 +1707,7 @@ class Jobs:
             return None
         if not asked and not ontop.is_small(piece):
             return None
-        spot = middle_of(self.meant(area, said, x, y))
+        spot = middle_of(self.meant(area, said, x, y, newest=bool(asked)))
         somebody = any(one["kind"] == "creature" and math.dist((one["x"], one["y"]), spot) < 0.05 for one in self.standing_there(area))
         if not asked and not somebody:
             return None
@@ -1942,6 +1944,10 @@ class Jobs:
             return 0, set(goal.tiles()), None
         own = {n: one for n, one in every.items() if not one[0] <= goal.fixed.keys()} or every  # stairs and the like are rooms of one piece
         suits = [n for n, (_, kind) in own.items() if recipe and shelf.planner().like(kind) is recipe] or not anew and [n for n, (_, kind) in own.items() if not kind] or list(own)
+        if not recipe and not anew and (names := getattr(every, "names", {})):  # chairs for the Abandoned Theater stand in its theater, and not in a dressing room that is larger
+            title = f" {self.shown(area).lower()} "
+            called = lambda n: [words for words in (" ".join(names[n].lower().split()[at:]) for at in range(len(names[n].split()))) if words not in ("room", "chamber", "hall", "place")] if names.get(n) else []  # "small theater" is a theater
+            suits = [n for n in own if any(f" {words} " in title for words in called(n))] or suits
         n = max(suits, key=lambda n: (len(every[n][0]), -n))
         return n, every[n][0], None
 

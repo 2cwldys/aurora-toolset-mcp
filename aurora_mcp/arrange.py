@@ -10,6 +10,7 @@ from space import STEP, WAYS, degrees
 DOOR_WIDE, DOOR_DEEP = 1.5, 2.6  # meters to each side of the middle of a doorway, and before it, that stay free
 WAY_WIDE = 0.8  # to each side of the way from door to door
 SEATED = 0.45  # from the edge of a table to the middle of a seat at it
+ELBOWS = 0.9  # from who sits at one table to who sits at the next one
 SERVED = {"bar": 1.1, "counter": 1.1}  # meters at the back of it that stay free, for whoever serves there
 BEHIND = {**SERVED, "bench": 0.6, "pew": 0.6}  # and between two rows, for the knees of those who sit in the second one
 MOST = 240  # things in a room, so that the game runs well, and for each of its tiles
@@ -597,7 +598,11 @@ class Layout:
             ends = (1, -1)[:max(0, guests - many * len(sides))]
         out, middle = half + SEATED + 0.55, sum(sides) / 2 * (SEATED + 0.55) / 2  # the seats need room, too
         around = cells(x + right[0] * middle, y + right[1] * middle, 2 * out - abs(middle) * 2, long - 0.5 + 1.6 * len(ends), degrees(ahead))  # another one may stand end to end with it
-        if len(self.things) >= self.most - 12 or not self.free(around):
+        its = many if guests is None else min(many, -(-guests // len(sides)))
+        far, wide = half + SEATED + (seat.box[1] + seat.box[4]) / 2, (its - 1) / 2 * min(long / max(1, its), pitch + 0.25)
+        corners = [(x + a * ahead[0] + side * far * right[0], y + a * ahead[1] + side * far * right[1]) for side in sides for a in (-wide, wide)] if its else []
+        close = any(math.dist(spot, (thing.x, thing.y)) < ELBOWS for thing in self.things if thing.role in furniture.SEATS for spot in corners)  # two that stand past each other: their last seats would be back to back
+        if len(self.things) >= self.most - 12 or not self.free(around) or close:
             return None
         if rug:
             self.rug(u, v, rug, along)

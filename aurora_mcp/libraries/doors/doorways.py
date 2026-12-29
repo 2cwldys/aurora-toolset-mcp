@@ -258,6 +258,12 @@ def front(work, area, those):
     return [min(those, key=lambda one: (min(paths.meters(*side) for side in both(one)) if paths else 0, math.dist((one.x, one.y), spot)))]
 
 
+def deepest(work, area, those):
+    """The one of these doors that lies farthest from where one comes in, on foot"""
+    paths = work.ways(area)
+    return [max(those, key=lambda one: min(paths.meters(*side) if paths else 0 for side in both(one)))]
+
+
 def which(work, area, wish):
     """-> ([Spot] that a doorwords.Wish means, [what to say about it])"""
     every, shown = spots(work, area), work.shown(area)
@@ -279,11 +285,12 @@ def which(work, area, wish):
         return [one for one in those if one.door] or those, said
     if len(those) > 1:
         first = [one for one in those if one.door] or those
-        first = first if len(first) == 1 else front(work, area, first)
+        inner = [one for one in first if not one.leads] if wish.lock.locked and not wish.which and any(one.leads for one in first) else []  # nobody wants to lock everybody out who only says "a locked iron door"
+        first = first if len(first) == 1 else deepest(work, area, inner) if inner else front(work, area, first)
         if not first:
             raise ValueError(f"Which door? {known(those)}. Say \"the door to ...\", \"the door of ...\", \"all doors\", or a place such as \"at {those[0].x:g}, {those[0].y:g}\". Nothing was changed.")
         others = [one for one in those if one not in first]
-        said.append(f"Several doors could be meant. This is {'the one that leads out' if first[0].leads else 'the first that players come to' if wish.which else 'the one by which players come in'}. Others: {'; '.join(told(work, one) for one in others[:6])}.")
+        said.append(f"Several doors could be meant. This is {'the one that leads out' if first[0].leads else 'the one farthest from the way in, for it shall be locked' if inner else 'the first that players come to' if wish.which else 'the one by which players come in'}. Others: {'; '.join(told(work, one) for one in others[:6])}.")
         those = first
     return those, said
 
@@ -353,6 +360,7 @@ def armed(door, trap, gone, haks):
             if level in (trap.level, 40):
                 raise
     snares.arm(door, one, level)
+    with_variables(door, {snares.MARK: None})  # what grade laid goes when grade is said once more, and this one was asked for by itself
     return f"Trapped: {snares.told(one)}, for level {level}"
 
 

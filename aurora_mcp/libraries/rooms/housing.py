@@ -96,6 +96,9 @@ def furnished(plan, area, goal):
     name, mood, kept, store = plan.shown(area), goal.mood or "", plan.drv.check.kept, furniture.Store(plan.haks(), plan.drv.check.kept)
     recipes = interiors.recipes(goal, name)
     asks, none = interiors.shared_out(goal, recipes, name)
+    for n, kind in goal.kinds.items():  # a ready-made parlour that is wanted as a bedroom needs a bed
+        if kind.ready and interiors.recipe_of(kind.said) in (interiors.bedroom, interiors.guest_room) and "bed" not in roomsense.ready(plan.land(area), goal.rooms[n]) and not any("bed" in role for role, *_ in asks.get(n, ())):
+            asks[n] = [*asks.get(n, ()), ("bed", 1, "")]
     recipes |= {n: False for n, those in asks.items() if those and n not in recipes}  # nothing but what was named: the room is ready-made, or shall stay empty else
     grown = {n for n, those in asks.items() if recipes.get(n) is False and not goal.set.interior and all(role in interiors.LYING for role, *_ in those)}  # rocks lie among the bushes that the ground has
     plan.bared(area, goal, set().union(*(goal.rooms[n] for n in recipes.keys() - grown)))

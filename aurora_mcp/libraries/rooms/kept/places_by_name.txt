@@ -4,11 +4,11 @@ call: new_area(name="Bakery")
 call: new_area(name="Prison")
 call: new_area(name="Pirate Ship")
 shows: life jobs.FINISHES, rooms shelf.PLANNERS
-accepted: after update 115, 2026-12-25, a9afc21e: the first one
 accepted: after update 230, 2026-12-25, de0c3de6: how large a thing is stands in words now, nothing else is different
 accepted: after update 301, 2026-12-26, 8a2f67b3: which door it is says its blueprint already, only in the older field, so it isn't told a second time
 accepted: after update 359, 2026-12-27, a0f281f8: the bar and the counter of a room have the name that people call them by
 accepted: after update 453, 2026-12-27, 343acb39: The floor before a chest, a wardrobe and a chest of drawers stays free, so that one can open them
+accepted: after update 598, 2026-12-29, 35afb643: a bedroom that is a ready-made parlour gets the bed that it is named for
 ---
 said 1
   - Made and saved: bakery (Bakery), City Interior, 4 x 4 tiles
@@ -24,6 +24,7 @@ said 1
   - Doors: in 3 doorways
   - Lights of 16 tiles, 9 of them lit
   - Room 1 is furnished as a shop, plain: 1 counter, 2 bookcases, 1 chest, 2 sideboards, 1 side table, 2 cloths, 4 crates, 1 barrel, 1 weapon rack, 1 rug, 3 shields, 4 torches. Spots: counter 24.1, 29.5; open floor 10 x 8 m around 18.4, 31.6
+  - Room 3 has what was named for it: 1 bed. Spots:
   - Every room can be reached on foot.
   - Players begin in Bakery at 15.0, 33.4, looking south
   - 1 door in Bakery leads nowhere yet, so it is locked and says "Barred from the other side.": NormalDoor at (15.0, 36.3). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
@@ -98,6 +99,7 @@ module
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
     door nw_door_normal: at 30.0 35.0, 270°
     placeable plc_barrel: at 2.8 22.0, 177°
+    placeable plc_bed: at 34.5 36.4, 0°
     placeable plc_bltofcloth: at 5.7 34.7, 270°
     placeable plc_bltofcloth: at 10.3 38.1, 0°
     placeable plc_bookpiles: at 12.6 32.9, 0.9 up, 166°, 0.60 times as large
