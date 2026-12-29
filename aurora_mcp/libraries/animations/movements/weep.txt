@@ -1,0 +1,7 @@
+called: weeps?, weeping, cries, crying, mourns?, mourning, sobs?, sobbing
+by: the makers of this project, GPLv3
+long: 2.4
+0: feet together, bends 18, looks down 30, right hand before the face 0.02 lower, left hand before the face 0.02 lower, elbows out 14, elbows ahead 45, hips 0.03 lower
+0.6: bends 23, hips 0.045 lower
+1.2: bends 18, hips 0.03 lower
+1.7: bends 22, hips 0.04 lower

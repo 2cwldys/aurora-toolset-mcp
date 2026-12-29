@@ -1,0 +1,12 @@
+called: digs?, digging, shovels?, shovell?ing, gravediggers?
+by: the makers of this project, GPLv3
+holds: a shovel or a staff in both hands
+life: work
+long: 2.8
+0: left foot ahead, bends 24, looks down 26, hips 0.03 lower, right hand 0.34 right and 0.09 ahead and 1.11 up, left hand 0.16 right and 0.35 ahead and 0.93 up, hold the shaft, elbows out 25, twists right 22
+0.5: bends 38, hips 0.07 ahead and 0.12 lower, right hand 0.39 right and 0.23 ahead and 0.98 up, left hand 0.18 right and 0.43 ahead and 0.77 up, hold the shaft, looks down 18
+0.75: bends 36, hips 0.05 ahead and 0.14 lower, right hand 0.38 right and 0.15 ahead and 0.95 up, left hand 0.19 right and 0.41 ahead and 0.77 up, hold the shaft
+1.15: bends 34, hips 0.13 lower, right hand 0.37 right and 0.02 ahead and 0.81 up, left hand 0.19 right and 0.33 ahead and 0.79 up, hold the shaft
+1.7: bends 14, twists left 12, looks down 14 and left 14, hips 0.02 lower, right hand 0.31 right and 0.14 ahead and 0.97 up, left hand 0.03 right and 0.37 ahead and 1.05 up, hold the shaft, elbows out 45
+1.95: bends 14, twists left 24, looks down 16 and left 20, right hand 0.28 right and 0.2 ahead and 1.04 up, left hand 0.03 left and 0.38 ahead and 1.05 up, hold the shaft
+2.3: bends 16, twists left 6, looks down 20 and left 6, right hand 0.35 right and 0.13 ahead and 1.09 up, left hand 0.1 right and 0.35 ahead and 1.03 up, hold the shaft

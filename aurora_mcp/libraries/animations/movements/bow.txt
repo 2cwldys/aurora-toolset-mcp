@@ -1,0 +1,8 @@
+called: bows? (?:deeply|low|down)(?: .*)?, bowing(?: .*)?, takes? a bow
+by: the makers of this project, GPLv3
+once: yes
+long: 2.6
+0: stands, both hands down
+0.9: hips 0.12 back and 0.05 lower, bends 50, looks down 14, right hand on the belly 0.04 ahead, left hand 0.6 left and 0.02 back and 1.12 up, elbows out 45
+1.5: bends 53
+2.6: stands, hips 0 up, bends 0, looks ahead, both hands down, elbows out 25
