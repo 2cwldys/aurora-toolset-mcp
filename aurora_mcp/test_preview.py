@@ -933,6 +933,14 @@ class Pages(Tried):
             self.assertEqual(handler.body(), got)
         self.assertEqual(answers, [403] * 4)
 
+    def test_nobody_is_sent_away_while_it_is_busy(self):
+        """A page with many pictures asks for some at once, and while the computer had no time for the server the sixth was refused: "Failed to fetch\""""
+        page = pageserver.Page(self.folder)
+        self.addCleanup(page.server_close)
+        for _ in range(20):  # nobody opens the door for them yet
+            one = socket.create_connection(page.server_address, timeout=5)
+            self.addCleanup(one.close)
+
     def test_no_second_program_takes_the_port(self):
         """Two that listen at one port on Windows share what comes in, and the other one isn't ours"""
         page = pageserver.Page(self.folder)

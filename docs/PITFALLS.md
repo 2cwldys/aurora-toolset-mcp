@@ -2839,6 +2839,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **A picture didn't come, or a page said "Failed to fetch", and only while the computer was busy** (`aurora_mcp/pageserver.py: Page`): a server of Python lets five callers wait at its door and
+  refuses the sixth. A browser with a page   full of pictures asks for six at once, and nobody opened in time. `request_queue_size = 64` for each server that a page talks to. Test:
+  `test_nobody_is_sent_away_while_it_is_busy`
 - **A click on a wall never found the floor behind it, although it was written so** (`toolset/page/hands.js: spot`): equal tiles are drawn as many copies of one model (`InstancedMesh`), and the turn
   of each copy   isn't in the `matrixWorld` of the mesh. So no floor of a tile looked up, and the first thing that the ray met was taken. `previewer/page/world.js: looksTo` knows that turn: ask it,
   never `face.normal` with   `matrixWorld` alone. Test: `test_all_that_the_mouse_does_works_with_keys_alone` - **Esc did nothing right after somebody had chosen "Measure a way" with a key**

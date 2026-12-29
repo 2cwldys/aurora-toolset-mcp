@@ -334,7 +334,10 @@ class Drawn(unittest.TestCase):
                 def log_message(self, *_):
                     pass
 
-            with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Served) as server:
+            class Server(http.server.ThreadingHTTPServer):
+                request_queue_size = 64  # else it sends the sixth away while the computer is busy: "Failed to fetch"
+
+            with Server(("127.0.0.1", 0), Served) as server:
                 threading.Thread(target=server.serve_forever, daemon=True).start()
                 got = subprocess.run([node, str(Path(__file__).with_name("drawn_pages.mjs")), program, folder, "", f"http://127.0.0.1:{server.server_port}/index.html", findindex.WIKI],
                                      capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=280)

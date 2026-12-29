@@ -53,6 +53,7 @@ def whole(path, data):
 
 class Page(http.server.ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 64  # as many may wait at the door. Python lets five wait and sends the sixth away, and on a busy computer a page with many pictures has more
     allow_reuse_address = os.name != "nt"  # on Windows that lets a second program take the very same port, and hear what is meant for this one
 
     def __init__(self, folder, port=0, word="", page=None, frame=""):
