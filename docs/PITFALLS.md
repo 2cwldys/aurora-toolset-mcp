@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **Work that was never saved was deleted with the leftovers** (`leftovers.py: all_saved`): the toolset did not say which module it had open, and `Path("")` is no missing file but the folder where the
+  server runs. Something had just been changed there, so the newest change counted as saved. *A path that may be empty is asked for with `if not str(path)` before anybody looks at its time or its
+  size, and what is not known never counts as saved.*
 - **One damaged area kept a whole module shut** (`aurora_mcp.py: area_list`): the list of areas read `root["Tileset"]`, and an area without that field ended the opening with a KeyError, after
   everything else had been read. What is only told about a module is read with `get`, and what is missing is said: "no tileset".
 - **The row that the game keeps free may be the row of somebody else.** The first free row of `appearance` is 1000, and that is where CEP begins: a monster of ours and one of CEP stood in one row, and
@@ -525,6 +528,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A stand-in for a program read an empty file once in a while** (`tools/pretend_hex.py`): the test wrote its answers again each second, also while it was reading them. It was red only on a busy
+  computer, and the message blamed the speech model. *What another program reads is written once, before that program starts, or not at all if nothing changed.*
 - **A proof on the old code that ran the new one**: a new test has to be red with the code as it was. The Python of a working copy puts the engine of ITS folder in front, so a test in another folder
   was run with the wrong one, and was green. Start each folder with its own `runtime`, or put its `aurora_mcp` in front by hand.
 - **A princess was a head without a body** (`local_agent/alone.py: taken`): the module was kept, and the hak with her gown went away with the paper. Whoever keeps a module keeps its haks and texts,

@@ -4314,6 +4314,20 @@ endnode
             self.assertEqual(rest.clean(keep_last=True), [] if later > 0 else ["temp4"])
             rest.clean()
 
+    def test_where_no_module_is_known_nothing_counts_as_saved(self):
+        """Path("") is the folder where the server runs. When something was changed there just before, the work that was never saved went away with the leftovers"""
+        modules = self.dir / "modules"
+        rest = Leftovers(modules, self.dir / "notes.json")
+        (modules / "temp1").mkdir(parents=True)
+        (modules / "temp1" / "a.are").write_bytes(b"x")
+        rest.note()
+        here = self.dir / "here"
+        here.mkdir()
+        with contextlib.chdir(here):
+            self.assertFalse(rest.all_saved("temp1", ""))
+            self.assertEqual(rest.clean(keep_last=True), [])
+        self.assertTrue((modules / "temp1" / "a.are").exists())
+
     def test_file_window(self):
         from unittest import mock
         from file_window import FileWindow, problem
