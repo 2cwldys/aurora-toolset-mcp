@@ -15,7 +15,7 @@ You see at once that a guard gets stuck behind a table, that two of them meet in
 ## Good to know
 
 - Sleepers lie on the bed now, head on the pillow, with every bed of the game. Until now they lay too far down, and their feet hung in the air.
-- Who follows somebody, and what people do when it rains or at a single hour, is for the game.
+- What people do when it rains or at a single hour is for the game.
 - **Local agents** `make_person` with a patrol or a day and a night, then ask the person to press *Play*. Nothing else to do
 - **Pitfalls** [docs/PITFALLS.md](../docs/PITFALLS.md), under "People and their things": whoever slept lay too far down in every bed
 - **Wiki** feature: [A toolset of our own](../aurora_mcp/study/toolset.md#play-it-while-it-is-still-being-built)
