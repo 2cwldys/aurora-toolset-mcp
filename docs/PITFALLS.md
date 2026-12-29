@@ -1265,6 +1265,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **What a wish begins with is its place, unless somebody does something there.** "A frobnicary by the sea" is a place though nobody knows the word. But "An old miller lives here with his daughter"
+  became an area of that name, and the miller was gone. Who takes the first words for a place looks for a verb in them, and at what the libraries before it have heard already (`rooms/sites.py: made`).
 - **"Every night" says how often, and nothing of the light.** "The wolf takes a lamb every night" and "In the evening Tobin sleeps in the hut" turned the whole area into a night. A time that begins a
   sentence about somebody who is known already belongs to what they do then, and is added to what they do by day.
 - **A quest is asked of "you" far more often than of "the player".** "Gives you 20 gold if you find it", "whoever brings the priest the candle gets a potion", "asks for help: her son is missing":
@@ -2343,6 +2345,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **The ground that is chosen for the water has to fit the wood as well.** "A lake in a dark forest" took the tileset with the best lake, which has no wood. What a wish says of the land is weighed
+  together, not one word after the other.
+- **A bridge over two tiles has two ends and no middle.** `jobs.py: bridges` counted the tiles with a bridge at two of their edges, and over a small lake there is none: "a troll under the bridge"
+  found no bridge. Two neighbors with one such edge each are one as well.
+- **An area that is refused costs everything that belongs into it.** One room that nobody knows, "the teacher's room", and there was no schoolhouse, no teacher and no pupils. `new_area` builds with
+  less now and names what it left out, and a kind of place that nobody knows becomes the nearest one. But `rooms.plan` itself has to go on refusing: the search for a size lives on its refusals.
 - **"A bridge over a stream" stood over a pond of its own, five tiles beside the stream** (`hamlet.py`): in the forest no road can cross a stream, so the bridge was put down like any other building,
   and brings its own water. *Look first for a straight piece of the stream that is there and for a bridge of one tile that fits it. Only without one it gets water of its own.*
 - **"A later step takes the ground from Features > House 1"**: some buildings bring a piece of road at their door or need a slope, and the stream beside the largest room was drawn through whatever
@@ -2742,6 +2750,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **A refused call is right the second time only if what it needed was made in between.** The same `make_person` was sent four times, word for word, because "the desks" were not there. Keep what was
+  refused; send it again only after something new was made.
 - **A name with a comma falls apart** (`playsteps.py: belongs`): "talk to Hulda, the Baker" became a talk and a second step. Whoever cuts a sentence at commas asks before each cut whether the piece
   before and the piece after it are together the name of something that is there.
 - **"say no" was answered with "I know, I will help."** (`playsteps.py: fitting`): the letters were looked for inside of words. What somebody writes means a whole name first, then whole words of one,

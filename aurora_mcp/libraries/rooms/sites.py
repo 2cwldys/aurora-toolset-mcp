@@ -54,7 +54,7 @@ FETCHED = re.compile(r"\b(?:carr(?:y|ies|ying)|bring(?:s|ing)?|drink(?:s|ing)?|f
 CHAMBERS = re.compile(rf"\b(?P<many>{demands.NUMBER.pattern})\s+(?:[\w-]+\s+)?(?:chambers|rooms|halls|caves|caverns|cells)(?:\s+in\s+a\s+(?:row|line|circle|ring))?\b", re.I)
 BEGINS = re.compile(r"^\W*(?:please\s+)?(?P<what>(?:an?|the)\s+(?:(?!\b(?:and|who|that|which|where|with|in|on|at|by|of|for)\b)[\w'’-]+\s*?){1,4}?)(?=\s*:|\s+(?:with|where|in|on|at|by|near|under|during|full of)\b)", re.I)  # whatever a wish begins with is its place, if it names no other one
 NEARBY = re.compile(rf"(?:\s+(?:by|near|beside)\s+(?:the|an?)\s+(?:[\w'’-]+\s+){{0,2}}?{NOUNS}(?![\w'’-]))?", re.I)  # "a frobnicary by the pond" is no pond
-DOING = re.compile(rf"^an?\s.*\s(?!\w*(?:works|barracks|gallows|ss|us|is)$)\w+s$|\s{demands.STANDS}$", re.I)  # "a king sits at the table" begins with somebody who does something
+DOING = re.compile(rf"^(?:an?|the)\s.*\s(?!\w*(?:works|barracks|gallows|ss|us|is)\b)\w+s(?:\s+(?:here|there|alone|together|now|still|always|again|upstairs|outside|inside))?$|\s{demands.STANDS}$", re.I)  # "a king sits at the table", "an old miller lives here with": it begins with somebody who does something
 HOUSES = re.compile(r"\b(?:house|hut|cottage|cabin|inn|tavern|barn|temple|church|cave|cavern|crypt|mausoleum|farmhouse|stable)s?$", re.I)  # what a land has with a doorway
 CALLED = re.compile(r"""\s*,?\s*(?:called|named)\s+["'“]?(?P<name>(?:[Tt]he\s+)?[A-Z][\w'’-]*(?:\s+(?:(?:of|and|the)\s+)*[A-Z][\w'’-]*)*)["'”]?""")  # "a tavern called The Salt Lantern"
 INDOORS = re.compile(r"\b(?:(?:the|a|its)\s+(?:bar|counter|hearth|fireplace)|at\s+(?:a|the|one)\s+table)\b", re.I)  # nobody stands behind a bar in the middle of a village
@@ -124,7 +124,8 @@ def is_open(name, words=""):
 def hears(wish, so_far=()):
     """demands.HEARS: a place that is only known by where its name stands in the wish, and how many chambers it shall have"""
     out, taken = [], [(one.start, one.end) for one in so_far if one.kind]
-    if (hit := made(wish)) and not NOUN.search(hit["what"]) and not any(one.kind in ("person", "thing") and one.end == hit.end("what") for one in so_far):
+    if (hit := made(wish)) and not NOUN.search(hit["what"]) and not any(
+            one.end == hit.end("what") if one.kind in ("person", "thing", "looks") else one.kind and one.start < hit.end("what") and one.end > hit.start("what") for one in so_far):  # "a smuggler ship's hold" is no smuggler, but "The entrance with a cart" is heard already
         out.append(Demand(hit["what"], "area", start=hit.start("what")))
     for hit in CHAMBERS.finditer(wish):
         if all(hit.end() <= a or hit.start() >= b for a, b in taken) and not KNOWN.search(wish[:hit.start()]):

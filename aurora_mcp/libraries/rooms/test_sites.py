@@ -104,6 +104,12 @@ class Sites(unittest.TestCase):
         self.assertFalse([one.words for one in some if one.kind == "person" and "smuggler" in one.words])
         self.assertFalse([one.words for one in some if one.kind == "area" and one.words.lower().endswith(("water", "sea"))])
 
+    def test_whoever_a_wish_begins_with_is_no_place(self):
+        """"An old miller lives here with his daughter" was an area called so, and the miller was gone"""
+        for wish in ("An old miller lives here with his daughter Rosa.", "The butler waits there with a lamp.", "An ogre sleeps there in chains."):
+            self.assertEqual([one.words for one in demands.heard(wish) if one.kind == "area"], [], wish)
+        self.assertEqual([one.words for one in demands.heard("A frobnicary with two tables") if one.kind == "area"], ["A frobnicary"])
+
     def test_a_cellar_that_is_spoken_of_twice_lies_where_it_was_said_first(self):
         """"In the cellar is a chest", the last sentence, made it: a room of the village without a door to it, and the barrels and smugglers of the first sentence stood in the street"""
         wish = "A village with a tavern called The Salt Lantern. Under the tavern there is a cellar with four barrels and three smugglers. A maid sweeps the tavern. In the cellar is a chest."
