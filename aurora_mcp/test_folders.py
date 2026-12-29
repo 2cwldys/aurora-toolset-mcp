@@ -1,5 +1,6 @@
 """Tests of the folders that a module has in its own palettes: folders.py. None of them needs the game"""
 import sys
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -10,6 +11,7 @@ from nwn import gff  # noqa: E402
 
 import byfiles  # noqa: E402
 import folders  # noqa: E402
+import jobs  # noqa: E402
 import palette  # noqa: E402
 import terrain  # noqa: E402
 from module_check import load_gff, packed  # noqa: E402
@@ -23,7 +25,11 @@ class Own(Opened):
         super().setUp()
         of_game = gff.List([entry("Lights", ID=gff.Byte(3), LIST=gff.List([entry("Torch", RESREF=gff.ResRef("plc_torch"))])), entry("Parks", LIST=gff.List([entry("Trees", ID=gff.Byte(4))])),
                             entry("Treasure", ID=gff.Byte(6), LIST=gff.List([entry("High", ID=gff.Byte(7))]))])
-        self.enterContext(mock.patch.dict(terrain.over, {"placeablepalstd.itp": packed(gff.Struct(0xFFFFFFFF, MAIN=of_game), ITP)}))
+        numbered = lambda name, number: gff.Struct(1, STRREF=gff.Dword(0xFFFFFFFF), DELETE_ME=gff.CExoString(name), NAME=gff.CExoString(name), ID=gff.Byte(number))
+        bare = gff.List([gff.Struct(1, TYPE=gff.Byte(2), NAME=gff.CExoString("Special"), LIST=gff.List([numbered("Custom 1", 0)])), numbered("Lights", 3), gff.Struct(1, NAME=gff.CExoString("Parks"), LIST=gff.List([numbered("Trees", 4)])),
+                         gff.Struct(1, NAME=gff.CExoString("Treasure"), ID=gff.Byte(6), LIST=gff.List([numbered("High", 7)]))])
+        self.enterContext(mock.patch.dict(terrain.over, {"placeablepalstd.itp": packed(gff.Struct(0xFFFFFFFF, MAIN=of_game), ITP),
+                                                         "placeablepal.itp": packed(gff.Struct(0xFFFFFFFF, MAIN=bare, NEXT_USEABLE_ID=gff.Byte(23), RESTYPE=gff.Word(2044)), ITP)}))
         self.work = byfiles.Work(self.open)
 
     def says(self, name, **values):
@@ -107,6 +113,63 @@ class Own(Opened):
     def test_the_page_is_told_of_empty_ones_too(self):
         self.says("Shops > Chairs", New=True)
         self.assertEqual(folders.told("placeable", self.open.check.files()), [["Shops", 0], ["Shops > Chairs", 0]])
+
+    def template(self):
+        """{its way: its number} of each folder that the module's template has beside those of the game, or None if it has no template"""
+        data = self.open.check.kept.get("placeablepal.itp")
+        games = {folders.low(way) for way, *_ in folders.walked(folders.of_game("placeable", (), "pal"))}
+        return data and {" > ".join(way): int(one.get("ID", -1)) for way, one, _ in folders.walked(load_gff(data)[0]["MAIN"]) if folders.low(way) not in games}
+
+    def test_the_template_goes_along_for_the_real_toolset_offers_and_keeps_only_what_stands_there(self):
+        """Live: a folder that only stood in the palette was offered by no window, and was gone with all that lay in it when something else came in"""
+        self.assertIsNone(self.template())
+        self.says("Shops > Chairs", New=True)
+        self.says("Shops > Tables", New=True)
+        self.says("Parks > Benches", New=True)
+        number = {" > ".join(way): n for way, n in palette.folders("placeable", self.open.check.files()).items()}
+        self.assertEqual(self.template(), {"Shops": -1, **{name: number[name] for name in ("Shops > Chairs", "Shops > Tables", "Parks > Benches")}})
+        root, magic = load_gff(self.open.check.kept["placeablepal.itp"])
+        self.assertEqual((magic, root["NEXT_USEABLE_ID"], [palette.shown(one) for one in root["MAIN"]]), (ITP, 23, ["Special", "Lights", "Parks", "Treasure", "Shops"]))
+        self.says("Shops", Name="Market")
+        self.assertEqual(self.template(), {"Market": -1, "Market > Chairs": number["Shops > Chairs"], "Market > Tables": number["Shops > Tables"], "Parks > Benches": number["Parks > Benches"]})
+        self.says("Market > Chairs", Remove=True)
+        self.says("Benches", Remove=True)
+        self.assertEqual(self.template(), {"Market": -1, "Market > Tables": number["Shops > Tables"]})
+        self.says("Tables", Remove=True)
+        self.assertIsNone(self.template())  # it would be the one of the game
+
+    def test_a_folder_that_becomes_one_for_folders_has_no_number_in_the_template_either(self):
+        self.says("Shops", New=True)
+        self.assertEqual(self.template(), {"Shops": folders.OURS[0]})
+        self.says("Shops > Chairs", New=True)
+        self.assertEqual(self.template(), {"Shops": -1, "Shops > Chairs": folders.OURS[0]})
+
+    def test_those_that_only_stand_in_the_template_of_the_game_are_not_the_modules_own(self):
+        """The real toolset writes them into the palette of the module, and there they looked like folders of its own"""
+        self.says("Shops", New=True)
+        root, magic = load_gff(self.open.check.kept[FILE])
+        root["MAIN"].append(entry("Special", LIST=gff.List([entry("Custom 1", ID=gff.Byte(0))])))
+        self.open.check.kept[FILE] = packed(root, magic)
+        self.assertEqual(self.own(), [("Shops", 0)])
+        self.refused("belongs to the game", "Custom 1", Remove=True)
+
+    def test_a_module_whose_folders_came_without_a_template_gets_it_before_a_window_opens(self):
+        """Such as one that was made before the template went along"""
+        self.says("Shops > Chairs", New=True)
+        number = palette.folders("placeable", self.open.check.files())["Shops", "Chairs"]
+        written = self.open.check.kept.pop("placeablepal.itp")
+        closed = []
+        work = jobs.Jobs(types.SimpleNamespace(windows=True, desktop=None, check=self.open.check), None, None)
+        for name, does in {"haks": lambda: (), "while_closed": lambda files, gone=(): (closed.append([*files]), self.open.take(files))}.items():
+            self.enterContext(mock.patch.object(work, name, does))
+        for values in ({"Tag": "X"}, {"Category": "Lights"}, {"Category": "Nowhere"}, {}, None):
+            work.folder_known("placeable", values)
+        self.assertEqual(closed, [])
+        work.folder_known("placeable", {"Tag": "X", "Category": "chairs"})
+        self.assertEqual((closed, self.template()), ([["placeablepal.itp"]], {"Shops": -1, "Shops > Chairs": number}))
+        self.assertEqual(load_gff(self.open.check.kept["placeablepal.itp"]), load_gff(written))
+        work.folder_known("placeable", {"Category": "Shops > Chairs"})
+        self.assertEqual(len(closed), 1, "It was there already, and the module needn't be closed for it")
 
     def test_it_stays_through_saving_and_opening(self):
         self.says("Shops > Chairs", New=True)

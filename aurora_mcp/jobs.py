@@ -402,6 +402,7 @@ class Jobs:
         else:
             name = self.called(kind, name)[1]
         before = None if copy_of else load_gff(files[f"{name}.{ending}"])[0]
+        self.folder_known(kind, values)
         self.any_area()
         source = self.source(kind, copy_of or name) if kind in ("creature", "item") else None
         climb = None
@@ -450,6 +451,13 @@ class Jobs:
         castables.put(one, values[label], reckoning.Book(haks))
         return rest, {label: values[label]}
 
+    def folder_known(self, kind, values):
+        """The toolset lists a folder of the module's own only if the template of its palettes has it, see folders.py. One that came in without it gets it here, before any window is open"""
+        import folders  # it needs this module
+        said = next((value for name, value in (values or {}).items() if CHOSEN.get(plain(name)) == "folder"), None)
+        if said is not None and getattr(self.drv, "windows", True):
+            folders.known(self, kind, str(said))
+
     def cast(self, fields, spells):
         """Writes what somebody shall cast into their fields -> what was set"""
         book = reckoning.Book(self.haks())
@@ -490,6 +498,8 @@ class Jobs:
         """Creatures in one go. Their files are written and brought in with the new things of theirs, which stand in self.made; the toolset's own windows do the
         rest: templates, levels, hit points, challenge rating. wanted: [(file name, {setting: value}, blueprint to begin with or "" to change the one that is
         there, [what it wears])], more: other files that come along, {file name: bytes}. -> [(what was set, or None if it is like that already, its picture or None)]"""
+        for _, values, *_ in wanted:
+            self.folder_known("creature", values)
         self.any_area()
         files = self.files()
         ready, later = self.drafted(wanted)

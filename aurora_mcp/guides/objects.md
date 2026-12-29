@@ -33,6 +33,7 @@ Modifying
   What somebody gave a copy by hand stays: its tag, its key, how many there are. Ask which is meant if it isn't clear.
 - Folders of the palette: `edit_blueprint("folder: Shops > Chairs", "placeable", {"New": true})`, then `{"Category": "Shops > Chairs"}` puts a blueprint into it. `{"Name": "Seats"}` renames it,
   `{"Remove": true}` takes an empty one away. Those of the game stay as they are.
+  The Aurora toolset lists them too, in its window Select Category.
 - Properties opens its dialog: name, tag, appearance, stats, classes, feats, inventory, faction, scripts,
   conversation. Use `choose_tab`, `read_form` and `set_field` with the field's label ("Tag", "Hardness"), one tab at a time.
 - Tags: the user needn't think of them. A placed object has its blueprint's tag, so all copies share it. Give everything that a link, key,

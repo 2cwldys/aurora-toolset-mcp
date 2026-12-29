@@ -826,6 +826,7 @@ After a year of building, 400 things of your own lie under *Custom 1*. Give the 
 - The folders of the game stay as they are. Yours stand below them.
 - A folder holds either things or other folders, as those of the game do.
 - They are in the module itself. Whoever works on it with you has them, too.
+- **The Aurora toolset has them as well:** they stand in its window *Select Category*, and what lies in them stays there when it saves the module.
 
 **For an agent** a folder is an edit like any other:
 

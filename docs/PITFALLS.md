@@ -2996,6 +2996,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **A folder of one's own was gone after the toolset had saved** (`folders.py: template_of`): it stood only in the module's list, `placeablepalcus.itp`. The Aurora toolset makes that list anew from
+  the template `placeablepal.itp`, throws away each folder that the template doesn't have, with all that lay in it, and a blueprint's number alone keeps nothing. So the template goes into the module,
+  too.
 - **"No list on screen has Areas > Harbor" was said of a module that has it.** The list at the left is filled a moment after a module was opened anew, and an area was looked for before that.
   `driver.py: show_area` waits until it stands there. What only fails now and then right after opening is most of the time asked too early.
 - **"The box now holds 'zz_merc'. It may have a limit" was said of a box without one.** Letters are posted to a box, and a busy toolset takes them out of its line later. After a fixed 0.15 s only half

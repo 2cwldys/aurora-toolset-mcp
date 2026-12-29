@@ -199,6 +199,7 @@ def flat_blueprint(work, kind, name, values, copy_of=""):
     if copy_of and f"{name}.{ending}" in files:
         raise ValueError(f"{name} is there already. Nothing was changed. Leave out copy_of to change it, or take another name.")
     data = files.get(f"{copy_of or name}.{ending}") or found_file(f"{copy_of or name}.{ending}", haks)[0]
+    work.folder_known(kind, values)
     before, magic = load_gff(data)
     new = gff.Struct(before.struct_id, **before)
     told = fieldbook.set_in(kind, new, dict(values), fieldbook.On(files, haks))

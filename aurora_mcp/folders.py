@@ -1,7 +1,9 @@
 """The folders of the palettes: a module can have some of its own beside those of the game. A new one, another name for it, and away with it when nothing lies in it. What a blueprint has as its Category puts it there.
 
 In the palettes of the game a folder holds either blueprints or folders, and has a number if it holds blueprints; only "Treasure" of the placeables has one and holds folders. So it is here: the last part of
-"Shops > Chairs" gets a number, "Shops" only holds it. The number is what a blueprint keeps (its PaletteID), and it fits into one byte."""
+"Shops > Chairs" gets a number, "Shops" only holds it. The number is what a blueprint keeps (its PaletteID), and it fits into one byte.
+Each kind has two files: the palette itself (KINDpalcus.itp), and the template with nothing but the folders (KINDpal.itp). The real toolset offers the folders of the template, and makes the palette anew from
+it whenever it brings something in. One that only stands in the palette is gone then, with all that lay in it. So a module that has folders of its own has a template of its own."""
 import re
 
 from nwn import gff
@@ -24,6 +26,10 @@ def meant(name):
 
 def file_of(kind):
     return f"{palette.FILES[kind]}palcus.itp"
+
+
+def template_of(kind):
+    return f"{palette.FILES[kind]}pal.itp"
 
 
 def of_game(kind, haks, ending="palstd"):
@@ -68,8 +74,56 @@ def own(kind, files, haks=()):
     """[(its way from the top, how many blueprints lie in it)] of those that only this module has"""
     if file_of(kind) not in files:
         return []
-    games = {low(way) for way, *_ in walked(of_game(kind, haks))}
+    games = of_games(kind, haks)
     return [(way, len(held(one))) for way, one, _ in walked(tree(kind, files, haks)[0].get("MAIN", ())) if low(way) not in games]
+
+
+def of_games(kind, haks):
+    """The ways of all folders that aren't the module's own. Some, such as "Special > Custom 1", only stand in the template"""
+    return {low(way) for ending in ("palstd", "pal") for way, *_ in walked(of_game(kind, haks, ending))}
+
+
+def template(kind, root, files, haks):
+    """({file name: bytes}, [names of files that go]): the template that fits the palette root, which files don't have yet"""
+    name = template_of(kind)
+    try:
+        games = found_file(name, tuple(haks))[0]
+    except ValueError:  # a made-up game has none
+        return {}, []
+    (whole, magic), there = load_gff(files.get(name) or games), of_games(kind, haks)
+    mine = {low(way): (way, one.get("ID")) for way, one, _ in walked(root.get("MAIN", ())) if low(way) not in there}
+    main, before = whole.setdefault("MAIN", gff.List()), {low(way) for way, _ in own(kind, files, haks)}
+    for way, one, entries in [*walked(main)]:
+        if low(way) in before and low(way) not in mine:
+            entries[:] = [other for other in entries if other is not one]
+    for way, number in mine.values():
+        here = main
+        for n, part in enumerate(way, 1):
+            one = next((one for one in here if "RESREF" not in one and palette.shown(one).lower() == part.lower()), None)
+            if one is None:
+                one = gff.Struct(1, NAME=gff.CExoString(part))
+                here.append(one)
+            if n < len(way):
+                here = one.setdefault("LIST", gff.List())
+            elif number is None:
+                one.pop("ID", None)
+            else:
+                one["ID"] = gff.Byte(number)
+    if whole == load_gff(games)[0]:
+        return {}, [name] if name in files else []
+    if name in files and whole == load_gff(files[name])[0]:
+        return {}, []
+    return {name: packed(whole, magic)}, []
+
+
+def known(work, kind, said):
+    """A folder of the module's own that its template doesn't have gets into it, else the real toolset neither offers nor keeps it"""
+    files, haks, way = work.drv.check.files(), tuple(work.haks()), low(part.strip() for part in said.split(">") if part.strip())
+    if not way or not any(low(one)[-len(way):] == way for one, _ in own(kind, files, haks)):
+        return
+    news, gone = template(kind, tree(kind, files, haks)[0], files, haks)
+    if news or gone:
+        work.while_closed(news, gone)
 
 
 def told(kind, files, haks=()):
@@ -97,7 +151,7 @@ def parts(said):
 
 def begun(kind, root, way, files, haks):
     """The new folder is in the tree, with those above it that weren't there"""
-    here, games = root["MAIN"], {low(one) for one, *_ in walked(of_game(kind, haks))}
+    here, games = root["MAIN"], of_games(kind, haks)
     for n, part in enumerate(way, 1):
         there, last = next((one for _, one, entries in walked(here) if entries is here and palette.shown(one).lower() == part.lower()), None), n == len(way)
         if there is None:
@@ -129,7 +183,8 @@ def changed(work, name, kind, values):
     else:
         way, folder, entries = named(kind, root, way, files, haks)
         said = renamed(way, folder, entries, " ".join(str(value).split())) if does in NAME else gone(kind, root, way, folder, entries)
-    work.while_closed({file_of(kind): packed(root, magic)})
+    news, away = template(kind, root, files, haks)
+    work.while_closed({file_of(kind): packed(root, magic), **news}, away)
     if file_of(kind) not in files and hasattr(work.drv, "palettes"):
         work.drv.palettes()  # it was the first file of its kind, and has to list what is there
     return f"Set and saved: {said}"
