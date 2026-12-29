@@ -1040,6 +1040,17 @@ class ByHand(unittest.TestCase):
             self.assertEqual(*({name: len(rows) for name, rows in its.items() if name.endswith("List")} for its in (now, was)))  # nobody is new there, and nobody is gone
             self.assertEqual((len(now["Placeable List"][0]["ItemList"]), [one for one in now["Creature List"][0]["VarTable"] if str(one["Name"]) == "BEDS"]), (1, []))  # the dress lies there, and she remembers no guest
 
+    def test_an_agent_goes_on_building_while_somebody_plays(self):
+        saw, _ = self.seen("with_play_agent.mjs", json.dumps([sys.executable, "-X", "utf8", "FOLDER/agent.py", str(ENGINE), "FOLDER/data"]), "FOLDER/data/where.txt", before=plays)
+        self.assertEqual(saw["errors"], [])
+        with self.subTest("what it does is there without a click, and whoever plays stands where they stood with what they had"):
+            self.assertEqual(saw["before"]["around"], ["Open Door", "Open Gate", "Talk to Ada", "Use Chest"])
+            self.assertEqual(saw["after"], saw["before"] | {"around": ["Open Door", "Open Gate", "Talk to Ada", "Talk to Ada", "Use Chest"]})
+            self.assertEqual((saw["talk"]["gold"], saw["talk"]["talk"]), ("40 gold", "The beds are all taken."))
+        with self.subTest("it plays the same module by itself, and that is another game"):
+            self.assertRegex(saw["played"], "(?s)^PLAYED.*Ada: The beds are all taken.*with 100 gold")
+            self.assertEqual(saw["still"], saw["talk"])
+
     def test_somebody_plays_on_a_phone(self):
         saw, _ = self.seen("with_phone_play.mjs", before=plays)
         self.assertEqual(saw["errors"], [])
