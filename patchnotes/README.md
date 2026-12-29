@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 580 | 2026-12-29 | [Hear your module while you play it](0580-hear-your-module-while-you-play-it.md) |
 | 579 | 2026-12-29 | [Play your module while it is still being built](0579-play-your-module-while-it-is-still-being-built.md) |
 | 578 | 2026-12-28 | [A check says at once what is wrong](0578-a-check-says-at-once-what-is-wrong.md) |
 | 577 | 2026-12-28 | [Rooms are shown from a better place](0577-rooms-are-shown-from-a-better-place.md) |
