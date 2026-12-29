@@ -3159,6 +3159,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   that says why. Now it begins with the first failure, ends with the end, and says how many letters are left out between them and before. How much of each end stays (`ENDS`) was measured in real red
   runs, for the reason stands early in one kind of test and last in another. Whoever writes a test with a long message puts the reason into its first line or its last ones. Test:
   `test_of_a_long_failure_both_ends_stand_there`
+- **A check of 25 minutes was red for one `timeout=5` in a test, and said so at its very end** (`harness.py: check_now`): the rules that only read (`left_out` with `lost`, `unasked` and `hasty`) were
+  asked first, and what they found was told last. They take a few seconds, so they stop the check now before any test begins. A new rule that needs no program goes into `left_out`. Test:
+  `test_what_only_reads_is_asked_before_anything_long_begins`
 - **A part of the click tests was red after exactly 300 s, and nothing was wrong with it** (`harness.PARTS`, `previewer.yml`): the file had grown from 42 to 57 tests, and each part may take `MOST`
   seconds here. It has four parts now. When a part needs more than 250 s, give the file one more, in both places.
 - **After a merge without any conflict no ring and no amulet could be shown** (`scenes.py`, `Stage.card` and `Stage.card_of`): two lines of work had each given the class a `card`. Python takes the

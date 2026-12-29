@@ -445,6 +445,25 @@ class Here(unittest.TestCase):
                 self.assertEqual(green.read_text("utf-8").split(), after)
         self.assertIn("Skipped, for nothing of it changed since it was green here, at older: 1 of 4 checks. check --all looks at them, too", said)
 
+    def test_what_only_reads_is_asked_before_anything_long_begins(self):
+        """One timeout=5 in a test was red, and the check said so after 25 minutes, when all the tests were done"""
+        self.write("aurora_mcp/test_lamps.py", "import subprocess\nimport unittest\n\n\nclass T(unittest.TestCase):\n    def test_oil(self):\n        subprocess.run(['lamp'], timeout=5)\n")
+        self.write(".github/workflows/checks.yml", "jobs:\n  windows:\n    # covers: aurora_mcp\n")
+        git = lambda *args, **_: "aurora_mcp/test_lamps.py" if args[0] == "ls-files" else "" if args[0] == "status" else "new"
+        with mock.patch.multiple(harness, git=git, greens=lambda: self.dir / "green", checks=lambda *_: [harness.Check("tests", [], self.dir)], as_committed=lambda _: contextlib.nullcontext(self.dir), ROOT=self.dir), \
+             mock.patch.object(harness, "run_all", return_value=[]) as long, mock.patch.dict(sys.modules, find_game=mock.Mock()):
+            for here, all_of_it in ((False, False), (True, False), (False, True)):
+                with self.subTest(here=here, all_of_it=all_of_it):
+                    (self.dir / "green").write_text("new\n", "utf-8")
+                    said = []
+                    self.assertFalse(harness.check_now(here, 1, "main", said.append, "HEAD", all_of_it))
+                    long.assert_not_called()
+                    self.assertRegex("\n".join(said), r"(?s)== aurora_mcp/test_lamps\.py, line 7, gives something only 5 s.*No test was started: mend this first.*=> RED")
+                    self.assertEqual((self.dir / "green").read_text("utf-8").split(), ["new"] if here else [])  # what isn't committed says nothing of the commit
+            self.write("aurora_mcp/test_lamps.py", "import subprocess\nimport unittest\n\n\nclass T(unittest.TestCase):\n    def test_oil(self):\n        subprocess.run(['lamp'], timeout=120)\n")
+            self.assertTrue(harness.check_now(False, 1, "main", [].append, "HEAD", False))
+            long.assert_called_once()
+
     def test_a_fresh_copy_gets_the_patterns_of_the_check_before(self):
         first, second = self.dir / "first", self.dir / "second"
         with mock.patch.object(harness, "greens", lambda: self.dir / "green"):

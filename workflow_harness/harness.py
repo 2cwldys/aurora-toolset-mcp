@@ -402,7 +402,10 @@ def check_now(here, most, base, say, commit, all_of_it, only_owed=False):
         say(f"Not committed, so not looked at (check --here takes it along):\n{open_ones}\n")
 
     def go(folder):
-        every, missing = checks(folder, base), left_out(folder)
+        if missing := left_out(folder):  # these only read, and take a few seconds. Whatever they find is red at the end, too, so nothing long begins before it is mended
+            say("\n".join([*(f"\n== {line}" for line in missing), "\nNo test was started: mend this first, and then the check does the rest"]))
+            return False
+        every = checks(folder, base)
         some, since = (every, []) if all_of_it else ([], []) if only_owed else to_do(folder, commit, here, every, base)
         if all_of_it and os.environ.get("NWN_ROOT"):  # then each test runs with the game, too, whether it asked for it or not
             some = [one._replace(again=()) for one in some] + [Check(f"{one.name}, with the game", [*one.again, *one.command[len(one.again):]], one.folder, one.jobs, game=True) for one in some if one.again]
@@ -411,11 +414,9 @@ def check_now(here, most, base, say, commit, all_of_it, only_owed=False):
         bad = run_all([*owed_now(folder, some), *some], most, say, 0, ended)
         for one, text in bad:
             say(told(one.name, text))
-        for line in missing:
-            say(f"\n== {line}")
         if left := every_workflow.told(every_workflow.found(folder, [one.command for one in every], test_files(folder), base)):
             say("\n" + "\n".join(left))
-        return not bad and not missing
+        return not bad
     if here:
         good = go(ROOT)
     else:
