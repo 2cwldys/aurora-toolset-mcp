@@ -341,7 +341,7 @@ class Wish:
             self.asks[0] = [*self.asks.pop(-1), *self.asks.get(0, ())]
         if self.bridge and self.lines["road"] and "bridge" not in crossers and (self.gap or "stream" in self.led):  # there a road that crosses water is one
             self.led["road"] = self.lines["road"]
-        if self.bridge and "stream" in self.led:  # "a brook with a bridge": it goes onto the stream when that is there, see villages/hamlet.py
+        if self.bridge and ("stream" in self.led or "bridge" in crossers and (self.gap or self.over)):  # "a brook with a bridge": it goes onto the stream when that is there, see villages/hamlet.py. And over a lake span() draws it
             self.landmarks = [one for one in self.landmarks if "bridge" not in one[0]["path"][-1].lower()]
         self.unknown += [hit[0] for said, has in SCENES if self.outside and (hit := said.search(text)) and not re.search(has, tileset.title, re.I) and not any(hit[0] in one for one in self.unknown)]
         settled = self.outside and not self.crossing and self.called[self.solid] != "building" and parts and SETTLED.search(parts[0]) and not self.rooms
@@ -650,7 +650,9 @@ class Wish:
             self.lies = tuple(re.findall(r"north|south|east|west", at[1] or at[2]))
         share = 0.2 if re.search(r"\bharbou?r", part) else 0.05 if re.search(r"\b(pools?|ponds?|small|holes?|little)\b", part) else 0.2 if re.search(r"\b(large|big|huge|vast|flooded|great|deep)\b", part) else 0.11
         self.gap = ground, max(share, self.gap[1] if self.gap else 0), None if self.gaps.get(kind) and not (self.outside and LED["stream"][0].search(part)) else re.sub(rf"^{BY}(?={GAPS['lava']})", "", part)
-        beside = [n for n in self.floors if all(((a, 0), (b, 0), (c, 0), (d, 0)) in {corners for corners, _ in self.set.shapes} for a, b, c, d in ((n, n, ground, ground), (n, self.solid, ground, ground)))]
+        there = {corners for corners, _ in self.set.shapes}
+        beside = [n for n in self.floors if all(tuple((one, 0) for one in corners) in there for corners in ((n, n, ground, ground), (n, self.solid, ground, ground)))]
+        beside = [n for n in beside if all(tuple((one, 0) for one in corners) in there for corners in ((n, n, self.solid, self.solid), (n, self.solid, self.solid, self.solid), (n, n, n, self.solid)))] or beside  # sand may lie at the water, and the wood not at the sand
         self.floors = [*beside, *(n for n in self.floors if n not in beside)] if beside else self.floors  # in ruins only the open squares may lie at a chasm
 
     def way_in(self, part, place=None):
