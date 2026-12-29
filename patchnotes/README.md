@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 616 | 2026-12-29 | [A game that no list knows still goes first](0616-a-game-that-no-list-knows-still-goes-first.md) |
 | 615 | 2026-12-29 | [A ship with a deck to walk on, and rooms below](0615-a-ship-with-a-deck-to-walk-on-and-rooms-below.md) |
 | 614 | 2026-12-29 | [A schoolhouse with a classroom, rows of desks, and a blackboard](0614-a-schoolhouse-with-a-classroom-rows-of-desks-and-a.md) |
 | 613 | 2026-12-29 | [Seventy more trades, wigs, and closed clothes for children](0613-seventy-more-trades-wigs-and-closed-clothes-for-ch.md) |
