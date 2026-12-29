@@ -52,6 +52,7 @@ class Thing:
     def __init__(self, number, kind, name="", tag="", resref="", area=None, at=(0.0, 0.0, 0.0), has=None, called=""):
         self.number, self.kind, self.name, self.tag, self.resref, self.area, self.at, self.has, self.called = number, kind, name, tag, resref, area, at, dict(has or {}), called
         self.items, self.gold, self.xp, self.facing, self.busy, self.gone = [], 0, 0, 0.0, 0.0, False
+        self.bare = False  # whether what they wore was counted already among what they leave
         self.struck, self.hurt, self.dead, self.stays, self.never, self.drops, self.harm = None, False, None, False, {}, True, 0  # in a fight, see fought.py. dead: None as the module has it, drops: of an item, whether the dead leave it behind
 
     def __str__(self):
@@ -198,6 +199,13 @@ class World:
             raise Trouble("It puts off more and more, without an end")
         heapq.heappush(self.waits, (self.now + max(0.0, wait), next(self.order), later, me, player, [getattr(self, one) for one in HEARS]))
 
+    def soon(self, one, does):
+        """What happens to somebody or something because of a script: as soon as that script is through, and not in the middle of it"""
+        self.events += 1
+        if self.events > MANY:
+            raise Trouble("One script begins another one again and again, without an end")
+        self.wait(0.0, does, one, getattr(self, "machine", None))
+
     def runs(self, script, me):
         """Another script, or this one, from its beginning"""
         code = self.find(f"{script.lower()}.ncs")
@@ -215,6 +223,8 @@ class World:
             self.machine = old or self.machine
 
     long = LONG  # so far what comes later is played, too
+    slain = None  # by whom a script has killed the player, until the module has said what happens then, see fought.py
+    events = 0  # how many scripts have begun because of others, with one deed
 
     def play(self, script, me=None):
         """-> what a condition answers, or None"""
@@ -226,7 +236,7 @@ class World:
         """What was put off, in its order"""
         began, hears = self.now, [getattr(self, one) for one in HEARS]
         mine = getattr(self, "machine", None)  # none if the script isn't there
-        while self.waits:
+        while self.waits and not self.slain:  # whoever is dead by now dies first, and the rest goes on after it
             if self.waits[0][0] > began + self.long and self.long < LONG:
                 break  # it comes with what happens next
             at, _, later, who, runs, heard = heapq.heappop(self.waits)

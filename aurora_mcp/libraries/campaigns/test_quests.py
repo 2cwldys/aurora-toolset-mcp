@@ -1,5 +1,6 @@
 """Tests of the library "campaigns": what a sentence says about a quest, what is written into the module for it, and whether a player gets through: the conversations and the scripts of the finished module are played here,
 without the game, by the machine for scripts of the library "life"."""
+import ast
 import hashlib
 import re
 import sys
@@ -425,6 +426,11 @@ class Played(unittest.TestCase):
         self.assertEqual((game.at("LETTER_FOR_ROLF"), game.beings[game.HERO]["items"]), (20, []))
         self.assertEqual(game.talks("Marta"), ["It has arrived? Thank you!"])
         self.assertEqual((game.at("LETTER_FOR_ROLF"), game.gold), (30, 30))
+
+    def test_the_steps_are_a_call_that_can_be_made(self):
+        for steps in (["talk to Marta"], ['go to "Cave, Lower"'], ['go to "Smuggler\'s Cave, Lower"']):
+            call = questplay.again(mock.Mock(steps=steps))
+            self.assertEqual(ast.literal_eval(call[len("inspect_module("):-1]), f"play: {steps[0]}")
 
     def test_so_many_letters_as_shall_arrive_are_handed_over(self):
         """Marta gave one of the five, and Rolf waited for five: nobody came to the end of it"""

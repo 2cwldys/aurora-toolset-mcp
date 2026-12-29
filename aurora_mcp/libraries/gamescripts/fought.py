@@ -11,6 +11,7 @@ THEIRS |= {"x2_def_attacked": THEIRS["nw_c2_default5"], "x2_def_ondamage": THEIR
 SAYS = {"creature": "ScriptUserDefine", "trigger": "ScriptUserDefine", "module": "Mod_OnUsrDefined", **dict.fromkeys(("placeable", "door", "area", "encounter"), "OnUserDefined")}
 TEMPLE = "nw_death_temple"  # the waypoint to which the game's own script brings whoever died, if there is one
 HITS = {"creature": ("ScriptAttacked", "ScriptDamaged", "ScriptDeath"), "placeable": ("OnMeleeAttacked", "OnDamaged", "OnDeath"), "door": ("OnMeleeAttacked", "OnDamaged", "OnDeath")}  # what runs, one after the other
+FIRST_HITS, MORE_HITS = 10, 7  # what somebody has who begins, and with each level: about as a fighter or a cleric
 BLOWS, DOWN = 2.4, 3.0  # seconds: so long a fight takes in the picture, and so long whoever has lost lies there
 CRIES, DIES = 11, 18  # places in a voice set: VOICE_CHAT_GATTACK1, VOICE_CHAT_DEATH
 NEVER = {"Plot": "can't be hurt: Plot is on", "IsImmortal": "can't die: Immortal is on"}
@@ -25,7 +26,6 @@ def holds(effect, name):
 
 class Wounded:
     """What scripts learn of it. struck: who has hurt somebody last, harm: so many hit points they have lost, hurt: whether they are almost dead, dead: whether they are, never: what a script has said of NEVER"""
-    slain = None  # by whom the player was killed with a script, until the module has said what happens then
     dying = False  # whether the player lies there and can still be healed
     opener = None  # who opens a door, if it isn't the player
     signal = None  # the number of the event that a script has signaled, while OnUserDefined runs
@@ -37,10 +37,12 @@ class Wounded:
             self.left_out(script, one)
 
     def left_out(self, script, one):
-        """A script of the game isn't played, but it would have told OnUserDefined of it, and many a module counts its dead there"""
+        """A script of the game isn't played, but it would have told OnUserDefined of it, and many a module counts its dead there -> whether it does"""
         flag, number = THEIRS.get(script.lower(), (0, 0))
-        if flag & int(one.has.get(FLAGS, 0) or 0):
-            self.signals(one, number)
+        told = bool(flag & int(one.has.get(FLAGS, 0) or 0))
+        if told:
+            self.soon(one, lambda: self.signals(one, number))
+        return told
 
     def signals(self, one, number):
         script = str(self.settings(one).get(SAYS.get(one.kind)) or "").lower()
@@ -56,7 +58,7 @@ class Wounded:
     def _SignalEvent(self, its, who, event):
         one = self.everyone.get(who)
         if one and not one.gone and isinstance(event, Made) and event.name == "EventUserDefined":
-            self.signals(one, event.given[0])
+            self.soon(one, lambda: self.signals(one, event.given[0]))
 
     def _GetUserDefinedEventNumber(self, its):
         return self.answer(its, (), []) if self.signal is None else self.signal
@@ -99,16 +101,17 @@ class Wounded:
         """Somebody or something is dead, whoever did it. What they carry and may drop stays"""
         one.struck, one.dead, one.hurt, one.harm = by, True, False, 0
         self.stock(one)
-        for row in self.row(one).get("Equip_ItemList", ()):
+        for row in () if one.bare else self.row(one).get("Equip_ItemList", ()):
             if int(row.get("Dropable", 0) or 0):
                 one.items.append(self.item_of(row, row.get("EquippedRes")))
+        one.bare = True
         one.items[:] = [item for item in one.items if item.drops and not item.gone]
         self.becomes(one, dead=True, **({"open": True, "locked": False} if one.kind == "door" else {}))
         if one.kind == "creature":
             self.voiced(one, DIES)
 
     def killed(self, one, by):
-        """The same by a script: what hangs at OnDeath runs at once"""
+        """The same by a script. What hangs at OnDeath runs as soon as that one is through"""
         if one.kind not in HITS or self.is_dead(one) or one.gone:
             return
         if spared := self.spared(one):
@@ -118,10 +121,17 @@ class Wounded:
             return self.tell("you die")
         self.dies(one, by)
         self.tell(f"{one} dies")
-        script = str(self.row(one).get(HITS[one.kind][-1]) or "").lower()
-        if f"{script}.ncs" in self.files:
-            with self.at_event(one, "DEATH", own=True):
+        self.undergoes(one, -1, "DEATH")
+
+    def undergoes(self, one, which, what):
+        """A script of the module that hangs at something that another script has done to them. which: of HITS, what: how the constant of the event ends"""
+        script = str(self.row(one).get(HITS[one.kind][which]) or "").lower() if one.kind in HITS and one is not self.player else ""
+
+        def runs():
+            with self.at_event(one, what, own=True):
                 self.runs(script, one)
+        if f"{script}.ncs" in self.files:
+            self.soon(one, runs)
 
     def _ApplyEffectToObject(self, its, lasts, effect, who, long=0.0):
         super()._ApplyEffectToObject(its, lasts, effect, who, long)
@@ -144,7 +154,9 @@ class Wounded:
         if harm and (left := self._GetCurrentHitPoints(its, who)) > 0:
             one.harm += harm
             if harm >= left:
-                self.killed(one, self.me)
+                return self.killed(one, self.me)
+            one.struck = self.me
+            self.undergoes(one, 1, "DAMAGED")
 
     def last(self, who):
         one = self.everyone.get(who)
@@ -163,7 +175,7 @@ class Wounded:
     def _GetMaxHitPoints(self, its, who=0):
         one = self.everyone.get(who)
         if one is self.player:
-            return self.ask("How many hit points do you have?", 10, "number")
+            return self.ask("How many hit points do you have?", FIRST_HITS + MORE_HITS * (self.level(asks=False) - 1), "number")
         row = self.row(one) if one else {}
         return max(1, int(row.get("MaxHitPoints", row.get("HP", 1)) or 1)) if one else 0
 
@@ -253,7 +265,10 @@ class Fights:
     def falls(self, by):
         """The player dies. What the module does then happens, and they get up again"""
         world, you = self.world, self.world.player
-        you.struck, you.dead, you.harm, world.slain = by, True, 0, None
+        you.struck, you.dead, you.harm, world.slain, world.begun = by, True, 0, None, None
+        if self.scene and self.scene.open:
+            self.scene.open = []
+            world.tell("the talk ends here, for you are dead", "note")
         world.long = DOWN  # a script that looks every few seconds whether they still lie there would go on for a minute
         try:
             world.dying = True
@@ -273,6 +288,11 @@ class Fights:
         if you.dead:  # and no script has said so already
             world.tell("you are alive again")
         you.dead, you.struck, world.slain = False, None, None
+        world.long = DOWN  # what the script that killed them has put off. What is later than that comes with what the player does next
+        try:
+            world.rest()
+        finally:
+            world.long = type(world).long
         return None
 
     def searches(self, one):

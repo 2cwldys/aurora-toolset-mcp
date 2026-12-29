@@ -172,4 +172,5 @@ def mend(why):
 
 
 def again(run):
-    return f"inspect_module(\"play: {', '.join(run.steps)}\")".replace('"play:', "'play:").replace('")', "')") if any('"' in one for one in run.steps) else f"inspect_module(\"play: {', '.join(run.steps)}\")"
+    words = f"play: {', '.join(run.steps)}"
+    return f'inspect_module("{words}")' if '"' not in words else f"inspect_module({words!r})"

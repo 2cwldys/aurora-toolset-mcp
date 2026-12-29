@@ -24,7 +24,7 @@ DEEDS = (  # what a step says -> what is done. The first that fits counts
     (r"(?:take|loot) (?:all|everything)(?: .+)?", "all"), (r"buy (.+)", "buy"), (r"(?:close|leave|end|bye|goodbye|say goodbye)(?: (?:it|now|the (?:(shop|store)|talk|conversation)))?", "leave"), (r"(?:close|shut) (.+)", "close"),
     (r"(?:go|walk|travel) (?:to|into|in|through|down to|up to|back to) (.+)", "go"), (r"(?:leave|exit) (.+)", "nowhere"),
     (r"(?:attack|fight|kill|slay|defeat|smash|bash|break|destroy) (?:with |against )?(.+)", "fight"), (r"(?:lose|die|fall) (?:the fight |a fight )?(?:to|against|with|by) (.+)", "lose"), (r"((?:sell|cast|rest|sleep|equip|wear|wield|drop|give|steal|pickpocket|disarm|sneak|jump|follow)\b.*)", "unplayed"),
-    (r"(?:get|find|fetch|collect|gather) (all |every |each )?(.+)", "get"), (r"(?:step|walk|run) (?:on|onto|over) (.+)", "step"), (r"take (.+)", "take"), (r"loot (.+)", "loot"), (r"(?:open|search|look in|look into|use|click|click on|pull|push|unlock|read|try|touch|pick up) (.+)", "use"))
+    (r"(?:get|find|fetch|collect|gather) (all |every |each |\d+ )?(.+)", "get"), (r"(?:step|walk|run) (?:on|onto|over) (.+)", "step"), (r"take (.+)", "take"), (r"loot (.+)", "loot"), (r"(?:open|search|look in|look into|use|click|click on|pull|push|unlock|read|try|touch|pick up) (.+)", "use"))
 KINDS = {"talk": ("creature",), "step": ("trigger", "encounter"), "use": ("placeable", "door", "creature", "item"), "take": ("item",), "fight": ("creature", "placeable", "door")}
 KINDS["lose"] = ("creature",)
 KINDS["go"] = KINDS["use"] + KINDS["step"] + ("waypoint",)
@@ -270,22 +270,27 @@ class Steps:
             self.all()
 
     def get(self, every, words):
-        """Wherever it is here: on the ground, in a chest, or with an enemy, whom they beat for it. every: all of these that there are"""
+        """Wherever it is here: on the ground, in a chest, or with an enemy, whom they beat for it. every: all of these that there are, or so many"""
         if self.answers_now(self.said):
             return self.say(self.said)
-        had, area = 0, self.world.player.area
+        many = 1 if not every else int(every) if every.strip().isdigit() else None
+        area, bag = self.world.player.area, self.world.player.items
+        own = lambda: sum(getattr(item, "many", 1) for item in bag if not item.gone and meant(words, item))
+        had = own()
         for _ in range(MOST_TIMES):
-            why = self.gets(words)
-            if why and not had:
+            why = self.gets(words, many and many - own() + had)
+            got = own() - had
+            if why and not got:
                 raise Undone(why)
-            had += 1
             self.told()
-            if why or not every or self.now["talk"] or self.world.player.area is not area:
+            if why or many and got >= many or not got or self.now["talk"] or self.world.player.area is not area:
                 break
+        if many and got < many:
+            self.lines.append(f"  (there are only {got} of them here)")
         return None
 
-    def gets(self, words):
-        """One of them -> why not, or nothing"""
+    def gets(self, words, most=None):
+        """Some of them, where the nearest are. most: no more than so many -> why not, or nothing"""
         why = f'nothing here is called "{plain(words)}", and nobody here has such a thing'
         for _, key, one in self.those(("item", "placeable", "creature")):
             if not (meant(words, one) if one.kind == "item" else any(meant(words, item) and not item.gone for item in self.world.stock(one))):
@@ -314,7 +319,7 @@ class Steps:
                 why = f"{called(one)} has it, and doesn't open"
                 continue
             self.told()
-            many = [n for n, item in enumerate(item for item in one.items if not item.gone) if meant(words, item)]
+            many = [n for n, item in enumerate(item for item in one.items if not item.gone) if meant(words, item)][:most]
             for n in reversed(many):
                 self.deed("takes", n)
                 self.told()

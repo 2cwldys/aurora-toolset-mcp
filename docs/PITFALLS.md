@@ -2750,6 +2750,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **Where somebody is tells the one, not their key.** A key such as `hall/creature/0` names the area where they were put. Whoever had come along into another area and was sent away there could not be
+  talked to any more, for each deed was compared with the area in the key.
+- **Who is dead by a script is dead then.** A script killed the player and put something off for ten seconds, and they fell after ten seconds. What is put off waits as soon as the player is dead, and
+  goes on when the module has said what comes of it. Also the first line of a talk can kill, and then the talk is over.
+- **What a script does to others is heard when it is through.** `SignalEvent`, `EffectDeath` and `EffectDamage` ran OnUserDefined, OnDeath and OnDamaged in the middle of the script that called them,
+  so a value set one line later was missing there, and OnDamaged was forgotten altogether. They wait in a line now (`soon` in `enacting.py`), and a script that calls itself for ever is stopped with
+  words.
 - **Whoever a script or an ambush brings has an OnSpawn, too.** The play ran it only for those who stood in the area from the beginning. So the rats of an ambush had no names, no weapons in their
   hands and nobody who counted them, and the quest behind them could not end. It runs as soon as the script that brings them is through, and creatures that bring creatures come to an end after 400.
 - **A door can hang deep in its wall.** From a doorway of a keep it was 3.4 meters to the first ground, and "as near as 2.5 meters" was meant for whoever is sent to a chest in a wall. So no way led

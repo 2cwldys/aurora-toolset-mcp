@@ -410,8 +410,8 @@ export class Play {
     this.comrades.shows(said.along);
     const from = this.area, hears = (here) => { for (const [seconds, key, place, area] of said.sounds ?? []) if ((!area || area === from) === here) at(seconds, () => { if (!area || area === this.area) this.heard(key, place); }); }; // whoever has gone on by then hears nothing of it
     hears(true);
-    if (said.fight?.won === false) { // they lie there before they stand somewhere else
-      await new Promise((done) => { this.lasts = done; this.later(said.fight.over, done); });
+    if (said.fight && (said.fight.won === false || said.talk)) { // they lie there before they stand somewhere else, and whoever gives up talks when the last blow has fallen
+      await new Promise((done) => { this.lasts = done; this.later(said.fight.won === false ? said.fight.over : said.fight.at, done); });
       if (!this.on || id !== this.id) return;
     }
     await this.arrive(said);

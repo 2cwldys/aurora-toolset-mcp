@@ -11,7 +11,7 @@ from typing import NamedTuple
 import gamesounds
 import talkbook
 from comrades import Comrades
-from enacting import MANY, NOBODY, Place, World, key_of
+from enacting import NOBODY, Place, World, key_of
 from fought import HAVE, Fights, Wounded
 from machine import Trouble
 from module_check import LISTS, load_gff, variables_of
@@ -69,7 +69,7 @@ class Played(Wounded, Comrades, World):
         self.player.called = "you"
         self.keys = {one.number: place for place, one in self.places.items()}
         self.states, self.changes, self.came = {}, [], []  # {key: {"open": .., "locked": .., "gone": ..}}, [[when, key, the same]] since the last deed, [who was made by a script]
-        self.along, self.born = [], 0
+        self.along = []
         self.begun = self.shop = self.went = None  # what a script has opened: (who speaks, the talk), a store, another place
         self.sounds, self.greets = [], True  # [[when, the key of what is heard as hearing.py knows it, where or None, the area of that place or ""]] since the last deed, whether the talk that begins has a greeting before it
         self.stocked, self.targets = set(), {}
@@ -187,8 +187,12 @@ class Played(Wounded, Comrades, World):
         one = self.everyone.get(who)
         return max(0, one.gold + self.ask(PURSE_ASKED, PURSE, "number")) if one is self.player else super()._GetGold(its, who)
 
+    def level(self, asks=True):
+        """Of whoever plays. asks: whether it stands among the questions then"""
+        return max(1, self.ask(LEVEL_ASKED, 1, "number") if asks else int(float(self.answers.get(key_of(LEVEL_ASKED)) or 1)))
+
     def _GetHitDice(self, its, who):
-        return max(1, self.ask(LEVEL_ASKED, 1, "number")) if who in self.everyone and self.everyone[who] is self.player else self.answer(its, (who,), [self.who(who)])
+        return self.level() if who in self.everyone and self.everyone[who] is self.player else self.answer(its, (who,), [self.who(who)])
 
     def _GetXP(self, its, who):
         one = self.everyone.get(who)
@@ -269,7 +273,9 @@ class Played(Wounded, Comrades, World):
             self.tell(f"{one} changes to the faction of {member}")
 
     def is_foe(self, one):
-        """Whether players are its enemies: by what a script made of it, else by its faction"""
+        """Whether players are its enemies: by what a script made of it, else by its faction. Whoever comes along is none, whatever they were before"""
+        if one in self.along:
+            return False
         if hasattr(one, "hostile"):
             return one.hostile
         rows = fields_in(bytes(self.files["repute.fac"])).get("RepList", ()) if "repute.fac" in self.files else ()
@@ -393,14 +399,11 @@ class Played(Wounded, Comrades, World):
             one.fields = fields_in(bytes(data)) if one.kind in endings and (data := self.find(f"{one.resref}.{endings[one.kind]}")) else {}
             self.came.append(one)
             if one.kind == "creature" and f"{str(one.fields.get('ScriptSpawn') or '').lower()}.ncs" in self.files:
-                self.wait(0.0, lambda: self.awakes(one), one, getattr(self, "machine", None))
+                self.soon(one, lambda: self.awakes(one))
         return number
 
     def awakes(self, one):
-        """What hangs at the OnSpawn of somebody whom a script or an encounter has brought, as soon as that one is through"""
-        self.born += 1
-        if self.born > MANY:
-            raise Trouble("Creatures bring more and more creatures, without an end")
+        """What hangs at the OnSpawn of somebody whom a script or an encounter has brought"""
         with self.at_event(one, "SPAWN_IN", own=True):
             self.runs(str(one.fields["ScriptSpawn"]), one)
 
@@ -442,22 +445,23 @@ class Game(Fights):
     def do(self, deed):
         world = self.world
         world.lines, world.changes, world.sounds, world.begun, world.shop, world.went, self.start, self.wrong = [], [], [], None, None, None, world.now, ""
+        world.events = 0
         carried = [item for item in world.player.items if not item.gone]
         world.purse, world.rung = (world.player.gold, len(world.player.items)), set()
         if deed[0] not in DEEDS:
             raise Trouble(f"{deed[0]} is nothing that a player does")
         self.fight = None
         self.fades()
-        if deed[0] in ("steps", "leaves", "uses", "fights", "opens") and "/" in (key := str(deed[1])) and not key.startswith("new/") and world.player.area and key.split("/")[0] != world.player.area.resref and world.places.get(key) not in world.along:
+        if deed[0] in ("steps", "leaves", "uses", "fights", "opens") and world.player.area and (one := world.places.get(str(deed[1]))) and one.area is not world.player.area:
             return  # they have gone on meanwhile, through a door that was still opening
         try:
             source = self.held or self.shop and self.shop[0]
+            world.rest()  # what was put off before, and is due by now
             getattr(self, f"_{deed[0]}")(*deed[1:])
-            self.slays()
-            self.arrives()
-            self.slays()  # a trap that lies behind the door
+            self.settles()
             self.gains(source)
             self.opens()
+            self.settles()  # the first line of a talk can kill, too, or lead away
             if self.scene and (self.scene.left() or self.scene.who.dead) and self.scene.open:
                 self.scene.open = []
                 world.tell(f"the talk ends here, for {self.scene.who} is gone", "note")
@@ -487,6 +491,14 @@ class Game(Fights):
         if world.shop:  # a talk goes on beside it
             self.shop, world.shop = world.shop, None
             self.hangs(self.shop[0], "OnOpenStore")
+
+    def settles(self):
+        """Whoever was killed by a script dies, and whoever was led away arrives. Behind the door may lie a trap"""
+        for _ in range(JUMPS):
+            self.slays()
+            self.arrives()
+            if not self.world.slain:
+                return
 
     def arrives(self):
         """They are in another area by now, through a door or because a script says so: what hangs at leaving the one and at coming into the other happens"""
@@ -535,7 +547,8 @@ class Game(Fights):
         """A script that hangs somewhere. own: only if the module brings it along, for what the game's own do there changes nothing that is played here -> whether it was there"""
         script = str(script or "").lower()
         if not script or own and f"{script}.ncs" not in self.files and script.startswith(HAVE):
-            self.world.left_out(script, me)
+            if self.world.left_out(script, me):
+                self.world.rest()
             return False
         if not script.startswith(HAVE) and not self.find(f"{script}.ncs"):
             self.world.tell(f'the script "{script}" ' + ("isn't compiled" if f"{script}.nss" in self.files else "isn't there") + ", so nothing happens", "wrong")
@@ -716,6 +729,8 @@ class Game(Fights):
             world.becomes(one, open=True)
             world.tell(f"you open {one}")
             self.hangs(one, "OnOpen")
+        elif not leads and one.dead:
+            world.tell(f"{one} is broken and stays open", "no")
         elif not leads:
             world.becomes(one, open=False)
             world.tell(f"you close {one}")
