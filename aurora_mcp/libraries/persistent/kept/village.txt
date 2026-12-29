@@ -9,6 +9,7 @@ accepted: after update 506, 2026-12-28, a1428db7: the first one
 accepted: after update 506, 2026-12-28, e7574bc5: the owner wants no notice that it was not tried in the game
 accepted: after update 506, 2026-12-28, fdd9a644: A settlement brings the scripts for houses that players build along, too: they are parts of its own two
 accepted: after update 506, 2026-12-28, 054b537f: A settlement brings the scripts for houses that players build along, too: they are parts of its own two
+accepted: after update 608, 2026-12-29, fa608c38: places outdoors have one middle now, and the town clerk looks at it from 80 cm further west
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Keep, 12 x 12 tiles
@@ -34,7 +35,7 @@ said 2
 said 3
   - Made 'Town Clerk', blueprint town_clerk: Human man, Commoner 1, True Neutral. Chosen or said: head 23; skin normal; hair black; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Dark Gray Coat and White Shirt. 'town' is only in its name. What it looks like and wears, say in other words. Not used: 'good'.
   - In millbrook and saved, nothing more to do:
-  - Town Clerk: read in the open, (36.4, 46.6)
+  - Town Clerk: read in the open, (35.6, 46.6)
   - new item dark_gray_coat (Dark Gray Coat and White Shirt), put together from pieces of the game
   - Millbrook is a settlement now: Millbrook.
   - Whoever is banished finds themselves in Old Road, at the waypoint AU_OUT_MILLBROOK. Move it where you like.
@@ -125,7 +126,7 @@ module
       | 6/2 14/2 14/2 14/2 6/3 0/3 0/2 0/3 0/1 0/3 0/3 0/3
     lights: a is 0 0 0 0
   millbrook.git
-    creature town_clerk: at 36.4 46.6, 297°, ScriptHeartbeat au_life
+    creature town_clerk: at 35.6 46.6, 297°, ScriptHeartbeat au_life
       VarTable: AU_DO read, AU_TOWN MILLBROOK
     door nw_door_normal: at 5.0 79.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
