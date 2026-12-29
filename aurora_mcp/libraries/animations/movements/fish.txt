@@ -1,0 +1,10 @@
+called: fish(?:es|ing)?(?: with (?:a|the|his|her|their) rod)?, anglers?, angling
+by: the makers of this project, GPLv3
+holds: a rod or a staff in both hands
+long: 6
+0: left foot ahead, bends 6, looks down 16, right hand 0.24 right and 0.16 ahead and 1.04 up, left hand 0.1 right and 0.46 ahead and 1.2 up, hold the shaft, right elbow out 55, left elbow out 30
+2: bends 8, looks down 18 and left 6, right hand 0.24 right and 0.17 ahead and 1.02 up, left hand 0.1 right and 0.47 ahead and 1.17 up, hold the shaft
+3.6: bends 7, looks down 17 and right 4
+4.1: bends 11, hips 0.03 ahead and 0.05 lower, looks down 20, right hand 0.24 right and 0.18 ahead and 1.0 up, left hand 0.1 right and 0.48 ahead and 1.1 up, hold the shaft
+4.5: bends -4, hips 0.03 back and 0.03 lower, right hand 0.24 right and 0.13 ahead and 1.06 up, left hand 0.1 right and 0.38 ahead and 1.36 up, hold the shaft
+5: bends 0, hips 0.02 lower, right hand 0.24 right and 0.14 ahead and 1.05 up, left hand 0.1 right and 0.42 ahead and 1.29 up, hold the shaft

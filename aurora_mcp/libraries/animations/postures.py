@@ -32,7 +32,7 @@ STANDS = {  # legs and hips
 TURNS = {"bends": ("bend", 1.0), "leans right": ("lean", 1.0), "leans left": ("lean", -1.0), "twists left": ("twist", 1.0), "twists right": ("twist", -1.0), "leans back": ("bend", -1.0), "hips tilt": ("tilt", 1.0), "turns left": ("turn", 1.0),
          "turns right": ("turn", -1.0)}
 LOOKS = {"left": (0, 1.0), "right": (0, -1.0), "down": (1, 1.0), "up": (1, -1.0)}
-THUMB = r"(?:the |its )?(?:thing|tool|weapon|hammer|staff|broom|sword|spoon|cup|mug|book|pen|lute|flute|bow|axe|shovel|rod|torch|pipe)"
+THUMB = r"(?:the |its )?(?:thing|tool|weapon|hammer|staff|broom|sword|spoon|cup|mug|book|pen|lute|flute|bow|axe|shovel|rod|torch|pipe|saw|brush|quill|stick)"
 
 
 class Unsaid(ValueError):
