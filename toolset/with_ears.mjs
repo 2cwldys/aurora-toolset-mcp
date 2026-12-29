@@ -1,5 +1,5 @@
 // All of an area is heard at once: by day, by night, close to the crows, while somebody changes it, and not any more in a script. In a real browser without a window, and muted. See test_by_hand.py
-import { drive } from '../aurora_mcp/phone_browser.mjs';
+import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
 drive(async ({ call, run, shot }) => {
@@ -36,6 +36,8 @@ drive(async ({ call, run, shot }) => {
   await run("$('near').click()");
   await says('crowcaws');
   await calm();
+  await until("!('flies' in document.documentElement.dataset)"); // on its way the camera comes closer to the crows, meter by meter
+  await sleep(600); // three looks at where it is
   out.near = await line();
   await shot('with_ears_near');
   await run('window.starts.length = 0');

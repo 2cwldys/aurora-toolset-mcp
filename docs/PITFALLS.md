@@ -518,6 +518,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **The click test of "Hear it" was green, then the feature got one more rule, and an hour of checking ended red** (`with_ears.mjs`): an area where the sun never moves sounds the same under each
+  light, and the hall of the tests is such an area. The rule had tests of its own, and the click test wasn't run again. Whoever changes what the engine answers runs the test that clicks on it as well.
+  The hall has day and night there now, and the test waits until the camera has landed: on its way the crows are "2 m" away, then "1 m".
 - **A new line in the look over an area turned eleven kept answers red, an hour later** (`earshot.py`): `review_area` says now when nothing at all is heard there. The tests beside it were green, but
   the kept answers of seven libraries end with such a look, and only the big check reads them all. Whoever adds a line to an answer that many calls share runs `kept.py check` at once, looks at what
   differs, and keeps it with `kept.py accept NAMES "why"` in the same commit.

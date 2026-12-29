@@ -1336,7 +1336,9 @@ class ByHand(unittest.TestCase):
             hall = load_gff(files["hall.git"])[0]
             hall["AreaProperties"] = gff.Struct(100, MusicDay=gff.Int(3), MusicNight=gff.Int(0), MusicDelay=gff.Int(4000), MusicBattle=gff.Int(0), AmbientSndDay=gff.Int(5), AmbientSndNight=gff.Int(6), AmbientSndDayVol=gff.Int(40),
                                                 AmbientSndNitVol=gff.Int(90), EnvAudio=gff.Int(0))
-            return files | {"hall.git": packed(hall, b"GIT "), "module.ifo": test_haklist.with_haks(files["module.ifo"], "oak")}
+            turns = load_gff(files["hall.are"])[0]
+            turns["DayNightCycle"] = gff.Byte(1)  # where the sun never moves, an area sounds the same under each light
+            return files | {"hall.git": packed(hall, b"GIT "), "hall.are": packed(turns, b"ARE "), "module.ifo": test_haklist.with_haks(files["module.ifo"], "oak")}
         sounds = test_smallgame.sounds()
         listed = lambda name, *rows: ("2DA V2.0\r\n\r\n Description Resource DisplayName\r\n" + "".join(f"{n} **** {row}\r\n" for n, row in enumerate(rows))).encode()
         tune = {"ambientmusic.2da": listed("", *["**** ****"] * 3, "my_tune A_tune"), "ambientsound.2da": listed("", *["**** ****"] * 5, "my_rain Rain", "my_wind Wind"), "my_tune.wav": sounds["al_cv_firecamp1.wav"],
@@ -1347,7 +1349,7 @@ class ByHand(unittest.TestCase):
         self.assertRegex(saw["day"][0], r"^A tune · Rain")
         self.assertGreater(saw["day"][1], 0.02, "it is really played")
         self.assertRegex(saw["night"], "^Wind")
-        self.assertRegex(saw["near"], r"^A tune · Rain · crowcaws, [0-6] m$")
+        self.assertRegex(saw["near"], r"^A tune · Rain · crowcaws, (?:[1-6] m|right here)$")
         self.assertEqual(saw["changed"], [saw["near"], []])
         self.assertEqual((saw["off"], saw["script"]), (["", ["closed", "false"]], ["", "closed"]), "with a second click, and with something else to look at")
 
