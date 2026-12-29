@@ -7,9 +7,9 @@ drive(async ({ call, run, shot }) => {
   const out = {};
   await begin(process.argv[5]);
   await until("document.querySelectorAll('#signs > *').length > 2 && !document.documentElement.hasAttribute('data-flies')");
-  /** Where they are once the picture is still, for it comes to rest softly */
+  /** Where they are once the picture is still, for it comes to rest softly. null for one that is out of the picture: it is hidden, and would count as one in the corner at 0, 0 */
   const signs = async () => {
-    const seen = () => run("return [...document.querySelectorAll('#signs > *')].map((one) => { const { left, top } = one.getBoundingClientRect(); return [left, top]; })");
+    const seen = () => run("return [...document.querySelectorAll('#signs > *')].map((one) => { const { left, top } = one.getBoundingClientRect(); return one.checkVisibility() ? [left, top] : null; })");
     for (let before = await seen(), n = 0; ; n += 1) {
       const many = await run("return $('view').pictures");
       await until(`$('view').pictures > ${many + 1}`); // a slow picture lets the page rest for as long, and the same place twice within that time means nothing
@@ -30,8 +30,9 @@ drive(async ({ call, run, shot }) => {
     await until('!window.held');
     await key('keyUp', code, letter);
     const after = await signs();
-    const [from, to] = [middle(before), middle(after)];
-    return [Math.round(to[0] - from[0]), Math.round(to[1] - from[1]), Number((wide(after) / wide(before)).toFixed(2))];
+    const both = before.flatMap((one, n) => (one && after[n] ? [[one, after[n]]] : [])), [was, is] = [0, 1].map((n) => both.map((pair) => pair[n]));
+    const [from, to] = [middle(was), middle(is)];
+    return [Math.round(to[0] - from[0]), Math.round(to[1] - from[1]), Number((wide(is) / wide(was)).toFixed(2))];
   };
   await run("$('view').focus()");
   for (const [code, letter] of [['KeyW', 'w'], ['KeyS', 's'], ['KeyD', 'd'], ['KeyA', 'a'], ['ArrowRight', 'ArrowRight'], ['ArrowLeft', 'ArrowLeft'], ['Slash', '-'], ['BracketRight', '+'], ['PageUp', 'PageUp'], ['PageDown', 'PageDown'], ['KeyE', 'e'], ['KeyQ', 'q']]) out[letter] = await held(code, letter);

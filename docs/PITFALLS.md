@@ -523,6 +523,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A hidden element stands at 0, 0** (`toolset/with_steer.mjs`): the test of the camera keys took the middle of all signs in the picture. A sign that left the picture is hidden,
+  `getBoundingClientRect()` says 0, 0 for it, and the middle jumped to the corner. On a quick computer one sign left and the test was green by luck, on a slow one three. Whoever measures where things
+  are leaves out what `checkVisibility()` denies, and compares only what was there both times.
 - **A folder appeared in the project whenever a kept result was played** (`aurora_mcp.py: is_here`): the engine told our own toolset "I am here" with each call, and a test or a kept result calls the
   tools as well. Whatever tells others about this program begins in `begins()`, where a server starts that somebody works with (`presence.serves`), and never at import or with a call alone. The fence
   of the kept results found it (`isn't the module's, and a tool wanted to change it`), and no test of the feature itself would have.
