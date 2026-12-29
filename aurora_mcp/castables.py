@@ -148,7 +148,7 @@ def heard(wish, book):
         return True, []
     only = re.match(r"only\s+", text, re.I)
     text = text[only.end():] if only else text
-    names = sorted({named(book, number) for number, row in enumerate(book.rows("spells")) if str(row.get("Name")).isdigit()} - {""}, key=len, reverse=True)
+    names = sorted({named(book, number) for number, row in enumerate(book.rows("spells")) if str(row.get("Name")).isdigit()} - {""}, key=lambda one: (len(one), one), reverse=True)
     classes = "|".join(sorted((re.escape(book.rules.name(n)) for n, row in enumerate(book.rows("classes")) if row.get("Label") and row.get("SpellTableColumn")), key=len, reverse=True)) or "(?!)"
     many = r"(?:\s*(?:x|:|=)?\s*(\d+|once\b|twice\b)(?:\s*x\b|\s+times)?(?:\s+a\s+day)?)?"
     pattern = (rf"(?:(no|without)\s+)?(?:({MORE})\s+)?(?<!\w)({'|'.join(map(re.escape, names)) or '(?!)'})(?!\w)(?:\s*\(({MORE})\))?{many}"
