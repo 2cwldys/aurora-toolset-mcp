@@ -9,6 +9,15 @@ The game lets people sit, drink, read and bend down. It has no smith who hammers
 - **A movement of one's own**, moment by moment: `make_movement("salutes 0: right hand at the brow, right elbow out 80, looks up 5 1.5: right hand at the brow", who="the guards")`. From the last moment it goes back to the first one, in as much time as the step before took. If it ends as it began, it goes on from there. A CHECK line says what everybody would see: an arm that goes through the chest, a foot that slides, a jump. `make_movement()` says at its end how a pose is told.
 - **Back to what they did before:** say it with `build_into`: "Borin works at the anvil".
 
+## Both hands on the shaft for women, dwarves, gnomes and half-orcs, too
+Only for whoever asks for it: `make_movement("chops, both hands on the shaft for women and dwarves, too")`, or without "for …" for all of them. Without these words nothing but the common file is made.
+
+- **What it brings:** the game has a file of its own for each of these kinds of bodies, and the nearest file counts: `a_fa.mdl` for human, elf, halfling and gnome women, `a_da.mdl` for gnome, dwarf and half-orc men, `a_dfa.mdl` for dwarf and half-orc women. The hak gets a copy of those that are needed, with the movement for their arms behind all that the file has. The answer names each one, what it is a copy of, and who uses it. All three together make the hak about 5 MB larger.
+- **Say this to the user before they say yes:** all women, dwarves, gnomes and half-orcs of the module use these files from then on, for all that they do, players and creatures alike, and so do monsters that are built like them, such as the medusa and the drow women. What the files had before stays as it is.
+- **Another hak has such a file already**, a pack with new movements for instance: then that one is the base, and the answer says so. Put a newer version of the pack in later, and the copy is still of the old one: take it out and ask for it again.
+- **Out again:** `make_movement("take both hands on the shaft out")`. The hak is as it was before, and the movements stay.
+- **More movements later:** say the words again. They go into the same files.
+
 ## Poses in words
 A moment is `SECONDS: a pose`. What isn't said stays as it was at the moment before.
 
@@ -28,6 +37,7 @@ A smith needs a hammer. If somebody's hand is empty, the answer says so, with th
 ## Good to know
 - **Who can do it?** Everybody with the body of a player: humans, elves, dwarves, orcs, women and men. Monsters have bones of their own: for those see `guide("new_monsters")`.
 - **Long robes:** the skirt of a robe has bones of its own, and those don't kneel along. Clothes with trousers look better for kneeling.
+- **The second hand beside the shaft:** everybody gets the turns that were worked out for a man, and arms differ. Long shafts show it: with an axe, a shovel, a broom, a rod or a flute the left hand of a dwarf, a half-orc or a woman lies up to a hand's breadth or two beside it. Whoever wants it better says so: see below.
 - **Where is it kept?** All of them stand in one file in the hak, `a_ba_custom.mdl`, in the places that the game keeps free for that: 41 to 70, then the lower ones. What another hak has in that file is copied and stays.
 - **"… is in the hak … as a file for the game alone":** another hak brings that file in a form that can't be read back. Ask its maker for the text of it.
 - **They walk instead:** whoever has a round to walk goes on walking. "Borin stands" with `build_into` ends the round.

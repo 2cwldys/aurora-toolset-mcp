@@ -80,7 +80,7 @@ You only say where the hands are, how the back bends, where somebody looks and h
 
 - **Something for the hands.** A smith without a hammer looks odd. If the hand is empty, you are told, and how to fill it.
 - **They stay polite.** Somebody who hammers stops when a player speaks to them or a fight begins, and goes on afterwards. By night they sleep if you said so before.
-- **All peoples can do it:** humans, elves, dwarves, halflings, gnomes and half-orcs, women and men. A movement fits itself to their size. On a dwarf the second hand may lie a hand's breadth beside a long staff.
+- **All peoples can do it:** humans, elves, dwarves, halflings, gnomes and half-orcs, women and men. A movement fits itself to their size. On a dwarf the second hand may lie a hand's breadth beside a long staff. Add "both hands on the shaft for women and dwarves, too" to your wish, and they get a version for their arms. It comes in files that all women, dwarves, gnomes and half-orcs of the module then use, and one sentence takes it out again.
 - **Monsters** have other bones and movements of their own, see [Monsters of your own](../../monsters/study/monsters.md).
 - **Long robes** don't follow the knees. Trousers look better on somebody who kneels.
 - **Players** can do them, too, by a script: an emote of your own, for example.

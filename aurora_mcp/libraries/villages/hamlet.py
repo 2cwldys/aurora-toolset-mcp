@@ -7,6 +7,7 @@ import re
 import furniture
 import people
 import shelf
+from land import turned
 
 # words for the same kind of building. The first tilesets that know none of them simply have none
 SAME = [re.compile(rf"\b(?:{words})s?\b", re.I) for words in (
@@ -14,6 +15,7 @@ SAME = [re.compile(rf"\b(?:{words})s?\b", re.I) for words in (
     "farm|farmstead", "market|market stall|stall|bazaar", "field|crop", "garden", "grave|graveyard|cemetery", "barracks|garrison", "mausoleum|crypt|tomb", "camp|campsite|encampment", "ship|boat", "fountain", "wagon|cart|caravan",
     "bridge|footbridge", "sewer entrance|manhole|sewer grate|sewer hole", "cave|cavern|grotto", "city gate|castle gate|gate")]
 ROAD = re.compile(r"\b(?:roads?|streets?|paths?|trails?|lanes?)\b(?! ?side)", re.I)
+BRIDGE = re.compile(r"\b(?:foot)?bridges?$", re.I)
 GATE = re.compile(r"\bgates?$", re.I)
 UNLIKE = re.compile(r"\b(?:burned|destroyed|ruined|ruin|evil|breach|door|gate|webbed|wizard|floating|exit)\b", re.I)  # only who says so means such a one
 APART = re.compile(r"[,;.\n]|\b(?:and|with|around|beside|near|next to|behind|between|along|by|at|in|on|of)\b")
@@ -123,6 +125,31 @@ def beside_bridges(plan, area, thing):
                 return told
             back()
     plan.notes.append(f"NOT POSSIBLE, {thing['what']}: it would only fit where a bridge is, and the bridge stays")
+    return []
+
+
+def onto_a_stream(plan, area, thing):
+    """A bridge goes over the stream that is there, and gets no pond of its own: onto a straight piece of it with open ground on both banks, as near to the middle of the area as it can -> [what place() tells]"""
+    land = plan.land(area)
+    wet = lambda edges: tuple("stream" in str(land.set.called.get(what, what)).lower() for what in edges)
+    straight = {tile: way for tile in land.tiles() if tile not in land.fixed and (way := wet(land.edges_of(*tile))) in ((True, False) * 2, (False, True) * 2)}
+    open_, middle = {*clear(land)}, ((land.size[0] - 1) / 2, (land.size[1] - 1) / 2)
+    banks = lambda x, y: sum(tile in open_ and tile not in land.fixed for tile in (((x + 1, y), (x - 1, y)) if straight[x, y][0] else ((x, y + 1), (x, y - 1))))
+    others = [tile for one in plan.standing(area) if BRIDGE.search(re.sub(r"[\s\d]+$", "", one["name"])) for tile in map(tuple, one["covers"])]
+    beside = lambda tile: any(math.dist(tile, other) < 4 for other in others)  # a second one leads over elsewhere
+    for x, y in sorted(straight, key=lambda tile: (-banks(*tile), beside(tile), math.dist(tile, middle), tile)):
+        for entry in kin(land, "bridge"):
+            for turns in range(4):
+                there = land.covers(entry["group"], x, y, turns)
+                if len(there) > 1 or wet(turned(land.set.edges[there[x, y]], turns)) != straight[x, y] or land.group_problem(entry["group"], x, y, turns):
+                    continue
+                name = " > ".join(entry["path"]) + (f"#{entry['number']}" if entry["number"] else "")
+                kept, noted = dict(plan.drv.check.kept), [*plan.notes]
+                if told := [line for line in plan.place(area, [thing | {"what": name, "x": x, "y": y, "turns": turns}])[0] if "NOT POSSIBLE" not in line]:
+                    return told
+                plan.drv.check.kept.clear()
+                plan.drv.check.kept.update(kept)
+                plan.notes[:] = noted
     return []
 
 
@@ -288,6 +315,8 @@ def built(plan, area, words):
         if begin and GATE.search(thing["what"]):
             way = road(plan, area) if ROAD.search(words) and way is None else way
             told = at_the_way_in(plan, area, thing, words, begin)
+        if BRIDGE.search(thing["what"]):
+            told = onto_a_stream(plan, area, thing)
         told = told or beside_bridges(plan, area, thing)
         if not told and re.search(r"cave|cavern|grotto", thing["what"]) and (told := hill(plan, area, thing["what"])):
             plan.notes[start:] = [line for line in plan.notes[start:] if not ("NOT POSSIBLE" in line and thing["what"] in line)]

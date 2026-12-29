@@ -251,6 +251,17 @@ class Insides(unittest.TestCase):
             green = pretend("tford", looks, (), ("Trees", "Grass", "Water"), crossers, False)
             self.assertEqual(len(rooms.Wish(words, green, 100).rooms), many, (crossers, words))
 
+    def test_a_bridge_over_a_stream_is_a_stream_also_where_a_building_is_called_so(self):
+        """It was taken for that building, and the stream for a pond, for which no plan worked out"""
+        there = ford(("Road", "Stream", "Bridge"), built=(("Bridge 1", ()),))
+        for words, plain in (("a bridge over a stream", "a stream"), ("an old stone bridge across a small brook, a clearing", "a brook, a clearing"), ("a creek with a wooden bridge, two clearings", "a creek, two clearings"),
+                             ("a village with a bridge that leads over a stream", "a village with a stream")):
+            wish = rooms.Wish(words, there, 144)
+            self.assertEqual((wish.led.get("stream"), wish.gap, wish.landmarks, wish.unknown), ("stream", None, [], []), words)
+            self.assertEqual([room.get("size") for room in wish.rooms], [room.get("size") for room in rooms.Wish(plain, there, 144).rooms], words)
+        for words in ("a clearing with a bridge", "a stream, a clearing", "a bridge over a lake, a clearing"):
+            self.assertEqual("stream" in rooms.Wish(words, there, 144).led, "stream" in words, words)
+
     def test_a_square_has_room_for_a_market(self):
         """It was three tiles wide, and a well, six houses and a market shall stand around it and on it"""
         def block(tiles, side):
@@ -334,6 +345,16 @@ class Insides(unittest.TestCase):
             told = "\n".join(self.planned("a village by a stream", 12, 12, base="tford")[2])
             self.assertRegex(told, r"Water: \d+ corners instead of .*stream")
             self.assertIn("Not understood: a road", "\n".join(self.planned("a village with a road", 12, 12, base="tford")[2]))
+
+    def test_a_stream_keeps_off_what_stands_there_and_a_road_crosses_it(self):
+        """The piece of it beside the largest room went through a house, a piece of one tile was laid twice, and both were refused. Or the bridge stood over a pond, far from the stream"""
+        with mock.patch.dict(SETS, tford=ford(built=(("House 1", []), ("Tower", [])))):
+            for words, size in (("a tower and a house", 12), ("a tower and a house plan 2", 8), ("a tower and a house", 6), ("a house plan 5", 10), ("a tower and a house plan 2", 10), ("a house plan 6", 6)):
+                with self.subTest(words, size=size):
+                    plan, area, said = self.planned(f"a bridge over a stream, {words}", size, size, base="tford")
+                    self.assertRegex("\n".join(said), r"\nA stream")
+                    self.assertTrue({tile for tile, _ in self.lanes(plan, "stream")} & {tile for tile, _ in self.lanes(plan, "road")}, said)
+                    self.assertFalse(plan.shaped.missing())
 
     def test_mountains_that_a_tileset_does_not_have_are_told(self):
         """"A mountain village" was built on a meadow, and the answer didn't say a word about it"""

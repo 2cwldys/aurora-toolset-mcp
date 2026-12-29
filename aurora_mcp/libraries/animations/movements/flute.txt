@@ -3,7 +3,7 @@ by: the makers of this project, GPLv3
 holds: a flute in both hands
 life: play
 long: 2.4
-0: left foot ahead, right hand 0.02 right and 0.42 ahead and 1.4 up, left hand 0.02 left and 0.31 ahead and 1.52 up, hold the shaft, elbows out 38, elbows ahead 15, looks down 8, leans right 2
-0.6: leans left 1, bends 4, looks down 11, right hand 0.02 right and 0.43 ahead and 1.37 up, left hand 0.02 left and 0.32 ahead and 1.49 up, hold the shaft
-1.2: leans left 3, bends 1, looks down 5, right hand 0.01 right and 0.44 ahead and 1.42 up, left hand 0.03 left and 0.33 ahead and 1.54 up, hold the shaft
-1.8: leans right 0, bends 5, looks down 11, right hand 0.02 right and 0.43 ahead and 1.37 up, left hand 0.02 left and 0.32 ahead and 1.49 up, hold the shaft
+0: left foot ahead, looks down 8, leans right 2, right hand 0.04 right and 0.43 ahead and 1.39 up, left hand 0.04 left and 0.3 ahead and 1.52 up, hold the shaft, right elbow out 36, left elbow out 44, right elbow ahead 2, left elbow ahead -4
+0.6: leans left 1, bends 4, looks down 11, right hand 0.03 right and 0.44 ahead and 1.36 up, left hand 0.05 left and 0.31 ahead and 1.49 up, hold the shaft, right elbow out 33, left elbow out 45, right elbow ahead 7, left elbow ahead -4
+1.2: leans left 3, bends 1, looks down 5, right hand 0.02 right and 0.45 ahead and 1.41 up, left hand 0.07 left and 0.32 ahead and 1.54 up, hold the shaft, right elbow out 32, left elbow out 43, right elbow ahead 18, left elbow ahead 11
+1.8: leans right 0, bends 5, looks down 11, right hand 0.04 right and 0.45 ahead and 1.35 up, left hand 0.04 left and 0.32 ahead and 1.49 up, hold the shaft, right elbow out 26, left elbow out 44, right elbow ahead 27, left elbow ahead 7

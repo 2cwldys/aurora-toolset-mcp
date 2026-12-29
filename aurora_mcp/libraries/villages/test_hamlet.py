@@ -1,4 +1,5 @@
 """Tests of the buildings from everyday words. With a made-up tileset: neither the game nor the toolset is needed"""
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -45,6 +46,21 @@ def roads(stream=False):
         text += f"\n[TILE{n}]\nModel=tgreen_{n}\nDoors=0\n" + "\n".join(f"{c}=Grass\n{c}Height=0" for c in ("TopLeft", "TopRight", "BottomRight", "BottomLeft")) + "".join(
             f"\n{side}={what}" for side, what in zip(("Top", "Right", "Bottom", "Left"), sides))
     made = Tileset((text + f"\n[GROUP{len(NAMES)}]\nName={'Old Ford' if stream else 'Wall Gate w/ Road'}\nRows=1\nColumns=1\nTile0={many + len(ways) - 1}").encode())
+    made.file, made.title, made.haks = "tgreen", "Green", ()
+    return made
+
+
+def brook(edges, name="Bridge 1"):
+    """The meadow with a stream, and a building of one tile that leads over it. edges: what crosses its sides. No road leads over a stream here"""
+    ways = [("Road", "", "", ""), ("Road", "", "Road", ""), ("Stream", "", "", ""), ("Stream", "", "Stream", ""), edges]
+    text = meadow(wood=True).decode()
+    many = text.count("\nModel=")
+    text = text.replace("[CROSSER TYPES]\nCount=0", "[CROSSER TYPES]\nCount=2\n[CROSSER0]\nName=Road\n[CROSSER1]\nName=Stream").replace(f"[TILES]\nCount={len(NAMES) + 1}", f"[TILES]\nCount={many + len(ways)}")
+    text = text.replace("[TERRAIN TYPES]\nCount=1", "[TERRAIN TYPES]\nCount=2").replace(f"[GROUPS]\nCount={len(NAMES)}", f"[GROUPS]\nCount={len(NAMES) + 1}")
+    for n, sides in enumerate(ways, many):
+        text += f"\n[TILE{n}]\nModel=tgreen_{n}\nDoors=0\n" + "\n".join(f"{c}=Grass\n{c}Height=0" for c in ("TopLeft", "TopRight", "BottomRight", "BottomLeft")) + "".join(
+            f"\n{side}={what}" for side, what in zip(("Top", "Right", "Bottom", "Left"), sides))
+    made = Tileset((text + f"\n[GROUP{len(NAMES)}]\nName={name}\nRows=1\nColumns=1\nTile0={many + len(ways) - 1}").encode())
     made.file, made.title, made.haks = "tgreen", "Green", ()
     return made
 
@@ -134,6 +150,24 @@ class Hamlet(unittest.TestCase):
         self.plan.shape(self.area, [{"do": "paint", "what": "Trees", "box": [x, y, x + half - 1, y + half - 1]} for x in (0, half + 2) for y in (0, half + 2)] + [{"do": "path", "what": "Stream", "tiles": [[0, half], [wide - 1, half]]}, {"do": "path", "what": "Road", "tiles": [[half, 0], [half, wide - 1]]}])
         self.assertEqual(self.plan.bridges(self.area), [[(half, half)]])
         return hamlet.over_bridges(self.plan, self.area)
+
+    def test_a_bridge_stands_on_the_stream_that_is_there(self):
+        """It got a pond of its own, up to five tiles from the stream"""
+        for edges in (("Stream", "", "Stream", ""), ("Stream", "Road", "Stream", "Road")):
+            for ends in ([[1, 0], [1, 11]], [[0, 9], [11, 9]]):  # near a border, for in the middle of the area it would lie by itself
+                with self.subTest(edges=edges, ends=ends):
+                    tiles = brook(edges)
+                    self.plan = plans.Plan({}, (), lambda name: tiles)
+                    self.area = self.plan.new_area("Green", "tgreen", 12, 12)
+                    self.plan.shape(self.area, [{"do": "path", "what": "Stream", "tiles": ends}])
+                    wet = {tile for tile in self.plan.land(self.area).tiles() if "stream" in self.plan.land(self.area).edges_of(*tile)}
+                    told = "\n".join(hamlet.built(self.plan, self.area, "two bridges over a stream, a cottage"))
+                    spots = [tuple(one["covers"][0]) for one in self.plan.standing(self.area) if one["name"] == "Bridge 1"]
+                    self.assertEqual(len(spots), 2, told)
+                    self.assertLessEqual({*spots}, wet, told)
+                    self.assertGreater(math.dist(*spots), 3, told)  # the second one leads over elsewhere
+                    self.assertEqual(self.stands(), ["Bridge 1", "Bridge 1", "House 1"], told)
+                    self.assertLessEqual(wet, {tile for tile in self.plan.land(self.area).tiles() if "stream" in self.plan.land(self.area).edges_of(*tile)})  # and it still runs from side to side
 
     def test_no_building_takes_the_place_of_a_bridge(self):
         """A temple and a house stood where the bridge had been, and nobody got over the chasm any more"""

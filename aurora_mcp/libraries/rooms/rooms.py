@@ -58,6 +58,8 @@ CROWD = re.compile(r"\b(?:stalls?|markets?|crowds?|fairs?|festivals?|bazaars?)\b
 YARD = re.compile(r"\b(?:smith(?:y|ies)|blacksmiths?|forges?)\b")  # what works under the open sky, and what no tileset for outside has a building for
 # outdoors: what is drawn over the ground, and how the makers of tilesets call it
 LED = {"stream": (re.compile(r"\b(?:streams?|brooks?|creeks?|rivulets?)\b"), ("stream", "brook", "creek")), "road": (re.compile(r"\b(?:cross ?roads?|roads?|streets?|(?:foot)?paths?|trails?|lanes?|highways?)\b"), ("road", "street", "path"))}
+_BEFORE, _BRIDGE, _STREAM = r"\b(?:(?:with|and|an?|the|one|two|three|old|small|little|narrow|broad|stone|wooden|rope|rickety|quiet|clear|cold) )*", r"(?:foot)?bridges?\b", LED["stream"][0].pattern[2:]
+OVER_A_STREAM = re.compile(rf"{_BEFORE}{_BRIDGE}(?: (?:that|which|leads?|leading|goes|runs|and))* (?:over|across|cross(?:es|ing)) {_BEFORE[2:]}{_STREAM}|{_BEFORE}{_STREAM} (?:with|under|below|crossed by) {_BEFORE[2:]}{_BRIDGE}")
 FILL = re.compile(r"\b(?:an?|the|that|which|and|its?|it|one|two|some|runs?|running|leads?|leading|goes|going|pass(?:es|ing)?|winds?|winding|flows?|flowing|cross(?:es|ing)?|through|across|over|along|around|into|out|of|to|from|at|in|on|by|near|past|between"
                   r"|middle|cent(?:er|re)|village|town|hamlet|forest|woods?|area|small|little|narrow|wide|old|long|clear|cold|shallow|dirt|sandy|muddy|country|main|trade|(?:north|south|east|west)(?:ern)?)\b|[^a-z]")
 # landscapes that a tileset has or hasn't: (what people say, what its title says then)
@@ -339,6 +341,8 @@ class Wish:
             self.asks[0] = [*self.asks.pop(-1), *self.asks.get(0, ())]
         if self.bridge and self.lines["road"] and "bridge" not in crossers and (self.gap or "stream" in self.led):  # there a road that crosses water is one
             self.led["road"] = self.lines["road"]
+        if self.bridge and "stream" in self.led:  # "a brook with a bridge": it goes onto the stream when that is there, see villages/hamlet.py
+            self.landmarks = [one for one in self.landmarks if "bridge" not in one[0]["path"][-1].lower()]
         self.unknown += [hit[0] for said, has in SCENES if self.outside and (hit := said.search(text)) and not re.search(has, tileset.title, re.I) and not any(hit[0] in one for one in self.unknown)]
         settled = self.outside and not self.crossing and self.called[self.solid] != "building" and parts and SETTLED.search(parts[0]) and not self.rooms
         if not self.rooms:
@@ -534,6 +538,11 @@ class Wish:
         if self.outside and self.floors and YARD.search(part) and not self.feature(part):
             self.yards += [{"size": None, "ground": self.floor(part), "called": "Smithy", "said": part, "kind": None, "side": 3} for _ in range(min(many(part, YARD.search(part)[0]), 3))]
             return None
+        if self.outside and self.lines["stream"] and self.bridge and not re.match(r"(?:no|without)\b", part) and OVER_A_STREAM.search(part):  # some tilesets have a building of that name: it goes onto the stream when that is there
+            self.led["stream"] = self.lines["stream"]
+            part = " ".join(OVER_A_STREAM.sub(" ", part).split())
+            if not FILL.sub(" ", part).strip():
+                return None
         still = part  # of "a road to the gate" that is the gate
         for kind, (said, _) in LED.items() if self.outside and not re.match(r"(?:no|without)\b", part) and not self.feature(part) else ():
             if self.lines[kind] and said.search(part):
@@ -1181,10 +1190,10 @@ class Draft:
         if what := wish.led.get("stream"):
             rows = [([(x, y) for x in range(left, max(right, left + 1))], [(x1, None), (x2 - 1, None)]) for y in (low - 1, high)] + [([(x, y) for y in range(low, max(high, low + 1))], [(None, y1), (None, y2 - 1)]) for x in (left - 1, right)]
             near = lambda row: min((math.dist(row[len(row) // 2], out) for out in outs), default=0)
-            for row, ends in sorted((one for one in rows if all(self.inside(*tile) and not any(land.edges_of(*tile)) for tile in one[0])), key=lambda one: near(one[0]) * (1 if wish.bridge else -1)):  # where people come in there is a bridge, or no water
+            for row, ends in sorted((one for one in rows if all(self.inside(*tile) and tile not in self.reserved and not any(land.edges_of(*tile)) for tile in one[0])), key=lambda one: near(one[0]) * (1 if wish.bridge else -1)):  # where people come in there is a bridge, or no water
                 goals = [{tile for tile in rim if tile[0] == x or tile[1] == y} for x, y in ends]
                 first, last = self.lane([row[0]], goals[0], what, main.ground, {*row, *main.tiles, *outs}), self.lane([row[-1]], goals[1], what, main.ground, {*row, *main.tiles, *outs})
-                if first and last and self.lay("stream", [*reversed(first), *row[1:-1], *last][len(row) == 1:], what, main.ground):
+                if first and last and self.lay("stream", [*reversed(first), *row[1:-1], *last[len(row) == 1:]], what, main.ground):
                     break
             else:
                 self.left.append("a stream")
@@ -1638,11 +1647,12 @@ def drawn(land, words, box):
         if len(drafts) >= (KEPT if land.width * land.height <= 300 else KEPT // 2) and (not picky or any(all(right for *_, right in one[2].right()) and not one[2].in_the_way() for one in drafts)) and (not wish.crossing or any(not one[2].left for one in drafts)):
             break
     drafts.sort(key=lambda d: d[:2], reverse=True)
-    for less, (_, _, draft, corner, edges) in itertools.product(((), ("a road",), None) if wish.crossing else (None,), drafts):
+    crossed = wish.bridge and wish.led.get("stream") and wish.led.get("road") and not wish.crossing  # a plan whose road leads over the stream comes first, else the bridge would lie elsewhere
+    for less, (_, _, draft, corner, edges) in itertools.product(((), ("a road",), None) if wish.crossing else ("a bridge", None) if crossed else (None,), drafts):
         land.corner, land.edge = dict(corner), dict(edges)
         before = list(draft.left), list(draft.lanes), set(draft.laid)
         draft.lead()
-        if less is not None and {*draft.left} - {*less}:  # over a gorge another plan may have all of it, or at least each building: whoever puts one down later may take the ground of the bridge
+        if less == "a bridge" and not land.crossings() or wish.crossing and less is not None and {*draft.left} - {*less}:  # over a gorge another plan may have all of it, or at least each building: whoever puts one down later may take the ground of the bridge
             draft.left, draft.lanes, draft.laid = before
             continue
         rooms, flat, left = {number: set(draft.rooms[n].tiles) for number, n in enumerate(ordered(draft), 1)}, dict(land.corner), list(draft.left)
