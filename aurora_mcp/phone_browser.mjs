@@ -95,7 +95,7 @@ async function once(work, turn, seconds) {
     const call = (method, params = {}) => within(45, `${method} ${JSON.stringify(params).slice(0, 300)}`, new Promise((done) => { number += 1; waiting.set(number, done); line.send(JSON.stringify({ id: number, method, params })); }));
     const run = async (what) => {
       const got = await call('Runtime.evaluate', { expression: `(async () => { const $ = (id) => document.getElementById(id); ${what} })()`, awaitPromise: true, returnByValue: true });
-      if (got.exceptionDetails) throw new Error(`${what}: ${got.exceptionDetails.exception?.description}`);
+      if (got.exceptionDetails) throw new Error(`${what}: ${got.exceptionDetails.exception?.description}${run.trouble?.() ?? ''}`); // "Failed to fetch" alone doesn't say why, the browser's own log does
       return got.result?.value;
     };
     /** Whether it is so by now. While the browser goes to another page there is nothing to ask for a moment, not even a document: that is "not yet" and no fault */

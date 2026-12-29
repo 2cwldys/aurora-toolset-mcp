@@ -2839,6 +2839,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **"Failed to fetch" for the largest file of a page, and only sometimes** (`workflow_harness/test_docs.py: Drawn`, `aurora_mcp/phone_browser.mjs: run`): `http.server` speaks HTTP/1.0 unless it is
+  told otherwise, and closes the line right after the last byte. On Windows the end of what was still on its way was cut off then: with a file of 3 MB, 12 readers at once, 23 of 48 got all
+  but the last 62 KB, and the browser said ERR_CONNECTION_RESET. With `protocol_version = "HTTP/1.1"` and a Content-Length the line stays open, and none of 72 was cut. The server of the preview page
+  always did that. What a browser itself says of a file that didn't come now stands behind the error of each page test: read that first, and don't guess.
 - **A picture didn't come, or a page said "Failed to fetch", and only while the computer was busy** (`aurora_mcp/pageserver.py: Page`): a server of Python lets five callers wait at its door and
   refuses the sixth. A browser with a page   full of pictures asks for six at once, and nobody opened in time. `request_queue_size = 64` for each server that a page talks to. Test:
   `test_nobody_is_sent_away_while_it_is_busy`

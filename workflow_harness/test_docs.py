@@ -325,6 +325,7 @@ class Drawn(unittest.TestCase):
             places = {"page": ROOT / "previewer" / "page", "images": ROOT / "docs" / "images"}
 
             class Served(http.server.SimpleHTTPRequestHandler):
+                protocol_version = "HTTP/1.1"  # the line stays open. With 1.0 the server closes it right after the last byte, and Windows cut the end of the largest file off then: "Failed to fetch"
                 extensions_map = http.server.SimpleHTTPRequestHandler.extensions_map | {".js": "text/javascript"}  # Windows may know it as something else
 
                 def translate_path(self, path):
@@ -335,7 +336,7 @@ class Drawn(unittest.TestCase):
                     pass
 
             class Server(http.server.ThreadingHTTPServer):
-                request_queue_size = 64  # else it sends the sixth away while the computer is busy: "Failed to fetch"
+                request_queue_size = 64  # else it sends the sixth away while the computer is busy
 
             with Server(("127.0.0.1", 0), Served) as server:
                 threading.Thread(target=server.serve_forever, daemon=True).start()
