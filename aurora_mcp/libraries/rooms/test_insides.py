@@ -675,6 +675,25 @@ class Insides(unittest.TestCase):
             plan.begin("Deeper Cave", inside_of="deepcave > Stairs Down", rooms="a cave with two chambers") if any("Stairs Down" in one["name"] for one in plan.standing(below)) else plan.begin(
                 "Other Cave", inside_of="village > House at 5, 2", rooms="a cellar with one room")
 
+    def test_a_house_with_too_many_rooms_is_built_with_fewer(self):
+        """A new area went without what had no room. Behind a door the same rooms were refused, and everybody who belongs into the house stood nowhere"""
+        plan, many = self.village(), "a hall, a kitchen, a cellar, a library, a prison, a bath, a treasury, a smithy, a chapel, an armory, a bedroom, a storeroom"
+        home, told = plan.begin("Home", inside_of="village > House at 5, 2", rooms=many, width=5, height=5)
+        self.assertEqual((home, plan.land(home).size), ("home", (5, 5)))
+        self.assertIn("Left out, for no plan had room for it: ", "\n".join(told))
+        self.assertGreater(len(plan.indoors(home)), 1)  # as many as there is room for, and not the first one alone
+        real, none = plan.tried, ValueError("No plan worked out in 8 x 8 tiles")
+
+        def tried(name, tileset, width, height, steps):
+            if "bath" in steps[0]["what"]:
+                raise none
+            return real(name, tileset, width, height, steps)
+
+        with mock.patch.object(plan, "tried", tried), mock.patch.object(plan, "roomy", side_effect=none):  # there is no size for all of it
+            other, told = plan.begin("Other Home", inside_of="village > House at 5, 5", rooms="a hall, a bath, a kitchen")
+        self.assertIn("Left out, for no plan had room for it: a bath. ", "\n".join(told))
+        self.assertEqual(gameplay.transitions(plan.drv.check.files())[1], [])
+
     def test_behind_a_door_is_no_meadow(self):
         plan = self.village()
         new, told = plan.begin("Home", inside_of="village > House at 5, 2", tileset="tmead", rooms="a living room with a spiral staircase")
@@ -777,6 +796,13 @@ class Insides(unittest.TestCase):
         self.assertEqual((rooms_, asked[0]), ("a cave, a tunnel", "a cave, a huge arena, a tunnel"))
         self.assertEqual(told, ["Left out, for no plan had room for it: a huge arena. Tell the user, or put it into an area of its own"])
         self.assertEqual(housing.shorter(work, "Pit", "tdm01", 8, 8, "a cave, a tunnel"), ("a cave, a tunnel", []))
+        ten = [f"a cave {n}" for n in range(10)]
+
+        def fits(name, tileset, width, height, steps):
+            if (many := steps[0]["what"].count("cave")) > 3:
+                raise ValueError(f"{many} rooms don't fit into 4 x 4 tiles, only about 4 do")
+
+        self.assertEqual(housing.shorter(mock.Mock(tried=fits), "Pit", "tdm01", 4, 4, ", ".join(ten))[0], ", ".join(ten[:3]))  # it says itself how many there is room for
         with self.assertRaisesRegex(ValueError, "No plan worked out"):  # nothing at all fits: that is no place
             housing.shorter(work, "Pit", "tdm01", 8, 8, "a huge arena")
         work.tried = mock.Mock(side_effect=ValueError("There is no such tileset"))  # another fault is told when the place is made
