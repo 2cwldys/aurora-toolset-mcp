@@ -81,8 +81,8 @@ A job that can be done again and again is no quest: that is a [writ](../../writs
 5. **Say yes once,** for the places, the people and the quest together.
 6. **It has been played already.** As soon as a quest is made, somebody walks through all of it: hears Marta out, goes to the crypt, opens the sarcophagus, comes back and is paid. That takes about a second and needs no game. The last line of the answer tells what came of it:
    ```
-   Played from the first word to the last, and it can be done. To see it: inspect_module("play: in Millbrook,
-   talk to Marta, say I will do it., go to Old Crypt, get Marta's Ring, go to Millbrook, talk to Marta, say I have it.").
+   Played from the first word to the last, and it can be done. To see it:
+   inspect_module("play: in Millbrook, talk to Marta, say I will do it., go to Old Crypt, get Marta's Ring, go to Millbrook, talk to Marta, say I have it.").
    ```
    If something is missing you read where it stops and why: *after "go to Old Crypt" no way leads there from here*.
 7. **Play it yourself.** Press [Play](../../../study/toolset.md#play-it-while-it-is-still-being-built) in our own toolset, or start the game, and click on Marta.
