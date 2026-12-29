@@ -137,6 +137,18 @@ def plays(files):
     return files
 
 
+def rounds(files):
+    """The same hall, and Ada walks from one end of it to the other"""
+    root, form = load_gff(plays(files)["hall.git"])
+    ada = root["Creature List"][0]
+    by_night = gff.Struct(0, Name=gff.CExoString("NW_GENERIC_MASTER"), Type=gff.Dword(1), Value=gff.Int(0x400000))
+    ada.update(ScriptSpawn=gff.ResRef("ada_walks"), WalkRate=gff.Int(4), VarTable=gff.List([*ada.get("VarTable", ()), by_night]))
+    root["WaypointList"] = gff.List([*root["WaypointList"], *(gff.Struct(5, Tag=gff.CExoString(f"{kind}_{ada['Tag']}_0{n}"), XPosition=gff.Float(x), YPosition=gff.Float(y), ZPosition=gff.Float(0),
+                                                                        XOrientation=gff.Float(1), YOrientation=gff.Float(0)) for kind, n, x, y in (("WP", 1, 21, 23), ("WP", 2, 38, 21), ("WN", 1, 9, 20)))])
+    files["hall.git"], files["ada_walks.nss"] = packed(root, form), b"void main() { WalkWayPoints(); }"
+    return files
+
+
 @unittest.skipUnless(SURE or NODE and browser.on_windows(), "needs Node.js and a browser")
 class ByHand(unittest.TestCase):
     def seen(self, script, *more, **given):
@@ -1013,7 +1025,7 @@ class ByHand(unittest.TestCase):
     def test_somebody_plays_the_hall_while_it_is_being_built(self):
         saw, folder = self.seen("with_play.mjs", before=plays)
         self.assertEqual(saw["errors"], [])
-        top = ["Hall", "100 gold", "Around", "Bag", "Journal", "Behind it", "Sound", "Keys"]
+        top = ["Hall", "100 gold", "Around", "Bag", "Journal", "Behind it", "Freeze", "Sound", "Keys"]
         with self.subTest("they begin where players begin, and the keys lead them to her"):
             self.assertEqual((saw["before"][:3], saw["begins"]), (["Play", True, False], {"shows": top, "at": [21, 18], "is": ["Stop", False, True, True]}))
             self.assertAlmostEqual(saw["near"][0], 21, delta=0.3)
@@ -1030,7 +1042,7 @@ class ByHand(unittest.TestCase):
             self.assertLess(math.dist(saw["chest"]["at"], (25, 25)), 3.3)
         with self.subTest("what they carry, what they were told and what no player sees"):
             self.assertEqual((saw["bag"], saw["journal"]), (["Dark Green Dress"], ["Nothing stands in your journal yet."]))
-            self.assertEqual(saw["behind"], ["What the scripts do that no player sees", "Ada remembers BEDS = 1", "What if?", "Do you win your fights?", "With how much gold do you begin?"])
+            self.assertEqual(saw["behind"], ["What the scripts do that no player sees", "Ada remembers BEDS = 1", "What if?", "Do you win your fights?", "Do enemies attack you by themselves?", "With how much gold do you begin?"])
         with self.subTest("through a door to the other one"):
             self.assertEqual(saw["through"]["says"], ["You open Gate"])
             self.assertLess(math.dist(saw["through"]["at"], (41, 55)), 5)  # there is no ground right at that door
@@ -1162,16 +1174,7 @@ class ByHand(unittest.TestCase):
             self.assertGreaterEqual(saw["left"][1], 4)
 
     def test_a_guard_walks_the_rounds_while_somebody_plays(self):
-        def on_her_rounds(files):
-            root, form = load_gff(plays(files)["hall.git"])
-            ada = root["Creature List"][0]
-            by_night = gff.Struct(0, Name=gff.CExoString("NW_GENERIC_MASTER"), Type=gff.Dword(1), Value=gff.Int(0x400000))
-            ada.update(ScriptSpawn=gff.ResRef("ada_walks"), WalkRate=gff.Int(4), VarTable=gff.List([*ada.get("VarTable", ()), by_night]))
-            root["WaypointList"] = gff.List([*root["WaypointList"], *(gff.Struct(5, Tag=gff.CExoString(f"{kind}_{ada['Tag']}_0{n}"), XPosition=gff.Float(x), YPosition=gff.Float(y), ZPosition=gff.Float(0),
-                                                                                XOrientation=gff.Float(1), YOrientation=gff.Float(0)) for kind, n, x, y in (("WP", 1, 21, 23), ("WP", 2, 38, 21), ("WN", 1, 9, 20)))])
-            files["hall.git"], files["ada_walks.nss"] = packed(root, form), b"void main() { WalkWayPoints(); }"
-            return files
-        saw, _ = self.seen("with_play_rounds.mjs", before=on_her_rounds)
+        saw, _ = self.seen("with_play_rounds.mjs", before=rounds)
         self.assertEqual((saw["errors"], saw["began"]), ([], [21, 18]))
         with self.subTest("she goes to the other end of the hall"):
             self.assertLess(saw["far"][0], 9)
@@ -1184,6 +1187,31 @@ class ByHand(unittest.TestCase):
         with self.subTest("at night she goes to her other post and stays there"):
             self.assertEqual(len({*saw["night"]}), 1)
             self.assertGreaterEqual(saw["night"][0], 14)
+
+    def test_somebody_freezes_the_world_and_goes_on_building(self):
+        def with_a_rat(files):
+            root, form = load_gff(rounds(files)["hall.git"])
+            rat = gff.Struct(4, **{**root["Creature List"][0], "Tag": gff.CExoString("RAT"), "FirstName": creatures.text("Gray rat"), "LastName": creatures.text(""), "FactionID": gff.Word(1), "XPosition": gff.Float(27), "YPosition": gff.Float(24),
+                                   "Conversation": gff.ResRef(""), "ScriptSpawn": gff.ResRef("")})
+            root["Creature List"] = gff.List([*root["Creature List"], rat])
+            files["hall.git"] = packed(root, form)
+            return files
+        saw, _ = self.seen("with_play_frozen.mjs", json.dumps([sys.executable, "-X", "utf8", "FOLDER/agent.py", str(ENGINE), "FOLDER/data"]), before=with_a_rat)
+        self.assertEqual(saw["errors"], [])
+        with self.subTest("nobody moves, not even a finger, and whoever plays can walk about"):
+            self.assertEqual((saw["ice"], saw["walked"]), ([True, "true", True], True))
+            self.assertEqual(saw["stands"][0], saw["stands"][1])
+            self.assertIn("The world is frozen. F lets it go on.", saw["answers"])
+        with self.subTest("then it goes on from there"):
+            self.assertNotEqual(saw["goes"][0], saw["stands"][1][0])
+            self.assertEqual(saw["thawed"][:2], [False, "false"])
+        with self.subTest("an agent can do it, too, and an enemy comes only if that is wanted"):
+            self.assertIn("Remembered", saw["said"])
+            self.assertNotIn("rat", saw["calm"])
+            self.assertEqual(saw["asks"][:2], [["Do you win your fights?", True], ["Do enemies attack you by themselves?", False]])
+            self.assertRegex(saw["fought"], r"(?s)Gray rat attacks you.*Gray rat is dead")
+            self.assertEqual(saw["fought"].count("attacks you"), 1)
+        self.assertTrue(saw["over"])
 
     def test_somebody_plays_on_a_phone(self):
         saw, _ = self.seen("with_phone_play.mjs", before=plays)

@@ -215,7 +215,8 @@ class Fights:
         self.fight |= {"over": round(self.world.now - self.start, 2)} | ({name: round(self.world.now - self.start, 2)} if name else {})
 
     def _fights(self, key, x=None, y=None, z=0.0, won=True, *there):
-        """won: how it ends. there: where they stand by now, if they have walked about"""
+        """won: how it ends. there: where they stand by now, if they have walked about, and whether they have begun it"""
+        there, theirs = there[:2], len(there) > 2 and bool(there[2])
         one, row = self.one(key)
         if len(there) == 2 and one.kind == "creature":
             one.at = (*map(float, there), one.at[2])
@@ -231,7 +232,7 @@ class Fights:
             world.tell(f"{one} was no enemy. In the game all of the same faction turn on you", "note")
         attacked, damaged, death = HITS[one.kind]
         one.struck, self.fight = world.player, {"key": key, "won": None, "at": 0.0, "over": 0.0}
-        world.tell(f"you attack {one}")
+        world.tell(f"{one} attacks you" if theirs else f"you attack {one}")
         if one.kind == "creature":
             world.voiced(one, CRIES)
         self.hangs(one, attacked, **own)

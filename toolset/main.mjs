@@ -256,6 +256,10 @@ const server = createServer(async (req, res) => {
       outside.follows().catch(() => {});
       return answer(res, 200, {});
     }
+    if (place === 'plays') { // an agent freezes the world in which somebody plays, or lets it go on
+      tell({ plays: String(what.how) });
+      return answer(res, 200, {});
+    }
     if (place === 'answer') {
       questions.get(what.number)?.(what.answer ?? null);
       return answer(res, 200, {});

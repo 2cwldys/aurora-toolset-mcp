@@ -78,6 +78,7 @@ people, things, tags and areas. A number is the answer they give, "say WORDS" do
   what is droppable (`loot NAME`), and whoever loses goes through OnPlayerDying, OnPlayerDeath and OnPlayerRespawn. So play a quest that counts the dead to its end, and a death system once: `"play: lose to the wolf"`. How hard a fight is, the levels tell.
 - **An enemy waits** until they attack, and doesn't talk. "can't be hurt: Plot is on" is no fault if you want it so.
 - What is sold once is gone. Spells, the use of items and OnUnAcquireItem aren't played. Somebody in our own toolset presses *Play* and walks there themselves.
+- **They play while you build?** `prefer("play", "frozen")` stops everybody in their window at once, so nobody runs about or fights while you work. `"calm"` lets it go on: do that when you are done. `"as in the game"`: enemies come at them by themselves.
 
 ## Journal
 **A whole quest** with its journal, lines, thing and reward: `make_quest` with the user's own words, guide `quests`. What follows is for the journal alone.

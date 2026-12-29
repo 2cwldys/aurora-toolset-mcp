@@ -14,6 +14,8 @@ KNOWN = {
             "What counts as your yes. Only you can take \"button\" back, here in this file"),
     "development": ({"off": "changes of a hak stay in the hak", "on": "they also go into the game's folder development at once, for a game that is running"}, "Seeing changes in the running game"),
     "web": ({"ask": "you are asked when nothing here answers a question", "offline": "it never looks on the web, and doesn't ask"}, "Looking up on the web how something is done"),
+    "play": ({"calm": "people live their day, and a fight begins only when you attack", "frozen": "nobody moves and no script runs, as in any toolset, while you walk about and build. The key F does it, too",
+              "as in the game": "enemies who see you come at you"}, "How the world behaves while somebody plays in our own toolset"),
     "game folder": (r"[^\n]{0,300}", "Only if your game isn't found by itself: its folder, the one that holds bin and data"),
     "user folder": (r"[^\n]{0,300}", "Only if it isn't found by itself: your folder Neverwinter Nights, the one that holds modules and hak"),
 }

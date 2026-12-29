@@ -200,7 +200,8 @@ Is the door in the right place? Does the innkeeper really pay? Does the quest en
 6. **Sound** lets you hear all of it: the music and the wind of the place, the brook that gets louder as you come closer, the greeting of whoever you talk to, doors, chests and coins. It is off until you press it.
 7. **People go about their day.** A guard walks from post to post and opens the doors on the way. Whoever you talk to stands still for it. Press **Night**, and those who have a bed go to it, lie down, and get up again with **Day**.
 8. **Attack** an enemy with **E** or a click. It falls, and what it leaves is yours: *Search* it. Whatever hangs at its death happens, so a quest that wants three goblins dead counts them.
-9. **Stop** ends it. Nothing of what you did is written into the module.
+9. **Freeze**, or **F**, stops the world: nobody moves, nobody attacks, no script runs. You can still walk about and look, and you go on building as if you didn't play. **F** once more, and all of it goes on from there.
+10. **Stop** ends it. Nothing of what you did is written into the module.
 
 **Change something while you play.** Give somebody other words, place a dog, move the chest, or let your agent do it. It is there at once, and you still stand where you stood, with your gold, your quests and all that people know about you.
 
@@ -209,10 +210,11 @@ Is the door in the right place? Does the innkeeper really pay? Does the quest en
 | **Bag**, **Journal** | What you carry, and your quests as players read them |
 | **Behind it** | What no player sees: which variable was set, which script gave what. This is where you find out why something doesn't happen |
 | **What if?**, below it | How much gold you begin with and what the dice show: another answer, and all you did is played again with it. Whether you win your fights counts from the next one on, and what you have won stays won |
+| **Do enemies attack you by themselves?**, there too | They don't at first, so you can build beside a dragon. With a tick whoever sees you comes running and fights, as in the game. You run a little faster than they do |
 | **Red lines** | What would be wrong in the game, too: a door that leads nowhere, a chest whose key nobody can have, a talk without a first line, a script that isn't there, a sound that nobody has |
 
 > [!NOTE]
-> It is played by the toolset itself, not by the game. An enemy waits until you attack, so you can look around first, and nobody throws dice: you win, or you say under *What if?* that you don't. Who walks about are those who patrol, have a post, have another place at night, or come along with you; what they do when it rains or at a single hour isn't played.
+> It is played by the toolset itself, not by the game. An enemy waits until you attack, unless you want it otherwise, and nobody throws dice: you win, or you say under *What if?* that you don't. Who walks about are those who patrol, have a post, have another place at night, or come along with you; what they do when it rains or at a single hour isn't played.
 
 **Ask for people like these:** *"a town guard with a halberd who patrols from the entrance to the fireplace"*, *"a cook who works at the stove by day and sleeps in a bed at night"*. Then press *Play* and watch them.
 
@@ -233,6 +235,8 @@ Is the door in the right place? Does the innkeeper really pay? Does the quest en
 </div>
 
 **For an agent:** ask the person to press *Play* once a quest or a talk is made, and go on building. They see each of your changes while they walk. And play it yourself first, in words: `inspect_module("play: talk to Hulda, 1, 1, go to Smugglers Cave")` walks through the same module in less than a second, and tells you what each step brought, which answers are hidden and why, whether a way leads there, and on what they step on the way. `kill all wolves`, `get the silver ring` and `lose to the wolf` are such steps, too. No window is needed for that, and no game.
+
+You want to build where somebody plays, and nobody shall run about meanwhile? `prefer("play", "frozen")` stops the world in their window at once, `"calm"` lets it go on, and with `"as in the game"` enemies come by themselves. The next game begins like that, too, so set it back when you are done.
 
 ## Play it with others
 

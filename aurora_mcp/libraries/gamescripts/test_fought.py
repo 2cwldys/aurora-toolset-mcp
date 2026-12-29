@@ -118,6 +118,15 @@ class Fought(unittest.TestCase):
     def fights(self, *more, **given):
         return self.play(["fights", "hall/creature/0", 5, 4, 0, *more], **given)
 
+    def test_an_enemy_who_begins_it_fights_where_it_stands_by_then(self):
+        """Where enemies come by themselves they have run to the player. Else all of it is as if the player had attacked them"""
+        self.wolf(ScriptDeath=gff.ResRef("slain"))
+        self.play()
+        mine, self.done = self.words(self.fights(True, 5, 3)), 0
+        self.play()
+        theirs = self.words(self.fights(True, 5, 3, True))
+        self.assertEqual((mine[0], theirs[0], theirs[1:]), ("You attack Wolf", "Wolf attacks you", mine[1:]))
+
     def test_whoever_is_killed_is_dead_and_what_hangs_at_it_happens(self):
         self.wolf(ScriptDeath=gff.ResRef("slain"))
         self.assertEqual(self.play()["foes"], ["hall/creature/0"])

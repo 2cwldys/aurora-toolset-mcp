@@ -843,6 +843,9 @@ dialog.form textarea.code { font: 12.5px/1.5 ui-monospace, Consolas, monospace; 
 #game .answers button em { flex: none; margin-left: auto; font-style: normal; color: #f5d995; }
 #game .both { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; }
 #game .both button { border-color: rgb(255 255 255 / 17%); }
+#game .frozen { padding: 7px 8px 7px 16px; border: 1px solid #8fc3e6; border-radius: 11px; background: rgb(18 27 39 / 90%); color: #cfe6f7; font-size: 14.5px; box-shadow: 0 4px 22px rgb(0 0 0 / 45%); }
+#game .frozen[hidden] { display: none; }
+#game .freezes[aria-pressed=true] { color: #cfe6f7; border-color: #8fc3e6; }
 #game .elsewhere { display: none; }
 #game.away { inset: 0 0 auto; padding-bottom: 12px; }
 #game.away > :not(.elsewhere) { display: none; }

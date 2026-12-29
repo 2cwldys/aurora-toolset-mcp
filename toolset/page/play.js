@@ -7,6 +7,7 @@ import { spot } from '../view/world.js';
 import { Comrades } from './comrades.js';
 import { Fights } from './fights.js';
 import { Floor, inside } from './floor.js';
+import { Hunters } from './hunters.js';
 import { timeOf } from '../view/earshot.js';
 import { Rounds } from './rounds.js';
 import { $, KINDS, element, lookOf, notice, read, thingsOf } from './small.js';
@@ -17,12 +18,14 @@ const RUNS = 4, WALKS = 1.7; // meters in a second, as in creaturespeed.2da of t
 const REACH = 3.2; // so near one stands to use something
 const TURNS = 9; // how quickly they turn to where they go, and the camera follows a little
 const [FAR, DOWN] = [7.5, 27]; // the camera at first: meters behind them, degrees down
-const AFTER = [['Walk', 'W A S D, or a click on the ground'], ['Use what is near, or attack an enemy', 'E, or a click on it'], ['Walk slowly', 'Shift'], ['Look around', 'Drag, or Q and Z. The wheel comes closer']];
+const AFTER = [['Walk', 'W A S D, or a click on the ground'], ['Use what is near, or attack an enemy', 'E, or a click on it'], ['Walk slowly', 'Shift'], ['Freeze the world, or let it go on', 'F'], ['Look around', 'Drag, or Q and Z. The wheel comes closer']];
 const WAYS = { KeyW: [1, 0], ArrowUp: [1, 0], KeyS: [-1, 0], ArrowDown: [-1, 0], KeyA: [0, -1], ArrowLeft: [0, -1], KeyD: [0, 1], ArrowRight: [0, 1] };
 const SIGNS = ['waypoint', 'sound', 'trigger', 'encounter', 'store', 'start']; // what players don't see
 const DOES = { creature: 'Talk to', door: 'Open', placeable: 'Use', item: 'Take' };
 const OPENS = { true: ['opening1', 'close2open', 'opened1', 'open'], false: ['closing1', 'open2close', 'closed', 'close'] };
 const SIDE = 1.05; // in a fight one looks from so far beside them, in radians
+const FREE = ['begins', 'leaves', 'closes', 'ends']; // what one may do while the world is frozen: the last three only put something away
+const ICE = 'The world is frozen. F lets it go on.';
 const LINES = 7; // so many of what has happened last stand in the picture
 
 const quicker = (now, to, share) => now + Math.atan2(Math.sin(to - now), Math.cos(to - now)) * share; // the short way around
@@ -30,11 +33,12 @@ const quicker = (now, to, share) => now + Math.atan2(Math.sin(to - now), Math.co
 export class Play {
   /** go(area): shows that area. start(): where players begin, [area, x, y, z, east, north] */
   constructor(middle, { go, start, wrong }) {
-    Object.assign(this, { middle, go, start, wrong, on: false, held: new Map(), came: new Map(), known: new Map(), sound: false, row: Promise.resolve(), wait: [] });
+    Object.assign(this, { middle, go, start, wrong, on: false, held: new Map(), came: new Map(), known: new Map(), sound: false, row: Promise.resolve(), wait: new Set(), how: 'calm' });
     this.box = element('section', undefined, { id: 'game', hidden: true });
     this.box.setAttribute('aria-label', 'You play');
     this.fights = new Fights(this);
     this.comrades = new Comrades(this, [WALKS, RUNS]);
+    this.hunters = new Hunters(this);
     $('stage').append(this.box);
     addEventListener('keyup', (event) => { this.slow = event.shiftKey; this.held.delete(event.code); });
     addEventListener('blur', () => this.held.clear());
@@ -62,7 +66,7 @@ export class Play {
     $('plays').disabled = true;
     try {
       await this.over?.catch(() => {}); // the picture of the last game goes first, or it would lead the camera away from this one
-      const [[body], floor] = await Promise.all([thingsOf('player:'), this.floorOf(middle.area)]);
+      const [[body], floor, { rows }] = await Promise.all([thingsOf('player:'), this.floorOf(middle.area), read('choices', 'options')]);
       const [area, x, y, , east = 0, north = 1] = this.start() ?? [], here = area === middle.area;
       const at = floor.near(...(here ? [x, y] : [controls.target.x, -controls.target.z]));
       if (!at) { notice('Nobody can stand in this area, so nobody can walk there.', { bad: true }); return; }
@@ -71,8 +75,9 @@ export class Play {
       this.before.hears = middle.ears.ear.on;
       this.sound ||= middle.ears.ear.on;
       middle.walks = true;
-      Object.assign(this, { on: true, area: middle.area, floor, id: Math.random().toString(36).slice(2, 10), deeds: [], told: 0, answers: {}, now: null, log: [], behind: [], open: '', front: false, seen: new Set(), known: new Map(), far: FAR, near: 0, way: null, heads: null, acts: false, down: false, wins: true });
+      Object.assign(this, { on: true, area: middle.area, floor, id: Math.random().toString(36).slice(2, 10), deeds: [], told: 0, answers: {}, now: null, log: [], behind: [], open: '', front: false, seen: new Set(), known: new Map(), far: FAR, near: 0, way: null, heads: null, acts: false, down: false, wins: true, still: false, was: 'calm', how: rows.find(({ name }) => name === 'play')?.now ?? 'calm' });
       this.comrades = new Comrades(this, [WALKS, RUNS]);
+      this.hunters = new Hunters(this);
       this.rounds = new Rounds({ model: (key) => this.modelOf(`${this.area}/${key}`), opens: (door, who) => this.deed('opens', `${this.area}/${door}`, `${this.area}/${who}`) });
       this.rounds.begin(this.area, floor);
       world.scene.add(this.body.root);
@@ -96,7 +101,9 @@ export class Play {
     const { middle, before } = this, { world } = middle;
     if (!this.on) return;
     this.on = middle.walks = false;
-    for (const one of this.wait.splice(0)) clearTimeout(one);
+    for (const one of this.wait) clearTimeout(one.timer);
+    this.wait.clear();
+    world.moving = true;
     this.lasts?.();
     this.fights.bodies.clear();
     for (const one of [this.body, ...this.came.values()]) one?.gone?.();
@@ -174,6 +181,8 @@ export class Play {
     this.box.classList.toggle('away', !this.here);
     for (const { root } of this.came.values()) root.visible = this.here && !root.userData.gone;
     if (!this.here) return;
+    const still = this.how === 'frozen' && !this.busy; // a blow that is falling falls
+    if (still !== this.still) this.stills(still);
     const from = [...this.at];
     for (let left = passed; left > 0; left -= 0.05) this.step(Math.min(left, 0.05)); // a slow computer shows few pictures, and nobody shall go through a wall between two of them
     const far = Math.hypot(this.at[0] - from[0], this.at[1] - from[1]);
@@ -182,13 +191,41 @@ export class Play {
     this.high += (this.at[2] - this.high) * Math.min(1, passed * 12); // stairs are a slope for whoever looks
     this.put();
     this.body.update(passed);
-    for (const one of this.came.values()) one.update(passed);
-    this.rounds.frame(passed, { night: timeOf(this.middle.light) === 'night', you: this.at, talks: this.heads?.key.slice(this.area.length + 1), along: (key) => this.comrades.all.has(`${this.area}/${key}`) });
-    this.comrades.frame(passed);
+    if (!still) this.lives(passed); else for (const one of this.came.values()) if (!one.posed) { one.update(0.5); one.posed = true; } // or whoever has just come would stand there with stretched arms
     this.follows(from, passed);
-    if (far) { this.meets(); this.tellsWhere(); }
+    if (far) { if (!still) this.meets(); this.tellsWhere(); }
     this.nearest();
   }
+
+  /** What all others do meanwhile */
+  lives(passed) {
+    for (const one of this.came.values()) { one.update(passed); one.posed = true; }
+    this.rounds.frame(passed, { night: timeOf(this.middle.light) === 'night', you: this.at, talks: this.heads?.key.slice(this.area.length + 1), along: (key) => this.comrades.all.has(`${this.area}/${key}`) || this.hunters.has(`${this.area}/${key}`) });
+    this.comrades.frame(passed);
+    if (this.how === 'as in the game') this.hunters.frame(passed);
+  }
+
+  /** Nobody and nothing moves any more, and what a script has put off waits with it. Or all of it goes on from there */
+  stills(still) {
+    const now = performance.now();
+    this.still = still;
+    this.middle.world.moving = !still;
+    for (const one of this.wait) if (still) { clearTimeout(one.timer); one.left = Math.max(0, one.till - now); } else this.starts(one);
+    if (still) return;
+    this.comrades.finds(); // the player may have gone anywhere meanwhile
+    this.meets(); // and may stand on something that knows of it only now
+  }
+
+  /** how: 'frozen', 'calm', or 'as in the game', where enemies come at the player. As aurora_mcp/settings.py has it under "play" */
+  goesOn(how) {
+    if (!this.on || this.how === how) return;
+    if (this.how === 'as in the game' && how === 'calm') this.hunters.anew();
+    if (how === 'frozen') this.was = this.how;
+    this.how = how;
+    this.draw();
+  }
+
+  freezes() { this.goesOn(this.how === 'frozen' ? this.was ?? 'calm' : 'frozen'); }
 
   /** What they did in a fight is over */
   rests() {
@@ -290,7 +327,7 @@ export class Play {
   }
 
   nearest() {
-    const [one] = this.busy || this.now?.talk || this.now?.holds || this.now?.shop ? [] : this.around(), said = one ?? null;
+    const [one] = this.busy || this.how === 'frozen' || this.now?.talk || this.now?.holds || this.now?.shop ? [] : this.around(), said = one ?? null;
     if (said?.[0] === this.close?.[0] && Boolean(said) === !this.use.hidden) return;
     this.close = said;
     this.use.hidden = !said;
@@ -314,6 +351,7 @@ export class Play {
   uses(key) {
     const place = this.placeOf(key);
     if (!place || this.busy) return;
+    if (this.how === 'frozen') { this.walks(place, null, key); return; } // one can go there and look
     if (this.foe(key)) this.fights.fetches(key);
     const does = () => { this.turn = Math.atan2(place[1] - this.at[1], place[0] - this.at[0]); if (this.foe(key)) this.attacks(key, place); else this.deed('uses', key, ...this.at); };
     const far = (this.floor.from(key.slice(this.area.length + 1), this.at) ?? Math.hypot(place[0] - this.at[0], place[1] - this.at[1]));
@@ -321,10 +359,11 @@ export class Play {
     this.walks(place, key.slice(this.area.length + 1) in this.floor.walks ? () => this.uses(key) : does, key); // whoever walks about has gone on meanwhile
   }
 
-  /** How it ends goes along, for whoever loses from now on has still won what they have won. place: where the other one stands by now */
-  attacks(key, place) {
+  /** How it ends goes along, for whoever loses from now on has still won what they have won. place: where the other one stands by now. theirs: they have begun it */
+  attacks(key, place, theirs = false) {
     this.strikes = true;
-    this.deed('fights', key, ...this.at, this.wins, ...place).finally(() => { this.strikes = false; });
+    this.way = this.after = null;
+    this.deed('fights', key, ...this.at, this.wins, ...place, ...(theirs ? [true] : [])).finally(() => { this.strikes = false; });
   }
 
   /** Whoever stands in the picture for "hall/creature/3" */
@@ -360,7 +399,7 @@ export class Play {
     const { code, key } = event, talk = this.now?.talk, { front } = this;
     this.slow = event.shiftKey;
     if (key === 'Tab') this.tabs = true;
-    if (event.repeat && !(code in WAYS)) return ['KeyE', 'KeyQ', 'KeyZ', 'Escape'].includes(code) || /^Digit[1-9]$/.test(code); // a key that is held a little too long isn't a second answer, and it stays with the game
+    if (event.repeat && !(code in WAYS)) return ['KeyE', 'KeyF', 'KeyQ', 'KeyZ', 'Escape'].includes(code) || /^Digit[1-9]$/.test(code); // a key that is held a little too long isn't a second answer, and it stays with the game
     if (/^Digit[1-9]$/.test(code) || /^[1-9]$/.test(key)) { const button = this.box.querySelectorAll('.speaks .answers button')[(/\d/.exec(code)?.[0] ?? key) - 1]; button?.click(); return Boolean(button); }
     if (key === 'Escape') { if (front) this.leaves(); else if (this.open) { this.open = ''; this.draw(); } else return false; return true; }
     if (code in WAYS) {
@@ -370,6 +409,8 @@ export class Play {
       this.held.set(code, WAYS[code]);
       return true;
     }
+    if (code === 'KeyF') { this.freezes(); return true; }
+    if (code === 'KeyE' && this.how === 'frozen' && !front) { this.says(ICE, 'no'); return true; }
     if (code === 'KeyE') { if (talk) { this.box.querySelector('.speaks .answers button')?.click(); } else { this.nearest(); if (this.close) this.uses(this.close[0]); } return true; } // what was drawn anew just now knows it only with the next picture
     if (code === 'KeyQ' || code === 'KeyZ') { this.spin = code === 'KeyQ' ? 1 : -1; addEventListener('keyup', () => { this.spin = 0; }, { once: true }); return true; }
     return false;
@@ -378,6 +419,7 @@ export class Play {
   // ---- what comes of it ------------------------------------------------------------------------------------------
   /** One after the other, as they were done */
   deed(...what) {
+    if (this.how === 'frozen' && !FREE.includes(what[0]) && !this.busy) { this.says(ICE, 'no'); return Promise.resolve(); }
     this.deeds.push(what.map((one) => (typeof one === 'number' ? Math.round(one * 100) / 100 : one)));
     this.row = this.row.then(() => this.tell()).catch((err) => { if (this.on) this.wrong(err); });
     return this.row;
@@ -425,7 +467,15 @@ export class Play {
 
   /** In so many seconds, if they still play then */
   later(seconds, run) {
-    if (seconds < 0.05) run(); else this.wait.push(setTimeout(() => { if (this.on) run(); }, seconds * 1000));
+    if (seconds < 0.05 && !this.still) { run(); return; }
+    const one = { run, left: seconds * 1000 };
+    this.wait.add(one);
+    if (!this.still) this.starts(one);
+  }
+
+  starts(one) {
+    one.till = performance.now() + one.left;
+    one.timer = setTimeout(() => { this.wait.delete(one); if (this.on) one.run(); }, one.left);
   }
 
   /** The place around them, and what happens there. The window remembers it for the next time */
@@ -457,6 +507,7 @@ export class Play {
       this.came.clear();
       this.fights.anew();
       this.comrades.anew();
+      this.hunters.all.clear();
       await this.go(area);
       this.floor = await this.floorOf(area);
       this.settle(this.now);
@@ -478,6 +529,8 @@ export class Play {
     this.settle(this.now);
     this.rounds.put();
     this.comrades.again();
+    this.hunters.again();
+    if (this.still) for (const model of this.middle.world.models) model.update(0.5); // the same for what was drawn anew
     this.known = new Map(); // somebody may have another voice by now
     if (this.sound && !this.middle.ears.ear.on) this.listens(true).catch(this.wrong); // they have looked at something else meanwhile
     const area = this.area, floor = await this.floorOf(area);
@@ -587,15 +640,19 @@ export class Play {
     const { now } = this, had = this.box.contains(document.activeElement) ? document.activeElement.dataset.said : '';
     const top = element('header');
     top.append(element('b', now?.title || this.middle.about?.title || ''), element('span', `${now?.gold ?? 0} gold`, { className: 'gold' }), ...(now?.xp ? [element('span', `${now.xp} experience`)] : []),
-      this.side('around', 'Around', 0), this.side('bag', 'Bag', now?.items?.length), this.side('journal', 'Journal', now?.quests?.length), this.side('behind', 'Behind it', 0), this.button('Sound', () => this.listens(!this.middle.ears.ear.on).catch(this.wrong), { className: 'sound', title: 'Hear the place, who greets you, and the doors' }), this.side('help', 'Keys', 0));
+      this.side('around', 'Around', 0), this.side('bag', 'Bag', now?.items?.length), this.side('journal', 'Journal', now?.quests?.length), this.side('behind', 'Behind it', 0), this.button('Freeze', () => this.freezes(), { className: 'freezes', title: 'Nobody moves and no script runs. You can walk about and go on building (F)' }), this.button('Sound', () => this.listens(!this.middle.ears.ear.on).catch(this.wrong), { className: 'sound', title: 'Hear the place, who greets you, and the doors' }), this.side('help', 'Keys', 0));
     top.querySelector('.sound').setAttribute('aria-pressed', this.middle.ears.ear.on);
+    top.querySelector('.freezes').setAttribute('aria-pressed', this.how === 'frozen');
+    const ice = element('p', 'The world is frozen. You can walk about and build. ', { className: 'frozen', hidden: this.how !== 'frozen' });
+    ice.append(this.button('Let it go on', () => this.freezes(), { className: 'first' }));
+    ice.lastChild.prepend(element('kbd', 'F'), ' ');
     this.tells = element('ol', undefined, { className: 'happened' });
     this.tells.setAttribute('aria-live', 'polite');
     this.use = this.button('', () => { if (this.close) this.uses(this.close[0]); }, { className: 'uses first', hidden: true });
     this.close = null;
     const back = element('p', 'You look at something else. ', { className: 'elsewhere' });
     back.append(this.button('Back to the game', () => this.go(this.area).catch(this.wrong), { className: 'first' }));
-    this.box.replaceChildren(top, ...(this.open ? [this.opened()] : []), element('i'), this.tells, this.use, ...this.talks(), ...(this.now?.talk ? [] : this.goods()), back); // the shop that somebody has opened in a talk stands behind it
+    this.box.replaceChildren(top, ...(this.open ? [this.opened()] : []), element('i'), this.tells, this.use, ice, ...this.talks(), ...(this.now?.talk ? [] : this.goods()), back); // the shop that somebody has opened in a talk stands behind it
     this.box.hidden = false;
     this.lines();
     this.front = Boolean(now?.talk || now?.holds || now?.shop); // while the last blows of a fight fall nobody has seen it yet, and no key ends it
@@ -624,6 +681,7 @@ export class Play {
     else {
       box.append(element('h3', 'What the scripts do that no player sees'), happened(this.behind.slice(-40), ''));
       box.append(element('h3', 'What if?'), question({ key: 'wins', words: 'Do you win your fights?', kind: 'yes', now: this.wins }, (value) => { this.wins = Boolean(value); }));
+      if (this.how !== 'frozen') box.append(question({ key: 'theirs', words: 'Do enemies attack you by themselves?', kind: 'yes', now: this.how === 'as in the game' }, (value) => this.goesOn(value ? 'as in the game' : 'calm')));
       if (now?.asked?.length) box.append(...now.asked.map((one) => question(one, (value) => { this.answers[one.key] = value; this.row = this.row.then(() => this.tell(true)).catch(this.wrong); })));
     }
     return box;

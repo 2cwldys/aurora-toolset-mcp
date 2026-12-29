@@ -25,6 +25,12 @@ export class Comrades {
 
   its(key) { return key.slice(this.play.area.length + 1); }
 
+  /** They look for the way anew: they stood still while the player went on */
+  finds() {
+    this.last = this.was = null;
+    for (const one of this.all.values()) one.way = null;
+  }
+
   /** keys: those who come along by now */
   shows(keys = []) {
     const { play } = this;

@@ -6824,6 +6824,8 @@ def prefer(what: str, choice: str) -> str:
     said = f"Remembered in {settings.FILE.name}. {settings.put(what, choice)}"
     if how := dictation.by_hand(what, choice):
         said += f". {how}"
+    if what.strip().lower() == "play":
+        page.window.asked("plays", how=settings.of("play"))  # whoever plays just now has it at once
     if session and what.strip().lower() == "editor" and session.editor.name != settings.of("editor"):
         said += (f". It counts from the next module on: {session.module.name} stays open in {session.editor.title}. "
                  f"To change over right now: close_toolset(keep_changes=true), then open_module({session.module.stem!r})")
