@@ -7,6 +7,7 @@ import unittest
 from unittest import mock
 
 import aurora_mcp
+import footprint
 import hakbox
 import hakfile
 import modelbox
@@ -222,7 +223,7 @@ class Packing(unittest.TestCase):
 
     def test_a_library_knows_its_own_again(self):
         """Its note stands behind all that the game looks at"""
-        note = b"# Aurora toolset MCP, update 7 | bodies 1.0 | 2026-12-28\n# beard:long red on 12\n"
+        note = f"# {footprint.line()}\n# beard:long red on 12\n".encode()
         data = modelpack.ready(note + text("head", node("trimesh", "face", "head", "  bitmap a\n" + QUAD)))
         self.assertEqual(modelpack.beginning(data), note)
         self.assertEqual(modelpack.beginning(note + b"newmodel x"), note + b"newmodel x")

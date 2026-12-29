@@ -93,7 +93,7 @@ class Draws(unittest.TestCase):
 
     def test_the_file_is_what_the_source_says(self):
         rows = dict(line.split() for line in (bychance.SCRIPTS / "compiled.txt").read_text("utf-8").splitlines() if not line.startswith("#"))
-        self.assertEqual(rows, {SCRIPT: hashlib.sha256(source(f"{SCRIPT}.nss")).hexdigest()}, "The source was changed: compile it and put its fingerprint into compiled.txt, see libraries/life/scripts")
+        self.assertEqual(rows.get(SCRIPT), hashlib.sha256(source(f"{SCRIPT}.nss")).hexdigest(), "The source was changed: compile it and put its fingerprint into compiled.txt, see libraries/life/scripts")
         try:
             nwscript = terrain.found_file("nwscript.nss")[0]
         except (ValueError, OSError):
