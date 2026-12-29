@@ -63,6 +63,7 @@ Here you say nothing, you click. This is what is there today:
 | Change a value that no tab shows | Choose the thing, and open the tab [Raw](#every-value-of-a-thing) |
 | Let them say a player's name | In a line of a conversation, choose it from **Names** above the box |
 | Hear a conversation through | Choose it and press **Play** |
+| Walk around in your module and play it | **Play**, below the picture. [More of it](#play-it-while-it-is-still-being-built) |
 | Find a button by what it does | **Ctrl+K**, and type a word such as "night" or "compile". Enter does it |
 | Find out how something is done | **Help** at the top, and type. The page opens in the window, with [Try it here](#read-the-wiki-and-try-it-at-once) beside its examples |
 | Play it in the game | **Hand over**, which says where it lies and what opens it |
@@ -94,9 +95,9 @@ Many lines? Type a word into the field above the list, and only the lines that h
 
 ## What it can't do yet
 
-It is the first part of a larger thing, and what is missing isn't shown as a gray button. Today you can't do these with your own hand in this window:
+What is missing isn't shown as a gray button. Today you can't do this in this window:
 
-- play the module inside this window. It lays the module where the game finds it, and tells you what to click there.
+- fight. You can [play your module](#play-it-while-it-is-still-being-built) right here, with its people, scripts, shops and quests, but nobody strikes a blow. For fights the window lays the module where the game finds it, and tells you what to click there.
 
 ## The bar at the top
 
@@ -184,6 +185,33 @@ Each step in the window is saved at once, so there is no button for that. **File
 - **Another module** leads to all modules of your game. Below them stand the version of this program and its wiki.
 
 **For an agent** the same is `save_module(name="Harbor at night")`, `open_module("Harbor", back_to="20 minutes")`, `install_custom_content("mill.erf", into_module=true)`, `compile_script("*")`, `inspect_module("unused")`, `inspect_module("round trip")` and `make_hak("mill.erf", files=["The Old Mill"])`.
+
+## Play it while it is still being built
+
+Is the door in the right place? Does the innkeeper really pay? Does the quest end? Walk in and see for yourself, without starting the game.
+
+<img src="../../docs/images/toolset_play.webp" alt="Three moments of one game in our toolset. In a tavern the player stands before Hulda, who asks for help, with three answers to choose from. A little later she pays 25 gold, there is a new quest in the journal, a dog has come into the room meanwhile, and she says: Back so soon? And who let that dog in? At last the player walks through a dark cave, and a button says: Open Door to The Copper Kettle" width="100%">
+
+1. Show an area and press **Play** below the picture. If players begin in this area, so do you, else in the middle of what you see.
+2. **Walk** with **W A S D**, the arrows, or a click on the ground. *Shift* walks slowly, dragging the mouse looks around. Walls, tables and closed doors are in your way.
+3. **E** uses what is before you: talk to somebody, open a door or a chest, pull a lever. *Around* lists everybody and everything here, the nearest first, and a click on a row leads you there.
+4. **Answer** with a click or a number key. The scripts behind each line run: gold is paid, a quest comes into your journal, a stone lies in your bag.
+5. **Through a door** you come into the next area.
+6. **Stop** ends it. Nothing of what you did is written into the module.
+
+**Change something while you play.** Give somebody other words, place a dog, move the chest, or let your agent do it. It is there at once, and you still stand where you stood, with your gold, your quests and all that people know about you.
+
+| Look at | What it tells |
+|---|---|
+| **Bag**, **Journal** | What you carry, and your quests as players read them |
+| **Behind it** | What no player sees: which variable was set, which script gave what. This is where you find out why something doesn't happen |
+| **What if?**, below it | How much gold you begin with, whether it is night, what the dice show. Another answer, and all you did is played again with it |
+| **Red lines** | What would be wrong in the game, too: a door that leads nowhere, a chest whose key nobody has, a talk without a first line |
+
+> [!NOTE]
+> It is played by the toolset itself, not by the game. Fights aren't played: an ambush appears, and stays peaceful. People stand where you put them and don't walk about.
+
+**For an agent:** ask the person to press *Play* once a quest or a talk is made, and go on building. They see each of your changes while they walk. What a script or a talk does, `verify_script` and `write_conversation` tell you in words.
 
 ## Play it with others
 
@@ -1340,7 +1368,7 @@ Your agent reads the same after `write_conversation`, line by line, and which li
 - **What happens at it:** a click on *OnEnter* is a player who steps into the trigger, one on *OnUsed* a hand on the lever.
 - **Cast a spell at it.** Type a part of its name, such as `fire`. Your own spells are there like those of the game. You read what it does to exactly this one, and "What if?" asks for the level of whoever casts it, the save, and what the dice show.
 
-What it can't show is how it looks: movements, fights and light are only named. For that, the game is there.
+What it can't show is how it looks: movements, fights and light are only named. To walk up to somebody and talk to them yourself, press [Play](#play-it-while-it-is-still-being-built).
 
 ## Where is it used?
 

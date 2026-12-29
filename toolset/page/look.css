@@ -807,10 +807,11 @@ dialog.form textarea.code { font: 12.5px/1.5 ui-monospace, Consolas, monospace; 
 #game { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 14px 64px; pointer-events: none; color: #ece7db; font-size: 13.5px; }
 #game > * { pointer-events: auto; }
 [data-plays] :is(#over, #does, #signs, #hint, #near, #home, #tools i) { display: none; }
-#game header { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; pointer-events: none; text-shadow: 0 1px 4px #0c0e14, 0 0 12px #0c0e14; }
-#game header b { font: 600 20px/1.2 var(--serif); }
+#game header { align-self: stretch; display: flex; align-items: center; gap: 4px 8px; pointer-events: none; text-shadow: 0 1px 4px #0c0e14, 0 0 12px #0c0e14; }
+#game header b { min-width: 0; font: 600 18px/1.2 var(--serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#game header > :not(b) { flex: none; }
 #game header .gold { color: #f5d995; }
-#game header button { pointer-events: auto; padding: 4px 11px; border: 1px solid var(--line); background: rgb(18 21 29 / 78%); color: #cfd2da; font-size: 13px; text-shadow: none; }
+#game header button { pointer-events: auto; padding: 4px 8px; border: 1px solid var(--line); background: rgb(18 21 29 / 78%); color: #cfd2da; font-size: 13px; text-shadow: none; }
 #game header button:first-of-type { margin-left: auto; }
 #game header button[aria-expanded=true] { color: #f5d995; border-color: #dcb767; }
 #game .opened { align-self: flex-end; width: min(340px, 100%); max-height: 46%; padding: 10px 14px; overflow: auto; border: 1px solid var(--line); border-radius: 11px; background: rgb(18 21 29 / 88%); scrollbar-width: thin; }
@@ -837,6 +838,8 @@ dialog.form textarea.code { font: 12.5px/1.5 ui-monospace, Consolas, monospace; 
 #game .answers li { counter-increment: answer; }
 #game .answers button { display: flex; gap: 10px; width: 100%; padding: 5px 9px; text-align: left; font-size: 14.5px; color: #cfe0f5; overflow-wrap: anywhere; }
 #game .answers button::before { content: counter(answer) "."; flex: none; color: #dcb767; }
+#game .opened .answers button::before { content: none; } /* the numbers are keys, and those answer whoever talks */
+#game .opened .answers button { padding: 5px 2px; }
 #game .answers button em { flex: none; margin-left: auto; font-style: normal; color: #f5d995; }
 #game .both { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; }
 #game .both button { border-color: rgb(255 255 255 / 17%); }
@@ -845,4 +848,4 @@ dialog.form textarea.code { font: 12.5px/1.5 ui-monospace, Consolas, monospace; 
 #game.away > :not(.elsewhere) { display: none; }
 #game.away .elsewhere { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 11px; background: rgb(18 21 29 / 88%); }
 [data-plays]:has(#game.away) :is(#over, #signs) { display: block; }
-@media (max-width: 700px) { #game { padding: 8px 8px 60px; } #game > .happened { font-size: 12.5px; } }
+@media (max-width: 700px) { #game { padding: 8px 8px 60px; } #game header { flex-wrap: wrap; } #game > .happened { font-size: 12.5px; } }

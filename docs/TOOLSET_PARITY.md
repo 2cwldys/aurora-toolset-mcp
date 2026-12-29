@@ -344,7 +344,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Play it | Build > Test Module, F9 | Build > Test Module | partly | not yet | it lays the module where the game finds it and says what to click there: `handover.js: handOver` |
+| Play it | Build > Test Module, F9 | Build > Test Module | partly | not yet | inside our own window one walks about, talks, buys and does quests, without fights: `play.js: begin`. For the rest it lays the module where the game finds it and says what to click there: `handover.js: handOver` |
 | A server with NWNX | - | Test Module with NWNX | yes | yes | `together.js: together`, `nwnx_server` |
 | Content for players over NWSync | - | Build > Publish to NWSync | yes | yes | `together.js: together`, `play_with_friends` |
 | In one area | Build > Verify Area | Build > Verify Module | yes | yes | `check.js: within`, `review_area` |

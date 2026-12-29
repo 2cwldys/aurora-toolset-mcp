@@ -2695,6 +2695,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **Two deeds came in one request, and the page heard only of the second** (`playthrough.py: Game.do`): each deed began with an empty list of what happened. What the page has not been told yet is
+  gathered until it was told. The same page also tells a step that was still made in the old area when the door had led on already: a deed names its area, and one from another area than the player is
+  in is left out.
+- **The module was changed while somebody played it, and the game went on in the old one** (`playthrough.py: played`): it had kept the very dict of files that it was given, and compared that with
+  itself. Whatever is compared later is kept as a copy: `{**files}`.
 - **A window asks for something that needs no module, and hears "No module is open."** (`aurora_mcp.py: its_choices`, `gallery.py`): each long list went through a door that asks for the module first.
   On the first page, where somebody looks around before they have one, that is just the wrong answer. What needs no module is answered before that door, and the click test begins on the first page.
   Test: `test_by_hand.ByHand.test_all_that_can_be_made_is_seen_in_pictures_with_what_one_says`
@@ -2848,6 +2853,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **A trial placed a dog, the engine said OK, and no dog was to be seen**: the trial had called the engine past the page. What a person does goes through `desk.js: does`, which looks at the module
+  again afterwards, and what an agent does is noticed within seconds. A call of the page itself is neither.
+- **That no way leads somewhere was said, and nobody read it** (`play.js: walks`): it went among the things that no player sees. And what the toolset had to say lay on top of the last lines of the
+  game. Whoever adds something to the picture looks at it once with a message and once with a long name.
+- **A beam filled half of the picture while somebody walked below it** (`play.js: follows`): the camera behind a person comes close to beams and branches. Its nearest plane goes along with its
+  distance now, so what is right before the eye is not drawn. `Stop` puts back all that was changed on the camera, that plane and both distances, too.
 - **A click test read a field between the message and what the message is about** (`toolset/with_moduletexts.mjs`): "Text 1 is used" stands on the page a moment before the old text stands in its field
   again, and on a busy computer the test looked just then. A message is not the end of what happens: after it a test waits for the thing itself that it goes on to read. Test: `test_by_hand.py
   ByHand.test_a_text_of_the_module_is_written_and_says_who_shows_it`
