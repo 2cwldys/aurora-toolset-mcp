@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 574 | 2026-12-28 | [The game's own windows in a look of your own](0574-the-game-s-own-windows-in-a-look-of-your-own.md) |
 | 573 | 2026-12-28 | [The slider window ends when you close it](0573-the-slider-window-ends-when-you-close-it.md) |
 | 572 | 2026-12-28 | [Voices that players can choose, and one for each of your own races](0572-voices-that-players-can-choose-and-one-for-each-of.md) |
 | 571 | 2026-12-28 | [Every picture comes, also on a busy computer](0571-every-picture-comes-also-on-a-busy-computer.md) |
