@@ -191,6 +191,8 @@ def fitting(name, rooms="", mood=""):
             file = next((cold for words, cold in OPEN[1:4] if said(words, text)), file)
         if file == "ttr01" and said(r"forests?|woods|woodlands?", text) and not said(r"village|hamlet|farms?|farmland|fields?|meadows?|graveyard|cemetery", name):
             file = "ttf01"
+        if file == "ttr01" and re.search(r"\bbridges?\b", text) and re.search(r"\b(?:chasms?|abyss|gorges?|ravines?|canyons?)\b", text):  # the country has only water for it, and no troll waits at a bridge over a pond
+            file = "trm02"
         return "ttr01" if file == "ttf01" and re.search(r"\b(?:lakes?|ponds?|sea|islands?|river\w*)\b", text) else file, 0, 0, "", ""  # the woods have no open water, the country has both
     if not rooms and (whole := next((one for words, one in ALONE if said(words, name)), None)):
         return whole
@@ -203,12 +205,12 @@ def fitting(name, rooms="", mood=""):
 
 
 CLIMATE = {"desert": "ttd01", "frozen": "tti01", "snow": "tts01", "tropical": "ttz01"}
-CLIMATED = ("ttr01", "tcn01", "ttf01")  # the green country, the city and the wood: what else is chosen was asked for in words
+CLIMATED = ("ttr01", "trm02", "tcn01", "ttf01")  # the green country, the one with gorges, the city and the wood: what else is chosen was asked for in words
 
 
 def in_climate(file, climate):
     """The tileset for the same kind of place in a world that has this climate. A wood in the desert is one on purpose"""
-    return CLIMATE[climate] if climate and (file in ("ttr01", "tcn01") or file == "ttf01" and climate != "desert") else file
+    return CLIMATE[climate] if climate and (file in ("ttr01", "trm02", "tcn01") or file == "ttf01" and climate != "desert") else file
 
 
 INDOORS = re.compile(r"\b(?:kitchen|bed ?(?:room|chamber)|living ?room|dining ?(?:room|hall)|study|pantry|hallway|corridor|bath ?room|guest ?room|store ?room|storage room|common ?room|library|attic|throne ?room|great hall"
