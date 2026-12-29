@@ -161,6 +161,7 @@ def does(entry, points):
     own = {str(has[name]) for name in ("AU_DO", "AU_DO_N") if has.get(name)}
     tag = str(entry.get("Tag", ""))
     many = sum(bool(re.fullmatch(rf"W[PN]_{re.escape(tag)}_\d+", point, re.I)) for point in points)
+    own |= {"sleep"} if any(name.startswith("AU_SAY_") and "*snores*" in str(value) for name, value in has.items()) else set()  # on a bench, where they sit
     return own | ({"patrol"} if many > 1 else set()) | ({"guard"} if f"POST_{tag}" in points else set()) or {"stand"}, has
 
 

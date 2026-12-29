@@ -177,7 +177,7 @@ def where(plan, area, ground, parts, acts, things, gate=None, known=()):
         if said := rooms_said(part, act, places):  # the smithy of a village: at its anvil
             its = set().union(*(places[n] for n in said))
             tools = [(thing.x, thing.y) for role in roles_for(part, act and act._replace(what="", stations=())) for thing in things if thing.role == role and (int(thing.x // TILE), int(thing.y // TILE)) in its]
-            out.append((tools or [roomsense.middle(its)])[0])
+            out.append(tools[0] if tools else frozenset(its))  # the end of a bridge and the camp behind it are two places, however near they are
             continue
         spots = [spot for words in (*(act.stations if act else ()), act.what if act else "", act.to if act else "") if words and not doing.shore(words, named) for name, *spot in named if whereto.fits(words, name)]
         if act and any(doing.shore(words, named) for words in (*act.stations, act.what)):
@@ -193,17 +193,24 @@ def where(plan, area, ground, parts, acts, things, gate=None, known=()):
         spots = [*part.wish.spots, *spots] or [other for other in out if isinstance(other, tuple) and other[:2] != (gate or ())[:2]][:1] or [(thing.x, thing.y) for thing in things if thing.role in ("campfire", "fountain", "statue", "bench")][:1] or [middle(ground, goal) or plan.entry(area)[1:3]]
         out.append(tuple(spots[0]) if len(spots) == 1 or not (act and act.stations) else tuple(map(tuple, spots)))
     out, tiles = with_others(out, parts, acts), []
+    fixed = list(dict.fromkeys(spots for spots in out if isinstance(spots, frozenset)))
     for spots in out:
+        if isinstance(spots, frozenset):
+            tiles.append(spots)
+            continue
         spots = spots if isinstance(spots[0], tuple) else (spots,)
         cols, rows = ([int(spot[i] // TILE) for spot in spots] for i in (0, 1))
-        tiles.append({(x, y) for x in range(min(cols) - 1, max(cols) + 2) for y in range(min(rows) - 1, max(rows) + 2) if goal.inside(x, y)})
+        around = {(x, y) for x in range(min(cols) - 1, max(cols) + 2) for y in range(min(rows) - 1, max(rows) + 2) if goal.inside(x, y)}
+        tiles.append(next((its for its in fixed if (cols[0], rows[0]) in its), None) or around.difference(*fixed))
     joined = []  # those whose parts overlap share one, so that nobody stands in somebody else
     for some in tiles:
+        if some in fixed:
+            continue
         near = [other for other in joined if other & some and len(other | some) <= 49]
         for other in near:
             joined.remove(other)
         joined.append(set().union(some, *near))
-    return [next(whole_ for whole_ in joined if some <= whole_) for some in tiles]
+    return [some if some in fixed else next(whole_ for whole_ in joined if some <= whole_) for some in tiles]
 
 
 def begins(plan, area):
@@ -334,6 +341,8 @@ def spoken_of(line):
     """[what others in the same call may call them]: "guard" and "guards" for "two dwarf guards at the door", for beside the guards stands who comes with them, whoever is named first"""
     name, _, rest = line.partition(":") if re.match(r"\s*[\w' -]{2,40}:\s", line) else ("", "", line)
     first = re.split(rf"[,.;:\"“]|\b(?:{doing.WHERE}|who|that|with|and|for|to|from)\b", rest, maxsplit=1)[0].split()
+    if len(first) > 2 and any(re.fullmatch(said, first[-1], re.I) for said in doing.VERBS.values()):  # "a priest stands under an arch": the priest
+        first.pop()
     said = [name.strip()] if name.strip() else [first[-1]] if len(first) > 1 and first[-1].isalpha() and len(first[-1]) > 2 else []
     return [form.lower() for one in said for form in (one, furniture.one_of(one), f"{furniture.one_of(one)}s")]
 
@@ -808,7 +817,7 @@ def heard(lines, name, files, home, others, together=None):
         usual = doing.usual(doing.trade_of(rest) or doing.trade_of(name))
         if does.day and (does.day.do or usual or does.day.what and does.day.how in ("behind", "in front of", "before")) or does.night or does.also or does.says or reacts:
             lives[len(out)], line = Wish(line), rest
-        elif usual:  # what they do was not said. If no place is said either, they get the one that belongs to them
+        elif usual or any(re.search(rf"\b(?:{doing.WHERE})\s+(?:the\s+)?{re.escape(word)}\b", other, re.I) for word in spoken_of(line) for other in split if other is not line):  # what they do was not said. If no place is said either, they get the one that belongs to them
             lives[len(out)] = Wish(line, title=USUAL)
         out.append(line)
     return out, lives, known

@@ -9,22 +9,17 @@ from typing import NamedTuple
 import jobs
 import tilesense
 from land import AROUND, SIDES, edge, turned
+from openair import ADJECTIVES, BEYOND, DEEP, HERE
 
-DEEP = r"(?:chasms?|abyss|gorges?|ravines?|canyons?|rivers?|canals?)"
 WET = re.compile(r"\b(?:rivers?|canals?)\b")
 BRIDGE = re.compile(r"\b(?:foot)?bridges?\b")
 ISLANDS = re.compile(r"\b(?:islands?|islets?|platforms?)\b")  # these are joined by bridges, and nothing lies on this side or the other
-ADJECTIVES = r"(?:(?!(?:an?|the|and|with|at|by|near|over|across|above|of|in|on|to|from|behind|beside|before)\b)[\w'’-]+ ){0,3}?"
 AT = r"(?:(?:at|by|near|beside|around|with|and|before|along) )?"
 TAIL = r"(?: (?:that|which|running|runs|flowing|flows|from|cutting|cuts|dividing|divides|splitting|splits|winding|winds|through|in the middle)\b[^,;.]*?(?=[,;.]|$| (?:and|with) (?:an?|the|one|two|three)\b))?"
 ACROSS = rf"(?: (?!(?:and|with)\b)[\w'’-]+){{0,4}}? ?\b(?:over|across|above|spanning|crossing|spans|crosses) (?:an?|the|this|that|one)? ?{ADJECTIVES}{DEEP}\b{TAIL}"
 CROSSING = re.compile(rf"\b{AT}(?:(?:an?|the|one|its) )?{ADJECTIVES}(?:foot)?bridges?{ACROSS}")  # "at an old bridge that leads over a deep gorge"
 A_BRIDGE = re.compile(rf"(?:\b(?:with|and|at|by|near) |(?<![^,;.])\s*)(?:an?|one|a single|only one) {ADJECTIVES}(?:foot)?bridge\b(?: (?:that |which )?(?:leads?|goes|spans?|cross(?:es)?|runs|is|over|across)\b[^,;.]*)?")  # "a gorge, a bridge leads over it"
 A_GORGE = re.compile(rf"\b(?:(?:over|across|above|along|at|by|near|beside|around|with|and|before) )?(?:(?:an?|the|one|its) )?{ADJECTIVES}{DEEP}\b{TAIL}")
-OF_IT = rf"(?: of (?:it|(?:the|that|this) {ADJECTIVES}(?:(?:foot)?bridge|{DEEP}|water)))?"
-BANK = rf"(?:side|bank|shore|edge|end|rim){OF_IT}"
-BEYOND = re.compile(rf"\b(?:(?:on|at|in|to|from) the (?:other|far|farther|further|opposite|distant) {BANK}|(?:beyond|behind|across|past|over|after) the {ADJECTIVES}(?:(?:foot)?bridge|{DEEP})\b|(?:beyond|across) it\b|over there\b)")
-HERE = re.compile(rf"\b(?:(?:on|at|in|to) (?:this|the near|the nearer|the first|our|the same) {BANK}|(?:before|in front of) the {ADJECTIVES}(?:(?:foot)?bridge|{DEEP})\b)")
 RUNS = re.compile(r"\bfrom (?:the )?(north|south|east|west)\w* to (?:the )?(north|south|east|west)")
 WIDE, NARROW = re.compile(r"\b(?:wide|broad|huge|vast|great|mighty|giant|enormous)\b"), re.compile(r"\b(?:narrow|small|little)\b")
 CAMPS = r"(?:camps?|encampments?|campsites?|hide ?outs?)"

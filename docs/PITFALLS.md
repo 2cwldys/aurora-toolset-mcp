@@ -2287,6 +2287,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **Under the open sky each tool found a place of its own** (`openair.py`): the arch of a wedding stood thirty meters from the bride, the benches looked at nothing, and guests stood between the priest
+  and the couple. Between walls the room says what belongs together, on a meadow nothing does. *Whoever puts something down outdoors asks `openair.Scene` for the middle: what all look at stands at its
+  far end, seats in rows before that, and the space between stays free for those who have to do with it.*
+- **Two places that lie close together were one for the people** (`living.where`): the trolls of a bridge stood in the camp behind it, for parts that overlap are joined so that nobody stands in
+  somebody else. *A place that was named, such as room 3, stays the one that it is, and only the rest is joined.*
+- **A gorge that was drawn as a gap between rooms became a pond**, and its bridge found no place (`rooms/gorges.py`). *What divides an area is laid first, from edge to edge, and the rooms go on its
+  two sides afterwards.*
+- **Whether a bridge is the only way across is only known by walking the finished ground without it**: a slope or shallow water may lead over as well. *Such a plan is thrown away. When it is tried
+  again with less in it, begin from fresh copies of the corners and edges.*
+- **A building took the place of a bridge** (`jobs.site`, `hamlet.over_bridges`): where no spot fits as the ground is, `spots_for` gives every spot whose ground can be changed, and the tile of a
+  bridge is one of them. *Whoever puts a building down leaves out the tiles of `plan.bridges(area)`.*
 - **A camera stood in the earth** (`previewer/page/inside.js: heights`): in Medieval Rural 2 the meadow lies five meters above the foot of its tiles, for its gorges are deep, and the page took the
   foot of a tile for its ground. *How high somebody stands says the walk map (`walk.floor_of`), and never `Tile_Height` alone.*
 - **"A cauldron bubbles" looked for a thing named bubbles** (`fittings.py: named`): the palette has a thing for nearly every word. A name right behind a thing that was found is what that thing does.

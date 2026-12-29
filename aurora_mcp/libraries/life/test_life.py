@@ -439,7 +439,7 @@ class Places(World):
         room = SimpleNamespace(high=floor, away=dict.fromkeys(floor, 9.0), spot=lambda cell: ((cell[0] + 0.5) / 4, (cell[1] + 0.5) / 4))
         tried = []
         for taken in (set(), {(a, b) for a in range(40, 60) for b in range(40, 60)}, set(floor)):
-            hall = SimpleNamespace(things=[], room=room, layout=SimpleNamespace(taken=taken), doorways=set(), frame=SimpleNamespace(long=20, at=lambda far: (12.5, 12.5)))
+            hall = SimpleNamespace(things=[], room=room, layout=SimpleNamespace(taken=taken), doorways=set(), sky=None, frame=SimpleNamespace(long=20, at=lambda far: (12.5, 12.5)))
             free = [cell for cell in floor if cell not in taken] or list(floor)
             clear = [cell for cell in free if not arrange.cells(*room.spot(cell), 2.2, 2.2) & taken]
             best = min(map(room.spot, clear or free), key=lambda spot: round(math.dist(spot, (12.5, 12.5)), 3))
@@ -515,6 +515,65 @@ class Places(World):
             there.seats = []
             there.place_one(company.Someone("guest", act, 1, "Villager", False, False, None), 0, [])
             self.assertEqual([note.partition(" for ")[0] for note in there.notes if "seat" in note], told)
+
+    def test_under_the_open_sky_each_has_a_place_that_makes_sense(self):
+        """At a wedding guests stood between the priest and the couple, the bride behind the groom, and the one who "stands apart" was in the middle of them"""
+        plan, area, layout, _ = self.hall("a chapel with an altar", wide=14, high=14)
+        git_data = whole.written(load_gff(plan.drv.check.kept[f"{area}.git"])[0], b"GIT ")
+        one = lambda title, act, many=1, trade="guest", talks=False: company.Someone(trade, act, many, title, False, talks, None)
+        crowd = [one("Bride", doing.Act("stand", "before", "altar")), one("Groom", doing.Act("stand", "before", "altar")), one("Guest", None, 5), one("Marek", doing.Act("stand", doing.APART)), one("Fiddler", doing.Act("play"), 2, "bard")]
+        found, notes = company.places(layout.room.space.ground, git_data, furniture.Store(), crowd, layout.room.tiles, [door[:2] for door in layout.room.doors], inside=False)
+        self.assertEqual([note for note in notes if "NOT" in note], [])
+        (bride,), (groom,), guests, (marek,), (first, second) = found
+        room = company.Company(layout.room.space.ground, git_data, furniture.Store(), layout.room.tiles, [door[:2] for door in layout.room.doors], inside=False)
+        altar, at = room.sky.focus, lambda place: (place.x, place.y)
+        self.assertEqual(altar.role, "altar")
+        self.assertLess(abs(math.dist(at(bride), (altar.x, altar.y)) - math.dist(at(groom), (altar.x, altar.y))), 0.3)
+        self.assertTrue(1 < math.dist(at(bride), at(groom)) < 2, (bride, groom))
+        self.assertTrue(all(room.aside(*at(guest)) for guest in guests), guests)
+        self.assertGreater(min(math.dist(at(marek), at(other)) for others in found for other in others if other is not marek), 4)
+        self.assertLess(math.dist(at(first), at(second)), 4)  # they play together
+        self.assertTrue(room.aside(*at(first)) and room.aside(*at(second)))
+
+    def test_two_places_outdoors_are_two_however_near_they_are(self):
+        """The trolls of a bridge stood in the camp behind it: what lay close together was one place for all of them"""
+        plan, area, _ = self.planned("one large chamber, empty")
+        outdoors = copy.copy(plan.land(area))
+        outdoors.set = SimpleNamespace(interior=False, entries=[], groups=[], called={}, terrains=[], tiles={}, models={})
+        sides = sorted(outdoors.tiles())
+        bridge, camp = frozenset(sides[:4]), frozenset(sides[4:12])
+        with mock.patch.object(plan, "land", lambda _: outdoors), mock.patch.object(plan, "rooms_in", lambda *_: {2: (camp, "camp"), 3: (bridge, "bridge")}):
+            ground = walk.Walk(plan.drv.check.kept[f"{area}.are"], plan.tileset(area), plan.haks())
+            parts = living.understood([Wish("a big troll", living.USUAL, 1, "Grumm", rooms=(3,)), Wish("two trolls stand behind Grumm", "", 2, "Troll"), Wish("a father", living.USUAL, 1, "Aldo", rooms=(2,))])
+            self.assertEqual([frozenset(tiles) for tiles in living.where(plan, area, ground, parts, [part.does.day for part in parts], [])], [bridge, bridge, camp])
+
+    def test_away_from_the_others_and_asleep_on_a_bench(self):
+        """Who "stands apart" was in the middle of all, and who slept on a bench lay on the ground beside it"""
+        for said, rest in (("Marek, a man in black, stands apart", "Marek, a man in black"), ("a rival watches from the edge and stands at a distance from the others", None), ("a guard stands aside", "a guard")):
+            text, does = doing.understood(said)
+            self.assertEqual(does.day.how, doing.APART, said)
+            self.assertIn(text, (rest or text,))
+        self.assertEqual(doing.understood("a man stands beside the well")[1].day.how, "beside")
+        text, does = doing.understood("a fat uncle sleeps on a bench")
+        self.assertEqual((does.day.do, does.day.what, does.says), ("sit", "bench", ("*snores*",)))
+        self.assertEqual(doing.understood("a fat uncle sleeps in the bed")[1].day.do, "sleep")
+
+    def test_a_place_that_was_planned_is_found_by_its_name(self):
+        """"At the bridge", "at the camp": nothing in the area is called so, for they are places of the plan"""
+        plan, area, _ = self.planned("one large chamber, empty")
+        outdoors = copy.copy(plan.land(area))
+        outdoors.set = SimpleNamespace(interior=False, entries=[], groups=[], called={}, terrains=[], tiles={}, models={})
+        sides = sorted(outdoors.tiles())
+        there = {2: (set(sides[4:12]), ""), 3: (set(sides[:4]), ""), 4: (set(sides[12:14]), "")}
+        plan.land, plan.rooms_in, plan.as_told = lambda _: outdoors, lambda *_: there, lambda _: SimpleNamespace(names={2: "traveler's camp", 3: "bridge", 4: "bridge"})
+        self.assertEqual([plan.place_called(area, words) for words in ("the bridge", "the camp", "the mill")], [3, 2, 0])
+        beside = lambda *things: mock.patch.object(plan, "called_so", lambda *_: [[title, (0, x * 10 + 5, y * 10 + 5)] for title, (x, y) in things])
+        for things, there_ in ((("Bridge", sides[0]),), True), ((("Bridge", sides[-1]),), False), ((), False):  # beside the thing itself, if it stands in that place
+            with beside(*things):
+                self.assertIs(plan.stands_there(area, "bridge", 3), there_, things)
+
+    def test_who_is_spoken_of_is_named_by_the_noun(self):
+        self.assertEqual(["priest" in living.spoken_of(line) for line in ("a priest stands under an arch of roses", "an old priest")], [True, True])
 
     def test_an_inn_in_a_street_is_no_table(self):
         """"Sits near the inn" sat down beside the table of the smith: in a tavern the inn is its bar and its tables, and in a street it is the building"""

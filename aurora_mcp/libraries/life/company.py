@@ -1,5 +1,6 @@
 """Where people belong in a room or outside, as it stands: the king on his throne, guests on the chairs of the table, guards on both sides of the door, the jester where everybody sees him.
 Nobody stands in a doorway, in the way of one, in a thing or in somebody else, and two never share a seat. They keep a natural distance unless a crowd was asked for."""
+import collections
 import functools
 import math
 import random
@@ -8,6 +9,7 @@ from typing import NamedTuple
 
 import doing
 import furniture
+import openair
 import roomsense
 import space
 import whereto
@@ -30,6 +32,8 @@ NIGHTLY = {"sleep": ("large bed", "bed", "bunk", "bedroll")}  # where one does i
 AT = {"couple": ("altar", "lectern"), "witness": ("altar", "lectern"), "cook": ("stove", "cauldron", "campfire", "fireplace", "table", "side table"), "smith": ("anvil", "forge"), "priest": ("altar", "lectern"), "worshipper": ("altar", "statue", "great statue"), "innkeeper": ("bar", "counter"), "merchant": ("market stall", "counter", "bar", "side table", "crate"),
       "scholar": ("lectern", "bookcase", "desk"), "pet": ("fireplace", "campfire", "brazier"), "bard": ("fireplace", "harp"), "prisoner": ("cage",), "farmer": ("trough", "hay", "sacks", "crate", "barrel")}
 BEHIND = ("innkeeper", "merchant")  # they look over it at whoever comes in
+UNDER = ("under", "underneath", "beneath")
+OPEN_BELOW = re.compile(r"\b(?:arch|archway|gate|canopy|awning|pavilion|gazebo|baldachin|bower)\b", re.I)  # there is room for somebody right below it
 AROUND = ("campfire", "cauldron", "fountain", "statue", "great statue", "brazier", "anvil", "round table", "harp")  # these have no front that counts
 
 
@@ -43,6 +47,7 @@ class Someone(NamedTuple):
     talks: bool = False
     spot: tuple | None = None  # (x, y) in meters, if that was said: it counts as it is. A third number is how they are turned, for whoever stays where they stand
     low: bool = False  # sits on the ground where no seat is: a beggar, or villagers around a fire
+    abreast: tuple = (0, 1)  # the number among so many who stand before the same: bride and groom are side by side
 
 
 class Seat(NamedTuple):
@@ -137,11 +142,12 @@ class Company:
         if not room.high:
             raise ValueError("Nobody can stand there: it has no free floor. Nothing was changed.")
         if not inside:  # out there the floor goes on at every edge, and that is no way in
-            room.doors = [door for door in room.doors if any(math.dist(door[:2], spot) < 0.1 for spot in doors)]
+            openair.opened(room, doors)
         room.doors.sort(key=lambda door: min((math.dist(door[:2], spot) for spot in doors), default=0) // 12)  # first a way out with a door in it or near it, then those to other rooms
         self.people = [spot for n, spot in enumerate(people) if n not in apart]
         near = [(n, thing) for n, thing in self.rows if cells(thing.x, thing.y, thing.piece.wide + 1, thing.piece.deep + 1, thing.turn) & room.high.keys()]
         self.layout = Layout(room, "plain", random.Random(1), store, [thing for _, thing in near], ())
+        self.sky = None if inside else openair.Scene(self.layout, openair.names_in(load_gff(git_data)[0]))
         self.room, self.frame, self.things = room, self.layout.frame, list(zip([n for n, _ in near], as_used([thing for _, thing in near])))
         self.seats, self.used, self.rulers, self.mates = self.all_seats(), [], [], {}  # mates: {who: the seats of those who came with them}, used: the seats that are taken, rulers: [(x, y, turn)] whom others look at
         for x, y in taken:
@@ -375,7 +381,7 @@ class Company:
             front = -math.sin(math.radians(throne.turn + 180)), math.cos(math.radians(throne.turn + 180))
             goal = throne.x + 5 * front[0], throne.y + 5 * front[1]
         else:
-            goal = self.frame.at(self.frame.long * 0.55)
+            goal = self.sky.heart if self.sky else self.frame.at(self.frame.long * 0.55)
         near = sorted(map(self.room.spot, free), key=lambda spot: round(math.dist(spot, goal), 3))  # of two that are equally near the first: a turn of 270 and one of -90 differ in the last digits
         return next((spot for spot in near if not cells(*spot, 2.2, 2.2) & self.layout.taken), near[0])  # a village has ten thousand cells, and mostly the first is free
 
@@ -383,6 +389,8 @@ class Company:
         """What matters in the room: where one looks who has nothing else to look at"""
         if self.rulers:
             return self.rulers[0][:2]
+        if self.sky and (seen := self.sky.focus or self.sky.middle):
+            return seen.x, seen.y
         for role in ("throne", "altar", "bar", "campfire", "fireplace", "long table", "table"):
             if found := self.thing_targets([role]):
                 return found[0].x, found[0].y
@@ -431,6 +439,10 @@ class Company:
         if goal.kind == "between":
             spot = self.near(goal.x, goal.y, 5, gap, group=group)
             return spot and (*spot, (goal.turn + 180) % 360)
+        if how in UNDER and (below := self.below(goal)):
+            return below
+        if how in ("before", "in front of") and one.abreast[1] > 1 and (beside := self.abreast(goal, *one.abreast)):
+            return beside
         if goal.kind == "door" or one.trade == "guard" and goal.turn is not None and how not in ("behind", "before", "in front of"):
             return self.flanking(goal, n, gap)
         if goal.kind == "wall":
@@ -465,6 +477,27 @@ class Company:
         spot = self.near(goal.x, goal.y, max(goal.wide, goal.deep) / 2 + 4, gap, group=group)
         return spot and (*spot, toward(*spot, goal.x, goal.y))
 
+    def below(self, goal):
+        """-> (x, y, turn) right under an arch, looking the way it looks, or None: under a tree is beside its trunk"""
+        thing = next((thing for _, thing in self.things if math.dist((thing.x, thing.y), goal[:2]) < 0.1), None)
+        called = " ".join(name for name, x, y in self.named if math.dist((x, y), goal[:2]) < 0.1)
+        if not thing or not OPEN_BELOW.search(called) or thing.piece.box[5] < 2 or any(math.dist(goal[:2], other[:2]) < 0.9 for other in (*self.placed, *self.people)):
+            return None
+        return round(goal.x, 2), round(goal.y, 2), (thing.turn + 180) % 360
+
+    def abreast(self, goal, n, many):
+        """-> (x, y, turn) of the n-th of those who stand side by side before something or somebody, and look there, or None"""
+        thing = next((thing for _, thing in self.things if math.dist((thing.x, thing.y), goal[:2]) < 0.1), None)
+        if (turn := goal.turn if goal.turn is not None else thing and thing.turn) is None or many > 6:
+            return None
+        way, off = math.radians(turn), (n - (many - 1) / 2) * 1.3
+        for far in (1.3, 1.8, 2.4):
+            out = goal.deep / 2 + far
+            x, y = goal.x + math.sin(way) * out + math.cos(way) * off, goal.y - math.cos(way) * out + math.sin(way) * off
+            if self.fits(x, y, 1.0):
+                return round(x, 2), round(y, 2), turn % 360
+        return None
+
     @staticmethod
     def gap_to_target(goal, x, y):
         turn = math.radians(goal.turn or 0)
@@ -495,6 +528,42 @@ class Company:
         spot = self.near(*self.open_spot(), 7, CLOSE if one.huddle else 1.8, 0.6 if one.act and one.act.do == "dance" else BODY)
         return spot and (*spot, toward(*spot, *self.focus()))
 
+    @functools.cached_property
+    def watched(self):
+        """The cells before what everybody looks at. Only those stand there who have to do with it"""
+        return self.sky.before(self.sky.focus.x, self.sky.focus.y, self.sky.focus.turn) if self.sky and self.sky.focus else set()
+
+    def aside(self, x, y):
+        return self.room.cell(x, y) not in self.watched
+
+    def of_group(self, one):
+        """What those who stay together are known by, or None"""
+        return one.title if one.talks or one.huddle or self.sky and one.trade == "bard" else None
+
+    def as_players(self, one):
+        """Who makes music out there is at one side of what everybody looks at, or of the middle, and all of them together -> (x, y, turn) or None"""
+        seen = self.sky.focus or self.sky.middle
+        if not seen:
+            return None
+        mine, way = [other for other in self.placed if other[2] == one.title], math.radians(seen.turn)
+        front, right = (math.sin(way), -math.cos(way)), (math.cos(way), math.sin(way))
+        if mine:
+            begins, reach = [tuple(sum(other[i] for other in mine) / len(mine) for i in (0, 1))], 4
+        else:
+            wide = max(seen.piece.wide, seen.piece.deep) / 2
+            begins, reach = [(seen.x + a * right[0] + b * front[0], seen.y + a * right[1] + b * front[1]) for a, b in (((wide + 2.6, 0.6), (-wide - 2.6, 0.6)) if self.sky.focus else ((0, -wide - 4.5), (wide + 4.5, 0), (-wide - 4.5, 0), (0, wide + 4.5)))], 2
+        goal = (seen.x + 2.5 * front[0], seen.y + 2.5 * front[1]) if self.sky.focus else (seen.x, seen.y)
+        spot = next((spot for x, y in begins if (spot := self.near(x, y, reach, 1.4, group=one.title, ok=self.aside))), None) or self.near(*begins[0], 9, 1.4, group=one.title, ok=self.aside)
+        return spot and (*spot, toward(*spot, *goal))
+
+    def far_off(self):
+        """Seven meters from everybody, but where they still see what goes on -> (x, y, turn) or None"""
+        seen, others = self.focus(), [other[:2] for other in (*self.placed, *self.people)]
+        worth = lambda spot: min([7.0, *(math.dist(spot, other) for other in others)]) - 0.15 * math.dist(spot, seen)
+        those = [self.room.spot(cell) for cell in self.room.high if sum(cell) % 2 == 0 and self.room.away[cell] > 0.6]
+        spot = next((spot for spot in sorted(those, key=lambda spot: (round(-worth(spot), 2), spot)) if self.aside(*spot) and self.fits(*spot, 1.0) and self.can_be_met(*spot)), None)
+        return spot and (*(round(v, 2) for v in spot), toward(*spot, *seen))
+
     def in_free_parts(self, one, n, group):
         """Where there is room and they are seen, looking at what matters. Those who talk stand in small rings and look at each other"""
         mine = [other for other in self.placed if other[2] == group]
@@ -504,15 +573,20 @@ class Company:
             if spot := self.near(x, y, 4, CLOSE if one.huddle else TALK * 0.8, group=group):
                 return *spot, toward(*spot, x, y)
         focus = self.focus()
-        spot = self.near(*(focus if len(self.placed) % 2 else self.open_spot()), 14, GAP + (0.8 if one.talks else 0), group=None, ok=lambda x, y: math.dist((x, y), focus) > 2.2) or self.near(*self.frame.middle, 14, 1.0)
+        spot = self.near(*(focus if len(self.placed) % 2 else self.open_spot()), 14, GAP + (0.8 if one.talks else 0), group=None, ok=lambda x, y: math.dist((x, y), focus) > 2.2 and self.aside(x, y)) or self.near(*self.frame.middle, 14, 1.0)
         return spot and (*spot, toward(*spot, *focus))
 
     # ---- everybody --------------------------------------------------------------------------------------
     def places(self, crowd):
         """-> [[a Place for each of them, None if there is none] for each Someone]. What couldn't be as wished is told in self.notes"""
         beside = lambda n: any(m != n and crowd[n].act and is_called(crowd[n].act.what, other.title) for m, other in enumerate(crowd))
-        first = lambda n: (beside(n) and crowd[n].trade not in ("ruler", "consort"), crowd[n].spot is None, crowd[n].trade != "ruler", crowd[n].trade != "consort", not (crowd[n].act and crowd[n].act.do == "sit"), crowd[n].trade != "guard", crowd[n].trade not in AT, n)
+        first = lambda n: (bool(crowd[n].act) and crowd[n].act.how == doing.APART, beside(n) and crowd[n].trade not in ("ruler", "consort"), crowd[n].spot is None, crowd[n].trade != "ruler", crowd[n].trade != "consort", not (crowd[n].act and crowd[n].act.do == "sit"), crowd[n].trade != "guard", crowd[n].trade not in AT, n)
         out, titles = [None] * len(crowd), []
+        rows = collections.defaultdict(list)  # {before what: [who stands there alone]}
+        for n, one in enumerate(crowd):
+            if one.act and one.act.how in ("before", "in front of") and one.act.what and one.many == 1 and one.spot is None and one.act.do in ("", "stand", "talk", "pray", "listen"):
+                rows[doing.shorter(one.act.what)].append(n)
+        crowd = [one._replace(abreast=next(((its.index(n), len(its)) for its in rows.values() if n in its), (0, 1))) for n, one in enumerate(crowd)]
         waits = {n: {m for m, other in enumerate(crowd) if m != n and whereto.fits(one.act.what or one.act.to, str(other.title or other.trade))} if one.act else set() for n, one in enumerate(crowd)}
         order, todo = [], sorted(range(len(crowd)), key=first)
         while todo:  # who stands before the king comes after him, and who stands behind that one later still
@@ -605,6 +679,12 @@ class Company:
             found, at = self.at_target(one, spread, act.how, n), goal.name
         elif one.trade == "guard" or act.do == "guard":
             found, at = self.on_guard(one, n)
+        elif act.how == doing.APART:
+            found, at = self.far_off(), "away from the others"
+        elif self.sky and one.trade in ("cook", "servant") and (table := self.thing_targets(("stove", "cauldron", "long table", "table"))):  # they argue where the food is, and not beside the bride
+            found, at = self.at_target(one, table[0], "", n), f"at {table[0].name}"
+        elif self.sky and one.trade == "bard" and (found := self.as_players(one)):
+            at = "at the side"
         elif one.huddle or one.talks and act.do in ("talk", "drink", "laugh", "cheer"):
             found, at = self.in_free_parts(one, n, one.title or None), "in the open"
         elif act.do == "dance" or one.trade in ("jester", "child"):
@@ -640,7 +720,7 @@ class Company:
         return (self.at_wall(one, n, None), "along the wall") if self.inside else (self.in_free_parts(one, n, None), "in the open")
 
     def settled(self, one, place):
-        self.placed.append((place.x, place.y, one.title if one.talks or one.huddle else None))
+        self.placed.append((place.x, place.y, self.of_group(one)))
         if one.trade == "ruler":
             self.rulers.append((place.x, place.y, place.turn))
         return place

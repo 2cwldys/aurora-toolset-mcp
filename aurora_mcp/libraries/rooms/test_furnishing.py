@@ -27,6 +27,7 @@ import handover
 import housing
 import interiors
 import jobs
+import openair
 import placed
 import plans
 import rooms
@@ -363,6 +364,22 @@ class Furnishing(unittest.TestCase):
         tables = [thing for thing in layout.things if thing.role == "side table"]
         self.assertGreaterEqual(len(tables), 3)
         self.assertTrue(all(any(thing.up > 0.3 and math.dist((thing.x, thing.y), (table.x, table.y)) < 1.2 for thing in layout.things if thing is not table) for table in tables))
+
+    def test_under_the_open_sky_all_stands_around_one_middle(self):
+        """The arch of a wedding, its benches and the table with the food each found a corner of their own. What everybody looks at stands at the far end now, the seats before it, and nothing else there"""
+        plan, area, _ = self.planned("a very large hall", wide=14, high=14)
+        ground, tiles = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), plan.shaped.rooms[self.largest(plan)]
+        layout = interiors.furnish(ground, tiles, [], "", store=furniture.Store(), recipe=False, asks=(("altar", 1, ""), ("bench", 4, ""), ("long table", 1, ""), ("barrel", 2, "")), names={})
+        self.assertEqual(layout.missing, [])
+        of = lambda role: [thing for thing in layout.things if thing.role == role]
+        (altar,), heart = of("altar"), openair.heart(layout.room)
+        self.assertTrue(4 < math.dist((altar.x, altar.y), heart) < 10, (altar, heart))
+        self.assertLess(abs((altar.turn - openair.to_heart(altar.x, altar.y, heart) + 180) % 360 - 180), 1)
+        before, cell = openair.Scene.before(altar.x, altar.y, altar.turn), layout.room.cell
+        self.assertEqual({(len(of(role)), all((cell(thing.x, thing.y) in before) is there for thing in of(role))) for role, there in (("bench", True),)}, {(4, True)})
+        self.assertEqual({round((thing.turn - altar.turn) % 360) for thing in of("bench")}, {180})  # they look at it
+        self.assertFalse([thing for role in ("long table", "barrel") for thing in of(role) if cell(thing.x, thing.y) in before])
+        self.well(layout)
 
     def test_what_is_asked_for_at_a_spot_stands_there(self):
         """Somebody clicks where a table with two stools shall be. The spot only said in which room: the table stood at its other end, and the stools somewhere else"""

@@ -7,6 +7,7 @@ import fixed
 import furniture
 import insides
 import interiors
+import openair
 import placed
 import rooms
 import roomsense
@@ -235,7 +236,8 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost):
     doors = [spot_of(door)[:2] for door in load_gff(kept[f"{area}.git"])[0].get("Door List", [])]
     ground = walk.Walk(kept[f"{area}.are"], goal.set, plan.haks())
     there, busy = placed.standing(kept[f"{area}.git"], ground, store)
-    made = interiors.furnish(ground, tiles, doors, words, name, "", store, near, asks=asks, recipe=recipe or False, there=there, busy=busy, at=None if recipe else near)
+    names = None if goal.set.interior or recipe else openair.names_in(load_gff(kept[f"{area}.git"])[0])
+    made = interiors.furnish(ground, tiles, doors, words, name, "", store, near, asks=asks, recipe=recipe or False, there=there, busy=busy, at=None if recipe else near, names=names)
     if not made:
         raise ValueError(f"There is too little open floor {f'in room {n}' if n else 'around that spot'} of {name}. Nothing was changed.")
     if not made.new:
