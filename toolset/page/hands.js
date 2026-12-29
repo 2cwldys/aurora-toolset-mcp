@@ -1,7 +1,7 @@
 // What one does in the picture with the mouse: put something there, move it, turn it. It follows the mouse at once, and is written into the module when one lets it go: one step for Undo
 import * as THREE from 'three';
 import { Card, Model } from '../view/model.js';
-import { placed } from '../view/world.js';
+import { looksTo, placed } from '../view/world.js';
 import { Corners, EDGE } from './corners.js';
 import { Ground, TILE } from './ground.js';
 import { Heights } from './heights.js';
@@ -17,6 +17,8 @@ const FLAT = ['sound', 'trigger', 'encounter']; // they have no front
 const UP = new THREE.Vector3(0, 1, 0);
 const { degToRad } = THREE.MathUtils;
 const round = (value) => Math.round(value * 100) / 100;
+/** All that this pointer does goes to the picture until it is let go. The keys (aim.js) are no pointer */
+const holds = (event) => { if (!event.keys) event.target.setPointerCapture?.(event.pointerId); };
 
 export class Hands {
   /** does(tool, given, words): a step in the module -> whether it was done */
@@ -55,7 +57,7 @@ export class Hands {
       const flies = Boolean(news.flight || this.middle.steers); // by itself, or with the keys of steer.js
       if (document.documentElement.hasAttribute('data-flies') === flies) return;
       document.documentElement.toggleAttribute('data-flies', flies);
-      if (!flies && this.held && this.last?.target.closest('#view, #signs')) this.over(this.last);
+      if (!flies && this.aim?.works) this.aim.again(); else if (!flies && this.held && this.last?.target.closest('#view, #signs')) this.over(this.last);
     };
   }
 
@@ -66,13 +68,14 @@ export class Hands {
   // ---- where the mouse is ----------------------------------------------------------------
   /** The spot on the ground below the mouse: what looks up there, so a wall gives the floor behind it only if nothing else is there */
   spot(event) {
+    if (event.keys) return event.bare ? null : event.spot.clone();
     const { left, top, width, height } = $('view').getBoundingClientRect();
     const { world } = this.middle;
     if (!world.ground) return null;
     world.camera.updateMatrixWorld(); // it may stand somewhere else since the last picture was drawn, and on a slow computer that is long ago
     this.ray.setFromCamera(new THREE.Vector2(((event.clientX - left) / width) * 2 - 1, 1 - ((event.clientY - top) / height) * 2), world.camera);
     const hits = this.ray.intersectObject(world.ground, true).filter(({ face, point }) => face && !world.renderer.clippingPlanes.some((plane) => plane.distanceToPoint(point) < 0)); // what is cut off is no ground
-    return (hits.find(({ face, object }) => face.normal.clone().transformDirection(object.matrixWorld).y > 0.5) ?? hits[0])?.point ?? null;
+    return (hits.find((one) => looksTo(one).y > 0.5) ?? hits[0])?.point ?? null;
   }
 
   /** The tile below the mouse, [from the west, from the south], or null beside the area */
@@ -91,7 +94,7 @@ export class Hands {
   /** The same for somebody who paints: the solid rock of a cave isn't drawn, and there most new rooms begin */
   land(event) {
     const spot = this.spot(event);
-    if (spot) return spot;
+    if (spot || event.keys) return spot ?? event.spot.clone();
     const [wide, high] = this.size(this.middle.area).map((side) => side * 10);
     const at = this.ray.ray.intersectPlane(new THREE.Plane(UP, 0), new THREE.Vector3());
     return at && at.x > -5 && at.x < wide + 5 && -at.z > -5 && -at.z < high + 5 ? at : null;
@@ -109,6 +112,8 @@ export class Hands {
 
   /** One line about what the mouse does now. "[,]" in it is drawn as a key, "[Enter]" too */
   hints(words) {
+    this.hinted = words;
+    if (this.aim?.works && this.held) words += this.corners.one || this.ruler.on ? ' With keys alone: the arrows, and [Space] is the click.' : this.held.kind === 'ground' ? ' With keys alone: the arrows, and [Space] paints, for a longer way held down.' : ' With keys alone: the arrows move it, [Enter] puts it there.';
     $('hint').replaceChildren(...words.split(/\[([^\]]+)\]/).map((part, n) => (n % 2 ? element('kbd', part) : part)));
     $('hint').hidden = false;
   }
@@ -279,7 +284,7 @@ export class Hands {
       if (!spot) return;
       this.ground.begin(spot);
       this.middle.world.controls.enabled = false;
-      event.target.setPointerCapture?.(event.pointerId);
+      holds(event);
       return;
     }
     if ((event.shiftKey || this.whole) && Scatter.can(this.held) && this.ghost.children.length) {
@@ -288,14 +293,14 @@ export class Hands {
       const { things, world } = this.middle;
       this.scatter.begin(this.ghost, this.looks, things.map((one) => world.models[one.at].root.position), spot);
       world.controls.enabled = false;
-      event.target.setPointerCapture?.(event.pointerId);
+      holds(event);
       return;
     }
     if (this.held) return;
     if (event.shiftKey && event.target === $('view')) {
       this.many.begin(event);
       this.middle.world.controls.enabled = false;
-      event.target.setPointerCapture?.(event.pointerId);
+      holds(event);
       return;
     }
     const under = this.many.on && (event.target === $('view') ? this.middle.thingAt(event) : this.middle.signs.find(({ button }) => button === event.target.closest('button')))?.key;
@@ -305,7 +310,7 @@ export class Hands {
     if (on && event.altKey) {
       if (!this.heights.begin(event, one.key)) return;
       this.middle.world.controls.enabled = false;
-      event.target.setPointerCapture?.(event.pointerId);
+      holds(event);
       return;
     }
     const spot = on && this.spot(event);
@@ -313,7 +318,7 @@ export class Hands {
     const at = one.mark ? one.mark.at : one.root.position;
     this.drag = { ...one, was: at.clone(), by: at.clone().sub(spot).setY(0), high: at.y - spot.y, moved: false, all: this.many.on ? this.many.parts() : null };
     this.middle.world.controls.enabled = false;
-    event.target.setPointerCapture?.(event.pointerId);
+    holds(event);
   }
 
   /** How high the ground is there, or what stands for it */

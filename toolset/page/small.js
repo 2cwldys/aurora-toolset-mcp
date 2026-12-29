@@ -12,7 +12,7 @@ export function element(kind, text, more = {}) {
 export const TONGUES = { English: 'EN', French: 'FR', German: 'DE', Italian: 'IT', Spanish: 'ES', Polish: 'PL', Korean: 'KO', 'Chinese (traditional)': 'ZH-T', 'Chinese (simplified)': 'ZH-S', Japanese: 'JA' };
 export const WOMEN = ', to women';
 
-export const still = ({ clientX, clientY, pointerType }, [x, y]) => Math.hypot(clientX - x, clientY - y) < (pointerType === 'touch' ? 12 : 5);
+export const still = ({ clientX, clientY, pointerType, keys, moved }, [x, y]) => (keys ? !moved : Math.hypot(clientX - x, clientY - y) < (pointerType === 'touch' ? 12 : 5));
 
 /** Whether what is clicked comes to what is chosen already: Shift or Ctrl say so, and for a finger a button, see narrow.js */
 export const several = { on: false };

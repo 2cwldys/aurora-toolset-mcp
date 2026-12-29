@@ -68,6 +68,9 @@ export class Ground {
     return [Math.min(w - wide, Math.max(0, Math.round(x / TILE - wide / 2))), Math.min(h - deep, Math.max(0, Math.round(-z / TILE - deep / 2)))];
   }
 
+  /** Whether what is in the hand belongs to the corners of the tiles */
+  get cornered() { return CORNERS.has(this.one?.do); }
+
   /** How many tiles a building takes, as it is turned now */
   wide() {
     const { columns = 1, rows = 1 } = this.one;

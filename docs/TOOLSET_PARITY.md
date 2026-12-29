@@ -13,10 +13,10 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** playing it, all of it with keys alone.
+**What comes next, in this order:** playing it.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 99 %.** 265 of 267 things, 2 partly, 0 not yet. Of what the Aurora toolset has it is 99 %, and of what Moonglow has 99 %.
+**By hand: 99 %.** 266 of 267 things, 1 partly, 0 not yet. Of what the Aurora toolset has it is 99 %, and of what Moonglow has 99 %.
 
 **By an agent: 99 %.** 235 of 236 things, 0 partly, 1 not yet.
 
@@ -34,7 +34,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Journal, factions and plots | 9 | 100 % | 100 % |
 | Haks, tables and other content | 12 | 100 % | 100 % |
 | Check, build and play | 13 | 96 % | 90 % |
-| The window itself | 8 | 93 % | 100 % |
+| The window itself | 8 | 100 % | 100 % |
 <!-- /counted -->
 
 ## The module and its file
@@ -362,7 +362,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| All of it with keys alone | keys for most menus | Keyboard | partly | - | the tree, the tabs, the fields and the camera: `tree.js: typed`, `steer.js: key`; what is put into an area needs the mouse |
+| All of it with keys alone | keys for most menus | Keyboard | yes | - | the tree, the tabs, the fields and the camera: `tree.js: typed`, `steer.js: key`, and all that the mouse does in the picture: `aim.js: key` |
 | Welcome, help and about | Welcome, Help > Neverwinter Nights Website, About | Help > User Manual, About | yes | yes | `first.js: first`, `gallery.js: gallery`, `guide` |
 | Messages of what happened | View > Interface Panels > Message Log | Log | yes | - | `files.js: messages`, `small.js: notice` |
 | Show and hide bars and panels | View > Toolbars: File, Display, Select Mode, Filters, Preview, View > Interface Panels > Toolbar | View | yes | - | all at once: `sides.js: roomy` |

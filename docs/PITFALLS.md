@@ -2839,6 +2839,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **A click on a wall never found the floor behind it, although it was written so** (`toolset/page/hands.js: spot`): equal tiles are drawn as many copies of one model (`InstancedMesh`), and the turn
+  of each copy   isn't in the `matrixWorld` of the mesh. So no floor of a tile looked up, and the first thing that the ray met was taken. `previewer/page/world.js: looksTo` knows that turn: ask it,
+  never `face.normal` with   `matrixWorld` alone. Test: `test_all_that_the_mouse_does_works_with_keys_alone` - **Esc did nothing right after somebody had chosen "Measure a way" with a key**
+  (`toolset/page/aim.js: takes`): a list that is hidden keeps the focus until the next picture, and its own Esc came first. Whoever hides a   list and goes on in the picture gives the focus to the
+  picture in the same moment
 - **You worked in the second area, opened a script, took something from the palette, and the first area of the module came** (`desk.js`, `into`): whoever takes something needs an area in the middle,
   and it was looked for from what is chosen. A script lies in no area, so the one where players begin was taken. The area that was seen last comes first now. Kept away by
   `test_a_thing_of_the_palette_is_seen_large_before_it_is_taken`, which has a second area for it.

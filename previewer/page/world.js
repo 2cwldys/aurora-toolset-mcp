@@ -85,6 +85,14 @@ export async function onceItDraws(make, slow) {
   }
 }
 
+const TURN = new THREE.Matrix4();
+/** Where the face looks that a ray has met. Of many equal tiles there is one model, and each of them has a turn of its own that its matrixWorld doesn't know */
+export function looksTo({ face, object, instanceId }) {
+  const way = face.normal.clone();
+  if (instanceId !== undefined) { object.getMatrixAt(instanceId, TURN); way.transformDirection(TURN); }
+  return way.transformDirection(object.matrixWorld);
+}
+
 export class World {
   constructor(canvas) {
     this.canvas = canvas;

@@ -1,6 +1,7 @@
 // The page of the toolset: which module is open, what is chosen in it, and what is shown of that at the left, in the middle and at the right
 import { Acts } from './acts.js';
 import { Ahead } from './ahead.js';
+import { Aim } from './aim.js';
 import { BESIDE, Beside, between, cameOver, goesOver } from './beside.js';
 import { Everywhere } from './everywhere.js';
 import { RightClick } from './rightclick.js';
@@ -639,8 +640,10 @@ async function enter(at = '') {
   if (!hands) {
     hands = new Hands(middle, does);
     new RightClick({ middle, hands, fields, choose: alone, chosen: () => (middle.many.length ? middle.many : bunch.length ? bunch : [chosen]), has, talk: talking, wrong });
-    steer = new Steer(middle, () => $('view').checkVisibility() && $('read').hidden && !$('shown').checkVisibility());
-    Object.assign(hands, { freed: () => { palette.free(); tell({ free: true }); }, taken: (one) => { const its = goesOver(one); if (its) tell({ hold: its }); }, keeps: (one) => tell({ kept: one && goesOver(one) }), gathered: (keys) => gather(keys).catch(wrong), pointed: (key) => alone(key, small.matches).catch(wrong), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1), size: (area) => module.areas.find(({ code }) => code === area)?.size ?? [1, 1] });
+    const seen = () => $('view').checkVisibility() && $('read').hidden && !$('shown').checkVisibility();
+    steer = new Steer(middle, seen);
+    hands.aim = new Aim(hands, seen);
+    Object.assign(hands, { freed: () => { palette.free(); tell({ free: true }); }, taken: (one) => { hands.aim.takes(); const its = goesOver(one); if (its) tell({ hold: its }); }, keeps: (one) => tell({ kept: one && goesOver(one) }), gathered: (keys) => gather(keys).catch(wrong), pointed: (key) => alone(key, small.matches).catch(wrong), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1), size: (area) => module.areas.find(({ code }) => code === area)?.size ?? [1, 1] });
     hands.buttons();
     narrow.holds(hands, middle, tree);
     sides();
@@ -688,7 +691,7 @@ function every() {
   const can = (words, key, letter) => [words, key, pressed(letter, { ctrlKey: true })];
   commands([...(hands?.chosen() ? [can('Cut', 'Ctrl+X, and Ctrl+V puts it elsewhere', 'x'), can('Copy, to put it elsewhere', 'Ctrl+C, and Ctrl+V puts another one', 'c')] : []), ...(hands?.kept ? [can('Paste', 'Ctrl+V', 'v')] : []),
     ...Object.entries(WIZARDS).map(([kind, { title }]) => [`${title} of your own`, 'From a few questions', () => own(kind).catch(wrong)]),
-    ...(middle.area && !$('view').hidden ? [can('Choose all that is in the area', 'Ctrl+A', 'a')] : []), ...(script.box?.isConnected ? [['Mark this line, or take its mark away', 'Ctrl+F2 in the script', () => script.mark()], ['Go to the next marked line', 'F2 in the script', () => script.leap()], ['Print this script', 'Ctrl+P', () => print()]] : []), ...(module.areas.length > 1 && !small.matches ? [[beside.area ? 'Only one area again' : 'Another area beside this one', '', () => besides()]] : []), ['Search', '/', () => $('search').focus()]], filing());
+    ...(middle.area && !$('view').hidden ? [can('Choose all that is in the area', 'Ctrl+A', 'a'), ['Point with the keys', 'M, and the arrows', pressed('m')]] : []), ...(script.box?.isConnected ? [['Mark this line, or take its mark away', 'Ctrl+F2 in the script', () => script.mark()], ['Go to the next marked line', 'F2 in the script', () => script.leap()], ['Print this script', 'Ctrl+P', () => print()]] : []), ...(module.areas.length > 1 && !small.matches ? [[beside.area ? 'Only one area again' : 'Another area beside this one', '', () => besides()]] : []), ['Search', '/', () => $('search').focus()]], filing());
 }
 $('file').addEventListener('click', () => {
   if ($('ask').open) return;
@@ -778,7 +781,7 @@ addEventListener('keydown', (event) => {
     tell({ key: { key, code, ctrlKey, shiftKey } });
     return;
   }
-  if (/^(talk|line):/.test(chosen) && talk.typed(event) || /^(window|part):/.test(chosen) && ownWin.typed(event) || hands.key(event) || acts.key(event, chosen)) { event.preventDefault(); return; }
+  if (/^(talk|line):/.test(chosen) && talk.typed(event) || /^(window|part):/.test(chosen) && ownWin.typed(event) || hands.aim.key(event) || hands.key(event) || acts.key(event, chosen)) { event.preventDefault(); return; }
   if (steer?.key(event)) { event.preventDefault(); return; }
   const keys = { '/': () => $('search').focus(), p: () => side($('palette').hidden ? 'palette' : 'tree').catch(wrong), f: () => middle.near(), h: () => roomy(), Home: () => middle.home(), F9: () => check.look().catch(wrong) }[event.key];
   if (keys && !event.ctrlKey) { event.preventDefault(); keys(); }

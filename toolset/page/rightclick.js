@@ -23,6 +23,7 @@ export class RightClick {
       if (keys ? this.hands.held : !down || !still(event, down)) return; // it was the camera that they moved with it, or what was in the hand is put away
       const sign = this.middle.signs.find(({ button }) => button.contains(event.target)), thing = !keys && !sign && event.target === $('view') && this.middle.thingAt(event);
       const { left, top, width, height } = $('view').getBoundingClientRect();
+      if (keys && this.hands.aim?.works) { const { clientX, clientY } = this.hands.aim.event(); this.at(this.hands.aim.near()?.key, [clientX, clientY]); return; } // it stands where the cross is
       this.at(keys ? this.chosen()[0] : (sign || thing)?.key, keys ? [left + width / 2, top + height / 2] : [event.clientX, event.clientY]);
     });
     $('tree').addEventListener('contextmenu', (event) => {

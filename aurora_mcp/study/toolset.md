@@ -20,6 +20,7 @@ Here you say nothing, you click. This is what is there today:
 | Find something | Type it into the search at the top left: a name, a tag, a kind such as "door" |
 | Look at an area | Click it. Drag to turn, scroll to come closer, and click on whatever stands there |
 | Go through the area with the keys | **W A S D** or the arrows, **Q** and **E** to turn, **+** and **-** to come closer and go back. [More of it](#walk-the-camera-with-the-keys) |
+| Work without a mouse at all | **M**, the arrows and the space bar. [More of it](#all-of-it-without-a-mouse) |
 | Have all the room for the picture | *Picture only* below it, or **H**. Once more, and the lists are back |
 | Put something there | **The bar at the top:** *Creatures*, *Placeables*, *Doors*, *Items* and so on. At the left you see what there is, each with a small picture of what it really looks like. Choose something, and it hangs at your mouse. Each click puts one there, Esc ends it |
 | Give somebody a face of their own | *Shape the face*, below their name. [More of it](#shape-a-face) |
@@ -96,7 +97,6 @@ Many lines? Type a word into the field above the list, and only the lines that h
 It is the first part of a larger thing, and what is missing isn't shown as a gray button. Today you can't do these with your own hand in this window:
 
 - play the module inside this window. It lays the module where the game finds it, and tells you what to click there.
-- put things into an area with keys alone. For that you need the mouse.
 
 ## The bar at the top
 
@@ -515,6 +515,35 @@ As in the Aurora toolset and in Moonglow, and nothing is chosen or moved by it. 
 Two at once work, too: W and E walk around a house. W, A, S and D are four keys beside each other on every keyboard, whatever is printed on them. In the lists at the left the arrows and the Page keys go through the rows, as always.
 
 **H** takes the lists and the bar away, so that only the picture is left. What was chosen stays chosen.
+
+## All of it without a mouse
+
+Whatever the mouse does in the picture, the keys do as well. A white cross lies on the floor, the arrows move it, and the space bar is the button of the mouse. Beside the cross you read what it points at, and where that is.
+
+<div align="center">
+<img src="../../docs/images/toolset_keys.webp" alt="The tavern The Copper Kettle in the window of the toolset. A throne of stone stands on the carpet in the middle of a white cross, and beside it is written Throne: 58.5, 64.0. The line below says that the arrows move it, and that Enter puts it there" width="90%">
+</div>
+
+**Put a throne into your tavern, for example.** Press **P** for the palette and **/** for its search, and type "throne". Go down to it with the arrow, and press **Enter**: it hangs at the cross, and the keys are in the picture. Move it with the arrows, turn it with **,** and **.**, and put it down with **Enter**. It stays in your hand for the next one, until **Esc** brings you back to the list.
+
+| Keys | What they do |
+|---|---|
+| **M** | Lays the cross into the picture, at what you have chosen or in the middle. Once more, or **Esc**, and it is gone |
+| The arrows | Half a meter, or one step of the grid if you have set one. With the ground in your hand it is a whole tile |
+| **Shift**, **Ctrl** with an arrow | Five times as far, and only 10 cm |
+| **Space** | Chooses what is there. **Shift+Space** adds it to what is chosen |
+| **Space** held down, and the arrows | Takes it along, until you let go. **Esc** before that, and it stays where it was |
+| **Shift+Space** held down, and the arrows | Draws a frame around several things. With something from the palette in your hand it scatters many of it |
+| **Enter** | Puts down what is in your hand |
+| **Shift+F10** | The list of all that you can do with what is there |
+
+- **A trigger or an encounter:** a press of the space bar for each corner, and **Enter** at the end. **Backspace** takes the last corner back.
+- **Water, a hill or a road:** the space bar paints where the cross is. Hold it down, and go along with the arrows.
+- **The way from here to there:** *Show*, *Measure a way*, and the space bar for each corner.
+- **The camera** still goes with **W A S D**, and it comes along when the cross nears the edge.
+- **Up is always away from you**, and always along the edges of the tiles, however the picture is turned. So your steps stay on whole meters.
+
+As soon as you move the mouse, the cross is gone and the mouse does the work. You don't have to learn these keys: **Ctrl+K** lists what you can do now, and *Point with the keys* is in it.
 
 ## Two areas beside each other
 

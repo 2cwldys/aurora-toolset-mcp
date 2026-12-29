@@ -328,6 +328,7 @@ export class Middle {
 
   /** The thing under the mouse, or nothing */
   thingAt(event) {
+    if (event.keys) return event.thing;
     const view = $('view');
     const hit = this.world.under((event.offsetX / view.clientWidth) * 2 - 1, 1 - (event.offsetY / view.clientHeight) * 2);
     return hit && this.things.find(({ at }) => at === hit.thing);

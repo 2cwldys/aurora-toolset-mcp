@@ -153,6 +153,8 @@ html[data-beside] #desk { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 #hint { text-wrap: pretty; position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 36px); padding: 6px 13px; border-radius: 9px; background: var(--glass); color: #f5d995; font-size: 13px; pointer-events: none; }
 #hint kbd { display: inline-block; min-width: 1.5em; margin: 0 2px; border: 1px solid; border-radius: 5px; font: inherit; font-weight: 700; text-align: center; }
 [data-held] #does { display: none; }
+:root:not([data-held]) #stage:has(#does:not([hidden])) #hint { bottom: 104px; } /* with the keys there may be both */
+[data-beside]:not([data-held]) #stage:has(#does:not([hidden])) #hint { bottom: 140px; }
 [data-held] #view { cursor: crosshair; }
 #signs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 #signs button { position: absolute; left: 0; top: 0; width: 22px; height: 22px; margin: -11px; padding: 3px; opacity: .8; pointer-events: auto; border-radius: 50%; background: rgb(18 21 29 / 72%); border-color: rgb(255 255 255 / 28%); color: #d6d9e2; }

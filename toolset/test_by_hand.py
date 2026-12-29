@@ -1695,6 +1695,49 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["bare"][0], "Paste Chest Ctrl+V")
             self.assertEqual(saw["held"], "thing:hall/placeable/0")
 
+    def test_all_that_the_mouse_does_works_with_keys_alone(self):
+        saw, folder = self.seen("with_aim.mjs")
+        with self.subTest("not one event of a mouse was needed"):
+            self.assertEqual((saw["errors"], saw["mice"]), ([], 0))
+        with self.subTest("what is taken in the palette with Enter hangs at the cross, in the picture"):
+            self.assertEqual((saw["taken"]["held"], saw["taken"]["focus"]), (saw["row"], "view"))
+            self.assertIn("With keys alone: the arrows move it, Enter puts it there.", saw["taken"]["hint"])
+        with self.subTest("half a meter for each press, five times as far with Shift, and only a little with Ctrl"):
+            self.assertEqual([round(there[n] - here[n], 1) for here, there, n in ((saw["first"], saw["right"], 0), (saw["right"], saw["far"], 1), (saw["far"], saw["fine"], 1))], [1.5, 2.5, -0.2])
+            self.assertEqual([round(value * 2) / 2 for value in saw["first"]], saw["first"])  # it begins on a whole step
+        with self.subTest("Enter puts it there, it stays in the hand, and after Esc the keys are in the palette again"):
+            self.assertRegex(saw["put"]["undo"], "put there")
+            self.assertEqual((saw["put"]["things"], saw["put"]["held"], saw["stood"]), (saw["taken"]["things"] + 1, saw["row"], saw["fine"]))
+            self.assertEqual((saw["free"]["held"], saw["free"]["focus"], saw["free"]["hint"]), ("", "palette", ""))
+            self.assertRegex(saw["scatter"]["undo"], r"^Undo: \d+ . plc_chest1 scattered")
+            self.assertGreater(saw["scatter"]["things"], saw["put"]["things"] + 1)
+        with self.subTest("the cross says what it points at, chooses it, and takes it along as long as the space bar is held"):
+            self.assertRegex(saw["over"], f"^{saw['put']['title']}: ")
+            self.assertEqual(saw["chosen"]["title"], saw["put"]["title"])
+            self.assertEqual((saw["moved"]["at"], saw["moved"]["things"]), ([saw["stood"][0] - 2, saw["stood"][1]], saw["put"]["things"]))
+            self.assertRegex(saw["moved"]["undo"], "moved to")
+            self.assertEqual((saw["stays"]["at"], saw["stays"]["undo"]), (saw["moved"]["at"], saw["moved"]["undo"]))  # Esc before it was let go
+            self.assertEqual(saw["menu"], "Words over it")  # that of the chest, not that of the ground
+        with self.subTest("a frame with Shift, an outline with a press for each corner, and the ground"):
+            self.assertGreater(saw["frame"], 2)
+            self.assertTrue(saw["both"])
+            self.assertIn("Space is the click", saw["draws"]["hint"])
+            self.assertEqual(sorted(saw["trigger"]["marks"][-1]), sorted(saw["corners"]))
+            self.assertTrue(saw["palette"])
+            self.assertRegex(saw["tile"], r"^Water: corner \d, \d$")
+            here, there, then = saw["cells"]  # a tile to the right, and with the button down two to the left
+            by = [b - a for a, b in zip(here, there)]
+            self.assertEqual((sorted(map(abs, by)), [b - a for a, b in zip(there, then)]), ([0, 1], [-2 * one for one in by]), saw["cells"])
+            self.assertRegex(saw["ground"]["undo"], "^Undo: Water painted")
+            self.assertRegex(saw["way"], r"^3\.0 m\b")
+        with self.subTest("up is away from whoever looks, but always along the tiles"):
+            before, turned = [[round(b - a, 2) for a, b in zip(*those)] for those in (saw["turned"][:2], saw["turned"][1:])]
+            self.assertEqual([sorted(map(abs, by)) for by in (before, turned)], [[0, 1], [0, 1]], saw["turned"])
+            self.assertNotEqual(before, turned)
+        with self.subTest("a mouse that is moved takes over, and a turned tile is a floor for it, too"):
+            self.assertEqual((saw["on"]["focus"], bool(saw["on"]["says"]), saw["off"]["says"], saw["off"]["hint"]), ("view", True, "", ""))
+            self.assertEqual(saw["floor"], 1)
+
     def test_the_camera_goes_with_keys_alone(self):
         saw, _ = self.seen("with_steer.mjs")
         self.assertEqual(saw["errors"], [])
