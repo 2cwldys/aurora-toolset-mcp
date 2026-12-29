@@ -11,6 +11,7 @@ import ctypes
 import os
 import re
 import runpy
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -203,6 +204,7 @@ def main(root, system, file, names):
         environ.get_user_directory = only_if_told(environ.get_user_directory, lambda: None, "NWN_HOME", "NWN_USER_DIRECTORY")
     if system == "linux":
         os.environ["WINEPREFIX"] = "Z:/home/runner/.wine"
+        shutil.which = lambda *_, **__: None  # Wine finds no program of Linux by its name: neither node nor git
         import outside
         outside.here, outside.which = lambda: True, lambda *programs: f"/usr/bin/{programs[0]}"
     sys.argv, seen, end = [file, *names], opened(root), 0
