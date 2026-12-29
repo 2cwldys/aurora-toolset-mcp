@@ -13,7 +13,7 @@
 
 ## What it does for you
 
-You can write down a whole scene as you would tell it to a friend. Three wishes that we wrote as a test met 41, 42 and 57 % of what was asked, and now 74, 72 and 78 %. No request was refused in two of them, and 2 of 26 in the third.
+You can write down a whole scene as you would tell it to a friend. Three wishes that we wrote as a test met 41, 42 and 57 % of what was asked, and now 74, 72 and 78 %. No request was refused in two of them, and 1 of 24 in the third.
 
 ## Good to know
 
