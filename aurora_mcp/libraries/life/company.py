@@ -536,6 +536,13 @@ class Company:
     def aside(self, x, y):
         return self.room.cell(x, y) not in self.watched
 
+    def behind(self, x, y):
+        """Whether it is behind what everybody looks at, so that they look at whoever stands there as well"""
+        if not (self.sky and (seen := self.sky.focus)):
+            return False
+        way = math.radians(seen.turn)
+        return (x - seen.x) * math.sin(way) - (y - seen.y) * math.cos(way) < 0
+
     def of_group(self, one):
         """What those who stay together are known by, or None"""
         return one.title if one.talks or one.huddle or self.sky and one.trade == "bard" else None
@@ -559,7 +566,7 @@ class Company:
     def far_off(self):
         """Seven meters from everybody, but where they still see what goes on -> (x, y, turn) or None"""
         seen, others = self.focus(), [other[:2] for other in (*self.placed, *self.people)]
-        worth = lambda spot: min([7.0, *(math.dist(spot, other) for other in others)]) - 0.15 * math.dist(spot, seen)
+        worth = lambda spot: min([7.0, *(math.dist(spot, other) for other in others)]) - 0.15 * math.dist(spot, seen) - 5 * self.behind(*spot)
         those = [self.room.spot(cell) for cell in self.room.high if sum(cell) % 2 == 0 and self.room.away[cell] > 0.6]
         spot = next((spot for spot in sorted(those, key=lambda spot: (round(-worth(spot), 2), spot)) if self.aside(*spot) and self.fits(*spot, 1.0) and self.can_be_met(*spot)), None)
         return spot and (*(round(v, 2) for v in spot), toward(*spot, *seen))

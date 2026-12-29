@@ -83,6 +83,12 @@ def world():
     return paper.World(files)
 
 
+def peopled():
+    """The same meadow, with all the people and the furniture of the small game"""
+    import test_smallgame
+    return test_smallgame.world().with_files(world().files)
+
+
 GREEN, ROADS, STREAM = green(), roads(), roads(stream=True)
 
 

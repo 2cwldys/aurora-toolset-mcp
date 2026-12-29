@@ -24,6 +24,7 @@ import furniture
 import footprint
 import jobs
 import living
+import openair
 import people
 import plans
 import responding
@@ -532,6 +533,10 @@ class Places(World):
         self.assertTrue(1 < math.dist(at(bride), at(groom)) < 2, (bride, groom))
         self.assertTrue(all(room.aside(*at(guest)) for guest in guests), guests)
         self.assertGreater(min(math.dist(at(marek), at(other)) for others in found for other in others if other is not marek), 4)
+        self.assertFalse(room.behind(*at(marek)), "whoever stands apart looks on, and is not looked at by all the guests")
+        for turn in (0, 90, 180, 270):  # the altar stands free, and one can go around it
+            with mock.patch.object(openair.Scene, "focus", SimpleNamespace(role="altar", x=openair.heart(layout.room)[0], y=openair.heart(layout.room)[1], turn=turn)):
+                self.assertFalse(room.behind(*room.far_off()[:2]), turn)
         self.assertLess(math.dist(at(first), at(second)), 4)  # they play together
         self.assertTrue(room.aside(*at(first)) and room.aside(*at(second)))
 

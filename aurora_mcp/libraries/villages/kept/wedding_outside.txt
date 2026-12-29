@@ -1,0 +1,188 @@
+# A wedding in a meadow: the altar at the far end, the benches in rows before it, the table with the food aside, the couple side by side before the priest, a musician at the edge, and somebody who stands apart
+world: test_hamlet.peopled
+call: new_area(name="Green", tileset="tgreen", width=12, height=12, rooms="a large clearing")
+call: furnish(area="Green", what="an altar, four benches")
+call: furnish(area="Green", what="a long table with food")
+call: make_person(who="a priest at the altar\na bride and a groom who stand in front of the priest\ntwo guests who sit on benches\na musician who plays\na jealous brother who stands apart", area="Green")
+call: preview(area="Green")
+also: shown first, and made after a yes
+shows: equipment wardrobe.CUTS 2, life scenes.POSERS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+accepted: after update 605, 2026-12-29, d070c5b3: the first one
+accepted: after update 605, 2026-12-29, cd12defc: whoever stands apart looks on from the side or the back, and does not stand behind the altar
+---
+said 1
+  - Made and saved: green (Green), tgreen, 12 x 12 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Way out in the north, about 3 x 2 tiles, middle at x 25, y 120, to 2
+  - 2: Grass, about 7 x 7 tiles, middle at x 85, y 85, to 1
+  - Every room can be reached on foot.
+  - Players begin in Green at 27.7, 113.7, looking southeast
+said 2
+  - OK, saved: room 2 of Green, middle at x 85, y 85, has more, plain: 1 altar, 4 benches. Spots: altar 84.6, 93.4; open floor 60 x 31 m around 85, 70.9
+said 3
+  - OK, saved: room 2 of Green, middle at x 85, y 85, has more, plain: 1 long table, 10 chairs. Spots: altar 84.6, 93.4; open floor 27 x 60 m around 101.4, 85
+said 4
+  - Made 'Priest', blueprint priest: Human man, Cleric 3, True Neutral. Chosen or said: head 18; skin fair; hair brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Conjurer's Robe.
+  - Made 'Bride', blueprint bride: Human woman, Commoner 1, True Neutral. Chosen or said: head 1; skin tan; hair blond; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: White Dress.
+  - Made 'Groom', blueprint groom: Human man, Commoner 1, True Neutral. Chosen or said: head 23; skin fair; hair brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Black Noble Outfit.
+  - Made 'Guest', blueprint guest: Human man, Commoner 1, True Neutral. Chosen or said: head 1; skin normal; hair dark blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Black Doublet and Dark Red Trousers. Placed, the 2 are men and women, young and old, each with a face of their own and clothes of their own; say 'men' or 'women' for only these.
+  - Made 'Musician', blueprint musician: Human man, Bard 3, True Neutral. Chosen or said: head 4; skin tan; hair dark brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Commoner's Tunic.
+  - Made 'Brother', blueprint brother: Human man, Commoner 1, True Neutral. Chosen or said: head 18; skin fair; hair brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Dark Green Shirt and Brown Trousers. 'jealous' can show only in what is said.
+  - In green and saved, nothing more to do:
+  - Priest: stand at the altar, (84.6, 92.4)
+  - Bride: stand in front of the priest, (84.0, 90.8)
+  - Groom: stand in front of the priest, (85.3, 90.8)
+  - Guest: 2, sit on the bench, (86.0, 88.4), (83.2, 88.4)
+  - Musician: make music at the side, (87.7, 93.5)
+  - Brother: stand away from the others, (77.4, 93.4)
+  - new item white_dress (White Dress): Leather 1 and 2, Cloth 1 and 2: 166 (white)
+  - new item black_noble (Black Noble Outfit): Leather 1 and 2, Cloth 1 and 2: 23 (black)
+  - new item black_doublet (Black Doublet and Dark Red Trousers), put together from pieces of the game
+  - new item dark_green_shirt (Dark Green Shirt and Brown Trousers), put together from pieces of the game
+  - Silent when a player clicks on them: Priest, Bride, Groom, Guest, Musician, Brother. Shall they speak? make_person("everybody has something to say", area="green")
+said 5
+module
+  au_life.nss: as in libraries/life/scripts
+  au_talk.nss: as in libraries/life/scripts
+  black_doublet.uti
+    fields: BaseItem 2, Cloth1Color 103, Cloth2Color 23, Identified 1, Leather1Color 23, Leather2Color 103, LocalizedName "Black Doublet and Dark Red Trousers", Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 8, LFArm 8, LFoot 6, LHand 2, LShin 3, LThigh 8, Neck 1, Pelvis 26, RBicep 8, RFArm 8, RFoot 6, RHand 2, RShin 3, RThigh 8, Torso 50
+  black_noble.uti: ArmorPart_Torso 3, BaseItem 2, Cloth1Color 23, Cloth2Color 23, Leather1Color 23, Leather2Color 23, LocalizedName "Black Noble Outfit", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  bride.utc
+    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Bride", Gender 1, GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 9, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: white_dress
+    FeatList: 0
+    SkillList
+  brother.utc
+    fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Brother", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 3, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: dark_green_shirt
+    FeatList: 0
+    SkillList
+  dark_green_shirt.uti
+    fields: BaseItem 2, Cloth1Color 3, Cloth2Color 107, Identified 1, Leather1Color 107, Leather2Color 3, LocalizedName "Dark Green Shirt and Brown Trousers", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 2, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 16, RThigh 4, Torso 50
+  green.are: "Green", tileset tgreen, 12 x 12 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
+    tiles, north on top: number/turns^height
+      | 12/3 11/2 8/1 8/3 9/0 9/0 9/0 9/0 9/0 9/0 9/0 11/0
+      | 12/2 12/1 11/2 9/2 9/2 8/1 0/3 0/3 0/1 0/1 0/2 9/3
+      | 12/1 12/0 12/3 12/2 12/1 9/1 0/0 0/1 0/0 0/1 0/3 9/3
+      | 12/0 12/3 12/2 12/1 12/0 9/1 0/0 0/0 0/1 0/2 0/2 9/3
+      | 12/3 12/2 12/1 12/0 12/3 9/1 0/1 0/1 0/0 0/2 0/2 9/3
+      | 12/2 12/1 12/0 12/3 12/2 9/1 0/0 0/1 0/1 0/2 0/3 9/3
+      | 12/1 12/0 12/3 12/2 12/1 11/2 9/2 9/2 9/2 9/2 9/2 11/3
+      | 12/0 12/3 12/2 12/1 12/0 12/3 12/2 12/1 12/0 12/3 12/2 12/1
+      | 12/3 12/2 12/1 12/0 12/3 12/2 12/1 12/0 12/3 12/2 12/1 12/0
+      | 12/2 12/1 12/0 12/3 12/2 12/1 12/0 12/3 12/2 12/1 12/0 12/3
+      | 12/1 12/0 12/3 12/2 12/1 12/0 12/3 12/2 12/1 12/0 12/3 12/2
+      | 12/0 12/3 12/2 12/1 12/0 12/3 12/2 12/1 12/0 12/3 12/2 12/1
+    lights: a is 0 0 0 0
+  green.git
+    creature bride: at 84.0 90.8, 1°, ScriptHeartbeat au_life
+      VarTable: AU_DO stand
+    creature brother: at 77.4 93.4, 270°, ScriptHeartbeat au_life
+      VarTable: AU_DO stand
+    creature groom: at 85.3 90.8, 1°, ScriptHeartbeat au_life
+      VarTable: AU_DO stand
+    creature guest: at 83.2 87.5, 0°, Color_Hair 6, Gender 1, PortraitId 3, ScriptDialogue au_talk, ScriptHeartbeat au_life, SoundSetFile 2, Tag GUEST_2
+      Equip_ItemList 2
+        fields: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 23, Cloth2Color 103, Leather1Color 3, Leather2Color 3, LocalizedName "Dress", ModelPart1 11, Tag nw_cloth012, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+      VarTable: AU_AT au_seat_2, AU_DO sit, AU_EVERY 12, AU_GROUP talk3, AU_SAYS 4, AU_SAY_1 "He sold the cow and kept the bell. The bell!", AU_SAY_2 "One more, then I really go home.", AU_SAY_3 "My back says that rain is coming.", AU_SAY_4 "You still owe me for the last round!"
+    creature guest: at 86.0 87.5, 0°, ScriptDialogue au_talk, ScriptHeartbeat au_life, Tag GUEST_1
+      VarTable: AU_AT au_seat_1, AU_DO sit, AU_EVERY 12, AU_GROUP talk3, AU_SAYS 4, AU_SAY_1 "*laughs*", AU_SAY_2 "Did you hear? Another wagon was robbed.", AU_SAY_3 "*raises a mug*", AU_SAY_4 "Prices like these? Robbery."
+    creature musician: at 87.7 93.5, 131°, ScriptHeartbeat au_life
+      VarTable: AU_DO play, AU_SOUND as_cv_lute1
+    creature priest: at 84.6 92.4, 181°, ScriptHeartbeat au_life
+      VarTable: AU_DO stand
+    placeable plc_altrgood: at 84.6 93.4, 0°
+    placeable plc_bench: at 82.4 86.9, 180°
+    placeable plc_bench: at 82.4 88.4, 180°
+    placeable plc_bench: at 86.8 86.9, 180°
+    placeable plc_bench: at 86.8 88.4, 180°
+    placeable plc_chair: at 74.4 81.8, 172°
+    placeable plc_chair: at 74.4 84.2, 8°
+    placeable plc_chair: at 75.4 81.8, 182°
+    placeable plc_chair: at 75.4 84.2, 4°
+    placeable plc_chair: at 76.5 81.8, 179°
+    placeable plc_chair: at 76.5 84.2, 5°
+    placeable plc_chair: at 77.5 81.8, 173°
+    placeable plc_chair: at 77.5 84.2, 8°
+    placeable plc_chair: at 78.6 81.8, 183°
+    placeable plc_chair: at 78.6 84.2, 5°
+    placeable plc_invisobj: at 83.2 88.4, 180°, LocName "Seat", OnUsed x2_plc_used_sit, Plot 1, Tag au_seat_2, Useable 1
+    placeable plc_invisobj: at 86.0 88.4, 180°, LocName "Seat", OnUsed x2_plc_used_sit, Plot 1, Tag au_seat_1, Useable 1
+    placeable tm_pl_btlgreen: at 74.3 83.0, 0.9 up, 95°
+    placeable tm_pl_btlgreen: at 78.7 83.0, 0.9 up, 71°
+    placeable tm_pl_candle05: at 76.5 83.1, 0.9 up, 221°
+    placeable tm_pl_chswhelyel: at 75.4 83.0, 0.9 up, 127°
+    placeable tm_pl_chswhelyel: at 77.6 82.9, 0.9 up, 236°
+    placeable tm_pl_mugbrnfl: at 74.7 83.3, 0.9 up, 263°
+    placeable tm_pl_mugbrnfl: at 75.7 82.6, 0.9 up, 11°
+    placeable tm_pl_mugbrnfl: at 76.7 83.3, 0.9 up, 191°
+    placeable tm_pl_mugbrnfl: at 77.8 82.6, 0.9 up, 227°
+    placeable tm_pl_mugbrnfl: at 78.8 83.3, 0.9 up, 195°
+    placeable tm_pl_platesteak: at 75.4 83.5, 0.9 up, 162°
+    placeable tm_pl_platesteak: at 76.5 82.5, 0.9 up, 318°
+    placeable tm_pl_platesteak: at 78.6 83.5, 0.9 up, 160°
+    placeable tm_pl_platestew: at 74.4 83.5, 0.9 up, 90°
+    placeable tm_pl_platestew: at 75.4 82.5, 0.9 up, 190°
+    placeable tm_pl_platestew: at 77.5 83.5, 0.9 up, 294°
+    placeable tm_pl_platestew: at 78.6 82.5, 0.9 up, 55°
+    placeable tm_pl_tnkrdpwtfl: at 74.7 82.6, 0.9 up, 194°
+    placeable tm_pl_tnkrdpwtfl: at 75.7 83.3, 0.9 up, 236°
+    placeable tm_pl_tnkrdpwtfl: at 76.7 82.6, 0.9 up, 170°
+    placeable tm_pl_tnkrdpwtfl: at 77.8 83.3, 0.9 up, 329°
+    placeable tm_pl_tnkrdpwtfl: at 78.8 82.6, 0.9 up, 325°
+    placeable x0_bread: at 84.8 93.4, 1.0 up, 20°
+    placeable x0_plate: at 74.4 82.5, 0.9 up, 32°
+    placeable x0_plate: at 76.5 83.5, 0.9 up, 258°
+    placeable x0_plate: at 77.5 82.5, 0.9 up, 29°
+    placeable x3_plc_table002: at 76.5 83.0, 0°
+  groom.utc
+    fields: Appearance_Head 23, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Groom", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 3, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: black_noble
+    FeatList: 0
+    SkillList
+  guest.utc
+    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Guest", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: black_doublet
+    FeatList: 0
+    SkillList
+  module.ifo: Mod_Entry_Area green, Mod_Entry_Dir_X 0.89, Mod_Entry_Dir_Y -0.45, Mod_Entry_X 27.68, Mod_Entry_Y 113.66
+  musician.utc
+    fields: Appearance_Head 4, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 2.00, Con 12, CurrentHitPoints 13, DecayTime 5000, Dex 12, FactionID 2, FirstName "Musician", GoodEvil 50, HitPoints 13, Int 10, LawfulChaotic 50, MaxHitPoints 16, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, StartingPackage 6, Str 13, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 15, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 6, ClassLevel 3
+    Equip_ItemList: nw_cloth001
+    FeatList: 0
+    SkillList
+  priest.utc
+    fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 2.00, Con 12, CurrentHitPoints 17, DecayTime 5000, Dex 12, FactionID 2, FirstName "Priest", GoodEvil 50, HitPoints 17, Int 10, LawfulChaotic 50, MaxHitPoints 20, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, StartingPackage 4, Str 13, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 3, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 4, ClassLevel 3
+    Equip_ItemList: nw_cloth012
+    FeatList: 0
+    SkillList
+  white_dress.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 166, Cloth2Color 166, Leather1Color 166, Leather2Color 166, LocalizedName "White Dress", Metal1Color 4, Metal2Color 4, ModelPart1 11
+page
+  Green: 7 creatures, 44 placeables
+    Priest: pause1 at 84.6 92.4, looks to 181°
+    Bride: pause1 at 84.0 90.8, looks to 1°
+    Groom: pause1 at 85.3 90.8, looks to 1°
+    Guest: sit at 86.0 88.4, looks to 0°
+    Guest: sit at 83.2 88.4, looks to 0°
+    Musician: tlklaugh at 87.7 93.5, looks to 131°
+    Brother: pause1 at 77.4 93.4, looks to 270°
