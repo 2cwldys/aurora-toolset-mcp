@@ -518,8 +518,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
-- **A test that starts a page of the preview reads all pages of the wiki.** The page writes the list for its search bar when it starts, out of README.md and docs/, and the harness is right to say that
-  the job doesn't name these files. `with test_smallgame.few_pages():` gives it a list of two. The tests were green all the same: only `as_github.py` sees which files are opened.
+- **Each test that opened a page of the preview read all of the wiki** (`findindex.py: pages`): the page writes the texts of the wiki for its search bar when it starts, out of README.md and docs/. All of
+  these tests were green, and still six parts of the big check ended red: their job doesn't name these files, so a change of them would never have run it again. What the tests of the code do without
+  (`AURORA_STUDY=none`) has to be left out at the root, not in one test after the other. Whoever lets a page read more when it starts runs one of them with `as_github.py`: only that sees which files
+  are opened.
 - **The click test of "Hear it" was green, then the feature got one more rule, and an hour of checking ended red** (`with_ears.mjs`): an area where the sun never moves sounds the same under each
   light, and the hall of the tests is such an area. The rule had tests of its own, and the click test wasn't run again. Whoever changes what the engine answers runs the test that clicks on it as well.
   The hall has day and night there now, and the test waits until the camera has landed: on its way the crows are "2 m" away, then "1 m".
@@ -2615,9 +2617,6 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
-- **`platform.machine()` can raise a KeyError on Windows.** Python asks Windows (WMI) for the kind of processor, looks for `Architecture` in the answer, and if that is empty, out comes
-  `KeyError: 'Architecture'` where nobody expects one. `test_it_answers_in_json` failed once beside a running game, without a word why, and this is the one way we found that leads there.
-  `tools/extra_hex.py: processor` catches it and takes PROCESSOR_ARCHITECTURE, and the test prints the whole answer now. Asking also takes a second while many do it at once: never in a loop.
 - **"[WinError 2] The system cannot find the file specified" stood under the box of somebody who had only spoken** (`write_down` in `extra_hex.py`): a program can be gone between the look whether it
   is there and its start, and on Linux the way to it can be missing. What Windows says of a start says neither which program nor what to do. Whoever starts one names it, and says what became of the
   wish. Test: `test_extra_hex.Writing.test_one_that_is_gone_when_it_is_started`.
@@ -3076,6 +3075,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **Another folder's Python takes another state of the project** (`push_queue.py: python_of`, `harness.py: mixed`): the folder `runtime` of each copy says that `..\aurora_mcp` belongs to its modules.
+  The queue was started with the Python of an older worktree. The tests themselves ran right, for `as_github.py` takes that folder away, but each program that a test starts, such as the server of the
+  page, loaded the old modules: `KeyError: 'here'`, `module 'browser' has no attribute 'roomy'`, a broken line without an answer. An hour of checking was red for things that were right, and what was
+  green said little. The queue takes the Python of the folder it looks at now, and the harness refuses any other. In an error that nobody understands, look first at the path of the module.
 - **Making the pages of the wiki takes a minute** (`docs/make_wiki.py`): what stands for `{places}` was read out of all libraries anew for each of the 140 tools, although it is the same each time.
   What a page needs for each of its rows is worked out once (`functools.cache`).
 - **A new guide is known in five places** (`test_docs.py`): the names in `aurora_mcp.py: Topic`, a line in `guides/start.md`, questions in `questions.txt`, a line for the wiki's front page in

@@ -127,6 +127,15 @@ class Waiting(unittest.TestCase):
         self.assertEqual((self.on_main(), self.states()), (["one"], [("first", "held")]))
         self.assertIn("red 2 times", self.line.rows()[0]["said"])
 
+    def test_each_folder_is_looked_at_with_its_own_python(self):
+        self.assertEqual(push_queue.python_of(self.work), sys.executable)
+        (own := self.work / "runtime" / "python.exe").parent.mkdir()
+        own.write_bytes(b"")
+        self.assertEqual(push_queue.python_of(self.work), str(own))
+        with mock.patch.object(push_queue.subprocess, "run") as run:
+            push_queue.send("first", False, self.work)
+        self.assertEqual(run.call_args[0][0][0], str(own))
+
     def test_a_second_trial_really_runs_again_at_github(self):
         """The jobs of a commit stay red there, whoever asks. A test that was red by chance held a whole bundle back, for its second try took one second"""
         tried = []

@@ -42,6 +42,14 @@ Ran 4 tests in 0.1s
 '''
 
 
+MIXED = harness.mixed
+
+
+def setUpModule():
+    """The harness runs these in a copy of the folder that its Python belongs to"""
+    unittest.enterModuleContext(mock.patch.object(harness, "mixed", lambda: ""))
+
+
 class Causes(unittest.TestCase):
     def test_each_is_found_by_its_own_example(self):
         for cause in causes.CAUSES:
@@ -706,6 +714,21 @@ esac"""}
         self.rounds(harness.Limit(time.time() + 900), OSError("gone"), {"windows": "success"})
         self.assertEqual(harness.verdict(harness.wait_for("abc1234", "main", say=lambda *_: None)), "green")
         self.assertGreater(self.slept[0], 890)
+
+    def test_the_python_of_another_folder_looks_at_nothing(self):
+        """The program of a test took its modules from the folder of that Python, and an hour of checking was red for things that were right"""
+        with tempfile.TemporaryDirectory() as folder:
+            own, other, plain = (Path(folder).resolve() / name for name in ("own", "other", "plain"))
+            for home in (own, other):
+                (home / "aurora_mcp").mkdir(parents=True)
+            self.assertEqual([MIXED(own, home / "runtime") for home in (own, plain)], ["", ""])
+            self.assertIn(f"belongs to another folder of the project, {other}, ", MIXED(own, other / "runtime"))
+        with mock.patch.object(harness, "mixed", lambda: "Another one."), mock.patch.object(harness, "check") as looked, contextlib.redirect_stdout(io.StringIO()) as said:
+            for do in ("check", "try", "ship", "push", "owed"):
+                with mock.patch.object(sys, "argv", ["harness.py", do]):
+                    self.assertTrue(harness.main())
+        looked.assert_not_called()
+        self.assertEqual(said.getvalue(), "Another one.\n\n=> RED: nothing was looked at\n" * 5)
 
     def test_only_green_commits_reach_main(self):
         with mock.patch.object(sys, "argv", ["harness.py", "ship"]), mock.patch.object(harness, "ship") as shipped:

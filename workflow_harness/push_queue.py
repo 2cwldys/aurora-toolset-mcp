@@ -125,6 +125,12 @@ def once_more(branch, folder, there=TRIAL):
     return True
 
 
+def python_of(folder):
+    """The Python of the folder that is looked at. Each one takes modules from the project it belongs to: another one mixes those of two states, and nobody can read what comes out"""
+    own = Path(folder) / "runtime" / "python.exe"
+    return str(own) if own.is_file() else sys.executable
+
+
 def send(branch, straight, folder):
     """-> 0 if it went through, OUTSIDE if nothing of the project was at fault, else something else. What it says goes to whoever looks"""
     if straight:
@@ -132,7 +138,7 @@ def send(branch, straight, folder):
     elif folder is None:
         raise Held("the branch is open in no folder, so it can't be tried there")
     else:
-        command = [sys.executable, "-u", "-X", "utf8", str(folder / "workflow_harness" / "harness.py"), "ship"]
+        command = [python_of(folder), "-u", "-X", "utf8", str(folder / "workflow_harness" / "harness.py"), "ship"]
     return subprocess.run(command, cwd=folder or ROOT, stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONUNBUFFERED": "1"}, **SILENT).returncode
 
 

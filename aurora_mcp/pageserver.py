@@ -200,8 +200,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def spoken(self, way=(), data=None):
         """For the microphone of a page, see dictation.py. It is only opened when somebody asks for it: it knows the game's folders, and this server is to be there at once"""
-        import dictation
-        self.answer(200, json.dumps(dictation.answer(way, self.headers.get("Content-Type") or "", data), ensure_ascii=False).encode(), KINDS[".json"])
+        try:
+            import dictation
+            said = dictation.answer(way, self.headers.get("Content-Type") or "", data)
+        except Exception as err:  # the box is still there to type in, and the page says so. Without an answer it would only be a broken line
+            said = {"trouble": f"What writes down your words could not be started. Type it, as before. ({type(err).__name__}: {err})"}
+        self.answer(200, json.dumps(said, ensure_ascii=False).encode(), KINDS[".json"])
 
     def do_POST(self):
         if (data := self.body()) is None:
