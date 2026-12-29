@@ -279,7 +279,7 @@ class Plays(unittest.TestCase):
     def test_no_recipe_of_ours_mixes_them_up(self):
         """rc_respawn asked for GetResRef(OBJECT_SELF) in a command for the module, so nobody ever came back"""
         engine, mixed = Path(playthrough.__file__).parents[2], []
-        for page in (*engine.glob("guides/*.md"), *engine.glob("study/*.md"), *engine.glob("libraries/*/guides/*.md"), *engine.glob("libraries/*/study/*.md")):
+        for page in (*engine.glob("guides/*.md"), *engine.glob("libraries/*/guides/*.md")):  # those of study/ are read by workflow_harness/test_docs.py alone
             mixed += [f"{page.name}: {hit[0]}" for hit in re.finditer(r"AssignCommand\((?!OBJECT_SELF)[^;]*,[^;]*\bOBJECT_SELF\b[^;]*;", "\n".join(re.findall(r"(?s)```c\n(.*?)```", page.read_text("utf-8"))))]
         self.assertEqual(mixed, [])
 

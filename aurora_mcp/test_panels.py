@@ -1036,8 +1036,9 @@ class Heard(Window):
                     self.assertTrue(all((aurora_mcp.DATA / "stage" / file).read_bytes().startswith(b"RIFF") for file in files))
 
     def test_what_has_no_sound_gives_none_and_no_other_file_can_be_asked_for(self):
-        self.assertEqual(reads(aurora_mcp.its_sounds, "row:soundset/9999"), {"sounds": []})
-        for key in ("row:portraits/1", "blueprint:../x.uts", "thing:hall/door/0", "thing:hall/sound/99"):
+        for key in ("row:soundset/9999", "thing:hall/door/0"):  # a door opens and closes, and the small game here has no sound for it
+            self.assertEqual(reads(aurora_mcp.its_sounds, key), {"sounds": []}, key)
+        for key in ("row:portraits/1", "blueprint:../x.uts", "thing:hall/waypoint/0", "thing:hall/sound/99"):
             with self.subTest(key):
                 self.assertIn("nothing to hear", reads(aurora_mcp.its_sounds, key)["trouble"])
 
