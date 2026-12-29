@@ -87,4 +87,6 @@ or move the creature to the nearest free spot and say so. Tell the user. By hand
    - A red outline means that no tile fits there.
 3. Save, then `area_map` or `verify_terrain`.
 
+A map for the players, to hand out: `area_map("Village", picture_too=True, seen_from="above", people=False)`. It is drawn from straight above with the game's own models and lies in workspace/maps. Tell the user the path.
+
 Good areas have an entrance, a focal point, a reason for each building, uneven edges, and clear walking routes.

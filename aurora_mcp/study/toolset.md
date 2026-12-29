@@ -560,7 +560,7 @@ runs it: `38.4 m, all of it 121.0 m. Running: 30.3 s`. Backspace takes the last 
 
 Nothing of either is written into your module.
 
-**For an agent** `area_map` tells ways and distances, and draws the area in letters.
+**For an agent** `area_map` tells ways and distances, and draws the area in letters. Asked for a map to hand out? `area_map("Copper Kettle", picture_too=True, seen_from="above", people=False)` makes the same picture without anybody on it, and says in which file it lies.
 
 ## A barrel on top of the crate
 

@@ -18,13 +18,13 @@ What your agent shows you appears in the window, too: the same preview page as i
 <!-- counted by toolset/parity.py -->
 **By hand: 99 %.** 262 of 267 things, 5 partly, 0 not yet. Of what the Aurora toolset has it is 98 %, and of what Moonglow has 99 %.
 
-**By an agent: 98 %.** 230 of 234 things, 3 partly, 1 not yet.
+**By an agent: 99 %.** 231 of 234 things, 2 partly, 1 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
 | The module and its file | 14 | 100 % | 100 % |
 | What is in it | 9 | 100 % | 100 % |
-| Looking at an area | 18 | 100 % | 92 % |
+| Looking at an area | 18 | 100 % | 100 % |
 | What stands in an area | 35 | 100 % | 100 % |
 | The ground | 17 | 100 % | 100 % |
 | Settings windows | 77 | 99 % | 99 % |
@@ -80,7 +80,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Shadows and fog on or off | Environment > Display Shadows, Fog | Lighting | yes | - | `layers.js: tick`, `middle.js: bright` |
 | The same with keys or buttons | keys, View > Interface Panels > Visual Camera Controls | W, A, S, D | yes | - | `steer.js: key`, `middle.js: home`, `middle.js: near` |
 | Look through roofs and walls | Environment > Fade Geometry: Never, Object Mode Only, Always | Lighting > Fade Geometry | yes | - | `layers.js: lid` |
-| A map of it as a picture | - | Export Minimap | yes | partly | by hand from above in 3D: `ruler.js: plan`; `area_map` draws it in letters |
+| A map of it as a picture | - | Export Minimap | yes | yes | from above, with the game's own models: `ruler.js: plan`, `area_map` |
 | Measure a way | - | Ruler | yes | yes | `ruler.js: words`, `area_map` |
 | See where one can walk | Environment > Render AABB Nodes | Walkmesh | yes | yes | `layers.js: walk`, `area_map`, `review_area` |
 | Go to where players begin | - | View > Go to Start Location | yes | - | `layers.js: draw` |

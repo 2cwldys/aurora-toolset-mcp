@@ -514,7 +514,7 @@ lesson asking ~ The page and the call, in one look: which wiki page and which ca
 lesson toolset ~ Give a quest: quest from a form in our toolset; plot wizard; make a quest by hand without an agent
 
 about add_haks: add a hak; use the pack in my module; attach a hak; which hak wins; order of the haks
-about area_map: map of the area; plan from above; text map; where is what in the area; layout
+about area_map: map of the area; plan from above; a map to hand out to my players; export the minimap; picture of the area from above; text map; where is what in the area; layout
 about armor_pieces: show me all shoulder pads; which helmets are there; numbers of the armor parts
 about calibrate_view: clicks land in the wrong place; calibrate
 about change_2da: change a table; add a row; new line in appearance.2da; edit a 2da; other value; new row for a placeable; change the speed of a creature in the table; other icon for a spell

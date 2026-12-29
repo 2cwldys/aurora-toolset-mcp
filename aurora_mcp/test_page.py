@@ -9,6 +9,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -23,6 +24,7 @@ import dictation
 import findindex
 import offers
 import paper
+import phone
 import scenes
 import settings
 import shelf
@@ -59,6 +61,28 @@ class Drawn(unittest.TestCase):
             seen = parts(drawn.convert("RGB"))
         self.assertGreater(sum(spread > 6 for _, spread in seen), 12, f"hardly anything to see: {[(round(a), round(b)) for a, b in seen]}")
         self.assertGreater(max(mean for mean, _ in seen) - min(mean for mean, _ in seen), 20, "one color everywhere")
+
+    def test_a_map_shows_the_ground_from_above_and_one_color_where_nothing_is(self):
+        """area_map: north at the top, each tile where it belongs. The solid rock around the rooms had another gray than what lies behind all of it"""
+        about = self.page.about(self.scene)
+        wide, high = (round(about["size"][1][n] / 10) for n in (0, 1))
+        (self.page.folder / "scenes" / "keep-96.json").write_text(json.dumps(about | {"id": "keep-96", "eye": None, "strip": {"above": [wide, high]}, "shot": [wide, high]}), "utf-8")
+        away = phone.Phone(self.page, types.SimpleNamespace())
+        self.addCleanup(away.stop)
+        seen = away.strip("keep-96")
+        self.assertEqual(seen.size, (wide * 96, high * 96))
+        tiles = {(int(x // 10), high - 1 - int(y // 10)) for tile in about["tiles"] for x, y, *_ in tile["spots"]}
+        self.assertTrue(0 < len(tiles) < wide * high, "a hall with solid rock beside it")
+        empty = set()
+        for x in range(wide):
+            for row in range(high):
+                its = ImageStat.Stat(seen.crop((x * 96 + 8, row * 96 + 8, x * 96 + 88, row * 96 + 88)))
+                if (x, row) in tiles:
+                    self.assertGreater(max(its.stddev), 2, (x, row))
+                else:
+                    self.assertLess(max(its.stddev), 1, (x, row))
+                    empty.add(tuple(round(one / 3) for one in its.mean))
+        self.assertEqual(len(empty), 1, empty)
 
     def test_who_is_not_there_yet_is_pale_and_seen_through_what_hides_them(self):
         """Whoever waits in an ambush hides behind rocks, so the picture showed only rocks"""

@@ -3264,10 +3264,11 @@ def corners_of(area):
 
 
 @tool
-def area_map(area: str, picture_too: bool = False, seen_from: Literal["south", "west", "north", "east"] = "south"):
-    """The ground of a SAVED area as text maps, north at the top: terrain and height at every corner, the roads, streams and walls tile by tile, its rooms, and its
-    buildings with their quarter turns counterclockwise. picture_too draws the whole area at an angle, with dots for doors (yellow), creatures (red) and
-    placeables (white)."""
+def area_map(area: str, picture_too: bool = False, seen_from: Literal["south", "west", "north", "east", "above"] = "south", people: bool = True):
+    """The ground of a SAVED area as text maps, north at the top: terrain and height at every corner, roads, streams and walls by tile, rooms, and
+    buildings with their quarter turns. picture_too draws it at an angle, seen_from="above" as a real map, a file for the user.
+
+    Turns are counterclockwise. At an angle dots stand for doors (yellow), creatures (red) and placeables (white). The file lies in workspace/maps. people=False leaves people and monsters out of it: for a map that players may see."""
     clashes = corners_of(area)[3]
     drv, name = now(), f"{area.lower().removesuffix('.are')}.are"
     built = buildings(drv.check.files()[name], tileset_named(drv.check.fields(name, "Tileset")))
@@ -3279,6 +3280,14 @@ def area_map(area: str, picture_too: bool = False, seen_from: Literal["south", "
     if tileset.interior:
         work = jobs()
         text += f"\n{work.rooms_told(work.rooms_in(name[:-4]))}"
+    if seen_from == "above":
+        try:
+            seen, title = photographed(area, "above", people=people), jobs().shown(name[:-4])
+            path = pictures_of.kept(seen, allowed.WORKSPACE / "maps", title)
+            seen.thumbnail((1200, 1200))
+            return [f"{text}\nThe map of {title} from above, north at the top: {path}. Give this path to the user.", picture(seen)]
+        except ValueError as err:
+            text, picture_too, seen_from = f"{text}\n{err}", True, "south"
     turn = ("south", "west", "north", "east").index(seen_from)
     return [text, picture(tilesense.draw_area(files[name], files.get(f"{name[:-4]}.git"), tileset, turn))] if picture_too else text
 
@@ -4818,8 +4827,8 @@ def stage_for(files=None, own=None, hak=""):
 
 def photographed(area, size, of="", light="day", people=True):
     """What somebody sees who stands in an area of the open module, from where one sees most of it, in its own light and fog and with nothing written on it. The preview page draws it unseen.
-    size: (wide, high) of the picture, of: what shall be in its middle, a room or something that stands there, light: day, dusk or night, people: False leaves them out, or people(the fields of one) says
-    who is in it -> a PIL.Image"""
+    size: (wide, high) of the picture, or "above" for a map of all of it, of: what shall be in its middle, a room or something that stands there, light: day, dusk or night, people: False leaves them out,
+    or people(the fields of one) says who is in it -> a PIL.Image"""
     work = jobs()
     code = work.area(area)
     files, found = work.drv.check.files(), work.tileset(code)
@@ -4836,6 +4845,8 @@ def photographed(area, size, of="", light="day", people=True):
         strip |= {"at": [*spot, walk.Walk(files[f"{code}.are"], found, work.haks()).up(*spot) or 0]} if spot else {}
     if people is not True:
         git["Creature List"] = [one for one in git.get("Creature List", ()) if people and people(one)]
+    if size == "above":
+        strip["above"] = size = [int(are["Width"]), int(are["Height"])]
     rooms = following.rooms_of(work, code) if found.interior else None
     scene = stage_for(own=files).area(code, work.shown(code), are, git, found, coming=False, shot=[*size], strip=strip, rooms=rooms)  # whoever sees it plays, and an ambush is no surprise then
     try:

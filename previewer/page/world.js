@@ -378,7 +378,7 @@ export class World {
     return true;
   }
 
-  /** Opens the rooms from above: what is higher than that over the highest floor is not drawn, and what is all black, as the tops of walls are, gets a tone near that of the background -> {close(), calm: how bright that tone is} */
+  /** Opens the rooms from above: what is higher than that over the highest floor is not drawn, and what is all black, as the tops of walls are, gets a tone near that of the background -> {close(), tops: what that is, calm: how bright that tone is} */
   opened(high) {
     const back = [];
     let calm = 0; // how bright the cut is, 0 to 255
@@ -394,7 +394,7 @@ export class World {
         node.material = tone;
       });
     }
-    return { calm, close: () => { this.renderer.clippingPlanes = []; for (const [node, material] of back) node.material = material; } };
+    return { calm, tops: back.map(([node]) => node), close: () => { this.renderer.clippingPlanes = []; for (const [node, material] of back) node.material = material; } };
   }
 
   /** What is behind it all in a picture for the phone, above and below: dark, in the tone of the light there. Pure black looks like a broken picture */

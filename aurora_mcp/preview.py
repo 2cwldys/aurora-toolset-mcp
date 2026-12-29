@@ -7,6 +7,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+import stage
+
 MOST_SECONDS = 300
 MOST_FILES, MOST_BYTES, MOST_HOURS = 20, 50_000_000, 24  # previews beyond any of these are deleted
 OURS = re.compile(r"\d{8}_\d{6}_[\w-]{1,40}\.(jpg|webp|avif)")
@@ -68,6 +70,14 @@ def picture(image, folder, name, width=1024):
     path = file_for(folder, name, "jpg")
     small(image, width).convert("RGB").save(path, "JPEG", quality=60, optimize=True)
     tidy(folder)
+    return path
+
+
+def kept(image, folder, title):
+    """A picture that stays, as good as it was drawn, such as the map of an area. The next one of the same title takes its place -> its path"""
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{' '.join(re.sub(r'[^\w -]+', ' ', title).split()) or 'picture'}.jpg"
+    stage.saved(image, path, "JPEG", quality=92)
     return path
 
 

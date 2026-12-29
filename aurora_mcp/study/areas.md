@@ -16,6 +16,7 @@ That sentence made all of it: the mill and the houses in places where they fit, 
 | You say | What you get |
 |---|---|
 | *"A village with a pond, a mill, three houses and a well"* | An area of that size, with all of it, and doors on the houses |
+| *"Make me a map of the tavern for my players"* | [A picture from straight above](#a-map-to-hand-out), without people and monsters on it |
 | *"A small village"* | A green with houses around it. You say how many, or it takes three or four and tells you so |
 | *"A village with a road, a bridge over a stream, an inn and a temple"* | The road comes in on one side and leaves on the other. The stream runs from border to border, and the bridge is where they cross. *"A guard on the bridge"* finds it later |
 | *"A snowy pass with pines and rocks, an empty clearing in the middle"* | A way through with two ends, in the wood that the tileset has. The rocks lie at the rim, and the clearing stays empty |
@@ -102,6 +103,14 @@ The same words mean something else underground. You can ask what there is:
 
 </details>
 
+## A map to hand out
+
+*"Make me a map of the tavern for my players"*: you get the whole area straight from above as a picture, with north at the top. Every wall, table and bed is where it is in the game, for it is drawn with the game's own models. Roofs, arches and the rock around a cave are left out, so you look right into the rooms.
+
+<img src="../../docs/images/area_maps.webp" alt="Two maps from above. A cave with two chambers and a tunnel between them, a camp with a fire and benches in the larger one. A tavern with a large carpet in the middle, a kitchen, bedrooms and a hall at the entrance" width="100%">
+
+People and monsters are left out if you say so, so no ambush is given away. The pictures lie in the folder `workspace/maps`. In our own toolset the button **Map** [does it by hand](toolset.md#how-far-is-it-and-how-does-it-look-from-above).
+
 ## For agents
 
 `guide("terrain")` before the ground, `guide("areas")` for light, mood, doors and properties.
@@ -110,7 +119,7 @@ The same words mean something else underground. You can ask what there is:
 new_area(name="Millpond", tileset="ttr01", width=8, height=8, rooms="a village with a pond, a mill, three houses and a well")
 preview(area="Ridgeford", tileset="ttr01", size=[8, 8], steps=[{"do": "raise", "box": [4, 5, 8, 8]}, {"do": "path", "what": "Road", "tiles": [[0, 2], [3, 2], [5, 6]]}])
 make_it(1, user_said="Yes, build it like that")
-area_map(area="Ridgeford", picture_too=True)
+area_map(area="Ridgeford", picture_too=True)  # seen_from="above", people=False: a map for the players, as a file
 shape_terrain(area="Ridgeford", steps=[{"do": "size", "what": "4 more in the east"}, {"do": "paint", "what": "Water", "box": [10, 0, 12, 8]}])
 where_fits(area="Ridgeford", what="Well")
 ```

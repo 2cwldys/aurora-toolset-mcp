@@ -69,6 +69,20 @@ class Photographed(unittest.TestCase):
             self.taken(of="the dragon")
 
 
+    def test_a_map_is_all_of_the_area_from_above(self):
+        """The page is told how many tiles there are, for the picture is as large as they need it"""
+        seen = []
+        with mock.patch.object(aurora_mcp.phone, "strip", lambda scene, *given: seen.append(aurora_mcp.page.about(scene)) or paper.sketched(seen[-1])):
+            told, picture = self.module.call("area_map", area="Royal Hall", picture_too=True, seen_from="above", people=False)
+        self.assertEqual((seen[0]["strip"], [one for one in seen[0]["things"] if one["is"][0] == "creature"]), ({"light": "day", "above": [5, 5]}, []))
+        path = aurora_mcp.allowed.WORKSPACE / "maps" / "Royal Hall.jpg"
+        self.assertIn(f"The map of Royal Hall from above, north at the top: {path}.", told)
+        self.assertEqual(path.read_bytes()[:3], b"\xff\xd8\xff")
+        with mock.patch.object(aurora_mcp.phone, "strip", side_effect=RuntimeError("no browser was found")):
+            told, picture = self.module.call("area_map", area="Royal Hall", picture_too=True, seen_from="above")
+        self.assertIn("no browser was found", told)  # the drawing of the tiles is better than nothing
+        self.assertTrue(picture.data)
+
     def test_without_a_browser_it_says_so(self):
         with mock.patch.object(aurora_mcp.phone, "strip", side_effect=RuntimeError("no browser was found")), self.assertRaisesRegex(ValueError, r"No picture of Royal Hall could be drawn: no browser was found\. Nothing was changed\."):
             aurora_mcp.photographed("Royal Hall", (240, 80))

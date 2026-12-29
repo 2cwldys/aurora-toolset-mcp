@@ -766,6 +766,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A map from above has two grays where nothing is** (`previewer/page/album.js: map`): the rock around the rooms is drawn in a tone of its own when a hall is opened from above, and what lies behind
+  all of it is a gradient. On a map both mean "nothing here". So what is all black in the tileset is left out, and one color lies behind it.
 - **A library no longer knew its own hair after the model was compiled** (`modelpack.py: beginning`): it wrote its notes into the first lines, and a compiled model has no lines. They stand at the end
   of the file now, where the game never looks. Read them with `modelpack.beginning`, never from the text itself. Test: `test_modelpack.Packing.test_a_library_knows_its_own_again`
 - **The number of a part is no number of ours to choose** (`modelpack.py: numbers_of`): a movement of the model above finds the arm by it. Whoever has the same name gets the number from there. A part

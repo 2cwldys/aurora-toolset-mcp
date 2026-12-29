@@ -1,5 +1,6 @@
 // Pictures for the phone. The page of the hidden browser takes them: one of what is new or shown, and sheets of many small ones, so that a finger can turn a thing that isn't on the phone.
 import * as THREE from 'three';
+import { above } from './above.js';
 import { bare, tint } from './colored.js';
 import { lit } from './inside.js';
 import { called, sorted } from './names.js';
@@ -23,6 +24,7 @@ const MOVE = { columns: 5, size: [432, 540], most: 6 };
 const GOOD = 0.72; // how well a sheet is kept: below that, faces blur
 const MOST = { photo: 200e3, still: 180e3, around: 480e3, walk: 1200e3, move: 200e3 }; // bytes of each
 const LIGHT = { area: { day: 84, night: 54 }, thing: { day: 52, night: 36 } }; // of 255: so bright what is there shall be at least. A phone is looked at in daylight, and candles alone are a black hole there
+const MAP = { day: 100, night: 58 }; // so bright is a map of what lies inside
 const NUMBERED = 16; // so many things get a number, if the user has set none
 const ALIKE = 2; // and so many of one name
 const PARTS = ['head_g', 'torso_g', 'pelvis_g', 'rhand', 'lhand', 'rhand_g', 'lhand_g', 'rshin_g', 'lfoot_g', 'cloak_g'];
@@ -45,7 +47,7 @@ export class Album {
     try {
       if (put) told.put = await this.put(put);
       if (number) told.flags = this.number();
-      if (photo === 'strip') await this.strip();
+      if (photo === 'strip') await (scene.strip?.above ? this.map() : this.strip());
       else if (photo) told.photo = await this.photo(photo);
       if (album) {
         this.from(null); // all around it no fog hides anything
@@ -208,6 +210,25 @@ export class Album {
     const { least, white } = lit(light, scene.inside);
     this.lent(pen, [0, 0], scene.shot, null, () => this.draw(pen, 0, 0, scene.shot), least, white);
     await this.keep(page, 'photo', 'image/jpeg', 0.95, Infinity);
+  }
+
+  /** A map of an area, see above.js: all of its ground and nothing around it. Inside, what is higher than a person reaches is left out, or arches would lie across the rooms */
+  async map() {
+    const { world, scene } = this, { above: tiles, light = 'day' } = scene.strip, { least, white } = scene.inside ? { least: MAP[light === 'night' ? 'night' : 'day'], white: 0.9 } : lit(light, false); // inside one looks for walls and doors on it, and candles color all alike
+    world.light = light;
+    this.lift = 1;
+    this.from(null);
+    const { tops, close } = world.opened(scene.inside ? CUT : 0), [, behind] = world.softly(); // rock and the tops of walls are left empty, as where no tile is
+    this.calm = [0.3, 0.55, 0.15].reduce((sum, share, n) => sum + share * parseInt(behind.slice(1 + n * 2, 3 + n * 2), 16), 0);
+    try {
+      const draws = () => above(world, tiles, { aside: [this.news.group, world.person?.root, world.grid, world.shade, ...tops], fine: Math.max(...tiles) > 16 ? 1 : 2, behind });
+      const page = draws(), pen = page.getContext('2d', { willReadFrequently: true });
+      this.lent(pen, [0, 0], [page.width, page.height], null, () => pen.drawImage(draws(), 0, 0), least, white);
+      await this.keep(page, 'photo', 'image/jpeg', 0.92, Infinity);
+    } finally {
+      this.calm = 0;
+      close();
+    }
   }
 
   /** What can be measured of this picture, so that a test sees when it gets worse: how many of the people one sees of how many there are, the share of the height that the tallest takes, and the share
