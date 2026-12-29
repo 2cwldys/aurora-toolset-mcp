@@ -26,7 +26,7 @@ SLOW = 25    # from so many on it is named
 # at the end: an error deep in Python takes 900 there, and what a browser says with its calls 1260 (test_by_hand.py: seen)
 ENDS = 1600, 2100
 # As harness.py check measured them on 2026-12-27. Roughly is enough: they begin first, and each computer gets about as many seconds. When that is no longer so, harness.py check says it, and what belongs here
-SECONDS = {"aurora_mcp/test_kept.py": 249, "aurora_mcp/libraries/sculpting/test_sculpting.py": 166, "aurora_mcp/test_layers.py": 192, "aurora_mcp/test_rehearsal.py": 133,
+SECONDS = {"aurora_mcp/test_kept.py": 249, "aurora_mcp/libraries/sculpting/test_sculpting.py": 166, "aurora_mcp/test_layers.py": 142, "aurora_mcp/test_rehearsal.py": 133,
            "aurora_mcp/test_page.py": 109, "aurora_mcp/libraries/music/test_music.py": 99, "aurora_mcp/test_shelf.py": 135, "aurora_mcp/test_trips.py": 131,
            "aurora_mcp/libraries/people/test_people.py": 94, "aurora_mcp/libraries/encounters/test_foes.py": 88, "aurora_mcp/libraries/life/test_life.py": 79,
            "toolset/test_by_hand.py": 150, "aurora_mcp/test_guests.py": 98, "aurora_mcp/libraries/pictures/test_carved.py": 72, "aurora_mcp/libraries/tilesets/test_tilesets.py": 70,
