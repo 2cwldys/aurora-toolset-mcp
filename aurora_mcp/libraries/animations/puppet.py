@@ -147,18 +147,42 @@ class Body:
         one, two = self.far(names[0], names[1]), self.far(names[1], names[2])
         out, fore = math.radians(elbows[0]), math.radians(elbows[1] - 19)
         aside = rotated((sign * math.sin(out), math.sin(fore) * math.cos(out), -math.cos(fore) * math.cos(out)), world["torso_g"])
-        fist, wrist = self.far(names[2], f"{short}hand"), minus(goal, rotated(self.far(names[2], f"{short}hand"), world["torso_g"]))
-        for _ in range(24):  # the hand hangs on the forearm, and the forearm goes to where the hand has to begin
-            self.short = [one for one in self.short if one[0] != names[0]]  # only what the last look finds is true
+        fist = self.far(names[2], f"{short}hand")
+        if points:
+            turn = self.grip(names[0], start, goal, one, two, aside, fist, unit(points))
+            wrist = minus(goal, rotated(fist, turn))
             first, second, elbow = self.bows(names[0], start, wrist, one, two, aside)
-            turn = turned((AHEAD, DOWN), (unit(points), square(second, unit(points)))) if points else turned((unit(two), square(SIDE, unit(two))), (second, square(unit(cross(elbow, unit(minus(wrist, start), DOWN))), second)))
-            if empty and not points:
-                turn = product(self.wrist(second, unit(empty)), turn)
-            wrist = plus(times(wrist, 0.5), times(minus(goal, rotated(fist, turn)), 0.5))  # half the way: with the whole way a bent wrist swings to and fro for ever
+        else:
+            wrist = minus(goal, rotated(fist, world["torso_g"]))
+            for _ in range(12):  # the hand hangs on the forearm, and the forearm goes to where the hand has to begin
+                self.short = [one for one in self.short if one[0] != names[0]]  # only what the last look finds is true
+                first, second, elbow = self.bows(names[0], start, wrist, one, two, aside)
+                turn = turned((unit(two), square(SIDE, unit(two))), (second, square(unit(cross(elbow, unit(minus(wrist, start), DOWN))), second)))
+                if empty:
+                    turn = product(self.wrist(second, unit(empty)), turn)
+                wrist = plus(times(wrist, 0.3), times(minus(goal, rotated(fist, turn)), 0.7))
         hinge = unit(cross(elbow, unit(minus(wrist, start), DOWN)))  # the forearm swings around it, and its thumb goes along
         world[names[0]] = turned((unit(one), square(SIDE, unit(one))), (first, square(hinge, first)))
         world[names[1]] = turned((unit(two), square(SIDE, unit(two))), (second, square(hinge, second)))
-        world[names[2]] = turned((AHEAD, DOWN), (unit(points), square(second, unit(points)))) if points else product(self.wrist(second, unit(empty)), world[names[1]]) if empty else world[names[1]]
+        world[names[2]] = turn if points else product(self.wrist(second, unit(empty)), world[names[1]]) if empty else world[names[1]]
+
+    def grip(self, name, start, goal, one, two, aside, fist, points):
+        """How the hand is turned around what it holds: so that the arm reaches it, and then so that the wrist bends least"""
+        side = square(unit(minus(goal, start), DOWN), points)
+        other = cross(points, side)
+
+        def much(angle):
+            down = plus(times(side, math.cos(angle)), times(other, math.sin(angle)))
+            turn = turned((AHEAD, DOWN), (points, down))
+            known, self.short = self.short, []
+            second = self.bows(name, start, minus(goal, rotated(fist, turn)), one, two, aside)[1]
+            missing, self.short = sum(far for _, far in self.short), known
+            return dot(second, down) - 20 * missing, turn, angle
+        best, step = max((much(math.radians(n)) for n in range(-180, 180, 20)), key=lambda found: found[0]), math.radians(10)
+        while step > 0.002:
+            best = max((best, much(best[2] - step), much(best[2] + step)), key=lambda found: found[0])
+            step /= 2
+        return best[1]
 
     @staticmethod
     def wrist(was, now):
