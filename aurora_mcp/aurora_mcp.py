@@ -5193,9 +5193,9 @@ def changed_look(name, values, plan):
 @tool
 def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", size: list[int] | None = None, steps: list[dict[str, Any]] | None = None,
             things: list[dict[str, Any]] | None = None, number: int = 0, tool: str = "", values: dict[str, Any] | None = None, wait: int = 0, drop: str = ""):
-    """Show in the user's browser how it will look in the game, and you one small picture. Nothing is made. The tools show what is new by themselves like this: go on as if it was there, all of
-    a wish is one preview, and make_it makes it after the user's yes. This is for the rest:
-    drop: takes steps of preview number out again: "3", "2-4" or "all".
+    """Show in the user's browser how it looks in the game, and you one small picture. Nothing is made. The tools show what is new by themselves: go on as if it was there, a
+    wish is one preview, and make_it makes it after the user's yes. For the rest:
+    drop: takes steps of preview number out: "3", "2-4" or "all".
     area "NAME > DOOR" or "NAME > x, y, north" (meters): what a player sees there, "NAME > sky": looking up, "NAME > way in", "NAME > heart": the finished scene.
     what: the sentence for make_person or make_thing, with name as there; each line is one of them, side by side. Or the name of anything: creature,
     placeable, item, door, model, area, tileset, building of tileset, or what the list on the page has: "conversation Ann (mill.dlg)".
