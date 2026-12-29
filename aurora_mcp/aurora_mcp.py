@@ -1351,7 +1351,7 @@ def area_list():
     named = []
     for area in drv.areas():
         root = drv.check.fields(f"{area}.are")
-        named.append(f"{area} ({root.get('Name', '')}, {root['Tileset']}, {root['Width']} x {root['Height']} tiles)")
+        named.append(f"{area} ({root.get('Name', '')}, {root.get('Tileset') or 'no tileset'}, {root.get('Width', 0)} x {root.get('Height', 0)} tiles)")
     return f"{len(named)} areas: " + ", ".join(named) + "." if named else "It has no areas yet."
 
 

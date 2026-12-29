@@ -11,6 +11,9 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 596 | 2026-12-29 | [A frame with the keys catches what it covers, right away](0596-a-frame-with-the-keys-catches-what-it-covers-right.md) |
+| 595 | 2026-12-29 | [A module with a damaged area opens](0595-a-module-with-a-damaged-area-opens.md) |
+| 594 | 2026-12-29 | [People hammer, sweep, dig and play the fiddle: a library of movements that the game doesn't have](0594-people-hammer-sweep-dig-and-play-the-fiddle-a-libr.md) |
 | 593 | 2026-12-29 | [The camera stays with you while your agent builds](0593-the-camera-stays-with-you-while-your-agent-builds.md) |
 | 592 | 2026-12-29 | [Tell your agent from inside the toolset](0592-tell-your-agent-from-inside-the-toolset.md) |
 | 591 | 2026-12-29 | [Remove Hex again with one press](0591-remove-hex-again-with-one-press.md) |

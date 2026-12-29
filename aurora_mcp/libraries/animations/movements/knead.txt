@@ -1,0 +1,7 @@
+called: kneads?, kneading, bakes?, baking, scrubs?, scrubbing, wash(?:es|ing)
+by: the makers of this project, GPLv3
+life: work
+long: 1.6
+0: left foot ahead, bends 20, looks down 26, right hand 0.12 right and 0.34 ahead and 1.06 up, left hand 0.12 left and 0.36 ahead and 1.06 up, elbows out 35
+0.6: bends 36, hips 0.06 ahead and 0.04 lower, right hand 0.1 right and 0.56 ahead and 0.98 up, left hand 0.1 left and 0.54 ahead and 0.98 up
+0.9: bends 32, right hand 0.1 right and 0.52 ahead and 1.03 up, left hand 0.1 left and 0.5 ahead and 1.03 up

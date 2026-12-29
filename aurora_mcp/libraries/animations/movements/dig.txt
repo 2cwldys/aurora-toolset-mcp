@@ -1,0 +1,13 @@
+called: digs?, digging, shovels?, shovell?ing, gravediggers?
+by: the makers of this project, GPLv3
+holds: a shovel or a staff in both hands
+life: work
+long: 2.8
+0: left foot ahead, bends 20, looks down 28, hips 0.03 lower, right hand 0.2 right and 0.26 ahead and 1.4 up, left hand 0.12 right and 0.44 ahead and 1.1 up, hold the shaft, right elbow out 58, left elbow out 25
+0.45: bends 36, hips 0.08 ahead and 0.1 lower, right hand 0.19 right and 0.36 ahead and 1.22 up, left hand 0.11 right and 0.52 ahead and 0.92 up, hold the shaft, looks down 20, right elbow out 52, left elbow out 45
+0.75: bends 38, hips 0.09 ahead and 0.13 lower, right hand 0.17 right and 0.35 ahead and 1.16 up, left hand 0.08 right and 0.51 ahead and 0.86 up, hold the shaft, right elbow out 60, left elbow out 30
+0.95: bends 38, hips 0.05 ahead and 0.13 lower, right hand 0.22 right and 0.25 ahead and 1.05 up, left hand 0.09 right and 0.45 ahead and 0.84 up, hold the shaft, right elbow out 70, left elbow out 35
+1.15: bends 36, hips 0.12 lower, right hand 0.29 right and 0.11 ahead and 0.96 up, left hand 0.12 right and 0.38 ahead and 0.84 up, hold the shaft, right elbow out 75, left elbow out 40
+1.6: bends 18, twists left 8, looks down 18 and left 10, hips 0.04 lower, right hand 0.28 right and 0.13 ahead and 0.97 up, left hand 0.05 right and 0.37 ahead and 0.97 up, hold the shaft, right elbow out 18, left elbow out 50
+1.95: bends 12, twists left 32, looks down 12 and left 18, hips 0.02 lower, right hand 0.2 right and 0.22 ahead and 1.02 up, left hand 0.08 left and 0.4 ahead and 1.12 up, hold the shaft, right elbow out 30
+2.35: bends 14, twists left 10, looks down 22, right hand 0.2 right and 0.18 ahead and 1.18 up, left hand 0.06 right and 0.42 ahead and 1.07 up, hold the shaft, right elbow out 75, left elbow out 38

@@ -1,0 +1,17 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide movements ~ Somebody does it: a smith who hammers; let the maid sweep the floor; make him dig; somebody plays the lute; the guard crosses his arms
+guide movements ~ What is there: which movements can people do that the game doesn't have; list of animations
+guide movements ~ Slower, faster: hammer with the left hand; sweep more slowly
+guide movements ~ A movement of one's own: make my own animation; a salute for my guards; animate somebody without blender
+guide movements ~ Hands: how do I describe a pose; where can a hand be
+guide movements ~ In a script: play my own animation by script; number of a custom animation; ANIMATION_LOOPING_CUSTOM1
+guide movements ~ What belongs into the hands: the smith has no hammer in his hand; a broom for the maid
+guide movements ~ Long robes: the skirt doesn't move with the legs; robe looks wrong when kneeling
+guide movements ~ Where is it kept: a_ba_custom.mdl; does it work with CEP
+guide movements ~ They walk instead: he walks around and doesn't do his movement
+guide movements ~ Back to what they did before: stop the hammering; take a movement away
+
+lesson own_movements: smith hammers at his anvil; own animations; custom emotes; a library of animations; people who work with their hands
+
+about make_movement: new animations for people; hammering, sweeping, digging; own gesture; custom animation for my server; movement library; emote

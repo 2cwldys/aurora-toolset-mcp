@@ -4,6 +4,8 @@ import socket
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: E402,F401  must come before nwn.environ is used
@@ -70,6 +72,12 @@ class Words(unittest.TestCase):
         self.assertTrue(ways["Jobs.free_creatures"].endswith("saved > free_creatures"), ways)
         self.assertEqual({function: way for function, way in ways.items() if function not in known}, {}, "Say in WINDOWS or BEHIND what is done there")
         self.assertEqual([one for one in table.BEHIND if one[0] not in ways or not table.found("jobs.py", *one[:2])], [])
+
+    def test_an_area_that_lacks_half_of_it_stops_nobody(self):
+        """A module with such an area couldn't be opened at all: KeyError, after everything else had been read"""
+        rooms = {"hall.are": {"Name": "Hall", "Tileset": "tkeep", "Width": 4, "Height": 5}, "cellar.are": {"Name": "Cellar"}}
+        with mock.patch.object(aurora_mcp, "now", lambda: SimpleNamespace(areas=lambda: ["hall", "cellar"], check=SimpleNamespace(fields=rooms.get))):
+            self.assertEqual(aurora_mcp.area_list(), "2 areas: hall (Hall, tkeep, 4 x 5 tiles), cellar (Cellar, no tileset, 0 x 0 tiles).")
 
     def test_a_statement_is_found_wherever_it_stands(self):
         line = table.found("jobs.py", "Jobs.by_import", 'self.do("menu", command="fileimport")')

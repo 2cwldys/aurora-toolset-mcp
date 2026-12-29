@@ -23,7 +23,7 @@ import whole
 import wiring
 from jobs import names_of, spot_of
 from module_check import load_gff, packed, variables_of, with_variables
-from shelf import Wish, own_face
+from shelf import Hook, Wish, own_face
 from terrain import TILE, found_file
 
 SEAT, SPOT = "au_seat", "au_spot"  # how the tags of seats and spots begin that were made here
@@ -441,7 +441,11 @@ def settle(plan, area, wishes, placed=None):
         if nights[n]:
             line += f"; at night {SAYS.get(part.does.night.do, part.does.night.do)}{f' in {plan.shown(nights[n][0])}' if nights[n][0] != area else ''} {next((place.at for place in nights[n][1] if place), '')}".rstrip()
         told.append(line)
+        notes += [better for one in BETTER if part.does.day and (better := one(do, part.wish.who, part.title))]
     return told + [*dict.fromkeys(notes)] + writer.notes
+
+
+BETTER = Hook("living.BETTER", within="make_person")  # of libraries that can do more of what somebody does than the game: better(what they do, a word of doing.py, the sentence about them, their name) -> a line about it, or ""
 
 
 SAYS = {"low": "sit on the ground", "sit": "sit", "talk": "talk", "dance": "dance", "guard": "stand guard", "patrol": "patrol", "work": "work", "sweep": "sweep", "pray": "pray", "worship": "worship", "read": "read", "play": "make music", "beg": "beg", "rest": "sit on the floor", "sleep": "sleep", "sway": "sway like a drunk"}
@@ -723,6 +727,8 @@ def pose_of(entry, things=()):
     """How somebody who was placed is seen by day: (the name of a movement or "", the thing they sit on or None). things: the placeables of the area"""
     has = {str(one["Name"]): str(one["Value"]) for one in entry.get("VarTable") or ()}
     seat = next((thing for thing in things if str(thing.get("Tag", "")) == has["AU_AT"]), None) if has.get("AU_DO") == "sit" and has.get("AU_AT") else None
+    if own := doing.own_movement(has.get("AU_DO")):
+        return own[0], None
     return ("" if has.get("AU_DO") == "sit" and seat is None else POSES.get(has.get("AU_DO", ""), "")), seat
 
 

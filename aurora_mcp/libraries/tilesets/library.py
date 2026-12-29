@@ -44,7 +44,7 @@ Added = TypedDict("Added", {"from": str, "what": NotRequired[list[str]], "ground
 @here.tool(sees=functools.partial(seen, "change_tileset"), in_hak=True, whole=True)
 def change_tileset(base: str, hak: str, add: list[Added] | None = None, hide: list[str] | None = None, code: str | None = None,
                    title: str | None = None, pictures: dict[str, str | list[float]] | None = None):
-    """Make a new tileset based on an existing one, or change an existing one, in a hak of your own; read guide('tilesets') and guide('change_tileset') first. add:
+    """Make a tileset based on an existing one, or change an existing one, in a hak of your own; read guide('tilesets') and guide('change_tileset') first. add:
     buildings from other tilesets. hide: buildings to take out of the palette. pictures: a new look for the ground. With code (3 to 8 letters and digits) and title
     it becomes a new tileset, else the base gets the change, in this module only. Then add_haks([hak], on_top=True).
 
@@ -123,7 +123,7 @@ def build_into(base: str, hak: str, name: str, place: str, model: str, wide: int
 
 @here.tool(whole=True)
 def make_tileset(design: dict[str, Any], files: dict[str, str] | None = None, repair: bool = True):
-    """Make a new tileset from nothing with the tile maker, check it, and show it. Read guide('tilesets') and guide('make_tileset') first. design is its
+    """Make a tileset from nothing with the tile maker, and have it checked and shown. Read guide('tilesets') and guide('make_tileset') first. design is its
     tileset.json; files: models and pictures to use, {"art/house.glb": "house.glb"}. Then use_tileset.
 
     What you leave out of design comes from a neutral starter, or from the tileset with the same prefix if you change one. Example: {"name": "Red Desert",

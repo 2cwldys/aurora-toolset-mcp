@@ -43,7 +43,7 @@ def shown_there(pieces, where):
 
 @here.tool(whole=True, takes=shown_there, adds=True, doing="Puts a text for the screen into {area}", looks=lambda given: bool(posting.ASKS.search(given.get("what") or "")))
 def screen_text(area: str, what: str) -> str:
-    """A text that appears for a moment, in the user's words: what it says in quotes, when, where, how long, color, for whom. "when they open the chest: 'The lid creaks', in red at the top of the screen for 5 seconds, once, also in the
+    """A text that appears for a moment: in the user's words, what it says in quotes, when, where, how long, color, for whom. "when they open the chest: 'The lid creaks', in red at the top of the screen for 5 seconds, once, also in the
     chat". Or floats over their head, in a window, on a black screen. Then "make it gold", "which are there?", "remove it"."""
     work = bench.jobs()
     code = work.area(area)

@@ -1,0 +1,13 @@
+called: writes?(?:(?: (?:the|a|an|his|her|its|their|some|old|big|long))* (?:letters?|books?|notes?|lists?|names?))?, writing(?:(?: (?:the|a|an|his|her|its|their|some|old|big|long))* (?:letters?|books?|notes?|lists?|names?))?, scribes?
+by: the makers of this project, GPLv3
+holds: a quill in the right hand
+long: 4
+0: left foot ahead, bends 24, looks down 34 and right 4, left hand 0.18 left and 0.44 ahead and 1.06 up, right hand 0.04 right and 0.46 ahead and 1.09 up, quill points up and a little right, elbows out 35
+0.4: right hand 0.07 right and 0.44 ahead and 1.09 up
+0.8: right hand 0.1 right and 0.47 ahead and 1.09 up
+1.2: right hand 0.13 right and 0.44 ahead and 1.09 up
+1.6: right hand 0.16 right and 0.47 ahead and 1.09 up
+2: right hand 0.19 right and 0.44 ahead and 1.09 up, looks down 34 and right 10
+2.4: right hand 0.22 right and 0.46 ahead and 1.09 up
+2.8: right hand 0.3 right and 0.36 ahead and 1.18 up, looks down 30 and right 12
+3.2: right hand 0.3 right and 0.35 ahead and 1.13 up

@@ -7,6 +7,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **One damaged area kept a whole module shut** (`aurora_mcp.py: area_list`): the list of areas read `root["Tileset"]`, and an area without that field ended the opening with a KeyError, after
+  everything else had been read. What is only told about a module is read with `get`, and what is missing is said: "no tileset".
 - **The row that the game keeps free may be the row of somebody else.** The first free row of `appearance` is 1000, and that is where CEP begins: a monster of ours and one of CEP stood in one row, and
   only one of them was in the game. CEP, PRC and others keep a list of who has which rows. New rows keep clear of them (`claims.py`), and `study_2da` names them.
 - **A voice of one's own isn't in the list when a player makes a character** (`voicesets.py: given`): a row of `soundset.2da` only stands there with TYPE 0, with a GENDER that fits the character, and
@@ -523,6 +525,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A hidden element stands at 0, 0** (`toolset/with_steer.mjs`): the test of the camera keys took the middle of all signs in the picture. A sign that left the picture is hidden,
+  `getBoundingClientRect()` says 0, 0 for it, and the middle jumped to the corner. On a quick computer one sign left and the test was green by luck, on a slow one three. Whoever measures where things
+  are leaves out what `checkVisibility()` denies, and compares only what was there both times.
 - **A folder appeared in the project whenever a kept result was played** (`aurora_mcp.py: is_here`): the engine told our own toolset "I am here" with each call, and a test or a kept result calls the
   tools as well. Whatever tells others about this program begins in `begins()`, where a server starts that somebody works with (`presence.serves`), and never at import or with a call alone. The fence
   of the kept results found it (`isn't the module's, and a tool wanted to change it`), and no test of the feature itself would have.
@@ -1898,6 +1903,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **The numbers of the game's own movements make a jump** (`libraries/animations/ownmoves.py: Own.number`): `ANIMATION_LOOPING_CUSTOM1` to `CUSTOM20` are 21 to 40, and `CUSTOM21` is 43, for 41 and 42
+  are getting on a horse and off it. So `custom41lp` in the model is 63 in a script. The model of a movement needs only the part `...lp`.
+- **The hammer never reached the anvil** (`libraries/animations/rhythm.py: movement`): a movement was written as fifteen pictures a second, and a blow that falls between two of them is only passed by,
+  12 cm too high. Every moment that somebody told is a picture of its own now, whatever lies around it. The same holds for whatever turns times into steps: first the moments that matter, then the
+  steps between them.
 - **Several things that somebody hands over are several things.** "Bring five potions to the hermit" gave the player one potion, and the hermit waited for five for ever: the quest could not be ended.
   Whoever writes a line that hands over or asks for so many says so on both sides, in `au_quest` with `gives_many` and `many`. No reader of the script saw it. A quest is only made when somebody has
   played it to its end, so `make_quest` does that itself now.
@@ -2767,6 +2777,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A frame that was begun with the space bar caught nothing** (`toolset/page/aim.js: press`): after a click in the list the camera flies to what was chosen, for a second and a half. A press of the
+  mouse ends such a flight, the space bar did not, and a frame is drawn on the screen: the picture moved on below it. On a slow computer the flight takes longer, so there it happened each time.
+  Whoever lets a key do what the mouse does goes through all that a press of the mouse ends.
 - **A line that is always below the picture made the buttons on a phone too low for a finger and pushed an open panel out of the picture** (`narrow.css`): the tests of the narrow page
   (`test_a_phone_…`, `test_somebody_plays_on_a_phone`) measure each button and each panel. Whoever adds something to the page that is there all the time runs them, and gives its height a name
   (`--tells`), so that what stands above it can count with it.

@@ -26,7 +26,7 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | Words | What happens |
 |---|---|
 | *sit, stand guard, patrol, dance, drink, sleep ...* | The movement and the place for it |
-| *"digs a grave", "chops wood", "picks apples", "milks the cow"* | They work with their hands |
+| *"digs a grave", "chops wood", "picks apples", "milks the cow"* | They work with their hands. *"Now let him really dig"* gives him a [movement of its own](../../animations/study/own_movements.md) |
 | *"lies in the bed", "lie at the fire"* | They sleep there. Each has a bed of their own, and the answer says if none is left |
 | *"hides behind the barrels", "leans against the wall"* | They stand there: the game has no movement for it |
 | *"chase each other around the fountain", "runs around"* | They walk about there, on their way all the time |

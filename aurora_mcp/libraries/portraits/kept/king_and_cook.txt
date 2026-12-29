@@ -5,11 +5,11 @@ call: make_person(who="King Aldric, a king in full plate, with a portrait of his
 call: portrait(of="the cook", how="closer, on wine")
 call: make_person(who="in a robe", name="King Aldric")
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, portraits portrait, portraits shelf.GIVERS, rooms shelf.PLANNERS
-accepted: after update 233, 2026-12-25, 952f7a6b: in the small game all races have a body now, and its clothes cover the chest and take their colors
 accepted: after update 279, 2026-12-26, 3f8be145: people wear plain and royal clothes now that are put together from the game's own pieces: a cook has an apron. No free seat is no longer told as a wish that failed, for nobody had asked for one
 accepted: after update 321, 2026-12-26, 74a2eb16: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 348, 2026-12-26, fee95cf8: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 accepted: after update 383, 2026-12-27, 9825ec48: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
+accepted: after update 595, 2026-12-29, 6c3afaf8: Whoever hammers, stirs or sweeps only bends over it in the game, and the answer names the call for the real movement now
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles
@@ -28,6 +28,7 @@ said 2
   - King Aldric: stand in the open, (16.6, 13.9)
   - Cook: work in the open, (14.1, 13.1)
   - no free seat for King Aldric: stands. furnish(area, 'chairs') brings some
+  - So far Cook only bends over it, for the game has no more. make_movement("stir", who="Cook") is the real movement.
   - King Aldric: a portrait of their own look, also 1 placed copy. Players see it when they talk to them.
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
   - new item white_apron (White Apron and Beige Shirt), put together from pieces of the game

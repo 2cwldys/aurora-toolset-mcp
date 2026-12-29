@@ -45,11 +45,11 @@ def filmed(module, area, into):
             window.wait()
 
 
-def bound(pictures, out):
+def bound(pictures, out, wide=WIDE, rate=RATE, stays=STAYS, quality=55):
     """One moving picture of them"""
     all_of_them = [Image.open(one).convert("RGB") for one in pictures]
-    small = [one.resize((WIDE, round(one.height * WIDE / one.width)), Image.LANCZOS) for one in all_of_them]
-    small[0].save(out, save_all=True, append_images=small[1:], duration=[1000 // RATE] * (len(small) - 1) + [STAYS], loop=0, quality=55, method=6)
+    small = [one.resize((wide, round(one.height * wide / one.width)), Image.LANCZOS) for one in all_of_them]
+    small[0].save(out, save_all=True, append_images=small[1:], duration=[1000 // rate] * (len(small) - 1) + [stays], loop=0, quality=quality, method=6)
     return out.stat().st_size
 
 

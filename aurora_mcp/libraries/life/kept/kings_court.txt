@@ -6,11 +6,11 @@ call: preview(area="Throne Room")
 also: shown first, and made after a yes
 drawn: Throne Room | people 3 of 10, the tallest 40 %, blocked 0 %, bright 81, black 0 %, darkest corner 34, fills 100 x 82 %
 shows: bodies shelf.GIVERS, life jobs.FINISHES, life scenes.POSERS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 321, 2026-12-26, 4448b855: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 348, 2026-12-26, 0d9d5b36: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 accepted: after update 358, 2026-12-26, 86a4f69f: since patrols are checked: the made-up game has guards without scripts, and the check says that such a guard does not go back to its post. The guards of the real game bring the script along
 accepted: after update 383, 2026-12-27, 3e3c83a4: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 accepted: after update 580, 2026-12-29, 5aae6f9e: whoever sleeps lies on the bed with all of them, the head to the pillow
+accepted: after update 595, 2026-12-29, 944736e7: Whoever hammers, stirs or sweeps only bends over it in the game, and the answer names the call for the real movement now
 ---
 said 1
   - Made and saved: throneroom (Throne Room), Keep, 6 x 6 tiles
@@ -40,6 +40,7 @@ said 2
   - Jester: dance in the open middle, (12.1, 13.4)
   - Maid: sweep between the table and the fireplace, (20.1, 11.1); at night sleep in the bed
   - no seat is free beside the throne for Queen: stands there. furnish(area, 'a second throne') brings one
+  - So far Maid only bends down to the floor, for the game has no more. make_movement("sweep", who="Maid") is the real movement.
   - new item purple_regalia (Purple Regalia), put together from pieces of the game
   - new item dark_red_regalia (Dark Red Regalia), put together from pieces of the game
   - new item black_doublet (Black Doublet and Dark Red Trousers), put together from pieces of the game

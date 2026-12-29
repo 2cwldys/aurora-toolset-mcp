@@ -63,7 +63,7 @@ def for_the_level(pieces, where):
 
 @here.tool(whole=True, takes=for_the_level, adds=True, doing="Measures {area} and what lies in it", looks=lambda given: bool(grading.asked(given.get("area") or "", given.get("what") or "")) or grading.only_looks(given.get("what") or ""))
 def grade(area: str, what: str = "how hard is it?") -> str:
-    """Make an area or some of its rooms fit a level, or tell how hard it is: "make this fit for a level 5 party of four, but the last chamber for level 8", "harder from chamber to chamber, level
+    """Make an area or its rooms fit a level, or tell how hard it is: "make this fit for a level 5 party of four, but the last chamber for level 8", "harder from chamber to chamber, level
     3 to 8", "better loot, the chest at the back is the best one", "fill the chests again after 20 minutes", "three traps in the first chamber and one on the chest, no gas", "how hard is it?".
     "leave the altar as it is", "also the goblins" who stood there before."""
     now, lost, those = bench.now(), [], []

@@ -188,6 +188,7 @@ export class Aim {
 
   press(event) {
     this.moved = false;
+    this.middle.news.flight = null; // as a press of the mouse does: a frame is drawn on the screen, and it caught nothing while the picture still moved below it
     const one = !this.hands.held && !event.shiftKey && this.near(), at = one && (one.root?.position ?? one.mark.at);
     if (at) this.lies(at); // so what is moved goes on from where it stands, in whole steps
     this.down = true;

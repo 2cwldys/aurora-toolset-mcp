@@ -10,6 +10,7 @@ accepted: after update 279, 2026-12-26, 7a0cbf44: the first one
 accepted: after update 321, 2026-12-26, cbc40ab8: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 348, 2026-12-26, f706abca: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 accepted: after update 383, 2026-12-27, 8d8ea902: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
+accepted: after update 595, 2026-12-29, 5c95dd1b: Whoever hammers, stirs or sweeps only bends over it in the game, and the answer names the call for the real movement now
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 4 x 4 tiles
@@ -39,6 +40,7 @@ said 3
   - Berta: work in the open, (16.9, 26.9)
   - Sir Edwin: stand in the open, (12.9, 24.9)
   - no free seat for Sir Edwin: stands. furnish(area, 'chairs') brings some
+  - So far Berta only bends over it, for the game has no more. make_movement("stir", who="Berta") is the real movement.
   - new item gray_vest_white (Gray Vest and White Shirt), put together from pieces of the game
   - new item gray_vest_white2 (Gray Vest and White Shirt), put together from pieces of the game
   - new item olive_rags (Olive Rags), put together from pieces of the game

@@ -14,7 +14,7 @@ here = Library(__file__, "1.0", "skies of one's own, painted from a sentence", w
 
 @here.tool(doing="Paints the sky: {what}", whole=True, sees=skies.seen, takes=aloft.heard, instead=True, onward=skies.onward, looks=lambda given: False)  # it is shown first in any case
 def make_sky(what: str, area: str = "", hak: str = "my_things"):
-    """A sky of its own over an area, painted from a sentence: "a red evening sky with two moons", "a storm over the harbor with lightning".
+    """An area's own sky, painted from a sentence: "a red evening sky with two moons", "a storm over the harbor with lightning".
 
     What can be said: morning, day, evening or night, or several: "by day blue with small clouds, by night northern lights"; colors of the sky, the clouds, the stars and the moons; how many moons, planets (with rings),
     comets, suns; an eclipse, the milky way, falling stars, a rainbow; clouds, storm, rain, snow, mist; what stands on the horizon: hills, mountains, woods, the sea, a desert, a town, a village, a castle, a volcano.

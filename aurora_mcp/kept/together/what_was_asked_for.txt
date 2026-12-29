@@ -6,12 +6,12 @@ call: make_person(who="two guards in red", area="Hall")
 call: make_person(who="a cook", area="Hall")
 also: shown first, and made after a yes
 user: a hall with a long table, two guards in red and a cook. No bard, please
-shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 279, 2026-12-26, 7c035bd2: people wear plain and royal clothes now that are put together from the game's own pieces: a cook has an apron
+shows: animations living.BETTER, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 321, 2026-12-26, 42c0b8ac: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 348, 2026-12-26, 24898559: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 accepted: after update 359, 2026-12-27, 078542d6: a hall is there once an area has its name, so all six can be checked
 accepted: after update 383, 2026-12-27, 2888499e: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
+accepted: after update 595, 2026-12-29, bc5f15f8: Whoever hammers, stirs or sweeps only bends over it in the game, and the answer names the call for the real movement now
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles
@@ -34,6 +34,7 @@ said 4
   - Made 'Cook', blueprint cook: Human man, Commoner 1, True Neutral. Chosen or said: head 10; skin normal; hair dark blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: White Apron and Beige Shirt.
   - In hall and saved, nothing more to do:
   - Cook: work in the open, (16.1, 14.9)
+  - So far Cook only bends over it, for the game has no more. make_movement("stir", who="Cook") is the real movement.
   - new item white_apron (White Apron and Beige Shirt), put together from pieces of the game
 module
   au_barred.nss: as in libraries/life/scripts

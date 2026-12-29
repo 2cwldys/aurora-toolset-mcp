@@ -1,0 +1,6 @@
+called: (?:rocks?|rocking|holds?|holding|cradles?|cradling|lulls?|lulling)(?: (?:the|a|an|his|her|its|their|some|old|big|long))*(?: \w+)? (?:bab(?:y|ies)|child|infant|newborn)
+by: the makers of this project, GPLv3
+holds: a child in both arms
+long: 3.2
+0: feet apart, hips 0.07 left and 0.03 lower, twists left 14, leans left 4, bends 6, looks down 30 and left 12, right hand 0.16 left and 0.38 ahead and 1.24 up, left hand 0.1 right and 0.36 ahead and 1.12 up, elbows out 30, elbows ahead 20
+1.6: hips 0.07 right and 0.03 lower, twists right 14, leans right 4, looks down 30 and right 2, right hand 0.02 right and 0.42 ahead and 1.2 up, left hand 0.26 right and 0.3 ahead and 1.14 up

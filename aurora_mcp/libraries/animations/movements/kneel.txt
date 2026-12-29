@@ -1,0 +1,5 @@
+called: kneels?(?: (?:down|before) .*)?, kneeling, swears? (?:an|the|its|his|her) oath
+by: the makers of this project, GPLv3
+long: 3.2
+0: kneels, bends 16, looks down 32, left hand on the knee 0.06 higher, right hand 0.28 right and 0.04 ahead and 0.44 up, elbows out 25
+1.6: bends 18, looks down 35

@@ -63,6 +63,8 @@ class Checkup(unittest.TestCase):
                 ("module.ifo", lambda info: info.update(Mod_Entry_X=gff.Float(999)), "players begin outside of hall, at 999, "),
                 ("module.ifo", lambda info: info.update(Mod_HakList=gff.List([gff.Struct(8, Mod_Hak=gff.CExoString("gone"))])), "haks that aren't installed: gone"),
                 ("hall.are", lambda ground: ground["Tile_List"].pop(), "hall is 6 x 6 tiles large, and has 35"),
+                ("hall.are", lambda ground: [ground.pop(name) for name in ("Width", "Height")], "hall is 0 x 0 tiles large, and has 36"),
+                ("hall.are", lambda ground: [ground.pop(name) for name in ("Width", "Height", "Tile_List", "Tileset")], "hall is 0 x 0 tiles large, and has 0"),
                 ("hall.are", lambda ground: ground["Tile_List"][0].update(Tile_ID=gff.Int(999)), "hall has tiles that its tileset hasn't: 999"),
                 ("hall.are", lambda ground: ground["Tile_List"][14].update({name: ground["Tile_List"][0][name] for name in ("Tile_ID", "Tile_Orientation")}),
                  "hall has tiles that don't fit to their neighbors, at the corners "),

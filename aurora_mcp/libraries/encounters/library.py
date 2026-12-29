@@ -63,7 +63,7 @@ def lies_in_wait(pieces, where):
 
 @here.tool(whole=True, takes=lies_in_wait, adds=True, doing="Makes an ambush in {area}", looks=lambda given: bool(waves.ASKS.search(given.get("what") or "")))
 def make_encounter(area: str, what: str) -> str:
-    """Ambushes, nests and waves of enemies in the user's words: who, where, when. "four bandits at the bridge, two archers behind the rocks, only at night, comes back after 10 minutes". Then "make it harder", "add two wolves to the
+    """Ambushes, nests and waves in the user's words: who, where, when. "four bandits at the bridge, two archers behind the rocks, only at night, comes back after 10 minutes". Then "make it harder", "add two wolves to the
     ambush", "which are there?", "remove it"."""
     lost, rooms, work = [], [], bench.jobs()
     code = work.area(area)
