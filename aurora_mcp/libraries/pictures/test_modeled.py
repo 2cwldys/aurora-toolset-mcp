@@ -108,7 +108,8 @@ class AtOnce(unittest.TestCase):
         """Both pictures had the same place. The user stopped the longsword and wished for a dagger, and the longsword was built after the picture of the dagger"""
         self.said("fast_mode", on=True)
         self.goes.clear()
-        both = [threading.Thread(target=painting.ahead, kwargs={"what": what}) for what in (WISH, "a dagger", WISH)]
+        both, meet, asks = [threading.Thread(target=painting.ahead, kwargs={"what": what}) for what in (WISH, "a dagger", WISH)], threading.Barrier(3), painting.turns.game
+        self.enterContext(mock.patch.object(painting.turns, "game", lambda: (threading.current_thread() in both and meet.wait(60), asks())[1]))  # all three have looked before one of them begins
         for one in both:
             one.start()
         while len(self.where.get("ahead", ())) < 2:

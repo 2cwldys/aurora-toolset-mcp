@@ -8,6 +8,7 @@ import math
 import os
 import re
 import shutil
+import threading
 import time
 from pathlib import Path
 
@@ -27,6 +28,7 @@ from shelf import bench
 SETTING, UPDATES, NET = "image help", "image updates", "painter"
 PAINTER = fetching.Fetched("pictures", NET, UPDATES)
 ROUNDS = []  # what was painted since this program began
+FIRST = threading.Lock()  # of two calls with the same wish at the same moment only one paints
 READY = {}  # {(what, place): a Future of its files and what the painter was told}: begun before its turn came, see ahead
 NUMBERS = itertools.count(1)
 MANY, MOST, KEPT = 3, 4, 60   # pictures for one wish, at most so many, and so many of those that were taken are kept
@@ -253,15 +255,16 @@ def ahead(what="", like="", place="", different="", take=0, **_):
     """In fast mode one picture is painted while the steps before it are done. Not after something in the module, for that may only come there with one of these steps.
     Each wish has its own folder: whoever is stopped in the middle and wishes for something else never gets the picture of before. The painter itself waits for its turn on the graphics card"""
     what = " ".join(what.split())
-    had = READY.get((what, place))
-    if had and not (had.done() and had.exception()):  # it is at work already, for a call that was stopped
-        return
     if not what or like or different or take or settings.of(SETTING) != "on" or not PAINTER.it.installed() or turns.game() or wording.refused(what):
         return
     for old in (home() / "ahead").glob("*"):  # nobody came for it
         if time.time() - old.stat().st_mtime > 24 * 3600:
             shutil.rmtree(old, ignore_errors=True)
-    READY[what, place] = its = concurrent.futures.Future()
+    with FIRST:
+        had = READY.get((what, place))
+        if had and not (had.done() and had.exception()):  # it is at work already, for a call that was stopped
+            return
+        READY[what, place] = its = concurrent.futures.Future()
     try:
         its.set_result(strokes(what, place, "", [], 1, home() / "ahead" / f"{os.getpid()}_{next(NUMBERS)}"))
     except Exception as err:

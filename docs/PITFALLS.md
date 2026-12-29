@@ -791,6 +791,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **Look and then take is two steps, and two threads can both have looked.** A wish that was asked for twice at the same moment was painted twice. Who is first is settled under a lock, right where the
+  place is taken (`painting.py: ahead`).
 - **The windows of the game are not black, one sees through them** (`libraries/screens/gamewindows.py: ROOM`): drawn on a clear page they came out light gray in every viewer that puts white behind a
   picture. They stand in front of a dim room now, as in the game. And what looks like one window can be two: what one wears is a window of its own that lies in the gap of what one carries (`hole`).
 - **A second look lay on top of the first one** (`libraries/screens/flatview.py: own`): the picture of a window was asked for with `found_file`, and that one answers with what is only shown so far, or
