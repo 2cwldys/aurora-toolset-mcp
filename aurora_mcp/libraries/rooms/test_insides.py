@@ -262,6 +262,16 @@ class Insides(unittest.TestCase):
         for words in ("a clearing with a bridge", "a stream, a clearing", "a bridge over a lake, a clearing"):
             self.assertEqual("stream" in rooms.Wish(words, there, 144).led, "stream" in words, words)
 
+    def test_the_ground_at_a_lake_fits_the_wood_as_well(self):
+        """The sand of a tileset has tiles for its water, and none for its trees: each wish with a lake was refused"""
+        looks = [(corners, ("",) * 4, []) for corners in itertools.product(("Trees", "Sand", "Grass", "Water"), repeat=4) if not {"Trees", "Sand"} <= set(corners) or "Water" in corners]
+        with mock.patch.dict(SETS, tford=pretend("tford", looks, (), ("Trees", "Sand", "Grass", "Water"), (), False)):
+            for words in ("a lake", "a lake with a bridge", "a village with a pond"):
+                told = "\n".join(self.planned(words, 12, 12, base="tford")[2])
+                self.assertRegex(told, r"Water: \d+ corners", words)
+                self.assertNotIn("Sand,", told, words)
+        self.assertEqual(rooms.Wish("a lake with a bridge", ford(("Road", "Bridge"), built=(("Bridge 1", ()),)), 144).landmarks, [])  # the plan draws that one itself, and said "No room for: Bridge 1"
+
     def test_a_square_has_room_for_a_market(self):
         """It was three tiles wide, and a well, six houses and a market shall stand around it and on it"""
         def block(tiles, side):
