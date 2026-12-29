@@ -727,6 +727,8 @@ dialog.foreign pre { max-height: 58vh; margin: 8px 0 14px; padding: 10px 12px; o
 .options b { display: block; font-weight: 600; }
 .options span span, .options small { color: var(--soft); font-size: 12.5px; line-height: 1.4; }
 #ask .options :is(select, input) { width: 100%; margin: 0; }
+#ask .speakoffer h3 { margin: 0 0 7px; font-size: 17px; }
+#ask .options label > button { grid-column: 2; justify-self: start; margin-top: 6px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 8px; }
 .onefile { height: 54vh; margin-top: 6px; overflow-y: auto; overflow-wrap: anywhere; }
 .onefile h3 { margin: 0 0 2px; }
 .onefile canvas { display: block; width: auto; height: 41vh; max-width: 100%; aspect-ratio: 1; margin: 0 auto; object-fit: contain; border-radius: 9px; background: repeating-conic-gradient(#1a1e28 0 25%, #222734 0 50%) 0 0 / 24px 24px; }

@@ -222,6 +222,14 @@ class Extra:
                 raise Problem(f"Not everything could be deleted. Wait until {self.title} has nothing to do and run this again. ({err})") from err
         return size
 
+    def goodbye(self):
+        """The question before all of it goes, or "" if there is nothing to ask about"""
+        return f"Delete {self.home} with all of {self.title}?" if self.home.exists() else ""
+
+    def rest(self):
+        """What stays nevertheless, in words, or \"\""""
+        return ""
+
     def notes(self):
         try:
             return json.loads((self.home / "notes.json").read_text("utf-8"))
@@ -322,9 +330,11 @@ def main(argv=None):
                 print(f"  {why} So this is about the smaller ones that every computer can use.")
             one = named(one.instead)
         if given.remove:
-            if one.home.exists() and not given.yes and not yes(f"Delete {one.home} with all of {one.title}?"):
+            if (question := one.goodbye()) and not given.yes and not yes(question):
                 return 1
             print(f"  {large(one.remove())} are free again.")
+            if rest := one.rest():
+                print(f"  {rest}")
         elif given.newer:
             print(f"  {one.renew()}")
         elif given.words is not None:

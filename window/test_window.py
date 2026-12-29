@@ -421,6 +421,7 @@ class Tests(unittest.TestCase):
         folder = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="speaks_", ignore_cleanup_errors=True))).resolve()
         hexed, stopped, heard, over = dictation.EAR.it, [], [], threading.Event()
         for where, name, what in ((settings, "FILE", folder / "settings.txt"), (hexed, "home", folder / "hex"), (hexed, "unfit", lambda: ""), (dictation, "begins", lambda: dictation.keeps(words="Hex is being fetched: 10 of 35 MB") or ""),
+                                  (hexed, "uninstaller", lambda: ["unins000.exe"]), (hexed, "gathers", lambda: "742 MB"), (dictation, "leaves", lambda word: dictation.keeps(words=f"The uninstaller of Hex is open: {word}", leaves=True)),
                                   (hexed, "program", lambda: pretend_hex.words(folder / "answers.json") if (folder / "answers.json").is_file() else None), (self.it, "on_escape", lambda: stopped.append(1))):
             self.enterContext(mock.patch.object(where, name, what))
         self.enterContext(mock.patch.dict(os.environ, AURORA_HEX="made up", AURORA_VOICE_INPUT=""))  # so it is started like any other program also where Linux is behind Wine

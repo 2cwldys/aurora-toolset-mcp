@@ -184,6 +184,39 @@ class Asked(Spoken):
         offers.answered("voice input", "later")  # the preview page tells the agent's server
         self.assertEqual(settings.of("voice input"), "later")
 
+    def test_the_microphone_says_what_it_needs(self):
+        self.assertRegex(dictation.state()["tip"], r"^Speak instead of typing\. For that it needs Hex, 35 MB from github\.com, and its speech model of 731 MB: press, and you are asked before anything is fetched$")
+        with mock.patch.object(dictation.EAR.it, "unfit", lambda: "Not on this computer."):
+            self.assertIn("you read how it comes to this computer", dictation.state()["tip"])
+        self.assertEqual((dictation.state()["leave"], dictation.state()["gathered"]), ([], ""))
+        self.there()
+        self.assertIn("With the right button of the mouse you can remove Hex", dictation.state()["tip"])
+
+    def test_it_can_go_again(self):
+        """After a press that says so. Its own uninstaller does it, every page sees how far it is, and whoever has just removed it isn't asked at once whether they want it"""
+        it = dictation.EAR.it
+        self.there()
+        with mock.patch.object(it, "uninstaller", lambda: ["unins000.exe"]), mock.patch.object(it, "gathers", lambda: "742 MB"), mock.patch.object(subprocess, "Popen") as started:
+            said = dictation.state()
+            self.assertEqual((said["here"], said["gathered"], said["leave"][1]), (True, "742 MB", "Its own uninstaller opens, and you go through it."))
+            self.assertIn("in every other program", said["leave"][0])
+            said = dictation.answer(["leave-all"])
+            self.assertEqual((started.call_args.args[0][-3:], said["leaves"], said["coming"]), ([str(HERE / "dictation.py"), "goes", "leave-all"], True, "The uninstaller of Hex opens"))
+            dictation.answer(["leave"])
+            self.assertEqual(started.call_count, 1)  # it is open already
+            with mock.patch.object(it, "takes_away", side_effect=OSError("it was closed")):
+                dictation.main(["goes", "leave"])
+            self.assertEqual({key: dictation.state()[key] for key in ("here", "coming", "trouble", "leaves")}, {"here": True, "coming": "", "trouble": "it was closed", "leaves": True})
+            settings.put("voice input", "on")
+            with mock.patch.object(it, "takes_away", side_effect=lambda tells, all_of_it: os.environ.update(AURORA_HEX="[]") or self.assertTrue(all_of_it)):
+                dictation.main(["goes", "leave-all"])
+        self.assertEqual({key: dictation.state()[key] for key in ("here", "coming", "trouble", "leaves", "asks", "choice")}, {"here": False, "coming": "", "trouble": "", "leaves": False, "asks": False, "choice": "later"})
+
+    def test_an_agent_says_who_removes_it(self):
+        self.assertEqual(dictation.by_hand("voice input", "off"), "")
+        self.there()
+        self.assertIn("they do that themselves: a right-click on the microphone", dictation.by_hand("voice input", "off"))
+
     def test_a_terminal_says_it_in_one_line(self):
         self.assertEqual(dictation.told(), "You can speak instead of typing: /speak says how.")
         self.there()
@@ -211,6 +244,18 @@ class Command(Spoken):
         self.assertRegex(dictation.asked_for(), r"(?s)^Hold the key of Hex and speak.*while your agent works, too\.\nHex says of itself: ready\n")
         self.there()
         self.assertIn("Its key only works while Hex is open", dictation.asked_for("on"))
+
+    def test_it_removes_hex_after_a_second_word(self):
+        self.assertIn("nothing to remove", dictation.asked_for("remove"))
+        self.there(status="ready")
+        self.assertIn("/speak remove takes Hex away again", dictation.asked_for())
+        self.assertRegex(dictation.asked_for("remove yes"), "(?s)goes the way it came.*Settings > Apps")  # nobody knows its uninstaller
+        with mock.patch.object(dictation.EAR.it, "uninstaller", lambda: ["unins000.exe"]), mock.patch.object(dictation.EAR.it, "gathers", lambda: "742 MB"), mock.patch.object(subprocess, "Popen") as started:
+            self.assertRegex(dictation.asked_for("remove"), r"(?s)you can fetch it again.*\n/speak remove yes opens it\. /speak remove all deletes what Hex has gathered, too, 742 MB")
+            started.assert_not_called()
+            self.assertIn("go through it", dictation.asked_for(" Remove  all"))
+            self.assertEqual(started.call_args.args[0][-2:], ["goes", "leave-all"])
+            self.assertEqual(dictation.asked_for(), "The uninstaller of Hex opens.")
 
     def test_a_no_stays(self):
         self.assertIn("/speak on brings it back", dictation.asked_for("off"))

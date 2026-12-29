@@ -146,7 +146,7 @@ drive(async ({ call, run, until, shot, go, type }) => {
   out.no = await looks();
   if (toolset) {
     for (; !/voice input: off/.test(readFileSync(join(folder, 'settings.txt'), 'utf8')); await sleep(50)) ; // the page doesn't wait for that, and nor does the user
-    rmSync(join(folder, 'settings.txt'), { maxRetries: 50, retryDelay: 100 }); // an engine may be reading it just now // the options of the engine are kept there, too. Here it has a file of its own
+    rmSync(join(folder, 'settings.txt'), { maxRetries: 50, retryDelay: 100 }); // the options of the engine are kept there, too, and it may be reading them just now. Here it has a file of its own
     await run("$('ask').showModal(); $('ask').close()"); // the options are such a window, and it looks anew when they close
   } else if (kind === 'window') {
     await run(`$('${box}').value = '/speak on'; $('say').requestSubmit()`);
@@ -156,6 +156,43 @@ drive(async ({ call, run, until, shot, go, type }) => {
   }
   await until(`!${mic}.hidden`);
   out.back = await looks();
+
+  // Hex itself goes
+  const right = () => run(`${mic}.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))`);
+  answers({ says: 'a tavern' });
+  rmSync(join(folder, 'hex'), { recursive: true, force: true, maxRetries: 50, retryDelay: 100 });
+  if (!await run(`return ${mic}.dataset.does`)) { // else it is on its way since the switch was turned on, and the page looks by itself
+    await run(`${mic}.click()`); // the page looks once more, and it is there by now
+    await until(`${mic}.dataset.does === 'hears'`);
+    await keys('Escape');
+  }
+  await until(`!${mic}.dataset.does`);
+  await right();
+  await until("document.querySelector('.speakoffer .also')");
+  out.leave = { ...await looks(), ...await card(), also: await run("return document.querySelector('.speakoffer .also').textContent"), ticked: await run("return document.querySelector('.speakoffer input').checked") };
+  await shot(`speak_${kind}_leave`);
+  await press('No,');
+  out.leave.kept = await run("return !document.querySelector('.speakoffer') && (await (await fetch('speak')).json()).here");
+  if (toolset) { // the options have it, too
+    await run("import('./page/options.js').then(({ options }) => options())");
+    await until("[...$('ask').querySelectorAll('button')].some((one) => one.textContent === 'Remove Hex')");
+    await run("const one = [...$('ask').querySelectorAll('button')].find((its) => its.textContent === 'Remove Hex'); one.scrollIntoView({ block: 'center' }); one.click()");
+    await until("$('ask').querySelector('.speakoffer .also')");
+    out.options = await card();
+    await shot(`speak_${kind}_options`);
+    await press('No,');
+    await run("$('ask').close()");
+  }
+  await right();
+  await until("document.querySelector('.speakoffer .also')");
+  await run("document.querySelector('.speakoffer input').click()");
+  await press('Yes, remove');
+  await until(`${mic}.title.startsWith('The uninstaller of Hex is open')`);
+  out.leaves = await run(`return ${mic}.title`);
+  rmSync(join(folder, 'answers.json'), { maxRetries: 50, retryDelay: 100 });
+  rmSync(join(folder, 'hex'), { recursive: true, maxRetries: 50, retryDelay: 100 });
+  await until(`!${mic}.dataset.does`);
+  out.left = { ...await looks(), tip: await run(`return ${mic}.title`), card: await run("return Boolean(document.querySelector('.speakoffer'))") };
 
   if (kind === 'page') {
     await size(390, 760, true);

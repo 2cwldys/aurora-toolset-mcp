@@ -5,6 +5,7 @@
 //   start({ tell, back })   once. tell(words, bad): the page's own line for news, back: where the microphone is turned on again after a no. hears(on), if a page wants it: somebody speaks just now, as if they were typing
 //   beside(box)             a microphone behind this box. As often as one likes
 //   fresh()                 something about it may have been changed elsewhere
+//   isHere(), leaving(by)   whether Hex is on this computer, and the question whether it shall go, beside this button. The right button of the mouse on a microphone asks the same
 const SIGN = 'M12 3.2a2.8 2.8 0 012.8 2.8v5.4a2.8 2.8 0 01-5.6 0V6A2.8 2.8 0 0112 3.2zM6 11.4a6 6 0 0012 0M12 17.4v3.4M8.8 20.8h6.4';
 const LONGEST = 120; // seconds. Then it writes down what it has
 const KINDS = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'];
@@ -57,22 +58,23 @@ function drawn() {
     button.dataset.does = does;
     button.setAttribute('aria-pressed', String(does === 'hears'));
     button.title = { asks: 'Your browser asks whether this page may hear you', hears: 'It listens. Press once more when you are done, or Esc to forget it', writes: 'What you said is being written down', comes: state?.coming }[does]
-      ?? (state?.here ? 'Speak instead of typing. Press, speak, press once more: then you read it here before you send it' : 'Speak instead of typing');
+      ?? state?.tip ?? 'Speak instead of typing';
   }
 }
 
 export async function fresh(anew = false) {
   const said = await ask(anew ? '?anew' : '');
   if (said.trouble && !('here' in said)) { if (anew) tell(said.trouble, true); return; } // an older program behind this page, or none any more: then there is no microphone, and typing goes on
-  const came = state?.coming && !said.coming;
+  const came = state?.coming && !said.coming, went = Boolean(state?.leaves);
   clearTimeout(waits);
-  if (came && state.looks && !said.here && !said.trouble) { // it was only just pressed, and the program behind the page has other things to do, too
+  if (came && state.looks && said.here === went && !said.trouble) { // it was only just pressed, and the program behind the page has other things to do, too
     state = { ...state, looks: state.looks - 1 };
     waits = setTimeout(fresh, ASKS);
     return;
   }
   state = said;
   if (said.coming) waits = setTimeout(fresh, ASKS);
+  else if (came && went) tell(said.trouble || (said.here ? 'Hex is still here.' : 'Hex is gone from this computer. The microphone stays, and asks when you press it.'), said.here || Boolean(said.trouble));
   else if (came) tell(said.here ? `Hex is here. ${said.ready}` : said.trouble || 'Hex was not fetched. Press the microphone to try it once more.', !said.here);
   drawn();
   clearTimeout(asks);
@@ -114,6 +116,7 @@ export function beside(box) {
   button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SIGN}"/></svg><time aria-hidden="true"></time>`;
   button.setAttribute('aria-label', 'Speak');
   button.addEventListener('click', (event) => { event.preventDefault(); pressed(box, button); });
+  button.addEventListener('contextmenu', (event) => { if (!state?.here || now) return; event.preventDefault(); event.stopPropagation(); last = button; leaving(button); });
   const called = box.getAttribute('aria-label') ?? box.labels?.[0]?.textContent;
   box.after(button);
   if (called && box.labels?.[0]?.contains(button)) box.setAttribute('aria-label', called); // or a reader for the blind takes the button for a part of its name
@@ -253,14 +256,51 @@ function later() {
   ask('/later', { method: 'POST' });
 }
 
+/** A card beside a button: its title, its lines, and what can be pressed there, [[words, what it does, whether it is the usual one]]. more: what stands between */
+function asking(button, title, lines, answers, { itself = false, trouble = '', more = [] } = {}) {
+  const does = make('div', undefined, { className: 'does' });
+  for (const [words, run, first] of answers) {
+    const one = make('button', words, { type: 'button', className: first ? 'first' : '' });
+    one.addEventListener('click', run);
+    does.append(one);
+  }
+  card = make('div', undefined, { className: 'speakoffer', by: button, itself });
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-label', title);
+  card.append(make('h3', title), ...(trouble ? [make('p', trouble, { className: 'trouble' })] : []), ...lines.map((line) => make('p', line)), ...more, does);
+  (button.closest('dialog') ?? document.body).append(card); // behind a window that is open nothing can be pressed
+  const [at, own] = [button, card].map((one) => one.getBoundingClientRect());
+  const left = Math.max(8, Math.min(at.right - own.width, innerWidth - own.width - 8));
+  const top = Math.max(8, at.top - own.height - 10 > 8 ? Math.min(at.top, innerHeight - 8) - own.height - 10 : Math.min(at.bottom + 10, innerHeight - own.height - 8));
+  Object.assign(card.style, { left: `${left - own.left}px`, top: `${top - own.top}px` }); // it stands at 0, 0, and in a window with a frame of its own that isn't the corner of the page
+  if (!itself) does.querySelector('.first').focus();
+}
+
+export const isHere = () => Boolean(state?.here);
+
+/** Whether Hex itself shall go. Nothing happens before the yes, and its own uninstaller does it */
+export function leaving(button) {
+  if (card) shut();
+  const can = !state.leave.at(-1).includes('Settings >'), all = make('input', undefined, { type: 'checkbox' }), line = make('label', undefined, { className: 'also' });
+  line.append(all, ` Also delete what it has gathered, ${state.gathered}: its speech model, its settings and its history`);
+  asking(button, 'Remove Hex?', state.leave, [
+    ...(can ? [['Yes, remove Hex', async () => {
+      const way = all.checked ? '/leave-all' : '/leave';
+      shut();
+      state = { ...state, leaves: true, coming: 'The uninstaller of Hex opens', looks: LOOKS };
+      drawn();
+      tell('The uninstaller of Hex opens. Go through it.');
+      await ask(way, { method: 'POST' });
+      clearTimeout(waits);
+      waits = setTimeout(fresh, ASKS);
+    }]] : []),
+    [can ? 'No, keep it' : 'Good', shut, true],
+  ], { trouble: state.trouble, more: can && state.gathered ? [line] : [] });
+}
+
 /** What it is, how large it is, and what happens then. Nothing is fetched before the yes. itself: nobody has pressed the microphone, the page asks */
 function offered(button, itself = false) {
-  const answers = make('div', undefined, { className: 'does' });
-  const say = (words, does, first = false) => {
-    const one = make('button', words, { type: 'button', className: first ? 'first' : '' });
-    one.addEventListener('click', does);
-    answers.append(one);
-  };
+  const answers = [], say = (...one) => answers.push(one);
   const off = async () => { shut(); state = { ...state, asks: false, choice: 'off' }; drawn(); tell(`No microphone any more. ${page.back}`); await ask('/off', { method: 'POST' }); };
   if (!state.unfit) {
     say('Yes, fetch it', async () => {
@@ -273,15 +313,7 @@ function offered(button, itself = false) {
       waits = setTimeout(fresh, ASKS);
     }, true);
   }
-  say(state.unfit ? 'Good' : 'Not now', later);
+  say(state.unfit ? 'Good' : 'Not now', later, Boolean(state.unfit));
   say('No, take the microphone away', off);
-  card = make('div', undefined, { className: 'speakoffer', by: button, itself });
-  card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-label', 'Speak instead of typing?');
-  card.append(make('h3', 'Speak instead of typing?'), ...(state.trouble ? [make('p', state.trouble, { className: 'trouble' })] : []), ...(state.unfit || state.offer).split('\n').map((line) => make('p', line)), answers);
-  (button.closest('dialog') ?? document.body).append(card); // behind a window that is open nothing can be pressed
-  const [at, own] = [button, card].map((one) => one.getBoundingClientRect());
-  card.style.left = `${Math.max(8, Math.min(at.right - own.width, innerWidth - own.width - 8))}px`;
-  card.style.top = `${at.top - own.height - 10 > 8 ? at.top - own.height - 10 : Math.min(at.bottom + 10, innerHeight - own.height - 8)}px`;
-  if (!itself) answers.firstChild.focus();
+  asking(button, 'Speak instead of typing?', (state.unfit || state.offer).split('\n'), answers, { itself, trouble: state.trouble });
 }

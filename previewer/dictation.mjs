@@ -52,6 +52,8 @@ export async function heard(data, kind) {
 
 export const ANSWERS = ['on', 'later', 'off']; // as in dictation.py: what somebody can press when they are asked
 
+export const LEAVES = ['leave', 'leave-all']; // and when they want Hex itself to go
+
 /** One of them, as the user pressed it */
 export async function chosen(choice) {
   known = null;

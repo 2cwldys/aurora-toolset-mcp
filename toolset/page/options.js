@@ -2,6 +2,7 @@
 // Which there are says aurora_mcp/settings.py, and each library adds its own
 import { $, call, during, element, notice, read } from './small.js';
 import { show } from './handover.js';
+import { isHere, leaving } from '../view/speak.js';
 
 export async function options(back) {
   const { rows } = await during('Looking what you like', read('choices', 'options'));
@@ -28,6 +29,11 @@ export async function options(back) {
     says();
     head.append(element('b', `${name[0].toUpperCase()}${name.slice(1)}`), element('span', about));
     row.append(head, box, means);
+    if (name === 'voice input' && isHere()) { // the setting takes only the microphones away
+      const goes = element('button', 'Remove Hex', { type: 'button' });
+      goes.addEventListener('click', (event) => { event.preventDefault(); leaving(goes); });
+      row.append(goes);
+    }
     list.append(row);
   }
   show('Options', [element('p', 'They count at once, in all your modules, for you and for your agent.', { className: 'word' }), list], [['Back', back], ['Close', null]]);

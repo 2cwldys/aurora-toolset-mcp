@@ -213,11 +213,83 @@ class Getting(Hexed):
             self.assertIn("The one that is here goes on working", self.hex.renew(self.told.append, self.tells))
         self.assertFalse(self.hex.is_due())  # no setup opens by itself in the middle of something
 
-    def test_windows_takes_it_away_again(self):
+    def test_its_version_is_told(self):
         self.there()
-        with self.assertRaisesRegex(extras.Problem, r"Settings > Apps > Installed apps > Hex > Uninstall"):
-            self.hex.remove()
         self.assertEqual(self.hex.version(), extra_hex.version_of(sys.executable))
+
+
+@unittest.skipUnless(ON_WINDOWS, "on Linux it goes the way it came")
+class Leaving(Hexed):
+    """Its own uninstaller takes it away, after one question. What it has gathered goes only with a word of its own"""
+    def setUp(self):
+        super().setUp()
+        self.near, self.far = self.folder / "Local" / "hex", self.folder / "Roaming" / "hex"
+        self.program, self.uninstaller = self.far / "bin" / "hex.com", self.far / "uninstall" / "unins000.exe"
+        for file, size in ((self.program, 2_000_000), (self.uninstaller, 10), (self.far / "settings.json", 10), (self.far / "history.json", 10), (self.near / "models" / "parakeet" / "model.onnx", 7_000_000), (self.folder / "Roaming" / "other.json", 10)):
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(bytes(size))
+        self.apps = [{"DisplayName": "HexChat", "InstallLocation": f"{self.far}\\", "UninstallString": "never.exe"}, {"DisplayName": "Hex", "InstallLocation": "D:\\another\\", "UninstallString": "never.exe"},
+                     {"DisplayName": "Hex", "InstallLocation": f"{self.far}\\", "UninstallString": f'"{self.uninstaller}"'}]
+        self.clock, self.ended = 0.0, None
+        self.enterContext(mock.patch.dict(os.environ, LOCALAPPDATA=str(self.near.parent), APPDATA=str(self.far.parent)))
+        for where, name, what in ((self.hex, "program", lambda: [str(self.program)] if self.program.is_file() else None), (extra_hex, "apps", lambda: self.apps), (extra_hex.time, "sleep", self.second), (extra_hex.time, "monotonic", lambda: self.clock)):
+            self.enterContext(mock.patch.object(where, name, what))
+        self.opened = self.enterContext(mock.patch.object(extra_hex, "opened", return_value=mock.Mock(poll=lambda: self.ended)))
+        self.gone_after = 3
+
+    def second(self, seconds):
+        self.clock += seconds
+        if self.clock >= self.gone_after:
+            self.program.unlink(missing_ok=True)
+
+    def test_its_own_uninstaller_is_opened_and_what_it_has_gathered_stays(self):
+        said = []
+        self.hex.takes_away(lambda name, done, size, *words: said.append(" ".join((name, *words))))
+        self.assertEqual(self.opened.call_args.args, (str(self.uninstaller), self.hex.held_back))
+        self.assertEqual((set(said), self.hex.installed()), ({"The uninstaller of Hex is open: go through it"}, False))
+        self.assertEqual(self.hex.gathers(), "7 MB")
+        self.assertTrue((self.near / "models").exists() and (self.far / "history.json").exists())
+
+    def test_what_it_has_gathered_goes_only_if_that_was_said(self):
+        self.hex.takes_away(lambda *_: None, True)
+        self.assertEqual([one.exists() for one in (self.near, self.far / "settings.json", self.far / "history.json", self.near.parent, self.folder / "Roaming" / "other.json")], [False, False, False, True, True])
+        self.assertEqual(self.hex.gathers(), "")
+        self.program.write_bytes(b"")
+        with self.assertRaisesRegex(extras.Problem, "still here, so what it has gathered stays"):
+            self.hex.forgets()
+
+    def test_an_uninstaller_that_was_closed_changes_nothing(self):
+        """It goes on in a copy of itself, so the first one ends long before Hex is gone"""
+        self.ended, self.gone_after = 0, 60
+        self.hex.takes_away(lambda *_: None)
+        self.program.write_bytes(b"")
+        self.gone_after = 10**9
+        with self.assertRaisesRegex(extras.Problem, "Hex is still here: its uninstaller was closed.*Nothing was changed"):
+            self.hex.takes_away(lambda *_: None, True)
+        self.assertTrue((self.near / "models").exists())
+
+    def test_one_that_came_in_another_way_goes_that_way(self):
+        self.apps.pop()  # another Hex is no Hex
+        self.assertEqual(self.hex.uninstaller(), [])
+        with self.assertRaisesRegex(extras.Problem, r"Settings > Apps > Installed apps > Hex > Uninstall"):
+            self.hex.takes_away()
+        self.opened.assert_not_called()
+        self.apps.append({"DisplayName": "Hex 3.9.1", "UninstallString": f'"{self.uninstaller}" /LOG'})  # without a place it is the one of its uninstaller
+        self.assertEqual(self.hex.uninstaller(), [str(self.uninstaller), "/LOG"])
+
+    def test_from_a_terminal_it_asks_once(self):
+        for answer, code, here in (("no", 1, True), ("yes", 0, False)):
+            with mock.patch.object(extras, "named", lambda name: self.hex), mock.patch("builtins.input", return_value=answer) as asked, contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(extras.main(["hex", "--remove"]), code, said.getvalue())
+            self.assertEqual((asked.call_count, self.hex.installed()), (1, here))
+        self.assertIn("Open the uninstaller of Hex?", asked.call_args.args[0])
+        self.assertIn("2 MB are free again.", said.getvalue())
+        self.assertRegex(said.getvalue(), r"What Hex has gathered is still there, 7 MB: its speech model.*delete .*Local.hex and ")
+
+    def test_windows_own_list_is_only_read(self):
+        """Whatever this computer has: names and values, and no fault"""
+        with mock.patch.object(extra_hex, "apps", APPS):
+            self.assertTrue(all(isinstance(value, str) for one in extra_hex.apps() for value in one.values()))
 
 
 class OnLinux(Hexed):
@@ -234,7 +306,8 @@ class OnLinux(Hexed):
         self.assertEqual((ran.call_args.args[0], ran.call_args.kwargs), (["/usr/bin/hex", "transcribe", "/home/me/said.wav"], {"kind": turns.VOICE}))
 
 
-REAL = extra_hex.opened
+REAL, APPS = extra_hex.opened, extra_hex.apps
+
 
 class Source(unittest.TestCase):
     def test_the_submodule_stands_at_the_version_that_is_fetched(self):

@@ -17,6 +17,8 @@ button.speak[hidden], [hidden] + button.speak { display: none; }
   box-shadow: 0 18px 50px rgb(0 0 0 / 60%); font: 14px/1.5 "Segoe UI", system-ui, sans-serif; text-align: left; }
 .speakoffer h3 { margin: 0 0 7px; font-size: 17px; font-weight: 600; color: var(--gold, #dcb767); }
 .speakoffer p { margin: 0 0 9px; }
+.speakoffer .also { display: flex; gap: 8px; align-items: baseline; margin: 0 0 9px; cursor: pointer; }
+.speakoffer .also input { flex: none; width: auto; margin: 0; }
 .speakoffer .trouble { color: var(--bad, #f0a08e); }
 .speakoffer .does { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
 .speakoffer button { width: auto; min-height: 36px; margin: 0; padding: 6px 12px; font: inherit; color: inherit; background: rgb(140 140 150 / 14%); border: 1px solid rgb(140 140 150 / 40%); border-radius: 9px; cursor: pointer; }

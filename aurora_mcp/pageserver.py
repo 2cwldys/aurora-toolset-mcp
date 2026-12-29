@@ -254,6 +254,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.answer(400, b"not understood")
         elif way == ["speak"]:  # a recording, which only becomes text in the box where it was spoken
             return self.spoken(data=data)
+        elif way[0] == "speak" and way[1:] in (["leave"], ["leave-all"]):  # Hex itself shall go. No agent has a part in that
+            return self.spoken(way[1:])
         elif way[0] == "speak" and way[1:] in (["on"], ["later"], ["off"]):  # a button about it: the server of the agent keeps that, as it does with the switch at the top
             say(said="", yes=False, scene="", ask="offer voice input", answer=way[1])
             return self.answer(200, b"{}", KINDS[".json"])

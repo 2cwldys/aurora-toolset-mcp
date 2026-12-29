@@ -51,6 +51,25 @@ A phone has no such button: there the microphone is on its own keyboard already.
 
 You want it before you talk to an agent? Double-click `tools\install_hex.cmd`, or `setup_hex.cmd` in the folder `local_agent`. On Linux you install Hex as [its own page](https://github.com/anomalyco/hex#downloads) says, and it is found by itself.
 
+## Take Hex away again
+
+Nobody has to keep it. You type as before, and you can fetch it again whenever you like.
+
+| Where | What you do |
+|---|---|
+| On any page | Press the **right** button of your mouse on the microphone, then *Yes, remove Hex* |
+| In [our own toolset](toolset.md) | *File > Options > Voice input > Remove Hex* |
+| In the window of the local agent, or its terminal | Write `/speak remove` |
+| Without any of them | *Settings > Apps > Installed apps > Hex* in Windows, or `tools\install_hex.cmd --remove` in a command line |
+
+<div align="center">
+<img src="../../docs/images/speak_remove.webp" alt="A card above the microphone: Remove Hex? Hex writes down what you say, here and in every other program in which you hold its key. Without it you type as before. Its own uninstaller opens, and you go through it. Below it an empty tick: Also delete what it has gathered, 742 MB: its speech model, its settings and its history. Two buttons: Yes, remove Hex, and No, keep it" width="60%">
+</div>
+
+- **The uninstaller of Hex itself opens,** and you go through it. If you close it, nothing was changed.
+- **What Hex has gathered stays,** unless you set the tick: its speech model, its settings and the history of what you said. If you mean to come back, leave it, and nothing big has to be fetched a second time.
+- **You only want the microphones gone?** That is *No, take the microphone away*, or `voice input: off`. Hex stays then, with its key.
+
 ## Without the button
 
 While Hex is open, it has a key of its own. Hold it, speak, let go: your words land where the cursor is, in every program. So you can speak to Claude in a terminal, too, or to the local agent, or into a script. Which key it is you see in the settings of Hex, and there you can change it.
@@ -69,7 +88,7 @@ With the model for English that list only counts if *Vocabulary help* is switche
 - **The recognition of your browser is never used.** That one sends your voice to a company.
 - **Hex is an own program.** What its key hears never comes to us: it goes from Hex into the box where your cursor is.
 
-It goes into Windows, because its key works everywhere. *Settings > Apps > Installed apps* takes it away again.
+It goes into Windows, because its key works everywhere. How it leaves again: [take Hex away again](#take-hex-away-again).
 
 ## When it goes wrong
 
@@ -82,6 +101,7 @@ It goes into Windows, because its key works everywhere. *Settings > Apps > Insta
 | *"Hex heard no words in that"* | It was too short or too quiet. Say it once more, a little longer |
 | *"Hex wrote nothing down: ..."* | Behind it stands what Hex itself says. Mostly its speech model isn't there yet: open Hex once |
 | *"The setup of Hex was closed, and Hex isn't there"* | Nothing was changed. Press the microphone again when you want it |
+| *"Hex is still here: its uninstaller was closed"* | Nothing was changed. Do it once more when you want it gone |
 | The words stand there, and some are wrong | Put them right before you send them. If it is always the same name: [the names of your world](#the-names-of-your-world) |
 | The key of Hex writes nothing into your terminal | Hex has to be open. Does your terminal paste with Ctrl+V? If not, a click with the right mouse button pastes |
 
@@ -94,8 +114,9 @@ It goes into Windows, because its key works everywhere. *Settings > Apps > Insta
 | They were never asked | The page does that by itself, once. Don't ask a second time in the chat. Without any page, `prefer("voice input", "on")` tells you what to say |
 | They want it back after a no | `prefer("voice input", "ask")` |
 | They never want to be asked | `prefer("voice input", "off")` |
+| They want Hex gone from their computer | *"Right-click the microphone and press Yes, remove Hex"*, in a terminal `/speak remove` |
 
-- **Never fetch Hex, and never start its script.** It puts itself into Windows, so only the user does that. After `prefer("voice input", "on")` the answer tells you what to say to them.
+- **Never fetch Hex, never remove it, and never start its script.** It puts itself into Windows, so only the user does that. After `prefer("voice input", "on")` the answer tells you what to say to them.
 - **A name that sounds odd** may be one that was heard wrong: *"till verton"* is Tilverton. Look at the names in the module before you ask, and before you make a new place of that name.
 - **Ask when a number or a name decides much.** *"Fifteen"* and *"fifty"* sound alike.
 - Nothing about the microphone goes through you or the engine: the page, its server and `aurora_mcp/dictation.py` do it, so it works while you work.

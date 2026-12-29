@@ -2764,6 +2764,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A card that is placed by numbers lands somewhere else inside a dialog.** `position: fixed` counts from the corner of the page, but in a window with a frame, a transform or a filter of its own it
+  counts from that one. The card "Remove Hex?" hung half below the screen. Put it at 0, 0, measure where it really stands, and move it by the difference (`previewer/page/speak.js: asking`).
 - **A key that comes between two pictures was lost.** What stands nearest was looked up once for each picture, and drawing the game anew forgot it until the next one. Whoever closed a chest and
   pressed E at once pressed for nothing, and on a slow computer that is a long moment. A key looks for itself what it is about (`play.js: key`).
 - **Whoever ran into a talk with a key held down never read it.** A key that is held comes again and again, and each time it ended the talk, also one that waited for the last blow of a fight and that

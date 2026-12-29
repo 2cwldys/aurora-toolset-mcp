@@ -145,6 +145,7 @@ On an RTX 5060 Ti the start takes about 15 seconds, and each step then about one
 |---|---|
 | `/speak` | says what would be fetched and how large it is, or, once Hex is there, how it works |
 | `/speak yes` | fetches it, 35 MB. Its own setup opens, and you go through it |
+| `/speak remove` | takes Hex away again. It says first what happens, and `/speak remove yes` opens the uninstaller of Hex |
 | `/speak off`, `/speak on` | nobody speaks of it again, and back |
 | `setup_hex.cmd` | the same without the agent. `setup_hex.cmd --try D:\hello.wav` writes down a recording of yours |
 

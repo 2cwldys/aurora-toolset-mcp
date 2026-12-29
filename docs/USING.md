@@ -116,6 +116,7 @@ while your agent is still building, just as typing does.
 - **It listens only between your two presses.** Then the button is red, moves with your voice and counts the seconds. Esc forgets what you said. The recording is deleted as soon as it is written down.
 - **Without the button:** while Hex is open, its own key works in every box of every program, also in a terminal where you talk to Claude or to the local agent.
 - **You don't want it?** *No, take the microphone away.* The switch **Voice input** at the top of the preview page brings it back, or `voice input: ask` in `settings.txt`.
+- **You want Hex gone from your computer?** Press the right mouse button on the microphone, or choose *File > Options > Voice input > Remove Hex* in our own toolset. The uninstaller of Hex opens. What it has gathered stays unless you set the tick.
 
 More, with pictures: [Speak instead of typing](../aurora_mcp/study/speak.md).
 

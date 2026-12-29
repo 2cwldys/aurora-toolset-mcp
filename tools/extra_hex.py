@@ -3,8 +3,8 @@
     hex transcribe FILE     prints what is said in a recording, whether Hex runs or not
     hex status              what the running Hex says of itself
 
-It is no program for this project alone: its own setup puts it into Windows, where its key works in every box of every program, and Windows takes it away again. So only that setup is fetched, checked and
-opened, and whoever sits there goes through it. Its speech model it fetches itself at its first start. Nothing here ever opens a microphone."""
+It is no program for this project alone: its own setup puts it into Windows, where its key works in every box of every program, and its own uninstaller takes it away again. So only that setup is fetched, checked and
+opened, or that uninstaller, and whoever sits there goes through it. Its speech model it fetches itself at its first start. Nothing here ever opens a microphone."""
 import contextlib
 import ctypes
 import json
@@ -28,10 +28,33 @@ from extras import NotThere, Piece, Problem
 
 PATIENCE = 120  # seconds for one recording. A page sends at most two minutes
 SETS_UP = 1800  # seconds for somebody to go through its setup
+GOES_ON = 120  # seconds for its uninstaller after it seems to have ended: it goes on in a copy of itself, or it couldn't delete its own file
+APPS = r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
 ENDINGS = (".com", ".exe") if os.name == "nt" else ("",)  # as Windows itself looks for a program: the small .com is the one for a command line
 ALONE = 740  # what Windows says of a setup that wants to ask for the rights of an administrator first
 SIGNS = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 PAGE = "https://github.com/anomalyco/hex#downloads"
+
+
+def apps():
+    """[{name: value}] of what Windows can take away again, as its own list of apps has it"""
+    out = []
+    with contextlib.suppress(ImportError):
+        import winreg
+        for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+            with contextlib.suppress(OSError), winreg.OpenKey(root, APPS) as all_of_them:
+                for n in range(winreg.QueryInfoKey(all_of_them)[0]):
+                    with contextlib.suppress(OSError), winreg.OpenKey(all_of_them, winreg.EnumKey(all_of_them, n)) as one:
+                        out.append({name: str(value) for name, value, _ in (winreg.EnumValue(one, k) for k in range(winreg.QueryInfoKey(one)[1]))})
+    return out
+
+
+def weight(files):
+    size = 0
+    for file in files:
+        with contextlib.suppress(OSError):
+            size += file.stat().st_size if file.is_file() else 0
+    return size
 
 
 def plain(text):
@@ -90,9 +113,11 @@ class Hex(extras.Extra):
         program = self.program()
         return version_of(Path(program[0]).with_suffix(".exe")) or version_of(program[0]) if program else self.pinned["version"]
 
+    def model(self):
+        return large(self.pinned["model"]["size"])
+
     def told(self, size=""):
-        model = self.pinned["model"]
-        return (f"{self.pinned['about']}, is fetched once: {self.costs()}. Its own setup opens then and puts it into Windows. At its first start Hex fetches its speech model itself, for English {large(model['size'])}. "
+        return (f"{self.pinned['about']}, is fetched once: {self.costs()}. Its own setup opens then and puts it into Windows. At its first start Hex fetches its speech model itself, for English {self.model()}. "
                 "What you say never leaves this computer")
 
     # ---- using it ----
@@ -198,10 +223,76 @@ class Hex(extras.Extra):
             return f"Hex stays as it is: {err}."
         return f"Hex is now {self.version() or version}."
 
-    def remove(self):
+    # ---- taking it away ----
+    def uninstaller(self):
+        """[the program that takes Hex away again, its words], or []. Another program can be called Hex, too: it has to lie where the one lies that is used here"""
+        program = Path((self.program() or [""])[0])
+        for one in apps() if self.installed() and not outside.here() else ():
+            if not re.fullmatch(r"Hex(?: v?[\d.]+)?", one.get("DisplayName", "")) or not (line := one.get("UninstallString", "").strip()):
+                continue
+            command = [line] if Path(line).is_file() else [quoted or word for quoted, word in re.findall(r'"([^"]+)"|(\S+)', line)]
+            if Path(one.get("InstallLocation", "").strip('" ') or Path(command[0]).parent.parent) in program.parents:
+                return command
+        return []
+
+    def by_windows(self):
+        return ("Hex was installed on this computer in another way, so it goes the way it came: on Windows with Settings > Apps > Installed apps > Hex > Uninstall, on Linux with what has brought it. "
+                "Without it you type as before. In the pages the microphone goes away with the setting \"voice input\": off")
+
+    def gathered(self):
+        """[the folders and files with what Hex has gathered]: its speech models and its logs, its settings and its history. Its uninstaller leaves all of that behind, as its page docs/windows.md says"""
+        if outside.here():
+            return []
+        near, far = (Path(os.environ[name], "hex") if os.environ.get(name) else None for name in ("LOCALAPPDATA", "APPDATA"))
+        return [one for one in (near, *(far / name for name in ("settings.json", "history.json") if far)) if one and one.exists() and not one.is_symlink() and not one.is_junction()]
+
+    def gathers(self):
+        """How large that is, in words, "" if there is nothing"""
+        size = sum(weight(one.rglob("*") if one.is_dir() else [one]) for one in self.gathered())
+        return large(size) if size else ""
+
+    def forgets(self):
+        """Deletes it. Only when Hex itself is gone, or it would miss it"""
+        if self.installed():
+            raise Problem("Hex is still here, so what it has gathered stays, too")
+        for one in self.gathered():
+            try:
+                shutil.rmtree(one) if one.is_dir() else one.unlink()
+            except OSError as err:
+                raise Problem(f"Hex is gone, but not all that it has gathered could be deleted: {err.strerror or err}. What is left lies in {one}") from err
+
+    def takes_away(self, tells=None, all_of_it=False):
+        """Opens its own uninstaller, and waits until Hex is gone. Whoever sits there goes through it: nobody clicks for them. all_of_it: what it has gathered goes, too"""
+        if not self.installed():
+            raise Problem("Hex isn't here")
+        if not (command := self.uninstaller()):
+            raise Problem(self.by_windows())
+        begun, until, over = opened(command[0], self.held_back, *command[1:]), time.monotonic() + SETS_UP, 0
+        while self.installed():
+            (tells or engine.bar)("The uninstaller of Hex", 0, 0, "is open: go through it")
+            if begun and begun.poll() is not None:
+                over = over or time.monotonic() + GOES_ON
+            if time.monotonic() > (over or until):
+                raise Problem("Hex is still here: its uninstaller was closed, or nobody has gone through it yet. Nothing was changed")
+            time.sleep(1)
         shutil.rmtree(self.home, ignore_errors=True)
-        raise Problem(f"Its own setup has put Hex into Windows, so Windows takes it away again: Settings > Apps > Installed apps > Hex > Uninstall.\n  Without it you type as before. In the pages the microphone goes away with the setting "
-                      "\"voice input\": off." if self.installed() else "Hex isn't here.")
+        if all_of_it:
+            self.forgets()
+
+    def goodbye(self):
+        return "Open the uninstaller of Hex? Without Hex its key writes in no program any more" if self.installed() else ""
+
+    def remove(self):
+        """--remove -> bytes freed"""
+        there = lambda: weight(Path(os.environ["APPDATA"], "hex").rglob("*")) if os.environ.get("APPDATA") else 0
+        before = there()
+        self.takes_away()
+        return max(0, before - there())
+
+    def rest(self):
+        """Its uninstaller has left it, and so does this"""
+        return (f"What Hex has gathered is still there, {size}: its speech model, its settings and its history. If you don't want that any more, delete {' and '.join(map(str, self.gathered()))}."
+                if (size := self.gathers()) else "")
 
 
 def waited_for(done, seconds=8):
@@ -212,10 +303,10 @@ def waited_for(done, seconds=8):
     return there
 
 
-def opened(setup, held_back):
-    """Opens a setup -> its process, or None if Windows asks for more rights first and starts it itself"""
+def opened(setup, held_back, *words):
+    """Opens a setup or an uninstaller -> its process, or None if Windows asks for more rights first and starts it itself"""
     try:
-        return subprocess.Popen([str(setup)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return subprocess.Popen([str(setup), *words], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError as err:
         if getattr(err, "winerror", None) != ALONE:
             raise held_back(setup, err) from None

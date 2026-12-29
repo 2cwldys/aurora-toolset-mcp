@@ -40,6 +40,8 @@ def dictates(folder):
     hexed.program = lambda: words(folder / "answers.json") if (folder / "answers.json").is_file() else None
     os.environ["AURORA_HEX"] = "made up"  # so it is started like any other program also where Linux is behind Wine
     dictation.begins = lambda: dictation.keeps(words="Hex is being fetched: 10 of 35 MB") or "It is on its way."
+    hexed.uninstaller, hexed.gathers, hexed.version = lambda: ["unins000.exe"], lambda: "742 MB", lambda: "3.9.1"
+    dictation.leaves = lambda word: dictation.keeps(words=f"The uninstaller of Hex is open: {word}", leaves=True)
     return dictation
 
 
@@ -79,6 +81,14 @@ def holds(test, saw):
         test.assertEqual([saw[name]["said"] for name in ("fails", "nothing", "gone")], [""] * 3)
         test.assertEqual(len(saw["much"]["said"]), saw["much"]["most"])
         test.assertRegex(saw["much"]["notice"], r"^Not all of it had room in this box\. The rest: .*word$")
+    with test.subTest("Hex itself goes only after a yes, and what it has gathered only with a tick"):
+        test.assertEqual((saw["leave"]["words"][0], saw["leave"]["words"][3:], saw["leave"]["seen"], saw["leave"]["on"], saw["leave"]["ticked"]), ("Remove Hex?", ["Yes, remove Hex", "No, keep it"], True, "card", False))
+        test.assertIn("Also delete what it has gathered, 742 MB: its speech model, its settings and its history", saw["leave"]["also"])
+        test.assertEqual((saw["leave"]["kept"], saw["leaves"]), (True, "The uninstaller of Hex is open: leave-all"))
+        test.assertIn("Hex is gone from this computer", saw["left"]["notice"])
+        test.assertTrue(saw.get("options", {"seen": True})["seen"])
+        test.assertEqual((saw["left"]["hidden"], saw["left"]["card"]), (False, False))
+        test.assertRegex(saw["left"]["tip"], "it needs Hex, 35 MB from github.com, and its speech model of 731 MB")
     with test.subTest("a no takes it away, and the settings bring it back"):
         test.assertEqual((saw["no"]["hidden"], saw["back"]["hidden"]), (True, False))
 
