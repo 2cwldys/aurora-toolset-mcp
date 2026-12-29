@@ -528,6 +528,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A click test read an empty line, and only on a busy computer** (`toolset/with_tells.mjs`): the news that words were taken back came before the answer that puts them into the line again. What a
+  test reads next is what it waits for, and not a message about it. To see such a place, hold back one answer by 400 ms in the page (`window.fetch`), and run it
+- **`ERR_MODULE_NOT_FOUND` for a file of the preview page, in a test that loads a page file of the toolset with Node alone** (`toolset/test_wizards.py: ASKS`): the server of the window lends the page
+  `../view/…`, and without it Node looks in a folder that is not there. `registerHooks` says where they lie. Whoever lets `toolset/page/small.js` import something runs all of `toolset/test_*.py`
+  before the push, for nearly every page file imports that one
 - **A tune that began again by itself looked like a tune that a change had begun anew** (`toolset/with_ears.mjs`): it lasts 1.6 seconds and rests for 4, and on a slow computer one of its own
   beginnings fell into the moment that was looked at. *Before a test says "nothing begins here", give everything that comes again by itself a pause longer than the test, and hold the test there for
   some seconds once: it must stay green.*

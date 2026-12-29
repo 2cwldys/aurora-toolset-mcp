@@ -38,7 +38,7 @@ drive(async ({ call, run, shot }) => {
   await until("$('toldso').className === 'waits'");
   out.nobody.waits = await line();
   await run("$('toldso').querySelector('button').click()");
-  await until("$('toldso').className === 'none'");
+  await until("$('toldso').className === 'none' && $('tell').value"); // the line knows it a moment before the words are back
   out.nobody.back = await run("return $('tell').value");
   await run("$('tell').value = ''");
 
