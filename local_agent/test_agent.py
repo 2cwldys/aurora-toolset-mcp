@@ -2284,6 +2284,12 @@ class Alone(unittest.TestCase):
                 mock.patch.object(self.alone.demands, "checked", lambda *_: [one._replace(state=demands.MISSING)]), mock.patch.object(self.alone.demands, "next_ones", lambda some, *_, **__: some):
             self.alone.built("a cook", str)
         self.assertEqual(sent.count("make_person"), 3)
+        sent.clear()
+        with mock.patch.object(self.alone.paper, "opened", lambda *_: contextlib.nullcontext(Game)), mock.patch.object(self.alone.demands, "heard", lambda wish: [one]), \
+                mock.patch.object(self.alone.demands, "checked", lambda *_: [one._replace(state=demands.MISSING)]), mock.patch.object(self.alone.demands, "next_ones", lambda some, *_, **__: some), \
+                mock.patch.object(Game, "call", staticmethod(lambda tool, **given: sent.append(tool) or held.update({"hall.git": len(sent)}) or ["Made"])):  # they only change their places, each time
+            self.alone.built("a cook", str)
+        self.assertEqual(sent.count("make_person"), self.alone.AGAIN)
 
     def test_a_door_is_tried_again_when_its_house_was_just_put_there(self):
         """The same call may be right the second time: what it needed was only missing"""

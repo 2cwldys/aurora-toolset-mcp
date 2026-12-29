@@ -25,6 +25,7 @@ import unheard  # noqa: F401  ten that nobody mends for
 import unseen  # noqa: F401  and ten more
 
 ROUNDS = 72  # so often it is asked what is missing
+AGAIN = 3  # so often the same call is sent: people who are asked for anew only change their places
 TROUBLE = re.compile(r"\bERR\b|Not understood|Not used|LEFT OVER|NOT DONE")
 OPEN_AIR = re.compile(r"town|army|pass\b|market|oasis|harbor|camp|village")
 
@@ -76,8 +77,8 @@ def built(wish, look, note=lambda line: None):
     with paper.opened(None) as game, mock.patch.object(aurora_mcp, "told_along", lambda call: (wish, "local agent")):
         def do(tool, given, anew=False):
             """anew: what it needs was only just made"""
-            if (tool, given) in vain and not anew:  # the same words get the same answer
-                note(f"-- not sent again: {tool}, it changed nothing before with just these words")
+            if ((tool, given) in vain or [one[:2] for one in log].count((tool, given)) >= AGAIN) and not anew:  # the same words get the same answer
+                note(f"-- not sent again: {tool}, just these words changed nothing before, or were sent {AGAIN} times")
                 return False
             before, began = game.files(), time.time()
             try:
