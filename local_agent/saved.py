@@ -14,6 +14,7 @@ import furniture
 import palette
 import plans
 import roomsense
+import terrain
 import walk
 import wardrobe
 import worlds
@@ -54,7 +55,7 @@ class Built:
         self.haks = tuple(str(one["Mod_Hak"]) for one in load_gff(self.files["module.ifo"])[0].get("Mod_HakList", [])) if self.files else ()
         self.plan = plans.Plan(self.files, self.haks)
         self.areas = {name[:-4]: load_gff(data)[0] for name, data in self.files.items() if name.endswith(".are")}
-        self.people, self.things = [], []
+        self.people, self.things, self.loose = [], [], []  # loose: what lies on the ground to be picked up
         for area in self.areas:
             git = load_gff(self.files[f"{area}.git"])[0]
             for one in git.get("Creature List", []):
@@ -63,6 +64,7 @@ class Built:
                 self.people.append({"area": area, "words": f"{creatures.called(one)} {one.get('Tag', '')} {one.get('TemplateResRef', '')} {self.beast(one)}".lower().replace("_", " "), "at": (float(one["XPosition"]), float(one["YPosition"])), "worn": worn,
                                     "fields": one, "says": " ".join(line["text"] for line in dialogs.every(dialogs.lines_in(talk))) if talk else "",
                                     "talks": bool(talk) and any(one["replies"] for one in dialogs.lines_in(talk)) and len([*dialogs.every(dialogs.lines_in(talk))]) > 2})
+            self.loose += [{"area": area, "words": f"{self.item(one)} {one.get('TemplateResRef', '')}".lower(), "at": (float(one["XPosition"]), float(one["YPosition"]))} for one in git.get("List", [])]
             for one in git.get("Placeable List", []):
                 code = str(one.get("TemplateResRef", "")).lower()
                 self.things.append({"area": area, "code": code, "words": f"{creatures.called(one)} {code} {furniture.ROLE_OF.get(code, '')}".lower(), "at": (float(one["X"]), float(one["Y"])), "up": float(one.get("Z", 0)), "own": bool(code) and code not in games()})
@@ -87,8 +89,9 @@ class Built:
         return bool(self.plan.tileset(area).interior)
 
     def ground(self, area):
-        """The terrains of its corners"""
-        return {name for name, _ in self.plan.land(area).corner.values()}
+        """The terrains of its corners. In the sewers the "pit" is water"""
+        land = self.plan.land(area)
+        return {"water" if name in terrain.wet(land.set) else name for name, _ in land.corner.values()}
 
     def ready_rooms(self, words):
         """The ready-made rooms of the tileset that are there: their furniture is a part of the tile, and no thing"""

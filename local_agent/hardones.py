@@ -168,7 +168,7 @@ def groups(those, meters=10):
 
 def texts(built):
     """All that can be read or heard: names, signs, what people say, the journal"""
-    return " ".join([*map(words_for, built.areas.values()), *(one["words"] for one in (*built.people, *built.things, *built.doors)), *(one["says"] for one in built.people), *journal(built)]).lower()
+    return " ".join([*map(words_for, built.areas.values()), *(one["words"] for one in (*built.people, *built.things, *built.doors, *built.loose)), *(one["says"] for one in built.people), *journal(built)]).lower()
 
 
 def journal(built):

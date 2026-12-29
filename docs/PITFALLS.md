@@ -525,6 +525,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A proof on the old code that ran the new one**: a new test has to be red with the code as it was. The Python of a working copy puts the engine of ITS folder in front, so a test in another folder
+  was run with the wrong one, and was green. Start each folder with its own `runtime`, or put its `aurora_mcp` in front by hand.
+- **A princess was a head without a body** (`local_agent/alone.py: taken`): the module was kept, and the hak with her gown went away with the paper. Whoever keeps a module keeps its haks and texts,
+  too, and whoever takes a picture of it opens it with them.
 - **Two tests skipped themselves because "the game isn't here", and it was.** An earlier test let `resman.create` give an empty game, and `terrain.game_files` keeps its first answer, so everything
   after it found none. Whoever replaces what a kept answer is made of clears that answer before and after (`terrain.game_files.cache_clear`). A test that runs alone and skips in its file shows this.
 - **A hidden element stands at 0, 0** (`toolset/with_steer.mjs`): the test of the camera keys took the middle of all signs in the picture. A sign that left the picture is hidden,

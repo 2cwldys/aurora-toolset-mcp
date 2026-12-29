@@ -1968,7 +1968,7 @@ class Trials(unittest.TestCase):
             self.assertEqual((sum(fine for _, fine in right), len({what for what, _ in right})), (0, len(checks)), name)
             self.assertTrue(15 <= len(checks) <= 60, name)
             self.assertIn(name, self.trials.LONG_ONES)  # an hour of them runs only when they are named
-        self.assertEqual((broken, len(hard.HARD), {*hard.APART} <= {*hard.HARD}), ([], 20, True))
+        self.assertEqual((broken, len(hard.HARD), {*hard.APART} <= {*hard.HARD}), ([], 30, True))
 
     def test_who_walks_sits_and_sells_is_counted_however_it_was_made(self):
         """The game walks its people by waypoints alone, "rest" sits with crossed legs, and a weapon stall is a stall. A weapon rack is none"""
@@ -2204,6 +2204,55 @@ class Trials(unittest.TestCase):
             self.assertEqual(asyncio.run(typist.next()), "/quit")
         self.assertEqual(([one for one in asked if one[0] != "wait"], asleep.await_count), ([("close_toolset", {"keep_changes": True})] * 3, 2))
         self.assertEqual([one[0] for one in asked[:2]], ["wait", "close_toolset"])
+
+
+class Alone(unittest.TestCase):
+    """What alone.py makes of the hints of a wish, without a model"""
+    @classmethod
+    def setUpClass(cls):
+        import alone
+        cls.alone = alone
+
+    def test_the_calls_of_a_hint(self):
+        """A bracket within the quotes ends no call, and what is only told is none"""
+        self.assertEqual(self.alone.calls('furnish(area="AREA", what="an altar (old)") if it isn\'t there yet, then make_person(area="AREA", who="a priest prays")'),
+                         [("furnish", {"area": "AREA", "what": "an altar (old)"}), ("make_person", {"area": "AREA", "who": "a priest prays"})])
+        self.assertEqual(self.alone.calls("Ask the user (they know). place(area, things)"), [])
+
+    def test_people_of_one_place_come_in_one_call(self):
+        one = lambda words, kind="person", about="": demands.Demand(words, kind, 1, about)
+        call = lambda who, area="hall", **more: ("make_person", {"area": area, "who": who, **more})
+        made = [(one("a king"), "hall", call("a king")), (one("a throne", "thing"), "hall", ("furnish", {"area": "hall", "what": "a throne"})), (one("a cook"), "hall", call("a cook")), (one("a red cloak", "looks", "a king"), "hall", call("with a red cloak", name="king"))]
+        self.assertEqual(self.alone.together(made), [call("a king\na cook"), ("furnish", {"area": "hall", "what": "a throne"}), call("with a red cloak", name="king")])
+        self.assertEqual(self.alone.together(made[:2]), [made[0][2], made[1][2]])
+
+    def test_it_begins_with_the_place(self):
+        heard = [demands.Demand("a crypt", "room", start=0, how='new_area(name="Crypt", rooms="a crypt")'), demands.Demand("a chest", "thing", start=20)]
+        self.assertEqual(self.alone.begins("a crypt with a chest", heard), [("new_area", {"name": "Crypt", "rooms": "a crypt"})])
+        self.assertEqual(self.alone.begins("a small market with a chest", [demands.Demand("a small market", "area", start=0)]), [("new_area", {"name": "Small Market"})])  # under the open sky
+
+    def test_the_haks_of_a_kept_module_lie_beside_it(self):
+        """A princess in a gown of ours was a head without a body in the module that was kept: only the .mod was written"""
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            for name, data in (("modules/on_paper.mod", b"MOD"), ("hak/my_things.hak", b"HAK"), ("tlk/own.tlk", b"TLK"), ("hak/note.txt", b"no")):
+                (home / name).parent.mkdir(exist_ok=True)
+                (home / name).write_bytes(data)
+            self.assertEqual(self.alone.taken(home / "modules/on_paper.mod"), {"": b"MOD", "my_things.hak": b"HAK", "own.tlk": b"TLK"})
+
+    def test_a_wish_is_named_or_said(self):
+        """Of a name that nobody knows it says which there are, and a wish of one's own is told as far as the libraries see it"""
+        said = io.StringIO()
+        with mock.patch.object(sys, "argv", ["alone.py", "nosuch"]), contextlib.redirect_stderr(said), self.assertRaises(SystemExit):
+            self.alone.main()
+        self.assertIn("no wish is called nosuch", said.getvalue())
+        said, asked = io.StringIO(), []
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(sys, "argv", ["alone.py", "a crypt with a chest", "--keep", str(Path(folder) / "x.mod")]), contextlib.redirect_stdout(said), \
+             mock.patch.object(self.alone, "built", lambda wish, look, note: asked.append(wish) or ({"": b"MOD", "mine.hak": b"HAK"}, [("furnish", {}, "ERR no"), ("place", {}, "OK")], "1 of 2 demands")):
+            self.alone.main()
+            self.assertEqual([(Path(folder) / name).read_bytes() for name in ("x.mod", "mine.hak")], [b"MOD", b"HAK"])
+            self.assertIn("ERR no", (Path(folder) / "x.log").read_text("utf-8"))
+        self.assertEqual((asked, said.getvalue().split("\n")[:2]), (["a crypt with a chest"], ["1 of 2 demands", "1 of 2 calls refused"]))
 
 
 class Parity(unittest.TestCase):
