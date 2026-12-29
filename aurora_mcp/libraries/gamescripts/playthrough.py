@@ -474,6 +474,8 @@ class Game(Fights):
             self.wrong = str(err)
         except LOST as err:
             self.wrong = f"A script loses track of its own values here ({type(err).__name__})"
+        if world.unsaid:
+            world.tell("you are killed once more by then. That comes with what you do next", "note")
         self.loses(carried)
         since, heard = self.start, self.heard
         heard["fight"] = self.fight or heard["fight"]
@@ -897,7 +899,7 @@ class Game(Fights):
         if self.scene:
             before = [*self.world.lines]
             said = self.scene.answer(way)
-            self.world.lines = before + self.world.lines
+            self.world.lines = before + self.world.lines if said else before
             if said:
                 self.scene.mark = self.scene.mark and (self.scene.mark[0], self.scene.mark[1] + len(before))
                 self.world.spoken(self.scene)

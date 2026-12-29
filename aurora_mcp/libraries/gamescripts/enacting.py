@@ -251,6 +251,7 @@ class World:
                 was, who.gone = who.gone, False
                 self.machine.run(later) if isinstance(later, Later) else later()
                 who.gone = who.gone or was
+        self.now = max(self.now, began)  # what was put off before may have been due while something else took its time, and no clock goes back
         for name, value in zip(HEARS, hears):
             setattr(self, name, value)
 

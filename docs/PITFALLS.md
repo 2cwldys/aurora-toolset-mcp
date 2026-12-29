@@ -521,6 +521,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **No clock goes back.** Who died lay there until second 3, and what the trap had put off for one second was played after that at second 1: they came to the temple before they were up again. After
+  what was put off, the time is the later one of both (`enacting.py: rest`).
 - **OnDeath still runs when the same script destroys the body right after.** Both stand in one line of what happens, and the first goes first. Whoever is gone is only left out for what stands behind
   their end in that line (`enacting.py: rest`).
 - **Count what was taken, not what they hold.** A module whose OnAcquireItem turns a thing into a journal entry leaves the bag empty, and "get all" believed that there was nothing (`playsteps.py:
