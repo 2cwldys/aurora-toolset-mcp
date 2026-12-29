@@ -30,6 +30,7 @@ import stage
 import terrain
 import tilebook
 import tilesense
+import walk
 import wardrobe
 import wavebox
 import ways
@@ -505,7 +506,7 @@ class Stage:
     def ground(self, tiles, tileset, lights=None, solid=False):
         """[(x, y, tile, quarter turns, meters up)] -> (the tiles for the page, lamps, flames, its box in meters). lights: {(x, y): (main 1, main 2, source 1, source 2)}, rows of
         lightcolor.2da; None: as in a new area. solid: also the tiles of nothing but black rock, which only hide what is behind them"""
-        rows, lamps, flames, seen, top = {}, [], [], [], 4
+        rows, lamps, flames, seen, top, floors = {}, [], [], [], 4, {}
         usual = (MAIN, SECOND, SOURCE, SOURCE) if tileset.interior else (0, 0, 0, 0)
         for x, y, tile, turns, up in tiles:
             if not (name := tileset.models.get(tile)):
@@ -519,6 +520,8 @@ class Stage:
             middle, top = ((x + 0.5) * TILE, (y + 0.5) * TILE), max(top, up + min(12, about["size"][1][2]))
             seen.append((x, y))
             rows.setdefault(file, []).append([*middle, round(up, 3), turns])
+            if not tileset.interior:
+                floors[file] = walk.floor_of(name, self.haks)
             for end, row in zip(("ml1", "ml2", "sl1", "sl2"), (lights or {}).get((x, y), usual)):
                 if not row or end not in about["spots"]:
                     continue
@@ -532,7 +535,9 @@ class Stage:
                     flames.append({"model": self.model(FLAME)[0], "at": at, "start": str(row)})
         xs, ys = [x for x, _ in seen] or [0], [y for _, y in seen] or [0]
         box = [[min(xs) * TILE, min(ys) * TILE, 0], [(max(xs) + 1) * TILE, (max(ys) + 1) * TILE, round(top, 1)]]
-        return [{"model": file, "spots": spots} for file, spots in rows.items()], lamps, flames, box
+        usual = Counter(floor for floor in floors.values() if floor is not None).most_common(1)[0][0] if any(floors.values()) else 0
+        higher = {file: usual if floor is None else floor for file, floor in floors.items()}  # where the eye of a camera is counted from, see world.js: into
+        return [{"model": file, "spots": spots} | ({"floor": higher[file]} if higher.get(file) else {}) for file, spots in rows.items()], lamps, flames, box
 
     def area(self, name, title, are, git, tileset, stands=None, down=38, news=None, behind=13, coming=True, **words):
         """A whole area. are and git: the fields of its files. stands: (x, y, height, direction) of a player: then it is seen from behind them, so many meters away and so many degrees from above.

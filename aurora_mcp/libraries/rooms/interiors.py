@@ -1,11 +1,13 @@
 """Rooms that furnish themselves: a recipe for each kind of room, in the style that the words ask for."""
 import collections
+import itertools
 import math
 import random
 import re
 import zlib
 
 import furniture
+import openair
 import space
 import whereto
 import worlds
@@ -688,6 +690,9 @@ def wished(words, rows=()):
     return recipe, asks, lost
 
 
+CEREMONY = ("altar", "lectern", "throne")  # people come to see what happens there
+
+
 def sitting(asks):
     """How many sit at each kind of table, as far as somebody said so: "a long table with six chairs, a round table and three stools" -> {"long table": ("chair", 6), "round table": ("stool", 3)}"""
     tables, out = [role for role, many, _ in asks if many and role in TABLES], {}
@@ -697,25 +702,29 @@ def sitting(asks):
     return out
 
 
-def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=None, seed="", asks=(), recipe=None, there=(), busy=(), none=(), at=None):
+def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=None, seed="", asks=(), recipe=None, there=(), busy=(), none=(), at=None, names=None):
     """-> the Layout of a furnished room, or None if there is no recipe for these words. ground: a Walk of the area, tiles: those of the room, doors: [(x, y)] of the area,
     first: a spot that people come from. name, mood: of the area, they tell the style where the words of the room don't. asks: [(role, how many, where)] that shall be in it, 0: not.
     recipe: another one than the words ask for, False: none. there, busy: see Layout. none: the kinds that it brings none of. at: (x, y) where
-    what is asked for shall stand, for whoever names a spot means it. Its .missing are those that found no place, its .kind says what it is"""
+    what is asked for shall stand, for whoever names a spot means it. names: of what stands there, for a place under the open sky, see openair.Scene. Its .missing are those that found no place, its .kind says what it is"""
     recipe, room = recipe_of(words) if recipe is None else recipe, space.Room(space.Space(ground), tiles, doors, first)
     if not (recipe or asks) or len(room.high) < 100:
         return None
+    if names is not None:
+        openair.opened(room, doors)
     there = [thing for thing in there if cells(thing.x, thing.y, thing.piece.wide + 1, thing.piece.deep + 1, thing.turn) & room.high.keys()]  # not the throne of another room
-    asks = sorted(asks, key=lambda ask: ask[0] in furniture.SEATS)  # first the table, then who sits at it
+    asks = sorted(asks, key=lambda ask: (ask[0] in furniture.SEATS, names is not None and ask[0] not in CEREMONY))  # first the table, then who sits at it, and out there what all look at before everything else
+    watch = names is not None and (any(ask[0] in CEREMONY for ask in asks) or any(openair.LOOKED_AT.search(names.get((round(thing.x, 1), round(thing.y, 1)), "")) for thing in there))
     ahead, style = [], furniture.style_of(words, *([] if (seen := furniture.style_seen([thing.piece.code for thing in there if room.cell(thing.x, thing.y) in room.high])) else [f"{name}, {mood}"]))
     style = style if style != "plain" or seen else worlds.now(name).style(furniture.style_of) or style
-    guests = sitting(asks)
+    guests = sitting([ask for ask in asks if not (watch and ask[0] in ("bench", "pew") and not ask[2])])  # the benches of a wedding stand before the altar, and not at the table with the food
     own = {*guests, *(seat for seat, _ in guests.values())}  # "a long table with twelve chairs" is one, and it is set as it was said, not as the room would do it
     said = {role: (furniture.same(role) - {other for other, *_ in asks} | {role}, sum(many for other, many, _ in asks if other == role)) for role, many, _ in asks if many and (isinstance(many, furniture.Only) or role in guests)}
     for _ in range(2):
         layout = Layout(room, seen if style == "plain" and seen else style, random.Random(zlib.crc32(f"{words}|{name}|{seed}|{min(tiles)}".encode())), store or furniture.Store(ground.haks), there, busy)
         layout.ways_to(("altar", "throne"))
         layout.guests, layout.only, layout.at = guests, [*said.values()], at and layout.frame.of(*at)
+        layout.sky = None if names is None else openair.Scene(layout, names)
         for role, many, where in ahead:  # what found no place, or not enough of them, comes first in the second try
             if not tableless(layout, role, where):
                 extra(layout, role, many, where)
@@ -792,8 +801,47 @@ def in_rows(a, role, many):
     return min(many, len(a.things) - before)
 
 
+def under_the_sky(a, role, many, where):
+    """The same as extra where no walls are, see openair.py -> how many found a place, or None if it goes as in a room"""
+    sky, f, before = getattr(a, "sky", None), a.frame, len(a.things)
+    if not sky or a.at or where not in ("", "middle") or role in ON_TOP or role in HANGING or role in ("rug", "round rug", "runner") or any(role == seat for seat, _ in a.guests.values()):
+        return None
+    if role in (*furniture.SEATS, "pew"):
+        if sky.focus:
+            return sky.rows(role, many)
+        if role != "bench" and any(thing.role in furniture.AT_IT for thing in a.things):
+            return None  # they come to the tables
+        goal = sky.middle
+        return sky.ring(role, many, (goal.x, goal.y) if goal else sky.heart, max(goal.piece.wide, goal.piece.deep) / 2 + 1.6 if goal else 4.0)
+    if role in CEREMONY and not sky.focus and (end := sky.far_end(2.0, 1.0)):
+        a.stand(role, *end)
+    elif role in openair.AROUND and not sky.focus and not sky.middle:
+        a.stand(role, *sky.heart, 0.0, 1.0)
+    elif role == "flower bed" and sky.focus:
+        sky.beside_it(role, min(many, 4))
+    elif role in LYING and role not in openair.HEAPED:
+        a.loose(role, many, 0.1, near=(*f.of(*sky.heart), 9))
+    left = many - (len(a.things) - before)
+    seat, guests = a.guests.get(role, ("chair", None))
+    size = max(a.piece(role, 0).wide, a.piece(role, 0).deep) + (2.0 if role in TABLES else 0.4) if left > 0 else 0
+    for x, y, turn in itertools.islice(sky.spots(4.5 if role in TABLES else 6.0, size=size), 600) if left > 0 else ():
+        u, v = f.of(x, y)
+        if role in TABLES:
+            its = (guests + left - 1) // many if guests is not None else 0 if a.left(seat) < 1 else None
+            left -= bool(a.round(u, v, 4 if its is None else its, chair=seat) if role == "round table" else a.table(u, v, role=role, chair=seat, guests=its))
+        elif role in openair.HEAPED and left > 1:
+            left -= len(a.near(role, u, v, min(left, HEAP), far=2.5))
+        else:
+            left -= bool(a.stand(role, x, y, turn, 0.6))
+        if left <= 0:
+            break
+    return many - left
+
+
 def extra(a, role, many, where=""):
     """Furniture that was named. where: as in furniture.Ask -> how many of it found a place"""
+    if (done := under_the_sky(a, role, many, where)) is not None:
+        return done
     f, before, had = a.frame, len(a.things), sum(thing.role == role for thing in a.things)
     spots = {"head": (f.long, 0), "door": (0.3, 0) if role not in FREE and "table" not in role else (3.0, 3.2), "middle": (f.long / 2, 0)}
     if a.at and where in ("", "middle"):

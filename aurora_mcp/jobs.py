@@ -9,6 +9,7 @@ import functools
 import io
 import json
 import math
+import random
 import re
 import time
 
@@ -16,6 +17,7 @@ from nwn import erf, gff
 from nwn.types import FileMagic
 
 import allof
+import arrange
 import barelooks
 import books
 import castables
@@ -42,6 +44,7 @@ import meant
 import modeltext
 import moods
 import ontop
+import openair
 import outlines
 import palette
 import pieces
@@ -53,6 +56,7 @@ import rawfields
 import reckoning
 import roomsense
 import shelf
+import space
 import stage
 import talkbook
 import tilebook
@@ -618,6 +622,10 @@ class Jobs:
                     stands = functools.partial(self.stands, area, gits, code[0], lies) if code and shelf.PLANNERS and shelf.planner().stands else None
                     out.append(self.in_rooms(area, ground, halls, roomsense.shares(many, halls, among), room, facing, people, stands))
                     continue
+                elif x is None and code and (spots := self.under_the_sky(area, ground, many, room, code[0])):
+                    out.append(spots)
+                    ground.fill([spot[:2] for spot in spots], room)
+                    continue
                 else:
                     spots = ground.somewhere(many, room) if x is None or y is None else ground.row(many, x, y, room, told)
                     if not spots:
@@ -629,6 +637,26 @@ class Jobs:
             out.append([(*spot, facing or (self.comes_from(area, spot, paths) if people else None)) for spot in spots])
             ground.fill(spots, room, people)
         return out
+
+    def under_the_sky(self, area, ground, many, room, code):
+        """[(x, y, where its front looks to)] for a thing outside of which nobody said where: with all the rest that stands there, see openair.py, and not somewhere else. [] if the area is no such place"""
+        if self.tileset(area).interior or not (called := self.room_called(area, ""))[0]:
+            return []
+        files, store = self.drv.check.files(), furniture.Store(self.haks(), self.drv.check.files())
+        root, bare = load_gff(files[f"{area}.git"])[0], walk.Walk(files[f"{area}.are"], self.tileset(area), self.haks())
+        try:
+            piece = store(code)
+        except ValueError:  # nothing is seen of it
+            return []
+        there, busy = placed.standing(files[f"{area}.git"], bare, store)
+        doors = [spot_of(door)[:2] for door in root.get("Door List", ())]
+        layout = arrange.Layout(openair.opened(space.Room(space.Space(bare), called[1], doors), doors), "plain", random.Random(1), store, there, busy)
+        sky, out = openair.Scene(layout, openair.names_in(root)), []
+        title = next((row["path"][-1] for row in self.blueprints("placeable") if row["resref"].lower() == code.lower()), code)
+        while len(out) < many and (spot := sky.spot_for(title, piece.wide, piece.deep, lambda x, y: ground.free(x, y, min(room, 1.5)))):
+            layout.put(piece, *spot, "")
+            out.append((*spot[:2], (spot[2] + 180) % 360))
+        return out if len(out) == many else []
 
     def comes_from(self, area, spot, paths):
         """Where somebody looks if nobody said it: a few steps back on the way on which one comes to them. Who stands right at the way in looks to the middle, as all do while nobody knows a way in, and
@@ -1607,10 +1635,21 @@ class Jobs:
         return f"{area}.are" in self.drv.check.files() and not self.land(area).set.interior
 
     def place_called(self, area, name):
-        """The number of the place in a village or a wood that is called so, "the smithy" with its forge and anvil, or 0. Only what the plan has furnished has such a name outdoors"""
-        if not self.is_outside(area) or not (like := shelf.planner().like if shelf.PLANNERS else None) or not (wanted := like(re.sub(r"^\s*(?:the|an?)\s+", "", name.lower()).strip())):
+        """The number of the place in a village or a wood that is called so, "the smithy" with its forge and anvil, or 0. What the plan has furnished has such a name outdoors, and what the user called one:
+        "the camp", "the bridge" for this side of it"""
+        if not self.is_outside(area):
+            return 0
+        if own := openair.called(name, getattr(self.as_told(area), "names", {})):
+            return own
+        if not (like := shelf.planner().like if shelf.PLANNERS else None) or not (wanted := like(re.sub(r"^\s*(?:the|an?)\s+", "", name.lower()).strip())):
             return 0
         return next((n for n, (_, kind) in sorted(self.rooms_in(area).items()) if kind and like(kind) is wanted), 0)
+
+    def stands_there(self, area, name, n):
+        """Whether place n of an area has something of that very name, so that "at the camp" is beside it. A bridge lies between two places, and "at the bridge" is where one comes to it"""
+        tiles = self.rooms_in(area)[n][0]
+        named = openair.called(name, getattr(self.as_told(area), "names", {})) == n
+        return any(not named or name.lower() in str(title).lower() and (int(thing[1] // TILE), int(thing[2] // TILE)) in tiles for title, thing in self.called_so(area, name, [[title, thing] for title, thing in self.all_in(area)]))
 
     def next_to(self, area, name, x=None, y=None, room=walk.ROOM):
         """A free spot beside a building or object, on the side of the middle of the area if there is one"""
@@ -1810,7 +1849,10 @@ class Jobs:
             doors = [(a + to[0] / TILE, b + to[1] / TILE) for (a, b), number in covers.items() for slot in land.set.doors.get(number, ()) for to in [turned_by(*slot[:2], spot[2])]]
             return (min(math.dist(one, middle) for one in covers) + 5 * max(0, 2 - open_) + 4 * max(0, 3 - close) + 3 * (edge < 1) + 20 * sum(one in covers for one in things)
                     + 0.3 * min((math.dist(door, middle) for door in doors), default=0))
-        spots = land.spots_for(entry["group"])
+        bridges = {tile for tiles in self.bridges(area) for tile in tiles}  # where nothing fits as the ground is, a bridge counts as ground that can be changed, and was gone then
+        spots = [spot for spot in land.spots_for(entry["group"]) if not bridges & {*land.covers(entry["group"], *spot)}]
+        if not spots and bridges and land.spots_for(entry["group"]):
+            raise ValueError("it would only fit where a bridge is, and the bridge stays. Nothing was placed.")
         if not spots:
             raise ValueError(f"{info['name']} fits nowhere in this area as the ground is. It needs: {tilebook.needs(land.set, entry['group']) or 'more free room'}. Nothing was placed.")
         return " > ".join(entry["path"]) + (f"#{entry['number']}" if entry["number"] else ""), *min(spots, key=lambda spot: (round(cost(spot), 3), spot))
@@ -1869,7 +1911,7 @@ class Jobs:
                 air = self.atmosphere(area, goal)
             said += air
             if goal.rooms:
-                self.drv.rooms[area] = roomsense.Rooms(goal.rooms, {n: roomsense.name_in(getattr(kind, "called", "")) for n, kind in goal.kinds.items()})
+                self.drv.rooms[area] = roomsense.Rooms(goal.rooms, {n: roomsense.name_in(getattr(kind, "called", "")) or ("" if goal.set.interior else openair.name_of(getattr(kind, "called", "") or getattr(kind, "said", ""))) for n, kind in goal.kinds.items()})
                 said += self.furnished(area, goal)
                 said.append(self.on_foot(area, goal.rooms))
             if walled and not self.ground(area).bare():
@@ -1948,8 +1990,16 @@ class Jobs:
             title = f" {self.shown(area).lower()} "
             called = lambda n: [words for words in (" ".join(names[n].lower().split()[at:]) for at in range(len(names[n].split()))) if words not in ("room", "chamber", "hall", "place")] if names.get(n) else []  # "small theater" is a theater
             suits = [n for n in own if any(f" {words} " in title for words in called(n))] or suits
+        if not goal.set.interior and not recipe and not anew:  # under the open sky a second table comes to the first one, and not to a clearing that is still empty
+            there = collections.Counter(n for name, _ in self.stood(area) for n in own if name in own[n][0])
+            suits = [n for n in own if there[n] == max(there.values())] if there else suits
         n = max(suits, key=lambda n: (len(every[n][0]), -n))
         return n, every[n][0], None
+
+    def stood(self, area):
+        """[(its tile, the entry)] of all things that were placed in an area"""
+        root = load_gff(self.drv.check.files()[f"{area}.git"])[0]
+        return [((int(spot_of(one)[0] // TILE), int(spot_of(one)[1] // TILE)), one) for one in root.get("Placeable List", ())]
 
     @staticmethod
     def rooms_told(every):

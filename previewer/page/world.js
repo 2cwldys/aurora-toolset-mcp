@@ -6,7 +6,7 @@ import { ghostly, pale } from './coming.js';
 import { burning, laid, shared } from './light.js';
 import { corners, meshes } from './flags.js';
 import { Heaven } from './heaven.js';
-import { eyes, moonlit, places, standing, weight } from './inside.js';
+import { eyes, heights, moonlit, places, standing, weight } from './inside.js';
 import { Card, Model } from './model.js';
 import { Routes } from './routes.js';
 
@@ -365,7 +365,7 @@ export class World {
     this.seats ??= new Map();
     const key = wide > 2 || goal ? `${[room[0], wide, goal]}` : room[0]; // the same for each form of picture, so that all show one and the same. Only a strip is something else
     if (!this.seats.has(key)) {
-      const up = new Map(this.about.tiles.flatMap(({ spots }) => spots.map(([x, y, z]) => [`${Math.floor(x / 10)},${Math.floor(y / 10)}`, z])));
+      const up = heights(this.about.tiles);
       const boxes = this.models.map(({ root }) => { const { x, y, z } = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()); return Number.isFinite(y) ? [Math.max(x, z) / 2, y] : null; });
       const there = standing(this.about.things, boxes, room[2]);
       const heavy = weight(there, room[2]);

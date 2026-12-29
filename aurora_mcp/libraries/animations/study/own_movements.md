@@ -17,6 +17,8 @@ In the game people can sit, drink, read and bend down. Nobody hammers, nobody sw
 | "hammer with the left hand" | The same movement, mirrored |
 | "the guards salute: right hand at the brow, elbow out, look up a bit, hold it for a second and a half" | A movement that nobody had before, from your own words |
 | "bring all of your movements into my module, I want them for my scripts" | All of them, each with its number for a script |
+| "Helga chops wood, both hands on the shaft for dwarves, too" | The movement, and a version for the arms of dwarves |
+| "take both hands on the shaft out" | Those versions are gone, and the movements stay |
 | "which movements do you have?" | The whole list |
 
 You see them move in the preview first. A yes brings them into your module.
@@ -81,6 +83,10 @@ You only say where the hands are, how the back bends, where somebody looks and h
 - **Something for the hands.** A smith without a hammer looks odd. If the hand is empty, you are told, and how to fill it.
 - **They stay polite.** Somebody who hammers stops when a player speaks to them or a fight begins, and goes on afterwards. By night they sleep if you said so before.
 - **All peoples can do it:** humans, elves, dwarves, halflings, gnomes and half-orcs, women and men. A movement fits itself to their size. On a dwarf the second hand may lie a hand's breadth beside a long staff. Add "both hands on the shaft for women and dwarves, too" to your wish, and they get a version for their arms. It comes in files that all women, dwarves, gnomes and half-orcs of the module then use, and one sentence takes it out again.
+
+  ![A dwarf woman who chops with an axe and one who digs with a long shaft. On the left her lower hand is a fist beside the shaft, on the right it holds the shaft](../../../../docs/images/movements_hands.webp)
+
+  *Left: as everybody gets it. Right: with "both hands on the shaft".*
 - **Monsters** have other bones and movements of their own, see [Monsters of your own](../../monsters/study/monsters.md).
 - **Long robes** don't follow the knees. Trousers look better on somebody who kneels.
 - **Players** can do them, too, by a script: an emote of your own, for example.

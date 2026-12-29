@@ -83,6 +83,12 @@ def world():
     return paper.World(files)
 
 
+def peopled():
+    """The same meadow, with all the people and the furniture of the small game"""
+    import test_smallgame
+    return test_smallgame.world().with_files(world().files)
+
+
 GREEN, ROADS, STREAM = green(), roads(), roads(stream=True)
 
 
@@ -187,7 +193,7 @@ class Hamlet(unittest.TestCase):
         kept = dict(self.plan.drv.check.kept)
         with mock.patch.object(type(self.plan.land(self.area)), "spots_for", lambda land, group: [(4, 4, 0)]):
             told = "\n".join(hamlet.built(self.plan, self.area, "a cottage"))
-        self.assertIn("NOT POSSIBLE, cottage: it would only fit where a bridge is", told)
+        self.assertRegex(told, "NOT POSSIBLE, (?:thing 1, )?cottage: it would only fit where a bridge is")
         self.assertEqual((self.stands(), hamlet.over_bridges(self.plan, self.area), dict(self.plan.drv.check.kept)), ([], before, kept))
 
     def test_that_crossing_is_found_by_the_word_bridge(self):

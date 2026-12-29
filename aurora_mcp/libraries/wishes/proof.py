@@ -98,7 +98,9 @@ def those(words, files, areas):
 def meant_by(words, files, areas):
     """demands.MEANT: who is called so, whether or not they look as it was said"""
     noun = asked.somebodies(asked.NONE.sub("", words), asked.rows())
-    return [(one[3], one[1]) for one in those(words, files, areas)[0]] if noun else []
+    if not noun:  # "Grumm" alone says nothing of a troll, but somebody is called so
+        return [(one[3], one[1]) for one in folk(files, areas) if creatures.called(one[1]).lower() == words.strip().lower()]
+    return [(one[3], one[1]) for one in those(words, files, areas)[0]]
 
 
 OF_THEIRS = re.compile(r'who="(?:(?:his|her|their|my|our)\s+(?:[\w-]+\s+){1,2}?(?P<son>[A-Z][\w-]+)|(?P<name>[A-Z][\w\'’-]+):)')

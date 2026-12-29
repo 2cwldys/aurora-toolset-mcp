@@ -1,5 +1,8 @@
 """Tests the places from which a finished scene is looked at"""
+import json
 import math
+import shutil
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -85,6 +88,20 @@ class Tour(unittest.TestCase):
     def test_without_rooms_and_without_anybody_it_goes_as_it_can(self):
         self.assertEqual(viewpoint.tour({}), (None, []))
         self.assertEqual((viewpoint.tour(self.git())[0], len(viewpoint.tour(self.git())[1])), (None, 4))
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_the_eye_is_above_the_ground_and_not_above_the_foot_of_the_tile(self):
+        """At the gorge of Medieval Rural 2 it looked at the family of a camp from inside of the earth: the meadow lies five meters above the foot of its tiles"""
+        text = (Path(__file__).parents[1] / "previewer" / "page" / "inside.js").read_text("utf-8").replace("export ", "")
+        tiles = [{"model": "a", "floor": 5, "spots": [[65, 95, 0, 0], [75, 95, 5, 1]]}, {"model": "b", "spots": [[85, 95, 0, 0]]}]
+        there = [[65, 95, 5, 3, 0.4, 0, 1.8, 0]]
+        asks = "[[...heights(given[0])], eyes(given[1], [[6, 9, heights(given[0]).get('6,9')]]).map((one) => one.eye[2])]"
+        got = subprocess.run([shutil.which("node"), "-e", f"{text}\nconst given = JSON.parse(process.argv[1]);\nconsole.log(JSON.stringify({asks}));", json.dumps([tiles, there])], capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.assertEqual(got.stderr, "")
+        up, eyes = json.loads(got.stdout)
+        self.assertEqual(up, [["6,9", 5], ["7,9", 10], ["8,9", 0]])
+        self.assertTrue(eyes and all(6.5 < high < 8.5 for high in eyes), eyes)
 
     def test_both_know_the_same_hearts(self):
         text = (Path(__file__).parents[1] / "previewer" / "page" / "inside.js").read_text("utf-8")

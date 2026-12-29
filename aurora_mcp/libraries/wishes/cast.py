@@ -6,6 +6,7 @@ from typing import NamedTuple
 import demands
 import furniture
 import naming
+import openair
 from demands import NUMBER, number
 
 SIDE = r"(?:with|for|to|of|at|by|near|beside|behind|before|around|after|among|over|on|in|from|next to|in front of|against)"
@@ -39,7 +40,7 @@ PLAINER = ((r"\b(?:who\s+|that\s+)?lie(?P<s>s?)\s+(?:(?:dead|wounded|sick|injure
            # What nobody can do there, in the words for the nearest thing that somebody can: they are at the right place and look busy
            (r"\b(?:chop|saw|split)(?P<s>s?)\s+(?:the\s+|some\s+)?(?P<at>wood|logs?|trees?|firewood)\b(?!\s+(?:at|beside|near)\b)", r"work\g<s>"), (r"(?<!the )(?<!his )(?<!her )(?<!an )(?<!a )(?<!to )\b(?:chop|saw|dig|brew|write|draw|paint|sew|weave|knit|train|spar|practi[sc]e|polish|forge)(?P<s>s?)\b(?:\s+(?!(?:at|in|on|beside|next|near|behind|before|with|and|who|around)\b)[\w'-]+){0,6}", r"work\g<s>"),
            (r"\b(?:shovel|throw|put|load|pour|toss)(?P<s>s?)\s+[\w-]+(?:\s+[\w-]+)?\s+(?:in|into|onto|on)\s+(?:an?|the|his|her|their)\s+(?=(?:[\w-]+\s+)?(?:furnace|stove|oven|forge|fire|cauldron|kettle|pot)\b)", r"work\g<s> at the "),
-           (r"\bchase(?P<s>s?)\s+(?:each other|one another)\b", r"play\g<s>"), (r"\beat(?P<s>s?)\s+(?!(?:at|in|on|with|and|beside|together|from)\b)(?:[\w-]+\s+){0,2}?[\w-]+(?=\s*(?:$|[,.;]|\b(?:at|in|on|with|and|beside|together|from)\b))", r"eat\g<s>"),
+           (r"\bchase(?P<s>s?)\s+(?:each other|one another)\b", r"wander\g<s> around"), (r"\beat(?P<s>s?)\s+(?!(?:at|in|on|with|and|beside|together|from)\b)(?:[\w-]+\s+){0,2}?[\w-]+(?=\s*(?:$|[,.;]|\b(?:at|in|on|with|and|beside|together|from)\b))", r"eat\g<s>"),
            (r"(?<!the )(?<!his )(?<!her )(?<!an )(?<!a )(?<!to )\b(?:roll|shovel|haul|drag|stack|peel|pluck|scrub|load|unload|knead|grind|churn|spin|repair|mend|fix)(?P<s>s?)\b(?:\s+(?!(?:at|in|on|beside|next|near|behind|before|with|and|who|around|into|from)\b)[\w'-]+){1,5}(?:\s+(?:into|onto|from)\s+(?:an?|the|his|her)\s+[\w-]+)?", r"work\g<s>"),
            (r"\b(?:lift|push|pull|roll|heave|carve|examine|inspect|search|ring|strike|pet|stroke|brush|groom)(?P<s>s?)\s+(?:an?|the|his|her|their)\s+(?=[a-z])", r"stand\g<s> beside the "), (r"\bstrikes\s+(?:an?|the)\s+(?=[a-z])", "stands beside the "),
            (r"\b(?:hand|give|share|deal|pass)(?P<s>s?)\s+out\s+(?:[\w-]+\s+){1,3}from\s+(?:an?|the|his|her)\s+", r"stand\g<s> beside the "), (r"\b(?:hand|give|share|deal|pass)(?P<s>s?)\s+out\s+[\w-]+(?:\s+[\w-]+)?", r"stand\g<s>"),
@@ -62,6 +63,9 @@ CAUGHT = r"\bin\s+(?:chains|shackles|irons|fetters|a cage|the cage)\b|\b(?:captu
 
 NOWHERE = -2  # they are only told of
 ANOTHER = r"\b(?:whose|tells?|telling|speaks?|talks?|says?|warns?|asks?|looks? for|(?:of|for|about|with) (?:the|an?|his|her|their|its))\b"  # after these it is something else that is gone: "a captain tells of a ship that never came back"
+
+
+BEFORE_WHOM = re.compile(r"\b(?:stands?|waits?|kneels?|sits?)\s+(?:in front of|before|behind|beside|next to)\s+(?P<who>(?:the|an?)\s+[\w'’-]+(?:\s+[\w'’-]+)?)\s+(?P<there>(?:under|underneath|beneath|at|by|near)\s+(?:the|an?)\s+[^,.;:\n]+)$", re.I | re.M)
 
 
 class Figure(NamedTuple):
@@ -327,7 +331,7 @@ def figures(wish, folk, talks=(), things=()):
                     break
                 crowd.setdefault(spots[k][0], deed)
         elif many == 1 and not objects[n] and start not in crowd and not re.search(rf"\b{DOES}\b", text, re.I) and (mate := next((spots[k] for k in follow if not objects[k]), None)) and re.search(r"\band\s+$", wish[end:front[spots.index(mate)]], re.I) \
-                and (both := BOTH_DO.search(wish[mate[1]:stop])):  # "The bride Elena, a young woman in white, and the groom Tomas, a man in black, stand in front of a priest"
+                and (both := BOTH_DO.search(wish[mate[1]:stop])) and not re.search(r"\b(?:behind|beside|before|around|near|next to|in front of|with) (?:him|them|her(?!\s+(?!(?:with|and|at|in|on|under|near|while)\b)\w))\b", both["does"], re.I):  # who stands "behind him" is not he himself. "The bride Elena, a young woman in white, and the groom Tomas, a man in black, stand in front of a priest"
             deed = both["does"].strip()
             for a, b, noun in reversed([one for one in spots if mate[1] + both.start("does") <= one[0] < mate[1] + both.end("does")]):
                 deed = deed.replace(wish[a:b], f"the {noun}", 1)
@@ -375,7 +379,66 @@ def figures(wish, folk, talks=(), things=()):
             figure = figure._replace(line=f"{figure.line} {'sleeps' if many == 1 else 'sleep'} on the ground")
         out.append(figure)
         last["them" if many > 1 else "him"] = figure
-    return counted(wish, some_are(wish, each_named(wish, out)))
+    return counted(wish, with_theirs(wish, before_whom(some_are(wish, each_named(wish, out)))))
+
+
+def with_place(line, where):
+    """ "Grumm: the big troll, not hostile" -> "Grumm: the big troll near the bridge, not hostile" """
+    who, tail = re.match(r"(.*?)((?:, (?:not hostile|without weapons))*)$", re.sub(r"\s+lives?(?:\s+among\s+[\w-]+)?$", "", line)).groups()
+    return f"{who} {where}{tail}"
+
+
+def on_their_side(wish, figures, sites):
+    """A gorge or a river has two sides, and "on this side a camp: ... Aldo, his wife" says where these are. sites: [(start, end, words)] of the places that were named. Whoever has no place of their own
+    gets the one that was named last before them -> the figures"""
+    if len(sites) < 2 or not (openair.BEYOND.search(wish.lower()) or openair.HERE.search(wish.lower())):
+        return figures
+    done = []
+    for one in figures:
+        its = max((site for site in sites if site[0] <= one.start), default=None)
+        noun = its and re.sub(r"\s+(?:of|over|with|in|on|at|by|near|across)\b.*$", "", its[2].strip(), flags=re.I).split()[-1].lower()
+        lines = [line if not line or HAS_PLACE.search(line) or re.search(r"\b(?:behind|beside|before|next to|near|in front of) \S+", line) else with_place(line, f"near the {noun}") for line in one.line.split("\n")] if noun else []
+        done.append(one._replace(line="\n".join(lines)) if lines else one)
+    return done
+
+
+MANY_DO = re.compile(r"\b(?P<does>sit|stand|kneel|wait|lie|sleep|rest|kneel|pray)\s+(?P<where>(?:on|at|in|around|before|by|near|along|beside|behind)\s+(?!front\b)[^,.;:\n]+)$", re.I | re.M)
+
+
+HAS_PLACE = re.compile(r"\b(?:on|at|in front of|by|near|beside|behind|before|around|under|next to|against)\s+(?:the|an?|his|her|their)\s", re.I)
+
+
+def with_theirs(wish, out):
+    """"Eight guests sit on benches, among them a fat uncle, who snores": so he is on a bench as well, and not on the grass before the altar"""
+    done = [*out]
+    for n, many in enumerate(done):
+        if many.many < 2 or not (hit := MANY_DO.search(many.line)):
+            continue
+        for k in range(n + 1, len(done)):
+            between, one = wish[many.end:done[k].start], done[k]
+            if re.search(r"[.!?\n]", between):
+                break
+            if AMONG.search(between) and one.line and "\n" not in one.line and not HAS_PLACE.search(one.line) and hit["where"].strip() not in one.line:
+                lone = one.many == 1
+                does = "" if re.search(rf"\b{DOES}\b", one.line, re.I) else f" {hit['does']}{'s' if lone else ''}"
+                done[k] = one._replace(line=f"{one.line}{does} {hit['where'].strip()}")
+    return done
+
+
+def before_whom(out):
+    """"They stand in front of a priest under an arch of roses": it is the priest who is under it, and they are before him"""
+    done = [*out]
+    for n, one in enumerate(done):
+        if not (hit := BEFORE_WHOM.search(one.line)):
+            continue
+        whom = re.sub(r"^(?:the|an?)\s+", "", hit["who"], flags=re.I).lower()
+        other = next((k for k, figure in enumerate(done) if k != n and figure.many == 1 and figure.line and whom in (single(figure.what), figure.what.lower(), figure.title.lower())), None)
+        if other is None:
+            continue
+        done[n] = one._replace(line=BEFORE_WHOM.sub(lambda hit: hit[0][:hit.start("there") - hit.start()].rstrip(), one.line))
+        if not re.search(rf"\b{DOES}\b", done[other].line, re.I):
+            done[other] = done[other]._replace(line=f"{done[other].line} stands {hit['there'].strip()}")
+    return done
 
 
 def some_are(wish, out):

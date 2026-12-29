@@ -110,7 +110,8 @@ def checks(demand, files, areas):
     those = everybody if demand.about in ("everybody", SHOP) else demands.meant(demand.about, files, areas)
     if not those:
         return MISSING, "nobody is there who could do it"
-    left = [(entry, lacks(reacts, entry, not outside(files, area))) for area, entry in those]
+    ways = [reacts, *(sum((one for _, one in meant), reacting.Reacts()) for said in re.findall(r'who="([^"]*)"', demand.how or "")[:1] if (meant := heard_in(said)[0]))]  # "the smaller ones help him": the call says who that is
+    left = [(entry, min((lacks(way, entry, not outside(files, area)) for way in ways), key=len)) for area, entry in those]
     good, several = sum(not one for _, one in left), demand.about != SHOP and demands.number(demand.about, demand.about.split()[-1]) > 1 or demand.about == "everybody"
     if good == len(left) or good and not several:
         return THERE, ""

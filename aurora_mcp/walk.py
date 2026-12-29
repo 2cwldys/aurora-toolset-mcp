@@ -132,7 +132,7 @@ def model_of(entry, haks=()):
 
 def forget():
     """What was read from haks, for one of them has changed"""
-    for one in (footprint, column, floor, pools, paths, sheet, stands):
+    for one in (footprint, column, floor, floor_of, pools, paths, sheet, stands):
         one.cache_clear()
 
 
@@ -207,6 +207,14 @@ def height(floor, x, y):
         z = a[2] + v * (b[2] - a[2]) + w * (c[2] - a[2])
         best = z if best is None else max(best, z)
     return best
+
+
+@functools.lru_cache(maxsize=2000)
+def floor_of(model, haks=()):
+    """How high above its own foot people walk on a tile, in meters, in the middle of all heights there. None if nobody does. In Medieval Rural 2 the meadow lies five meters up, for its gorges are deep"""
+    there = sheet(model, haks, True)
+    found = sorted(here for a in range(-4, 5, 2) for b in range(-4, 5, 2) if (here := height(there.get((a, b), ()), a + 0.01, b + 0.01)) is not None)
+    return round(found[len(found) // 2], 1) if found else None
 
 
 @functools.lru_cache(maxsize=40000)  # the same tile comes many times in an area, and a way looks at the same spots of it

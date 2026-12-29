@@ -525,6 +525,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A tune that began again by itself looked like a tune that a change had begun anew** (`toolset/with_ears.mjs`): it lasts 1.6 seconds and rests for 4, and on a slow computer one of its own
+  beginnings fell into the moment that was looked at. *Before a test says "nothing begins here", give everything that comes again by itself a pause longer than the test, and hold the test there for
+  some seconds once: it must stay green.*
 - **A proof on the old code that ran the new one**: a new test has to be red with the code as it was. The Python of a working copy puts the engine of ITS folder in front, so a test in another folder
   was run with the wrong one, and was green. Start each folder with its own `runtime`, or put its `aurora_mcp` in front by hand.
 - **A princess was a head without a body** (`local_agent/alone.py: taken`): the module was kept, and the hak with her gown went away with the paper. Whoever keeps a module keeps its haks and texts,
@@ -817,6 +820,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A newer version of a movement pack was put in, and the dwarves moved as before** (`animations/kindred.py`): with "both hands on the shaft" the hak of the module has a copy of the file for their
+  bodies, made from the pack as it was then, and the nearest file wins. *Take both hands on the shaft out, put the new pack in, and ask for it again.*
+- **A compiled model takes a new movement without being unpacked**: put it at the end of its data, and change only the size in the head and the 12 bytes of the list of movements. *Its nodes need the
+  numbers of the parts of that very file.*
+- **A movement in `a_ba_custom` was not the one that a woman made**: a_fa, a_da and a_dfa lie between her body and a_ba, and the nearest file wins. One that is written into such a file is no longer
+  scaled by it. *Multiply its places by the scales from there down to a_ba_custom.*
+- **The second hand was beside the shaft on a dwarf woman, and on it on a man** (`animations/kindred.py`): all peoples get the same turns of the joints, and their arms are of other lengths. *A pose
+  with both hands on one thing is measured on a broad and on a narrow body, and not only on a man.*
 - **A white cake of knitted wool** (`maker.py: plain_kind`): "white" chose the material, and the shape had wax. A material that the shape names itself stays, and only its color changes.
 - **A painted forest lay flat on the stage** (`festive.py`): `plate` and `sheet` stand upright already, `quad` lies, and the `at` of a `block` is its bottom and not its middle. Look at one picture of
   a shape before the next one is written.
@@ -1240,6 +1251,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A check that heard other words than the call made the same call three times** (`life/reacted.py`): "the smaller ones help him" was done as "the smaller trolls", and the check looked for somebody
+  called "one". *A check also reads the words of the call that it judges, and a bare name such as "Grumm" is found by the name alone.*
+- **"Clubs not hostile" was one thing that nobody knew**, so two trolls had no clubs (`people.py: pieces`): their place had been taken out of the middle of the sentence, and the comma with it.
+  *Whoever takes words out of a sentence looks at what stands side by side afterwards.*
+- **A word of a wish is a building in one tileset and a part of the ground in another**: "a bridge over a stream" became one of the buildings that Medieval Rural 2 calls "Bridge", and the stream a
+  pond. *Before a word counts as a building, look whether the sentence goes on with a stream, a road or a wall that the tileset draws.*
 - **Travelers that nobody asked for** (`asked.py: OF_WHOM`): "he wants to see the papers of every traveler" placed a traveler at the gate. Of whom something is said to belong is not yet there.
 - **A password became an errand** (`demands.py: LET_IN`, `favors.py`): "asks everybody for the password" was heard as something to fetch, with a journal entry and a reward. What a guard wants to see
   before somebody passes is only said. The words for it stand in one place, for five libraries hear them.
@@ -1403,11 +1420,6 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   asked whether anything in it could be a spell. "Based on wisdom" and "1d6 damage" are enough for that, so a weapon property became a spell, too, and nobody said so. What somebody calls a skill or a
   property is one now (`rules.OTHERS`), and what can't be made is refused with its name and with what works instead. Whoever adds a kind of rule asks what the others make of its words. Tests:
   `test_a_skill_or_a_property_never_becomes_a_spell`, `test_who_only_has_a_skill_or_a_property_is_something_else`.
-- **"Her mother's ring" is a quest to bring the mother home** (`questwords.py`): the word mother alone decided. Before an 's it only says whose the thing is. Test:
-  test_the_ring_of_somebody_s_mother_is_a_ring
-- **"At the well" and "from the bandits" are no areas** (`questing.py`): a quest took each place for the title of an area and refused it. What isn't one is looked for in the areas now, as next to does
-  it (`plan.finds`): a well can be a thing or a piece of the ground. Somebody who has the thing carries it, and is made as an enemy if nobody is there. Test: test_it_lies_beside_what_they_named,
-  test_somebody_else_has_it
 - **"A morning star" was no weapon, "a morningstar" was one** (`wardrobe.py`): the names that people write in two words stand in a list, and this one was missing. Nothing was built after its picture.
   A new name of the game that has two words goes into `COMMON`. Test: test_a_name_in_one_word_or_in_two
 - **Fire that rains from the sky was light blue** (`spellbook.py`): "sky" is the name of a color. With "the" before it, it is a place. Test: test_what_falls_from_the_sky_is_not_blue
@@ -1924,6 +1936,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A troll wears a club, and nobody sees it**: MODELTYPE S in appearance.2da is a single model without hands for a weapon. *The answer says so (`people.holds_unseen`), and a wish for something that
+  must be seen gets an ogre, an orc or a goblin.*
 - **The same person three times** (`demands.py: way`): a check that wrongly says "not as you said" has the call made again, up to three times, and each of them makes somebody. A check that can not
   tell says so, and says nothing is wrong.
 - **A place that was said and left out in silence.** `make_person("Ada sweeps", x=.., y=..)` looked for a place that fits and never told that x and y were not used, for whoever is there already goes
@@ -2281,6 +2295,23 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"A bridge over a stream" stood over a pond of its own, five tiles beside the stream** (`hamlet.py`): in the forest no road can cross a stream, so the bridge was put down like any other building,
+  and brings its own water. *Look first for a straight piece of the stream that is there and for a bridge of one tile that fits it. Only without one it gets water of its own.*
+- **"A later step takes the ground from Features > House 1"**: some buildings bring a piece of road at their door or need a slope, and the stream beside the largest room was drawn through whatever
+  stood there. *The road is drawn first, and what is drawn through a finished plan asks for the reserved tiles on its whole way, not only at its two ends.*
+- **A building took the place of a bridge** (`jobs.site`, `hamlet.over_bridges`): where no spot fits as the ground is, `spots_for` gives every spot whose ground can be changed, and the tile of a
+  bridge is one of them. *Whoever puts a building down leaves out the tiles of `plan.bridges(area)`.*
+- **Whether a bridge is the only way across is only known by walking the finished ground without it**: a slope or shallow water may lead over as well. *Such a plan is thrown away. When it is tried
+  again with less in it, begin from fresh copies of the corners and edges.*
+- **A gorge that was drawn as a gap between rooms became a pond**, and its bridge found no place (`rooms/gorges.py`). *What divides an area is laid first, from edge to edge, and the rooms go on its
+  two sides afterwards.*
+- **A camera stood in the earth** (`previewer/page/inside.js: heights`): in Medieval Rural 2 the meadow lies five meters above the foot of its tiles, for its gorges are deep, and the page took the
+  foot of a tile for its ground. *How high somebody stands says the walk map (`walk.floor_of`), and never `Tile_Height` alone.*
+- **Two places that lie close together were one for the people** (`living.where`): the trolls of a bridge stood in the camp behind it, for parts that overlap are joined so that nobody stands in
+  somebody else. *A place that was named, such as room 3, stays the one that it is, and only the rest is joined.*
+- **Under the open sky each tool found a place of its own** (`openair.py`): the arch of a wedding stood thirty meters from the bride, the benches looked at nothing, and guests stood between the priest
+  and the couple. Between walls the room says what belongs together, on a meadow nothing does. *Whoever puts something down outdoors asks `openair.Scene` for the middle: what all look at stands at its
+  far end, seats in rows before that, and the space between stays free for those who have to do with it.*
 - **"A cauldron bubbles" looked for a thing named bubbles** (`fittings.py: named`): the palette has a thing for nearly every word. A name right behind a thing that was found is what that thing does.
 - **A door lost its trap to the next call** (`doorways.py: armed`): it carried the mark of the traps that `grade` lays, and `grade` takes its own away before it lays new ones. And the game's list of
   doors has 3200 rows, nearly all of them blank: a blank row is free for a door of one's own (`doorheard.py: is_new`).

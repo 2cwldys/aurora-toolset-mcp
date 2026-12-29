@@ -102,7 +102,7 @@ THOSE = r"(?:[^\W\d_]*[^\W\d_s]s|\w*men|women|children|\w*people|\w*folk)"
 ARE_SEVERAL = re.compile(rf"\W*(?:[^:]*:)?\W*(?:[\w'-]+\s+){{0,4}}?{THOSE}(?![\w'’-])", re.I)
 GOES_ON = re.compile(rf"(?:{THOSE}|\b(?:who|that|and|then|also|they|both|all))\W*$", re.I)
 BEFORE_NOUN = r"sleeping|sitting|seated|patrolling|dancing|juggling|praying|kneeling|reading|singing|begging|talking|chatting|gossiping|arguing|drinking|cheering|laughing|resting|sweeping|working|standing|waiting|swaying|staggering|drunken|tipsy|drunk(?=\s+(?:m[ae]n|wom[ae]n|guests?|sailors?|nobles?|farmers?|patrons?|soldiers?|dwar(?:f|ves))\b)"  # "a dancing jester"
-WHERE = r"at|on|in|by|near|beside|before|behind|around|round|next to|close to|in front of|inside|along|against|all around|on both sides of|outside|over"
+WHERE = r"in front of|on both sides of|all around|next to|close to|inside|at|on|in|by|near|beside|before|behind|around|round|along|against|outside|over|underneath|under|beneath"  # those of several words first
 ROOMS = ("doors?|doorways?|gates?|gateways?|entrances?|exits?|walls?|corners?|(?:open )?(?:middle|cent(?:er|re))|head|end|thrones?|seats?|tables?|beds?|fires?|hearths?|forges?|anvils?|altars?|bars?|counters?|stoves?|wells?|fountains?|stalls?|statues?|"
          "stages?|cells?|cages?|dance floor|floor|ground|crowd")  # what is there without being furniture, or has a shorter name
 FAR = r"rooms? \d+(?:[+&]\d+)*|inns?|taverns?|houses?|homes?|barracks|temples?|church(?:es)?|castles?|kitchens?|bedrooms?|library|libraries|shops?|market(?:place)?|squares?|gardens?|courtyards?|halls?|rooms?|towers?|bridges?|docks?|streets?|fields?|stables?|mines?|smithy|camps?|cellars?"
@@ -151,6 +151,11 @@ ARMS = (r"(?:(?:cross|long|short)?bows?|(?:short|long|great|broad)?swords?|(?:ba
 HELD = re.compile(rf"(?P<does>\s+(?:who\s+|that\s+)?(?:stands?|sits?|waits?|(?:guards?|watch(?:es)?)(?=\s+(?:the|an?|his|her|its|their)\b)|walks?|patrols?|leans?|kneels?|sleeps?|rests?|lies?|wanders?|works?|hides?)\b(?:(?!\bwith\b)[^,.;:])*?)(?P<arms>\s+with\s+(?:(?!(?:and|the|his|her)\b)[\w-]+\s+){{0,3}}?{ARMS}(?:\s+and\s+(?:an?\s+)?(?:[\w-]+\s+)?{ARMS})?)(?=\s*(?:$|[,.;]))", re.I)
 
 
+APART = "apart"
+AWAY = re.compile(r"\b(?:stand|wait|sit|watch|keep|linger|lurk)(?:e?s|ing)?\s+(?P<how>(?:a little |far |well )?(?:apart|aside|off to (?:the|one) side|at a distance|away)(?: from (?:the |all (?:the )?)?(?:others?|rest|crowd|guests|party))?)(?=\s*(?:$|[,.;:]|\b(?:and|with|in|who)\b))", re.I)
+SEAT = r"(?:bench|chair|armchair|stool|pew|couch|throne)(?:e?s)?"
+
+
 def understood(sentence, names=(), speech=True, here=()):
     """-> (the sentence without all that, Doing). names: of what stands in the area, which can be meant as well. speech: also take what it says, in quotes or between stars. here: words for buildings
     that do stand there: "a beggar at the inn" may mean no more than whose beggar it is"""
@@ -169,6 +174,8 @@ def understood(sentence, names=(), speech=True, here=()):
             text = f"{text[:hit.start()].rstrip(' ,')}{', ' if re.match(rf'{LINK}[a-z]', text[hit.end():]) and hit.start() else ' '}{text[hit.end():].lstrip(' ,')}"
     if hit := re.search(TOGETHER, covered(text), re.I):
         huddle, text = True, text[:hit.start()].rstrip(" ,") + " " + text[hit.end():]
+    if away := AWAY.search(covered(text)):  # "stands apart": a place of its own, away from all others
+        text = f"{text[:away.start('how')].rstrip()}{text[away.end():]}"
     # only what the sentence can mean: with the names of all that stands in the area the patterns were others after each thing, and to build them took most of the time
     text = re.sub(rf"\b((?:sleep|snor|l[iy]|sit|sway)\w*)\s+(drunk)\s+(?=(?:{WHERE})\b)", r"\2 \1 ", text, flags=re.I)  # "sleeps drunk behind the barrels": who that is, what they do, and where
     low = text.lower()
@@ -245,7 +252,12 @@ def understood(sentence, names=(), speech=True, here=()):
                 text = before + " " + text[hit.end():]
     text = re.sub(r"\s+([,.;:])", r"\1", " ".join(text.split()))
     text = re.sub(r"(?:[\s,;]+(?:and|who|that|which|while|then|also|he|she|they|is|are))+[\s,;.]*$|[\s,;]+$", "", re.sub(r"^[\s,;]+", "", re.sub(r",\s*(?=[,.])", "", text)))
-    return text, settled(acts, says, huddle)
+    does = settled(acts, says, huddle)
+    if away and does.day and not does.day.what and not does.day.stations:
+        does = does._replace(day=does.day._replace(how=APART))
+    if does.day and does.day.do == "sleep" and re.fullmatch(SEAT, does.day.what):  # who falls asleep on a bench sits there: lying down they would be on the ground beside it
+        does = does._replace(day=does.day._replace(do="sit"), says=(*does.says, "*snores*"))
+    return text, does
 
 
 def shore(words, named):

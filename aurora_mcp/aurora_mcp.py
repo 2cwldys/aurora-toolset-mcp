@@ -4126,7 +4126,7 @@ def place_named(line, area="", front="", told=None):
     if not (code := work.area(area) if area else front):
         return line
     for hit in reversed(hits):
-        if (n := work.place_called(code, hit["name"])) and not work.called_so(code, hit["name"], [[name, thing] for name, thing in work.all_in(code)]):
+        if (n := work.place_called(code, hit["name"])) and not work.stands_there(code, hit["name"], n):
             x, y = roomsense.middle(work.rooms_in(code)[n][0])
             line = f"{line[:hit.start()]}in room {n}{line[hit.end():]}"
             if told is not None:

@@ -246,7 +246,7 @@ class Settled(unittest.TestCase):
         """"In the corner sits an old man" was an old man who did nothing, and "behind the bar stands Berta" somebody called Bar Stands Berta"""
         for wish, lines in (("In the corner sits an old man.", ["an old man sits in the corner"]), ("Behind the bar stands Berta, a dwarf.", ["Berta: a dwarf stands behind the bar"]), ("At the gate stand two guards with spears.", ["two guards with spears stand at the gate"]),
                             ("In the corner sit an old man in a red coat and a priest.", ["an old man in a red coat sits in the corner", "a priest sits in the corner"]), ("There sits Vivienne, a pale young woman in a torn dress.", ["Vivienne: a pale young woman in a torn dress sits"]),
-                            ("On benches sit eight guests, among them a fat uncle, who snores.", ["seven guests sit on benches", "a fat uncle, who snores"]), ("Beside it stands a guard.", ["a guard stands"])):
+                            ("On benches sit eight guests, among them a fat uncle, who snores.", ["seven guests sit on benches", "a fat uncle, who snores on benches"]), ("Beside it stands a guard.", ["a guard stands"])):
             self.assertEqual(self.lines(wish), lines, wish)
 
     def test_one_verb_for_two(self):
@@ -342,10 +342,28 @@ class Settled(unittest.TestCase):
     def hows(self, wish, kind, words=""):
         return [one.how.split("\n")[0] for one in self.of(wish, kind) if words in one.words]
 
+    def test_at_a_gorge_each_stands_on_their_side(self):
+        """"On this side a camp: the father Aldo ..": he stood somewhere, and the smaller trolls had no Grumm to stand behind"""
+        wish = ("A stone bridge over a deep gorge. The big troll Grumm demands 50 gold, and two smaller trolls stand behind him with clubs. On this side of the gorge a small camp: the father Aldo with a brown hat and his wife Rosa in a red dress. "
+                "On the other side a ruined watchtower where a hermit with a white beard lives among goats.")
+        lines = self.lines(wish)
+        for begins, ends in (("Grumm:", "near the bridge, not hostile"), ("two smaller trolls", "stand behind Grumm with clubs, not hostile"), ("Aldo:", "near the camp"), ("a hermit", "near the watchtower")):
+            self.assertTrue([line for line in lines if line.startswith(begins) and line.endswith(ends)], (begins, lines))
+        self.assertFalse([line for line in self.lines(wish.replace("On this side of the gorge", "There is").replace("On the other side", "There is")) if "near the" in line])  # no sides, so nobody is sent anywhere
+
+    def test_whoever_is_among_others_does_as_they_do(self):
+        """The fat uncle slept on the grass before the altar, and the couple stood under the arch in the place of the priest"""
+        self.assertEqual(self.lines("A wedding. Eight guests sit on benches, among them a fat uncle, who snores."), ["seven guests sit on benches", "a fat uncle, who snores on benches"])
+        self.assertEqual(self.lines("Five knights stand in the yard, among them a squire."), ["four knights stand in the yard", "a squire stands in the yard"])
+        said = self.lines("A wedding. The bride Elena and the groom Tomas stand in front of a priest under an arch of roses.")
+        self.assertTrue([line for line in said if "priest" in line and line.endswith("stands under an arch of roses")], said)
+        self.assertFalse([line for line in said if line.startswith(("Elena", "Tomas")) and "arch" in line], said)
+        self.assertEqual(self.lines("Two children chase each other."), ["Two children wander around"])
+
     def test_whoever_talks_is_heard_before_anybody_draws_a_sword(self):
         """A troll who demands gold attacked at sight, so nobody ever heard his price"""
         wish = "A bridge with trolls. The big troll Grumm demands 50 gold from everybody who wants to cross, and two smaller trolls stand behind him. If the player attacks Grumm, the smaller ones help him."
-        self.assertEqual([line for line in self.lines(wish) if "not hostile" in line], ["Grumm: The big troll stands behind him, not hostile", "two smaller trolls stand behind Grumm, not hostile"])
+        self.assertEqual([line for line in self.lines(wish) if "not hostile" in line], ["Grumm: The big troll, not hostile", "two smaller trolls stand behind Grumm, not hostile"])
         self.assertEqual(self.hows(wish, "doing", "attacks"), ['make_person(area="AREA", who="If the player attacks Grumm, the smaller trolls help him")'])  # nobody is called "ones"
         self.assertTrue(self.lines("A bridge. The big troll Grumm demands 50 gold and attacks everybody who does not pay.")[0].endswith(", not hostile"))
         self.assertNotIn("not hostile", self.lines("A bridge. The big troll Grumm demands 50 gold and attacks everybody.")[0])

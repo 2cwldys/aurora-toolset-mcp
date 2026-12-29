@@ -11,6 +11,9 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 608 | 2026-12-29 | [Both hands on the shaft, for every body](0608-both-hands-on-the-shaft-for-every-body.md) |
+| 607 | 2026-12-29 | [A gorge with one bridge, and bridges that stand on their stream](0607-a-gorge-with-one-bridge-and-bridges-that-stand-on.md) |
+| 606 | 2026-12-29 | [People and things stand where they make sense, also outdoors](0606-people-and-things-stand-where-they-make-sense-also.md) |
 | 605 | 2026-12-29 | [Updates of the project come out faster](0605-updates-of-the-project-come-out-faster.md) |
 | 604 | 2026-12-29 | [Hex brings its speech model by itself](0604-hex-brings-its-speech-model-by-itself.md) |
 | 603 | 2026-12-29 | [How far a long wish comes without any model](0603-how-far-a-long-wish-comes-without-any-model.md) |
