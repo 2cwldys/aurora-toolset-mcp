@@ -14,6 +14,8 @@ Tell the user what the answer says: how many things and at what prices, for whic
 
 ## What can be said
 - **What:** kinds (weapons, armor, shields, clothes, potions, scrolls, wands, rings, food, drinks, gems, books, ammunition, tools), more exactly (longswords, healing potions, scrolls of fireball, bows and arrows), a name ("Longsword +2"), "magic", "ordinary" or "fine" in front of it, "everything". A thing of your own from `make_item` by its name.
+- **Plain goods that the game has none of** are made on the way, without a hak: bread, cheese, honey, milk, eggs, fruit, vegetables, soup, sausages, salt, spices, mead, cider, flowers, candles, lanterns, ropes, firewood, coal, toys, silk, cloth,
+  carpets, furs, leather, pottery, perfume, ink, quills, paper. They lie in the palette under Homemade, cost a little and do nothing. "A stall that sells honey, candles and toys" works at once.
 - **What not:** "but no scrolls", "no longer sells axes", "never sells magic".
 - **How many:** "ten healing potions" are ten in all, "two of each". Not said: ordinary things and what one uses up never run out, of each thing with powers there is one.
 - **The level:** "for level 5". Not said, in this order: as before, the level of the area, of its fights, of another shop there, of the rest of the module, and 1. It says how dear a thing with powers may be, as for the loot of a chest. Without powers it may cost 2,000 gold for any level. What the user calls by its name is there in any case, and the answer says so if it is too dear.

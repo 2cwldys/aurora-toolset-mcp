@@ -1,6 +1,7 @@
 """Tests of the library "shops": who sells what in a sentence, what a level can afford, the store that comes of it, and how it opens. On a made-up game: neither the installed one nor the toolset is needed."""
 import hashlib
 import io
+import re
 import sys
 import types
 import unittest
@@ -24,6 +25,7 @@ import dialogs
 import forsale
 import goods
 import hakbox
+import homemade
 import keeping
 import paper
 import shops
@@ -89,8 +91,8 @@ def as_said(words, wares=WARES, own=()):
 class Words(unittest.TestCase):
     def test_who_sells_what(self):
         for words, who, sold in (
-                ("a stout blacksmith who sells weapons and armor", "a stout blacksmith", ["weapons", "armor"]), ("the smith sells swords and shields", "the smith", ["swords", "shields"]), ("she sells flowers", None, ["?flowers"]),
-                ("Old Marta: a fat innkeeper who sells ale and bread", "Old Marta: a fat innkeeper", ["ale", "?bread"]), ("two merchants who sell cloth and jewels", "two merchants", ["clothes", "jewelry"]),
+                ("a stout blacksmith who sells weapons and armor", "a stout blacksmith", ["weapons", "armor"]), ("the smith sells swords and shields", "the smith", ["swords", "shields"]), ("she sells flowers", None, ["flowers"]), ("she sells pipes", None, ["?pipes"]),
+                ("Old Marta: a fat innkeeper who sells ale and bread", "Old Marta: a fat innkeeper", ["ale", "bread"]), ("two merchants who sell cloth and jewels", "two merchants", ["clothes", "jewelry"]),
                 ("an elf with rare longswords and tower shields for sale", "an elf", ["fine longswords", "shields"]), ("a seller of magic scrolls", "a seller", ["scrolls"]), ("swords and shields", None, ["swords", "shields"]),
                 ("a trader selling healing potions, scrolls of fireball and lamp oil", "a trader", ["healing potions", "scrolls of fireball", "?lamp oil"]), ("a smith who sells swords and repairs armor", "a smith who repairs armor", ["swords"]),
                 ("a wizard who sells ordinary and magic staves", "a wizard", ["magic staves"]), ("a merchant who sells ten healing potions and everything", "a merchant", ["10 healing potions", "goods for every day"]),
@@ -432,6 +434,26 @@ class OnPaper(unittest.TestCase):
         self.assertTrue(aurora_mcp.only_asked("make_shop", {"what": "What is sold here?"}, same, dict(same)))
         for name, given, after in (("make_shop", {"what": "What is sold here?"}, {"a.git": b"2"}), ("make_shop", {"what": "a shop for swords", "area": "What Cheer Inn"}, same), ("make_sound", {"what": "Who goes there?"}, same), ("share_work", {"what": "the inn"}, same)):  # the last two make something outside of the module
             self.assertFalse(aurora_mcp.only_asked(name, given, same, after), given)
+
+    def test_what_the_game_has_none_of_is_made_when_a_shop_sells_it(self):
+        """Honey, candles, toys: the shop said that nobody can buy them yet"""
+        with paper.opened(world()) as module:
+            module.call("new_area", name="Keep", tileset="tkeep", rooms="a hall")
+            before = module.files()
+            said = "\n".join(map(str, module.call("make_shop", area="Keep", what="Honey Seller: a woman in a brown dress who sells honey, candles and wooden toys")))
+            self.assertNotIn("the game has nothing", said)
+            new = {name for name in module.files().keys() - before.keys() if name.startswith(homemade.MARK)}
+            self.assertGreaterEqual(len(new), 3, new)
+            self.assertIn("au_g_jar_honey.uti", {name.replace("jar_of", "jar") for name in new} | new)
+            for name in new:
+                item = load_gff(module.files()[name])[0]
+                self.assertEqual((int(item["BaseItem"]) in (homemade.SMALL, homemade.WIDE, homemade.TALL), int(item["AddCost"]) > 0), (True, True), name)
+
+    def test_each_plain_good_has_a_name_of_its_own(self):
+        self.assertEqual(len({one.code for one in homemade.THINGS}), len(homemade.THINGS))
+        self.assertLessEqual(max(len(one.code) for one in homemade.THINGS), 16)
+        for one in homemade.THINGS:
+            self.assertTrue(not one.said and any(other.said and other.kind == one.kind for other in homemade.THINGS) or any(re.fullmatch(one.said, word, re.I) for word in (one.kind, one.kind.split(" and ")[0], one.name)), one)
 
     def test_whoever_is_missing_is_made(self):
         with paper.opened(world()) as module:

@@ -30,6 +30,7 @@ By hand a shop is a store object, a hundred things dragged into it one by one, f
 <summary><b>What can be sold?</b></summary>
 
 - **Kinds:** weapons, armor, shields, helmets, clothes, ammunition, potions, scrolls, wands, rings, necklaces, jewelry, gems, food, drinks, books, instruments, torches, traps, tools for locks.
+- **Plain things of every day**, which the game doesn't have and which are made on the way: bread, cheese, honey, eggs, fruit, vegetables, spices, mead, cider, flowers, candles, ropes, firewood, toys, silk, cloth, carpets, furs, pottery, perfume, ink and paper. *"A stall that sells honey, candles and toys"* needs no hak.
 - **More exactly:** longswords, bows and arrows, healing potions, scrolls of fireball.
 - **By name:** *"Longsword +2"*. Also your own things: *"Hilda also sells Frostbite"*, once you have made that sword.
 - **With a word before it:** *"magic swords"*, *"ordinary armor"*, *"fine weapons"*, *"a dozen arrows"*, *"two of each"*.
@@ -44,6 +45,7 @@ By hand a shop is a store object, a hundred things dragged into it one by one, f
   <img src="../../../../docs/images/flow_shop.svg" alt="You say who sells what. The goods are looked for in the game, the haks and your own module, and those that are too dear for the level of the area are left out. What remains goes into a store beside its keeper, and a player opens it with a click or a question. Say more, and the same store is changed" width="100%">
 </picture>
 
+- **Homemade:** some forty plain goods of our own, with a name, a line to read and a small price. You find them in the palette under *Homemade* and can change each of them.
 - **From the palette:** the things of the game, of your haks, and those that you made. *"Weapons"* is what lies in the folders for weapons.
 - **For the level.** The game has a table of how much a single thing may be worth for each level. A shop for level 3 has no sword that only somebody of level 12 could use. Plain things are always there, even full plate.
 - **Nobody said a level?** Then it takes the one of the area, of the fights there, or of the other shops, and the answer says which.

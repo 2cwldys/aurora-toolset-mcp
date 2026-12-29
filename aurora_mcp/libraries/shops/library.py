@@ -48,7 +48,7 @@ def make_shop(area: str, what: str) -> str:
     code = work.area(area)
 
     def site(files):
-        return shops.Site(code, work.shown_name(code) or code, files, load_gff(files[f"{code}.git"])[0], yardstick.Yard(haks), goods.of_the_game(haks), tuple(goods.of_the_module(files)))
+        return shops.Site(code, work.shown_name(code) or code, files, load_gff(files[f"{code}.git"])[0], yardstick.Yard(haks), goods.of_the_game(haks) + goods.HOMEMADE, tuple(goods.of_the_module(files)))
     if trading.ASKS.search(what):
         return "\n".join(shops.listed(site(work.drv.check.files()), shops.asked(what)))
     plan = work.plan()  # which saves what the user has open

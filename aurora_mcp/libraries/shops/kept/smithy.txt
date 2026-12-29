@@ -13,6 +13,7 @@ shows: equipment wardrobe.CUTS 2, life jobs.FINISHES, life scenes.POSERS, life s
 accepted: after update 321, 2026-12-26, f007a530: the first one
 accepted: after update 348, 2026-12-26, b54aae32: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 accepted: after update 566, 2026-12-28, fc1b3e4a: the look over an area also says when nothing at all is heard in it
+accepted: after update 598, 2026-12-29, 77b958ca: the shop has bread now, one of the plain goods of our own
 ---
 said 1
   - Made and saved: smithy (Smithy), Keep, 6 x 6 tiles
@@ -58,16 +59,16 @@ said 5
   - In smithy and saved, nothing more to do:
   - Merchant: stand in the open, (14.9, 45.9)
   - new item dark_green (Dark Green Doublet and Brown Trousers), put together from pieces of the game
-  - Merchant sells one thing, for level 8 (as the other shop here is):
+  - Merchant sells 2 different things, for level 8 (as the other shop here is):
+  - - bread: Loaf of Bread for 2
   - - ale: Ale for 6
   - Nothing of it ever runs out.
   - Prices are 150 % of what a thing is worth. For what players bring it pays 35 %.
-  - The game has no bread, so nobody can buy that yet. What you make with make_item can be sold: "Merchant also sells ..."
   - A click on Merchant opens the shop. It is open from 8:00 to 18:00, and at other times they say: We are closed. Come back at eight.
 said 6
   - Blacksmith sells 13 different things (weapons, armor, ten healing potions, for level 8): Arrow, Battleaxe, Chainmail, Dagger, Dagger +1, Full Plate, Large Shield, Large Shield +1, Longsword, Longsword +1, Longsword +2, Potion of Cure Light Wounds and 1 more.
   - Prices are 120 % of what a thing is worth. For what players bring it pays 35 %; it buys only weapons.
-  - Merchant sells one thing (bread, ale, for level 8): Ale.
+  - Merchant sells 2 different things (bread, ale, for level 8): Ale, Loaf of Bread.
   - Prices are 150 % of what a thing is worth. For what players bring it pays 35 %.
 said 7
   - Maybe: The same tile lies beside itself 4 times (walls up to 3 m). Another look in between: do "look" with "varied".
@@ -82,6 +83,7 @@ said 8
 module
   au_barred.nss and its like: 3 files, as in libraries/life/scripts
     each: barred, life, react
+  au_g_loaf_bread.uti: AddCost 1, BaseItem 29, DescIdentified "It is round, with a dark crust.", Description "It is round, with a dark crust.", Identified 1, LocalizedName "Loaf of Bread", ModelPart1 13, PaletteID 23, StackSize 1
   au_shop.nss: as in libraries/shops/scripts
   blacksmith.utc
     fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, Conversation smith_talk, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Blacksmith", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
@@ -141,6 +143,7 @@ module
       ItemList 1: Infinite 1, InventoryRes x_ale
     StoreList 3
     StoreList 1
+      ItemList 1: Infinite 1, InventoryRes au_g_loaf_bread
   smith_talk.dlg
     | Mind the sparks.
     |   you: Who taught you?
@@ -162,7 +165,7 @@ module
     creature blacksmith: at 15.0 51.8, 0°, ScriptHeartbeat au_life
       VarTable: AU_DO work, AU_LAID "x_arrow x_axe x_cure1:5 x_cure2:5 x_dagger x_dagger1:1 x_mail x_plate x_shield x_shield1:1 x_sword x_sword1:1 x_sword2:1", AU_SELLS "level 8 | weapons | armor | ten healing potions", AU_SOUND as_cv_smithhamr, AU_SOUNDS 3, AU_STORE SHOP_BLACKSMITH
     creature merchant: at 14.9 45.9, 265°, ScriptDialogue au_react, ScriptHeartbeat au_life
-      VarTable: AU_CLOSED "We are closed. Come back at eight.", AU_DO stand, AU_EVERY 30, AU_LAID x_ale, AU_OPEN 8-18, AU_SAYS 4, AU_SAY_1 "Fresh wares, fair prices!", AU_SAY_2 "*counts coins*", AU_SAY_3 "For you? A special price.", AU_SAY_4 "Look, touch, buy! In that order, please.", AU_SELLS "level 8 | bread | ale | no scrolls", AU_SHOP SHOP_MERCHANT
+      VarTable: AU_CLOSED "We are closed. Come back at eight.", AU_DO stand, AU_EVERY 30, AU_LAID "au_g_loaf_bread x_ale", AU_OPEN 8-18, AU_SAYS 4, AU_SAY_1 "Fresh wares, fair prices!", AU_SAY_2 "*counts coins*", AU_SAY_3 "For you? A special price.", AU_SAY_4 "Look, touch, buy! In that order, please.", AU_SELLS "level 8 | bread | ale | no scrolls", AU_SHOP SHOP_MERCHANT
     door nw_door_normal: at 59.0 5.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
     placeable dd_pl_paint1: at 4.3 17.2, 90°
@@ -259,6 +262,8 @@ module
         ItemList 1: BaseItem 9, Cost 4, Identified 1, Infinite 1, LocalizedName "Ale", ModelPart1 1, StackSize 1, Tag Ale, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
       StoreList 3
       StoreList 1
+        ItemList 1
+          fields: AddCost 1, BaseItem 29, DescIdentified "It is round, with a dark crust.", Description "It is round, with a dark crust.", Identified 1, Infinite 1, LocalizedName "Loaf of Bread", ModelPart1 13, StackSize 1, Tag AU_G_LOAF_BREAD, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
 page
   Smithy: 2 creatures, 1 door, 42 placeables
     Blacksmith: getmid at 15.0 51.8, looks to 0°

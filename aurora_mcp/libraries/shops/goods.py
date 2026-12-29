@@ -7,6 +7,7 @@ import re
 from typing import NamedTuple
 
 import hoard
+import homemade
 import naming
 import palette
 import yardstick
@@ -69,7 +70,7 @@ KINDS = tuple(Kind(*row) for row in (
     ("ale", r"ales?|beers?", r"> Potions > Ale$"),
     ("wine", r"wines?", r"> Potions > Wine$"),
     ("spirits", r"spirits?|brandy|rum|whisk(?:e)?y|liquor|schnapps", r"> Potions > Spirits$"),
-    ("food", r"food|meals?|groceries|provisions|victuals", r"> Other > (?:Fish|Meat|Garlic)$"),
+    ("food", r"food|meals?|groceries|provisions|victuals", rf"> Other > (?:Fish|Meat|Garlic)$|^{homemade.FOLDER} > (?:bread|cheese|cakes and pies|fruit|sausages) >"),
     ("herbs", r"herbs?|plants?", r"> Other > (?:Garlic|Belladonna)$"),
     ("tools for locks", r"(?:thie(?:f|ves)'?s?'? )?tools?(?: for (?:locks?|thieves))?|lock ?picks?|picks?", r"> Other > Thieves' Tools"),
     ("traps", r"traps?(?: kits?)?", r"> Kit > .*Trap Kit$"),
@@ -82,6 +83,7 @@ KINDS = tuple(Kind(*row) for row in (
     ("cloaks", r"cloaks?|capes?|mantles?", r"> Cloaks >"),
     ("boots", r"boots?|shoes?|sandals?", r"> Boots >"),
     ("belts", r"belts?|sashes|girdles?", r"> Belts >"),
+    *homemade.kinds(),
 ))
 KNOWN = {kind.title: kind for kind in KINDS}
 # What somebody sells who only has a trade: "a shop with a blacksmith". The first that fits counts
@@ -93,15 +95,16 @@ TRADES = tuple((re.compile(rf"\b(?:{said})\b", re.I), goods) for said, goods in 
     (r"tanners?|leather ?workers?|furriers?", ("light armor", "boots", "belts", "gloves")), (r"book ?sellers?|librarians?|scribes?|book ?(?:shops?|stores?)", ("books", "scrolls")),
     (r"wizards?|mages?|enchant(?:er|ress)(?:e?s)?|sorcer(?:er|ess)(?:e?s)?|witch(?:es)?|magic (?:shops?|stores?)", ("scrolls", "wands", "magic things")), (r"priests?|priestess(?:es)?|clerics?|monks?|acolytes?", ("healing potions", "healing kits", "holy water", "scrolls")),
     (r"inn ?keepers?|bar ?keep(?:er)?s?|bar ?tenders?|tavern ?keepers?|bar ?maids?|landlords?|landlad(?:y|ies)|brewers?|vintners?|taverns?|inns?", ("drinks", "food")), (r"fish ?mongers?|fisher(?:m[ae]n|wom[ae]n)", ("fish",)), (r"butchers?", ("meat",)),
-    (r"cooks?|bakers?|grocers?|green ?grocers?|farmers?|chefs?", ("food",)), (r"fences?|smugglers?|thie(?:f|ves)|black ?market(?:eer)?s?|crooks?", ("tools for locks", "traps", "daggers", "magic things")),
+    (r"bakers?|baker(?:y|ies)|confectioners?|pastry ?cooks?", ("bread", "cakes and pies", "sweets")), (r"grocers?|green ?grocers?|farmers?|market women", ("vegetables", "fruit", "eggs", "cheese", "butter", "milk", "honey", "flour")),
+    (r"cooks?|chefs?", ("food",)), (r"bee ?keepers?", ("honey", "candles", "mead")), (r"(?:candle ?makers?|chandlers?)", ("candles", "lanterns", "ropes")), (r"toy ?makers?", ("toys",)), (r"potters?", ("pottery",)), (r"florists?|flower (?:girls?|sellers?|women)", ("flowers",)),
+    (r"spice (?:merchants?|traders?|sellers?)", ("spices", "salt", "sugar", "tea")), (r"(?:cloth|silk|wool) (?:merchants?|traders?|sellers?)", ("cloth", "silk")), (r"(?:carpet|rug) (?:merchants?|traders?|sellers?)", ("carpets",)), (r"wood ?cutters?|lumberjacks?", ("firewood",)), (r"miners?", ("coal", "iron")), (r"fences?|smugglers?|thie(?:f|ves)|black ?market(?:eer)?s?|crooks?", ("tools for locks", "traps", "daggers", "magic things")),
     (r"hunters?|trappers?|rangers?", ("bows", "ammunition", "traps", "light armor")), (r"bards?|minstrels?|musicians?", ("instruments",)), (r"merchants?|traders?|peddlers?|(?:shop|store) ?keepers?|vendors?|sellers?|quartermasters?|(?:general )?(?:shops?|stores?)", ("goods for every day",))))
 MAGIC, PLAIN = r"magic(?:al)?|enchanted|\+\d|bewitched|blessed", r"ordinary|plain|simple|common|mundane|normal|basic|everyday|honest|cheap|used|old|rusty"
 FINE = r"fine|finer|finest|best|better|rare|precious|masterwork|excellent|expensive|exquisite|powerful|exotic|valuable|legendary"
 SOME_OF = r"all (?:kinds|sorts|manner|types) of|every (?:kind|sort) of|an? (?:(?:good|nice|big|large|small|little|wide|great|huge|rich|poor|fine) )*(?:selection|range|variety|choice|lot|bit|assortment|collection|stock|supply|mix|mixture|load|pile|heap) of|lots of|plenty of"
 NOTHING = SOME_OF + r"|many|much|various|different|assorted|sundry|some|several|a few|few|his|her|its|their|own|the|good|nice|fresh|new|other|more|just|only|all|any|both|also"
-# Goods that people like to name and the game has none of: said of a shop they are goods all the same, and the answer says that nobody can buy them yet
-NOT_THERE = r"breads?|loa(?:f|ves)|cakes?|pies?|past(?:ry|ries)|cheeses?|milk|butter|eggs?|honey|fruits?|apples?|berr(?:y|ies)|vegetables?|cabbages?|carrots?|potatoes|soups?|stews?|salt|spices?|sugar|tea|coffee|tobacco|pipes?|flowers?|roses?|silks?|wools?|furs?|leathers?|" \
-            r"potter(?:y|ies)|pots?|candles?|ropes?|lanterns?|lamps?|furniture|carpets?|rugs?|horses?|cattle|pigs?|chickens?|hens?|dogs?|wood|firewood|coal|iron|nails|bricks?|toys?|paintings?|poisons?|mead|cider|juice|water|souvenirs?|soap|perfumes?|inks?|quills?|paper"
+# Goods that people like to name, and neither the game has any nor homemade.py: said of a shop they are goods all the same, and the answer says that nobody can buy them yet
+NOT_THERE = r"coffee|pipes?|furniture|horses?|cattle|pigs?|chickens?|hens?|dogs?|nails|bricks?|paintings?|poisons?|souvenirs?|soap"
 A_NUMBER = re.compile(rf"(?:(?:exactly|only|just)\s+)?(\d+|{'|'.join(sorted((word for word in naming.MORE if word not in ('the', 'some', 'several', 'a pair of', 'pair of')), key=len, reverse=True))})(?:\s+(?:pairs?|sets?|bottles?|flasks?|bundles?|pieces?|quivers?)\s+of)?\s+(?=\S)", re.I)
 
 
@@ -115,6 +118,9 @@ class Good(NamedTuple):
     codes: tuple = ()     # things that were called by their name
     parts: tuple = ()     # or a bit of each of these kinds
     lost: str = ""        # words of it that say nothing here: "elven" of "elven swords"
+
+
+HOMEMADE = tuple(Ware(one.code, one.name, f"{homemade.FOLDER} > {one.kind}", one.price, False, one.base) for one in homemade.THINGS)  # what the game has none of: a shop makes it when it sells it
 
 
 @functools.lru_cache(maxsize=4)
@@ -138,6 +144,8 @@ def of_the_module(files):
         if name.endswith(".uti"):
             fields = load_gff(files[name])[0]
             title = yardstick.store.spoken(fields.get("LocalizedName")) or str(fields.get("Tag") or name[:-4])
+            if any(ware.code == name[:-4] and ware.name == title for ware in HOMEMADE):  # a shop made it, and there is more than one of it
+                continue
             out.append(Ware(name[:-4], title, "", int(fields.get("Cost", 0)) + int(fields.get("AddCost", 0)), bool(fields.get("PropertiesList")), int(fields.get("BaseItem", 0)), True))
     return out
 
@@ -225,12 +233,12 @@ def good(phrase, wares=(), own=()):
             magic, rest = False, after
         elif after and re.fullmatch(FINE, word, re.I):
             fine, rest = True, after
+        elif re.fullmatch(NOT_THERE, rest, re.I):  # before the names that only have the word in them: horses are no Horse Hair Helmet
+            return Good(said, "", lost=" ".join([*lost, rest]))
         elif wares and (those := by_words(rest, wares)):
             return Good(said, rest.lower(), codes=those, many=many, magic=magic, fine=fine, lost=" ".join(lost))
         elif (hit := re.match(r"(.+?)\s+((?:of|against|with|for)\s+.+)", rest)) and (kind := next((kind for kind in KINDS if re.fullmatch(kind.said, hit[1], re.I)), None)):  # "scrolls of something": other scrolls are better than none
             return Good(said, kind.title, kind.lies, many, magic, fine, parts=kind.parts, lost=" ".join([*lost, hit[2]]))
-        elif re.fullmatch(NOT_THERE, rest, re.I):
-            return Good(said, "", lost=" ".join([*lost, rest]))
         else:
             lost, rest = [*lost, word], after
     return None

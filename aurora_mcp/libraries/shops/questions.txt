@@ -17,3 +17,4 @@ lesson shops: shop; trader; merchant sells; buying and selling
 
 about make_shop: trader; shopkeeper; open a store for armor; weapon shop; keeper who buys nothing; vendor; somebody has to sell potions here; a store in the village; the armorer offers shields and helmets; sell food in the inn; magic shop; black market; goods for low level players
 about make_shop: she buys everything; he pays badly; the trader has no more than 200 gold; cheaper goods; the smithy closes in the evening
+guide shops ~ They lie in the palette under Homemade: sell honey; candles and toys for a stall; bread and cheese in a shop; goods that the game does not have

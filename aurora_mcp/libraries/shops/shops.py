@@ -13,6 +13,7 @@ import counter
 import dialogs
 import doing
 import goods
+import homemade
 import hoard
 import jobs
 import keeping
@@ -53,6 +54,9 @@ SEVERAL = re.compile(rf"(?:(?:the|all|both|some)\s+)*(?P<many>{'|'.join(word for
 SOMEBODY_NEW = re.compile(rf"(?:an?|another|one|some|{'|'.join(word for word, n in naming.MORE.items() if n > 1 and ' ' not in word)}|\d+)\s", re.I)
 
 
+NAMED = re.compile(r"[A-Z][^:,]{1,40}:\s")  # "Toy Seller: a woman in green" is nobody but her: the Honey Seller beside her is a seller, too
+
+
 def called(who):
     """What somebody may be called, the surest first: "Old Marta: a fat innkeeper in blue" -> ["Old Marta", "fat innkeeper", "innkeeper"]"""
     out = []
@@ -65,6 +69,8 @@ def called(who):
 
 def those_called(files, root, who):
     """The numbers in the Creature List of all whom these words can mean: by their name, else by the words that they were made from"""
+    if NAMED.match(who):
+        return [n for n, entry in enumerate(root.get("Creature List") or ()) if called(who)[0].lower() in map(str.lower, names_of(entry))]
     for name in called(who):
         if hits := living.those_called(root, name):
             return hits
@@ -181,6 +187,7 @@ def made(site, offer, said, numbers):
     trade = terms_of(site, shop, offer)
     new, scripts, opens = put_down(site, shop, out, extra, trade, said), set(), []
     keeps = {keeping.SELLS: keeping.written(level, each, some, less), keeping.LAID: keeping.of_laid({ware.code: many for ware, many in out.values() if ware.code not in extra})}
+    new |= homemade.files(out, site.files)
     for n in numbers:
         needs, more, how = opened(site, site.root["Creature List"][n], shop.tag, offer.hours)
         with_variables(site.root["Creature List"][n], keeps)
