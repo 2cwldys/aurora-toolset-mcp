@@ -813,6 +813,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A white cake of knitted wool** (`maker.py: plain_kind`): "white" chose the material, and the shape had wax. A material that the shape names itself stays, and only its color changes.
+- **A painted forest lay flat on the stage** (`festive.py`): `plate` and `sheet` stand upright already, `quad` lies, and the `at` of a `block` is its bottom and not its middle. Look at one picture of
+  a shape before the next one is written.
 - **Look and then take is two steps, and two threads can both have looked.** A wish that was asked for twice at the same moment was painted twice. Who is first is settled under a lock, right where the
   place is taken (`painting.py: ahead`).
 - **The windows of the game are not black, one sees through them** (`libraries/screens/gamewindows.py: ROOM`): drawn on a clear page they came out light gray in every viewer that puts white behind a
@@ -2260,6 +2263,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A thing without a walk map counts as free ground** (`recipes.py: solid`): people were placed in the pole of a maypole. Only what one can walk through is made without one.
 - **Hearing an area took four seconds before it began** (`earshot.py`, `scenes.py: sound`): the long background sounds of the game are packed (IMA ADPCM), and Python unpacked 25 s of rain number by
   number. The page does that itself now (`earshot.js: unpacked`), and a test holds both to the same numbers.
 - **A script that only a button of a window runs would be thrown out as unused** (`filenames.py: in_window`): what a window runs, opens and shows stands in a file with no fields. `in_window` tells it

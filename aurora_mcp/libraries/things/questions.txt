@@ -17,3 +17,5 @@ guide things ~ To change it: change my own thing later; other color for the alta
 guide things ~ Larger things from parts: build something out of parts; gallows; market stall; scaffold; bridge of planks; throne of bones; combine shapes; cannon
 
 lesson own_things: own objects; altar; statue; model from blender; sign
+guide things ~ on a table: playing cards on a table; dice and coins for gamblers
+guide things ~ a feast, a farm, a stage: a maypole for the festival; a pumpkin; a scarecrow; a wedding cake; scenery for a theater; an arch of roses; a hammock

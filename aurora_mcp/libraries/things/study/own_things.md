@@ -40,12 +40,20 @@ A good sentence says what it is, what it is made of, and what is special about i
 | Light and fire | torch, candle, candelabra, lantern, lamp post, brazier, campfire |
 | The kitchen, and the witch | cauldron, pot, urn, bowl, goblet, bottle, bucket, trough |
 | Village and road | well, fountain, market stall, tent, cart, sign, signpost, noticeboard, fence, gate, wall, arch, stairs, platform, barricade |
-| Graves and temples | altar, pedestal, obelisk, pillar, broken pillar, sarcophagus, coffin, gravestone, grave cross |
+| Graves and temples | altar, pedestal, obelisk, pillar, broken pillar, sarcophagus, coffin, gravestone, grave cross, painted cross |
+| A feast, a farm, a stage | maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery, rose arch, winch, wig, herbs, sledge, hammock |
+| Small things for a table | coin stacks, playing cards, dice |
 | Work | anvil, ladder, wheel, lever, bell, target, cage, pickaxe, shovel |
 | Nature and magic | boulder, ore, stalagmite, mushroom, log pile, hay bale, heap, crystal, gem, orb, portal, book |
 
 Anything else can be put together from these, or from plain bodies such as a cylinder, a dome or a ring.
 </details>
+
+<div align="center">
+<img src="../../../../docs/images/things_feast.webp" alt="Eight things side by side: a tall pole with colored ribbons, an orange pumpkin, a scarecrow with a straw hat, an arch of roses, a white wedding cake with three tiers, a torn red curtain on a rod, playing cards in five hands, and a hammock between two posts" width="100%">
+</div>
+
+For a harvest festival, a wedding and a haunted theater, each from its own few words: *"a tall pole with ribbons"*, *"a pumpkin"*, *"a scarecrow"*, *"an arch of roses"*, *"a white wedding cake"*, *"a torn red curtain"*, *"playing cards"*, *"a hammock"*. The game has none of them.
 
 <details>
 <summary><b>And which materials and patterns?</b></summary>

@@ -5,6 +5,7 @@ import math
 import re
 from collections import namedtuple
 
+import furniture
 import glb
 import nearest
 import paintbox
@@ -14,7 +15,7 @@ import shelf
 import worlds
 from naming import MANY
 
-Wish = namedtuple("Wish", "shape main trim light lit other patterns fine size use solid unused says", defaults=("",))  # light: what the patterns in lit glow in; other: the second
+Wish = namedtuple("Wish", "shape main trim light lit other patterns fine size use solid unused says called", defaults=("", ""))  # light: what the patterns in lit glow in; other: the second
 # color of stripes; says: what is written on it
 SAYS = re.compile(r"""[,;]?\s*\b(?:(?:that |which |it )?(?:says?|reads?|saying|reading)|(?:with|has|having|bearing|carrying) (?:the |an? |some )?((?:[a-z]+ ){0,3}?)(?:words?|text|name|inscription|writing|letters?|"""
                   r"""lettering)(?: (?:on it|of|that says|saying|reading))?|inscribed(?: with)?|labell?ed|written on it|pointing to(?: the)?)\s*:?\s*(?:["“«]([^"”»]+)["”»]|'(.+)'(?!\w)|((?-i:[A-Z])(?:[^,;.]|,(?= (?:and )?(?-i:[A-Z])))*))""", re.I)
@@ -39,7 +40,8 @@ LONGER = {"tall": (2, 1.35), "high": (2, 1.35), "low": (2, 0.65), "short": (2, 0
 FINE = {"fine": 0.6, "tight": 0.6, "dense": 0.6, "small": 0.65, "thin": 0.65, "narrow": 0.65, "tiny": 0.45, "large": 1.5, "big": 1.5, "wide": 1.4, "coarse": 1.6, "thick": 1.3, "huge": 2.0}
 VARIANTS = (("table", r"\bround\b", "round table"), ("pillar", r"\b(broken|ruined|fallen|toppled|crumbling)\b", "broken pillar"), ("cylinder", r"\bbox\b", "cylinder"),
             ("box", r"\blid(ded)?\b|\b(that|it|can|which) (can )?opens?\b|\bopen(able|ing)\b", "lidded box"), ("crate", r"\blid(ded)?\b|\b(that|it|can|which) (can )?opens?\b|\bopen(able|ing)\b", "lidded box"),
-            ("box", r"\b(open|empty|hollow)\b", "open box"), ("crate", r"\b(open|empty|hollow)\b", "open box"))
+            ("box", r"\b(open|empty|hollow)\b", "open box"), ("crate", r"\b(open|empty|hollow)\b", "open box"),
+            ("curtain", r"\b(torn|tattered|ragged|shredded|ripped|moth[- ]eaten)\b", "torn curtain"), ("post", r"\bribbons?\b", "maypole"), ("arch", r"\b(roses?|flowers?|floral|vines?|ivy|blossoms?|wedding)\b", "flower arch"))
 FITTINGS = r"\b(bands?|straps?|hoops?|fittings?|trims?|hinges?|handles?|corners?|edges?|feet|foot|legs?|caps?|rims?|lids?|tops?|base|locks?|borders?|frames?|roofs?|canopy|awning|cushions?|bars|spokes|" \
            r"chains?|hilt|guard|pommel|grip|ornaments?|inlays?)\b"
 PARTS = ("what", "name", "says", "size", "at", "turn", "on", "from", "to", "thick", "outline", "profile", "repeat", "step", "around", "radius", "mirror", "material", "pattern", "trim")
@@ -145,6 +147,8 @@ def understood(text, material="", pattern="", trim="", says=""):
     if head is None:
         raise ValueError(unknown(whole))
     name = next((new for old, pattern_, new in VARIANTS if old == head[2] and re.search(pattern_, whole)), head[2])
+    called = "" if name != head[2] else furniture.one_of(" ".join(clauses[at][head[0] - head[1]:head[0]].split()))  # "a stage" is called so, and not by the name of its shape: a platform
+    called = "rose arch" if name == "flower arch" and re.search(r"\broses?\b", whole) else called
     shape = recipes.SHAPES[name]
     main, second, light, lit, patterns, fine = "", "", "", [], [], 1.0
     if shape.fire:  # "with blue flames", "with burning coals": it has a fire of its own
@@ -201,6 +205,7 @@ def understood(text, material="", pattern="", trim="", says=""):
     if any(p in ("lattice", "cross", "grid") for p in patterns) and "frame" not in patterns and not gone & {"frame", "border", "rim", "trim", "edges"}:
         patterns.append("frame")  # so that the bars end somewhere
     left = " ".join(clauses)
+    used += [hit[0] for old, pattern_, new in VARIANTS if (old, new) == (head[2], name) for hit in re.finditer(pattern_, left)]  # it is another shape because of them
     for bit in sorted(used, key=len, reverse=True):
         left = left.replace(bit, " ")
     left = re.sub(rf"\b({'|'.join((*LARGER, *LONGER, *FINE))}|round|open|opens|broken)\b", " ", re.sub(FITTINGS, " ", left))
@@ -218,11 +223,13 @@ def understood(text, material="", pattern="", trim="", says=""):
         main, second = world.made_of(*(paintbox.stuff(one).kind if one else "" for one in (shape.material, shape.trim)))
     if says:
         patterns, lit = [[p for p in some if p != "runes"] + (["text"] if some is patterns or "runes" in some else []) for some in (patterns, lit)]
-    return Wish(name, material or main, trim or second, light, tuple(lit), other, tuple(dict.fromkeys(patterns)), fine, sized(shape, given, all_, larger, longer), use, solid, left, says)
+    return Wish(name, material or main, trim or second, light, tuple(lit), other, tuple(dict.fromkeys(patterns)), fine, sized(shape, given, all_, larger, longer), use, solid, left, says, called)
 
 
 def plain_kind(material):
-    """A word for the kind of a material, to put a color before it"""
+    """A word for the kind of a material, to put a color before it. What is of wax stays so: a white cake of cloth looked knitted"""
+    if re.search(r"\bwax$", material):
+        return "wax"
     return {"metal": "metal", "wood": "wood", "stone": "stone", "polished": "marble", "cloth": "cloth", "leather": "leather"}.get(paintbox.stuff(material).kind, "stone")
 
 
@@ -419,7 +426,15 @@ def told_of(wish, shape, size):
 
 def title_of(wish):
     """A name for it: Black Metal Box"""
-    return " ".join(w.capitalize() for w in f"{wish.main} {wish.shape}".split())
+    noun, how = wish.called or wish.shape, ""
+    noun = "may pole" if wish.shape == "maypole" else noun  # whoever dances "around the pole" finds it by that word
+    if wish.shape in ("playing cards", "coin stacks", "dice"):  # one thing that is several
+        noun = wish.shape
+    if hit := re.match(r"(torn|broken) (.+)", noun):
+        how, noun = hit.groups()  # a torn red curtain, and no red torn one
+    main = re.sub(r"\s*\bwax$", "", wish.main) if wish.shape != "candle" else wish.main  # a white wedding cake, and not a white wax one
+    both = noun if noun.startswith(f"{main} ") else main if main.endswith(f" {noun}") else f"{main} {noun}"  # "a stone cross" of stone, "an old rock" of old rock
+    return " ".join(w.capitalize() for w in f"{how} {both}".split())
 
 
 def first_of(what, parts=None, size=None, material="", pattern="", trim=""):

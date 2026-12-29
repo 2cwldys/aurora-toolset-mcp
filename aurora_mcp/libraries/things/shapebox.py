@@ -107,7 +107,7 @@ class Builder:
         yield self
         chance = random.Random(seed)
         waves = [(tuple(chance.gauss(0, 2.4 / size) for _ in range(3)), chance.uniform(0, 6.28), glb.unit(tuple(chance.gauss(0, 1) for _ in range(3)))) for _ in range(9)]
-        moved, ways = {}, defaultdict(lambda: (0.0, 0.0, 0.0))
+        moved = {}
         for _, _, rows in self.faces[first:]:
             for p, _, _ in rows:
                 key = tuple(round(v, 5) for v in p)
@@ -115,6 +115,24 @@ class Builder:
                     push = [math.sin(dot(k, p) + t) for k, t, _ in waves]
                     x, y, z = (v + much * sum(s * w[2][i] for s, w in zip(push, waves)) / 3 for i, v in enumerate(p))
                     moved[key] = x, y, z if floor is None else max(z, floor)
+        self.moved(first, moved, smooth)
+
+    @contextlib.contextmanager
+    def bent(self, to):
+        """What is made inside is bent: to is asked for each of its corners, as (x, y, z) here, and tells where that goes. The ribs of a pumpkin"""
+        first, (rows, at) = len(self.faces), self.place
+        yield self
+        moved = {}
+        for p in (p for _, _, corners in self.faces[first:] for p, _, _ in corners):
+            key = tuple(round(v, 5) for v in p)
+            if key not in moved:
+                off = [v - w for v, w in zip(p, at)]
+                moved[key] = self.spot(to(*(sum(rows[k][i] * off[k] for k in range(3)) for i in range(3))))
+        self.moved(first, moved, True)
+
+    def moved(self, first, moved, smooth):
+        """The faces from the first one on get their corners where moved says, and take the light as they lie now"""
+        ways = defaultdict(lambda: (0.0, 0.0, 0.0))
         for n, (name, field, rows) in enumerate(self.faces[first:], first):
             rows = [(moved[tuple(round(v, 5) for v in p)], way, laid) for p, way, laid in rows]
             self.faces[n] = name, field, rows

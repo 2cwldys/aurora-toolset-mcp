@@ -11,12 +11,14 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
 - **A shape** (needed), the first or the main word:
   - to keep things in: box, lidded box, open box, crate, chest, barrel, cabinet, sack
   - furniture: table, round table, bench, stool, chair, throne, bed, shelf, bookcase, mirror, weapon rack
-  - buildings and graves: post, pillar, broken pillar, obelisk, pedestal, altar, sarcophagus, coffin, gravestone, grave cross, fence, gate, wall, arch, stairs, platform,
+  - buildings and graves: post, pillar, broken pillar, obelisk, pedestal, altar, sarcophagus, coffin, gravestone, grave cross, painted cross, fence, gate, wall, arch, stairs, platform,
     barricade, well, fountain, tent, market stall
   - signs: sign, signpost, noticeboard, banner, rug
   - light: brazier, campfire, lamp post, lantern, torch, candle, candelabra
   - vessels: cauldron, pot, urn, bowl, goblet, bottle, bucket, trough
   - tools: ladder, cage, wheel, cart, anvil, lever, bell, target, pickaxe, shovel
+  - a feast, a farm, a stage: maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery (a stage forest), flower arch (a rose arch), winch, wig, herbs, sledge, hammock
+  - on a table: coin stacks, playing cards, dice. "some playing cards on the round table" puts them on it
   - nature and magic: log pile, hay bale, crystal, gem, boulder, ore, stalagmite, mushroom, heap, portal, orb, book
   - plain bodies: cylinder, cone, ball, dome, pyramid, ring, ramp, roof, prism
 - **What it is made of:** black metal, iron, steel, silver, gold, brass, bronze, copper, lead; oak, walnut, mahogany, pine, driftwood, ebony, bamboo, wicker, bark; stone, granite,
