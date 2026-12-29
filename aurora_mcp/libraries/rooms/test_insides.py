@@ -714,6 +714,8 @@ class Insides(unittest.TestCase):
             area, said = plan.begin(name, "tcave")
             self.assertEqual(plan.land(area).size, (side, side))
             self.assertIn("Nobody named its size", said[1])
+        with mock.patch.dict(SETS, ttr01=MEADOW):  # it was refused before: a kind of place that nobody knows becomes the nearest one, and that is said
+            self.assertRegex("\n".join(Pretend().begin("Nowhere")[1]), "'Nowhere' is, so it became the nearest one that is known: open country")
 
     def test_rooms_get_the_space_they_need(self):
         sizes = [Pretend().roomy("X", "tcave", words) for words in ("two chambers", "five chambers", "a large chamber, nine chambers")]
@@ -749,6 +751,8 @@ class Insides(unittest.TestCase):
         self.assertIsNone(insides.fitting("Millbrook"))
         self.assertIn("throne room", insides.fitting("Throne Room")[3])
         self.assertTrue(insides.roofed("tic01") and insides.roofed("TNI02") and not insides.roofed("ttr01"))
+        with mock.patch.dict(SETS, ttr01=MEADOW):  # nothing was asked for in it, so it isn't taken for a cave
+            self.assertRegex("\n".join(Pretend().begin("Millbrook")[1]), "nearest one that is known: open country")
 
     def test_a_kind_of_place_that_nobody_knows_becomes_the_nearest_one(self):
         """It was refused, and with it all that was to stand in it"""
