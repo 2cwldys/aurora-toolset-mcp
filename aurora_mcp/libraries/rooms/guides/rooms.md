@@ -18,6 +18,9 @@ room is, the plan knows the rest: beds with their heads to the wall, chairs at t
   built in the dungeon, the only tileset of the game with lava.
 - **Outside,** with a tileset such as Rural or Forest: village, hamlet, clearing, square, forest path. A village has houses around a green, which is as large as the area allows: three to six if nobody says how many. "a road", "a crossroads",
   "a stream", "a bridge over a stream" and "a lake" are drawn where the tileset has them, and the answer says where each runs. What it lacks, such as mountains, snow or a pier, stands after LEFT OVER.
+- **A bridge as the only way across:** "a stone bridge over a deep gorge, a camp, on the other side a ruined watchtower". A gorge, chasm, ravine, canyon or river with a bridge runs from edge to edge and cuts the
+  land in two. Players come in on the near side. "on this side", "on the other side" and "beyond the bridge" say what lies where; if nobody says, what is named first lies near. "that runs from north to south" sets
+  its direction. The answer has x and y of both ends of the bridge, for guards, a toll or an ambush. It takes an area of about 12 x 12 tiles.
   "A snowy pass with pines and rocks, an empty clearing in the middle": a pass has two ends, "pines" or "oaks" are the wood that the tileset has, and rocks, logs and bones lie at the rim of the ground, but not in the empty clearing.
 - **What one of the rooms is:** "a prison in the last chamber" and "the last one is a prison" are the same, and no room more. "two clearings by a lake, a camp in the last clearing" works outside.
 - **Style:** royal, rich, plain, poor, holy, dark, dwarven, elven, drow, goblin. It comes from the words, the name of the area, or what stands there already, so a room keeps its style.

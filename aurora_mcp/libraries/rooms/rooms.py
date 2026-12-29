@@ -14,6 +14,7 @@ from typing import NamedTuple
 
 import demands
 import furniture
+import gorges
 import interiors
 import phrases
 import roomsense
@@ -253,6 +254,8 @@ class Wish:
         self.called |= {n: "water" for n in terrain.wet(tileset)}
         self.gaps = {kind: next((n for name in names for n in grounds if name in (n, self.called[n])), None) for kind, names in roomsense.ALSO.items()}
         solid, deep = [n for word in roomsense.SOLID for n in grounds if word in (n, self.called[n])], next((n for n in self.gaps.values() if n), None)
+        open_ = sorted((n for n in grounds if n not in solid and n not in self.gaps.values() and not n[0].isdigit()), key=lambda n: self.called[n] != "grass")
+        self.crossing, text = gorges.heard(text, tileset, tiles, next(iter(solid), None), open_, self.gaps, [n for n in map(str.lower, tileset.crossers) if {n, tileset.called.get(n, n).lower()} & {*LED["road"][1]}])  # a gorge cuts all of it in two
         over = re.search(r"\b(islands?|platforms?|islets?)\b|\b(?:over|above|across) (?:an? |the )?(?:[a-z]+ )?(?:chasm|abyss|pit|lake|lava|water|sea)\b", text)  # islands in a chasm instead of holes in the rock
         if not solid and not deep:
             raise ValueError(f"{tileset.title} has no wall, rock, trees or water to put rooms between")
@@ -265,14 +268,14 @@ class Wish:
             self.floors, self.called[self.whole] = [self.whole], "floor"
         self.cells = cells(tileset, self.solid, 25 if self.whole or not self.floors else 4)
         self.outside, self.over = not tileset.interior and self.solid not in ("black", "wall"), self.solid in self.gaps.values()  # over: islands instead of holes in the rock
-        self.share = 0.38 if self.outside else 0.2  # of the ground is open, before the passages
+        self.share = 0.24 if self.crossing else 0.38 if self.outside else 0.2  # of the ground is open, before the passages
         self.wide = 0.56 if "underdark" in tileset.title.lower() and not self.over else 0  # there it is more: the caverns grow until only walls are left between them
         built = re.search(r"\b(built|regular|rectangular)\b", text)
         self.natural = not built and bool(NATURAL.search(f"{tileset.title} {text}")) and not any(n in self.floors for n in ("livingroom", "rich"))
         text = A_FIRE.sub(lambda hit: ("with " if hit["where"] else "") + ("a campfire" if self.natural else "a fireplace"), text)
         self.maze, self.line = bool(re.search(r"\b(maze|labyrinth\w*|winding|twisting|twisted)\b", text)), bool(re.search(r"\b(linear|in a row|one after (?:the )?(?:other|another)|chain)\b", text))
         self.loops = 0 if self.line else 0.6 if re.search(r"\b(loops?|maze|labyrinth\w*|circles?)\b", text) else 0.15 if self.natural else 0.3
-        self.bridge, self.tracks = bool(re.search(r"\bbridges?\b", text)), bool(re.search(r"\b(tracks?|rails?|carts?)\b", text))
+        self.bridge, self.tracks = not self.crossing and bool(re.search(r"\bbridges?\b", text)), bool(re.search(r"\b(tracks?|rails?|carts?)\b", text))
         crossers = {name: what.lower() for what in tileset.crossers for name in (what.lower(), tileset.called.get(what.lower(), what).lower())} if self.outside else {}
         self.lines, self.led = {kind: next((crossers[name] for name in names if name in crossers), None) for kind, (_, names) in LED.items()}, {}  # led: {"road": how the tileset calls it}, those that were asked for
         self.rooms, self.ways_in, self.gap, self.landmarks, self.unknown, self.asks, self.people = [], [], None, [], [], {}, []
@@ -282,17 +285,26 @@ class Wish:
         self.now, self.later, self.bare = -1, [], []  # the room that was heard last; [(furniture, roomsense.Place, the words)] for rooms that only the finished plan can count; True or a Place for what stays empty
         self.ledges = 0 if re.search(r"\b(flat|even|level ground|(?:no|without) (?:%s))" % LEDGE.pattern[3:-3], text) else None  # None: as many as such areas have
         spoken = LEVEL.sub("floor", text, count=1) if " with " in text and LEVEL.search(text.split(" with ")[0]) else text
-        said, among = phrases.parted(spoken, names_room, lambda part: bool(WAY_IN.search(part)), is_layout, somebody, crowd, about_room), False
+        parted = lambda words: phrases.parted(words, names_room, lambda part: bool(WAY_IN.search(part)), is_layout, somebody, crowd, about_room)
+        said, among, beyond = parted(spoken), False, {}
+        if self.crossing:
+            pieces = [(side, one) for side, words in self.crossing.parts for one in parted(words)]
+            said, beyond = [one for _, one in pieces], {n: side for n, (side, _) in enumerate(pieces)}
         for number, one in enumerate(said):
             among = bool(re.fullmatch(phrases.AMONG, one.joint) and self.spare() or among and one.joint not in (".", ";"))
-            if not one.place:
-                self.hear(one.text, whole=not number, among=among)
-        parts, many = [one.text for one in said if not one.place], len(said)
-        self.through = self.outside and bool(parts and THROUGH.search(parts[0]))
+            if not one.place and not (self.crossing and gorges.place(self, one.text, beyond[number])):
+                before = len(self.rooms), len(self.yards), len(self.landmarks)
+                self.hear(one.text, whole=not number and not self.crossing, among=among)
+                if self.crossing:
+                    self.landmarks[before[2]:] = [(entry, gorges.Spot(None, bool(beyond[number]))) for entry, _ in self.landmarks[before[2]:]]
+                    for room in (*self.rooms[before[0]:], *self.yards[before[1]:]):
+                        room["beyond"] = beyond[number]
+        parts, many = [one.text for one in said if not one.place] or ["the land"] * bool(self.crossing), len(said)
+        self.through = self.outside and not self.crossing and bool(parts and THROUGH.search(parts[0]))
         if self.through:
             self.line, self.loops, self.ways_in = True, 0, self.ways_in or [(side, None, None) for side in [*dict.fromkeys(re.findall(r"\b(north|south|east|west)", parts[0]))][:2]]
         named = {room["said"] for room in self.rooms if room.get("called") or room.get("kind") or "cell" in room}
-        self.about = ", ".join(parts), ", ".join(part for n, part in enumerate(parts) if not n or not any(those in part for those in named))
+        self.about = ", ".join(parts), ", ".join(part for n, part in enumerate(parts) if not n and not self.crossing or not any(those in part for those in named))
         for one in said:
             if one.place:
                 self.put(one, parts[0])
@@ -332,11 +344,11 @@ class Wish:
         if self.bridge and "stream" in self.led:  # "a brook with a bridge": it goes onto the stream when that is there, see villages/hamlet.py
             self.landmarks = [one for one in self.landmarks if "bridge" not in one[0]["path"][-1].lower()]
         self.unknown += [hit[0] for said, has in SCENES if self.outside and (hit := said.search(text)) and not re.search(has, tileset.title, re.I) and not any(hit[0] in one for one in self.unknown)]
-        settled = self.outside and self.called[self.solid] != "building" and parts and SETTLED.search(parts[0]) and not self.rooms
+        settled = self.outside and not self.crossing and self.called[self.solid] != "building" and parts and SETTLED.search(parts[0]) and not self.rooms
         if not self.rooms:
             if not self.floors:
                 raise ValueError(f"{tileset.title} has no open ground for rooms, only ready-made ones: {', '.join(e['path'][-1] for e in tileset.entries)}. Lead a Corridor (path) and place them")
-            self.rooms = self.ordinary(text, tiles)[:max(1, tiles // 300) if settled else max(2, tiles // 40) if self.through else None]
+            self.rooms = self.ordinary(text, tiles)[:max(1, tiles // 300) if settled else max(2, tiles // 60) if self.crossing else max(2, tiles // 40) if self.through else None]
         elif all(room.get("meant") for room in self.rooms) and self.floors and not self.whole and WHOLE.search(parts[0]):  # there is more in a castle than the kitchen that the cook is in
             more = self.ordinary(text, tiles)[len(self.rooms):]
             self.asks = {n + (len(more) if n >= 0 else 0): those for n, those in self.asks.items()}
@@ -352,6 +364,8 @@ class Wish:
             if "cell" in room and room["said"] and self.floors and not self.whole and KINDS.search(room["said"]) and (len(self.rooms) == 1 and tiles > 8 or n in self.asks):
                 self.rooms[n] = {"size": None, "ground": self.floor(room["said"]), "called": room["called"], "said": room["said"], "kind": KINDS.search(room["said"])[0]}
         self.rooms += self.yards
+        if self.crossing:
+            gorges.shared(self.rooms, self.crossing.ground)
         if self.outside and (SQUARE.search(text) or settled):  # so many corners a side are one tile less: 4 x 4 tiles at least, 5 x 5 with stalls and a crowd
             next((room for room in self.rooms if SQUARE.search(room["said"])), self.rooms[0])["side"] = next((side for side in (*(range(11, 6, -1) if settled and not SMALL.search(parts[0]) else ()), 6 if CROWD.search(text) or settled else 5, 5, 4, 3) if side * side * (2.4 if side > 6 else 1.6) < tiles), 0)
         if self.outside and self.bridge and self.gap and len(self.rooms) == 1 and tiles > 30 and "bridge" in (str(name).lower() for name in tileset.crossers):  # a bridge leads somewhere: the other side of the water
@@ -361,7 +375,7 @@ class Wish:
             self.ways_in.insert(0, (next(iter(re.findall(r"\b(?:from|in|at) the (north|south|east|west)", " ".join(p for p in parts if not WAY_IN.search(p)))), None), None, None))
         if "road" in self.led and tiles >= 20 and not any(kind for _, kind, _ in self.ways_in):  # it comes from somewhere and leads on
             self.ways_in += [(way, None, None) for way in ("across", "beside", "across from that")[:3 if re.search(r"\bcross ?roads?\b", text) else 1]][max(0, len(self.ways_in) - 1):]
-        if self.through and len(self.ways_in) < 2:
+        if (self.through or self.crossing) and len(self.ways_in) < 2:
             self.ways_in.append(("across", None, None))
         self.ways_in.sort(key=lambda way: way[1] is not None)
         for number, room in enumerate(r for r in self.rooms if r.get("ground") == self.whole and self.whole):
@@ -751,6 +765,7 @@ class Draft:
         self.land, self.wish, self.box, self.deal, self.seed, self.names = land, wish, box, deal, seed, names
         self.rooms, self.entered, self.extras, self.reserved, self.lake, self.left, self.bridged = [], [], [], set(), set(), [], False
         self.links, self.trunk, self.doorsteps = [], [], []  # doorsteps: the tiles of each way in
+        self.cut = gorges.cut(box, wish.crossing, deal, next((side for side, kind, _ in wish.ways_in if side in SIDE and not kind), None)) if wish.crossing else None
         self.ledges = []  # [(the corners of ground that lies higher, the tile with the slope that leads up, the side its foot is on)]
         self.laid, self.lanes = set(), []  # roads and streams: their edges, and [(which of both, its tiles)]
 
@@ -759,6 +774,14 @@ class Draft:
 
     def open_rooms(self):
         return [n for n, room in enumerate(self.rooms) if not room.extra]
+
+    def heads(self):
+        """The open tiles right before and behind the bridge over a gorge"""
+        return {min(head) for head in self.cut.heads} if self.cut else set()
+
+    def together(self, a, b):
+        """Whether no gorge lies between these two rooms"""
+        return not self.cut or self.cut.side[min(self.rooms[a].spots)] is self.cut.side[min(self.rooms[b].spots)]
 
     # ---- rooms ---------------------------------------------------------------------------
     def pack(self):
@@ -770,15 +793,17 @@ class Draft:
         many, found, taken = sizes(wanted, self.wish.natural, (x2 - x1 - 1) * (y2 - y1 - 1), self.deal, least, self.wish.share) if wanted else [], {}, set()
         many = [4] * len(many) if self.wish.whole else many
         for n in sorted(range(len(many)), key=lambda n: -many[n]):
-            best = None
-            for _ in range(50):
-                spots = blob(many[n], True, self.deal, side) if (side := wanted[n].get("side")) else blob(many[n], self.wish.natural, self.deal, 2 if self.wish.over or self.wish.whole else 1, bool(wanted[n].get("kind")))
+            best, side = None, wanted[n].get("side")
+            for _ in range(150 if self.cut else 50):
+                spots = self.along(wanted[n]) if wanted[n].get("long") else blob(many[n], True, self.deal, side) if side else blob(many[n], self.wish.natural, self.deal, 2 if self.wish.over or self.wish.whole else 1, bool(wanted[n].get("kind")))
                 low_x, low_y, high_x, high_y = min(x for x, _ in spots), min(y for _, y in spots), max(x for x, _ in spots), max(y for _, y in spots)
                 if x2 - x1 - 2 < high_x - low_x or y2 - y1 - 2 < high_y - low_y:
                     continue
                 dx, dy = self.deal.randint(x1 + 1 - low_x, x2 - 1 - high_x), self.deal.randint(y1 + 1 - low_y, y2 - 1 - high_y)
                 spots = {(x + dx, y + dy) for x, y in spots}
                 if any((x + a, y + b) in taken for x, y in spots for a in (-1, 0, 1) for b in (-1, 0, 1)):
+                    continue
+                if self.cut and (spots & self.cut.band or any(self.cut.side[spot] is not wanted[n]["beyond"] for spot in spots)):
                     continue
                 near = min((far(spots, other) for other in found.values()), default=2)
                 middle = abs(sum(x for x, _ in spots) / len(spots) - (x1 + x2) / 2) + abs(sum(y for _, y in spots) / len(spots) - (y1 + y2) / 2)
@@ -801,7 +826,20 @@ class Draft:
             if piece := wanted[n].get("feature"):  # no brush paints its ground, so it comes before the passages
                 self.stand(piece, min(x for x, _ in tiles), min(y for _, y in tiles), 0)["first"] = True
                 self.rooms[-1].name = piece["path"][-1]
+        if self.cut:
+            if not gorges.dig(land, self.wish.crossing, self.cut, self.wish.solid, self.box):
+                return False
+            for name, head in zip(gorges.ENDS, self.cut.heads):
+                self.rooms.append(Room(name, set(head), {(x - dx, y - dy) for x, y in head for dx, dy in AROUND}, self.wish.crossing.ground))
+            self.reserved |= {*self.cut.tiles, *self.heads()}
+            self.laid |= {edge(*a, SIDES.index((b[0] - a[0], b[1] - a[1]))) for a, b in itertools.pairwise(self.cut.tiles)}
+            self.links.append((len(self.rooms) - 2, len(self.rooms) - 1))
         return all(land.fits(x, y) for x in range(max(0, x1 - 1), min(land.width, x2 + 1)) for y in range(max(0, y1 - 1), min(land.height, y2 + 1)))
+
+    def along(self, room):
+        """The corners of ground for one or several buildings beside a gorge: it is longer than deep, for there is less space towards the gorge"""
+        wide, deep = (room["long"], room["side"]) if self.cut.near in ("north", "south") else (room["side"], room["long"])
+        return {(x, y) for x in range(wide) for y in range(deep)}
 
     def widen(self, found, taken):
         """Lets caverns grow into the rock around them. A wall stays between two of them. found: {number: its corners}, taken: those of all rooms"""
@@ -907,14 +945,14 @@ class Draft:
         self.reserved |= set(self.land.covers(entry["group"], x, y, turns))
         return extra
 
-    def in_rooms(self, group):
-        """Where it fits at the edge or in the middle of a room, without any change to the ground: [(x, y, turns, room)]"""
+    def in_rooms(self, group, exact=True):
+        """Where it fits at the edge or in the middle of a room, without any change to the ground: [(x, y, turns, room)]. exact=False: a piece of road may come with it"""
         out = []
         for n in self.open_rooms():
             for x, y in sorted(self.rooms[n].tiles):
                 for turns in range(4):
                     cover = set(self.land.covers(group, x, y, turns))
-                    if all(self.inside(*t) for t in cover) and not self.reserved & cover and not self.land.group_problem(group, x, y, turns, exact=True):
+                    if all(self.inside(*t) for t in cover) and not self.reserved & cover and not self.land.group_problem(group, x, y, turns, exact=exact):
                         out.append((x, y, turns, n))
         return out
 
@@ -958,6 +996,8 @@ class Draft:
         worth, land = 0, self.land
         for side, kind, _ in self.wish.ways_in:
             shown = self.open_rooms()
+            if self.cut and not kind and side not in SIDE and len(self.entered) < 2:  # one on each side of the gorge
+                side = ACROSS[self.cut.near] if self.entered else self.cut.near
             if side not in (None, *SIDE):  # a road that comes from the north leads on to the south, and another one crosses it
                 known = [self.rooms[n].name.split()[-1] for n in self.entered if n is not None and self.rooms[n].name.startswith("Way out")]
                 side = {"across": ACROSS, "beside": BESIDE}.get(side, {}).get(known[0]) if known and side != "across from that" else ACROSS[known[-1]] if known else None
@@ -991,6 +1031,8 @@ class Draft:
 
     def first(self):
         """The rooms that somebody comes into first: the entrance hall, if there is one, and never a hidden one. Another way in may lead anywhere else"""
+        if self.cut:
+            return {n for n in self.open_rooms() if self.rooms[n].wished is not None and (len(self.entered) > 1 or self.cut.side[min(self.rooms[n].spots)] is bool(self.entered))}
         return {n for n in self.open_rooms() if ENTRANCE.search(self.rooms[n].said) and not self.entered} or {n for n in self.open_rooms() if not self.hidden(n)}
 
     def where_in(self, group, side):
@@ -1043,6 +1085,8 @@ class Draft:
             for a, b in line:
                 pair = {(a, b), (a + 1, b) if dy else (a, b + 1)}
                 near = min((far(pair, self.rooms[n].spots) for n in self.open_rooms()), default=9)
+                if self.cut and far(pair, self.cut.band) < 2:
+                    continue
                 if near >= 1 and not any(far(pair, self.rooms[n].spots) < 3 for n in self.entered):
                     spots.append((abs(near - 2.5) + self.deal.random(), way, pair))
         ground = next((self.rooms[n].ground for n in self.open_rooms()), None)
@@ -1099,24 +1143,42 @@ class Draft:
         away, built = self.steps(), set()
         crowds = lambda s: 0 if self.land.set.interior else 4 * max(0, 3 - min((math.dist(a, b) for a in self.land.covers(entry["group"], *s[:3]) for b in built), default=9))  # outside there is a way between two houses
         doors = lambda entry: any(self.land.set.doors.get(number) for number in self.land.covers(entry["group"], 0, 0, 0).values())
+        before = {(x + dx, y + dy) for cover in self.doorsteps for x, y in cover for dx, dy in SIDES} if self.cut else set()  # the road over the gorge begins there
         for entry, where in self.wish.landmarks if self.land.set.interior else sorted(self.wish.landmarks, key=lambda one: doors(one[0])):  # the well first, and the houses around it
             spots = self.in_rooms(entry["group"])
-            order = self.meant(where) if isinstance(where, roomsense.Place) else sorted(self.open_rooms(), key=(lambda n: -len(self.rooms[n].spots)) if where == "largest" else (lambda n: -away.get(n, 0)) if where == "last" else (lambda n: (self.rooms[n].name.startswith("Way out"), away.get(n, 99))))  # no well in the middle of the way in
+            if not spots and isinstance(where, gorges.Spot):
+                level = lambda x, y: all(self.land.corner[x + dx, y + dy] == (self.wish.crossing.ground, 0) for dx, dy in AROUND)
+                spots = [spot for spot in self.in_rooms(entry["group"], False) for cover in [self.land.covers(entry["group"], *spot[:3])]
+                         if all(level(*tile) for tile in cover) and not self.reserved & {
+                             (x + dx, y + dy) for (x, y), number in cover.items() for (dx, dy), what in zip(SIDES, turned(self.land.set.edges[number], spot[2])) if what}]
+            order = self.spot(where) if isinstance(where, gorges.Spot) else self.meant(where) if isinstance(where, roomsense.Place) else sorted(self.open_rooms(), key=(lambda n: -len(self.rooms[n].spots)) if where == "largest" else (lambda n: -away.get(n, 0)) if where == "last" else (lambda n: (self.rooms[n].name.startswith("Way out"), away.get(n, 99))))  # no well in the middle of the way in
             for n in order:
-                if inside := [s for s in spots if s[3] == n and set(self.land.covers(entry["group"], *s[:3])) <= self.rooms[n].tiles]:
+                if inside := [s for s in spots if s[3] == n and set(self.land.covers(entry["group"], *s[:3])) <= self.rooms[n].tiles - before]:
                     middle = [sum(v) / len(self.rooms[n].spots) for v in zip(*self.rooms[n].spots)]
                     spot = min(inside, key=lambda s: (abs(s[0] + 0.5 - middle[0]) + abs(s[1] + 0.5 - middle[1]) + crowds(s) + 0.01 * self.deal.random(), s))[:3]
                     self.stand(entry, *spot)
+                    if isinstance(where, gorges.Spot):
+                        gorges.at_the_door(self, entry["group"], *spot)
                     built |= {*self.land.covers(entry["group"], *spot)}
                     break
             else:
                 self.left.append(entry["path"][-1])
+
+    def spot(self, where):
+        """The rooms for a building of a gorges.Spot: the one it was named with, or those on its side of the gorge"""
+        own = [n for n, room in enumerate(self.rooms) if where.room is not None and room.wished is not None and self.wish.rooms[room.wished] is where.room]
+        return own or sorted((n for n in self.open_rooms() if self.rooms[n].wished is not None and self.cut.side[min(self.rooms[n].spots)] is where.beyond), key=lambda n: -len(self.rooms[n].spots))
 
     def lead(self):
         """Draws a stream from one side of the area to the other, past its largest room, and a road from each way out through the middle of that room. What is in their way of the wood goes. Those that find no
         way are told"""
         wish, land, (x1, y1, x2, y2) = self.wish, self.land, self.box
         inner = [n for n in self.open_rooms() if not self.rooms[n].name.startswith("Way out")]
+        if self.cut:
+            if not gorges.lead(self) and ("road" in wish.led or wish.crossing.road):
+                self.left.append("a road")
+            self.left += ["a stream"] * ("stream" in wish.led)
+            return
         if not wish.led or not inner:
             return
         main = self.rooms[max(inner, key=lambda n: (len(self.rooms[n].spots), -n))]
@@ -1259,8 +1321,8 @@ class Draft:
     def plan_links(self):
         """Which open rooms are joined: all of them, the near ones first, and some loops -> (needed, loops)"""
         those = self.open_rooms()
-        pairs = sorted((far(self.rooms[a].spots, self.rooms[b].spots) + self.deal.random() * 1.2, a, b) for a in those for b in those if b < a)
-        if self.wish.line and len(those) > 2:  # one after the other, from the way in
+        pairs = sorted((far(self.rooms[a].spots, self.rooms[b].spots) + self.deal.random() * 1.2, a, b) for a in those for b in those if b < a and self.together(a, b))
+        if self.wish.line and not self.cut and len(those) > 2:  # one after the other, from the way in
             start = next((n for n in self.entered if n in those), None)
             if start is None:
                 start = min(those, key=lambda n: min((far(self.rooms[n].spots, self.rooms[e].spots) for e in self.entered), default=0))
@@ -1501,7 +1563,7 @@ class Draft:
         xs, ys = [x for r in self.rooms for x, _ in r.spots], [y for r in self.rooms for _, y in r.spots]
         spread = (max(xs) - min(xs) + 2) * (max(ys) - min(ys) + 2) / max(1, (x2 - x1) * (y2 - y1))
         passages = len([e for e in self.land.edge if self.inside(e[0], e[1])])
-        return (12 * sum(right for *_, right in self.right()) - 6 * len(self.in_the_way()) - 2 * self.fitting() + 6 * spread - 1.2 * max(0, passages / len(self.rooms) - 3) + 0.5 * max(self.steps().values()) + 0.35 * entered + 1.5 * min(shores, 3) + 3 * self.bridged - 4 * len(self.left)
+        return (12 * sum(right for *_, right in self.right()) - 6 * len(self.in_the_way()) - 2 * self.fitting() + 6 * spread - 1.2 * max(0, passages / len(self.rooms) - 3) + 0.5 * max(self.steps().values()) + 0.35 * entered + 1.5 * min(shores, 3) + 3 * self.bridged - (12 if self.cut else 4) * len(self.left)
                 + self.stately() - 6 * max(0, min((self.steps().get(n, 9) for n in self.open_rooms() if ENTRANCE.search(self.rooms[n].said)), default=0) - 1) + 4 * sum(math.log2(1 + self.steps().get(n, 0)) for n in range(len(self.rooms)) if self.hidden(n)))
 
     def stately(self):
@@ -1535,6 +1597,7 @@ def plan(land, words, box=None):
 
 
 LAST = {}
+OPEN_ENDS = "Way out", *gorges.ENDS  # places that one only passes: nothing is put there
 HIDDEN = re.compile(r"\b(?:hidden|secret|concealed)\b")
 BEHIND = re.compile(rf"\s*\b(?:right |directly |just )?(?:behind|beyond|after) (?:it|that(?: one)?|(?P<what>(?:the|its) (?:[a-z'’-]+ ){{0,3}}?{roomsense.NOUN}))$")  # "a hall behind it"
 
@@ -1581,18 +1644,22 @@ def drawn(land, words, box):
             draft.trade()
         draft.adorn()
         drafts.append((draft.worth(entered, shores), -number, draft, dict(land.corner), dict(land.edge)))
-        if len(drafts) >= (KEPT if land.width * land.height <= 300 else KEPT // 2) and (not picky or any(all(right for *_, right in one[2].right()) and not one[2].in_the_way() for one in drafts)):
+        if len(drafts) >= (KEPT if land.width * land.height <= 300 else KEPT // 2) and (not picky or any(all(right for *_, right in one[2].right()) and not one[2].in_the_way() for one in drafts)) and (not wish.crossing or any(not one[2].left for one in drafts)):
             break
-    apart = []  # those whose stream no road crosses, though a bridge is wished: only if there is no other
-    for worth, _, draft, land.corner, land.edge in itertools.chain(sorted(drafts, key=lambda d: d[:2], reverse=True), apart):
-        if worth is not None:
-            draft.lead()
-            if wish.bridge and wish.led.get("stream") and wish.led.get("road") and not land.crossings():
-                apart.append((None, 0, draft, dict(land.corner), dict(land.edge)))
-                continue
+    drafts.sort(key=lambda d: d[:2], reverse=True)
+    crossed = wish.bridge and wish.led.get("stream") and wish.led.get("road") and not wish.crossing  # a plan whose road leads over the stream comes first, else the bridge would lie elsewhere
+    for less, (_, _, draft, corner, edges) in itertools.product(((), ("a road",), None) if wish.crossing else ("a bridge", None) if crossed else (None,), drafts):
+        land.corner, land.edge = dict(corner), dict(edges)
+        before = list(draft.left), list(draft.lanes), set(draft.laid)
+        draft.lead()
+        if less == "a bridge" and not land.crossings() or wish.crossing and less is not None and {*draft.left} - {*less}:  # over a gorge another plan may have all of it, or at least each building: whoever puts one down later may take the ground of the bridge
+            draft.left, draft.lanes, draft.laid = before
+            continue
         rooms, flat, left = {number: set(draft.rooms[n].tiles) for number, n in enumerate(ordered(draft), 1)}, dict(land.corner), list(draft.left)
         draft.heighten()
         built, passages = as_built(land, draft)
+        if draft.cut and not gorges.only_way(land, draft, rooms, as_built):  # somebody gets down into it, or around it
+            continue
         above = {len(rooms) + number: {(x, y) for x, y in top if {(x + 1, y), (x, y + 1), (x + 1, y + 1)} <= top} for number, (top, _, _) in enumerate(draft.ledges, 1)}
         if draft.ledges and tilesense.cut_off(built, tileset, *land.size, rooms | above):  # in the way, or nobody gets up
             land.corner, draft.ledges, draft.left = flat, [], left + ["a ledge"] * bool(wish.ledges)
@@ -1602,8 +1669,8 @@ def drawn(land, words, box):
             more, lost, hints = asked_there(draft, order)
             bare = {number for place in wish.bare for number in (rooms if place is True else numbers_of(place, meant_in(draft, order)))}
             bare |= {number for number, n in enumerate(order, 1) if draft.rooms[n].wished is not None and (wish.rooms[draft.rooms[n].wished].get("bare") or EMPTY.search(wish.rooms[draft.rooms[n].wished]["said"]))}
-            strewn = wish.strewn_over(rooms, bare, {number for number, n in enumerate(order, 1) if draft.rooms[n].name.startswith("Way out")}) if wish.strewn else {}
-            kinds = {number: Kind(draft.rooms[n].said, bool(draft.rooms[n].extra), (*wish.there(draft.rooms[n].wished, more.get(number, ())), *strewn.get(number, ())), draft.rooms[n].kind or hints.get(number, "") or draft.rooms[n].wished is not None and wish.rooms[draft.rooms[n].wished].get("hint") or "", number in bare or draft.rooms[n].name.startswith("Way out"), wish.about, (*wish.place,), draft.name_said(n)) for number, n in enumerate(order, 1)}
+            strewn = wish.strewn_over(rooms, bare, {number for number, n in enumerate(order, 1) if draft.rooms[n].name.startswith(OPEN_ENDS)}) if wish.strewn else {}
+            kinds = {number: Kind(draft.rooms[n].said, bool(draft.rooms[n].extra), (*wish.there(draft.rooms[n].wished, more.get(number, ())), *strewn.get(number, ())), draft.rooms[n].kind or hints.get(number, "") or draft.rooms[n].wished is not None and wish.rooms[draft.rooms[n].wished].get("hint") or "", number in bare or draft.rooms[n].name.startswith(OPEN_ENDS), wish.about, (*wish.place,), draft.name_said(n)) for number, n in enumerate(order, 1)}
             first = draft.rooms[order[0]]  # outdoors the way in is a room by itself, and has no door
             return Planned(told(draft, order, lost), draft.extras, rooms, doors(draft), draft.doorsteps[0] if draft.doorsteps else set(rooms[1]) if first.name.startswith("Way out") else set(), passages, kinds)
     land.corner, land.edge = start
@@ -1705,6 +1772,8 @@ def told(draft, order, lost=()):
                    + (", with a bridge" if draft.bridged else ", but no place for a bridge" if wish.bridge else ""))
     elif wish.over:
         out.append("Joined by bridges" if not draft.links else "Joined by strips of ground: this tileset has no fitting bridges")
+    if draft.cut:
+        out += gorges.told(draft, order)
     for top, (x, y), side in draft.ledges:
         middle = [round(sum(v) / len(top) * 10) for v in zip(*top)]
         out.append(f"A ledge {draft.land.set.step:g} m up around x {middle[0]}, y {middle[1]}. The slope to walk up is tile ({x}, {y}), from the {SIDE_NAMES[side]}")
