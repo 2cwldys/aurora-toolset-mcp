@@ -93,6 +93,8 @@ export function looksTo({ face, object, instanceId }) {
   return way.transformDirection(object.matrixWorld);
 }
 
+const FLOOR = 0.75; // so much of a wall counts free floor before the eye, see blocked
+
 export class World {
   constructor(canvas) {
     this.canvas = canvas;
@@ -412,7 +414,8 @@ export class World {
     return [0.13, 0.25].map((share) => `#${tone.clone().multiplyScalar(share).getHexString()}`);
   }
 
-  /** The share of the picture from there that shows nothing: the top of a wall, something right before the eye, or no ground at all. near: a wall or a pillar closer than so many meters counts, too, the more the closer it is */
+  /** The share of the picture from there that shows nothing: the top of a wall, something right before the eye, or no ground at all. near: a wall or a pillar closer than so many meters counts, too, the more the closer it is, and free floor
+      a little less: whoever has much of it before them stands too close and looks down, and what the room is about is at the edge or outside */
   blocked(eye, target, near = 0) {
     this.camera.position.copy(eye);
     this.camera.lookAt(target);
@@ -423,10 +426,10 @@ export class World {
       for (let y = -0.9; y < 0.6; y += step) {
         this.ray.setFromCamera(new THREE.Vector2(x, y), this.camera);
         const [hit] = this.ray.intersectObject(this.ground, true);
-        const top = hit?.face && hit.point.y > target.y + 1.5 && hit.face.normal.clone().transformDirection(hit.object.matrixWorld).y > 0.7;
+        const up = hit?.face ? looksTo(hit).y : 0, top = hit?.face && hit.point.y > target.y + 1.5 && up > 0.7;
         all += 1;
-        const wall = near && hit?.face && Math.abs(hit.face.normal.clone().transformDirection(hit.object.matrixWorld).y) < 0.7;
-        bad += !hit || hit.distance < (near ? 1.5 : 3) || top ? 1 : wall ? Math.max(0, 1 - hit.distance / near) : 0;
+        const close = near && hit?.face ? Math.max(0, 1 - hit.distance / near) * (Math.abs(up) < 0.7 ? 1 : FLOOR) : 0;
+        bad += !hit || hit.distance < (near ? 1.5 : 3) || top ? 1 : close;
       }
     }
     return bad / all;
