@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 588 | 2026-12-29 | [You are asked whether you want to speak](0588-you-are-asked-whether-you-want-to-speak.md) |
+| 587 | 2026-12-29 | [New rows keep clear of CEP and PRC](0587-new-rows-keep-clear-of-cep-and-prc.md) |
 | 586 | 2026-12-29 | [The same picture is never painted twice at once](0586-the-same-picture-is-never-painted-twice-at-once.md) |
 | 585 | 2026-12-29 | [An ambush wakes up as it does in the game](0585-an-ambush-wakes-up-as-it-does-in-the-game.md) |
 | 584 | 2026-12-29 | [Each quest is played to its end as soon as it is made](0584-each-quest-is-played-to-its-end-as-soon-as-it-is-m.md) |
