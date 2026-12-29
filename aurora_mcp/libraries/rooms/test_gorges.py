@@ -14,6 +14,7 @@ import find_game  # noqa: F401  must come before nwn.environ is used
 import gorges
 import insides
 import jobs
+import plans
 import rooms
 import test_insides as world
 import tilesense
@@ -89,6 +90,16 @@ class Gorges(unittest.TestCase):
                 self.assertEqual(sum(to in beyond for one, tos in rows.items() if one not in beyond for to in tos.split(", ")), 1, told)  # from one end of it to the other
                 for number_, tiles in plan.shaped.rooms.items():
                     self.assertTrue(any((x // 10, y // 10) in tiles for x, y in here), (number_, told))
+
+    def test_a_bridge_of_two_ends_is_one(self):
+        """Over a small lake of the forest a bridge has no middle, and "at the bridge" found nothing"""
+        for along, side, back in (((0, 1), 0, 2), ((1, 0), 1, 3)):
+            for middle in (0, 1, 2):
+                tiles = [(3 + along[0] * n, 3 + along[1] * n) for n in range(middle + 2)]
+                sides = {tile: ["Bridge" if side_ == side and tile != tiles[-1] or side_ == back and tile != tiles[0] else "" for side_ in range(4)] for tile in tiles}
+                ground = mock.Mock(edge={1: "Bridge"}, set=mock.Mock(interior=False), tiles=lambda: [(x, y) for x in range(9) for y in range(9)], edges_of=lambda x, y: sides.get((x, y), [""] * 4), crossings=set)
+                with mock.patch.object(plans.Plan, "land", lambda *_: ground):
+                    self.assertEqual(plans.Plan({}).bridges("wood"), [tiles[1:-1] or tiles])  # where it has a middle, its ends are the way up to it
 
     def test_water_that_one_can_wade_through_cuts_nothing(self):
         """Then the bridge would not be the only way, whatever the answer says"""

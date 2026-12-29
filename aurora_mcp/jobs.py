@@ -1598,7 +1598,11 @@ class Jobs:
     def bridges(self, area):
         """[the tiles of each bridge] that crosses the edges of tiles, as a road does, and so is neither a building nor an object. Without one of its own, that is where the road crosses the stream"""
         land, out = self.land(area), []
-        left = {tile for tile in land.tiles() if sum("bridge" in str(what).lower() for what in land.edges_of(*tile)) > 1} | land.crossings() if land.edge and not land.set.interior else set()
+        sides = {tile: [side for side, what in enumerate(land.edges_of(*tile)) if "bridge" in str(what).lower()] for tile in land.tiles()} if land.edge and not land.set.interior else {}
+        left = {tile for tile, those in sides.items() if len(those) > 1}
+        beyond = lambda tile: next(((tile[0] + dx, tile[1] + dy) for side, (dx, dy) in enumerate(((0, 1), (1, 0), (0, -1), (-1, 0))) if side in sides[tile]), None)
+        left |= {tile for tile, those in sides.items() if len(those) == 1 and beyond(tile) not in left and len(sides.get(beyond(tile), ())) == 1}  # over a small lake it has two ends and no middle
+        left |= land.crossings() if sides else set()
         while left:
             those = [left.pop()]
             for x, y in those:  # it grows meanwhile
