@@ -79,7 +79,7 @@ STUFF = {"Cloth": r"cloth|fabric|lining|padding|breeches|under(?:clothes|padding
 def rgb_of(words):
     """(red, green, blue) of a color in words"""
     wish = TINTS.get(words, words)
-    return colors.rgb(wish if wish.startswith("#") else colors.meant(wish))
+    return tuple(bytes.fromhex(wish[1:])) if re.fullmatch(r"#[0-9a-f]{6}", wish) else colors.rgb(colors.meant(wish))
 
 
 def shade_of(words):

@@ -432,6 +432,41 @@ class People(base.WithToolset):
         self.assertEqual((who("Guard: a woman in green", {"guard.utc": there["guard.utc"]}).base != "", who("Guard: a man in green", there).code), (True, "guard"))  # the same man in other clothes
         self.assertEqual(who("Guard: in green", there).code, "guard")
 
+    def with_children(self):
+        """The made-up game with its boy and its girl, each a single model, and with rats of two sizes"""
+        who = self.society()
+        self.game.update({f"{code}.utc": self.game[f"nw_com{sex}.utc"] for code, sex in (("nw_malekid01", "male"), ("nw_femalekid01", "female"))})
+        self.beings += [{"path": path, "resref": code, "tab": "Standard"} for path, code in ((["NPCs", "Commoners", "Child, Male"], "nw_malekid01"), (["NPCs", "Commoners", "Child, Female"], "nw_femalekid01"),
+                                                                                             (["Monsters", "Animals", "Rat - Small"], "nw_goblina"), (["Monsters", "Animals", "Dire Rat"], "nw_goblinb"))]
+        return who
+
+    def test_a_child_in_clothes_of_its_own_stays_a_child(self):
+        """No clothes and no hair show on the game's own children, so a girl in a red dress got the body of a woman, and her red hair was "not possible" """
+        who = self.with_children()
+        self.assertEqual((who("a girl").base, who("a girl").values.get("Appearance")), ("nw_femalekid01", None))
+        for sentence, base, title, more in (("a girl in a red dress", "nw_femalekid01", "Girl", {}), ("a boy with black hair", "nw_malekid01", "Boy", {"Hair": "black"}), ("Lia: a girl with red braids", "nw_femalekid01", "Lia", {"Hair": "red"}),
+                                            ("three children in blue clothes", "nw_malekid01", "Child", {})):
+            with self.subTest(sentence):
+                one = who(sentence)
+                self.assertEqual((one.base, one.title, one.values["Appearance"], one.values["Race"]), (base, title, "Halfling", "Human"))
+                self.assertEqual({name: one.values.get(name) for name in more}, more)
+                self.assertNotIn("Portrait", one.values)  # that of the child whose blueprint it begins as
+                self.assertIn("the body of a halfling, which is as tall as a child", " ".join(one.told))
+                self.assertNotIn("not possible", " ".join(one.told))
+        self.assertEqual(who("a woman in a red dress").values["Appearance"], "Human")
+
+    def test_how_large_a_rat_is_makes_nobody_a_rat(self):
+        """The palette has a "Rat - Small", and a small girl in rags became one"""
+        who = self.with_children()
+        self.assertEqual([who(sentence).base for sentence in ("a small girl", "a small girl in rags", "a dire rat")], ["nw_femalekid01", "nw_femalekid01", "nw_goblinb"])
+
+    def test_a_name_at_the_beginning_means_the_one_who_is_there(self):
+        """"Marta in a green dress" put a second Marta there, for only "Marta wears ..." and "Marta: ..." were about her"""
+        who, there = self.society(), {"marta": {"FirstName": creatures.text("Marta"), "LastName": creatures.text(""), "Gender": gff.Byte(1), "Race": gff.Byte(6), "Appearance_Type": gff.Word(6), "Comment": gff.CExoString("")}}
+        for sentence in ("Marta in a green dress", "Marta with red hair", "Marta has red hair"):
+            self.assertEqual((who(sentence, there=there).code, who(sentence, there=there).base), ("marta", ""), sentence)
+        self.assertNotEqual(who("Berta in a green dress", there=there).base, "")
+
     def test_who_looks_alike_and_says_something_else_is_somebody_else(self):
         """Three sailors with the same looks and a line of their own each: in one call that was a strange error, and in three calls one man with the last of the lines"""
         def talks(files):
@@ -689,6 +724,43 @@ class Crowds(unittest.TestCase):
                 self.assertTrue(int(hers["ArmorPart_Robe"]) if robe is None else int(hers["ArmorPart_Robe"]) == robe, phrase)
                 self.assertEqual(int(hers["Cloth1Color"]), int(his["Cloth2Color" if robe is None else "Cloth1Color"]), phrase)
             self.assertIsNone(crowds.turned(wardrobe.blueprint("nw_aarcl004", {}, ()), "nw_aarcl004", True))
+
+
+class SomeOfThem(unittest.TestCase):
+    """One line that can't become anybody took all the others along: a whole village was empty for two goats"""
+    def setUp(self):
+        self.module = self.enterContext(paper.opened(test_smallgame.world()))
+        self.module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+        self.module.yes()
+
+    def titles(self):
+        """Who stands there"""
+        return sorted(creatures.called(one) for one in module_check.load_gff(self.module.files()["hall.git"])[0]["Creature List"])
+
+    def test_the_others_are_made_and_who_is_not_is_named(self):
+        told, *_ = self.module.call("make_person", who="Ada: a cook with red hair\ntwo goats next to her\nBen: a smith next to Ada\nCid: a guard next to him", area="Hall")
+        self.module.yes()
+        self.assertEqual(self.titles(), ["Ada", "Ben", "Cid"])
+        self.assertRegex(told, r"NOT MADE: 'two goats[^']*'\. The game has no")
+        self.assertNotIn("Nothing was made", told)
+        with self.assertRaisesRegex(Exception, "The game has no.*Nothing was made"):
+            self.module.call("make_person", who="two goats", area="Hall")
+
+    def test_two_lines_about_one_name_become_one(self):
+        told, *_ = self.module.call("make_person", who="Ada: a cook\nBen: a smith\nAda: red hair and a blue dress\nZoe: a cook\nZoe: a monk", area="Hall")
+        self.module.yes()
+        self.assertEqual(self.titles(), ["Ada", "Ben", "Zoe"])
+        self.assertRegex(told, r"Ada'.*hair red.*Blue Dress")
+        self.assertRegex(told, r"NOT MADE: 'Zoe: a monk'\. Two lines are about 'Zoe', and this is the second one")
+
+    def test_a_trade_is_no_name(self):
+        self.assertEqual(people.one_line_each(["Guard: an old man", "Guard: a young woman", "Mira: a thin girl", "Mira: weeps at the well", "Mira: she has a doll"]),
+                         ["Guard: an old man", "Guard: a young woman", "Mira: a thin girl, who weeps at the well. She has a doll"])
+
+    def test_who_stood_beside_one_of_those_stands_free(self):
+        where = lambda beside: whereto.Where("hall", None, None, beside)
+        lines, wheres, wishes = aurora_mcp.left_without([1], ["a", "b", "c", "d"], [where((1, "b")), None, where((0, "a")), where((2, "c"))], {0: "x", 1: "y", 3: "z"})
+        self.assertEqual((lines, [one.next_to for one in wheres], wishes), (["a", "c", "d"], ["", (0, "a"), (1, "c")], {0: "x", 2: "z"}))
 
 
 class Together(unittest.TestCase):

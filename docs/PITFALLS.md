@@ -825,6 +825,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **"too many values to unpack (expected 3)" for boots in ice blue** (`armory.py: rgb_of`): a color that is noted as "#a9c8dc" went on as text, where three numbers were meant. So every color in
+  numbers failed, for boots, rings and glowing runes
 - **A newer version of a movement pack was put in, and the dwarves moved as before** (`animations/kindred.py`): with "both hands on the shaft" the hak of the module has a copy of the file for their
   bodies, made from the pack as it was then, and the nearest file wins. *Take both hands on the shaft out, put the new pack in, and ask for it again.*
 - **A compiled model takes a new movement without being unpacked**: put it at the end of its data, and change only the size in the head and the 12 bytes of the list of movements. *Its nodes need the
@@ -1256,6 +1258,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Not used: bone-white", and a woman with raven hair became a raven** (`colors.py: in_plain_words`): each maker knew colors of its own, and a hyphen or a word such as "fire", "bone" or "royal" was
+  in none of them. These are no colors by themselves, for a king in royal robes is not in blue, so they stand in no list of colors. One table turns them into words that all know, at the two doors
+  through which every sentence comes: `lines_about` for people, `crafted` for things. A new word goes there, and nowhere else
 - **A check that heard other words than the call made the same call three times** (`life/reacted.py`): "the smaller ones help him" was done as "the smaller trolls", and the check looked for somebody
   called "one". *A check also reads the words of the call that it judges, and a bare name such as "Grumm" is found by the name alone.*
 - **"Clubs not hostile" was one thing that nobody knew**, so two trolls had no clubs (`people.py: pieces`): their place had been taken out of the middle of the sentence, and the comma with it.
@@ -1941,6 +1946,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **"Marta in a green dress" put a second Marta there** (`people.py: Sentence`): only "Marta: ..." and "Marta wears ..." were about her. A name at the beginning of a sentence means the one who has it,
+  if there is one; a trade ("guard in red") does not. And a coat over which boots were laid was called "Tom's Clothes", so nobody could tell that he has the coat on: it keeps its name (`dressing.py:
+  outfitted`)
+- **A girl in a red dress was a woman, and a small girl in rags was a rat** (`people.py: settle, monster`): the game has one boy and one girl, each a single model, on which no clothes and no hair
+  show. Whoever wears something said got the body of parts of their race, and that is a grown-up. A halfling has the size of these children and shows both, so a child whose clothes or hair were named
+  has that body, with the portrait and the voice of the game's child (`self.build`; the race stays). And "Rat - Small" in the palette ended with "small": behind a dash or a comma stands which one it
+  is, and never what it is. Tests: `test_a_child_in_clothes_of_its_own_stays_a_child`, `test_how_large_a_rat_is_makes_nobody_a_rat`
+- **"Two lines are about Mira"** (`people.py: one_line_each`): small models say who somebody is in one line and what they do in another one, with the name before both. That is one person, so both
+  become one line. A trade is no name ("Guard: a man", "Guard: a woman" are two), and a second trade for the same name is refused by itself
+- **Two goats among five people, and nobody was made** (`aurora_mcp.py: crowd_of, make_person`): one line that can not become anybody refused the whole call, and whoever called sent the same again.
+  Each line that fails says which one it is (`Unmade`), the others are made, and the answer names it: "NOT MADE: ...". Whoever should stand beside one of those stands free (`left_without`). Tests:
+  `SomeOfThem`
 - **A troll wears a club, and nobody sees it**: MODELTYPE S in appearance.2da is a single model without hands for a weapon. *The answer says so (`people.holds_unseen`), and a wish for something that
   must be seen gets an ogre, an orc or a goblin.*
 - **The same person three times** (`demands.py: way`): a check that wrongly says "not as you said" has the call made again, up to three times, and each of them makes somebody. A check that can not

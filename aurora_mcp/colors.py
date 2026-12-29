@@ -64,6 +64,40 @@ GLEAMS = r"\b(shiny|shining|metallic|polished|chrome|glossy|gleaming|glittering|
 FILLERS = r"\b(colou?red|colou?rs?|dyed|painted|tinted|hued?|tones?|toned|shades? of|skinned|haired|skin|hair|a|an|the|very own|of|all|in|with)\b"
 
 
+# Words that say which red it is, and that are no color by themselves: fire, bone, the sea and whoever is dead. So no list of colors may have them, for a king in royal robes isn't in blue
+SAME = {  # what stands before the color: {the color: what everybody here knows}
+    "fire|fiery|flame|flaming|burning|blazing|poppy|tomato": {"red": "scarlet", "orange": "bright orange", "yellow": "bright yellow"}, "cherry|berry|apple|garnet": {"red": "crimson", "green": "bright green"},
+    "brick|fox|rust|rusty": {"red": "rust red"}, "carrot": {"red": "orange red", "orange": "bright orange"}, "burnt": {"orange": "dark orange"}, "pumpkin|tangerine": {"orange": "orange"},
+    "royal": {"blue": "cobalt blue", "purple": "deep purple"}, "imperial": {"purple": "deep purple"}, "sea|petrol|peacock": {"green": "teal", "blue": "teal"}, "ocean": {"green": "teal", "blue": "deep blue"},
+    "night|ink|inky": {"blue": "midnight blue", "black": "black"}, "baby|powder": {"blue": "pale blue", "pink": "pale pink"}, "cornflower|electric|neon": {"blue": "bright blue", "green": "bright green", "pink": "bright pink"},
+    "bottle|pine|fir|hunter|racing|ivy": {"green": "dark green"}, "grass|leaf|poison|toxic|acid|spring": {"green": "bright green"}, "sage|pea": {"green": "dull green"},
+    "bone|eggshell|parchment|linen|pearl|pearly|milky": {"white": "ivory white"}, "chalk|chalky|paper|lily|milk|pure|dead|deathly|ghostly|brilliant": {"white": "white"},
+    "coal|pitch|raven|crow|soot|sooty|dead|pure|deepest": {"black": "black"}, "dove|smoke|smoky": {"gray": "light gray"}, "storm|stormy|lead|leaden|iron|gunmetal": {"gray": "dark gray"},
+    "wheat|corn|flaxen|flax|sunny|butter": {"blond": "golden blond", "blonde": "golden blond", "yellow": "pale yellow"}, "sandy|dirty": {"blond": "dark blond", "blonde": "dark blond"}, "sun|butter": {"yellow": "bright yellow"},
+    "nut|hazel|hazelnut|oak|acorn": {"brown": "brown"}, "walnut|earth|earthy|mud|muddy|tobacco|coffee|peat": {"brown": "dark brown"},
+    "pure|purest|true|brilliant|flashy": dict.fromkeys(("red", "orange", "yellow", "green", "blue", "purple", "pink"), "vivid ")}
+MATTE = "|".join(("red", "orange", "yellow", "green", "blue", "purple", "violet", "pink", "brown", "black", "white", "gr[ae]y", "blonde?", "gold", "golden", "silver"))
+WHICH_IT_IS = re.compile(rf"(?<![\w-])(?:(?P<an>an?) )?(?P<which>{'|'.join(SAME)})(?P<and>[ -])(?P<color>{MATTE})(?P<haired>(?:-(?:haired|bearded|skinned|eyed))?)(?![\w-])", re.I)
+TIED = re.compile(rf"(?<![\w-])(?P<which>[a-z]+)-(?P<color>{MATTE})(?![\w-])", re.I)
+RAVEN = re.compile(r"(?<![\w-])raven(?=(?: |-)hair(?:ed)?\b)", re.I)  # no bird
+
+
+def in_plain_words(text):
+    """The same sentence with colors that every maker here knows: "a bone-white dress" -> "an ivory white dress", "jet-black hair" -> "jet black hair". What somebody says stays as it is.
+    It holds for all that is made of a sentence: people, clothes, weapons and things"""
+    def plainer(hit):
+        color = hit["color"].lower().replace("grey", "gray")
+        known = next((those[color] for words, those in SAME.items() if color in those and re.fullmatch(words, hit["which"], re.I)), "")
+        article = f"{hit['an'][0]}{'n' * (known[0] in 'aeiou')} " if known and hit["an"] else ""
+        return f"{article}{known}{color if known.endswith(' ') else ''}{hit['haired']}" if known else hit[0]
+
+    def loose(hit):
+        word = hit["which"].lower()
+        return f"{hit['which']} {hit['color']}" if ISH.get(word, word) in NAMED or word in SHADES or any(f"{word} {hit['color'].lower()}" in chart for chart in (SKIN, HAIR, CLOTH, METAL)) else hit[0]
+    parts = re.split(r"(\"[^\"]*\"|\u201c[^\u201d]*\u201d|(?<!\w)'[^']*'(?!\w))", str(text))
+    return "".join(part if n % 2 else TIED.sub(loose, WHICH_IT_IS.sub(plainer, RAVEN.sub("black", part))) for n, part in enumerate(parts))
+
+
 # ---- which parts are meant ---------------------------------------------------------------
 def layers_of(name):
     """The layers somebody means by the name of a setting: "skin", "Hair color", "Metal1Color", "cloth", "colors". [] if it is no color"""

@@ -261,10 +261,10 @@ def outfitted(person, text, plain, ammo, old, tools):
     words = outfits.rows_of(tools.own, haks)
     said, order, plain = (text,), outfits.order_of(text or outfits.OUTFIT, words), [outfits.wanted(one, words) for one in plain]
     ours, dyed = [*order.things], [want for want in plain if THINGS[want.what].parts and (want.color or want.stuff)]
-    codes, told, worn, seen, base = [], [], None, True, None
+    codes, told, worn, seen, base, called = [], [], None, True, None, ""
     if order.bare and (outfits.parts_of(order) or dyed):  # one sees them only as pieces of what they wear on the body
         if seen := of_parts(person, old, tools):
-            person, worn, base, _ = clothes(person, old, tools, rows)
+            person, worn, base, called = clothes(person, old, tools, rows)
             if base:  # a suit of our own: all that comes to it is made as that suit is
                 ours, plain, dyed = [*ours, *plain], [], []
                 said = (*base.said, *(f"{piece}: {want.said}" for piece, want in outfits.pieces_of(order._replace(things=tuple(ours)))))
@@ -288,7 +288,8 @@ def outfitted(person, text, plain, ammo, old, tools):
         under = hidden_by(worn, haks) if worn is not None else {name.lower().removeprefix("hide") for name in robes.hidden(order.look.robe)} if order.look.robe else set()
         told += told_of(order, [(piece, title_of(code, work), code) for piece, code in zip(pieces, codes)], seen, group if len(pieces) > 1 else "", under)
     if dyed and worn is not None and not outfits.parts_of(order):
-        codes.append(as_worn(worn, f"{person.title}'s {'Armor' if protects(worn, haks) else 'Clothes'}", work))
+        called = called.removeprefix(f"{person.title}'s ")  # "Tom's Clothes" hid that he has the blue coat on that was asked for
+        codes.append(as_worn(worn, f"{person.title}'s {called if called and "'s" not in called else 'Armor' if protects(worn, haks) else 'Clothes'}", work))
     codes += (theirs := [of_the_game(want, work) for want in plain])
     told += told_of_plain(plain, theirs, dyed if worn is not None else [], seen, hidden_by(worn, haks) if worn is not None else set())
     files, prints = work.files, work.blueprints

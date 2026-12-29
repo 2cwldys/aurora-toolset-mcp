@@ -4460,8 +4460,24 @@ def those_there(lines, wheres, wishes, home, own):
 
 def lines_about(who, name=""):
     """-> (a sentence for each person, with a mark in place of what somebody says in it, what these marks stand for). name: all of it is about this one"""
-    heard, who = [], life.first(str(who)) if (life := shelf.life()) else str(who)
+    heard, who = [], colors.in_plain_words(who)
+    who = life.first(who) if (life := shelf.life()) else who
     return shelf.folk().lines_of("\n".join(dialogs.spoken(line, heard) for line in who.split("\n")), name), heard
+
+
+class Unmade(ValueError):
+    """One of several sentences about people can't become anybody. lines: which of them, as persons() got them. The others can, so make_person makes those"""
+    def __init__(self, why, lines):
+        super().__init__(re.sub(r"\s*Nothing was (?:made|changed)\.?$", "", str(why)))
+        self.lines = lines
+
+
+def left_without(gone, lines, wheres, wishes):
+    """The lines about people with their places and what they do, without some of them. Who should stand beside one of those stands free in the same area"""
+    left = [n for n in range(len(lines)) if n not in gone]
+    beside = lambda where: isinstance(getattr(where, "next_to", None), tuple)
+    return ([lines[n] for n in left], [(where._replace(next_to="") if where.next_to[0] in gone else where._replace(next_to=(left.index(where.next_to[0]), *where.next_to[1:]))) if beside(where) else where
+                                       for where in (wheres[n] for n in left)], {left.index(n): wish for n, wish in wishes.items() if n in left})
 
 
 def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
@@ -4472,10 +4488,15 @@ def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
     has = [speaks(code) for code in there]
     for n, line in enumerate(lines):
         line, says = dialogs.taken(line, heard)
-        one = shelf.folk().understood(line, items, beings, own, haks, name if len(lines) == 1 else "", there, dialogs.taken(whole[n], heard)[0] if whole else None,
-                                      lambda alike: dialogs.whose(says, {code: speaks(code) for code in alike if code not in new}, own | talks))
+        try:
+            one = shelf.folk().understood(line, items, beings, own, haks, name if len(lines) == 1 else "", there, dialogs.taken(whole[n], heard)[0] if whole else None,
+                                          lambda alike: dialogs.whose(says, {code: speaks(code) for code in alike if code not in new}, own | talks))
+        except ValueError as err:
+            if len(lines) == 1:
+                raise
+            raise Unmade(err, [n]) from err
         if not one.base and not one.ready and f"{one.code}.utc" not in own:
-            raise ToolError(f"Two lines are about {one.title!r}. Put all that is about one person into one line. Nothing was made.")
+            raise Unmade(f"Two lines are about {one.title!r}, and this is the second one. Put all that is about one person into one line.", [n])
         if says:
             one = one._replace(named=False)  # that is more than the name, so "Berta greets everybody with 'Hello!'" puts no second Berta there
             now = "" if one.base else speaks(one.code)
@@ -4597,7 +4618,16 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
         those, lives = [*those, *told], (wishes, *lives[1:])
         if not lines:
             return shown("\n".join([*those, *settled(jobs(), (), [], *lives)[1]]))
-    text, pictures = persons(lines, wheres, lost, name, hak, heard, lives=lives)
+    while True:
+        try:
+            text, pictures = persons(lines, wheres, lost, name, hak, heard, lives=lives)
+            break
+        except Unmade as err:  # two goats among five people: nobody was made
+            if len(err.lines) == len(lines):
+                raise ToolError(f"{err} Nothing was made.") from err
+            those += [f"NOT MADE: {dialogs.taken(line, heard)[0].strip()!r}. {err}" for line in dict.fromkeys(lines[n] for n in err.lines)]
+            lines, wheres, done = left_without(err.lines, lines, wheres, lives[0])
+            lives = done, *lives[1:]
     text += life.voiced(jobs(), home, speak, stood) if life and stood else []
     return shown("\n".join(dict.fromkeys([*text, *those]))) + pictures
 
@@ -4628,7 +4658,11 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
     each, first = [(text, *says, repr(some)) for (text, says), some in zip((dialogs.taken(line, heard) for line in lines), given)], {}
     for n, one in enumerate(each):
         first.setdefault(one, n)  # four guards of the same sentence have one blueprint
-    crowd, there = crowd_of([lines[n] for n in first.values()], name, own, haks, heard, talks, [whole[n] for n in first.values()])
+    try:
+        crowd, there = crowd_of([lines[n] for n in first.values()], name, own, haks, heard, talks, [whole[n] for n in first.values()])
+    except Unmade as err:
+        same = each[[*first.values()][err.lines[0]]]
+        raise Unmade(err, [n for n, one in enumerate(each) if one == same]) from err
     crowd, more, prints = prepared(crowd, [given[n] for n in first.values()], there, hak)
     made |= {name[:-4]: data for name, data in prints.items()}
     todo = [one for one in crowd if not one.ready]
@@ -4682,7 +4716,7 @@ Crafted = namedtuple("Crafted", "files blueprints things of pictures")  # {file:
 
 def crafted(lines, name, hak, parts=None, tables=None, without=None, trying=False, also=None, **look):
     """What sentences would become. Nothing is written yet. without: a library that isn't asked. trying: it is for a preview"""
-    own, tables, asked = guests.at_hand(hak, own_files()), tables or functools.cache(functools.partial(table_for, hak)), makers(without)
+    own, tables, asked, lines = guests.at_hand(hak, own_files()), tables or functools.cache(functools.partial(table_for, hak)), makers(without), [colors.in_plain_words(line) for line in lines]
     rows = [(name, lines[0])] if parts else naming.lines_of("\n".join(lines)) or [(name, "")]
     trim = look.get("trim") or ""
     more = [look.get("pattern") or "", f"{trim} trim" if trim and paintbox.is_look(trim) else trim]  # "bronze bands around the grip" says itself what it is

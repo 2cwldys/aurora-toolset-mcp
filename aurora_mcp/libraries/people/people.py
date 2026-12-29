@@ -604,7 +604,7 @@ class Reader:
                     continue
                 row = named.get(said) or named.get(singular(said))
                 if not row and not re.search(rf"\b(?:{trades})$", said):  # "red dragon": the adult one
-                    row = next((named[name] for name in sorted(named, key=lambda name: ("adult" not in name, len(name))) if name.endswith(f" {singular(said)}") and len(said) > 3), None)
+                    row = next((named[name] for name in sorted(named, key=lambda name: ("adult" not in name, len(name))) if re.search(rf"[^\W_] {re.escape(singular(said))}$", name) and len(said) > 3), None)  # "Rat - Small" only says which rat: a small girl was one
                     if not row and len(said) > 3 and len(kin := [name for name in named if re.fullmatch(rf"{re.escape(singular(said))} (?:{trades})", name)]) > 1:  # a lizardfolk: the game has a warrior, a shaman and a chieftain of them
                         row, self.kin = named[next((name for name in kin if name.endswith("warrior")), kin[0])], singular(said)
                 if row:
@@ -742,6 +742,8 @@ class Sentence:
         said, pictures = without_pictures(spoken(sentence))
         self.read.unused += pictures
         name, text = name_in(unfolded(said, self.read.thing_in), self.read.thing_in, haks)
+        if not name and not given and (begins := re.match(rf"\s*({groups.NAME})\s+((?:in|with|has|is|wearing|who)\s.*)$", text, re.S)) and self.known_as(begins[1]) and not all(map(plain, begins[1].split())):
+            name, text = begins[1], begins[2]  # "Lia in a green dress" is the Lia who is there, and no second one
         self.text, self.guess = lowered(text), ""
         self.many, self.text = number_in(re.sub(ASKED, "", self.text))
         if not given and not name and self.many == 1 and is_several(self.text):  # "his loyal servants" were a single one
@@ -877,6 +879,8 @@ class Sentence:
         kind = KINDS.get(read.kind)
         fresh, people = not old, not read.beast and (not old or wardrobe.body(old, {}, self.haks)[1] or int(old.get("Race", 99)) <= 6)
         self.race = read.race if kind and kind.race == "Human" and read.race else kind.race if kind else read.race or next((name for name in RACES if old and levels.race_name(int(old.get("Race", 6)), self.rules).lower() == name.lower()), "Human")
+        look = wardrobe.body(old, {}, self.haks)[0] if old and people else ""
+        self.build = look if look in LETTER and not read.race and not kind else self.race  # whose body it is: a child has that of a halfling
         whole = self.whole
         for part in self.beyond:  # "a bard sings for the queen" is no woman because of her, but "a bard sings her song" is one
             whole = whole.replace(part, " ".join(re.findall(r"(?<![\w-])(?:he|she|his|hers?(?=\s+\w))(?![\w-])", part)), 1)
@@ -888,17 +892,23 @@ class Sentence:
             said = [(0, True, "")]
         self.female = min(said)[1] if said else bool(old and int(old.get("Gender", 0)))
         self.sexed, values = bool(said), {}
-        if not old and not read.job and not read.classes and not read.beast and re.search(rf"(?<![\w-])(?:{CHILD})(?![\w-])", self.text):  # the game has models of its own for them
+        kid = ""
+        if not old and not read.job and not read.classes and not read.beast and (hit := re.search(rf"(?<![\w-])(?:{CHILD})(?![\w-])", self.text)):  # the game has models of its own for them
             code = "nw_femalekid01" if self.female else "nw_malekid01"
             read.beast = next((r for r in read.creatures if r["resref"].lower() == code), None)
-            people, read.called = not read.beast, read.called if read.beast else "child"
+            if read.beast and (read.hair or read.skin or read.tattoo or read.head is not None or read.tags & faces.STYLES or any(t.kind in (*WORN, "cloak", "helmet") for t in read.things)):
+                # on these no hair and no clothes can be changed, and a girl in a red dress was a woman. A halfling's body has the size of a child and shows both
+                kid, read.beast, self.build, read.called = code, None, "Halfling", singular(re.sub(r"children$", "child", hit[0].split()[-1].lower()))
+                self.told.append(f"the game's own {'girl' if self.female else 'boy'} is one whole model, on which no hair and no clothes show, so {'they have' if self.many > 1 else 'she has' if self.female else 'he has'} the body of a halfling, which is as tall as a child")
+            else:
+                people, read.called = not read.beast, read.called if read.beast else "child"
             read.unused = [rest for one in read.unused if (rest := " ".join(re.sub(rf"(?<![\w-])(?:{CHILD}|play(?:s|ing)?)(?![\w-])", " ", one).split()))]  # who they are, and what children do
         title = self.new_name or self.titled()
         if fresh or self.new_name:
             values |= {"First Name": title} | ({"Last Name": ""} if read.beast or old else {})
         templated = read.kind in TEMPLATES
         if people and (fresh or kind or read.race):
-            values |= {"Race": self.race, "Appearance": self.race}
+            values |= {"Race": self.race, "Appearance": self.build}
         values |= self.able  # what is said counts, whatever the class would give
         if templated:
             values |= {"Template": f"Half-Dragon, {self.scales()}" if read.kind == "Half-Dragon" else read.kind}
@@ -925,21 +935,21 @@ class Sentence:
             values["Faction"] = side
         if values.get("Subrace") == "Ghost":  # ghosts.py
             self.told.append("in the game one sees through " + ("them" if self.many > 1 or not self.sexed else "her" if self.female else "him"))
-        if fresh and not read.beast:
+        if fresh and not read.beast and not kid:  # a child has both from the game's own one
             values |= self.picture_and_voice(kind)
-        elif people:
+        elif people and old:
             values |= self.picture_again()
         self.pack, self.away = [], []  # what it carries, and which weapons these are
         wears = self.wears(fresh and not read.beast)
         values |= {"Add Items": ", ".join(self.pack)} if self.pack else {}
-        base = "" if old else read.beast["resref"] if read.beast else "nw_comfemale" if self.female else "nw_commale"
+        base = "" if old else kid or read.beast["resref"] if kid or read.beast else "nw_comfemale" if self.female else "nw_commale"
         note = str(old.get("Comment", "")) if old else ""
         if fresh:
             code = wardrobe.code_of(title, set(self.there) | {n[:-4] for n in self.files if n.endswith(".utc")})
             values["Tag"] = code.upper()
         values["Comment"] = f"{note} | {self.sentence}" if note else MARK + self.sentence
         if self.many > 1 and people and is_mixed(self.text, title) and not is_name(title, self.sentence, self.haks):
-            self.told.append(f"placed, the {self.many} are men and women, young and old, each with a face of their own{'' if read.things else ' and clothes of their own'}; say 'men' or 'women' for only these")
+            self.told.append(f"placed, the {self.many} are {'boys and girls' if kid else 'men and women, young and old'}, each with a face of their own{'' if read.things else ' and clothes of their own'}; say {"'boys' or 'girls'" if kid else "'men' or 'women'"} for only these")
         inner = [word for one in read.unused for word in one.split() if re.fullmatch(CHARACTER, word)]  # "his loyal servants" had a word that was "not used", as if something were missing
         if inner:
             read.unused = [" ".join(word for word in one.split() if word not in inner) for one in read.unused]
@@ -1059,7 +1069,7 @@ class Sentence:
             tags.discard("bald")
         if fresh and self.race == "Dwarf" and not self.female and not tags & {*faces.BEARDS, "shaven"}:
             tags.add("beard")
-        styled, body = tags - {"hair", "young"}, f"p{'f' if self.female else 'm'}{LETTER[self.race]}{2 if read.stout else 0}"
+        styled, body = tags - {"hair", "young"}, f"p{'f' if self.female else 'm'}{LETTER[self.build]}{2 if read.stout else 0}"
         if read.head is not None:
             out["Head"] = read.head
         elif fresh or kind or read.race or self.female != bool(int(self.old.get("Gender", 0))) or styled - {"old"}:
@@ -1233,7 +1243,7 @@ class Sentence:
         """2 small, 3 medium, 4 large"""
         if self.read.beast:
             return wardrobe.body(self.read.fields_of(self.read.beast), {}, self.haks)[2]
-        return 2 if self.race in ("Gnome", "Halfling") else 3
+        return 2 if self.build in ("Gnome", "Halfling") else 3
 
     def both(self, what):
         row, _ = self.read.row_of(what)
@@ -1421,7 +1431,7 @@ def another(fields, nth, haks=(), files=None):
     female, turn = was ^ bool(mixed and nth % 2), nth // 2 if mixed else nth  # turn: which of the men, or of the women
     body = f"p{'f' if female else 'm'}{LETTER[race]}{int(fields.get('Phenotype', 0))}"
     aged = re.search(r"\b(?:old|gray|grey|elderly|aged)\b", said)
-    old, out = mixed and not aged and turn % 3 == 2 and not re.search(rf"\b(?:{YOUNG}|pupils?|students?|apprentices?|school)\b", said), {}  # of twelve four are old
+    old, out = mixed and not aged and turn % 3 == 2 and not re.search(rf"\b(?:{CHILD}|{YOUNG}|pupils?|students?|apprentices?|school)\b", said), {}  # of twelve four are old
 
     def give(field, number):
         if number != int(fields.get(field, -1)):
@@ -1478,12 +1488,39 @@ def lines_of(text, name=""):
     if len(lines) > 1 and sum(bool(re.match(rf"(?:{'|'.join(LABELS)})\s*:", line, re.I)) for line in lines) >= len(lines) - 1:
         return [", ".join(line.rstrip(".,;") for line in lines)]
     lines, told = [line for line in (re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", line).strip() for line in re.split(r"[\n;]+", str(text))) if line], None
+    lines = lines if name else one_line_each(lines)
     if not name and any(groups.SENTENCE.search(line) for line in lines):
         told = story()
     some = [some for line in lines for sentence in (told.sentences(line) if told else [line]) for some in introduced(hers(sentence))]
     if not name and any(groups.THE_SAME.match(line) or groups.THEY_DO.match(line) or re.match(groups.NAME, line) for line in some[1:]):
         some = (told or story()).again(some)
     return [one for those in some for each in groups.told_apart(those, beings(), WOMAN, MAN, plain) for one in map(she_is, each_in(each))]
+
+
+LABELED = re.compile(r"\s*(?P<name>[^\W\d][^:\"\u201c,.]{0,40}?)\s*:\s+(?P<rest>\S.*)", re.S)
+
+
+def one_line_each(lines):
+    """"Mira: a thin girl" and further down "Mira: she weeps at the well" are about one Mira, so they become one line. "Guard: an old man" and "Guard: a young woman" stay two, for a trade is no
+    name. Another trade for the same name stays a line of its own, too, and whoever makes them says that it doesn't fit"""
+    out, at = [], {}
+    for line in lines:
+        hit = LABELED.fullmatch(line)
+        name = hit["name"].lower() if hit else ""
+        if not hit or name not in at:
+            at.update({name: len(out)} if hit and not all(map(plain, name.split())) else {})
+            out.append(line)
+            continue
+        first, rest = out[at[name]].rstrip(" .,"), hit["rest"]
+        trades = lambda text: {one[0].lower() for one in re.finditer(rf"(?<![\w-])(?:{beings()})(?![\w-])", text, re.I)} - {"man", "woman", "boy", "girl", "child", "person", "human"}
+        who = re.match(r"(?:an?|the)\s+(.*?)(?=\s(?:who|that|which|with|in|on|at|and|from|of)\s|[,.]|$)", rest, re.I | re.S)
+        if who and (new := trades(who[1])) and (old := trades(first)) and not new & old:
+            out.append(line)
+        elif re.match(r"(?:he|she|they|it)\s", rest, re.I):
+            out[at[name]] = f"{first}. {rest[0].upper()}{rest[1:]}"
+        else:
+            out[at[name]] = f"{first}, {'who ' if re.match(r'(?:[a-z]+ly |also |always |often |never )?[a-z]+[^s\W]s\b(?! of\b)', rest) else ''}{rest}"
+    return out
 
 
 def story():

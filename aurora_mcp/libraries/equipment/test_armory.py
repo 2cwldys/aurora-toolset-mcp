@@ -125,6 +125,12 @@ class Words(unittest.TestCase):
         self.assertEqual(armory.understood("plate with a red tabard and a blue sash").look.forms, {"hang": "tabard", "belt": "sash"})
         self.assertNotIn("hang", armory.order_of(("black plate with a red tabard", "no tabard")).look.forms)
 
+    def test_a_color_in_numbers_is_one_too(self):
+        """Boots in ice blue: "too many values to unpack (expected 3)". That color is noted in numbers here, and only its words were turned into some"""
+        self.assertEqual((armory.rgb_of("#a8d0e8"), armory.rgb_of("ice blue")), ((168, 208, 232), (169, 200, 220)))
+        self.assertGreater(armory.shade_of("ice blue")[0], armory.shade_of("blue")[0])
+        self.assertIsNone(armory.shade_of("rainbow"))
+
     def test_no_color_is_lost_in_silence(self):
         order = armory.understood("robe-like half plate, dark blue cloth, gold trim, layered steel shoulders, glowing cyan runes, a silver star on the chest")
         self.assertEqual((order.dyes, order.look.signs, order.unused), ({"Cloth 1": "dark blue", "Metal 2": "gold"}, {"chest": ("star", "metal1")}, ()))  # silver is near to steel: lighter on a dark groove

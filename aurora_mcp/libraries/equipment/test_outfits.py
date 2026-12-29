@@ -221,6 +221,11 @@ class OnPaper(unittest.TestCase):
         self.assertEqual({name for name, value in things["chest"].items() if name.startswith("ArmorPart_") and int(value) != int(tunic.get(name, 0))}, {"ArmorPart_RShin", "ArmorPart_LShin", "ArmorPart_RFoot", "ArmorPart_LFoot"})
         self.assertEqual({name: int(things["chest"][name]) for name in tunic if name.endswith("Color")}, {name: int(value) for name, value in tunic.items() if name.endswith("Color")})
 
+    def test_a_coat_keeps_its_name_with_other_boots(self):
+        """"Tom's Clothes" hid that he has on what was asked for: nobody could tell, and the coat was asked for once more"""
+        self.told("make_person", who="Tom: a man in a blue coat and brown boots")
+        self.assertEqual(title(worn(self.module.files(), "tom")["chest"]), "Tom's Blue Coat")
+
     def test_another_shirt_keeps_the_boots(self):
         """The boots were still worn, but the new shirt had feet of its own, so nobody saw them any more"""
         self.told("make_person", who="Gus: a man in a commoner's tunic with boots with spurs and white gloves")
