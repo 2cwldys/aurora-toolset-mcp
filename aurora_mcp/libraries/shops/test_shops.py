@@ -270,6 +270,20 @@ class Keepers(unittest.TestCase):
         self.assertIn("The game has no horses, so nobody can buy that yet.", self.sells(there, "the smith sells swords and horses")[2])
         self.assertNotIn("horses", self.sells(there, "the smith also sells ale")[2])  # once is enough
 
+    def test_one_ware_that_nobody_has_leaves_the_shop_open(self):
+        """A shop was refused as a whole for one word. Now they sell what such people sell, and the answer says what is missing"""
+        there = site(somebody("Smith"), somebody("King"))
+        _, store, told = self.sells(there, "the smith sells horses for level 1")
+        self.assertIn("x_sword", counter.there(store))
+        self.assertIn("The game has no horses, so nobody can buy that yet.", told)
+        self.assertIn("Tell the user: instead of that Smith sells weapons, armor, as such people do.", told)
+        _, store, told = self.sells(there, "the king sells horses for level 1")  # no trade at all: a bit of everything
+        self.assertTrue(counter.there(store))
+        self.assertIn("instead of that King sells goods for every day", told)
+        _, store, told = self.sells(there, "the smith also sells dogs")  # their shop is there already, and stays as it is
+        self.assertIn("x_sword", counter.there(store))
+        self.assertNotIn("instead of that", told)
+
     def test_what_somebody_did_by_hand_stays(self):
         there = site(somebody("Smith"))
         _, store, _ = self.sells(there, "the smith sells swords for level 1")

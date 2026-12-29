@@ -29,15 +29,42 @@ def space(work, name, kind, rooms, width, height):
     return work.roomy(name, kind, rooms)
 
 
+NO_PLAN = re.compile(r"No plan worked out|rooms don't fit into")
+AGAIN = 6  # so many shorter lists are tried before a place is refused
+
+
+def shorter(work, name, tileset, width, height, rooms):
+    """What of these rooms can be built in an area of this size: all of it, or else less, one part after the other left out from the end -> (rooms, [what is told]). A place that was refused took
+    everything with it that belongs into it"""
+    if not rooms or rooms.startswith("= "):
+        return rooms, []
+    works = lambda words: work.tried(name, tileset, width, height, [{"do": "rooms", "what": words}])
+    parts, trouble = [part.strip() for part in rooms.split(",") if part.strip()], None
+    single = [{n} for n in range(len(parts) - 1, -1, -1)][:AGAIN - 2] if len(parts) > 1 else []
+    for out in (set(), *single, *({*range(len(parts) - many, len(parts))} for many in (2, len(parts) - 1) if 1 < many < len(parts))):
+        words = ", ".join(part for n, part in enumerate(parts) if n not in out) if out else rooms
+        try:
+            works(words)
+        except ValueError as err:
+            if not NO_PLAN.search(str(err)):  # what else is wrong is told when it is made
+                return rooms, []
+            trouble = trouble or err
+            continue
+        return words, [f"Left out, for no plan had room for it: {', '.join(part for n, part in enumerate(parts) if n in out)}. Tell the user, or put it into an area of its own"] if out else []
+    raise trouble
+
+
 def left_open(work, name, tileset, width, height, rooms, mood):
     """What the user didn't say about a new area. Words such as "castle", "cave" or "forest" tell the tileset, and what shall be in it how large it must be.
     -> (tileset, width, height, rooms, mood, [what was chosen])"""
     rooms = rooms or (insides.one_room(name) if not tileset or insides.roofed(tileset) else "")
     found, world = insides.fitting(name, rooms, mood), worlds.now(name)
+    unknown = []
     if found and not tileset and found[0] in insides.CLIMATED and (file := insides.in_climate(found[0], world.climate())) != found[0]:
         found = file, *found[1:]
     if not tileset and not found:
-        raise ValueError(f"What kind of place is {name!r}? Say so in rooms or mood, such as \"a castle hall\", \"a cave with three chambers\" or \"a forest\", or give tileset. Nothing was made.")
+        found, became = insides.nearest(name, rooms, mood, getattr(work, "heard", "") or "")
+        unknown = [f"Nobody here knows what kind of place {name!r} is, so it became the nearest one that is known: {became}. If that is wrong, make it anew and say in rooms or mood what it is, such as \"a castle hall\", \"a cave with three chambers\" or \"a forest\", or give tileset"]
     same = found and tileset.lower() in ("", found[0])
     kind = tileset or found[0]
     wide, deep, usual, light = found[1:] if same else (0, 0, "", "")
@@ -51,10 +78,14 @@ def left_open(work, name, tileset, width, height, rooms, mood):
         side = max(side, 12) if not insides.roofed(kind) and SQUARE.search(words.lower()) else side  # houses stand around a square, too
         if not under and len([part for part in re.split(r",|\band\b", rooms) if part.strip()]) > 3 and not SQUARE.search(words.lower()):  # an inn, a cave, a road and a river need open ground
             side, rooms = max(side, 16 if not sized(words) else 0), rooms if re.search(r"\b(?:clearings?|meadows?|glades?)\b", rooms, re.I) or kind in ("tcn01", "tno01") else f"a large clearing, {rooms}"
-        side = space(work, name, kind, rooms, width or side, height or side) if rooms and under else side
+        try:
+            side = space(work, name, kind, rooms, width or side, height or side) if rooms and under else side
+        except ValueError as err:  # there is no size for all of it. What is left out then, begun says
+            if not NO_PLAN.search(str(err)):
+                raise
         width, height = width or side, height or side
     came = " and ".join(word for word, open_ in (("tileset", not tileset), ("size", True)) if open_)
-    return kind, width, height, rooms, mood or light, [f"Nobody named {'its' if came == 'size' else 'a'} {came}, so {'they were' if ' and ' in came else 'it was'} chosen to fit. Give your own if the user wants another."]
+    return kind, width, height, rooms, mood or light, [*unknown, f"Nobody named {'its' if came == 'size' else 'a'} {came}, so {'they were' if ' and ' in came else 'it was'} chosen to fit. Give your own if the user wants another."]
 
 
 def begun(work, name, tileset, width, height, rooms, mood):
@@ -73,6 +104,8 @@ def begun(work, name, tileset, width, height, rooms, mood):
     if not (tileset and width and height):
         tileset, width, height, rooms, mood, more = left_open(work, name, tileset, width, height, rooms, mood)
         chosen += more
+    rooms, less = shorter(work, name, tileset, width, height, rooms)
+    chosen = [*chosen, *less]
     said = "" if rooms.startswith("= ") else rooms  # else a building that is one piece
     return tileset, width, height, rooms, mood, insides.usual(tileset, f"{said} {name}") if said or mood else "", chosen
 

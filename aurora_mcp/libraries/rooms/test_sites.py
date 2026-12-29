@@ -23,7 +23,7 @@ GHOUL = {"path": ["Undead", "Ghoul"], "resref": "ghoul", "tab": "Standard"}
 class Sites(unittest.TestCase):
     def calls(self, wish):
         """{the name of a place: its call}"""
-        return {given["name"]: given for one in demands.heard(wish) for tool, given in ready.calls(one.how) if tool == "new_area"}
+        return {given["name"]: given for one in demands.heard(wish) for tool, given in ready.calls(demands.way(one)) if tool == "new_area"}
 
     def places(self, wish):
         return {one.words: one.place for one in demands.heard(wish) if one.kind in ("person", "thing", "room")}
@@ -201,6 +201,45 @@ class Sites(unittest.TestCase):
         """The palette has a placeable called Bubbles"""
         with mock.patch.object(fittings, "rows", lambda *_: [{"path": ["Visual Effects", "Bubbles"], "resref": "plc_bubbles", "tab": "Standard"}]):
             self.assertEqual([one.words for one in demands.heard("A cauldron bubbles in the kitchen") if one.kind == "thing"], ["A cauldron"])
+
+    def test_a_house_is_not_the_city_around_it(self):
+        """A post office in a busy city became a street, and nobody could stand behind its counter"""
+        for wish, name in (("A post office in a busy city: a counter and two clerks", "Post Office"), ("The bakery of a small village", "Bakery"), ("A hearing in the town hall of a small town. The mayor sits at a table", "Town Hall of a Small Town"),
+                           ("A sawmill at the edge of a wood: a saw and three workers", "Sawmill")):
+            made = self.calls(wish)
+            self.assertEqual([*made], [name], wish)
+            self.assertNotRegex(made[name].get("rooms", ""), "busy city|small village|wood", wish)
+
+    def test_a_place_lies_in_its_land(self):
+        for wish, tileset in (("An excavation in the jungle with three tents", "ttz01"), ("A lumber camp in the woods with a fire", "ttf01"), ("A lumber camp in the snowy woods with a fire", "tts01")):
+            self.assertEqual([one.get("tileset") for one in self.calls(wish).values()], [tileset], wish)
+
+    def test_what_lies_above_and_below_in_one_sentence(self):
+        """The second area was missing, and all of it stood in the first"""
+        wish = "An excavation in the jungle: above a camp of explorers with three benches, below a temple with an altar and two coffins."
+        made = self.calls(wish)
+        self.assertEqual([(name, one.get("inside_of")) for name, one in made.items()], [("Excavation", None), ("Temple", "Excavation > cave")])
+        there = self.places(wish)
+        self.assertEqual((there["three benches"], there["an altar"], there["two coffins"]), ("Excavation", "Temple", "Temple"))
+
+    def test_a_house_that_one_can_enter_is_a_place(self):
+        wish = "A lumber camp in the woods, and beside it a hut that one can enter. In the hut stands a bed."
+        self.assertEqual([(name, one.get("inside_of")) for name, one in self.calls(wish).items()], [("Lumber Camp", None), ("Hut", "Lumber Camp > hut")])
+        self.assertEqual(self.places(wish)["a bed"], "Hut")
+        ways = next(one.how for one in demands.heard(wish) if one.words == "a hut").split("\n")
+        self.assertEqual([tool for tool, _ in ready.calls(ways[1])], ["place", "new_area"])  # a wood made without a hut gets one
+
+    def test_places_with_a_label(self):
+        wish = "A square in a town and a chapel that one can go into. Square: a well and two traders. Chapel: an altar."
+        self.assertEqual([*self.calls(wish)], ["Square", "Chapel"])
+        self.assertEqual((self.places(wish)["an altar"], self.places(wish)["two traders"]), ("Chapel", "Square"))
+
+    def test_a_wish_begins_with_its_place(self):
+        """Nobody knows the word, and nothing was built"""
+        self.assertEqual([*self.calls("A hearing in the courthouse. Two guards stand at the door")], ["Courthouse"])
+        self.assertIn("A frobnicary", [one.words for one in demands.heard("A frobnicary by the pond with two tables") if one.kind == "area"])
+        for wish in ("a king sits at the table", "A man waits in the rain", "a glassblower works at the oven"):
+            self.assertFalse([one.words for one in demands.heard(wish) if one.kind == "area"], wish)
 
 
 if __name__ == "__main__":
