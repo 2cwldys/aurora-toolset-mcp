@@ -58,6 +58,7 @@ A_NAME = re.compile(rf"(?<![\w'’-]){_BEFORE}(?P<noun>{_NOUNS})(?![\w'’-])", 
 ASKED = re.compile(rf"(?P<lead>(?:the|its|their|his|her|this|that) )?(?:very )?(?:(?P<which>{'|'.join(WHICH.values())})(?: one of the)? )?(?P<before>(?:(?!(?!(?:{'|'.join(MANY)}|\d+)\b){_NO_NAME})[a-z\d'’-]+ ){{0,3}}?)"
                    rf"(?P<noun>{_NOUNS})(?![\w'’-])", re.I)
 OWNER = re.compile(rf" of (?:(?:the|its|their|his|her|an?) )?(?:(?!{_NO_NAME})[a-z'’-]+(?: (?!{_NO_NAME})[a-z'’-]+)?)", re.I)  # "the hall of the goblin chief"
+WHERE_THEY = re.compile(r"\s+(?:where|in which)\s+(?P<who>(?:(?:the|an?|his|her|their|its)\s+)?(?:(?!(?:sleeps?|lives?|and|or)\b)[\w'’-]+\s+){0,3}?)?(?:sleeps?|lives?|rests?)\b", re.I)  # "the small room where the teacher sleeps"
 BEHIND_IT = re.compile(r"\s+(?:behind|beyond|after) (?:it|that)\b", re.I)  # "their chief in the hall behind it"
 
 

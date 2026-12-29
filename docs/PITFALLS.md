@@ -1265,6 +1265,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A sound is no mood.** `new_area(mood="gulls cry")` refused the whole place, for the background knows no gulls. What only `make_sound` can bring stays out of the call for the place.
+- **A group that does two things is not wrong twice.** "Seven children sit at the desks, and three of them stand": the check wanted seven to sit and seven to stand, and the same call was made again
+  and again. How many do each stands in the call that brings them.
 - **What a wish begins with is its place, unless somebody does something there.** "A frobnicary by the sea" is a place though nobody knows the word. But "An old miller lives here with his daughter"
   became an area of that name, and the miller was gone. Who takes the first words for a place looks for a verb in them, and at what the libraries before it have heard already (`rooms/sites.py: made`).
 - **"Every night" says how often, and nothing of the light.** "The wolf takes a lamb every night" and "In the evening Tobin sleeps in the hut" turned the whole area into a night. A time that begins a
@@ -2345,6 +2348,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"Three rows of desks" names desks.** What stands behind "of" is mostly no thing of its own, such as the king in "a statue of a king", so nobody knew rows of anything. Words for an order (rows, a
+  line, a pair, a heap) are taken off before one looks for the thing.
+- **A house is told by its rooms, and a room by who sleeps there.** "The schoolhouse of a fishing village" lay in the open, for the village was the only word that anybody knew, and its name ended with
+  a space that a pattern with `$` never matches. "The teacher's room" was built as an entrance hall with twelve statues. Whose room it is, or "where the cook sleeps", says what stands in it, and a
+  schoolhouse with a classroom needs no third room that is the school (`rooms/sites.py: MAIN`).
 - **The ground that is chosen for the water has to fit the wood as well.** "A lake in a dark forest" took the tileset with the best lake, which has no wood. What a wish says of the land is weighed
   together, not one word after the other.
 - **A bridge over two tiles has two ends and no middle.** `jobs.py: bridges` counted the tiles with a bridge at two of their edges, and over a small lake there is none: "a troll under the bridge"

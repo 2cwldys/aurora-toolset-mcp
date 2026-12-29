@@ -87,6 +87,7 @@ class Layout:
         self.things, self.taken, self.rugs, self.aisle, self.tables, self.rounds, self.most = [], set(), set(), set(), [], [], len(there) + min(MOST, 40 + EACH * len(room.tiles))
         self.frame, self.ways, self.walls, self.old, self.gone = room.frame(), self.free_ways(), self.bays(), len(there), []  # gone: those of there that made way
         self.reach = set()  # the cells before what is opened
+        self.in_rows, self.rowed = {}, {}  # {role: (how many, how many rows)} that shall stand so, and {role: how many} the room has set already
         self.had, self.only, self.own = [], [], 0  # had: those of there that are what was asked for, only: [({role}, how many)], the numbers that were said, own: so many tables of the tileset have seats now
         for x, y, wide in busy:
             self.ways |= cells(x, y, wide, wide)

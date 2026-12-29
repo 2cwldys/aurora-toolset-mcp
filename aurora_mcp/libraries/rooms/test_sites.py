@@ -104,6 +104,14 @@ class Sites(unittest.TestCase):
         self.assertFalse([one.words for one in some if one.kind == "person" and "smuggler" in one.words])
         self.assertFalse([one.words for one in some if one.kind == "area" and one.words.lower().endswith(("water", "sea"))])
 
+    def test_a_house_is_told_by_its_rooms_and_a_room_by_who_sleeps_there(self):
+        """A schoolhouse lay in the open, as the fishing village that it belongs to, and the room where the teacher sleeps was no room"""
+        wish = "Build the schoolhouse of a fishing village: one classroom with a blackboard, three rows of desks and a globe, and behind it the small room where the teacher sleeps. Gulls cry."
+        self.assertEqual({name: (one["rooms"], one.get("mood")) for name, one in self.calls(wish).items()},
+                         {"Schoolhouse of the Village": ("a classroom with a blackboard and three rows of desks and a globe, a small teacher's bedroom behind it", None)})  # gulls are no mood that new_area knows, and with nothing else in it the whole place was refused
+        self.assertEqual(self.calls("A hospital with a kitchen.")["Hospital"]["rooms"], "a hospital, a kitchen")  # which still needs its beds
+        self.assertEqual(self.calls("A tavern with a kitchen and a chamber in which the cook lives.")["Tavern"]["rooms"], "a tavern, a kitchen, a cook's bedroom")
+
     def test_whoever_a_wish_begins_with_is_no_place(self):
         """"An old miller lives here with his daughter" was an area called so, and the miller was gone"""
         for wish in ("An old miller lives here with his daughter Rosa.", "The butler waits there with a lamp.", "An ogre sleeps there in chains."):

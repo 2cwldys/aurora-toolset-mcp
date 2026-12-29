@@ -125,6 +125,14 @@ class Deeds(unittest.TestCase):
         self.assertEqual(self.states("Four guards: two beside the throne", area(thing("Throne", 1, 1), *four)), [THERE])
         self.assertEqual(self.states("Four guards: three beside the throne", area(thing("Throne", 1, 1), *four)), [WRONG])
 
+    def test_a_group_that_does_two_things_is_right_with_those_who_do_each(self):
+        """"Seven children sit at the desks, and three of them stand": four sit then, and the check wanted all seven to sit and all seven to stand, so they were made again and again"""
+        wish = "Seven miners sit there, and three of them dance."
+        some = lambda sit, dance: area(*[somebody("Miner", n, 1, "sit") for n in range(sit)], *[somebody("Miner", n, 3, "dance") for n in range(dance)])
+        self.assertEqual(self.states(wish, some(4, 3)), [THERE, THERE])
+        self.assertEqual(self.states(wish, some(7, 0)), [THERE, WRONG])
+        self.assertEqual(self.states(wish, some(1, 6)), [WRONG, THERE])
+
     def test_a_deed_of_some_of_them_is_not_everybodys(self):
         wish = "Six guards live here, two sit at the long table"
         self.assertEqual(self.heard(wish), [("two sit at the long table", "doing", "Six guards")])

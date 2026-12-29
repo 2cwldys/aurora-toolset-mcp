@@ -37,6 +37,7 @@ BEHIND = (
     (r"arenas?|colosseum|gladiator\w*|fighting pits?", [("tde01", 8, 8, "a dungeon with four chambers, an armory", "dungeon, torch light")]),
     (r"hospitals?|infirmar(?:y|ies)|healer\w*|sick ?house", [("tin01", 5, 4, "a large infirmary, a laboratory, a bedroom, a storage room", "house, bright candle light")]),
     (r"monaster(?:y|ies)|abbeys?|convents?|cloisters?", [("tic01", 9, 8, "a chapel, a library, a refectory, four small bedrooms, a kitchen", "temple, candle light")]),
+    (r"school ?houses?", [("tin01", 4, 4, "a classroom, a bedroom", "house, candle light")]),  # one room of a village, where the teacher lives as well
     (r"schools?|academ(?:y|ies)|universit(?:y|ies)|colleges?", [("tic01", 8, 8, "two classrooms, a library, an office, a dormitory", "castle, candle light")]),
     (r"theat(?:er|re)s?|operas?|playhouses?|concert ?halls?", [("tic01", 8, 8, "a large theater, an entrance hall, two small bedrooms, a storage room", "castle, warm candle light")]),
     (r"banks?|counting ?house|money ?(?:lender|changer)s?", [("tic01", 7, 7, "an entrance hall, a treasury, two offices", "castle, candle light")]),
@@ -105,7 +106,7 @@ DEEP = re.compile(r"\b(?:sewers?|catacombs?|crypts?|ice ?caves?|caves?|caverns?|
 WITHIN = re.compile(r"\b(?:in|inside|within|beneath|below|under)((?: [\w']+){1,4})", re.I)  # "a camp in a cave" is in a cave
 # buildings that one means the inside of when the name ends with them: a "City Bank" is no street, but a river bank no house
 PUBLIC = (r"hospitals?|clinics?|asylums?|monaster(?:y|ies)|abbeys?|priory|convents?|cloisters?|schools?|academ(?:y|ies)|universit(?:y|ies)|colleges?|theat(?:er|re)s?|operas?|playhouses?|embass(?:y|ies)|casinos?|gambling (?:houses?|halls?|dens?)|"
-          r"winer(?:y|ies)|distiller(?:y|ies)|orphanages?|(?:poor|work|alms|toll|counting|bath|slaughter|green|customs?|auction|court|opera|printing) ?houses?|court ?rooms?|post ?offices?|granar(?:y|ies)|tanner(?:y|ies)|foundr(?:y|ies)|laundr(?:y|ies)|"
+          r"winer(?:y|ies)|distiller(?:y|ies)|orphanages?|(?:poor|work|alms|toll|counting|bath|slaughter|green|customs?|auction|court|opera|printing|school) ?houses?|court ?rooms?|post ?offices?|granar(?:y|ies)|tanner(?:y|ies)|foundr(?:y|ies)|laundr(?:y|ies)|"
           r"pharmac(?:y|ies)|(?:saw|wind|water|paper|flour)? ?mills?|kennels|scriptori(?:um|a)|planetariums?|(?:public|royal|city|town|thermal|roman|imperial|hot) baths")  # houses that everybody may go into, and where people work
 TRADE = re.compile(rf"\b(?:{PUBLIC}|(?<!river )(?<!west )(?<!east )banks?|"
                    r"brothels?|bordellos?|nurser(?:y|ies)|apothecar(?:y|ies)|(?:blacksmith|tailor|butcher|alchemist|herbalist)s?|ships?)$", re.I)
@@ -185,7 +186,7 @@ def fitting(name, rooms="", mood=""):
     said = lambda words, there: re.search(rf"\b(?:{words})\b", there, re.I)
     where = [(hit[1], False) for part in (rooms, mood) for hit in WITHIN.finditer(part)]
     beside = "outside" if side_by_side(rooms) else ""
-    for part, last in ((HEAD.split(name, maxsplit=1)[0], True), (name, False), *where, (beside, False), (one_place(rooms), True), (rooms, False), (mood, False)):
+    for part, last in ((HEAD.split(name, maxsplit=1)[0].rstrip(), True), (name, False), *where, (beside, False), (one_place(rooms), True), (rooms, False), (mood, False)):
         if hits := [(hit.end() if last else hit.start(), roof) for roof, kind in ((False, SKY), (True, ROOF), *([(True, TRADE), (False, LAND)] if last else [])) for hit in kind.finditer(part)]:
             roof = (max if last else min)(hits)[1] or bool(re.search(r"\b(?:interior|inside|indoors)\b", text))
             break

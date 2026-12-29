@@ -184,6 +184,7 @@ class Words(unittest.TestCase):
         for said in ("a ranger with a bow", "an elf with a long bow and arrows", "two guards with bows", "a woman with waves in her hair", "a hunter, a bow in his hand"):
             self.assertEqual((self.understood(said)[0], self.understood(said)[2].says), (said, ()), said)
         self.assertEqual(self.understood("king's patrons speaking to eachother")[2].day.to, "each other")
+        self.assertTrue(self.understood("three children stand in a row at the wall")[2].huddle)  # each stood at another wall
         rest, act, does = self.understood("three villagers huddled together around the fire, chatting")
         self.assertEqual((rest, act, does.huddle), ("three villagers", ("talk", "around", "fire"), True))
         self.assertEqual(self.understood("two nobles talking about the war, in blue dresses")[0], "two nobles in blue dresses")

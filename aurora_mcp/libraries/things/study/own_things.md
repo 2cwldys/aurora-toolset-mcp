@@ -36,7 +36,7 @@ A good sentence says what it is, what it is made of, and what is special about i
 | For | Shapes |
 |---|---|
 | Keeping things | box, crate, chest, barrel, cabinet, sack |
-| A room | table, round table, bench, stool, chair, throne, bed, shelf, bookcase, mirror, weapon rack, rug, banner |
+| A room | table, round table, bench, stool, chair, throne, bed, shelf, bookcase, mirror, weapon rack, blackboard, stuffed owl, rug, banner |
 | Light and fire | torch, candle, candelabra, lantern, lamp post, brazier, campfire |
 | The kitchen, and the witch | cauldron, pot, urn, bowl, goblet, bottle, bucket, trough |
 | Village and road | well, fountain, market stall, tent, cart, sign, signpost, noticeboard, fence, gate, wall, arch, stairs, platform, barricade |
@@ -52,6 +52,12 @@ Anything else can be put together from these, or from plain bodies such as a cyl
 <div align="center">
 <img src="../../../../docs/images/things_feast.webp" alt="Eight things side by side: a tall pole with colored ribbons, an orange pumpkin, a scarecrow with a straw hat, an arch of roses, a white wedding cake with three tiers, a torn red curtain on a rod, playing cards in five hands, and a hammock between two posts" width="100%">
 </div>
+
+<div align="center">
+<img src="../../../../docs/images/things_school.webp" alt="A blackboard on a wooden stand with four lines of handwriting and a drawn house in chalk, and beside it a stuffed owl with yellow eyes on a perch" width="80%">
+</div>
+
+For a schoolhouse, or the study of somebody who hunts: *"a blackboard"*, *"a stuffed owl"*.
 
 For a harvest festival, a wedding and a haunted theater, each from its own few words: *"a tall pole with ribbons"*, *"a pumpkin"*, *"a scarecrow"*, *"an arch of roses"*, *"a white wedding cake"*, *"a torn red curtain"*, *"playing cards"*, *"a hammock"*. The game has none of them.
 

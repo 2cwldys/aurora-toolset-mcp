@@ -263,7 +263,7 @@ class Ask(NamedTuple):
     role: str
     before: str  # the words before it, with its number
     more: bool  # there shall be several
-    where: str  # "corner", "door", "head", "middle", "top" (of a table), "wall", "beside throne", "before altar", "behind desk" or ""
+    where: str  # "corner", "door", "head", "middle", "top" (of a table), "wall", "beside throne", "before altar", "behind desk", "rows 3" or ""
 
 
 STABLED = re.compile(r"\b(?:stables?|barns?|byres?|horses?|pon(?:y|ies)|cows?|pigs?|cattle)\b")  # a stall in there is where an animal stands, and nothing is sold at it
@@ -278,9 +278,21 @@ def spans(text, more=None):
         found += [(hit.end() - hit.start(), hit.start(), hit.end(), role) for hit in re.finditer(rf"\b(?:{said})\b", text)]
     kept = []
     for _, start, end, role in sorted(found, key=lambda one: (-one[0], one[1])):  # "a long table" isn't a table, too, and "a pair of barrels" are barrels
-        if all(end <= a or start >= b for a, b, _ in kept) and not re.search(r"\b(?:before|behind|beside|near|by|at|on|under|over|around|facing|to|(?<!pair )(?<!couple )(?<!plenty )(?<!lots )(?<!lot )of) (?:the |a |an |each |every )?(?:\w+ )?$", text[:start]):
+        if all(end <= a or start >= b for a, b, _ in kept) and not re.search(r"\b(?:before|behind|beside|near|by|at|on|under|over|around|facing|to|(?<!pair )(?<!couple )(?<!plenty )(?<!lots )(?<!lot )(?<!row )(?<!rows )(?<!line )(?<!lines )of) (?:the |a |an |each |every )?(?:\w+ )?$", text[:start]):
             kept.append((start, end, role))
     return sorted(kept)
+
+
+COUNTED = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+IN_A_ROW = re.compile(rf"(?:\b(?P<many>an?|one|{'|'.join(COUNTED)}|\d+|several|some|a few|the) )?\b(?:(?:long|short|neat|straight|orderly|tidy) )?(?:rows?|lines?) of (?P<rest>[^,;]*)$")
+
+
+def rows_said(before):
+    """("six ", 1) of "a row of six " and ("wooden ", 3) of "three rows of wooden ": the words before a piece without its rows, and how many rows. Without any: (before, 0)"""
+    if not (hit := IN_A_ROW.search(before)):
+        return before, 0
+    many = hit["many"] or ""
+    return before[:hit.start()] + hit["rest"], int(many) if many.isdigit() else COUNTED.get(many, 1 if re.search(r"\b(?:row|line) of ", hit[0]) else 3)
 
 
 def asked(words, more=None):
@@ -293,7 +305,8 @@ def asked(words, more=None):
         if beside := re.search(r"\b(beside|next to|flanking|near|by|before|in front of|behind|around)\b (?:the |a |an |each )?(\w+(?: \w+)?)", rest):
             other = next((role for role, said in sorted(CALLED.items(), key=lambda one: -len(one[1])) if re.match(rf"(?:{said})\b", beside[2])), None)
             where = f"{ {'before': 'before', 'in front of': 'before', 'behind': 'behind'}.get(beside[1], 'beside')} {other}" if other else where
-        out.append(Ask(role, text[kept[n - 1][1] if n else 0:start], bool(re.search(r"(?<!s)s$|benches|boxes|leaves|shelves|ies$", text[start:end])) and role not in ("drawers", "sacks", "pots", "bones", "skulls"), where))
+        before, rows = rows_said(text[kept[n - 1][1] if n else 0:start])
+        out.append(Ask(role, before, bool(re.search(r"(?<!s)s$|benches|boxes|leaves|shelves|ies$", text[start:end])) and role not in ("drawers", "sacks", "pots", "bones", "skulls"), f"rows {rows}" if rows and where != "wall" else where))
     return out
 
 

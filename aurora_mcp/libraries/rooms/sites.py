@@ -8,6 +8,7 @@ from typing import NamedTuple
 import colortext
 import demands
 import insides
+import moods
 import naming
 import rooms
 import roomsense
@@ -66,6 +67,8 @@ OF_ANY_KIND = re.compile(r"\b(?:hideouts?|hide-outs?|bases?|headquarters|camps?|
 FROM = re.compile(r"(?:^|(?<=[.;,!?\n]))\s*(?:and\s+)?(?P<by>(?:an?|the|one)\s+[^,.;!?\n]{2,60}?)\s+(?:leads?|goes|comes?|climbs?)\s+(?:(?:down|up|in|inside|there|here|into it|to it)\s+){0,2}from\s+", re.I)  # "a manhole with a ladder leads down from an alley"
 WEATHER = re.compile(r"\b(?:wind|winds|storms?|rain|thunder|waves?|sea|surf|gulls?|seagulls|birds?|owls?|crows?|ravens?|wol(?:f|ves)|crickets?|frogs?|river|stream|waterfall|night|dark|dawn|dusk|sun|sunny|moon|moonlight|snow|fog|foggy|mist|misty|cloud\w*|evening|morning|noon|day|autumn|winter|summer|spring)\b", re.I)  # what is around a house and not in it
 GRATE = re.compile(r"\b(?:manholes?|sewers?|gullies|gully|grates?)\b", re.I)
+MAIN = ((r"schools?|school ?houses?|academ(?:y|ies)|universit(?:y|ies)|colleges?", r"class ?rooms?|school ?rooms?|lecture \w+"), (r"court ?houses?", r"court ?rooms?"), (r"hospitals?|clinics?|asylums?|infirmar(?:y|ies)", r"wards?|sick ?rooms?"),
+        (r"monaster(?:y|ies)|abbeys?|convents?|cloisters?|priory", r"chapels?|church"), (r"theat(?:er|re)s?|playhouses?|operas?|opera ?houses?", r"stages?|auditoriums?"), (r"prisons?|jails?", r"cells?"))  # (a house, the room that makes it one)
 MOST = 30  # letters of a name
 
 
@@ -400,27 +403,45 @@ def told(wish, site, mine):
     mine = sorted(mine, key=lambda one: (one.start, -one.end))
     mine = [one for one in mine if not TRACKS.search(wish[:one.end])]
     comes = next((hit for hit in FROM.finditer(wish) if site.outside and hit.end() == site.start), None)  # the way down is a door of this place, see call
-    those = [one for one in mine if not (comes and comes.start("by") <= one.start < comes.end()) and (one.kind in ("room", "area") or site.outside and one.kind == "thing" and re.search(r"\b(?:fountain|well)$", one.words, re.I)) and not re.match(r"where\b|one\b", one.words) and one.many and not (one.start < site.end and site.start < one.end) and not re.search(r"\b(?:interior|inside)\b", one.words, re.I)]
+    those = [one for one in mine if not (comes and comes.start("by") <= one.start < comes.end()) and (one.kind in ("room", "area") or site.outside and one.kind == "thing" and re.search(r"\b(?:fountain|well)$", one.words, re.I)) and not re.match(r"where\b|one(?:\s+of\b|$)", one.words) and one.many and not (one.start < site.end and site.start < one.end) and not re.search(r"\b(?:interior|inside)\b", one.words, re.I)]
     out, known, upto = [], [site.words], -1
     for one in those:
         if any(is_same(one.words, other) for other in known) or one.start < upto:
             continue
         known.append(one.words)
         end, words = one.end, one.words
-        if (flows := flowing(wish, end))[0]:
+        if (lives := roomsense.WHERE_THEY.match(wish, end)) and not site.outside:  # "the small room where the teacher sleeps": what it is for tells what stands in it
+            whose = re.sub(r"^(?:the|an?|his|her|their|its)\s+", "", (lives["who"] or "").strip(), flags=re.I)
+            words, end = " ".join(filter(None, (re.sub(r"\s*\w+$", "", words), whose and f"{whose}{"'" if whose.endswith("s") else "'s"}", "bedroom"))), lives.end()
+            known.append(words)
+        elif (flows := flowing(wish, end))[0]:
             words, end = words + flows[0], flows[1]
         elif (more := WITH.match(wish, end)) and not any(other.kind == "person" and end < other.start < more.end() for other in mine):
             words, end = words + more[0], more.end()
+            while not site.outside and (also := next((other for other in mine if other.kind == "thing" and other.many and not other.about and re.fullmatch(r"\s*(?:,|,?\s*and)\s*", wish[end:other.start])), None)):  # "with a blackboard, three rows of desks and a globe": all of it stands there from the beginning
+                words, end = f"{words} and {also.words}", also.end
         elif not site.outside and out and (more := roomsense.BEHIND_IT.match(wish, end)):
             words, end = f"{words} behind it", more.end()
         elif not site.outside and (more := BESIDE.match(wish, end)):
             words += " beside it"
         elif site.outside and (more := re.match(r"\s+around\s+[\w -]+?(?:\s+with\s+[\w -]+)?(?=[,.;:]|$)", wish[end:])):
             words, end = words + more[0], end + more.end()
+        if not site.outside and out and not words.endswith("behind it") and re.search(r"\b(?:behind|beyond) (?:it|that)\s+(?:(?:is|lies|there is)\s+)?$", wish[:one.start], re.I):  # "and behind it the small room"
+            words += " behind it"
         upto, words = end, SIDE_FIRST.sub(lambda hit: f"{hit['what']} {hit['side'].lower()}", words.strip())
         known += [other.words for other in those if one.start < other.start < end]
-        out.append(re.sub(r"^(?:the|his|her|its|their)\s+", lambda hit: "an " if words[hit.end():hit.end() + 1].lower() in "aeiou" else "a ", words, flags=re.I))
+        out.append(re.sub(r"^(?:the|his|her|its|their)\s+", lambda hit: "an " if words[hit.end():hit.end() + 1].lower() in "aeiou" else "a ", re.sub(r"^one\s+", "a ", words, flags=re.I), flags=re.I))
     return ", ".join(out)
+
+
+def is_mood(one, outside):
+    """Whether new_area can make this mood. A sound that it doesn't know, "gulls cry", is one of make_sound's, and with nothing else among the mood the whole place was refused"""
+    if not one.how.startswith("make_sound"):
+        return True
+    try:
+        return bool(moods.mood(one.words, outside))
+    except ValueError:
+        return False
 
 
 def chambers(wish, site, mine):
@@ -441,6 +462,11 @@ def naming_of(words):
     return re.sub(r"(?:ies|y)$", "y", re.sub(r"(?<!s)s$", "", re.split(r"\s+(?:of|with|along|in|to|on|at|from|across)\s+", re.sub(r"^(?:in|along|to|on|at)\s+the\s+\S+\s+(?:lies?|runs?|flows?|is|are|there)?", "", words.lower()))[0].split()[-1])) if words.split() else ""
 
 
+def is_its_rooms(words, has):
+    """Whether a house is all told by the rooms that were named: "a schoolhouse: one classroom, and behind it a bedroom" has no third room that is the school. "A hospital with a kitchen" still needs its ward"""
+    return any(re.search(rf"\b(?:{house})$", re.split(r"\s+(?:of|in|on|at|by|near)\s", words)[0], re.I) and re.search(rf"\b(?:{main})\b", has, re.I) for house, main in MAIN)
+
+
 def call(wish, site, mine, doors=()):
     """The whole call for a place. doors: what in it leads to the other ones"""
     has = told(wish, site, mine)
@@ -450,11 +476,11 @@ def call(wish, site, mine, doors=()):
         has = ", ".join(filter(None, (many, has, "an exit" if stairs and site.of and not site.level else "", *stairs)))
     else:
         has = ", ".join(filter(None, (has, *(f"{'an' if door[:1] in 'aeiou' else 'a'} {door}" for door in doors if door not in has.lower()))))  # the way into what lies behind it
-    what = "" if site.outside and has and site.words.lower().split()[-1] not in ("sea", "lake", "river", "ocean", "water") and not DRAWN.search(site.words) else re.sub(rf"^(?:(?:the|an?)\s+)?", lambda hit: hit[0].lower().replace("the", "a") or ("an " if site.words[0].lower() in "aeiou" else "a "), site.words, flags=re.I)
+    what = "" if not site.outside and is_its_rooms(site.words, has) else "" if site.outside and has and site.words.lower().split()[-1] not in ("sea", "lake", "river", "ocean", "water") and not DRAWN.search(site.words) else re.sub(rf"^(?:(?:the|an?)\s+)?", lambda hit: hit[0].lower().replace("the", "a") or ("an " if site.words[0].lower() in "aeiou" else "a "), site.words, flags=re.I)
     if site.of and not site.level and not has:
         what = "a storage room" if re.search(r"\bcellar$", site.words, re.I) else site.words if re.search(r"(?:rooms|chambers|cells|dormitories)$", site.words, re.I) and re.match(r"(?:two|three|four|five|six|seven|eight|nine|ten|twelve|\d+)\s", site.words, re.I) else ""  # "upstairs are four small bedrooms". What usually lies behind such a door is more than its name says, but a cellar became an infirmary and a laboratory
     parts = [part for part in (what, has) if part]
-    light = ", ".join(dict.fromkeys(re.sub(r"^(?:to\s+)?(?:hear|listen to)\s+", "", one.words, flags=re.I) for one in mine if one.kind == "mood" and "darker" not in one.words and not re.fullmatch(r"(?:laugh|clap|cheer|applaud|giggle)s?|(?:bubbl|hammer|sing|chant)ing", one.words, re.I)))
+    light = ", ".join(dict.fromkeys(re.sub(r"^(?:to\s+)?(?:hear|listen to)\s+", "", one.words, flags=re.I) for one in mine if one.kind == "mood" and is_mood(one, site.outside) and "darker" not in one.words and not re.fullmatch(r"(?:laugh|clap|cheer|applaud|giggle)s?|(?:bubbl|hammer|sing|chant)ing", one.words, re.I)))
     roof = insides.under_roof(site.name, site.name, "") if "> stairs" in site.of.lower() and not site.level and insides.ROOF.search(site.name) else ""  # up from a cave one comes into a barn, and into no other cave
     if site.of and not site.outside and not roof and site.of.split(" > ")[1].lower() in ("house", "cave") and insides.said_last(site.words) and (own := insides.fitting(site.name, site.words, "")) and insides.roofed(own[0]):
         door = insides.choices(site.of.split(" > ")[1])

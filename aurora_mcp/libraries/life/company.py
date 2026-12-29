@@ -509,19 +509,22 @@ class Company:
         best, middle = None, self.frame.middle
         gap = CLOSE if one.huddle else GAP
         side = (n + len(self.placed)) % 2 * 2 - 1
+        row = [other[:2] for other in self.placed if one.huddle and other[2] == one.title]  # "in a row at the wall": beside each other, and not on both sides
+        wall = lambda x, y: min(space.WAYS.values(), key=lambda way: next((k for k in range(1, 9) if self.room.cell(x + way[0] * k * STEP, y + way[1] * k * STEP) not in self.room.high), 9))
+        into = wall(*row[0]) if row else (0, 0)
         for cell, away in self.room.away.items():
             if not 0.45 <= away <= 0.95 or cell[0] % 2 or cell[1] % 2:
                 continue
             x, y = self.room.spot(cell)
             u, v = self.frame.of(x, y)
-            worth = -math.dist((x, y), close_to or middle) - (3 if v * side < 0 else 0) - (4 if u < 3 else 0)
+            worth = -math.dist((x, y), row[-1]) - math.dist((x, y), row[0]) / 3 - 3 * abs((x - row[0][0]) * into[0] + (y - row[0][1]) * into[1]) if row else -math.dist((x, y), close_to or middle) - (3 if v * side < 0 else 0) - (4 if u < 3 else 0)
             if (best is None or worth > best[0]) and self.fits(x, y, gap):
                 best = worth, x, y
         if not best:
             spot = self.near(*(close_to or middle), 12, 1.0)
             return spot and (*spot, toward(*spot, *middle))
         _, x, y = best
-        way = min(space.WAYS.values(), key=lambda way: next((k for k in range(1, 9) if self.room.cell(x + way[0] * k * STEP, y + way[1] * k * STEP) not in self.room.high), 9))
+        way = wall(x, y)
         return round(x, 2), round(y, 2), degrees((-way[0], -way[1]))
 
     def in_the_middle(self, one, n):

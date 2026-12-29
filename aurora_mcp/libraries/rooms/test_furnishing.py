@@ -280,6 +280,10 @@ class Furnishing(unittest.TestCase):
         self.assertEqual(roles("a long table"), [("long table", False, "")])
         self.assertEqual(roles("chairs around the table"), [("chair", True, "beside table")])
         self.assertEqual(roles("bookshelves at the wall"), [("bookcase", True, "wall")])
+        self.assertEqual(roles("three rows of desks"), [("desk", True, "rows 3")])  # nobody knew them, as "a painting of a desk" is no desk
+        self.assertEqual(roles("a row of barrels, two long rows of wooden benches"), [("barrel", True, "rows 1"), ("bench", True, "rows 2")])
+        self.assertEqual(roles("a row of barrels along the wall"), [("barrel", True, "wall")])
+        self.assertEqual(furniture.rows_said("a row of six "), ("six ", 1))
         self.assertEqual(furniture.style_of("a hall for the goblins", "Castle"), "wild")
         self.assertEqual(furniture.style_of("", "Castle Hall"), "rich")
         self.assertEqual(furniture.style_seen(["plc_chair", "plc_thronegood", "tm_pl_postbed"]), "royal")
@@ -395,6 +399,29 @@ class Furnishing(unittest.TestCase):
                 self.assertLess(max(far(thing) for thing in made if thing.role == "round table"), 1)
                 self.assertLess(max(far(thing) for thing in made if thing.role == "stool"), 2.5)
                 self.assertLess(far(put(("chest", 1, ""), at=spot).new[0]), 1)
+
+    def test_rows_of_desks_look_at_the_teacher(self):
+        """"Three rows of desks" was refused, and the children had none to sit at"""
+        plan, area, _ = self.planned("a large hall")
+        ground, tiles = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), plan.shaped.rooms[self.largest(plan)]
+        for recipe, asks in ((interiors.classroom, (("desk", 4, "rows 3"),)), (False, (("desk", 4, "rows 2"),)), (False, (("bench", 4, "rows 3"),))):
+            layout = interiors.furnish(ground, tiles, [], "", store=furniture.Store(), recipe=recipe, asks=asks)
+            role, many = asks[0][0], int(asks[0][2].split()[1])
+            f, those = layout.frame, [thing for thing in layout.new if thing.role == role]
+            deep = sorted(round(f.of(thing.x, thing.y)[0], 1) for thing in those)
+            self.assertGreaterEqual(len({*deep}), many + (recipe is not False), asks)  # and the teacher's own
+            self.assertFalse(layout.missing, asks)
+            if role == "desk":
+                self.assertGreaterEqual(sum(thing.role == "chair" for thing in layout.new), many, asks)
+            if recipe:
+                self.assertFalse([thing for thing in layout.new if thing.role == "bench"])  # they sit at desks
+            self.well(layout)
+
+    def test_a_room_is_what_it_is_for(self):
+        """A teacher's room had twelve statues and four banners"""
+        for words, recipe in (("a teacher's room", interiors.bedroom), ("the captain's quarters", interiors.bedroom), ("a room where the cook sleeps", interiors.bedroom), ("a cook's bedroom", interiors.bedroom),
+                              ("a wizard's room", interiors.laboratory), ("the room of the dead", None), ("a kitchen where the cook works", interiors.kitchen)):
+            self.assertIs(interiors.recipe_of(words), recipe, words)
 
     def test_stools_dont_stay_without_their_table(self):
         plan, area, _ = self.planned("a large hall")

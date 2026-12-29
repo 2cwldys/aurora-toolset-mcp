@@ -202,6 +202,8 @@ def is_near(place, entry, area, files, areas, told):
     if HIM.match(what):
         return None
     those = [one for where, one in demands.meant(what, files, areas) if where == area and one is not entry]
+    if re.search(r"(?:^|\s)(?:walls?|corners?)$", what, re.I) and names_nothing(what):
+        those = [one for one in those if re.fullmatch(r"(?:\w+ )?(?:walls?|corners?)", creatures.called(one), re.I)]  # a wall map is no wall
     if not those:
         told.append("" if names_nothing(what) else f"no {re.sub(rf'^{demands.FIRST} ', '', what)} is there")
         return None if names_nothing(what) else False
@@ -224,6 +226,9 @@ def deed(demand, files, areas):
     many = min(demand.many, len(those)) if not verb else min(demands.number(part["many"], "x") if part else demands.number(demand.about, noun), len(those))
     if many > 1 and re.search(rf"\b{re.escape(words)}\s+and\s+(?:{DEED.pattern})|\b(?:{DEED.pattern})\s+and\s+{re.escape(words)}", demand.how, re.I):  # "ten villagers stand and sit": some do this and the others that
         many = max(1, many // 3)
+    lines = demand.how.partition('who="')[2].partition('"')[0].split("\\n")
+    if verb and not part and len(lines) > 1 and (its := next((line for line in lines if re.match(demands.NUMBER.pattern, line, re.I) and re.search(rf"\b{re.escape(verb[0])}\b", line, re.I)), None)):
+        many = min(many, demands.number(its, noun))  # "seven children sit at the desks, and three of them stand": four sit
     good, open_, wrong = 0, 0, []
     for area, entry in those:
         points = {str(one.get("Tag", "")) for one in demands.opened(files[f"{area}.git"]).get("WaypointList", ())}
@@ -244,7 +249,7 @@ def deed(demand, files, areas):
         return THERE, ""
     if good + open_ >= many:
         return None
-    return WRONG, "; ".join(dict.fromkeys([*filter(None, told), *wrong[:3]]))
+    return WRONG, "; ".join(dict.fromkeys([*filter(None, told), *[*dict.fromkeys(wrong)][:3]]))
 
 
 def stems(words):

@@ -25,9 +25,10 @@ room is, the plan knows the rest: beds with their heads to the wall, chairs at t
 - **Under the open sky** each place has one middle, the same for furnish, make_thing and make_person: an altar, arch, stage or throne stands at its far end, benches in rows before it, a fountain or campfire in the middle, the rest around.
   Make what all look at first, then the seats, then the people. The space before it stays free for those who are said to stand there.
 - **What one of the rooms is:** "a prison in the last chamber" and "the last one is a prison" are the same, and no room more. "two clearings by a lake, a camp in the last clearing" works outside.
+- **Whose room it is** tells what stands in it: "the captain's quarters" and "a small room where the teacher sleeps" are bedrooms.
 - **Style:** royal, rich, plain, poor, holy, dark, dwarven, elven, drow, goblin. It comes from the words, the name of the area, or what stands there already, so a room keeps its style.
 - **Pieces and places:** "at the head", "in the corner", "at the wall", "in the middle", "beside the throne", "before the altar", "on the table", "at the bar". Names of the palette work, too.
-- **Many of them:** "twenty chairs" with no table named stand in rows with a way between them, "thirty barrels" lie in several heaps. `where="the side cave"` puts them into that room.
+- **Many of them:** "twenty chairs" with no table named stand in rows with a way between them, "thirty barrels" lie in several heaps. "Three rows of desks", "two rows of benches" stand across the room and look at its head, each desk with a chair. `where="the side cave"` puts them into that room.
 - **Numbers hold:** "a treasury with three chests" has three, whatever a treasury brings by itself. "A chest", "some chests" and "a few" say no number, so the room brings its own, too. "a chest in each, three in the last" is one in each and
   three in the last. What is said of the whole place, "a tavern with ten stools", comes into the room that it is about, and no other room brings any.
 - "no rugs", "without statues" leaves something out. "another throne" puts one beside the first: king and queen.

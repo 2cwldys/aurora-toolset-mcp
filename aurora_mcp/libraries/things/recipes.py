@@ -1113,6 +1113,64 @@ def weapon_rack(b, w, d, h):
                 b.plate([(0.0, 0.58 * h), (0.05, 0.6 * h), (0.17, 0.53 * h), (0.2, 0.64 * h), (0.17, 0.75 * h), (0.05, 0.69 * h), (0.0, 0.7 * h), (-0.05, 0.68 * h), (-0.05, 0.6 * h)], 0.03, b.trim)
 
 
+@shape("blackboard", "(?:black|chalk|school|slate) ?boards?|boards? with chalk", (1.9, 0.75, 1.95), "oak", "", "", "furniture", top=None, free=True)
+def blackboard(b, w, d, h):
+    chalk, low, wide, high = b.look("white cloth"), 0.36 * h, w * 0.94, 0.6 * h
+    lean = lambda z: -0.5 * d + 0.28 * d * z / h  # how far back the front legs are, up there
+    for s in (-1, 1):
+        b.beam((s * w * 0.44, -0.48 * d, 0), (s * w * 0.44, lean(h) + 0.03, h), 0.065, look=b.plain)
+        b.beam((s * w * 0.4, 0.48 * d, 0), (s * w * 0.4, lean(h * 0.9) + 0.07, h * 0.92), 0.055, look=b.plain)
+    b.beam((-w * 0.4, 0.3 * d, 0.2 * h), (w * 0.4, 0.3 * d, 0.2 * h), 0.045, look=b.plain)
+    with b.put((0, lean(low) - 0.045, low), (-math.degrees(math.atan2(0.28 * d, h)), 0, 0)):
+        b.block(wide, 0.03, high, b.look("black leather"), edge=0, looks={"back": b.plain})
+        for z in (0, high):
+            b.block(wide + 0.1, 0.06, 0.07, b.plain, (0, 0, z - 0.035), edge=0.008)
+        for s in (-1, 1):
+            b.block(0.07, 0.055, high, b.plain, (s * wide / 2, 0, 0), edge=0.008, without=("top", "bottom"))
+        b.block(wide * 0.9, 0.1, 0.025, b.plain, (0, -0.07, 0.03), edge=0.004)
+        b.block(0.1, 0.03, 0.03, chalk, (wide * 0.2, -0.08, 0.055), edge=0.004)
+        b.block(0.16, 0.07, 0.05, b.look("brown leather"), (-wide * 0.26, -0.08, 0.055), edge=0.008)
+        stroke = lambda *path: b.rod([(x, -0.018, z) for x, z in path], 0.013, chalk, sides=4)
+        for row, words in enumerate(((0.16, 0.1, 0.22), (0.24, 0.13, 0.1), (0.1, 0.2, 0.15), (0.2, 0.08))):  # what was written this morning
+            x = -wide * 0.43
+            for n, long in enumerate(words):
+                z, step = high * (0.8 - 0.15 * row), 0.019 * w / 1.9
+                high_ones = lambda k: 0.085 if (k * 5 + n + row) % 4 == 0 else 0.042  # an l or a t among the small letters
+                stroke(*((x + (k + 0.4 * (k % 2)) * step, z + (high_ones(k // 2) if k % 2 else 0.004 * (k % 3))) for k in range(int(long / 0.019) + 1)))
+                x += (long + 0.06) * w / 1.9
+        x, z, k = wide * 0.2, high * 0.3, 0.17 * w  # a house
+        stroke((x - k / 2, z), (x + k / 2, z), (x + k / 2, z + k * 0.8), (x - k / 2, z + k * 0.8), (x - k / 2, z))
+        stroke((x - k * 0.62, z + k * 0.8), (x, z + k * 1.35), (x + k * 0.62, z + k * 0.8))
+        stroke((x - k * 0.12, z), (x - k * 0.12, z + k * 0.42), (x + k * 0.14, z + k * 0.42), (x + k * 0.14, z))
+
+
+@shape("stuffed owl", "(?:stuffed|mounted) (?:[a-z]+ )?(?:owls?|birds?|hawks?|eagles?|falcons?)|(?:owl|bird) trophy", (0.34, 0.34, 0.62), "brown leather", "dark oak", "scales", "furniture", top=None, solid=False, unit=0.045)
+def stuffed_owl(b, w, d, h):
+    wood, pale, dark, horn = b.trim, b.look("tan parchment", "scales", unit=0.035), b.look("dark brown leather", "scales", unit=0.05), b.look("bone")
+    b.turned([(0.42 * w, 0), (0.44 * w, 0.03 * h), (0.36 * w, 0.06 * h)], wood, sides=16, high=wood)
+    b.rod([(0, 0.02, 0.05 * h), (0.01, 0.01, 0.13 * h), (0, 0, 0.2 * h)], 0.13 * w, wood, sides=7)
+    b.rod([(-0.42 * w, 0, 0.2 * h), (0, 0, 0.19 * h), (0.42 * w, 0.01, 0.22 * h)], 0.11 * w, wood, sides=7)
+    z = 0.22 * h
+    b.turned([(0.02 * w, z), (0.2 * w, z + 0.02 * h), (0.32 * w, z + 0.13 * h), (0.35 * w, z + 0.25 * h), (0.3 * w, z + 0.38 * h), (0.24 * w, z + 0.45 * h)], b.main, sides=14, squash=0.86)  # its body
+    with b.put((0, -0.1 * w, 0)):
+        b.turned([(0.02 * w, z + 0.03 * h), (0.15 * w, z + 0.05 * h), (0.24 * w, z + 0.16 * h), (0.25 * w, z + 0.27 * h), (0.19 * w, z + 0.38 * h), (0.05 * w, z + 0.43 * h)], pale, sides=12, squash=0.86)
+    for s in (-1, 1):  # folded wings, feet, and the feathers above the eyes
+        with b.put((s * 0.31 * w, 0.03 * w, z + 0.22 * h), (6, 0, 0)):
+            b.turned([(0.01 * w, -0.27 * h), (0.07 * w, -0.17 * h), (0.11 * w, 0), (0.1 * w, 0.12 * h), (0.02 * w, 0.2 * h)], dark, sides=8, squash=2.3)
+        for k in (-1, 0, 1):
+            b.cone((s * 0.13 * w + k * 0.045 * w, -0.05 * w, z + 0.02 * h), (s * 0.13 * w + k * 0.06 * w, -0.17 * w, z - 0.035 * h), 0.026 * w, horn, sides=5)
+        b.cone((s * 0.17 * w, -0.03 * w, z + 0.68 * h), (s * 0.27 * w, 0.0, z + 0.83 * h), 0.075 * w, dark, sides=6)
+    head = z + 0.56 * h
+    b.turned([(0.2 * w, head - 0.13 * h), (0.29 * w, head - 0.05 * h), (0.31 * w, head + 0.03 * h), (0.25 * w, head + 0.12 * h), (0.1 * w, head + 0.165 * h), (0.01 * w, head + 0.17 * h)], b.main, sides=14, squash=0.9)
+    for s in (-1, 1):
+        with b.put((s * 0.125 * w, -0.225 * w, head + 0.02 * h), (90, 0, s * -20)):
+            for radius, thick, look in ((0.15, 0.02, "tan parchment"), (0.085, 0.045, "gold"), (0.05, 0.062, "black leather")):
+                b.turned([(radius * w, -0.02), (radius * w, thick * w), (radius * 0.7 * w, (thick + 0.02) * w)], b.look(look), sides=12, high=b.look(look))
+    b.cone((0, -0.24 * w, head + 0.0 * h), (0, -0.36 * w, head - 0.055 * h), 0.05 * w, horn, sides=6)
+    with b.put((0, 0.2 * w, z + 0.12 * h), (-24, 0, 0)):
+        b.plate([(-0.12 * w, -0.24 * h), (0.12 * w, -0.24 * h), (0.15 * w, 0.02 * h), (-0.15 * w, 0.02 * h)], 0.03, dark)
+
+
 # ---- plain bodies, for things that are put together from parts ----
 @shape("cylinder", "cylinders?|discs?|disks?|drums?|round blocks?", (1.0, 1.0, 1.0), "stone", "", "", "bodies")
 def cylinder(b, w, d, h):
