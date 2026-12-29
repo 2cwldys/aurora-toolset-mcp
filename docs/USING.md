@@ -554,6 +554,9 @@ While an area loads, players see a picture. "Give the Royal Hall a loading scree
 
 Players need your hak for it, about three quarters of a megabyte for each area.
 
+## The windows of the game
+The game's own windows go with your world, too: "give all windows of the game black marble with gold edges and gold letters", or only "the inventory and the shop in dark oak with silver edges". You see them on the preview page first, and "the game's own look again" takes it back.
+
 ## Sounds
 Say what one should hear, and where: "crows now and then by day, everywhere in Millbrook", "a waterfall beside the mill, heard 30 m far", "whispers around the tomb at night, quietly".
 

@@ -1,0 +1,62 @@
+# The inventory and the shop of the game get silver edges and pale gold letters: from one sentence, shown first, and then in a hak of its own
+world: test_screens.world
+call: game_screens(what="the inventory, the shop", look="black ground with silver edges and pale gold letters")
+also: shown first, and made after a yes
+shows: screens game_screens
+accepted: after update 572, 2026-12-28, 834199d9: the first one
+accepted: after update 572, 2026-12-28, da6cd593: it lies in the hak of the user, as what else is made
+---
+said 1
+  - the inventory, the shop: black ground with silver edges and pale gold letters.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - Players see it when they come into the module.
+  - The game uses some of these pictures in other windows, too, so those change a little with it: the main menu.
+  picture: 642 x 352
+    | #545454 #515051 #463f3e #3e3c3b
+    | #303032 #2f3032 #464543 #454442
+    | #4f4f50 #4e4e52 #35322b #35322b
+    | #454444 #454444 #35322b #35322b
+module
+  module.ifo
+    Mod_HakList: my_things
+hak my_things
+  au_screens.txt: 2 lines
+    | the inventory = black ground with silver edges and pale gold letters
+    | the shop = black ground with silver edges and pale gold letters
+  ctl_close.dds: 64 x 64
+    | #5b5f67 #3d4148 #3d4148 #5b5f67
+    | #5b5f67 #3d4148 #3d4148 #5b5f67
+    | #ce1c18 #ce1c18 #ce1c18 #ce1c18
+    | #ce1c18 #ce1c18 #ce1c18 #ce1c18
+  ctl_close.tga: 64 x 64
+    | #606265 #434447 #434447 #606265
+    | #606265 #434447 #434447 #606265
+    | #c81e1e #c81e1e #c81e1e #c81e1e
+    | #c81e1e #c81e1e #c81e1e #c81e1e
+  ingame_store.gui: Obj_ResRef pnl_low, Obj_Tag pnl_low, Obj_Z 0.10
+    Obj_ChildList 1: Obj_ResRef ctl_close, Obj_Tag ctl_close, Obj_X 1.00, Obj_Y 0.10, Obj_Z 0.10
+      Obj_Caption: AurString_AlignH 0.50, AurString_AlignV 0.50, AurString_ColorA 1.00, AurString_ColorB 0.28, AurString_ColorG 0.79, AurString_ColorR 1.00, Obj_StrRef 9001
+    Obj_ChildList 2: Obj_Label_Height 0.30, Obj_Label_Width 1.50, Obj_Label_X 0.10, Obj_Label_Y 0.90, Obj_Tag words, Obj_Z 0.10
+      Obj_Caption: AurString_AlignH 0.50, AurString_AlignV 0.50, AurString_ColorA 1.00, AurString_ColorB 0.15, AurString_ColorG 0.15, AurString_ColorR 0.90, Obj_StrRef 9003
+  inv_equip.gui: Obj_ResRef pnl_worn, Obj_Tag pnl_worn, Obj_Z 0.10
+  inv_panel.gui: Obj_ResRef pnl_low, Obj_Tag pnl_low, Obj_Z 0.10
+    Obj_ChildList 1: Obj_ResRef pnl_top, Obj_Tag pnl_top, Obj_Y 2.60, Obj_Z 0.10
+    Obj_ChildList 2: Obj_ResRef ctl_close, Obj_Tag ctl_close, Obj_X 1.00, Obj_Y 0.10, Obj_Z 0.10
+      Obj_Caption: AurString_AlignH 0.50, AurString_AlignV 0.50, AurString_ColorA 1.00, AurString_ColorB 0.28, AurString_ColorG 0.79, AurString_ColorR 1.00, Obj_StrRef 9001
+    Obj_ChildList 3: Obj_Label_Height 0.30, Obj_Label_Width 1.50, Obj_Label_X 0.10, Obj_Label_Y 0.90, Obj_Tag words, Obj_Z 0.10
+      Obj_Caption: AurString_AlignH 0.50, AurString_AlignV 0.50, AurString_ColorA 1.00, AurString_ColorB 0.28, AurString_ColorG 0.79, AurString_ColorR 1.00, Obj_StrRef 9002
+  pnl_low.tga: 96 x 64
+    | #67696d #4f5054 #4f5054 #67696d
+    | #3f4043 #1f1f22 #1f1f22 #3f4043
+    | #3f4043 #1f1f22 #1f1f22 #3f4043
+    | #67696d #4f5054 #4f5054 #67696d
+  pnl_top.tga: 96 x 48
+    | #74767a #5f6064 #5f6064 #74767a
+    | #3f4043 #202638 #1f212a #3f4043
+    | #3f4043 #212b48 #202331 #3f4043
+    | #74767a #5f6064 #5f6064 #74767a
+  pnl_worn.tga: 96 x 64
+    | #67696d #4f5054 #4f5054 #67696d
+    | #3f4043 #1f1f22 #1f1f22 #3f4043
+    | #3f4043 #1f1f22 #1f1f22 #3f4043
+    | #67696d #4f5054 #4f5054 #67696d

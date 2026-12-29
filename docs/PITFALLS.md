@@ -782,6 +782,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **The windows of the game are not black, one sees through them** (`libraries/screens/gamewindows.py: ROOM`): drawn on a clear page they came out light gray in every viewer that puts white behind a
+  picture. They stand in front of a dim room now, as in the game. And what looks like one window can be two: what one wears is a window of its own that lies in the gap of what one carries (`hole`).
+- **A second look lay on top of the first one** (`libraries/screens/flatview.py: own`): the picture of a window was asked for with `found_file`, and that one answers with what is only shown so far, or
+  with what lies loose in the folder `development` for a running game. So silver edges after red ones became reddish silver. Whoever changes a picture of the game step by step asks for the one that
+  the game itself has, never for the one that wins just now. Test: `test_screens.py Given.test_a_second_look_does_not_lie_on_top_of_the_first`
 - **A map from above has two grays where nothing is** (`previewer/page/album.js: map`): the rock around the rooms is drawn in a tone of its own when a hall is opened from above, and what lies behind
   all of it is a gradient. On a map both mean "nothing here". So what is all black in the tileset is left out, and one color lies behind it.
 - **A library no longer knew its own hair after the model was compiled** (`modelpack.py: beginning`): it wrote its notes into the first lines, and a compiled model has no lines. They stand at the end

@@ -68,6 +68,19 @@ class Room(unittest.TestCase):
             self.assertEqual(toolroom.bare({"properties": {"which": apart}})["properties"]["which"], apart)  # in one list it would say something else
         self.assertEqual(toolroom.bare({"properties": {"closed": {"additionalProperties": False, "type": "object"}}}), {"properties": {"closed": {"additionalProperties": False, "type": "object"}}})
 
+    def test_the_name_of_the_hak_goes_last_of_all_and_is_heeded_as_before(self):
+        """With the thirty-fifth tool of a library there was no room left. In which hak something lands is the one argument that nearly all of them have, and hardly anybody says it"""
+        lamp, bell = tool("make_lamp", "Hang up a lamp.", "what"), tool("make_bell", "Cast a bell.", "what", "hak")
+        for one in (lamp, bell):
+            one.parameters["properties"] = {"what": {"type": "string"}, "hak": {"type": "string"}}
+        with mock.patch.dict(toolroom.silent, clear=True):
+            toolroom.fitted([lamp, bell], room=10)
+            self.assertEqual(([*lamp.parameters["properties"]], [*bell.parameters["properties"]]), (["what"], ["what", "hak"]))  # what must be said stays
+            self.assertEqual(toolroom.silent, {"make_lamp": ["hak"], "make_bell": []})
+        name = next(name for name, some in toolroom.silent.items() if some)
+        self.assertEqual(aurora_mcp.all_heard(name, {"hak": "my_own"}), ({"hak": "my_own"}, []))
+        self.assertIn("LEFT OVER: level=5", aurora_mcp.all_heard(name, {"level": 5})[1][0])
+
     def test_a_short_text_says_what_for_and_what_it_needs(self):
         lamp = tool("make_lamp", 'Hang up a lamp (oil, gas. or none): "a red one. Over the door", as you like. More of it, and more.', "what", "area")
         self.assertEqual(toolroom.brief(lamp), 'Hang up a lamp (oil, gas. or none): "a red one. Over the door", as you like. Needs what, area. Rest: guide(\'make_lamp\').')

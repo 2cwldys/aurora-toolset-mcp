@@ -8,6 +8,7 @@ import re
 ENGINE, LIBRARIES = 48_000, 8_000  # characters, together what a talk may cost before anything is done
 MOST = 170  # so long is the beginning of a short text
 CLOSER = (MOST, 130, 100, 75, 60)  # and so long while there are too many tools even for that
+UNSAID = ("hak",)  # when even that is too much, these go out of the arguments of a tool that works without them: in which hak it lands. guide(NAME) tells of them, and they are heeded as before
 BARE = 0  # the last step cuts no words any more. A tool only stops saying its own name once more behind them, and what it needs, which its arguments say as well: a third of what is left
 
 
@@ -83,4 +84,19 @@ def fitted(tools, last=(), room=LIBRARIES, taken=0):
         spent -= cost(tool)
         tool.parameters = bare(tool.parameters)
         spent += cost(tool)
+    for tool in sorted(tools, key=lambda one: (one.name in last, -cost(one), one.name)):
+        if spent <= room:
+            break
+        spent -= cost(tool)
+        tool.parameters, silent[tool.name] = without(tool.parameters)
+        spent += cost(tool)
     return before
+
+
+silent = {}  # {tool: [arguments that it takes and that are not among those it names]}
+
+
+def without(form):
+    """(the arguments without those in UNSAID that needn't be said, their names)"""
+    out = [name for name in UNSAID if name in form.get("properties", {}) and name not in (form.get("required") or ())]
+    return ({**form, "properties": {name: one for name, one in form["properties"].items() if name not in out}}, out) if out else (form, [])

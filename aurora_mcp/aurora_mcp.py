@@ -6838,6 +6838,8 @@ def make_room():
     for name, text in toolroom.fitted([*known.values()], {name for name, always in theirs.items() if always}, taken=topics).items():
         untold[name] = MORE.setdefault(name, f"# {name}\n{text}")
         known[name].meta["aurora"]["text"] = text  # for local agents
+    for name, some in toolroom.silent.items():
+        known[name].meta["aurora"]["silent"] = some
 
 
 make_room()
@@ -6864,7 +6866,7 @@ def all_heard(name, given, inner=False):
             said = {**said, "what": f"{said['what']} in {'room ' if str(said['room']).strip().isdigit() else ''}{said['room']}"}
             del said["room"]
         for key in said if where or not inner else ():
-            if key not in its and said[key] not in (None, "", {}, []) and key not in NOT_THEIRS and not key.startswith("_"):
+            if key not in its and said[key] not in (None, "", {}, []) and key not in NOT_THEIRS and not key.startswith("_") and (where or key not in toolroom.silent.get(name, ())):
                 lines.setdefault((where, key, ", ".join(one for one in its if one not in NOT_THEIRS)), []).append(repr(said[key]))
         return {key: heard(value, its.get(key) or {}, key) for key, value in said.items()}
     if tool and isinstance(given, dict):
