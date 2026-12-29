@@ -63,13 +63,20 @@ class Rule(unittest.TestCase):
         self.assertIn("the library life: life.py gives the name lit twice", printed.getvalue())
 
     def test_an_answer_is_handed_on_only_for_the_same_files(self):
-        asked, slow = [], threading.Event()
+        asked, somebody_waits, lock = [], threading.Event(), shelving.turns.lock
 
         def every():
             asked.append(1)
-            slow.wait(1)
+            somebody_waits.wait(60)
             return SHELF
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(shelving, "every", every), mock.patch.dict(os.environ, {shelving.HANDED: folder}):
+
+        def locks(file):
+            try:
+                lock(file)
+            except OSError:
+                somebody_waits.set()
+                raise
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(shelving, "every", every), mock.patch.object(shelving.turns, "lock", locks), mock.patch.dict(os.environ, {shelving.HANDED: folder}):
             got = []
             both = [threading.Thread(target=lambda: got.append(shelving.once())) for _ in range(2)]  # who comes while it is worked out waits for it
             for one in both:
