@@ -24,41 +24,42 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | engine/own_tower_and_sword | new_area, make_placeable, make_item x 2, add_haks x 2, place | 1 / 3 / 1 | 2 / 4 / 2 | 1 / 3 / 1 |  | 2 / 2 / 2 |  | 5 / 3 / 3 | 483 / 326 / 202 |
 | engine/store | store x 2, place |  |  | 1 / 1 / 1 |  |  |  | 3 / 2 / 2 | 242 / 221 / 218 |
 | together/four_sailors | new_area, make_person x 3 |  | 1 / 1 / 1 | 1 / 3 / 1 | 1 / 3 / 1 |  |  | 184 / 190 / 184 | 970 / 1086 / 828 |
-| together/guards_in_their_rooms | new_area, make_person x 2, furnish |  | 1 / 1 / 1 | 1 / 2 / 1 | 1 / 2 / 1 |  |  | 287 / 288 / 287 | 1529 / 1565 / 1397 |
-| together/knight_and_sword | new_area, make_thing, make_person | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 2 / 1 | 1 / 1 / 1 | 2 / 2 / 2 |  | 132 / 125 / 128 | 552 / 573 / 489 |
+| together/guards_in_their_rooms | new_area, make_person x 2, furnish |  | 1 / 1 / 1 | 1 / 2 / 1 | 1 / 2 / 1 |  |  | 287 / 288 / 287 | 1531 / 1565 / 1397 |
+| together/knight_and_sword | new_area, make_thing, make_person | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 2 / 1 | 1 / 1 / 1 | 2 / 2 / 2 |  | 132 / 125 / 128 | 553 / 573 / 489 |
 | together/royal_hall | new_area, make_person, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 2 / 1 | 1 / 1 / 1 |  |  | 67 / 68 / 67 | 923 / 733 / 617 |
-| together/what_was_asked_for | new_area, furnish, make_person x 2 |  | 1 / 1 / 1 | 1 / 2 / 1 | 1 / 2 / 1 |  |  | 161 / 164 / 161 | 725 / 747 / 593 |
+| together/what_was_asked_for | new_area, furnish, make_person x 2 |  | 1 / 1 / 1 | 1 / 2 / 1 | 1 / 2 / 1 |  |  | 161 / 164 / 161 | 727 / 747 / 593 |
 | together/wizard_and_staff | new_area, make_thing, make_person | 1 / 2 / 1 | 2 / 3 / 2 | 1 / 2 / 1 | 1 / 1 / 1 | 2 / 2 / 2 |  | 143 / 139 / 139 | 532 / 572 / 472 |
-| campaigns/lost_ring | new_area x 2, make_person, make_quest x 3, write_conversation, review_area |  | 1 / 1 / 1 | 3 / 5 / 3 | 3 / 3 / 3 | 1 / 1 / 1 | 1 / 1 / 1 | 322 / 219 / 220 | 2806 / 1706 / 1830 |
-| campaigns/next_module | new_area, make_person, make_quest x 3 |  | 1 / 1 / 1 | 3 / 3 / 3 | 2 / 2 / 2 |  |  | 119 / 65 / 67 | 1550 / 948 / 1104 |
+| animations/smithy | new_area, make_person, make_movement x 3, preview | 1 / 3 / 1 | 2 / 4 / 2 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 155 / 159 / 154 | 729 / 825 / 608 |
+| campaigns/lost_ring | new_area x 2, make_person, make_quest x 3, write_conversation, review_area |  | 1 / 1 / 1 | 3 / 5 / 3 | 3 / 3 / 3 | 1 / 1 / 1 | 1 / 1 / 1 | 322 / 219 / 220 | 3022 / 1827 / 2015 |
+| campaigns/next_module | new_area, make_person, make_quest x 3 |  | 1 / 1 / 1 | 3 / 3 / 3 | 2 / 2 / 2 |  |  | 119 / 65 / 67 | 1659 / 1010 / 1213 |
 | doors/first | new_area, make_person, make_door x 3, make_thing | 1 / 2 / 1 | 2 / 3 / 2 | 1 / 4 / 1 | 1 / 1 / 1 |  |  | 82 / 74 / 77 | 737 / 788 / 587 |
 | encounters/at_once | new_area, make_encounter x 3, review_area |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1 / 1 / 1 | 2 / 2 / 2 | 765 / 859 / 648 |
 | encounters/called | new_area, make_encounter x 3 |  | 1 / 1 / 1 |  |  |  |  | 2 / 2 / 2 | 572 / 648 / 464 |
 | encounters/on_the_page | new_area, make_encounter x 2, preview |  | 1 / 1 / 1 |  |  |  |  | 2 / 2 / 2 | 649 / 710 / 568 |
 | encounters/one_sentence | new_area |  | 1 / 1 / 1 |  |  |  |  | 5 / 5 / 5 | 565 / 540 / 540 |
 | encounters/waves | new_area, make_encounter x 3 |  | 1 / 1 / 1 |  |  |  |  | 2 / 2 / 2 | 585 / 651 / 508 |
-| equipment/from_blender | model_for_blender, make_thing, new_area, make_person | 1 / 2 / 1 | 2 / 4 / 2 | 1 / 2 / 1 | 1 / 1 / 1 | 9 / 9 / 9 | 1 / 1 / 1 | 122 / 121 / 121 | 390 / 425 / 331 |
-| equipment/head_to_foot | new_area, make_person x 2, make_thing, inspect_module | 1 / 2 / 1 | 2 / 3 / 2 | 1 / 3 / 1 | 1 / 2 / 1 | 43 / 44 / 43 |  | 239 / 242 / 239 | 1120 / 1048 / 919 |
-| equipment/night_watch | new_area, make_thing x 2, make_person x 2 |  | 1 / 1 / 1 | 1 / 4 / 1 | 1 / 2 / 1 |  |  | 186 / 190 / 186 | 734 / 702 / 590 |
+| equipment/from_blender | model_for_blender, make_thing, new_area, make_person | 1 / 2 / 1 | 2 / 4 / 2 | 1 / 2 / 1 | 1 / 1 / 1 | 9 / 9 / 9 | 1 / 1 / 1 | 122 / 121 / 121 | 391 / 425 / 331 |
+| equipment/head_to_foot | new_area, make_person x 2, make_thing, inspect_module | 1 / 2 / 1 | 2 / 3 / 2 | 1 / 3 / 1 | 1 / 2 / 1 | 43 / 44 / 43 |  | 239 / 242 / 239 | 1122 / 1048 / 919 |
+| equipment/night_watch | new_area, make_thing x 2, make_person x 2 |  | 1 / 1 / 1 | 1 / 4 / 1 | 1 / 2 / 1 |  |  | 186 / 190 / 186 | 736 / 702 / 590 |
 | equipment/plain_clothes | new_area, make_thing, make_person x 2 |  | 1 / 1 / 1 | 1 / 3 / 1 | 1 / 1 / 1 |  |  | 236 / 237 / 236 | 821 / 713 / 679 |
 | equipment/seen_at_a_glance | new_area, make_person, preview | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 | 39 / 39 / 39 |  | 147 / 148 / 148 | 535 / 504 / 464 |
-| equipment/thorn_and_bran | new_area, make_thing x 3, make_person | 1 / 4 / 1 | 2 / 5 / 2 | 1 / 4 / 1 | 1 / 2 / 1 | 111 / 114 / 111 |  | 190 / 218 / 189 | 624 / 726 / 530 |
+| equipment/thorn_and_bran | new_area, make_thing x 3, make_person | 1 / 4 / 1 | 2 / 5 / 2 | 1 / 4 / 1 | 1 / 2 / 1 | 111 / 114 / 111 |  | 190 / 218 / 189 | 625 / 726 / 530 |
 | gamescripts/bell_rings | make_script x 2, verify_script |  |  |  | 2 / 2 / 2 |  |  |  | 17 / 17 / 17 |
 | gamescripts/inn | look_up x 4, read_script |  |  |  |  |  |  |  | 13 / 13 / 13 |
-| gamescripts/open_shop | make_script |  |  |  | 1 / 1 / 1 |  |  |  | 8 / 8 / 8 |
+| gamescripts/open_shop | make_script |  |  |  | 1 / 1 / 1 |  |  |  | 9 / 9 / 9 |
 | gamescripts/played_through | inspect_module x 2 |  |  |  |  |  |  |  | 55 / 55 / 57 |
 | gigaschatten/bay | new_area, use_ready_part x 3 |  | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 1 / 1 / 1 | 552 / 330 / 283 |
 | helper/a_well | new_area, helper x 2, make_it |  | 1 / 1 / 1 |  |  | 2 / 2 / 2 | 2 / 2 / 2 | 5 / 5 / 5 | 232 / 229 / 229 |
 | helper/names_for_a_mill | think_tank |  |  |  |  |  |  |  |  |
 | levels/goblins_too | new_area, place, grade x 2 |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 187 / 187 / 186 | 628 / 602 / 544 |
 | levels/grade | new_area, place, grade x 2 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 23 / 13 / 19 | 844 / 580 / 702 |
-| levels/keep_in_one_sentence | new_area x 2, make_person |  | 1 / 1 / 1 | 2 / 2 / 1 | 2 / 2 / 2 |  |  | 216 / 136 / 136 | 3181 / 2169 / 2594 |
+| levels/keep_in_one_sentence | new_area x 2, make_person |  | 1 / 1 / 1 | 2 / 2 / 1 | 2 / 2 / 2 |  |  | 216 / 136 / 136 | 3182 / 2169 / 2594 |
 | levels/rising | new_area, grade x 2 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1870 / 1143 / 1336 |
 | levels/rooms | new_area, grade x 4 |  | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 2436 / 1578 / 1934 |
 | levels/trap | new_area, place, grade |  | 1 / 1 / 1 |  |  |  |  | 7 / 10 / 7 | 420 / 443 / 390 |
-| levels/watched_chest | new_area, make_person x 2, grade, preview |  | 1 / 1 / 1 | 1 / 1 / 1 | 2 / 2 / 2 |  |  | 320 / 148 / 148 | 2001 / 1066 / 1103 |
-| life/kings_court | new_area, make_person, preview | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 369 / 370 / 370 | 1191 / 1147 / 1085 |
-| life/market | new_area, make_person x 4, preview |  | 1 / 1 / 1 | 1 / 3 / 1 | 1 / 3 / 1 |  |  | 263 / 269 / 263 | 1147 / 1242 / 945 |
+| levels/watched_chest | new_area, make_person x 2, grade, preview |  | 1 / 1 / 1 | 1 / 1 / 1 | 2 / 2 / 2 |  |  | 320 / 148 / 148 | 2003 / 1066 / 1103 |
+| life/kings_court | new_area, make_person, preview | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 371 / 371 / 371 | 1191 / 1147 / 1085 |
+| life/market | new_area, make_person x 4, preview |  | 1 / 1 / 1 | 1 / 3 / 1 | 1 / 3 / 1 |  |  | 263 / 269 / 263 | 1150 / 1242 / 945 |
 | loading/hall_by_night | new_area, make_person, loading_screen | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 | 103 / 99 / 102 | 513 / 500 / 439 |
 | memory/decided | new_area, story x 4 |  | 1 / 1 / 1 |  |  |  |  |  | 148 / 127 / 128 |
 | messages/in_the_wish | new_area |  | 1 / 1 / 1 |  |  |  |  | 4 / 4 / 4 | 269 / 249 / 249 |
@@ -71,7 +72,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | people/four_servants | new_area, make_person x 2 |  | 1 / 1 / 1 | 1 / 2 / 1 | 1 / 1 / 1 |  |  | 79 / 80 / 79 | 473 / 444 / 378 |
 | people/ghost | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 95 / 95 / 95 | 345 / 320 / 289 |
 | people/guard_of_level_6 | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 187 / 187 / 187 | 290 / 255 / 256 |
-| people/king_and_his_servants | new_area, make_person x 4 |  | 1 / 1 / 1 | 1 / 4 / 1 | 1 / 3 / 1 |  |  | 558 / 584 / 558 | 1988 / 1888 / 1678 |
+| people/king_and_his_servants | new_area, make_person x 4 |  | 1 / 1 / 1 | 1 / 4 / 1 | 1 / 3 / 1 |  |  | 558 / 584 / 558 | 1991 / 1888 / 1678 |
 | persistent/harbor | new_area x 3, use_ready_part x 8, review_area |  | 1 / 1 / 1 | 1 / 3 / 1 |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 2581 / 1358 / 1036 |
 | persistent/no_way_out | new_area, use_ready_part, review_area |  | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 191 / 94 / 190 | 1113 / 618 / 988 |
 | persistent/village | new_area x 2, use_ready_part x 2 |  | 1 / 1 / 1 | 3 / 4 / 3 | 1 / 1 / 1 |  |  | 194 / 96 / 192 | 1663 / 925 / 1346 |
@@ -88,7 +89,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | rules/storm_knight | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 182 / 92 / 92 | 133 / 99 / 99 |
 | scaling/a_small_module | new_area x 2, place x 2, grade x 5 |  | 1 / 1 / 1 | 0 / 1 / 0 |  |  |  | 9 / 9 / 8 | 600 / 555 / 496 |
 | screens/shop_in_silver | game_screens | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 2 / 1 / 1 |  | 8 / 7 / 7 |
-| scripts/faster_chair | make_script x 2, change_script, compile_script, verify_script, save_note, look_up x 4 |  |  |  | 1 / 1 / 1 |  |  |  | 22 / 22 / 22 |
+| scripts/faster_chair | make_script x 2, change_script, compile_script, verify_script, save_note, look_up x 4 |  |  |  | 1 / 1 / 1 |  |  |  | 24 / 24 / 24 |
 | sculpting/black_chest | new_area, sculpt, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  | 6 / 0 / 0 | 1 / 0 / 0 | 5 / 4 / 4 | 484 / 263 / 217 |
 | sculpting/few_words | new_area, sculpt, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  |  | 4 / 3 / 3 | 498 / 277 / 231 |
 | sculpting/from_scratch | new_area, sculpt x 2 |  | 1 / 1 / 1 |  |  |  |  | 1 / 1 / 1 | 153 / 137 / 136 |
@@ -118,13 +119,14 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | tilesets/red_desert | make_tileset, use_tileset, new_area, place, change_tileset, preview | 1 / 1 / 1 | 3 / 3 / 3 |  |  |  |  | 1 / 1 / 1 | 211 / 220 / 177 |
 | villages/cottages | new_area |  | 1 / 1 / 1 |  |  |  |  | 1 / 1 / 1 | 317 / 311 / 311 |
 | villages/what_is_missing | new_area, place, review_area |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 273 / 214 / 192 |
-| waypoints/rounds | new_area, make_person, make_thing, preview x 2, review_area |  | 1 / 1 / 1 | 1 / 3 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 114 / 115 / 114 | 1115 / 1120 / 1007 |
+| waypoints/rounds | new_area, make_person, make_thing, preview x 2, review_area |  | 1 / 1 / 1 | 1 / 3 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 114 / 115 / 114 | 1116 / 1120 / 1007 |
 | weapons/soulbiting | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 171 / 91 / 91 | 93 / 67 / 67 |
-| writs/captain_rolf | new_area x 2, make_person, make_writs x 3, write_conversation |  | 1 / 1 / 1 | 4 / 5 / 4 | 1 / 1 / 1 |  |  | 221 / 143 / 171 | 3153 / 1777 / 2371 |
+| writs/captain_rolf | new_area x 2, make_person, make_writs x 3, write_conversation |  | 1 / 1 / 1 | 4 / 5 / 4 | 1 / 1 / 1 |  |  | 221 / 143 / 171 | 3154 / 1777 / 2371 |
 
 | Tool | Library | haks written | module opened anew | imports | saves | pictures drawn | pictures in answers | tables read | files taken apart | Seen in |
 |---|---|---|---|---|---|---|---|---|---|---|
-| make_quest | campaigns |  |  | 1 | 1 |  |  | 147 | 294 | campaigns/lost_ring |
+| make_movement | animations | 1 | 1 |  |  |  |  | 3 | 92 | animations/smithy |
+| make_quest | campaigns |  |  | 1 | 1 |  |  | 147 | 325 | campaigns/lost_ring |
 | make_door | doors | 1 | 1 | 1 |  |  |  | 2 | 36 | doors/first |
 | make_encounter | encounters |  |  |  |  |  |  | 1 | 180 | encounters/waves |
 | helper | helper |  |  |  |  | 2 | 2 | 4 | 147 | helper/a_well |

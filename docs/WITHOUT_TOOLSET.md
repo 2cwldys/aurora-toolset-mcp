@@ -17,24 +17,24 @@ this page says what needs a window. It doesn't say how good the work of those pr
 After a change `runtime\python.exe aurora_mcp\without_toolset.py` says in some minutes what is different now, and `without_toolset.py write` writes it down here.
 
 <!-- made by without_toolset.py -->
-**141 tools.** On a computer without any toolset, with a module that is open in the editor for files:
+**142 tools.** On a computer without any toolset, with a module that is open in the editor for files:
 
 |  | Tools |  |
 |---|---|---|
-| On files alone | 107 | all that they do |
+| On files alone | 108 | all that they do |
 | In part | 1 | do_steps |
 | Needs a toolset | 27 | they are hands and eyes for its windows, and nothing else. Each of them is refused, and says what does its work instead |
 | Needs something else | 6 | helper, make_music, make_tileset, sculpt, sharpen_textures, think_tank |
 
-57 of them do all or a part of their work with no module open.
+58 of them do all or a part of their work with no module open.
 
 **Are the modules whole that come out of it?** `checkup.py` looks at each of them from outside. What was wrong in the made-up game before the first call doesn't count.
 
 | Made | Modules | What is wrong with them, and with how many |
 |---|---|---|
-| in fast mode | 98 | NAME.nss isn't compiled (1) |
-| at the normal pace | 98 | NAME.nss isn't compiled (1) |
-| at the normal pace with previews off | 98 | NAME.nss isn't compiled (1) |
+| in fast mode | 100 | NAME.nss isn't compiled (1) |
+| at the normal pace | 100 | NAME.nss isn't compiled (1) |
+| at the normal pace with previews off | 100 | NAME.nss isn't compiled (1) |
 
 ## In part
 
@@ -42,7 +42,7 @@ All else that they do works. A row without a name belongs to the tool above it.
 
 | Tool | From | What isn't done | The line that wants a window | What is done there | Could files do it? |
 |---|---|---|---|---|---|
-| do_steps | engine | clicks and keys | `aurora_mcp.py:2255` `do_steps: now().act(steps[n]["action"], {k: v for k, v in steps[n].items() if k != "action"})` | Clicks, keys and texts in one go, one after the other | no: they are steps of the tools for hands, and each of those says what does its work |
+| do_steps | engine | clicks and keys | `aurora_mcp.py:2283` `do_steps: now().act(steps[n]["action"], {k: v for k, v in steps[n].items() if k != "action"})` | Clicks, keys and texts in one go, one after the other | no: they are steps of the tools for hands, and each of those says what does its work |
 
 ## Needs a toolset
 
@@ -50,33 +50,33 @@ The last column is what the tool itself answers there.
 
 | Tool | From | The line that wants a window | What is done there | What does its work in the files |
 |---|---|---|---|---|
-| calibrate_view | engine | `aurora_mcp.py:3179` `calibrate_view: drv.set_view` | Tell the server where the area's four grid corners are in the picture, so click_world can hit exact positions. | area_map("AREA", picture_too=true) shows the area, place puts things at their meters, and shape_terrain changes the ground |
-| choose_cell | engine | `aurora_mcp.py:3037` `choose_cell: act("cell", row=row, column=column, value=value, table=table, button=button, count=count)` | Click a table cell: row is the text of a cell in that row, such as 'Hide', or of several cells if names repeat, such as 'Animate Dead \| Spells'. | edit_blueprint("NAME", values={"Discipline": 8, "Dodge": true}) sets skills and feats by their names |
-| choose_file | engine | `aurora_mcp.py:3014` `choose_file: now().act("file", {"name": name, "folder": folder, "replace": replace})` | Finish an open Save or Open window, such as for exporting or importing: name of the file, folder: the whole path of the place the person asked for, else the one the window shows. | install_custom_content("THE PATH", into_module=true) brings a file in |
-| choose_item | engine | `aurora_mcp.py:2960` `choose_item: act("choose", path=path, count=count, then=right_click_command, onto=drag_onto, number=number)` | Click a row in a tree or list by its full path from the top, such as ["Terrain", "Water"]. count=2 opens it. right_click_command picks from its right-click menu, such as 'Edit Copy' or 'Properties'. drag_onto=[x, y] drags the row to that spot of the picture, such as an item onto a slot. | place("AREA", [{"kind": "placeable", "what": "Barrel", "x": 12, "y": 8}]) puts something there, and edit_blueprint("NAME", values={...}) changes a blueprint |
-| choose_menu | engine | `aurora_mcp.py:2887` `choose_menu: act("menu", command=command)` | Choose a main menu command by name, such as 'file save', 'area wizard', 'script editor' or 'undo'. | save_module() saves, set_properties("module", {...}) and set_properties("area NAME", {...}) change what stands in its windows for settings, and each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing |
-| choose_popup | engine | `aurora_mcp.py:2894` `choose_popup: act("popup", command=command)` | Pick a command by name from the right-click menu that is open now, such as 'Edit Copy' or 'Properties'. | each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing |
-| choose_tab | engine | `aurora_mcp.py:3060` `choose_tab: act("tab", tab=name)` | Open a tab of the front window by name, such as 'Statistics' or 'Classes'. | each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing |
-| click | engine | `aurora_mcp.py:2155` `click: act("click", x=x, y=y, button=button, count=count, held=held)` | Click. count=2 double-clicks. held is a modifier such as 'shift' or 'ctrl'. | each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing |
-| click_world | engine | `aurora_mcp.py:3191` `click_world: act("click_world", spots=spots, mode=mode, keep_active=keep_active, outline=outline or None, turns=turns or None, bu ...` | Click spots in the area with what is chosen in the palette. | area_map("AREA", picture_too=true) shows the area, place puts things at their meters, and shape_terrain changes the ground |
-| drag | engine | `aurora_mcp.py:2162` `drag: act("drag", x=x, y=y, x2=x2, y2=y2, button=button, held=held)` | Drag from (x, y) to (x2, y2). | each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing |
-| fit_view | engine | `aurora_mcp.py:3148` `fit: drv.act("camera", {"move": "reset"})` | Open the area or bring it to the front, look straight down, zoom until the whole saved area is visible, and calibrate, so click_world is ready. | area_map("AREA", picture_too=true) shows the area, place puts things at their meters, and shape_terrain changes the ground |
-| list_controls | engine | `aurora_mcp.py:2147` `list_controls: now().desktop.controls` | Windows, buttons, boxes and lists that Windows can name, with positions as [left, top, right, bottom]. | inspect_module() lists what is in the module |
-| move_camera | engine | `aurora_mcp.py:3082` `move_camera: act("camera", near=True, move=move, amount=amount)` | Move the camera in the open area to see it better. amount is the number of small steps. 'reset' looks straight down. | area_map("AREA", picture_too=true) shows the area, place puts things at their meters, and shape_terrain changes the ground |
-| pick_color | engine | `aurora_mcp.py:3006` `pick_color: act("color", part=part, number=number)` | In the open color chart of a creature or item: part is Skin, Hair, Leather 1 ... as in its list, number the square, 0 to 175, 16 in a row from the top left. | edit_blueprint("NAME", values={"Skin": "red", "Cloth 1": 22}) takes words and numbers |
-| press_button | engine | `aurora_mcp.py:3071` `press_button: act("button", text=text, number=number)` | Press a button of the front window by its text, such as 'OK' or 'Inventory', or an icon by its name from read_form, such as 'Paint Doors'. number picks among equal texts. | each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing |
-| press_key | engine | `aurora_mcp.py:2180` `press_key: act("key", keys=keys, repeat=repeat)` | Press a key or combination: 'enter', 'ctrl+s', 'f7', 'num5', 'delete'. | each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing |
-| read_choices | engine | `aurora_mcp.py:3044` `read_choices: background().choices` | What a choice box from read_form offers. | a value that edit_blueprint or set_properties doesn't know is answered with those there are, and read_2da("appearance", "wolf") looks them up |
-| read_form | engine | `aurora_mcp.py:2971` `read_form: desk.question` | The front window's tabs, text boxes, choices, ticks and buttons, with values and ids for set_field. | inspect_module("NAME.utc") shows all that is set |
-| read_lists | engine | `aurora_mcp.py:2940` `read_lists: desk.lists` | Rows of the trees and lists on screen, such as palettes and the module contents, from the top level. under: one branch, such as ["Weapons", "Bladed"], step by step. contains searches everything, which takes minutes in the item and creature palettes, so use under there. | find_blueprints("creature", "guard") lists blueprints, and inspect_module() what is in the module |
-| read_table | engine | `aurora_mcp.py:3023` `read_table: desk.table_rows` | Rows of a table in the front window, such as skills, feats, spells, variables, portraits or load screens. contains keeps rows with that text. table is its name from read_form, needed if there are several. | inspect_module("NAME.utc") shows skills and feats, and read_2da("feat", "dodge") the tables of the game |
-| save_preview | engine | `aurora_mcp.py:2901` `save_preview: now().desktop.screenshot` | Save a small, low-quality picture of the toolset for the user, when they ask for one. | preview(area="AREA > way in") shows it as a player sees it |
-| scroll | engine | `aurora_mcp.py:2168` `scroll: act("scroll", x=x, y=y, direction=direction, amount=amount, held=held)` | Turn the mouse wheel over a spot. | each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing |
-| set_field | engine | `aurora_mcp.py:3053` `set_field: act("field", id=id, value=value)` | Fill in a text box, pick a choice by its exact text, set a tick with 'true' or 'false', a slider with a number, or a color with '#RRGGBB'. id is the number from read_form, or the field's label if only one has it, such as 'OnEnter' or 'Tag', or its name in brackets, such as 'eTag'. | set_properties("AREA > TAG", {"SETTING": "VALUE"}) and edit_blueprint("NAME", values={"SETTING": "VALUE"}) set it by its name |
-| set_parameters | engine | `aurora_mcp.py:2997` `set_parameters: now().act("parameters", {"values": values})` | In the conversation editor: give the script of the selected line its parameters (the Name and Value table under it), on the tab 'Text Appears When ...' or 'Actions Taken'. | write_conversation takes them with the line of a conversation: "if_values" and "do_values" |
-| start_recording | engine | `aurora_mcp.py:2919` `start_recording: desk.frame` | Film the toolset, small, while you go on working, when the user asks for it. | preview(area="AREA > way in") shows it as a player sees it |
-| stop_recording | engine | `aurora_mcp.py:2919` `start_recording: desk.frame` (read, not measured: start_recording comes first) | End the video and save it as an animated AVIF, which any browser plays. | preview(area="AREA > way in") shows it as a player sees it |
-| type_text | engine | `aurora_mcp.py:2174` `type_text: act("type", text=text)` | Type into the focused box. | each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing |
+| calibrate_view | engine | `aurora_mcp.py:3208` `calibrate_view: drv.set_view` | Tell the server where the area's four grid corners are in the picture, so click_world can hit exact positions. | area_map("AREA", picture_too=true) shows the area, place puts things at their meters, and shape_terrain changes the ground |
+| choose_cell | engine | `aurora_mcp.py:3066` `choose_cell: act("cell", row=row, column=column, value=value, table=table, button=button, count=count)` | Click a table cell: row is the text of a cell in that row, such as 'Hide', or of several cells if names repeat, such as 'Animate Dead \| Spells'. | edit_blueprint("NAME", values={"Discipline": 8, "Dodge": true}) sets skills and feats by their names |
+| choose_file | engine | `aurora_mcp.py:3043` `choose_file: now().act("file", {"name": name, "folder": folder, "replace": replace})` | Finish an open Save or Open window, such as for exporting or importing: name of the file, folder: the whole path of the place the person asked for, else the one the window shows. | install_custom_content("THE PATH", into_module=true) brings a file in |
+| choose_item | engine | `aurora_mcp.py:2989` `choose_item: act("choose", path=path, count=count, then=right_click_command, onto=drag_onto, number=number)` | Click a row in a tree or list by its full path from the top, such as ["Terrain", "Water"]. count=2 opens it. right_click_command picks from its right-click menu, such as 'Edit Copy' or 'Properties'. drag_onto=[x, y] drags the row to that spot of the picture, such as an item onto a slot. | place("AREA", [{"kind": "placeable", "what": "Barrel", "x": 12, "y": 8}]) puts something there, and edit_blueprint("NAME", values={...}) changes a blueprint |
+| choose_menu | engine | `aurora_mcp.py:2916` `choose_menu: act("menu", command=command)` | Choose a main menu command by name, such as 'file save', 'area wizard', 'script editor' or 'undo'. | save_module() saves, set_properties("module", {...}) and set_properties("area NAME", {...}) change what stands in its windows for settings, and each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing |
+| choose_popup | engine | `aurora_mcp.py:2923` `choose_popup: act("popup", command=command)` | Pick a command by name from the right-click menu that is open now, such as 'Edit Copy' or 'Properties'. | each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing |
+| choose_tab | engine | `aurora_mcp.py:3089` `choose_tab: act("tab", tab=name)` | Open a tab of the front window by name, such as 'Statistics' or 'Classes'. | each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing |
+| click | engine | `aurora_mcp.py:2183` `click: act("click", x=x, y=y, button=button, count=count, held=held)` | Click. count=2 double-clicks. held is a modifier such as 'shift' or 'ctrl'. | each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing |
+| click_world | engine | `aurora_mcp.py:3220` `click_world: act("click_world", spots=spots, mode=mode, keep_active=keep_active, outline=outline or None, turns=turns or None, bu ...` | Click spots in the area with what is chosen in the palette. | area_map("AREA", picture_too=true) shows the area, place puts things at their meters, and shape_terrain changes the ground |
+| drag | engine | `aurora_mcp.py:2190` `drag: act("drag", x=x, y=y, x2=x2, y2=y2, button=button, held=held)` | Drag from (x, y) to (x2, y2). | each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing |
+| fit_view | engine | `aurora_mcp.py:3177` `fit: drv.act("camera", {"move": "reset"})` | Open the area or bring it to the front, look straight down, zoom until the whole saved area is visible, and calibrate, so click_world is ready. | area_map("AREA", picture_too=true) shows the area, place puts things at their meters, and shape_terrain changes the ground |
+| list_controls | engine | `aurora_mcp.py:2175` `list_controls: now().desktop.controls` | Windows, buttons, boxes and lists that Windows can name, with positions as [left, top, right, bottom]. | inspect_module() lists what is in the module |
+| move_camera | engine | `aurora_mcp.py:3111` `move_camera: act("camera", near=True, move=move, amount=amount)` | Move the camera in the open area to see it better. amount is the number of small steps. 'reset' looks straight down. | area_map("AREA", picture_too=true) shows the area, place puts things at their meters, and shape_terrain changes the ground |
+| pick_color | engine | `aurora_mcp.py:3035` `pick_color: act("color", part=part, number=number)` | In the open color chart of a creature or item: part is Skin, Hair, Leather 1 ... as in its list, number the square, 0 to 175, 16 in a row from the top left. | edit_blueprint("NAME", values={"Skin": "red", "Cloth 1": 22}) takes words and numbers |
+| press_button | engine | `aurora_mcp.py:3100` `press_button: act("button", text=text, number=number)` | Press a button of the front window by its text, such as 'OK' or 'Inventory', or an icon by its name from read_form, such as 'Paint Doors'. number picks among equal texts. | each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing |
+| press_key | engine | `aurora_mcp.py:2208` `press_key: act("key", keys=keys, repeat=repeat)` | Press a key or combination: 'enter', 'ctrl+s', 'f7', 'num5', 'delete'. | each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing |
+| read_choices | engine | `aurora_mcp.py:3073` `read_choices: background().choices` | What a choice box from read_form offers. | a value that edit_blueprint or set_properties doesn't know is answered with those there are, and read_2da("appearance", "wolf") looks them up |
+| read_form | engine | `aurora_mcp.py:3000` `read_form: desk.question` | The front window's tabs, text boxes, choices, ticks and buttons, with values and ids for set_field. | inspect_module("NAME.utc") shows all that is set |
+| read_lists | engine | `aurora_mcp.py:2969` `read_lists: desk.lists` | Rows of the trees and lists on screen, such as palettes and the module contents, from the top level. under: one branch, such as ["Weapons", "Bladed"], step by step. contains searches everything, which takes minutes in the item and creature palettes, so use under there. | find_blueprints("creature", "guard") lists blueprints, and inspect_module() what is in the module |
+| read_table | engine | `aurora_mcp.py:3052` `read_table: desk.table_rows` | Rows of a table in the front window, such as skills, feats, spells, variables, portraits or load screens. contains keeps rows with that text. table is its name from read_form, needed if there are several. | inspect_module("NAME.utc") shows skills and feats, and read_2da("feat", "dodge") the tables of the game |
+| save_preview | engine | `aurora_mcp.py:2930` `save_preview: now().desktop.screenshot` | Save a small, low-quality picture of the toolset for the user, when they ask for one. | preview(area="AREA > way in") shows it as a player sees it |
+| scroll | engine | `aurora_mcp.py:2196` `scroll: act("scroll", x=x, y=y, direction=direction, amount=amount, held=held)` | Turn the mouse wheel over a spot. | each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing |
+| set_field | engine | `aurora_mcp.py:3082` `set_field: act("field", id=id, value=value)` | Fill in a text box, pick a choice by its exact text, set a tick with 'true' or 'false', a slider with a number, or a color with '#RRGGBB'. id is the number from read_form, or the field's label if only one has it, such as 'OnEnter' or 'Tag', or its name in brackets, such as 'eTag'. | set_properties("AREA > TAG", {"SETTING": "VALUE"}) and edit_blueprint("NAME", values={"SETTING": "VALUE"}) set it by its name |
+| set_parameters | engine | `aurora_mcp.py:3026` `set_parameters: now().act("parameters", {"values": values})` | In the conversation editor: give the script of the selected line its parameters (the Name and Value table under it), on the tab 'Text Appears When ...' or 'Actions Taken'. | write_conversation takes them with the line of a conversation: "if_values" and "do_values" |
+| start_recording | engine | `aurora_mcp.py:2948` `start_recording: desk.frame` | Film the toolset, small, while you go on working, when the user asks for it. | preview(area="AREA > way in") shows it as a player sees it |
+| stop_recording | engine | `aurora_mcp.py:2948` `start_recording: desk.frame` (read, not measured: start_recording comes first) | End the video and save it as an animated AVIF, which any browser plays. | preview(area="AREA > way in") shows it as a player sees it |
+| type_text | engine | `aurora_mcp.py:2202` `type_text: act("type", text=text)` | Type into the focused box. | each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing |
 
 ## Needs something else
 
@@ -128,7 +128,7 @@ The names in the fourth column stand in the next table.
 | list_custom_content | engine | no |  |  |
 | list_door_slots | engine | yes |  |  |
 | list_tilesets | engine | no |  |  |
-| loading_screen | loading | yes | `Work.handed` | a browser that draws unseen, as each Windows has one, `aurora_mcp.py:4903` `photographed: phone.strip(scene)` |
+| loading_screen | loading | yes | `Work.handed` | a browser that draws unseen, as each Windows has one, `aurora_mcp.py:4941` `photographed: phone.strip(scene)` |
 | look | engine | yes |  |  |
 | look_at_tags | engine | no |  |  |
 | look_in_hak | engine | no |  |  |
@@ -141,6 +141,7 @@ The names in the fourth column stand in the next table.
 | make_it | engine | for a part of it | `Work.by_import`, `Work.handed` |  |
 | make_item | engine | no | `Work.by_import` |  |
 | make_monster | monsters | no | `Work.by_import` |  |
+| make_movement | animations | for a part of it | `Work.handed` |  |
 | make_person | engine | yes | `Work.slipped_in`, `Work.by_import`, `Work.handed`, `Work.trained`, `Open.save`, `Work.choose_blueprint`, `Work.fill` |  |
 | make_placeable | engine | no | `Work.by_import` |  |
 | make_quest | campaigns | yes | `Work.put_down`, `Open.save`, `Work.slipped_in`, `Work.by_import`, `Work.handed`, `Work.while_closed`, `Work.keep_journal`, `Work.trained`, `Work.choose_blueprint`, `Work.fill` |  |
@@ -218,7 +219,7 @@ The code has a way to these, too. None of the calls came to them, so the last co
 | In `byfiles.py` | What is done | The toolset's own way | What is less than there | Tools |
 |---|---|---|---|---|
 | `Work.by_import` | New things come into the module, through an import | `jobs.py:3141` `Jobs.by_import: self.do("menu", command="fileimport")` |  | 25 |
-| `Work.handed` | Changed areas come into the module. They are closed for that and opened again | `jobs.py:3379` `Jobs.handed: self.do("tab", tab=area, then="Close")` |  | 27 |
+| `Work.handed` | Changed areas come into the module. They are closed for that and opened again | `jobs.py:3379` `Jobs.handed: self.do("tab", tab=area, then="Close")` |  | 28 |
 | `Work.keep_journal` | The journal comes into the folder where the toolset has the module unpacked, and the next save packs it | `jobs.py:3529` `Jobs.keep_journal: self.do("menu", command="module properties")` |  | 2 |
 | `Work.slipped_in` | Scripts come into the folder where the toolset has the module unpacked | `jobs.py:3366` `Jobs.slipped_in: handover.put(folder, files)` |  | 12 |
 | `Work.renewed` | The module is closed, its file is changed, and it is opened again | `jobs.py:2025` `Jobs.renewed: self.drv.anew(between)` |  | 7 |
@@ -234,7 +235,7 @@ The code has a way to these, too. None of the calls came to them, so the last co
 | `Work.fill` | Settings are filled into the boxes of a window by their names, on whatever page they are, and OK is pressed | `jobs.py:2914` `Jobs.fill: ` |  | 6 |
 | `Work.effects` | An item gets its magic from two lists | `jobs.py:1116` `Jobs.effects: self.do("button", text="bAdd")` |  | 1 |
 | `Work.while_closed` | Quests and factions come into their files while the module is closed | `jobs.py:2627` `Jobs.while_closed: ` |  | 6 |
-| `Open.edits` | Scripts are written and compiled in the script editor. Here the game's own compiler does it | `aurora_mcp.py:2738` `open_script: work.do("menu", command="script editor")` |  | 5 |
+| `Open.edits` | Scripts are written and compiled in the script editor. Here the game's own compiler does it | `aurora_mcp.py:2766` `open_script: work.do("menu", command="script editor")` |  | 5 |
 | `Open.save` | The module is saved | `driver.py:414` `Driver.save: self.act("save", {})` |  | 19 |
 
 ## Other programs, and the internet
