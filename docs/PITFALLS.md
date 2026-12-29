@@ -2827,6 +2827,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **What the forms make of the answers could not be tested anymore** (`toolset/page/wizards.js`): a file that only thinks began to load one that draws, and Node knows no `three`. A page file that has
+  tests without a browser loads what draws only where it draws: `await import(...)`.
 - **The switches of the preview lie over what is known about the thing** (`previewer/page/page.js: belowSwitches`): the page is made for a whole browser window, and in the frame of our own toolset it
   is narrower by a third. The row of switches grew with each thing one can turn on. What stands at the top left may grow as far as the panel at the right, so the panel begins below the row as soon as
   there is no room beside it. Look at each new switch in the frame, too.

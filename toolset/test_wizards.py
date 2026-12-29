@@ -24,6 +24,9 @@ NODE = shutil.which("node")
 ANSWERS = {"door": {"name": "The iron door", "like": "nw_door_normal", "lock": "pick", "hard": "25", "tag": "IRON"}, "waypoint": {"name": "By the old well", "like": "way", "tag": "WP_OLD", "note": "The old well"},
            "merchant": {"name": "The Copper Kettle", "like": "empty", "asks": "130", "pays": "30", "gold": "500", "stolen": True}, "sound": {"name": "The brook", "what": "a bell", "often": "on and on", "far": "12"},
            "trigger": {"name": "At the altar", "like": "newgeneric", "script": "greet", "trap": True, "find": "15"},
+           "creature": {"name": "Berta", "last": "Millwright", "like": "ada", "gender": "Female", "job": "Fighter", "level": "3", "side": "Commoner"},
+           "item": {"name": "Lantern of the Deep", "like": "nw_wswls001", "about": "It never went out.", "secret": True, "before": "An old lantern.", "dearer": "250", "plot": True},
+           "placeable": {"name": "The iron chest", "like": "plc_chest1", "use": "click", "script": "greet", "about": "A name is scratched into the lid.", "hard": "15"},
            "encounter": {"how": "say", "who": "two wolves", "where": "at the chest", "when": "only at night", "again": "10"}}
 QUESTS = {  # kind: (what somebody answers, what is understood of it)
     "fetch": ({"who": "Ada", "what": "a silver ring.", "where": "Docks, the old quarter", "gold": "200", "xp": "50"}, {"giver": "Ada", "goal": "fetch", "what": "silver ring", "where": "Docks, the old quarter", "gold": 200, "xp": 50}),
@@ -74,6 +77,18 @@ class Wizards(unittest.TestCase):
                 door = fields("the_iron_door.utd")
                 self.assertEqual([int(door[one]) for one in ("Locked", "Lockable", "OpenLockDC")] + [int(door.get("KeyRequired", 0))], [1, 1, 25, 0])
                 self.assertEqual(str(door["Tag"]), "IRON")
+            with self.subTest("somebody with a class and a side"):
+                self.made(small, "creature")
+                her = fields("berta.utc")
+                self.assertEqual((str(her["Tag"]), [int(one["ClassLevel"]) for one in her["ClassList"]], int(her["Gender"])), ("BERTA", [3], 1))
+            with self.subTest("an item that players have to find out about"):
+                self.made(small, "item")
+                lamp = fields("lantern_of_the_d.uti")
+                self.assertEqual([int(lamp[one]) for one in ("Identified", "AddCost", "Plot")], [0, 250, 1])
+            with self.subTest("a chest that runs a script"):
+                self.made(small, "placeable")
+                chest = fields("the_iron_chest.utp")
+                self.assertEqual([int(chest[one]) for one in ("Static", "Useable", "HasInventory", "Locked", "OpenLockDC")] + [str(chest["OnUsed"])], [0, 1, 0, 1, 15, "greet"])
             with self.subTest("a waypoint with words on the map"):
                 self.made(small, "waypoint")
                 spot = fields("by_the_old_well.utw")
@@ -108,7 +123,7 @@ class Wizards(unittest.TestCase):
         self.assertEqual(self.told["key"], "Which key opens it? Write the tag of the key")
 
     def test_a_trigger_without_more_gets_a_tag_that_scripts_can_use(self):
-        self.assertEqual(self.told["bare"], ["edit_blueprint", {"name": "The witch's circle!", "kind": "trigger", "copy_of": "newgeneric", "values": {"Tag": "THE_WITCH_S_CIRCLE_"}}])
+        self.assertEqual(self.told["bare"], ["edit_blueprint", {"name": "The witch's circle!", "kind": "trigger", "copy_of": "newgeneric", "values": {"Tag": "THE_WITCH_S_CIRCLE"}}])
 
     def test_somebody_opens_a_shop_with_these_words(self):
         """Every part of the form is a part that the library understands, and nothing of it is left over"""

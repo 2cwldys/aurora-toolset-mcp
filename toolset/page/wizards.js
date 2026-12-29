@@ -1,6 +1,5 @@
 // Somebody, an item, a placeable, a door, a shop, a waypoint, a sound, a trigger or an encounter of one's own, from a few questions. What they answered is written with the tools that an agent has, too, and then it hangs at the mouse
 import { element, lookOf, looks, read, sign } from './small.js';
-import { Pictures } from './pictures.js';
 import { field, filled } from './newarea.js';
 
 export const pick = (words, name, rows, more = {}) => {
@@ -28,7 +27,9 @@ const named = (name) => name.replace(/<[^>]*>/g, '').normalize('NFKD').replace(/
 const tagged = (words = 'Its tag, for scripts. Without one it gets its own') => field(words, 'tag', { maxLength: 32, pattern: '[A-Za-z0-9_]+' });
 
 const LONG = 12; // so many one sees at once, without a search
-const small = new Pictures(null, (key) => lookOf(...key.slice(4).split('/')), () => false);
+let small = null;
+/** Only a form with a look needs what draws, so what the forms make of the answers can be tested without a browser */
+const pictures = async () => { small ??= new (await import('./pictures.js')).Pictures(null, (key) => lookOf(...key.slice(4).split('/')), () => false); return small; };
 const lower = (words) => String(words).toLowerCase();
 
 /** What it is like in the beginning: one of the palette, in the folders in which it lies there. The game has 2755 items, so a long list has a search, and what has a look is seen before it is made */
@@ -70,7 +71,7 @@ async function like(kind, words) {
     const one = turn += 1;
     await new Promise((done) => setTimeout(done, 200)); // whoever goes through the list with the keys waits for no picture on the way
     if (one !== turn || !box.value) return;
-    const picture = await small.take(`put:${kind}/${box.value}`).catch(() => null);
+    const picture = await pictures().then((its) => its.take(`put:${kind}/${box.value}`)).catch(() => null);
     if (one === turn) seen.replaceChildren(picture ?? sign(kind));
   };
   seen.append(sign(kind));
