@@ -1308,6 +1308,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Three wolves and a bigger one guard him .. he tells how he was attacked": the wolf was asked how it had been attacked** (`life/deeds.py`): "a bigger one" had no kind there, so nothing said that
+  it is an animal, and the check found nobody who guards him. It is a bigger wolf now for whoever asks who does something or who "he" is (`deeds.with_their_kind`). Test:
+  `test_settled.Settled.test_a_bigger_one_is_of_their_kind`.
 - **"A portrait of the king and his queen" asked for a queen who hangs behind the throne** (`wishes/cast.py`): the first one of the two was known as painted, and the second one was somebody. Nobody
   whom a picture or a statue shows is there (`furniture.of_whom`), unless another sentence speaks of them. Test: `test_whoever_is_painted_is_not_there`.
 - **"Tells the way he was attacked" was a talk about the way, and "tells how he lost his leg" said "I was lost on the road".** Who tells what happened to them says it in the user's own words: "I was

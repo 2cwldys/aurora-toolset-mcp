@@ -291,6 +291,7 @@ wears = lambda words, slot=CHEST: lambda b, one: re.search(words, one["worn"].ge
 holds = lambda words: lambda b, one: any(re.search(words, one["worn"].get(slot, "")) for slot in HANDS)
 does = lambda *doings: lambda b, one: has(one, "AU_DO") in doings
 says = lambda words=".": lambda b, one: re.search(words, one["says"].lower())
+cries = lambda words: lambda b, one: says(words)(b, one) or any(re.search(words, str(value.get("Value")).lower()) for value in one["fields"].get("VarTable") or () if str(value.get("Name")).startswith("AU_SAY_"))  # in a talk, or above their head
 about = lambda words: lambda b, one: re.search(words, f"{one['words']} {one['says'].lower()}")
 answers = lambda b, one: one["talks"]
 woman, man = (lambda b, one: int(one["fields"].get("Gender", 0)) == 1), (lambda b, one: int(one["fields"].get("Gender", 0)) == 0)
@@ -430,7 +431,7 @@ HARD = {
         ("the healer", people(1, HEALER)), ("in white", every(HEALER, color("white"))), ("a robe", every(HEALER, wears("robe"))), ("beside the wounded", every(HEALER, near(".*(?:wounded|injured)", 5))),
         ("two wounded who lie there", some(".*(?:wounded|injured)", does("sleep", "rest"), 2)), ("a smith at work", some(SMITH, does("work"))), ("at an anvil", some(SMITH, near(named("anvil"), 4))),
         ("a prisoner in a cage", some("prisoner|captive", near(CAGE, 2))), ("he sits", some("prisoner|captive", does("sit", "rest", "beg"))), ("in rags", every("prisoner|captive", wears("rag|tatter|torn|prison"))),
-        ("who begs for water", some("prisoner|captive", says("water"))), ("a horse", people(1, HORSE)), ("beside the tents", some(HORSE, near(TENT, 12))), ("fog", fog), ("drums", heard("drum")),
+        ("who begs for water", some("prisoner|captive", cries("water"))), ("a horse", people(1, HORSE)), ("beside the tents", some(HORSE, near(TENT, 12))), ("fog", fog), ("drums", heard("drum")),
         ("the general says who the enemy is", some(GENERAL, all_of(answers, says("enem|king|lord|castle")))), *TALE]),
 
     "den": ("a smugglers' cave by the sea with three ways out: to the beach, up into an old barn, and a secret one behind crates. Each of them has a trap, and that of the secret one is the hardest to find. Five "

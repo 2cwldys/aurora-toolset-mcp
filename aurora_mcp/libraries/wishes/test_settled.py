@@ -49,6 +49,11 @@ class Settled(unittest.TestCase):
     def calls(self, wish, kind):
         return [call for one in self.of(wish, kind) for call in ready.calls(one.how.split("\n")[0])]
 
+    def test_a_bigger_one_is_of_their_kind(self):
+        """Of two bears and a bigger one, who guard a trader, "he tells" was the bigger bear, and "nobody is there who could" guard him"""
+        wish = "Two bears and a bigger one guard the trader. He tells how he was attacked."
+        self.assertEqual([(one.words, one.about) for one in self.of(wish) if one.kind in ("doing", "talk")], [("guard the trader", "a bigger bear"), ("He tells how he was attacked", "the trader")])
+
     def test_whoever_is_painted_is_not_there(self):
         """"A portrait of the king and his queen" asked for a queen who "hangs behind the throne" """
         people = lambda wish: [one.words for one in self.of(wish, "person")]

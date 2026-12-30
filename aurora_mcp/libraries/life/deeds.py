@@ -82,7 +82,7 @@ class Again(NamedTuple):
 # ---- hearing ------------------------------------------------------------------------------------------------------
 def spoken_of(wish, so_far):
     """[(a person's demand, where the words about them end)]: up to the next one, or to the end of the sentence"""
-    folk = [one for one in so_far if one.kind == "person" and one.many]
+    folk = with_their_kind([one for one in so_far if one.kind == "person" and one.many])
     taken, out = [(one.start, one.end) for one in so_far if one.kind == "person"], []
     for one in folk[:]:  # "The harbor master tells of a ship", three sentences later. And of "the smith Borin" both, "the smith" and "Borin"
         noun, *name = demands.known_as(one)
@@ -106,6 +106,15 @@ def spoken_of(wish, so_far):
         if later := [turned.get(other.start, other.start) for other in folk if one.end <= other.start < till and not TOWARDS.search(wish[one.end:other.start])]:
             till = min(later)
         out.append((one, till))
+    return out
+
+
+def with_their_kind(folk):
+    """ "Three wolves and a bigger one": it is a bigger wolf, whoever asks who does something or who "he" is"""
+    out = []
+    for one in folk:
+        kind = re.search(r"[\w'’-]+$", out[-1].words) if out and re.search(r"\sone$", one.words, re.I) else None
+        out.append(one._replace(words=f"{one.words[:-3]}{furniture.one_of(kind[0].lower())}") if kind else one)
     return out
 
 
