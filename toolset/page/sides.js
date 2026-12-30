@@ -1,6 +1,7 @@
 // The lists at the left and the right are as wide as somebody wants them: a line between, to be dragged with the mouse or moved with the arrow keys. A double click makes it as it was.
 // And all around the picture can go away for a while
 import { $, element } from './small.js';
+import { scaled } from './size.js';
 
 const SIDES = { left: { is: 296, least: 200, most: 620, way: 1, name: 'How wide the list is' }, right: { is: 348, least: 260, most: 760, way: -1, name: 'How wide the settings are' } };
 
@@ -19,19 +20,19 @@ export function sides() {
     let now = is, wish = is, from = null;
     const set = (wide) => {
       wish = wide;
-      now = Math.round(Math.max(least, Math.min(most, innerWidth * 0.45, wide))); // the area keeps some room in any window
-      $('desk').style.setProperty(`--${side}`, `${now}px`);
+      now = Math.round(Math.max(least, Math.min(most, scaled(innerWidth) * 0.45, wide))); // the area keeps some room in any window
+      document.documentElement.style.setProperty(`--${side}`, `${now}px`);
       bar.setAttribute('aria-valuenow', now);
     };
     bar.addEventListener('pointerdown', (event) => { from = [event.clientX, now]; bar.setPointerCapture(event.pointerId); });
-    bar.addEventListener('pointermove', (event) => { if (from) set(from[1] + (event.clientX - from[0]) * way); });
+    bar.addEventListener('pointermove', (event) => { if (from) set(from[1] + scaled(event.clientX - from[0]) * way); });
     for (const end of ['pointerup', 'pointercancel']) bar.addEventListener(end, () => { from = null; });
     bar.addEventListener('dblclick', () => set(is));
     bar.addEventListener('keydown', (event) => {
       const by = { ArrowLeft: -20, ArrowRight: 20 }[event.key];
       if (by) { set(now + by * way); event.preventDefault(); event.stopPropagation(); }
     });
-    addEventListener('resize', () => set(wish)); // a window that was small in between gets back what it had
+    for (const event of ['resize', 'sized']) addEventListener(event, () => set(wish)); // a window that was small in between gets back what it had
     set(is);
     $('desk').append(bar);
   }

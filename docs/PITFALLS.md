@@ -3137,6 +3137,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **The window opened in the same small size each time, however somebody had left it** (`window.mjs: keep`). A browser remembers that by the address, and ours has another secret word in it each time.
+  The page tells its size, and `window.json` keeps it. Test: `test_it_opens_large_and_later_as_somebody_left_it`.
+- **The bar at the top pushed all of the page to the right in a narrow window** (`look.css: body`). A grid without columns becomes as wide as what can't shrink in it. `minmax(0, 1fr)` holds it, for
+  the bars below the picture, too, which were cut at the edge. Test: `test_the_window_fits_at_each_size_and_all_of_it_is_in_the_menus`.
+- **A page that is drawn larger with `zoom` counts in two ways** (`size.js: scaled`). `clientX`, `innerWidth` and `getBoundingClientRect()` are pixels of the screen, `style.left` and `offsetWidth`
+  those of the element. A browser enlarges `vh` and `vw` as well, so 60vh became 80: all of them are written as `calc(60 * var(--vh))`. The picture of the area takes the zoom back, for whatever counts
+  its pixels. Test: `test_the_window_fits_at_each_size_and_all_of_it_is_in_the_menus`.
+- **With seven more buttons in the bar those on a phone were 36 pixels wide** (`narrow.css: #kit button`). In the wide window they share the row, on a phone they go sideways under the finger and need
+  44. Whoever changes a bar runs the tests with a phone, too. Test: `test_a_phone_can_do_what_the_wide_window_can`.
+- **The message in the second of two areas was as narrow as a word, reached from top to bottom, and took each click** (`look.css: #notice`). A rule put it between the two lists at the sides, and a
+  second area is a frame that has none: the width that was left was below zero. A rule that counts with what stands beside it holds only where that stands: `:root:not([data-beside])`, and not on a
+  phone. Tests: `test_two_areas_beside_each_other_are_worked_in_together`, `test_the_window_fits_at_each_size_and_all_of_it_is_in_the_menus`.
 - **"Test it for me" photographed the back of the mayor instead of the girl with the wreath.** The best place to look from was chosen by the free ground alone, and the camera stands two meters behind
   the player: right there somebody else stood. People don't take ground away in our counting, but they fill a picture. `gametour.in_the_way` counts who stands between the camera and what it looks at.
   (`test_gametour.py`: `test_nobody_else_stands_between_the_camera_and_whom_it_looks_at`)

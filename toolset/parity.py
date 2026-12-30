@@ -17,6 +17,7 @@ MARKS = ("<!-- counted by toolset/parity.py -->\n", "<!-- /counted -->")
 class Row(NamedTuple):
     part: str
     what: str
+    where: str
     aurora: str
     moonglow: str
     hand: str
@@ -44,8 +45,8 @@ def rows(text):
             part = line[3:].strip()
         elif part and line.startswith("|") and not re.match(r"\|(?: What \||[\s|:-]+$)", line):
             cells = [cell.strip() for cell in line.strip().removeprefix("|").removesuffix("|").split("|")]
-            if len(cells) != 6 or not {*cells[3:5]} <= {*WORDS, "-"}:
-                raise ValueError(f"Line {number} needs six cells, and yes, partly, not yet or - in the fourth and fifth: {line}")
+            if len(cells) != 7 or not {*cells[4:6]} <= {*WORDS, "-"}:
+                raise ValueError(f"Line {number} needs seven cells, and yes, partly, not yet or - in the fifth and sixth: {line}")
             out.append(Row(part, *cells))
     return out
 

@@ -13,7 +13,7 @@ drive(async ({ call, run, shot }) => {
   out.begins = await lit();
   await shot('with_kit_1');
   const open = async (name) => { await run(`[...document.querySelectorAll('#kit button')].find((one) => one.innerText === '${name}').click()`); await until(`document.querySelector('#kit [aria-pressed=true]')?.innerText === '${name}' && !$('palette').hidden`); await calm(); };
-  for (const name of out.buttons.slice(1, -3)) {
+  for (const name of out.buttons.slice(1, -8)) {
     await open(name);
     out.opened[name] = { pressed: await lit(), rows: await run("return document.querySelectorAll('#palette .row').length"), none: await run("return document.querySelector('#palette .none')?.innerText ?? ''"), search: await run("return $('search').placeholder") };
   }

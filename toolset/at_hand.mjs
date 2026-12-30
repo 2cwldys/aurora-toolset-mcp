@@ -74,7 +74,14 @@ export function atHand({ call, run, shot }, name) {
       ${words}
     }; requestAnimationFrame(next); })`);
   };
-  return { until, calm, worked, tab, opens, press, mouse, begin, screen, drawn, looked };
+  /** A row of the menus above, as somebody chooses it. One that can't be done now isn't chosen by anybody */
+  const menu = async (name, words) => {
+    await run(`[...$('menus').children].find((one) => one.innerText === ${JSON.stringify(name)}).click()`);
+    const row = `[...document.querySelectorAll('#drop button:not([aria-disabled=true])')].find((one) => one.querySelector('span').innerText === ${JSON.stringify(words)})`;
+    await until(row);
+    await run(`${row}.click()`);
+  };
+  return { until, calm, worked, tab, opens, press, mouse, begin, screen, drawn, looked, menu };
 }
 
 /** The same with fingers, and a look at each page: whether they meet every button of it */

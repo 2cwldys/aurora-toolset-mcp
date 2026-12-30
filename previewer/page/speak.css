@@ -13,7 +13,7 @@ button.speak[hidden], [hidden] + button.speak { display: none; }
 @keyframes speak-waits { from { opacity: 1; } to { opacity: .3; } }
 .speaksaid { display: block; margin-top: 4px; color: var(--gold, #dcb767); font-size: 12.5px; }
 .speaksaid.trouble { color: var(--bad, #f0a08e); }
-.speakoffer { position: fixed; z-index: 60; left: 0; top: 0; box-sizing: border-box; width: min(410px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; margin: 0; padding: 15px 17px 14px; color: var(--ink, #ece9e1); background: var(--card, #1b1f2a); border: 1px solid var(--gold, #dcb767); border-radius: 13px;
+.speakoffer { position: fixed; z-index: 60; left: 0; top: 0; box-sizing: border-box; width: min(410px, calc(calc(100vw / var(--size, 1)) - 16px)); max-height: calc(calc(100vh / var(--size, 1)) - 16px); overflow: auto; margin: 0; padding: 15px 17px 14px; color: var(--ink, #ece9e1); background: var(--card, #1b1f2a); border: 1px solid var(--gold, #dcb767); border-radius: 13px;
   box-shadow: 0 18px 50px rgb(0 0 0 / 60%); font: 14px/1.5 "Segoe UI", system-ui, sans-serif; text-align: left; }
 .speakoffer h3 { margin: 0 0 7px; font-size: 17px; font-weight: 600; color: var(--gold, #dcb767); }
 .speakoffer p { margin: 0 0 9px; }

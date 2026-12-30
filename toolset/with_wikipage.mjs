@@ -3,7 +3,7 @@ import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
 drive(async ({ call, run, shot }) => {
-  const { until, begin, calm } = atHand({ call, run, shot }, 'with_wikipage');
+  const { until, begin, calm, menu } = atHand({ call, run, shot }, 'with_wikipage');
   const out = {};
   const book = "document.querySelector('.findbox .book')";
   const at = () => run(`return ${book}.querySelector('.way b').textContent`);
@@ -11,7 +11,7 @@ drive(async ({ call, run, shot }) => {
   const answers = () => run("return [$('ask').querySelector('h2').textContent, $('ask').innerText]");
   await begin(process.argv[5]);
   await run("window.opened = []; window.open = (...what) => { window.opened.push(what[0]); return null; }");
-  await run("[...document.querySelectorAll('button')].find((one) => one.innerText.trim() === 'Help').click()");
+  await menu('Help', 'How do I ...?');
   await until("document.activeElement?.closest('.findbox')");
   await call('Input.insertText', { text: 'tavern' });
   await until("document.querySelector('.findbox .finder a')");

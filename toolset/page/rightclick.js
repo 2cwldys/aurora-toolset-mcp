@@ -1,6 +1,7 @@
 // The right mouse button on a thing, in the picture or at the left: it is chosen, and all that one can do with it stands at the mouse. What belongs to its kind is read off its settings (their names are those of
 // fieldbook.py), and the rest off the buttons below the picture and at the right. So a new button is in here from its first day, as with Ctrl+K (commands.js)
 import { $, element, still, tilesIn, tilesOf } from './small.js';
+import { scaled } from './size.js';
 
 const BAG = { creature: 'What they carry', placeable: 'What lies in it', merchant: 'What is for sale' };
 const STANDS = { Open: 'Open', Opened: 'Open', Closed: 'Closed', 'Open the other way': 'Other way', Destroyed: 'Broken', Activated: 'On', Deactivated: 'Off', Default: 'As usual' };
@@ -111,7 +112,8 @@ export class RightClick {
     }));
     this.box.hidden = false;
     const { offsetWidth: wide, offsetHeight: high } = this.box;
-    Object.assign(this.box.style, { left: `${Math.max(6, Math.min(x, innerWidth - wide - 6))}px`, top: `${Math.max(6, Math.min(y, innerHeight - high - 6))}px` });
+    const to = (at, all, own) => `${Math.max(6, Math.min(scaled(at), scaled(all) - own - 6))}px`;
+    Object.assign(this.box.style, { left: to(x, innerWidth, wide), top: to(y, innerHeight, high) });
     this.box.focus();
   }
 
