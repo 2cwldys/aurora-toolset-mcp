@@ -1,6 +1,8 @@
 // A page of the wiki in a window of ours: read here, without the net, from the copy that lies on this computer (find/pages.json, see aurora_mcp/findindex.py). No library.
 // Beside a call that a tool understands stands a button, if the page around it has said what such a button does here: see ways.
 
+import { copied } from './copied.js';
+
 /** What this window does with an example. tries: {words, title, does(tool, given, code)}; says: {words, title, does(words)} for a wish in quotes. What isn't given has no button, and a wish can be copied then */
 export const ways = {};
 

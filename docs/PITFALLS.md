@@ -3020,6 +3020,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **No page of the wiki opened in the window any more** (`previewer/page/wikipage.js`): copying words was moved from there into a file of its own, and the import was forgotten. `node --check` is
+  silent about a name   that nobody declared, the tests without a browser don't open a page, and the click test came 20 minutes later. Now all page files are read for names that another file exports
+  and that they use without importing   them, in a second (`toolset/undeclared.mjs`). Whoever moves something into a file of its own looks for every use of its name. Test:
+  test_no_page_uses_what_it_did_not_import
 - **Over plain http a browser gives a page less** (`previewer/page/copied.js`): on a phone in the home network there is no `navigator.clipboard`, no microphone and no `crypto.subtle`, for only this
   computer and https count as safe. Whoever writes something for the page doesn't call these without another way. And a line of news that breaks is tried again by the browser for ever, without a word:
   after some seconds the page says itself that nobody answers

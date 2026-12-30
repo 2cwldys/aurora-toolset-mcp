@@ -263,6 +263,28 @@ class Page(Running):
                 got = subprocess.run([NODE, "--check", str(path)], capture_output=True, text=True, creationflags=NO_WINDOW)
                 self.assertEqual(got.returncode, 0, got.stderr)
 
+    def undeclared(self, *folders):
+        got = subprocess.run([NODE, str(HERE / "undeclared.mjs"), *map(str, folders)], capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL, timeout=120, creationflags=NO_WINDOW)
+        self.assertEqual(got.returncode, 0, got.stderr[-1500:])
+        return json.loads(got.stdout)
+
+    def test_no_page_uses_what_it_did_not_import(self):
+        """The pages of the wiki didn't open any more, for one word was moved to a file of its own and not imported there. "node --check" is silent about that"""
+        found = self.undeclared(HERE.parent / "previewer" / "page", HERE / "page")
+        self.assertEqual(found["wrong"], [])
+        self.assertGreater(min(found["files"], found["names"]), 60)
+
+    def test_what_is_not_imported_is_found_in_each_place(self):
+        with tempfile.TemporaryDirectory(prefix="page_") as folder:
+            Path(folder, "gives.js").write_text("export const copied = 1, later = 2;\nexport function shown() {}\nexport class Door {}\nconst own = 3;\nexport { own as given };\n", "utf-8")
+            for text, wrong in (("import { copied } from './gives.js';\ncopied();", []), ("import { shown as copied } from './gives.js';\ncopied();", []), ("const way = { does: copied };", ["copied"]),
+                                ("copied();\nshown();", ["copied", "shown"]), ("const { a: later } = b;\nlater();", []), ("const { later: a } = b;\na(later);", ["later"]), ("const f = (copied, { later = 1 }) => copied + later;", []),
+                                ("// copied\nconst one = 'copied', two = `copied ${three.copied}`;", []), ("const two = `it ${copied(1)}`;", ["copied"]), ("class A {\n  later = 1;\n  shown(one) { return this.later; } }", []),
+                                ("const a = 1, copied = [2, 3],\n  later = 4;\nf(copied, later);", []), ("const open = /['\"`]copied/.test(a) ? new Door() : given;", ["Door", "given"]), ("for (const copied of all) f(copied);", [])):
+                Path(folder, "uses.js").write_text(text + "\n", "utf-8")
+                with self.subTest(text):
+                    self.assertEqual(sorted(self.undeclared(folder)["wrong"]), [f"{Path(folder, 'uses.js')}: {name}" for name in wrong])
+
     def test_each_script_belongs_to_one_test(self):
         """Two had one name, "with_together", and the newer one stood in the older one's file. Its test had nothing to run any more, and that was only seen by running all of them"""
         run = re.findall(r"\"(with_\w+\.mjs)\"", (HERE / "test_by_hand.py").read_text("utf-8"))
