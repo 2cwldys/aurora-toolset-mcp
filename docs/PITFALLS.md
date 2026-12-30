@@ -528,6 +528,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+**A test asked that the very same browser goes on drawing, and GitHub's computer was too slow for it** (`test_page.py`): one that waits for the next picture and doesn't say within five seconds that it
+  has heard is replaced. That is right, for else a picture is waited for in vain. But the test compared what an old browser and a fresh one draw, so a replaced one was a failure there. Whoever tests
+  what a part does over some time gives its clocks a time of their own (`mock.patch.multiple(browser, HEARS=300, IDLE=900, roomy=...)`), and tests the replacing in a test for just that.
 - **Three new functions, and quests that could be played no longer** (`aurora_mcp/test_smallgame.py: FUNCTIONS`): in a compiled script a function is only a number, its place in the list. New ones in
   the middle of the made-up game's list moved all others, and the scripts that come compiled with this MCP called something else there: "A script loses track of its own values here (TypeError)". What
   comes later stands in `LATER`, behind all others. Only `kept.py check` with all results found it.
