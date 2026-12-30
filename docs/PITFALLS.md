@@ -2492,6 +2492,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   Test: `test_two_with_clothes_of_their_own_are_two`.
 
 ## A place, and who and what is in it
+- **The road over a bridge ended two tiles before the road of the village** (`hamlet.one_road`): the bridge brings a piece of road of its own, and nobody led it on. It is joined with the nearest other one, or the answer says why not. In a
+  forest one walks on what is called forest: there is no meadow to paint, and asking for one made every road fail. Test: `test_the_road_over_the_bridge_and_that_of_the_village_are_one`.
 - **"Two torches before the houses" was checked as if they stood anywhere** (`fittings.hears`): `furnish` knew the words and the wish did not, so its call said something else. A new place in `housing.py` goes into `hears` and
   `thing_checked`, too. Test: `test_what_stands_before_the_houses`.
 - **Four lanterns "between the houses" stood in one row on the green.** `housing.strung` finds the spots halfway from house to house, but the wish gave furnish only "lanterns". "Between the houses"

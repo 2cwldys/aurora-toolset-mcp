@@ -216,6 +216,88 @@ def road(plan, area):
     return []
 
 
+def one_road(plan, area):
+    """The road over a bridge and the road of the village are one: from the end of the one a piece is laid to the other, on the bank where it is nearer -> [what is told]"""
+    land = plan.land(area)
+    sides, wide, deep = ((0, 1), (1, 0), (0, -1), (-1, 0)), *land.size
+    is_road = lambda what: bool(what) and bool(ROAD.search(str(land.set.called.get(what, what))) or ROAD.search(str(what)))
+
+    def parts():
+        """[{tiles}] of the roads, each with all that hangs together"""
+        left, out = {tile for tile in land.tiles() if any(map(is_road, land.edges_of(*tile)))}, []
+        while left:
+            way, more = {start := left.pop()}, [start]
+            while more:
+                x, y = more.pop()
+                new = {(x + a, y + b) for what, (a, b) in zip(land.edges_of(x, y), sides) if is_road(what)} & left
+                left -= new
+                way |= new
+                more += new
+            out.append(way)
+        return out
+    over = {tuple(tile) for one in plan.standing(area) if BRIDGE.search(re.sub(r"[\s\d]+$", "", one["name"])) for tile in one["covers"]}
+    told = []
+    for _ in range(4):  # so many bridges at most
+        those = parts()
+        others = [part for part in those if not part & over]
+        lone = next((part for part in those if part & over and not any(min(part) in one for one in told if isinstance(one, set))), None)
+        if not lone or not others:
+            break
+        goal = set().union(*others)
+        built_on = {tuple(tile) for one in plan.standing(area) for tile in one["covers"]}
+        ground, shut, joined, tried = meadow(land), set(), False, False
+        price = lambda x, y: None if (x, y) in shut or any(what and not is_road(what) for what in land.edges_of(x, y)) else cost_of(land, built_on, ground, x, y)
+        for _ in range(6):
+            queue, came = [(0, tile, None) for tile in sorted(lone - built_on)], {}
+            heapq.heapify(queue)
+            leg = []
+            while queue and not leg:
+                cost, tile, before = heapq.heappop(queue)
+                if tile in came:
+                    continue
+                came[tile] = before
+                if tile in goal:
+                    leg = [tile]
+                    while came[leg[-1]]:
+                        leg.append(came[leg[-1]])
+                    break
+                for i, j in sides:
+                    to = tile[0] + i, tile[1] + j
+                    if 0 <= to[0] < wide and 0 <= to[1] < deep and to not in came and (more := price(*to)) is not None:
+                        heapq.heappush(queue, (cost + more, to, tile))
+            if not leg:
+                break
+            tried = True
+            kept, noted, whole = dict(plan.drv.check.kept), [*plan.notes], over_bridges(plan, area)
+            kind = next(what for tile in sorted(lone) for what in land.edges_of(*tile) if is_road(what))
+            try:
+                plan.shape(area, [{"do": "paint", "what": ground, "box": [x, y, x + 1, y + 1]} for x, y in leg if price(x, y) != 1] + [{"do": "path", "what": kind, "tiles": [list(tile) for tile in leg[::-1]]}])
+                land = plan.land(area)
+                joined = whole.items() <= over_bridges(plan, area).items() and any(leg[0] in part and leg[-1] in part for part in parts())
+            except (ValueError, RuntimeError):
+                pass
+            if joined:
+                told.append(f"{kind} from the bridge to the other road, from tile {leg[-1]} to {leg[0]}")
+                break
+            plan.drv.check.kept.clear()
+            plan.drv.check.kept.update(kept)
+            plan.notes[:] = noted
+            land = plan.land(area)
+            shut.add(leg[0])  # perhaps it can be met beside that tile
+        if not joined:
+            told += [lone, f"NOT POSSIBLE: the road over the bridge ends at {' and '.join(map(str, sorted(tile for tile in lone - over if sum(map(is_road, land.edges_of(*tile))) == 1)[:2])) or 'the bridge'} and does not meet the other road. "
+                     + ("This tileset has no tile that joins them there" if tried else "Houses, slopes or a stream lie between, and no way leads around them")]
+    return [line for line in told if isinstance(line, str)]
+
+
+def cost_of(land, built_on, ground, x, y):
+    """What a piece of road costs on this tile, None where none can be"""
+    around = [land.corner[x + i, y + j] for i in (0, 1) for j in (0, 1)]
+    if (x, y) in built_on or len({high for _, high in around}) > 1 or any(SHUT.search(str(name)) for name, _ in around):
+        return None
+    return 1 + sum(str(name) != ground for name, _ in around) if ground else 1  # in a forest one walks on what is called so, and there is no other ground to paint
+
+
 def to_the_houses(plan, area, kind, begin):
     """A road that begins where people come in and has a branch to each building -> [what is told]"""
     land = plan.land(area)
@@ -223,13 +305,7 @@ def to_the_houses(plan, area, kind, begin):
     houses = [(one["name"], {*map(tuple, one["covers"])}) for one in plan.standing(area)]
     built_on = set().union(*(covers for _, covers in houses))
     ground = meadow(land)
-
-    def price(x, y):
-        """What a piece of road costs there, None where none can be"""
-        around = [land.corner[x + i, y + j] for i in (0, 1) for j in (0, 1)]
-        if (x, y) in built_on or len({high for _, high in around}) > 1 or any(SHUT.search(str(name)) for name, _ in around):
-            return None
-        return 1 + sum(str(name) != ground for name, _ in around)
+    price = lambda x, y: cost_of(land, built_on, ground, x, y)
     laid, reached, legs = [begin], [], []
     for name, covers in sorted(houses, key=lambda one: min(math.dist(tile, begin) for tile in one[1])):
         ends = {(x + i, y + j) for x, y in covers for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))} - built_on
@@ -323,6 +399,7 @@ def built(plan, area, words):
         out += told
     doors = plan.hang_doors(area, {tuple(tile): shelf.planner().door(one["name"], land.set) for one in plan.standing(area) if one not in before for tile in one["covers"]}) if out and not re.search(r"\b(?:no|without) doors\b", words.lower()) else []
     way = road(plan, area) if ROAD.search(words) and way is None else way or []
+    way = [*way, *one_road(plan, area)] if ROAD.search(words) else way
     plan.shaped = goal  # what was shaped since knows no way in, and players would begin in the middle
     lost, plan.notes = plan.notes[start:], plan.notes[:start]
     return way + ([f"Buildings from the words: {'; '.join(out)}"] if out else []) + ([f'Nobody said how many houses, so there are {homes}. The same words with "six houses" or "without houses" change that'] if homes and out else []) + doors + [line for line in lost if "NOT POSSIBLE" in line]
