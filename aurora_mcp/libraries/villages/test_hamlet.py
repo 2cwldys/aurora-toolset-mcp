@@ -261,6 +261,23 @@ class Hamlet(unittest.TestCase):
             told = self.plan.begin("Skerry", "tgreen", 12, 12, "a crooked lighthouse, a purple zeppelin")[1]
         self.assertIn("Not understood: a purple zeppelin", told)
 
+    def test_no_house_stands_on_the_road(self):
+        """A lodge was put onto the road of a village, and cut it in two"""
+        self.plan = plans.Plan({}, (), lambda name: ROADS)
+        self.area = self.plan.new_area("Green", "tgreen", 9, 9)
+        self.plan.shape(self.area, [{"do": "path", "what": "Road", "tiles": [[0, 4], [8, 4]]}])
+        before = hamlet.on_roads(self.plan, self.area)
+        self.assertEqual(len(before), 9)
+        for number, what in enumerate(("House 1", "Well"), 1):
+            told = "\n".join(hamlet.beside_bridges(self.plan, self.area, {"what": what, "x": 4, "y": 4}))
+            self.assertEqual((len(self.stands()), hamlet.on_roads(self.plan, self.area)), (number, before), told)
+            x, y = next(one["tile"] for one in self.plan.standing(self.area) if one["name"] == what)
+            self.assertLess(abs(x - 4) + abs(y - 4), 3, told)  # and still near that spot
+        with mock.patch.object(type(self.plan.land(self.area)), "spots_for", lambda land, group: []):
+            self.assertEqual(hamlet.beside_bridges(self.plan, self.area, {"what": "Turf House", "x": 6, "y": 4}), [])
+        self.assertIn("it would only fit where a road is, and the road stays", self.plan.notes[-1])
+        self.assertEqual((len(self.stands()), hamlet.on_roads(self.plan, self.area)), (2, before))
+
     def test_a_road_goes_through_open_ground(self):
         self.assertEqual(hamlet.road(self.plan, self.area), [])  # this tileset has none, and nobody is told of one
         self.assertTrue(hamlet.ROAD.search("a hamlet at an old trail"))
