@@ -58,7 +58,7 @@ def hears(wish, so_far=()):
         if known or shop:  # nothing else is said there
             places[0] = 0, *places[0][1:]
             places[-1] = places[-1][0], len(sentence.rstrip(" .;!?\n")), places[-1][2]
-        near = next((one.words for one in reversed(folk) if one.start < at + places[0][0] or one.start < at), "")
+        near = doer.words if (doer := demands.the_doer(wish, folk, at + places[0][0] + len(re.match(r"[\s,:]*", sentence[places[0][0]:])[0]))) else ""
         about = SHOP if shop else noun[0].strip(" ,.:") if known and noun[1] else "everybody" if known and ALL.search(sentence) and not re.search(r"\b(?:she|he)\b", sentence, re.I) else near
         for start, end, _ in places:
             words = sentence[start:end]

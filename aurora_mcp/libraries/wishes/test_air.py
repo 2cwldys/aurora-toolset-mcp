@@ -42,6 +42,24 @@ class Air(unittest.TestCase):
         with mock.patch.object(demands, "CHECKS", [air.checks]):
             return [one.state for one in demands.checked([one for one in demands.heard(wish) if one.kind == "mood"], files, ("land",))]
 
+    def test_noon_heat_and_nightfall(self):
+        """The tool that sets the mood knew all of these words, but nobody asked it: they were left over in the list of what was wished for"""
+        for wish, words in (("A desert camp. It is noon and very hot, with wind over the dunes.", ["It is noon", "very hot", "wind over the dunes"]), ("An orc camp, and it is getting dark.", ["it is getting dark"]),
+                            ("A village green. Snow lies everywhere.", ["Snow lies everywhere"]), ("A desert at noon. The heat is terrible.", ["at noon", "The heat"])):
+            self.assertEqual(self.heard(wish), words, wish)
+        noon, hot = dict(DayNightCycle=0, IsNight=0), CLEAR | dict(SunDiffuseColor=(180, 160, 111), DayNightCycle=0, IsNight=0)
+        self.assertEqual(self.states("A yard at noon.", area(**noon)), [THERE])
+        self.assertEqual(self.states("A yard at noon.", area(**CLEAR)), [WRONG])  # day and night take turns
+        self.assertEqual(self.states("A yard at noon.", area(**NIGHT)), [WRONG])
+        self.assertEqual(self.states("A yard. It is very hot.", area(**hot)), [THERE])
+        self.assertEqual(self.states("A yard. It is very hot.", area(**hot, ChanceSnow=100)), [WRONG])
+        self.assertEqual(self.states("A yard. It is getting dark.", area(**SUNSET)), [THERE])
+
+    def test_what_else_is_hot(self):
+        for wish in ("A tavern. The soup is hot.", "A forge. The iron glows red hot, and the smith works in the heat of the forge.", "A battlefield. In the heat of the battle a knight fell.", "A market. A baker sells bread, fresh and hot.",
+                     "A tavern. A cook works until midday.", "A tavern. A cook works at noon and sleeps at night.", "A dark elf who cuts purses at night."):
+            self.assertEqual(self.heard(wish), [], wish)
+
     def test_the_words_for_it(self):
         for wish, words in (("a harbor in the rain", ["in the rain"]), ("a village on a stormy night", ["stormy", "night"]), ("Fog on the ground", ["Fog on the ground"]), ("a cave with thick green mist", ["thick green mist"]),
                             ("a dark cave", ["dark"]), ("a tavern lit by candles", ["lit by candles"])):

@@ -3,12 +3,14 @@ wish before anybody begins, always in the user's own words. The engine knows not
 stays in the list and counts as not met, so nothing is lost in silence. Whether something is "scary" no file can tell: that is for the user's eyes, and stands outside of the count."""
 import functools
 import itertools
+import os
 import re
 from typing import NamedTuple
 
 import colortext
 import furniture
 import naming
+import whereto
 from module_check import load_gff
 from shelf import Hook
 
@@ -17,6 +19,7 @@ WHOLE = Hook("demands.WHOLE", tools=False)  # the same as HEARS, asked before al
 CHECKS = Hook("demands.CHECKS", tools=False)  # check(a Demand, {name: bytes} of the module or the preview, the names of the areas that count) -> (its state, why), or None if this library can't tell. (MISSING, why, True) is the last word: there is a table, but none with chairs for four
 PLACED = Hook("demands.PLACED", tools=False)  # settles(the wish, [Demand]) -> the same ones, each with the name of the place to which it belongs, and the call for each place: asked once, when all is heard
 MEANT = Hook("demands.MEANT", tools=False)  # finds(words such as "the queen" or "the long table", {name: bytes}, areas) -> [(the area, its entry in the .git)]: whom or what they mean, so that one library can say where the other's things are
+STATUES = Hook("demands.STATUES", tools=False)  # named(words such as "a statue of a woman", what stands right behind them) -> how many letters of that belong to the statue, too (" with a jug"), or None if this library has no such statue
 # What a demand is about, in the order in which things are made: nobody can sit at a table before it stands there
 KINDS = ("world", "area", "room", "thing", "person", "looks", "doing", "talk", "text", "shop", "mood", "loot", "trap", "fight", "way", "quest", "rule")
 OPEN, THERE, WRONG, MISSING, CROSSED, EYES = "open", "there", "wrong", "missing", "crossed out", "for your eyes"
@@ -161,17 +164,30 @@ def only_asks(wish):
     return all(OF_WHAT_IS.match(one.strip()) for one in re.split(r"(?<=[.!?\n])\s+", wish.strip()) if one.strip())
 
 
+BROKE = []  # what libraries stumbled over while they read the last wish, for told()
+
+
+def broke(asks, error):
+    """A fault in one library must not stop the work, and nobody may miss it either: one wrong name in it, and a wish of forty people had none. Our tests stop here, and an answer names it"""
+    if os.environ.get("AURORA_LOUD"):
+        raise error
+    said = f"{getattr(asks, '__module__', '')} stumbled over it ({type(error).__name__}: {error})"
+    if said not in BROKE:
+        BROKE.append(said)
+
+
 def heard(wish):
     """[Demand] of a wish, in the order in which they stand in it. Each library is asked three times, each time with what all of them heard before: only when somebody has heard the guard, another one hears what he tells of, and a third that the ship in it is none to build"""
     wish = LEAVE_OUT.sub(lambda hit: " " * len(hit[0]), str(wish))  # every other word keeps its place
     out = ()
+    BROKE.clear()
     for n in range(3):
         out = each_heard(wish, tuple(out) or (NOTHING,) * (n > 0))
     for settles in PLACED:
         try:
             out = [*settles(wish, tuple(out))]
-        except Exception:  # as in each_heard: then all of it belongs to one place
-            continue
+        except Exception as error:  # as in heard_by: then all of it belongs to one place
+            broke(settles, error)
     places = {(one.start, one.words) for one in out if one.kind == "area"}
     out = [one for one in out if one.kind != "room" or (one.start, one.words) not in places]  # "a goblin lair in a cave": one cave, and not also one inside of it
     does = {one.start: one.end for one in out if one.kind == "doing"}
@@ -208,6 +224,8 @@ def tales(some):
 TOLD_OF = re.compile(r"\b(?:tells?|knows?|speaks?|talks?|whispers?|warns?|dreams?|asks?|confess(?:es)?|complains?)\s+(?:[\w'’]+\s+){0,3}?(?:of|about|for|where)\s+(?:(?:an?|the|his|her|their|my|its)\s+)?$", re.I)
 
 
+ONE_ALONE = re.compile(r"(?:^|[.;!?\n]\s*)(?:an?\s+(?:[a-z-]+\s+){0,4}?(?!(?:who|that|which|and|or)\b)[\w'’-]+|(?-i:[A-ZÀ-Þ][\w'’-]+))\s+$", re.I)
+AND_ANOTHER = re.compile(rf"\s*(?:,|,?\s*\band\b)\s*(?:an?|the|his|her|their|{NUMBER.pattern})\s", re.I)  # "A merchant greets the guests, a dog sleeps": without a word between them both would sleep
 SUBJECT = re.compile(r"(?:^|[.;!?\n]\s*)(?:the|his|her|their|our|my)\s+(?:[a-z-]+\s+){0,3}?[\w'’-]+\s+$", re.I)  # "The mayor greets everybody": without anything that he does he would be somebody who is only spoken of
 
 
@@ -232,7 +250,7 @@ def apart(wish, before=()):
             if one.kind == "thing" and TOLD_OF.search(wish[:one.start]):
                 continue  # "a monk knows of a hidden door" asks for his words, and for no door
             out.append(one)
-            does = "waits" if one.kind in ("talk", "doing") and len(one.words) > 6 and SUBJECT.search(left[:one.start]) else ""
+            does = "waits" if one.kind in ("talk", "doing") and len(one.words) > 6 and (SUBJECT.search(left[:one.start]) or ONE_ALONE.search(left[:one.start]) and AND_ANOTHER.match(wish, one.end)) else ""
             ends = "." if re.search(r"[.!?]['\"”’]$", one.words) and re.match(r"\s+[A-ZÀ-Þ]", wish[one.end:]) else " "  # 'greets everybody with "Welcome!" Berta is a baker'
             if (at := who_is_greeted(one, wish)) > 6:
                 left = left[:one.start] + "beside".ljust(at) + left[one.start + at:]
@@ -263,12 +281,33 @@ def without(text, some):
     return text.strip() if any(word.lower() not in SMALL for word in re.findall(r"[^\W_][\w'’-]*", text)) else ""  # not "please" alone
 
 
+def the_doer(wish, folk, at):
+    """The one of these who does what stands at this place: whoever is told of last before it, and in "a merchant followed by a dog greets the guests" the merchant. None if nobody is"""
+    those = [one for one in folk if one.start < at]
+    if those and not re.search(r"[^\s,]", re.sub(r"^\s+(?:with|in)\s+[^.,;:!?\n]*", "", wish[those[-1].end:at])) and (first := behind_by(wish, those)) and first[0]:
+        return first[0]
+    return those[-1] if those else None
+
+
+def behind_by(wish, those):
+    """(who is told of before "followed by" or None,) if the last one of these stands behind such a word: what comes next is no longer said of the dog. "A chest guarded by a knight and a wizard" has nobody before it.
+    None if the last one is told of for himself"""
+    first = len(those) - 1
+    while first >= 0 and not (by := whereto.by_whom(wish, those[first].start)):
+        if not first or not re.fullmatch(r"(?:\s+(?:with|in)\s+[^.,;:!?\n]*?)?\s*(?:,\s*(?:and\s+)?|\band\s+)", wish[those[first - 1].end:those[first].start], re.I):
+            return None
+        first -= 1
+    if first < 0 or by["is"]:  # "it is guarded by a troll, and a merchant waits": that sentence is over
+        return None
+    return those[first - 1] if first and not re.search(r"[.;:!?\n]", wish[those[first - 1].end:by.start()]) else None,
+
+
 def heard_by(hears, text, before, wish, so_far):
     """What one library hears in this text, each with its place in the wish"""
     try:
         found = [*hears(text, before)]
-    except Exception:  # a fault in one library must not stop the work: what it would have heard stays in the list as unheard
-        return
+    except Exception as error:  # what it would have heard stays in the list as unheard
+        return broke(hears, error)
     for one in found:
         start = one.start if one.start >= 0 and wish.startswith(one.words, one.start) else wish.find(one.words)
         if start < 0 or not one.words.strip() or one.kind not in KINDS or any((start, one.words, one.kind) == (other.start, other.words, other.kind) for other in so_far):
@@ -301,7 +340,7 @@ def unheard(wish, some):
         says = [hit for hit in re.finditer(r"[^\W_][\w'’-]*", text[start:end[0]]) if hit[0].lower().replace("’", "'") not in SMALL]
         if says:
             first, last = start + says[0].start(), start + says[-1].end()
-            if not (len(says) == 1 and re.search(r"\bthe\s+$", wish[:first], re.I) and any(one.kind in ("area", "room", "thing") and re.search(rf"\b{re.escape(furniture.one_of(wish[first:last].lower()))}\b", one.words.lower()) for one in some)
+            if not (len(says) == 1 and re.search(r"\bthe\s+$", wish[:first], re.I) and any(one.kind in ("area", "room", "thing", "person") and re.search(rf"\b{re.escape(furniture.one_of(wish[first:last].lower()))}\b", one.words.lower()) for one in some)
                     or is_named(wish[first:last], last, some)
                     or wish[first:last].lower() in ("room", "place", "area") and re.search(r"\b(?:of|in|from|across|through) the\s+$", wish[:first], re.I)  # "in the middle of the room" is said already
                     or wish[first:last].lower() in {one.place.lower() for one in some if one.kind == "area"}  # "on the green of Applewick": the area is called so
@@ -362,7 +401,9 @@ def of_those_there(one, some):
         return one
     who = next((each for each in some if each.kind == "person" and each.words == one.about and each.state == THERE and each.many), None)
     same = who and re.compile(rf'(who="){re.escape(who.words)}(?=[\s,"\\])')
-    return one._replace(how=same.sub(lambda hit: hit[1] + the_one(who.words), one.how)) if same else one
+    if same and same.search(one.how):  # what they have was said when they were made: with that again in the sentence it is about one more
+        one = one._replace(how=re.sub(r"(?:, (?:not hostile|without weapons))+(?=\"|\\\\n)", "", same.sub(lambda hit: hit[1] + the_one(who.words), one.how)))
+    return one
 
 
 def next_door(some, files, links, area, most=8):
@@ -420,6 +461,7 @@ def told(some, most=8, beside=()):
     lines = [f"{met} of {of} demands of the user were found in the files ({share(met, of)} %)."] if of else []
     lines += [f"Of these in {name}, where a way leads from here: {'; '.join(words[:most])}{f'; and {len(words) - most} more' if len(words) > most else ''}." for name, words in dict(beside).items()]
     lines += group("Missing", [one for one in some if one.state == MISSING]) + group("Not as they said", [one for one in some if one.state == WRONG]) + group("No library can check, so look yourself", [one for one in some if one.state == OPEN])
+    lines += [f"A fault of ours, and none of this wish: {'; '.join(BROKE[:3])}. What that library would have heard is missing here. Look at the wish yourself."] if BROKE else []
     return "\n".join(lines + ([f"For the user's own eyes: {', '.join(one.words for one in some if one.state == EYES)}."] if any(one.state == EYES for one in some) else []))
 
 

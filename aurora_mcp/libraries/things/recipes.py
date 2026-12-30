@@ -444,7 +444,7 @@ def palisade(b, w, d, h):
         for n in range(0, many, 2):
             x = (n + 0.5) * wide - w / 2
             for s in (-1, 1):
-                b.rod([(x - s * 0.07, 0.3 * d + 0.075, z * h - 0.06), (x, 0.3 * d + 0.09, z * h), (x + s * 0.07, 0.3 * d + 0.075, z * h + 0.06)], 0.022, b.trim, sides=5)
+                b.rod([(x - s * 0.06, 0.3 * d + 0.043, z * h - 0.047), (x, 0.3 * d + 0.066, z * h), (x + s * 0.06, 0.3 * d + 0.043, z * h + 0.047)], 0.022, b.trim, sides=5)
 
 
 @shape("gate", "gates?|portcullis|grates?|bars|grille", (2.6, 0.2, 2.8), "iron", "", "", "structures", top=None, free=True)
@@ -935,7 +935,7 @@ def sunshade(b, w, d, h):
                 half = tuple((p + q) / 2 + r for p, q, r in zip(rib, tip, (0, 0, 0.028)))
                 for e in (-1, 1):  # both halves of the leaf fall away from its rib
                     field = b.field(wide, long / 3, b.main)
-                    edge = half[0] + e * wide, half[1] + s * 0.05, half[2] - 0.04
+                    edge = half[0] + e * wide, half[1] + s * 0.05, half[2] - 0.062  # down on the roof: some leaves had hovered over it
                     for a, c in ((rib, half), (half, tip)):
                         b.face(field, [(a, (e * 0.4, s * 0.3, 0.9), (0, 0)), (c, (e * 0.4, s * 0.3, 0.9), (0, long / 3)), (edge, (e * 0.6, s * 0.3, 0.8), (wide, long / 6))])
                     b.face(field, [(half, (0, 0, -1), (0, 0)), (tip, (0, 0, -1), (0, long / 3)), (edge, (0, 0, -1), (wide, long / 6))])
@@ -1431,6 +1431,5 @@ import grown  # noqa: E402,F401  trees and hedges
 import handy  # noqa: E402,F401  and these
 import stately  # noqa: E402,F401  a piano, an organ, an idol, a grindstone, a market cross
 import statues  # noqa: E402,F401  a knight, a king, a queen, women, an angel and a lion on pedestals
-import beasts  # noqa: E402,F401  a horse, a unicorn and a dolphin beside them
 import drowned  # noqa: E402,F401  a cracked pillar, an amphora, nets that dry, a skull on a pole, an octopus idol, a boardwalk, water lilies
 import tales  # noqa: E402,F401  a star chart, chestnuts, mittens, a pearl, a roast on a spit

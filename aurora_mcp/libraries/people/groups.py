@@ -23,7 +23,7 @@ GATHERED = ((r"crowd|mob|throng|horde|host", 8, "villagers"), (r"army|warband", 
             (r"adventuring party", 0, "a fighter, a cleric, a wizard and a rogue"), (r"group|bunch|party|team|circle|ring|row|line|gathering|huddle|cluster|pack|assembly|delegation|procession", 4, ""), (r"herd|flock|swarm", 6, ""))
 LARGE = {"small": 0.6, "little": 0.6, "tiny": 0.5, "large": 1.5, "big": 1.5, "huge": 2, "great": 1.5, "enormous": 2, "vast": 2}
 # who follows somebody: of whom a trade is said, those have it, too, "a bandit chief and his men" are bandits. Of all others it is the first that fits
-MEN = r"men|people|gang|band|crew|pack|company|troops?|squad|unit|patrol|followers|henchmen|minions|lackeys|underlings|goons|cronies|comrades|mates"
+MEN = r"men|people|gang|band|crew|pack(?!\s+(?:camel|horse|mule|donkey|pony|ponies|ox|animal|beast|train))|company|troops?|squad|unit|patrol|followers|henchmen|minions|lackeys|underlings|goons|cronies|comrades|mates"
 LEADERS = r"leader|chief(?:tain)?|captain|king|queen|boss|lord|warlord|warchief|commander|master|sergeant"
 FOLLOWERS = ((r"captain of (?:the|a) (?:ship|boat|vessel)|(?:ship|sea)(?:['’]s)?[- ]?captain|first mate|admiral|skipper", "sailors"), (r"captain|sergeant|lieutenant|commander|sheriff|marshal|constable", "guards"),
              (r"general|knight|paladin|warlord|colonel|major", "soldiers"), (r"(?:high )?priest(?:ess)?|cleric|bishop|abb(?:ot|ess)|prophet|preacher", "pilgrims"), (r"chief(?:tain)?|warchief|shaman", "tribesmen"),

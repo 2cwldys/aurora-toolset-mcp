@@ -38,6 +38,16 @@ class Wished(unittest.TestCase):
     def states(self, wish, files):
         return [(one.words, one.state) for one in demands.checked(demands.heard(wish), files, ("mine",)) if one.kind]
 
+    def test_what_is_in_it_and_where_it_stands_belong_to_it(self):
+        """"A cart with hay" was a cart and a heap of hay, of "a barrel of beer" the beer was left over, and an organ "beside the altar" stood anywhere"""
+        for wish, some in (("A farm. A cart with hay and a barrel of beer stand there.", [("A cart with hay", 1, "A cart with hay"), ("a barrel of beer", 1, "a barrel of beer")]),
+                           ("A cellar with three barrels of red wine and a sack of flour.", [("three barrels of red wine", 3, "three barrels of red wine"), ("a sack of flour", 1, "a sack of flour")]),
+                           ("A yard. A cart full of hay stands beside the well.", [("A cart full of hay", 1, "A cart full of hay beside the well"), ("beside the well", 1, "A cart full of hay beside the well")]),
+                           ("A hall. An organ stands beside the altar.", [("An organ", 1, "An organ beside the altar"), ("beside the altar", 1, "An organ beside the altar")]),
+                           ("A square. The market cross stands in the middle.", [("The market cross", 1, "The market cross in the middle"), ("in the middle", 1, "The market cross in the middle")]),
+                           ("A merchant sells barrels of beer.", [])):
+            self.assertEqual([(one.words, one.many, re.search(r'what="([^"]+)"', one.how)[1]) for one in wished.stands(wish)], some, wish)
+
     def test_the_words_for_it(self):
         self.assertEqual([(one.words, one.kind, one.many, one.about) for one in demands.heard("glowing mushrooms, picks and two shovels, some ore. A smith at the anvil") if one.kind],
                          [("glowing", "looks", 1, "mushrooms"), ("mushrooms", "thing", 2, ""), ("picks", "thing", 2, ""), ("two shovels", "thing", 2, ""), ("some ore", "thing", 1, "")])

@@ -10,7 +10,7 @@ from shelf import bench
 
 BODY = r"(?:beards?|mou?staches?|hair(?:ed)?|braids?|eyes?|skin|scars?|scarred|tattoos?|wings?|tails?|horns?|bald)"
 WORN = (r"(?:armou?r|chain ?mail|plate(?: mail)?|leathers?|clothe?s|clothing|outfits?|rags|dress(?:es)?|gowns?|robes?|uniforms?|tunics?|tabards?|coats?|aprons?|helmets?|helms?|hats?|hoods?|caps?|masks?|crowns?|circlets?"
-        r"|cloaks?|capes?|scar(?:f|ves)|shawls?|sashes|sash|veils?|wigs?|wreaths?|garlands?|brooch(?:es)?|pendants?|glasses|spectacles|eye ?patch(?:es)?|boots|shoes|gloves|gauntlets|bracers|belts?|rings?|amulets?|necklaces?|jewel(?:le)?ry|furs?|silks?)")
+        r"|cloaks?|capes?|scar(?:f|ves)|shawls?|sashes|sash|veils?|turbans?|head ?bands?|wigs?|wreaths?|garlands?|brooch(?:es)?|pendants?|glasses|spectacles|eye ?patch(?:es)?|boots|shoes|gloves|gauntlets|bracers|belts?|rings?|amulets?|necklaces?|jewel(?:le)?ry|furs?|silks?)")
 HELD = (r"(?:weapons?|(?:long|short|great|bastard |two-handed )?swords?|(?:battle|great|hand)?axes?|(?:long|short|cross)?bows?|(?:quarter)?sta(?:ff|ffs|ves)|(?:war)?hammers?|spears?|halberds?|maces?|daggers?|kni(?:fe|ves)"
         r"|scythes?|sickles?|clubs?|flails?|morningstars?|rapiers?|scimitars?|katanas?|slings?|whips?|tridents?|pikes?|lances?|shields?|torch(?:es)?|lanterns?|wands?|crooks?|canes?|walking sticks?)")
 OWN = re.compile(rf"\b(?:{BODY}|{WORN}|{HELD})\b", re.I)
@@ -126,13 +126,13 @@ def somebodies(wish, creatures):
     trade = lambda what: re.sub(rf"^(?:{FIRST}\s+)+", "", what, flags=re.I)  # a trade may take the word before it along: "six guests" as well as "wedding guests"
     found = [(start + len(what) - len(trade(what)), start + len(what)) for start, what, kind, *_ in wanted.spots(wish, creatures) if kind == "somebody" and what not in naming.MORE]  # and somebody in the palette may be called Six
     text = wanted.NAMED.sub(wanted.blank, wanted.NOT.sub(wanted.blank, wish))
-    for hit in re.finditer(rf"(?<![\w'’-]){ALSO}(?![\w'’-])", text, re.I):
+    for hit in re.finditer(rf"(?<![\w'’-])(?:(?:{people.HERDED}|horses?|dogs?|hounds?|beasts?|bears?|lions?|falcons?)\s+(?:{people.HANDLES})|{ALSO})(?![\w'’-])", text, re.I):  # "a camel driver" is no camel
         before = next((one for one in found if re.fullmatch(r"\s+", text[one[1]:hit.start()] or "-") or one[0] <= hit.start() < one[1]), None)
         if before and before[1] < hit.end():  # "a dwarf foreman" is one
-            found[found.index(before)] = (before[0], hit.end())
+            found = [(before[0], hit.end()) if one == before else one for one in found if one == before or not before[0] <= one[0] < hit.end()]  # and a goat herder is no herder besides
         elif not before:
             of = re.search(rf"(?<![\w'’-])(?!{FIRST}\s)[\w-]+\s+$", text[:hit.start()], re.I) if re.search("master|mistress", hit[0], re.I) else None  # a harbor master is no other one
-            found.append((of.start() if of else hit.start(), hit.end()))
+            found = [*(one for one in found if not hit.start() <= one[0] < hit.end()), (of.start() if of else hit.start(), hit.end())]  # nor is a horse thief a thief besides
     found += doers(text, found, [(start, start + len(what)) for start, what, kind, *_ in wanted.spots(wish, creatures) if kind != "somebody"])
     out = []
     alone = lambda start, end: re.search(rf"(?:^|\s)(?:(?!one\b){NUMBER.pattern}|who|that|to|\w+[^s\W]s|people|men|women|children|folk)\s+$", wish[:start], re.I) and furniture.one_of(wish[start:end].lower()) == wish[start:end].lower()  # "four guard the door"
@@ -178,19 +178,33 @@ THERE_THEN = re.compile(rf"(?:(?:{groups.AT})\s+)?(?:the|an?|his|her)\s+(?:[\w'�
 
 @functools.lru_cache(16)
 def retold(wish):
-    return whoswho.told(wish, somebody)
+    beasts = functools.cache(lambda: {naming.singular(row["path"][-1].lower().split()[-1]) for row in with_ours(wish, rows()) if row["path"][-1].split()})
+    return whoswho.told(wish, somebody, lambda noun: naming.singular(noun.lower()) in beasts())
 
 
 VERB_BEFORE = re.compile(r"(?:(?<![\w'’-])(?!(?:them|these|those)\b)(?:[A-ZÀ-Þ][\w'’-]+|he|she|they)\s+|\band\s+)(?:wears?|ha(?:s|ve)|carr(?:ies|y)|holds?|(?:is|are)\s+(?:wearing|carrying|holding|dressed\s+in|clad\s+in))\s+$", re.I)
 
 
+def put_back(wish, so_far):
+    """A wish with the words of each thing that somebody guards: demands.apart took "a pearl on a pedestal" out of it, and of "a temple with a pearl on a pedestal, guarded by two lizardmen" the temple was left to be guarded"""
+    for by in whereto.DONE_BY.finditer(wish):
+        till = by.start("all")
+        for one in sorted((one for one in so_far if one.kind == "thing" and one.start >= 0), key=lambda one: -one.start):  # "a pearl", "on" and "a pedestal" may be three
+            end = one.start + len(one.words)
+            if end <= till and wish[one.start:end].isspace() and re.fullmatch(r"[\s,]*(?:(?:on|in|under|behind|beside|before|near|that|which|is|are|stands?|lies?)\s+)*", wish[end:till]):
+                wish, till = wish[:one.start] + one.words + wish[end:], one.start
+    return wish
+
+
 def hears(wish, so_far=()):
     """[Demand] about people, in the user's own words: whoswho.py brings what they said into one form, and here it goes back into theirs"""
+    wish = put_back(wish, so_far)
     plain, titled = retold(wish)
     before, words, out = [], {}, []
     for one in so_far:
         if one.start >= 0 and (there := plain.here(one.start, one.start + len(one.words))):
-            before.append(one._replace(start=there[0], words=plain.text[slice(*there)]))
+            now = plain.text[slice(*there)]
+            before.append(one._replace(start=there[0], words=now if now.strip() else one.words[:len(now)].ljust(len(now))))  # what demands.apart took out of the wish is known by its own words
     for one in heard(plain.text, before):
         if not (said := plain.said(one.start, one.start + len(one.words))):
             continue
@@ -229,7 +243,7 @@ def heard(wish, so_far=()):
         folk.append((begins if not folk or begins >= folk[-1][1] else start, start + len(what), what))
     folk = cast.introduced(wish, folk)
     sites = [(one.start, one.end, one.words) for one in so_far if one.kind == "room"]
-    those = {one.start: one for one in cast.on_their_side(wish, cast.figures(wish, folk, [(one.start, one.end) for one in so_far if one.kind in ("talk", "quest")], [one.words for one in so_far if one.kind == "thing" and not one.about]), sites)}
+    those = {one.start: one for one in cast.on_their_side(wish, cast.figures(wish, folk, [(one.start, one.end) for one in so_far if one.kind in ("talk", "quest")], [one.words for one in so_far if one.kind == "thing" and not one.about], [(one.start, one.words) for one in so_far if one.kind == "thing"]), sites)}
     for n, (start, end, what) in enumerate(folk):
         crowd = [old for old in out if old.kind == "person" and old.many > 1]
         same = max(crowd, key=lambda old: old.many).words.split()[-1] if what.lower() in ("more", "others") and crowd else ""  # the most of those before: ten more villagers, and no third fiddler

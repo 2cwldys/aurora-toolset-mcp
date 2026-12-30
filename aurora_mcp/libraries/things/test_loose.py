@@ -24,6 +24,7 @@ MEANT = {"campfire": "stones around it", "log pile": "round logs, each in the ho
          "broken bridge": "boards that fell down", "water lilies": "leaves and blossoms, side by side on the water",
          "playing cards": "cards", "dice": "dice", "flower arch": "roses on their stems, before the leaves", "painted scenery": "two rows of trees", "cannonballs": "a frame around them",
          "apple tree": "apples among the leaves, which are no bodies",
+         "piano": "a bench before its keys", "grand piano": "a bench before its keys", "organ": "a bench before its keys",
          "bag of chestnuts": "some fell out", "mittens": "a pair", "roasting spit": "a fire with stones around it"}
 
 

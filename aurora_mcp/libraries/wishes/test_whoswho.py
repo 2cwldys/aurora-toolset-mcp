@@ -32,6 +32,26 @@ class WhosWho(unittest.TestCase):
     def looks(self, wish):
         return [(one.words, one.about) for one in self.heard(wish) if one.kind == "looks"]
 
+    def test_what_somebody_behind_by_does_is_said_of_them(self):
+        """"A merchant followed by a dog greets the guests" was a place called "Merchant Followed" with a dog that greets"""
+        beast = lambda noun: noun.lower() in ("dog", "dogs", "wolves", "troll", "skeleton")
+        for wish, plain in (("A merchant followed by a dog greets the guests.", "A merchant greets the guests, a dog stands beside the merchant."),
+                            ("The king, accompanied by two knights, walks to the throne.", "The king walks to the throne, two knights stand beside the king."),
+                            ("A pearl on a pedestal, guarded by two dwarves with axes.", "A pearl on a pedestal, two dwarves with axes guard the pearl."),
+                            ("A chest guarded by a skeleton knight stands in the crypt.", "A chest stands in the crypt, a skeleton knight guards the chest."),
+                            ("A treasure guarded by orcs with long swords in their hands lies in the cave.", "A treasure lies in the cave, orcs with long swords guard the treasure."),
+                            ("A bishop served by two monks in brown robes prays at the altar.", "A bishop prays at the altar, two monks in brown robes stand beside the bishop."),
+                            ("A prophet surrounded by six beggars preaches.", "A prophet preaches, six beggars stand around the prophet."),
+                            ("The gate is guarded by two soldiers with halberds and a dog.", "two soldiers with halberds guard the gate, a dog guards the gate."),
+                            ("A king followed by a page, a jester and two dogs walks through the hall.", "A king walks through the hall, a page stands beside the king, a jester stands beside the king, two dogs stand beside the king."),
+                            ("The bridge is guarded by a troll, and a merchant waits before it.", "a troll guards the bridge, and a merchant waits before it."),
+                            ("Follow the path. It is guarded by wolves.", "Follow the path. wolves guard the path."),
+                            ("The prisoner is escorted by two guards to the gallows.", "The prisoner walks to the gallows, two guards stand beside the prisoner."),
+                            ("Two merchants, escorted by their guards.", "Two merchants wait, their guards stand beside the merchants.")):
+            self.assertEqual(whoswho.told(wish, asked.somebody, beast)[0].text, plain, wish)
+        for wish in ("The path is flanked by trees.", "A pond surrounded by willows lies in the garden.", "A camp surrounded by a low wall, where orcs sleep.", "Forty orcs led by a shaman camp here."):
+            self.assertEqual(whoswho.told(wish, asked.somebody, beast)[0].text, wish)
+
     def test_every_way_to_tell_a_name_becomes_the_same_one(self):
         for wish, plain in (("The teacher, Miss Adela Finch, is a strict old woman.", "The teacher Miss Adela Finch, a strict old woman."), ("The teacher, Adela, stands at the door.", "The teacher Adela stands at the door."),
                             ("The harbor master, a nervous man called Olda, waits.", "The harbor master Olda, a nervous man, waits."), ("An old wanderer called Ysolde rests.", "An old wanderer Ysolde rests."),

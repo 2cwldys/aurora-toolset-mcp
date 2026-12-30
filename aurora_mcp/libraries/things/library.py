@@ -1,6 +1,7 @@
 """Things from a sentence: what this library brings along. It has no tool of its own: make_thing and preview ask it. recipes.py holds the shapes, one more is one more entry there; shapebox.py builds
 them, maker.py understands the words, workshop.py makes the files. wished.py hears tools and nature in a wish"""
 import demands
+import statues
 import wished
 import workshop
 from shelf import MAKERS, Library
@@ -13,4 +14,5 @@ MAKERS.append(workshop.MAKER)
 demands.HEARS.append(wished.hears)
 demands.WHOLE += [wished.grows, wished.closes, wished.measured, wished.carved, wished.raised, wished.lined_up, wished.in_vessels, wished.by_name, wished.stands]
 demands.CHECKS += [wished.as_large, wished.checks]
+demands.STATUES.append(statues.named)
 demands.CHECKS[:0] = [wished.closed_in, wished.in_line]  # before those that take the inn for the fence around it, or count two pillars in "two rows of pillars"

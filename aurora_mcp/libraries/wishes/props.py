@@ -62,15 +62,18 @@ def stood_at(wish, some):
         for hit in STOOD_AT.finditer(wish, act.start, act.start + len(act.words)) if him else ():
             noun, place = furniture.one_of(hit["noun"].lower()), act.place or him.place
             start, end = hit.span("what")
-            if NO_PROP.fullmatch(hit["it"]) or noun in ("stage", "platform", "podium") and hit["first"].lower() not in ("a", "an") or any(one.many and not one.about and one.kind != "mood" and (one.start < end and start < one.end or one.kind != "person" and re.search(rf"\b{re.escape(noun)}", one.words, re.I) and place in (one.place, "")) for one in some if one.kind != "doing"):
+            if NO_PROP.fullmatch(hit["it"]) or re.search(r"\b(?:his|her|their|its)\s+(?:sides?|feet)\b", hit["what"], re.I) or noun in ("stage", "platform", "podium") and hit["first"].lower() not in ("a", "an") or any(one.many and not one.about and one.kind != "mood" and (one.start < end and start < one.end or one.kind != "person" and re.search(rf"\b{re.escape(noun)}", one.words, re.I) and place in (one.place, "")) for one in some if one.kind != "doing"):
                 continue
             if (words := f"{'some' if noun != hit['noun'].lower() else 'an' if hit['it'][0].lower() in 'aeiou' else 'a'} {hit['it']}") not in known:
                 known[words] = next((one for one in demands.heard(f"There {'are' if words[:4] == 'some' else 'is'} {words}.") if one.kind and one.start == len("There are ") - (words[:4] != "some")), None)
             it = known[words]
             if it and it.kind == "thing" and it.many and it.words == words and (it.how.startswith("furnish(") or can_be_made(words)):
                 some.append(Demand(hit["what"], "thing", 1, start=start, place=place, how=it.how))
+        if him and (post := TIED_TO.search(wish, act.start, act.start + len(act.words))) and not any(one.kind == "thing" and one.many and furniture.one_of(post["noun"].lower()) in one.words.lower() for one in some):
+            some.append(Demand(post["what"], "thing", 1, start=post.start("what"), place=act.place or him.place, how=f'make_thing(what="{post["what"]}", area="AREA")'))
 
 
+TIED_TO = re.compile(r"\b(?:tied|tethered|hitched|roped|bound|chained|shackled)(?:\s+up)?\s+to\s+(?P<what>an?\s+(?:[a-z-]+\s+){0,2}?(?P<noun>posts?|stakes?|poles?|pillars?|trees?|anchors?|pillory|wagons?|carts?))\b", re.I)  # nothing holds the horse without it
 AT_IT = re.compile(r"\b(?P<how>around|round|beside|behind|near|before|under|on|at|in front of|next to)\s+(?P<it>it|them)\b(?!\s+[a-z]+s?\s+(?:is|are|on|in|with)\b)")
 
 

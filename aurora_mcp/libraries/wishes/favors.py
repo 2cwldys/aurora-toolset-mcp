@@ -42,6 +42,7 @@ WHAT = r"(?:an?|the|his|her|their|some|\d+|one|two|three|five|ten|twenty)\s+[^.;
 
 OTHER_WORDS = re.compile(r",\s+(?:an?|the|his|her|their)\s+(?:[\w'’-]+\s+){0,3}[\w'’-]+(?=\s*(?:[,.;:!?\n]|$))", re.I)
 NO_GOODS = re.compile(r"\b(?:kiss(?:es)?|hand|thanks|blessings?|smile|love|life|heart|friendship|help|advice|word|promise|freedom|song|dance|beer for life)\b", re.I)  # nobody can put these into a pack
+NO_PAY = re.compile(rf"\s*(?:,?\s+(?:and|but)|[.;])\s+(?:(?:he|she|they)\s+)?(?:(?:can|will|could)\s+)?(?:gives?|pays?|offers?|promises|promise|has|have)\s+(?:{PLAYER}\s+)?(?:nothing|no\s+(?:reward|gold|money|coins?))(?:\s+(?:for\s+(?:it|that)|in\s+return))?(?:\s+(?:but|except|besides|other\s+than|only)\s+{TELLS}+?)?{END}", re.I)  # "and gives you nothing but his thanks"
 TOLL = re.compile(r"^(?:\d+|an?|some)\s+(?:gold|gp|coins?)\b[^.;]*\bfrom\s+(?:every|any)(?:body|one)\b", re.I)
 
 
@@ -94,6 +95,8 @@ def favor(wish, start=0, stop=None):
                 elif pay := re.compile(rf"\s*{pays}", re.I).match(wish, end):
                     end = pay.end()
                 has["gets"] = pay["gets"] if pay else ""
+            if none := not has["gets"] and NO_PAY.match(wish, end):
+                end = none.end()
             gold = re.search(r"\b(\d{1,6})\s+(?:gold|gp|coins?)\b", has["gets"] or has.get("gives") or "", re.I)
             goods = re.sub(r"^(?:and|or)\s+|\s+(?:and|or)$", "", re.sub(r"(?:\band\s+|\bor\s+)?\b\d{1,6}\s+(?:gold|gp|coins?)\b(?:\s+(?:pieces|coins))?", "", has["gets"] or "", flags=re.I).strip(), flags=re.I)  # "a healing potion and 80 gold" are both
             gift = re.match(WHAT, goods, re.I) if goods and not NO_GOODS.search(goods) else None

@@ -57,6 +57,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `jobs.py` | Whole jobs in one call: ground, place, new area, properties, blueprints, conversations, links; each saved and checked |
 | `creatures.py` | Writes the blueprint of somebody new, which the toolset's own import brings into the module |
 | `whereto.py` | Where something shall stand, from its own sentence: "next to the well", "four chairs around it", "in the last chamber", "against the wall". And who is meant: "the king and his squire" are two, and "the guards in red cloaks" are those who stand there |
+| `mimes.py` | Verbs that no movement of the game shows, such as "cuts purses" or "swears he is innocent": the nearest movement, and a line above the head that tells the rest |
 | `colors.py` | Colors by their names: reads the game's color charts, finds the number for a word, and draws the charts |
 | `worlds.py` | The palette of the user's world: what they said about all of it, sorted, kept as a text file, and asked by the libraries for what a wish leaves open |
 | `meant.py` | What a call most likely means, when things, people and places are mixed up in it |

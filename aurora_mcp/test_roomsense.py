@@ -338,6 +338,16 @@ class OnPaper(unittest.TestCase):
     def test_a_sound_is_in_the_middle_of_its_room(self):
         self.assertEqual(self.work.spots_for([(Where("oldkeep", rooms=(4, 6)), 1, 0, False)]), [[(20, 40, None), (110, 15, None)]])
 
+    def test_a_thing_of_which_nobody_said_where_stands_in_a_room(self):
+        """The middle of a temple was a dead end between its rooms. The pearl stood there, and whoever should guard it found none"""
+        spot = lambda: self.work.spots_for([(Where("oldkeep"), 1, 0.6, False, "pearl")])[0][0][:2]
+        middle = spot()
+        with mock.patch.object(self.work, "room_called", lambda *_, **__: (6, self.every[6], None)):
+            with mock.patch.object(self.work, "rooms_in", lambda *_: {6: (self.every[6], "")}):  # as if no room were where the middle is
+                self.assertEqual(self.room(*spot()), 6)
+            with mock.patch.object(self.work, "rooms_in", lambda *_: {1: ({tuple(int(v // TILE) for v in middle)}, ""), 6: (self.every[6], "")}):
+                self.assertEqual(spot(), middle)
+
     def test_things_stand_at_the_wall_and_look_into_the_room(self):
         chest = next(code for code, role in furniture.ROLE_OF.items() if role == "chest")
         altar = next(code for code, role in furniture.ROLE_OF.items() if role == "altar")

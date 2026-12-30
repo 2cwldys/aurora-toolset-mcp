@@ -24,6 +24,7 @@ HOME = Path(tempfile.mkdtemp())
 for sub in ("hak", "tlk", "modules"):
     (HOME / sub).mkdir()
 os.environ["NWN_HOME"] = str(HOME)
+os.environ["AURORA_LOUD"] = "1"  # a library that breaks while it reads a wish is red here, see demands.broke
 os.environ.pop("AURORA_TRIAL", None)  # the folders of this game are made up
 os.environ.update({f"AURORA_{name}_HOME": str(HOME / name.lower()) for name in ("PICTURES", "VOICES", "INSTRUMENTS", "MOONGLOW", "HEX")} | {"AURORA_HEX": "[]"})  # what the user has fetched besides (tools/) has no part in a test
 

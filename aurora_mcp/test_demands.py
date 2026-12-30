@@ -1,5 +1,6 @@
 """Tests of the list of what a wish asks for. With a made-up library, for the engine knows none of the words itself"""
 import json
+import os
 import re
 import unittest
 from unittest import mock
@@ -22,6 +23,13 @@ class Demands(unittest.TestCase):
     def of(self, wish, *hears):
         with mock.patch.object(demands, "HEARS", hears):
             return heard(wish)
+
+    def test_the_second_call_is_about_the_same_one(self):
+        """"The captive is tied to a stake, without weapons" made a new captive each time that it was tried again, until four sat there"""
+        there = Demand("A captive", "person", state=demands.THERE)
+        does = Demand("is tied to a stake", "doing", about="A captive", state=demands.WRONG, how='make_person(area="AREA", who="A captive is tied to a stake, without weapons")')
+        self.assertEqual(demands.of_those_there(does, [there]).how, 'make_person(area="AREA", who="the captive is tied to a stake")')
+        self.assertEqual(demands.of_those_there(does, [there._replace(state=demands.MISSING)]).how, does.how)  # nobody is there yet
 
     def test_who_is_greeted_stands_there(self):
         """"A priest greets the guard": the greeting was heard as a whole, and nobody was there to be greeted"""
@@ -59,6 +67,19 @@ class Demands(unittest.TestCase):
             raise KeyError("wick")
         made_up = lambda wish, so_far: [Demand("three candles", "thing"), Demand("", "thing"), Demand("lighthouse", "no such kind")]
         self.assertEqual(self.of(WISH, broken, lamps, made_up, lamps), self.of(WISH, lamps))
+
+    def test_a_library_that_breaks_is_named(self):
+        """One wrong name in it, and a wish of forty people had none: nobody was told, for the error went by in silence"""
+        def broken(wish, so_far):
+            raise AttributeError("no such field")
+        with mock.patch.dict(os.environ):
+            os.environ.pop("AURORA_LOUD", None)
+            some = self.of(WISH, broken, lamps)
+            self.assertIn("A fault of ours, and none of this wish", demands.told(some))
+            self.assertIn("AttributeError: no such field", demands.told(some))
+            self.assertNotIn("A fault of ours", demands.told(self.of(WISH, lamps)))
+            os.environ["AURORA_LOUD"] = "1"  # as in all our tests
+            self.assertRaises(AttributeError, self.of, WISH, broken)
 
     def test_each_library_hears_what_was_heard_before(self):
         seen = []

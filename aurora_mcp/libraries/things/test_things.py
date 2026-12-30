@@ -26,6 +26,7 @@ import recipes  # noqa: E402
 import shapebox  # noqa: E402
 import test_smallgame  # noqa: E402
 import walk  # noqa: E402
+import whereto  # noqa: E402
 import workshop  # noqa: E402
 import worlds  # noqa: E402
 from PIL import Image, ImageChops, ImageFilter, ImageFont, ImageStat  # noqa: E402
@@ -36,6 +37,13 @@ from test_harness import HOME  # noqa: E402
 
 
 class Things(base.WithToolset):
+    def test_what_stands_on_a_pedestal_gives_it_its_name(self):
+        """A pearl on a pedestal was called "Pedestal", so nobody could guard the pearl"""
+        for what, title in (("a pearl on a pedestal", "Pearl on a Pedestal"), ("a black pearl on a marble pedestal", "Black Pearl on a Marble Pedestal"), ("a pedestal", "Pedestal"), ("a book on a table", "Table")):
+            self.assertEqual(maker.title_upon(what, maker.first_of(what)), title)
+        for said in ("the pearl", "the pedestal"):
+            self.assertEqual(whereto.meant_by(said.removeprefix("the "), [["pearl on a pedestal"], ["chest"]]), [0])
+
     def test_things_are_made_of_what_the_world_is_made_of(self):
         pictures, swatches, *_ = self.materials()
         with pictures, swatches:

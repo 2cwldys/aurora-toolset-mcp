@@ -13,11 +13,15 @@ import insides
 import interiors
 import moods
 import naming
+import plans
 import rooms
 import roomsense
 import ships
 import signs
+import terrain
+import whereto
 from demands import Demand
+from shelf import bench
 
 NOUNS = rf"(?:{insides.PUBLIC}|{insides.WORKS}|{insides.SKY.pattern[2:-2]}|{insides.ROOF.pattern[2:-2]}|{rooms.KINDS.pattern[2:-2]}|(?:{'|'.join(words for words, _ in insides.ELSE)})|schools?|academ(?:y|ies)|universit(?:y|ies)|monaster(?:y|ies)|abbeys?|pass|squares?|gates?|arenas?|shores?|coasts?|hideouts?|hide-outs?|mills?|lairs?|dens?|dungeons?|lighthouses?|outposts?|{insides.FORT}|{insides.OTHER_WORDS})"
 WRITTEN = re.compile(r"\b(?:letter|note|book|scroll|diary|sign|map|contract|ledger)s?\s[^.;!?\n]*\b(?:that|which|how|about|from)\b[^.;!?\n]*$", re.I)  # what a letter tells of is not here
@@ -63,7 +67,7 @@ MADE = re.compile(r"^\W*(?:please\s+)?(?:(?:can|could|would) you\s+)?(?:please\s
                   r"(?=\s*:|\s+(?:with|after|before|for|full of|where|in|on|at|near|under|during|by)\b(?=[^.;!?\n]*:))", re.I)  # "make a hospital after a battle: ten beds": whatever stands before the list is the place
 FETCHED = re.compile(r"\b(?:carr(?:y|ies|ying)|bring(?:s|ing)?|drink(?:s|ing)?|fetch(?:es|ing)?|pours?|beg(?:s|ging)? for|asks? for|buckets? of|full of|hear(?:s|ing)?)\s+(?:(?:the|some|fresh|cold|hot)\s+)*$", re.I)  # two nurses who carry water need no lake
 CHAMBERS = re.compile(rf"\b(?P<many>{demands.NUMBER.pattern})\s+(?:[\w-]+\s+)?(?:chambers|rooms|halls|caves|caverns|cells)(?:\s+in\s+a\s+(?:row|line|circle|ring))?\b", re.I)
-BEGINS = re.compile(r"^\W*(?:please\s+)?(?P<what>(?:an?|the)\s+(?:(?!\b(?:and|who|that|which|where|with|in|on|at|by|of|for)\b)[\w'’-]+\s*?){1,4}?)(?=\s*:|\s+(?:with|where|in|on|at|by|near|under|during|full of)\b)", re.I)  # whatever a wish begins with is its place, if it names no other one
+BEGINS = re.compile(rf"^\W*(?:please\s+)?(?P<what>(?:an?|the)\s+(?:(?!\b(?:and|who|that|which|where|with|in|on|at|by|of|for)\b|{whereto.BY})[\w'’-]+\s*?){{1,4}}?)(?=\s*:|\s+(?:with|where|in|on|at|by|near|under|during|full of)\b|\s+{whereto.BY})", re.I)  # whatever a wish begins with is its place, if it names no other one
 ALL_ALONE = re.compile(r"^\W*(?P<what>(?:an?|the)\s+(?:(?!\b(?:and|who|that|which|where|with|in|on|at|by|of|for)\b)[\w'’-]+\s*?){1,3}?)\s*[.!\n](?=\s*\S)(?P<there>(?=[^.!?\n]*\b(?:there|here|inside|in it)\b))?", re.I)  # a whole sentence of its own
 NEARBY = re.compile(rf"(?:\s+(?:by|near|beside)\s+(?:the|an?)\s+(?:[\w'’-]+\s+){{0,2}}?{NOUNS}(?![\w'’-]))?", re.I)  # "a frobnicary by the pond" is no pond
 DOING = re.compile(rf"^(?:an?|the)\s.*\s(?!\w*(?:works|barracks|gallows|ss|us|is)\b)\w+s(?:\s+(?:here|there|alone|together|now|still|always|again|upstairs|outside|inside))?$|\s{demands.STANDS}$", re.I)  # "a king sits at the table", "an old miller lives here with": it begins with somebody who does something
@@ -649,6 +653,8 @@ def checks(demand, files, areas):
             if any(math.dist(door, thing) <= 5 for door in doors for thing in things):
                 return demands.THERE, ""
         return demands.MISSING, "nothing stands before that door"
+    if demand.kind == "land":
+        return lies_there(demand.words, files, areas)
     if demand.kind != "area" or not demand.place or not FLOOR.fullmatch(demand.words) and titled(demand.words) not in demand.place and demand.place.lower() not in demand.words.lower():
         return None
     names = [colortext.title(demands.opened(files[f"{area}.are"])["Name"]).lower() for area in areas if f"{area}.are" in files]
@@ -722,7 +728,36 @@ def settles(wish, some):
             placed.append(Demand(hides[0], "way", start=site.start + hides.start(), place=home, how=f'place(area="AREA", things={things})'))
     level_of = {site.level: site.name for site in those if site.level}
     placed += [Demand(wish[start:end], "area", start=start, place=level_of[level], how=every) for start, end, level in (named_floors(wish, those[0].name) if level_of else ()) if not any(one.start < end and start < one.end for one in placed)]
+    placed += in_which_land(wish, those, placed)
     return hung_at_once(fading(by_its_name(wish, those[0], placed), those))
+
+
+# "at the edge of the desert": what the tileset or the ground of an area is called then. Of a swamp or a mountain neither says anything
+LIES_IN = {r"deserts?|dunes?|oasis": "desert", r"forests?|woods|woodlands?|groves?|jungle": "forest|tree|wood", r"lakes?|seas?|rivers?|streams?|ponds?|ocean|water": "water|sea|lake|river|stream", r"tundra|glaciers?|snow": "snow|ice|winter|frozen"}
+IN_LAND = re.compile(rf"(?:{AROUND.pattern})(?:(?:the|an?)\s+)?(?:(?:deep|dark|old|dense|great|wide|hot|frozen|small|big|large|quiet)\s+)*(?P<land>{'|'.join(LIES_IN)})(?![\w'’-])", re.I)
+
+
+def in_which_land(wish, those, placed):
+    """The Demand for the land where the first place lies, which nobody else has heard"""
+    main = min(those, key=lambda site: (site.start, site.level))
+    hit = IN_LAND.match(wish, RESTS.match(wish, main.end).end()) if main.outside and not main.of else None
+    if not hit or any(one.start < hit.end() and hit.start("land") < one.end for one in placed if one.kind and one.start != main.start):
+        return []
+    begin = hit.start() + len(re.match(r"\s*", hit[0])[0])
+    how = next((one.how for one in placed if one.place == main.name and one.how.startswith("new_area")), "")
+    return [Demand(wish[begin:hit.end()], "land", start=begin, place=main.name, how=how)]
+
+
+def lies_there(words, files, areas):
+    """Whether one of these areas lies in that land, by its tileset or by what is painted on its ground"""
+    said = next(names for land, names in LIES_IN.items() if re.search(rf"\b(?:{land})$", words, re.I))
+    plan = plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
+    for area in (area for area in areas if f"{area}.are" in files):
+        tileset, land = plan.tileset(area), plan.land(area)
+        ground = {*(corner for corner, _ in land.corner.values()), *land.edge.values(), *(("water",) if any(corner in terrain.wet(land.set) for corner, _ in land.corner.values()) else ())}
+        if not tileset.interior and (re.search(said, f"{tileset.own_title} {tileset.name}", re.I) or any(re.search(said, str(name), re.I) for name in ground)):
+            return demands.THERE, ""
+    return demands.MISSING, "its ground tells nothing of that"
 
 
 HIDES = {"crates": ("plc_box1",) * 3, "boxes": ("plc_box1",) * 3, "barrels": ("plc_barrel",) * 3, "rocks": ("plc_boulder", "nw_plc_rock1", "nw_plc_rock2")}  # what stands before a secret door. One boulder: three leave no way

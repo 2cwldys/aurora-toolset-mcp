@@ -1,5 +1,6 @@
 """Tests of what people do and say in a wish, and whether they do. People and things are made up, neither the game nor the toolset is needed"""
 import io
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -40,7 +41,7 @@ def area(*those, points=()):
     root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
     root["Creature List"] = gff.List([one for one in those if "FirstName" in one])
     root["Placeable List"] = gff.List([one for one in those if "LocName" in one])
-    root["WaypointList"] = gff.List([gff.Struct(5, Tag=gff.CExoString(tag)) for tag in points])
+    root["WaypointList"] = gff.List([gff.Struct(5, Tag=gff.CExoString(tag), **{f"{name}Position": gff.Float(at) for name, at in zip("XYZ", where)}) for tag, *where in ((one,) if isinstance(one, str) else one for one in points)])
     gff.write(out, root, b"GIT ")
     return {"hall.git": out.getvalue()}
 
@@ -57,6 +58,76 @@ class Deeds(unittest.TestCase):
 
     def states(self, wish, files):
         return [one.state for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind in ("doing", "talk")]
+
+    def test_guarded_by_is_a_deed_that_can_be_checked(self):
+        """"The well is guarded by two beggars": "guarded by" was left over, and nobody knew whether it had been done"""
+        well, two = thing("Well", 10, 10), lambda x, does: [somebody("Beggar", x + n, 11, does) for n in (0, 1)]
+        for wish in ("The well is guarded by two beggars.", "The well, guarded by two beggars, is deep."):
+            self.assertEqual(self.states(wish, area(well, *two(10, "guard"))), [THERE], wish)
+            self.assertEqual(self.states(wish, area(well, *two(40, "guard"))), [WRONG], wish)
+            self.assertEqual(self.states(wish, area(well, *two(10, "sleep"))), [WRONG], wish)
+        wish = "A thief followed by two beggars waits."
+        thief = somebody("Thief", 10, 10, "stand")
+        self.assertEqual(self.heard(wish), [("followed by", "doing", "two beggars"), ("waits", "doing", "A thief")])
+        self.assertEqual(self.states(wish, area(thief, *two(11, "stand"))), [THERE, THERE])
+        self.assertEqual(self.states(wish, area(thief, *two(40, "stand"))), [WRONG, THERE])
+
+    def test_whom_somebody_does_it_to_is_somebody_too(self):
+        """The merchant whom a bandit robs ended the words of the deed, and "brushes" of a groom was looked for above his head, though he is seen working"""
+        groom, bandit = "A groom brushes a horse.", "A bandit robs a merchant."
+        horse, merchant = somebody("Horse", 11, 10, ""), somebody("Merchant", 11, 10, "stand")
+        with mock.patch.object(asked, "rows", lambda: [{"path": ["Animals", "Horse"], "resref": "horse", "tab": "Standard"}, {"path": ["NPCs", "Merchant"], "resref": "merchant", "tab": "Standard"}]):
+            self.assertEqual(self.states(groom, area(somebody("Groom", 10, 10, "work"), horse)), [THERE])
+            self.assertEqual(self.states(groom, area(somebody("Groom", 10, 10, "sleep"), horse)), [WRONG])
+            self.assertEqual(self.states(bandit, area(somebody("Bandit", 10, 10, "stand", AU_SAYS=1, AU_SAY_1="*robs the merchant*"), merchant)), [THERE])
+            self.assertEqual(self.states(bandit, area(somebody("Bandit", 10, 10, "stand"), merchant)), [WRONG])
+
+    def test_what_somebody_does_by_day_and_at_night(self):
+        """The time behind a place was left over, and where somebody is at night was looked for where they are by day"""
+        wish = "A guard stands at the well by day and sleeps by the fireplace at night."
+        self.assertEqual([one[0] for one in self.heard(wish)], ["stands at the well by day", "sleeps by the fireplace at night"])
+        well, fire = thing("Well", 10, 10), thing("Fireplace", 40, 40)
+        guard = lambda **more: somebody("Guard", 10, 11, "stand", **more)
+        both = guard(AU_DO_N="sleep", AU_AT_N="au_spot_1")
+        self.assertEqual(self.states(wish, area(well, fire, both, points=[("au_spot_1", 40, 41, 0)])), [THERE, THERE])
+        self.assertEqual(self.states(wish, area(well, fire, both, points=[("au_spot_1", 12, 11, 0)])), [THERE, WRONG])  # he sleeps at the well
+        self.assertEqual(self.states(wish, area(well, fire, guard())), [THERE, WRONG])
+        self.assertEqual(self.states("A guard sleeps by the well by day.", area(well, fire, both, points=[("au_spot_1", 40, 41, 0)])), [WRONG])  # only at night
+        self.assertEqual(self.states("A guard works at the well at night.", area(well, somebody("Guard", 10, 11, "work"))), [THERE])  # he always does
+        for wish, words in (("A cook works at noon and sleeps at night.", ["works at noon", "sleeps at night"]), ("A thief hides by day behind the barrels.", ["hides by day behind the barrels"]), ("A thief cuts purses at night.", ["cuts purses at night"])):
+            self.assertEqual([one[0] for one in self.heard(wish)], words, wish)
+
+    def test_a_verb_without_a_movement_is_a_line_above_the_head(self):
+        """Of "a thief cuts purses" the verb was left over as something that nobody can check, and nobody saw what the thief does there"""
+        for wish, words, line in (("A thief cuts purses at the well.", "cuts purses at the well", "*cuts purses*"), ("A knight swears he is innocent.", "swears he is innocent", "I am innocent, I swear it!"), ("A cook who turns a spit.", "turns a spit", "*turns a spit*")):
+            self.assertIn((words, "doing"), [each[:2] for each in self.heard(wish)], wish)
+            name = wish.split()[1].title()
+            for says, state in ((line, THERE), ("*yawns*", WRONG)):
+                there = area(somebody(name, 1, 1, "work", AU_SAY_1=says), thing("Well", 2, 1))
+                self.assertEqual([one.state for one in demands.checked(demands.heard(wish), there, ("hall",)) if one.words == words], [state], (wish, says))
+
+    def test_what_has_a_movement_is_heard_without_its_line(self):
+        """Three orcs who sharpen their axes work, and that was on no list of what can be checked"""
+        for does, state in (("work", THERE), ("sleep", WRONG)):
+            there = area(*[somebody("Guard", 1, n, does) for n in range(3)])
+            self.assertEqual([one.state for one in demands.checked(demands.heard("Three guards sharpen their axes."), there, ("hall",)) if one.kind == "doing"], [state])
+
+    def test_people_in_three_groups(self):
+        wish = "Nine guards in three groups: three sleep, three sharpen their axes, three polish their helmets."
+        self.assertEqual([one.words for one in demands.heard(wish) if not one.kind], [])
+        for does, state in ((("sleep", "work", "talk"), THERE), (("sleep", "sleep", "sleep"), WRONG)):
+            there = area(*[somebody("Guard", 1 + n % 3, 1, does[n // 3]) for n in range(9)])
+            self.assertEqual(next(one.state for one in demands.checked(demands.heard(wish), there, ("hall",)) if one.words == "in three groups"), state)
+
+    def test_whose_feet_they_are_at(self):
+        """The beggar of "a jester at his feet. A beggar sleeps at his feet" lay down beside the jester, and the squire of a knight went to the king"""
+        wish = "A king sits on the throne, a jester at his feet. A beggar sleeps at his feet. A knight stands at the door with a squire at his side."
+        hows = {one.words: one.how for one in demands.heard(wish) if one.kind == "doing"}
+        for words, whom in (("at his feet", "beside the king"), ("sleeps at his feet", "sleeps beside the king"), ("at his side", "beside the knight")):
+            self.assertIn(f'{whom}"', hows[words], words)
+        for x, state in ((2, THERE), (30, WRONG)):
+            there = area(somebody("King", 1, 1, "sit"), somebody("Beggar", x, 1, "sleep"))
+            self.assertEqual([one.state for one in demands.checked(demands.heard("A king. A beggar sleeps at his feet."), there, ("hall",)) if one.kind == "doing"], [state], x)
 
     def test_who_gives_something_is_beside_them(self):
         """The maids who serve cake "do talk", said the check, and that wasn't what it waited for"""

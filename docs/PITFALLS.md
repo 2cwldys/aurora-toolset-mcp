@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **`rooms` asked `things` for its statues with an import inside a function, and nobody noticed that `things` needs `rooms`.** Two libraries that need each other can be opened in no order, and without
+  the one the other lost its answer in silence. What one library wants to know of another goes through a hook of the engine (`demands.STATUES`;
+  test_fittings.Fittings.test_a_statue_that_has_a_shape_is_made). `aurora_mcp/shelf.py check` names such an import, also one inside a function: run it before the commit.
 - **For each new barrel all tiles of the area were read again.** A new thing makes its hak another one, and whatever had been read "out of the haks" was forgotten, also the tileset and the tiles of
   the game, which nobody had touched: 0.4 seconds for each thing outdoors. What a function makes of a model, a walk map or a picture goes by the files it is from now (`terrain.while_same`): it is only
   made again if one of these is another file. Whoever writes a new function of that kind puts `@while_same(".mdl")` below its `lru_cache`, or `@while_same(of=tilesense.faces_of)` if it reads nothing
@@ -537,6 +540,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **After two branches were brought together, a wish with nine people in it had none, and every quick test was green.** One branch had renamed a field, the other one read it by its old name, and the
+  error went by in silence: whoever reads a wish goes on when one library breaks. Our tests stop there now (`AURORA_LOUD`), and an answer to somebody names the library and its error (`demands.broke`;
+  test_demands, test_a_library_that_breaks_is_named). After a merge, say one long wish and read what nobody heard.
 - **A click test was right, and red all the same: "Access is denied: … browser1\lockfile".** The browser's helpers hold its lock file for a moment after it has ended, and
   `TemporaryDirectory(ignore_cleanup_errors=True)` of Python 3.13 still raises when it can't set the rights of such a file. `phone_browser.mjs` waits until its browser has ended and removes that
   folder itself. Test: test_by_hand.ByHand.test_a_browser_that_got_stuck_gets_a_second_try_with_everything_new.
@@ -862,6 +868,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **The ropes of the palisade hung in the air behind it, and palm leaves hovered over the roof.** The pictures had been taken from the front and from afar, and nobody had run the test that measures
+  it. Whoever adds a shape or changes one runs `libraries/things/test_loose.py` before the commit; a bench before a piano stands apart on purpose and is named there in `MEANT`
+  (test_loose.Loose.test_no_shape_has_a_piece_that_touches_nothing).
 - **Three children took seventeen times as long as before.** They got faces of their own, each of them right, and all tests were green: none of them asks for the time. It only showed when the same ten
   calls were run on the old and on the new code, in turns. A face has 65,536 dots, and for each of them every hill of the face was climbed, from the chin to the crown, although most of them are
   nowhere near. Work out once what a row or a column shares, skip what is far away, and compare each dot with the plain way. Test: test_visages.Shapes.test_the_fast_way_to_the_skin_is_the_plain_one.
@@ -1333,6 +1342,48 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A merchant followed by a dog greets the guests" was a place called "Merchant Followed" with a dog that greets.** In "guarded by", "followed by", "accompanied by", "served by" and "surrounded by"
+  those who do something stand behind it, and the sentence goes on with whoever stood before. So whereto.DONE_BY names these words, and whoswho.by_them turns the sentence around before anybody else
+  reads it: "A merchant greets the guests, a dog stands beside the merchant". Each of several gets a deed of their own. demands.the_doer tells whose deed stands behind such words, for reactions, talks
+  and deeds alike: use it instead of "whoever was named last". A noun that no creature or trade is called stays as it is ("a pond surrounded by willows"). (test_whoswho,
+  WhosWho.test_what_somebody_behind_by_does_is_said_of_them, and test_settled, Settled.test_who_is_followed_by_a_dog_does_the_rest)
+- **"A cart with hay" was a cart and a heap of hay beside it, and "an organ beside the altar" stood anywhere.** make_thing knows both, what lies in a thing and what stands behind it, but the wish had
+  been cut at "with" and at "stands" before it got there. Goods stay with their cart, barrel or sack, and a place with what stands there (`wished.LADEN`, `wished.BEHIND_IT`;
+  test_wished.Wished.test_what_is_in_it_and_where_it_stands_belong_to_it).
+- **"At his feet sits a jester, and a servant brings the king wine": the jester brought it.** A place that comes first was only known with "the", and "at his side" was taken for something that is
+  worn. `whoswho.FEET_FIRST` tells it the other way round, "a jester sits at his feet", with each letter still at its place in the wish; and a "stands" before "a queen" is no market stall
+  (test_settled.Settled.test_at_his_feet_may_come_first). It was found by saying each example of a wiki page once before it went out.
+- **A groom who brushes a horse was seen working, and was called wrong.** The horse is somebody himself, so the words of the deed ended before it, and "brushes" alone has no movement. The check asks
+  the call what is brushed (`deeds.deed`), and a line above the head counts when it begins with the verb (test_deeds.Deeds.test_whom_somebody_does_it_to_is_somebody_too).
+- **"Three pack camels" were three people who packed camels, and "a camel driver" was a camel.** An animal's name before a trade belongs to the trade, and what looks like a verb may be part of a name.
+  `asked.somebodies` joins both words to one somebody and drops what it had found inside them, so a goat herder is no herder besides (test_mimes.Mimes.test_pack_camels_pack_nothing,
+  test_settled.Settled.test_who_looks_after_animals_is_one_person).
+- **Each new try to seat a captive made one more, until four sat there.** The call was sent again with "the captive ..", but it still ended in ", without weapons", and with a look in the sentence
+  make_person takes it for somebody else. What was given to somebody when they were made stays out of the next call (`demands.of_those_there`;
+  test_demands.Demands.test_the_second_call_is_about_the_same_one).
+- **A horse that "is tied to a post" stood nowhere, and "two travellers in the shade of the sunshade" sat eleven meters away.** Words that nobody knew hid a place that everybody knows. `doing.tied`
+  and `doing.shaded` say it with those: beside the post, under the sunshade. The post itself is asked for as well (`props.TIED_TO`), for nobody names it a second time
+  (test_life.Words.test_what_is_tied_up_is_beside_it, test_settled.Settled.test_nothing_holds_the_horse_without_a_post).
+- **"It is noon and very hot" and "it is getting dark" were left over, though `moods.mood` knew them.** What a tool understands helps nobody as long as no library asks it: whoever finds a word left
+  over tries it on the tool first. Hot is only the air (`air.of_the_air`): not the soup, not the iron, and not "in the heat of the battle" (test_air.Air.test_noon_heat_and_nightfall,
+  test_air.Air.test_what_else_is_hot).
+- **"A guard stands at the gate by day and sleeps in the inn at night" could never be met.** The words for the time stood behind a place, where nobody heard them, and the check looked for both deeds
+  where the guard stands in the .git, which is his place by day. A deed takes its time with it now (`deeds.BY_TIME`), what is done at night is looked for in AU_DO_N and at the mark AU_AT_N
+  (`deeds.by_night`), and "at noon" and "until midday" count as day (`doing.DAY`; test_deeds.Deeds.test_what_somebody_does_by_day_and_at_night).
+- **"The knight asks you to bring his daughter a ring" made the knight bring it, and put his daughter beside him.** What stands behind "to" is the player's task (`whereto.GIVEN_TO`), and whoever shall
+  get something waits at the entrance, not beside the one who sends it (`cast.TO_BRING`). "And gives you nothing but his thanks" is heard as no reward (`favors.NO_PAY`;
+  test_settled.Settled.test_a_task_is_nothing_that_its_giver_does).
+- **A maid who "peels potatoes" only worked.** `cast.PLAINER` turned verbs that nobody knew into "works", and what they do was lost before make_person could read it. Whoever adds a rule there that
+  takes words away asks first whether the tool could show them (test_settled.Settled.test_the_words_of_what_they_do_are_kept).
+- **Of "a thief cuts purses" the verb was left over, and the thief only stood there.** No list of movements can hold every verb. `mimes.py` (engine) knows the common ones that no movement shows: such
+  people get the nearest movement and a line above the head, "*cuts purses*", and who "swears he is innocent" says "I am innocent, I swear it!". A verb that has a movement is asked for first
+  (`doing.has_a_movement`). Many of these words are nouns as well ("a room with planks and nails", "cuts on his face"): what stands before and behind them decides (`mimes.NO_VERB`, `NOUNS`, `OWN`),
+  and after *in a mortar* nobody looks for a place called mortar (test_mimes.Mimes, test_deeds.Deeds.test_a_verb_without_a_movement_is_a_line_above_the_head).
+- **"A jester at his feet" stood anywhere in the hall.** whoswho.told() takes away what is worn ("a sword at his side"), and took "at his feet" away from people and dogs, too. Now the words stay when
+  somebody stands before them (`cast.THERE_AT_HIS_FEET`), and the line says whom: "a jester beside the king". Whoever lies at somebody's feet is never the next "he": of "a jester at his feet. A dog
+  sleeps at his feet" both are the king's. Each `at his feet` belongs to the nearest person before it, so "with a squire at his side" is no place of the knight's own. The first try counted 20 of 20
+  while two children stood beside the wrong person: the check read the same wrong call. Look at who stands where, not only at the count (test_settled.Settled.test_who_is_at_somebodys_feet,
+  test_deeds.Deeds.test_whose_feet_they_are_at).
 - **"A mother shows her son the stars" made somebody called "a son the stars".** Whoever gets something was read as the next one who acts, so what they get stuck to them, and of "tells her son a story
   and stirs the soup" the son stirred it. `whereto.those_who_get` finds them for *give, hand, bring, offer, serve, show, teach, tell* and *read*, in both orders. The giver stands with them and holds
   it out as a line, for no hand of the game takes anything, and no cup lies on the floor for it. The player gets nothing that way: that is a task or a talk. Tests:
@@ -2201,6 +2252,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **Two lizardmen were two men in chain mail, and four mummies were nobody.** The palette of the game says Lizardfolk, and "mummies" doesn't begin with "mummy". people.KNOWN_AS brings what people say
+  to what the palette says, and wanted.one_or_more writes each creature in the singular and in the plural. A word that everybody uses and the palette doesn't belongs into KNOWN_AS. (test_people,
+  People.test_an_archer_of_any_people_has_a_bow, and test_wanted, Wanted.test_several_of_a_creature_are_the_same_creature)
+- **"A merchant and three pack camels" brought three animals called Camel Guard, who stood guard at the door.** His pack are his men, and nobody had looked whether an animal stands behind that word. A
+  word with two meanings is looked at together with the next one (`groups.MEN`; test_people, test_the_men_of_a_goblin_chief_are_goblins). In the same way the size of "a huge black scorpion" was lost,
+  for only its color stood right before it (`farmyard.wanted`; test_farmyard, test_who_is_still_missing).
+- **"A turban" was left over, "a red turban" lay on the ground as a thing, and a veil was there as soon as somebody wore any clothes.** The game has no such things to put on: they belong to heads.
+  `proof.OF_THE_HEAD` asks the head that somebody has, says "wrong" only if their people have such a head at all, and leaves its color open (test_proof.Proof.test_a_turban_is_part_of_the_head).
+- **"A shepherd with a staff counts his goats" became a shepherd without a staff, and a stranger who had it and counted.** There are counts, cooks and guards, so "a staff counts" looked like somebody.
+  Behind "a" such a word with an s is what somebody does (`whereto.People.is_verb`; test_people.Together.test_each_of_several_has_a_sentence_of_their_own). The wish had been heard rightly: only a look
+  at who stood there showed it.
 - **The servant who brings the king wine stood six meters away from him, and the maids offered their cake to nobody.** Who talks to somebody is placed as one talks across a hall. Whoever gives, shows,
   teaches or tells somebody something stands right beside them now (`doing.understood` says "beside" and whom), and the check asks for just that. "Two guards beside the king" and "a jester at the
   king's feet" say where somebody is without a verb, too. Tests: test_life.Words.test_beside_somebody_needs_no_verb, test_deeds.Deeds.test_who_gives_something_is_beside_them.
@@ -2693,6 +2755,20 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **A pearl of which nobody said where stood in a dead end between two rooms, and its guards at the front door.** The spot nearest to the middle of a temple belonged to no room at all. Inside a house
+  a thing goes into the largest room if its spot lies in none (jobs.in_a_passage). And living.where compares rooms only by what somebody is "at": whom or what they guard is in Act.to, for no furniture
+  is called a pearl, so it looks there, too. (test_roomsense, OnPaper.test_a_thing_of_which_nobody_said_where_stands_in_a_room, and test_life, Places.test_who_sits_goes_where_seats_are_at_the_table)
+- **A servant held out the cup of wine with his back to the king.** Whoever stands beside somebody looks where they look, as a queen beside her king does. Who gives, shows or tells them something
+  turns to them (`company.at_target`, by `Act.to`; test_life.Places.test_who_gives_somebody_something_looks_at_them). Every check was content with it, and only the picture wasn't.
+- **Two merchants "in the shade of a sunshade" sat beside it, in the sun, and the check was content.** Everything counted as solid from edge to edge, and only right below an arch was there a place,
+  for one. Under a roof that is higher than two meters and stands on posts there is room for several (`company.below`; test_life.Places.test_two_sit_below_a_roof_on_posts). A distance alone never
+  tells whether somebody is under something: look at a picture.
+- **"At the edge of the desert" chose the right tileset, and was left over all the same.** A word that decides something is heard, so it needs a Demand and a check of its own (`sites.in_which_land`,
+  `sites.lies_there`: by the name of the tileset or what is painted on its ground). A swamp and mountains stay open: no tileset of the game says that of itself
+  (test_sites.Sites.test_in_which_land_a_place_lies).
+- **An old woman who "sits by the fire" sat eleven meters away from it.** `Company.seat_for` takes the free seats near the goal, "or free": any other seat of the room. That is right for "sits in the
+  hall", and wrong for a thing or a person that was named. `Company.sits_far` asks how far that seat is, and beyond four meters they sit down on the ground right there. Tables, desks and bars keep
+  their old way, for nobody sits on the ground at a table (test_life.Places.test_nobody_goes_far_away_for_a_seat).
 - **A hedge around the second well was "there already".** The area had a hedge, around the first one. The same call that comes twice shall make nothing twice, but the same thing around another place
   is another one: a ring finds out by itself whether it stands. Test: test_grown.Grown.test_a_hedge_around_a_place_leaves_a_way_in.
 - **An example on a page of the wiki did not work.** *"A caravan rests in the desert"* was written there because a test had *"a caravan stop in the desert"*. The first one became a cart that nobody

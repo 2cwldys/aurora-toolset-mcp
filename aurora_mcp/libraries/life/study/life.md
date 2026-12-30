@@ -31,6 +31,8 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"throws dice", "haggles", "beats the drum"* | They sit down for a game, talk, or play |
 | *"hides behind the barrels", "leans against the wall", "stares into the fire", "looks out over the sea"* | They stand there: the game has no movement for it |
 | *"chase each other around the fountain", "runs around"* | They walk about there, on their way all the time |
+| *"cuts purses", "polishes a shield", "brushes a horse", "waters the camels"* | What the game has no movement for, one reads above their head, and where hands are busy they work meanwhile |
+| *"swears he is innocent"* | He says so himself: *"I am innocent, I swear it!"* |
 | *"weeps", "coughs", "yawns", "whistles", "scratches his head", "smokes a pipe"* | One reads it above their head now and then |
 | *"at the bar", "in the corner", "next to the well"* | Where |
 | *"On the left two guards wait"*, *"a priest kneels on the right side of the chapel"* | A side of the room, as you see it when you come in and look to its far end |
@@ -43,12 +45,19 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"Three prisoners sit in a cage and beg for water"* | They sit behind the bars, and say what they beg for. A closed cage of the game is one block, so it makes way for four sides of bars and a lid. Up to nine have room in it |
 | *"A sailor tells of the storm that sank his ship"*, *"an old soldier tells how he lost his leg"* | A talk about it. What is only told is not there: no storm in the tavern, and no ship |
 | *"The sheep bleat"*, *"the cows moo"*, *"a horse neighs"* | One reads it above them now and then, and hears it where the game has such a sound |
+| *"At his feet sits a jester, and at his side stands a queen"* | Beside the one you spoke of last, and close to him |
+| *"A merchant followed by a dog greets the guests"*, *"the king, accompanied by two knights, sits on the throne"*, *"a chest guarded by a troll"* | Whoever comes behind *by* stands beside or around the first one, and the rest of the sentence is about the first one: it is the merchant who greets |
+| *"A servant brings the king a cup of wine"*, *"a priest tells the children a story"* | They go to whoever gets it, turn to them, and one reads what they hold out |
+| *"And a fourth keeps watch"* | One more of those you spoke of |
 | *"Mira sits at the bar, Jorin at the table"* | Both sit. The second one does what the first one does, somewhere else |
 | *"The mayor stands on the stage"* | On the boards of a stage of your own, and players talk to them from below. Whoever goes away at night stands before it, for nobody gets down from there |
 | *"A bard plays the lute"* | With free hands. A bard who only sits there has a rapier |
 | *"on the bridge", "next to the smithy", "on the green"* | Where in a village: the bridge is where the road crosses the stream, the smithy the place with the anvil, and the green the open middle between the houses |
 | *"by day ... at night sleeps in the inn"*, *"in the Old Mill"* | A day and a night place. The night may be in another area by its name, and if doors lead there, they walk |
+| *"works at noon and sleeps at night"*, *"hides by day behind the barrels"* | The time belongs to what stands beside it, before or behind it. Afterwards each half is looked for where it belongs: the day where they stand, the night where they go |
 | *"Tobin sleeps in the hut at night"* | Only the night is said, so his day stays as it is. If the hut has no inside yet, it gets one, with a bed |
+| *"is tied to a post"*, *"are tied up beside the well"* | Beside it. A post that isn't there yet comes along |
+| *"in the shade of a sunshade"*, *"under an awning"* | Below the roof, with room for several, who look at each other. Under a tree they sit beside its trunk |
 | *"lurks at the edge of the wood"*, *"hides among the trees"* | The tiles know where trees stand. Four of them or more together are a wood, one tree at a campfire isn't |
 | *"greets dwarves with ...", "runs away when attacked"* | How they react to players |
 | *"greets everybody with 'Welcome to the fair!'"* | Their talk begins with these words |
@@ -79,11 +88,25 @@ One sentence is enough for all of them, and for the one who is different: *"The 
 
 Whether it came out as you said is measured afterwards: whether they stand on one line, whether that is at the wall, and whether one of them has the book. What can't be measured is left to your eyes, and the answer says what that is.
 
+*"A king sits on the throne. At his feet sits a jester, and at his side stands a queen in a red gown. A servant brings the king a cup of wine."* is one small scene, and each of them stands where the sentence puts them:
+
+<div align="center">
+<img src="../../../../docs/images/life_feet.webp" alt="A king in purple on a golden throne: a servant stands before him and looks at him, a queen in a long red gown stands at his side, and a jester in many colors sits on the carpet beside them" width="85%">
+</div>
+
 *"A cage stands in the prison, and three prisoners in rags sit in it"* puts them behind bars that one can look through:
 
 <div align="center">
 <img src="../../../../docs/images/life_cage.webp" alt="A vault of gray stone from two sides: three prisoners sit on the floor behind the iron bars of a tall cage with a lid, straw and a grate beside it" width="100%">
 </div>
+
+A whole place works the same way: *"A caravan stop at the edge of the desert. It is noon and very hot. A well stands there. Three pack camels are tied up beside the well. Two merchants squat in the shade of a sunshade, and a camel driver in a white robe and a turban waters the camels."*
+
+<div align="center">
+<img src="../../../../docs/images/life_caravan.webp" alt="A sandy place below red cliffs at noon: three camels with bags stand around a stone well with their heads at it, a man in a white robe and a white turban stands beside them, and two merchants sit under a roof of palm leaves on four posts" width="100%">
+</div>
+
+The camels and the sunshade are [our own](../../monsters/study/monsters.md), for the game has none. *A camel driver*, *a goat herder* and *a horse thief* are people, not animals.
 
 ### 4. Change somebody who is there
 *"The king sits on the throne"* moves the king you have. What an earlier call made for them is cleared away.

@@ -83,7 +83,23 @@ For a village green: *"a market cross"*, *"a hedge with white flowers"*, *"an ap
 <img src="../../../../docs/images/things_hall.webp" alt="A hall with a plank floor: a man with white hair in black stands at the keys of a large organ with silver pipes, before him a dark blue chart of the stars on a stand, a golden idol with green eyes, and three people at a grand piano" width="100%">
 </div>
 
-For a chapel, a hall or a temple: *"an organ"*, *"a grand piano"*, *"a golden idol with green eyes"*, *"a star chart"*. Somebody can use them: *"An old man plays the organ"* seats him at its keys. The game has no sound of an organ or a piano, so choose the music of the area for it.
+For a chapel, a hall or a temple: *"an organ"*, *"a grand piano"*, *"a golden idol with green eyes"*, *"a star chart"*. Somebody can use them: *"An old man plays the organ"* seats him on the bench at its keys, and the organ itself goes to a wall. The game has no sound of an organ or a piano, so choose the music of the area for it.
+
+<div align="center">
+<img src="../../../../docs/images/things_organ.webp" alt="A room with a plank floor and a wall of books: a large organ with silver pipes stands at the wall, and somebody with white hair sits on its red bench at the keys" width="80%">
+</div>
+
+<div align="center">
+<img src="../../../../docs/images/things_statues.webp" alt="Eight statues on square pedestals: a knight with his hands on a sword, a king and a queen with scepters, a woman with a jug on her shoulder, a woman with folded hands, an angel with spread wings, a sitting lion, and the knight once more in brown bronze" width="100%">
+</div>
+
+For a square, a garden or a tomb: *"a statue of a knight"*, *"a marble statue of an angel"*, *"a bronze statue of a king"*, *"a statue of a lion"*. Each stands on a pedestal, in the stone or metal you name. In a whole wish the same words are enough: *"A statue of a queen stands in the garden."*
+
+<div align="center">
+<img src="../../../../docs/images/things_palisade.webp" alt="Three things side by side: a palisade of dark logs with pale points, a gray wooden cart heaped with hay, and an awning of red and white stripes on four posts" width="100%">
+</div>
+
+For a camp, a farm or a market: *"a palisade"*, *"a cart with hay"*, *"a barrel of beer"*, *"a sunshade"* of palm leaves, *"a red and white striped awning"*. One can stand and sit below the last two. In a whole wish, too: *"A cart full of hay stands beside the well, and two barrels of cider stand in the corner."*
 
 For a harvest festival, a wedding and a haunted theater, each from its own few words: *"a tall pole with ribbons"*, *"a pumpkin"*, *"a scarecrow"*, *"an arch of roses"*, *"a white wedding cake"*, *"a torn red curtain"*, *"playing cards"*, *"a hammock"*. The game has none of them.
 

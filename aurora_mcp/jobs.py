@@ -654,6 +654,8 @@ class Jobs:
                     continue
                 else:
                     spots = ground.somewhere(many, room) if x is None or y is None else ground.row(many, x, y, room, told)
+                    if x is None and code and self.tileset(area).interior and self.in_a_passage(area, spots) and (halls := self.halls(area, ())):  # the middle of a temple may be a dead end between its rooms: nobody finds the pearl there
+                        spots = ground.somewhere(many, room, next(iter(halls.values()))) or spots
                     if not spots:
                         raise ValueError(f"{self.no_room(area, ground, room)} Then the same call once more")
                     self.notes += [f"Only {len(spots)} of {many} found room in {area}"] if len(spots) < many else []
@@ -786,6 +788,11 @@ class Jobs:
         if self.tileset(area).interior:
             return f"There is no floor in {area} yet, all of it is wall. shape_terrain(\"{area}\", [{{\"do\": \"rooms\", \"what\": \"an empty hall\"}}]) makes a hall of it, other words make other rooms."
         return f"There is no ground in {area} on which anybody can stand, only water or air. Place a building first, such as a ship, or paint ground: shape_terrain. describe_tileset names what there is."
+
+    def in_a_passage(self, area, spots):
+        """Whether one of these spots lies in none of the rooms of an area that has some"""
+        rooms = [tiles for tiles, _ in self.rooms_in(area).values()]
+        return bool(rooms) and any(all((int(x // TILE), int(y // TILE)) not in tiles for tiles in rooms) for x, y, *_ in spots)
 
     def halls(self, area, rooms):
         """{number: its tiles} of these rooms, or of the largest one if none is told"""

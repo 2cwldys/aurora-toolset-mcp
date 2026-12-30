@@ -635,6 +635,7 @@ class Reader:
             for start in range(len(words) - size + 1):
                 span = words[start].start(), words[start + size - 1].end()
                 said = " ".join(self.text[span[0]:span[1]].split())
+                own, said = said, as_the_palette(said)
                 trades = "|".join((WOMAN, MAN, TITLES, *(job.words for job in JOBS), *(words for words, _ in RANKS)))
                 if not re.sub(rf"\b(?:{trades})\b", "", said).strip() or re.search(rf"\b(?:{BODY})$", said):  # a bandit leader is one of the people, and red eyes are no beholder, the All-Seeing Eye
                     continue
@@ -642,12 +643,24 @@ class Reader:
                 if not row and not re.search(rf"\b(?:{trades})$", said):  # "red dragon": the adult one
                     row = next((named[name] for name in sorted(named, key=lambda name: ("adult" not in name, len(name))) if re.search(rf"[^\W_] {re.escape(singular(said))}$", name) and len(said) > 3), None)  # "Rat - Small" only says which rat: a small girl was one
                     if not row and len(said) > 3 and len(kin := [name for name in named if re.fullmatch(rf"{re.escape(singular(said))} (?:{trades})", name)]) > 1:  # a lizardfolk: the game has a warrior, a shaman and a chieftain of them
-                        row, self.kin = named[next((name for name in kin if name.endswith("warrior")), kin[0])], singular(said)
+                        row, self.kin = named[next((name for name in kin if name.endswith("warrior")), kin[0])], singular(own)
+                if row and own != said:  # as the user calls them: they look for "the lizardman shaman" later
+                    self.kin = singular(own)
                 if row and re.fullmatch(rf"{BEAST}|(?:[\w-]+ )?(?:{HERDED})", said, re.I) and re.match(rf"\s+(?:{HANDLES})(?![\w'’-])", self.text[span[1]:], re.I):
                     continue  # a camel driver is no camel, and a horse trader no horse
                 if row:
                     return re.compile(re.escape(self.text[span[0]:span[1]])).search(self.text, span[0]), row
         return None
+
+
+KNOWN_AS = (("lizard", "lizardfolk"), ("rat", "wererat"), ("fish", "sahuagin"), ("snake", "yuan-ti"), ("wolf", "werewolf"))  # a lizardman, two fish men -> what the palette of the game calls them
+
+
+def as_the_palette(said):
+    """What people call a creature as the palette calls it: "lizardman shaman" -> "lizardfolk shaman" """
+    for theirs, ours in KNOWN_AS:
+        said = re.sub(rf"\b{theirs}[ -]?(?:m[ae]n|wom[ae]n)\b", ours, said)
+    return said
 
 
 PLACED = r"at|by|near|beside|besides|behind|under|beneath|around|next to|in front of|on|onto|into|inside|outside|against|between|among|opposite|across|along|towards?|from|for|to"

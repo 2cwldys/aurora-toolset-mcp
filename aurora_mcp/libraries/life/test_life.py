@@ -89,6 +89,13 @@ class World(unittest.TestCase):
 
 
 class Words(unittest.TestCase):
+    def test_what_is_tied_up_is_beside_it(self):
+        """"Tied to a post" was left over, and "in the shade of the sunshade" was no place"""
+        for sentence, does in (("A horse is tied to a post", ("stand", "beside", "post")), ("Three camels are tied up beside the well", ("stand", "beside", "well")), ("A captive is tied to a stake", ("rest", "beside", "stake")),
+                               ("Two travellers squat in the shade of the sunshade", ("rest", "under", "sunshade")), ("A beggar sits in the shade of the wall", ("sit", "beside", "wall")), ("A dog lies chained to the wall", ("sleep", "beside", "wall"))):
+            self.assertEqual(self.understood(sentence, "Post", "Stake", "Well", "Sunshade")[1], does, sentence)
+        self.assertEqual(doing.tied("He is bound to serve the king", False), "He is bound to serve the king")
+
     def test_beside_somebody_needs_no_verb(self):
         for sentence, rest, how, what in (("two guards beside the king", "two guards", "beside", "king"), ("a jester at the king's feet, in red", "a jester, in red", "beside", "king"), ("a priest in white beside the old man", "a priest in white", "beside", "old man"),
                                           ("a page behind her mother", "a page", "behind", "mother")):
@@ -429,6 +436,44 @@ class Speech(unittest.TestCase):
 
 
 class Places(World):
+    def test_who_gives_somebody_something_looks_at_them(self):
+        """The servant held out the cup with his back to the king: whoever is beside somebody looks where they look"""
+        plan, area, *_ = self.hall("a great hall with a throne")
+        self.settle(plan, area, ("a king who sits on the throne", "noble", 1, "King"), ("a lady stands beside the king", "noble", 1, "Lady"), ("a servant brings the king a cup of wine", "commoner", 1, "Servant"))
+        king, queen, servant = (one for one, _ in self.people())
+        off = lambda one, other: abs((math.degrees(math.atan2(one["YOrientation"], one["XOrientation"])) - math.degrees(math.atan2(spot_of(other)[1] - spot_of(one)[1], spot_of(other)[0] - spot_of(one)[0])) + 180) % 360 - 180)
+        self.assertLess(off(servant, king), 45)  # it was 97
+        self.assertGreater(off(queen, king), 60)  # she looks at the hall, as he does
+
+    def test_two_sit_below_a_roof_on_posts(self):
+        """"Two merchants squat in the shade of a sunshade" sat beside it in the sun: only right below an arch was a place, for one, and all else was beside the thing"""
+        def those(called, many, wide=3.4, deep=3.0, high=2.7):
+            roof = SimpleNamespace(x=20.0, y=30.0, turn=30, piece=SimpleNamespace(box=(-wide / 2, -deep / 2, 0, wide / 2, deep / 2, high), wide=wide, deep=deep))
+            here = SimpleNamespace(things=[(0, roof)], named=[(called, 20.0, 30.0)], placed=[], people=[], ground=SimpleNamespace(stands=lambda x, y: True))
+            for _ in range(many):
+                if spot := company.Company.below(here, company.Target(20.0, 30.0, None, wide, deep), many):
+                    here.placed.append((*spot[:2], "", spot[2]))
+            return here.placed
+        two = those("Sunshade", 2)
+        self.assertEqual(len(two), 2)
+        self.assertTrue(all(math.dist(one[:2], (20, 30)) < 1 for one in two), two)
+        self.assertGreaterEqual(math.dist(two[0][:2], two[1][:2]), 1.3)
+        self.assertGreater(abs((two[0][3] - two[1][3] + 180) % 360 - 180), 120)  # they look at each other
+        self.assertEqual(those("Sunshade", 1), [(20.0, 30.0, "", 210)])
+        self.assertEqual(len(those("Stone Arch", 2, 2.4, 0.8, 3)), 1)  # the other one stands beside it
+        self.assertEqual(those("Old Oak", 2), [])  # beside its trunk
+        self.assertEqual(those("Sunshade", 1, high=1.2), [])
+
+    def test_nobody_goes_far_away_for_a_seat(self):
+        """An old woman who "sits by the fire" sat on a bench eleven meters away from it, and a jester at the other end of the hall from his king"""
+        fire = company.Target(5, 5, None, 1.2, 1.2, "the fire", "thing", SimpleNamespace(role="fireplace"))
+        for how, x, role, low in (("by", 16, "fireplace", True), ("by", 8, "fireplace", False), ("at", 16, "table", False), ("on", 16, "fireplace", False)):
+            there = company.Company.__new__(company.Company)
+            there.notes, there.inside, there.rulers, there.used, there.mates = [], True, [], [], {}
+            seat, goal = company.Seat(x, 5, 0, None), fire._replace(thing=SimpleNamespace(role=role))
+            with mock.patch.multiple(there, named_target=lambda *_: [goal], seat_for=lambda *_: seat, at_target=lambda *_: (5, 6, 0), beside=lambda seat: seat[:2], table_of=lambda _: None, settled=lambda one, place: place, create=True):
+                self.assertEqual(there.place_one(company.Someone("commoner", doing.Act("sit", how, role), 1, "Old Woman"), 0, []).low, low, (how, x, role))
+
     def test_what_others_keep_on_somebody_stays_there(self):
         """The variables of a quest, of a text for when somebody dies and of a ghost begin with AU_ as well. Whoever got something to do lost them all, and the scripts that read them stayed without"""
         plan, area, *_ = self.hall()
@@ -614,6 +659,10 @@ class Places(World):
             self.assertEqual(living.where(plan, "a", None, [part], [act], things), [den])
             leaves = SimpleNamespace(do="guard", what="exit", to="", stations=())
             self.assertEqual(living.where(plan, "a", None, [part], [leaves], things, None, [("exit", 52.0, 55.0, 3.0)]), [den])
+        guards = SimpleNamespace(do="guard", what="", to="pearl", stations=())
+        for name, room in (("Pearl on a Pedestal", den), ("Barrel", store)):  # what no furniture is called was looked for by nobody, and they stood at the door
+            with mock.patch.object(company, "there", lambda *_: (None, None, [("Barrel", 5.0, 5.0), (name, 55.0, 55.0)])):
+                self.assertEqual(living.where(plan, "a", None, [part], [guards], [thing("table", 5, 5)]), [room])
 
     def test_nobody_stands_where_no_player_gets_to(self):
         """A chief stood behind an altar with a statue at his back: he was seen, and nobody could go up to him"""

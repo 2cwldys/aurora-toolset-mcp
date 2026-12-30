@@ -56,6 +56,9 @@ class Shapes(Drawn):
 
     def test_what_it_is_made_of_stays_and_lilies_bloom_in_their_color(self):
         self.assertEqual(maker.understood("a black stone idol with the head of an octopus").main, "black stone")
+        for words in ("lilies on the water", "white lilies on the pond", "water lilies on the lake", "lily pads"):
+            self.assertEqual(maker.understood(words).shape, "water lilies", words)
+        self.assertEqual([one.words for one in wished.by_name("Fetch three swamp lilies. There are lilies on the water.")], ["lilies on the water"])  # it broke over the first, and heard neither
         lilies = maker.understood("pink water lilies")
         self.assertEqual((lilies.main, lilies.trim), ("", "pink porcelain"))
         self.assertEqual(maker.title_of(maker.understood("a black pearl")), "Black Pearl")
@@ -131,7 +134,7 @@ class InAWish(Drawn):
         for wish, what, many, call in (("Two stone lions stand before the gate.", "Two stone lions", 2, "2 statues of a lion, of stone, before the gate"), ("Two stone lions guard the gate.", "Two stone lions", 2, "2 statues of a lion, of stone, before the gate"),
                                        ("A gate, flanked by two stone lions.", "two stone lions", 2, "2 statues of a lion, of stone"), ("A marble angel weeps over the grave.", "A marble angel", 1, "a statue of an angel, of marble, before the grave"),
                                        ("A bronze king on a pedestal.", "A bronze king", 1, "a statue of a king, of bronze"), ("A granite knight watches over the square.", "A granite knight", 1, "a statue of a knight, of granite"),
-                                       ("A square with a bronze horse.", "a bronze horse", 1, "a statue"), ("A fountain with four stone dolphins.", "four stone dolphins", 4, "4 statues")):
+                                       ("A square with a bronze horse.", "a bronze horse", 1, "a statue of a horse, of bronze"), ("A fountain with four stone dolphins.", "four stone dolphins", 4, "4 statues of a dolphin, of stone"), ("A square with a bronze eagle.", "a bronze eagle", 1, "a statue")):
             self.assertEqual(self.asked(wish).get(what), (many, call), wish)
         self.assertEqual(self.states("Two stone lions guard the gate.", *["2 statues of a lion, of stone, before the gate"] * 2)["Two stone lions"], THERE)
         for wish in ("A stone giant guards the bridge.", "A stone golem watches the door.", "A bronze dragon sleeps in the cave.", "A wood elf stands before the gate.", "A golden lion sleeps in the grass.", "An iron guard stands at the door.", "The Stone Lion inn is full.", "A stone lion tavern."):

@@ -38,7 +38,7 @@ class Asked(unittest.TestCase):
     def test_a_place_that_is_named_first_is_nobody(self):
         """"By the well, an old man sleeps" was somebody called Well"""
         for wish, who, line in (("By the well, an old man sleeps.", "an old man", "an old man sleeps by the well"), ("On the river bank, a boy fishes.", "a boy", "a boy fishes on the river bank"),
-                                ("Behind the counter, a fat woman counts coins.", "a fat woman", "a fat woman counts coins behind the counter"), ("By the fire two old women knit.", "two old women", "two old women work by the fire"),
+                                ("Behind the counter, a fat woman counts coins.", "a fat woman", "a fat woman counts coins behind the counter"), ("By the fire two old women knit.", "two old women", "two old women knit by the fire"),
                                 ("In the corner, an old man sleeps.", "an old man", "an old man sleeps in the corner")):
             with self.subTest(wish), mock.patch.object(asked, "rows", lambda: ()):
                 self.assertEqual([(one.words, re.search('who="([^"]*)"', one.how)[1]) for one in demands.heard(wish) if one.kind == "person"], [(who, line)])

@@ -42,6 +42,10 @@ make_person("two pack camels rest beside the well", area="Desert")
 make_person("a giant scorpion guards the tomb", area="Desert")
 ```
 
+<div align="center">
+<img src="../../../../docs/images/life_caravan.webp" alt="Three pack camels with bags and rolled carpets stand around a stone well in the sand, beside a camel driver in white and two merchants below a sunshade" width="100%">
+</div>
+
 A camel walks with both legs of a side together, folds its legs under itself to lie down, and chews. A pack camel carries a blanket, bags, a rolled carpet and a jug. The scorpion is the one of them that fights: 1.5 m long, brown or black, it grabs with its claws and strikes over its head with the sting. *Huge Scorpion* is nearly twice as large. A camel driver or a goat herder is a person, with or without the animals.
 
 ```python

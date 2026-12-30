@@ -39,6 +39,75 @@ def every(line):
 
 
 class Settled(unittest.TestCase):
+    def test_what_was_heard_as_a_whole_is_guarded_too(self):
+        """The two who guard a pearl guarded the temple: the words of the pearl were gone from the wish"""
+        wish = "A temple with a pearl on a pedestal, guarded by two guards with tridents. A priestess prays at the altar."
+        self.assertEqual(self.lines(wish), ["two guards with tridents guard the pearl", "A priestess prays at the altar"])
+
+    def test_who_is_followed_by_a_dog_does_the_rest(self):
+        """The dog greeted the guests, the wizard who guards a chest stood in the hall instead of the chest, and a merchant who greets shared a line with whoever came behind him"""
+        folk = lambda wish: [(one.words, one.about) for one in self.of(wish) if one.kind in ("doing", "talk")]
+        wish = "A merchant followed by a dog greets the guests."
+        self.assertEqual(self.lines(wish), ["A merchant waits", "a dog stands beside the merchant"])
+        self.assertEqual(folk(wish), [("followed by", "a dog"), ("greets the guests", "A merchant"), ("greets the guests", "A merchant")])
+        self.assertIn('speaker="merchant"', self.hows(wish, "talk")[0])
+        self.assertEqual(self.of(wish, "area"), [])
+        wish = "A chest guarded by a knight and a wizard stands in the hall."
+        self.assertEqual(self.lines(wish), ["a knight guards the chest", "a wizard guards the chest"])
+        self.assertEqual(folk(wish), [("guarded by", "a knight")])
+        self.assertEqual(self.lines("The gate is guarded by two soldiers with halberds and a dog."), ["two soldiers with halberds guard the gate", "a dog guards the gate"])
+        self.assertEqual(self.lines("A merchant greets the guests, and a dog sleeps."), ["A merchant waits", "a dog sleeps"])
+        self.assertEqual(folk("The hall is guarded by a troll, and a merchant waits before it."), [("guarded by", "a troll"), ("waits before it", "a merchant")])
+
+    def test_at_his_feet_may_come_first(self):
+        """Of "at his feet sits a jester, and a servant brings the king wine" it was the jester who brought it, and "at his side stands a queen" asked for a market stall"""
+        wish = "A throne room. A king sits on the throne. At his feet sits a jester, and a servant brings the king a cup of wine."
+        self.assertEqual(self.lines(wish), ["A king sits on the throne", "a jester sits beside the king", "a servant brings the king a cup of wine"])
+        self.assertEqual([one.words for one in self.of(wish, "doing")], ["sits on the throne", "At his feet sits", "brings the king a cup of wine"])
+        wish = "A throne room. A queen sits on the throne. At her feet sit two children, and at her side stands an old knight."
+        self.assertEqual(self.lines(wish), ["A queen sits on the throne", "two children sit beside the queen", "an old knight stands beside the queen"])
+        self.assertEqual(self.of(wish, "thing"), [])
+        self.assertEqual(self.lines("A hall. A knight stands at the door. At his side hangs a sword."), ["A knight stands at the door"])
+
+    def test_who_looks_after_animals_is_one_person(self):
+        """Of "a camel driver" only "a camel" was heard, and of "a goat herder" a goat herder and a herder"""
+        for wish, who in (("A yard. A camel driver in a white robe waters the camels.", ["A camel driver", "the camels"]), ("A yard. A goat herder with a staff counts his goats.", ["A goat herder", "his goats"]), ("A yard. A horse thief hides behind the hay.", ["A horse thief"]),
+                          ("A yard. Two dog handlers stand there.", ["Two dog handlers"]), ("A yard. A herder sits there.", ["A herder"])):
+            self.assertEqual([one.words for one in self.of(wish, "person")], who, wish)
+        self.assertEqual(self.lines("A yard. A camel driver in a white robe waters the camels.")[0], "A camel driver in a white robe waters the camels")
+
+    def test_nothing_holds_the_horse_without_a_post(self):
+        """make_person said that nothing there is called post, and no horse was placed at all"""
+        for wish, words, what in (("A yard. A dog is tied to a post.", ["is tied to a post"], "a post"), ("A camp. A captive is tied to an old stake.", ["is tied to an old stake"], "an old stake")):
+            self.assertEqual([one.words for one in self.of(wish, "doing")], words, wish)
+            self.assertEqual([(one.words, one.how) for one in self.of(wish, "thing")], [(what, f'make_thing(what="{what}", area="AREA")')], wish)
+        self.assertEqual([one.words for one in self.of("A yard with a post. A dog is tied to a post.", "thing")].count("a post"), 1)
+
+    def test_a_task_is_nothing_that_its_giver_does(self):
+        """"The knight asks you to bring his daughter a ring": the knight brought it himself, his daughter stood beside him, and "nothing" and "thanks" were left over"""
+        wish = "A prison. An old knight sits in the first cell. The knight asks you to bring his daughter a ring and gives you nothing but his thanks."
+        self.assertEqual(self.lines(wish), ["An old knight sits in the first cell", "a daughter stands at the entrance"])
+        self.assertEqual([one.words for one in demands.heard(wish) if one.kind in ("doing", "quest", "")], ["sits in the first cell", "asks you to bring his daughter a ring and gives you nothing but his thanks"])
+
+    def test_the_words_of_what_they_do_are_kept(self):
+        """A maid who peels potatoes only "works" in the call, so that nobody could see what she does"""
+        self.assertEqual(self.lines("A kitchen. A maid peels potatoes, a cook plucks a goose and a boy scrubs the floor."), ["A maid peels potatoes", "a cook plucks a goose", "a boy scrubs the floor"])
+        self.assertEqual(self.lines("A market. Behind the stalls a thief in a gray hood cuts purses."), ["a thief in a gray hood cuts purses behind the stalls"])
+
+    def test_who_is_at_somebodys_feet(self):
+        """"A jester at his feet" stood anywhere in the hall: these words were taken for something that is worn, as "a sword at his side" is"""
+        for wish, lines in (("A king on the throne, a jester at his feet.", ["A king on the throne", "a jester beside the king"]),
+                            ("A queen sits on the throne, with a dog at her feet.", ["A queen sits on the throne", "a dog beside the queen"]),
+                            ("A knight stands there with a squire at his side.", ["A knight stands there", "a squire beside the knight"]),
+                            ("A king sits on the throne, a jester at his feet. A dog sleeps at his feet.", ["A king sits on the throne", "a jester sits beside the king", "A dog sleeps beside the king"]),
+                            ("An old woman sits by the fire with two children at her feet.", ["An old woman sits by the fire", "two children beside the woman"])):
+            self.assertEqual(self.lines(f"A hall. {wish}"), lines, wish)
+        self.assertEqual(len(self.lines("A hall. A knight stands at the door, a sword at his side.")), 1)
+
+    def test_what_a_bard_plays_when_he_plays_it(self):
+        """The organ stood in the sentence before "and a bard plays it", and the bard fiddled in the middle of the hall"""
+        self.assertEqual(self.lines("A hall. An organ stands at the wall, and a bard plays it."), ["a bard plays the organ"])
+
     def test_who_gets_something_is_nobody_who_acts(self):
         """"A mother shows her son the stars" made "a son the stars", and of "tells her son a story and stirs the soup" the son stirred it"""
         self.assertEqual(self.lines("A tower. A mother shows her son the stars."), ["A mother shows the son the stars", "a son stands beside the mother"])
@@ -83,7 +152,7 @@ class Settled(unittest.TestCase):
         """ "The third is empty and its door stands open" was said of the knight in the second cell, and the pickpocket of the first one was asked again and again to stand open"""
         wish = "A prison with four cells. In the first cell sits a pickpocket who whistles, in the second an old knight who prays, the third is empty and its door stands open, and in the fourth something growls."
         self.assertEqual(self.lines(wish), ["a pickpocket who whistles sits in the first cell", "an old knight who prays in the second cell"])
-        self.assertEqual([one.words for one in self.of(wish, "doing")], ["In the first cell sits", "whistles", "prays"])
+        self.assertEqual([one.words for one in self.of(wish, "doing")], ["In the first cell sits", "whistles", "in the second", "prays"])
         self.assertEqual(self.lines("In the first room two guards sleep, in the second a bard plays the lute and in the last sits a maid."), ["two guards sleep, in the first room", "a bard plays the lute in the second room", "a maid sits in the last room"])
         self.assertEqual(self.lines("A guard sleeps in the hall, and the gate stands open."), ["A guard sleeps in the hall"])
 
@@ -198,7 +267,7 @@ class Settled(unittest.TestCase):
         for wish, lines in (("A king with a crown, a jester, a knight in silver armor", ["A king with a crown", "a jester", "a knight in silver armor"]), ("Two knights and a princess in a blue gown wait", ["Two knights wait", "a princess in a blue gown waits"]),
                             ("A mother with a child in front of her door begs for bread", ["A mother in front of her door begs for bread", "a child stands beside the mother"]), ("Two nuns in white pray, and herbs and bottles stand on a table", ["Two nuns in white pray"]),
                             ("The ghosts of three singers sing: a king with a crown, a queen and a jester", ["a ghost king with a crown sings", "a ghost queen sings", "a ghost jester sings"]), ("The ghost of a conductor waits", ["a ghost conductor waits"]),
-                            ("Six kobolds in red serve him: two carry gold, four pray", ["two kobolds in red carry gold", "four kobolds in red pray"]), ("Six dwarves work: two stir the vats, two roll barrels, one shovels coal, and one sleeps", ["two dwarves stir the vats", "two dwarves work", "a dwarf works", "a dwarf sleeps"])):
+                            ("Six kobolds in red serve him: two carry gold, four pray", ["two kobolds in red carry gold", "four kobolds in red pray"]), ("Six dwarves work: two stir the vats, two roll barrels, one shovels coal, and one sleeps", ["two dwarves stir the vats", "two dwarves roll barrels", "a dwarf shovels coal", "a dwarf sleeps"])):
             self.assertEqual(self.lines(wish), lines, wish)
 
     def test_how_one_lies_sits_and_grows_so_that_somebody_can_do_it(self):

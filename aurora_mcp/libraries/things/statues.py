@@ -52,6 +52,12 @@ def ours(text):
     return any(re.search(rf"\b(?:{said(who)})$", text.strip(), re.I) for who in WHO) and not OTHERS.search(text)
 
 
+def named(words, behind=""):
+    """demands.STATUES: "a statue of a woman" is one of ours, and of " with a jug and a chest" behind it the jug belongs to her"""
+    jug = JUG.match(behind)
+    return jug.end() if jug and ours(words + jug[0]) else 0 if ours(words) else None
+
+
 HAS = {"knight statue": "swords?|helmets?|helm|visor|cloak|cape|armou?r|plate|closed", "king statue": "crowns?|crowned|scept(?:er|re)|orb|beard(?:ed)?|cloak|robes?", "queen statue": "crowns?|crowned|scept(?:er|re)|orb|gown|robes?|cloak",
        "woman statue": "gown|dress|robes?", "jug bearer": "shoulder|gown|dress|water", "angel statue": "wings?|winged|praying|prays|hands|robes?", "lion statue": "mane|sits|sitting|seated", "horse statue": "mane|tail|hoo(?:f|ves)|walks|walking|trots|trotting|prancing",
        "unicorn statue": "horns?|horned|mane|tail|beard|hoo(?:f|ves)|walks|walking|prancing", "dolphin statue": "leaps|leaping|jumps|jumping|waves?|fins?"}  # what each has anyway
@@ -506,3 +512,6 @@ def lion(b, w, d, h):
                 with b.put(m(s * 0.112, -0.03, 0.135), (0, s * 30, 0)):
                     b.ball(0.046 * H, b.main, sides=10, tall=1.15)
                     b.ball(0.029 * H, b.trim, m(0, -0.026, 0.004), sides=8)
+
+
+import beasts  # noqa: E402,F401  a horse, a unicorn and a dolphin. Here and not in recipes.py: whoever opens this file first would find them without what they need of it

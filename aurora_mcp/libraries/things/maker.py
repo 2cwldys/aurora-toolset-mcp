@@ -227,7 +227,8 @@ def heard(text, material="", pattern="", trim="", says=""):
             wish = heard(f"{text[:hit.start()]}{name}{text[hit.end():]}", material, pattern, trim, says)
             return wish._replace(called=name)
     if re.search(r"\b(?:lil(?:y|ies)|lotus)", str(text), re.I):
-        text = AFLOAT.sub("", str(text))
+        text, afloat = AFLOAT.subn("", str(text))
+        text = re.sub(r"\b(?<!water )(?<!pond )(?=lil(?:y|ies)\b(?! pads?\b))", "water ", text, flags=re.I) if afloat else text  # "lilies on the water" were lilies that nobody knows
     if (hit := LILIES.search(str(text))) and not material:  # their leaves were pink
         return heard(f"{text[:hit.start()]}{hit['what']}{text[hit.end():]}", "", pattern, trim or f"{hit['color'].lower()} porcelain", says)
     if (hit := SHADE.search(str(text))) and is_first(str(text)[:hit.start()]):  # on four posts it was one of them, and an awning was of straw
@@ -580,6 +581,12 @@ def title_of(wish):
     main = "" if main and " " in main and noun.startswith(f"{main.split()[0]} ") else main  # a black pearl, and no Black Marble Black Pearl
     both = noun if noun.startswith(f"{main} ") else main if main.endswith(f" {noun}") else f"{main} {noun}"  # "a stone cross" of stone, "an old rock" of old rock
     return " ".join(w.capitalize() for w in f"{how} {both}".split())
+
+
+def title_upon(what, first):
+    """The name of what stands on a pedestal: people speak of the pearl, and of a "Pearl on a Pedestal" both words are found. first: what the main part of it is"""
+    those = [row["thing"] for row in spread(what) or () if "thing" in row] if first.shape == "pedestal" else []
+    return f"{title_of(those[0])} on a {title_of(first)}" if len(those) == 1 else title_of(first)
 
 
 def first_of(what, parts=None, size=None, material="", pattern="", trim=""):

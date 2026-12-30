@@ -132,7 +132,7 @@ def built(what, name="", hak="my_things", haks=(), tables=None, folder=None, siz
             many, one = (1, sentence) if parts else naming.how_many(sentence, maker.spread)
             first = maker.first_of(one, parts, **given)
             title = each_of(title, many)
-            code, title_ = naming.named(title or maker.title_of(first), sentence, bool(title), there, names)
+            code, title_ = naming.named(title or (maker.title_of(first) if parts or any(given.values()) else maker.title_upon(one, first)), sentence, bool(title), there, names)
             says = title_ if title and first.shape == "sign" and not first.says and not parts else ""  # an inn's sign has the inn's name on it
             shapes, moves, sounds, told, whole = maker.made(one, parts, code=code, says=says, **given)
         except ValueError as err:
