@@ -78,7 +78,7 @@ def made(words, wish, end):
 
 
 def hears(wish, so_far=()):
-    taken, out = [(one.start, one.end) for one in so_far if one.kind and not (one.kind == "thing" and (one.how.startswith("make_thing(") or GROWN.search(one.words)) or one.kind == "thing" and SAID.fullmatch(one.words.split()[-1]) or one.kind == "looks" and GLOWING.fullmatch(one.words))], []
+    taken, out = [(one.start, one.end) for one in so_far if one.kind and not (one.kind == "thing" and not one.about and (one.how.startswith("make_thing(") or GROWN.search(one.words)) or one.kind == "thing" and SAID.fullmatch(one.words.split()[-1]) or one.kind == "looks" and GLOWING.fullmatch(one.words))], []
     for hit in SAID.finditer(wish):
         if re.search(r"\b(?:one|he|she|it|who|that|and)\s+$", wish[:hit.start()], re.I) and hit[0].lower().endswith("s") and re.match(r"\s+(?:the|an?|his|her|their|some|coal|earth|sand|snow|dirt|dung|wood|grain|wheat|ore|gravel)\b", wish[hit.end():], re.I):
             continue  # "one shovels coal" has a shovel in no other way than in their hands

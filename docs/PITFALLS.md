@@ -4256,3 +4256,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Two carts beside the inn" made an inn** (`interiors.wished`): a room was looked for before the palette was, so forty stools and a bar came. What stands before "beside" and is in the palette counts first.
   Test: the same.
 - **A hay cart was made of hay, wheels and all** (`maker.HAY`, `maker.HOLDS`): what something carries or holds is no material. It belongs to its name: "Barrel Of Beer". Test: `test_what_is_in_it_and_what_it_carries`.
+- **A statue of a knight was any statue with a knight's name** (`fittings.our_statue`, `statues.ours`): a wish went to furnish first, which has one figure for all. Where things has a shape, make_thing comes first
+  now; a dwarf king, the king's dog and a knight on a horse stay with furnish. The check takes either. Tests: test_a_statue_that_has_a_shape_is_made, test_either_statue_will_do
+- **"A statue of an angel stands behind the throne" was a marble stand** (`maker.STANDS`): "stands" is a word for a pedestal, too. Before a place it says what the thing does.
+  Test: test_what_they_do_there_is_no_word_for_them

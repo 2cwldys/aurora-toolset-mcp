@@ -42,9 +42,16 @@ class Statues(base.WithToolset):
                 self.assertEqual(maker.understood(words).unused, "")
         self.assertEqual(maker.understood("a statue of a knight with a banjo").unused, "banjo")
 
+    def test_what_they_do_there_is_no_word_for_them(self):
+        """"A statue of an angel stands behind the throne" was a marble stand"""
+        for words, shape, title in (("a marble statue of an angel stands behind the throne", "angel statue", "Marble Statue Of An Angel"), ("two statues of old kings that stand at the wall", "king statue", "Old King Statue")):
+            wish = maker.understood(words)
+            self.assertEqual((wish.shape, maker.title_of(wish)), (shape, title))
+        self.assertEqual(maker.understood("a marble stand").shape, "pedestal")
+
     def test_nobody_else_is_one(self):
         """A living one is made by others, and one that no shape shows is sculpted"""
-        for words in ("a knight", "a lion", "a king", "a statue of a dragon", "a statue of a wizard", "a statue of a knight's horse", "a bust of a king"):
+        for words in ("a knight", "a lion", "a king", "a statue of a dragon", "a statue of a wizard", "a statue of a knight's horse", "a statue of the king's dog", "a bust of a king"):
             with self.subTest(words), self.assertRaises(ValueError):
                 maker.understood(words)
 

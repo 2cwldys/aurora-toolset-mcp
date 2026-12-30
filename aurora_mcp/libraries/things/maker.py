@@ -128,9 +128,13 @@ def sized(shape, given=None, whole=None, larger=1.0, longer=None):
     return tuple(size)
 
 
+STANDS = re.compile(r"\s+(?:that |which )?stands?\s+(?=(?:in|on|at|by|before|behind|beside|near|next to|between|against|under|to the (?:left|right))\s)", re.I)  # "a statue stands behind the throne" is no stand
+
+
 def understood(text, material="", pattern="", trim="", says=""):
     """What somebody wants, from their words. What is given beside them counts more"""
     text, called = statues.plain(re.sub(r"\b(?:chart|map)(s?) of the (?:night )?(?:stars|sky|heavens)\b", r"star chart\1", str(text), flags=re.I))
+    text = STANDS.sub(" ", text)
     wish = heard(text, material, pattern, trim, says)
     if wish.shape in statues.HAS:
         alive = wish.main == "stone" and not material  # "a stone lion" only tells that it is no living one
