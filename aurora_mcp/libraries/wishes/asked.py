@@ -3,7 +3,8 @@ heard here: it stays open until a library knows it"""
 import functools
 import re
 
-import cast, furniture, naming, palette, people, wanted, whoswho
+import cast, furniture, naming, nearest, palette, people, wanted, whoswho
+from pasts import BEAST
 from demands import ACTS, FIRST, LET_IN, NUMBER, SHADES, STANDS, WHO_IS, Demand, number, whole
 from shelf import bench
 
@@ -95,6 +96,21 @@ def rows():
     """The creatures of the palette, so that crows are somebody, too: those of the game, and of the module if one is open"""
     now = hasattr(bench, "open_now") and bench.open_now()
     return palette.rows("creature", bench.own_files() if now else {}, tuple(bench.module_haks()) if now else ())
+
+
+def with_ours(wish, creatures):
+    """These, and the animals that the game has none of and that are made as soon as somebody names them: "six sheep" are somebody as six deer are"""
+    ours = [name for bring in nearest.BRINGS for _, name in bring(wish, {row["path"][-1] for row in creatures})] if creatures else []
+    return [*creatures, *({**creatures[0], "path": [*creatures[0]["path"][:-1], name]} for name in ours)]
+
+
+PREY = re.compile(rf"(?<!\ba )(?<!\bthe )(?<!\ban )(?<!\bhis )(?<!\bher )(?<!\btheir )\b(?:takes?|took|taken|steals?|stole|stolen|stealing|kills?|killed|killing|eats|ate|eaten|devours?|devoured|slaughters?|slaughtered|snatch(?:es|ed)?|carr(?:ies|ied) off|lost|loses?)\s+"
+                  rf"(?:(?!(?:with|and|to|from|in|at|on|by|near|beside)\b)[\w-]+\s+){{0,4}}$", re.I)
+
+
+def is_gone(wish, start, what):
+    """Whether an animal is what somebody took, ate or lost: "the wolf that takes a lamb every night" has a wolf in it. "A lost lamb" is there, and waits to be found"""
+    return bool(BEAST.search(what) and PREY.search(wish[max(0, start - 60):start]))
 
 
 COUNTS = re.compile(r"counts?\s+(?:(?:the|his|her|their|its|some|all)\s+)*(?:stolen\s+|gold\s+|silver\s+)?(?:money|coins?|gold|silver|days|sheep|loot|treasures?|bodies|prisoners|stock|sacks|barrels|crates|stars|steps)\b", re.I)  # no nobleman: "they drink and count money"
@@ -190,9 +206,9 @@ def hears(wish, so_far=()):
 
 def heard(wish, so_far=()):
     """[Demand] about people, in a wish as whoswho.py writes it"""
-    creatures, out, known = rows(), [], set()
+    creatures, out, known = with_ours(wish, rows()), [], set()
     sounds = [(one.start, one.end) for one in so_far if one.kind == "mood" and one.how.startswith("make_sound(")]  # "crows, an owl and a bell that tolls" are only heard
-    those, folk = [(start, what) for start, what in somebodies(wish, creatures) if not any(a <= start < b for a, b in sounds)], []
+    those, folk = [(start, what) for start, what in somebodies(wish, creatures) if not any(a <= start < b for a, b in sounds) and not is_gone(wish, start, what)], []
     for start, what in those:
         begins = whole(wish, start)  # "A priest tells why the king ..": no words of somebody before them
         folk.append((begins if not folk or begins >= folk[-1][1] else start, start + len(what), what))

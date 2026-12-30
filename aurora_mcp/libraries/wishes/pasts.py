@@ -6,7 +6,7 @@ import demands
 import furniture
 from demands import Demand
 
-BEAST = re.compile(r"\b(?:dogs?|cats?|horses?|chickens?|animals?|birds?|sheep|goats?|cows?|pigs?|hens?|golems?|wol(?:f|ves)|bears?|rats?|ravens?|crows?|spiders?|snakes?|boars?|dragons?|skeletons?|zombies?|beasts?|monsters?)$", re.I)
+BEAST = re.compile(r"\b(?:dogs?|cats?|horses?|chickens?|animals?|birds?|sheep|lambs?|ewes?|rams?|goats?|kids? of a goat|pigeons?|doves?|calf|calves|deer|cows?|pigs?|hens?|golems?|wol(?:f|ves)|bears?|rats?|ravens?|crows?|spiders?|snakes?|boars?|dragons?|skeletons?|zombies?|beasts?|monsters?)$", re.I)
 SHE = re.compile(r"(?:ess|woman|women|wife|mother|lady|queen|girl|sister|daughter|widow|maid|\bnun|\bwitch|\bhag|\bbride|\baunt)s?\b", re.I)
 HE = re.compile(r"\b(?:man|men|king|lord|boy|father|son|brother|husband|groom|prince|monk|uncle)s?\b", re.I)
 END = r"[^,.;:!?\n]"

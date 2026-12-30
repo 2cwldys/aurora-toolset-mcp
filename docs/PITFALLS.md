@@ -1280,6 +1280,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A meadow with six sheep" was asked for, and the check said "look yourself"** (`libraries/wishes/asked.py: with_ours`): who is somebody was read from the palette of the game, and it has no sheep.
+  What a library makes at the first mention (`nearest.BRINGS`) counts as if it stood there. As soon as it did, a lamb stood alive on the meadow whose wolf "takes a lamb every night": what somebody
+  took, ate or lost is nobody (`is_gone`), and "a lost lamb" is there all the same.
 - **"Two boys hide near the well" were the furs of two boys** (`libraries/wishes/asked.py`): "hides" is a word for skins, and the list of what may stand behind the verb had only five of the words for
   a place. Whoever tells a noun from a verb by the word behind it takes `doing.WHERE`, which has all of them.
 - **"They travel on the Merchant Ship" became a ship that they meet now and then** (`libraries/seafaring/seawords.py`): the words for what is met at sea were looked for in the whole sentence, and

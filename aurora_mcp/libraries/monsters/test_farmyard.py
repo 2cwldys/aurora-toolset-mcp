@@ -35,9 +35,9 @@ class Words(unittest.TestCase):
         """A coat that is named makes another one, and who is there already isn't made again"""
         self.assertEqual(farmyard.wanted("two black goats and a goat beside three sheep and a sheep dog"), [("black_goat", "Black Goat"), ("goat", "Goat"), ("sheep", "Sheep")])
         self.assertEqual(farmyard.wanted("three sheep and a lamb", {"Sheep", "Deer"}), [("lamb", "Lamb")])
-        for wish in ("a farmer who sells goats", "a cook who roasts a lamb", "a merchant trades in fine black sheep"):  # on the counter or on the plate
+        for wish in ("a farmer who sells goats", "a cook who roasts a lamb", "a merchant trades in fine black sheep", "the wolf that takes a lamb every night", "a farmer lost three sheep"):  # on the counter, on the plate, or gone
             self.assertEqual(farmyard.wanted(wish), [], wish)
-        for wish in ("a trader with a goat", "a farmer sells cheese next to a goat", "a cook roasts a boar and a goat watches"):
+        for wish in ("a trader with a goat", "a farmer sells cheese next to a goat", "a cook roasts a boar and a goat watches", "a lost goat"):
             self.assertEqual(farmyard.wanted(wish), [("goat", "Goat")], wish)
         self.assertIn(farmyard.wanted, nearest.BRINGS)
 

@@ -90,8 +90,8 @@ def wanted(words, there=()):
     """[(code, name)] of those that somebody names and that nobody has made yet, as make_monster takes them: "two black goats" -> ("black_goat", "Black Goat"). there: the names of all creatures there are"""
     out, there, known = {}, {name.lower() for name in there}, "|".join(sorted(map(re.escape, paintbox.known().colors), key=len, reverse=True))
     for kind, at, word in named(words):
-        if re.search(r"\b(?:sell|trade|deal|buy|cook|roast|eat|serve)(?:s|ing)?\s+(?:in\s+)?(?:(?!and\b|with\b|beside\b|near\b|next\b|to\b)[\w-]+,?\s+){0,3}$", words[:at], re.I):
-            continue  # "a farmer who sells goats": what lies on the counter is the shop's matter, nobody stands there
+        if re.search(r"\b(?<!\ba )(?<!\bthe )(?:(?:sell|trade|deal|buy|cook|roast|eat|serve|take|steal|kill|devour|slaughter|lose)(?:s|ing)?|sold|bought|ate|took|stole|stolen|taken|killed|lost)\s+(?:in\s+)?(?:(?!and\b|with\b|beside\b|near\b|next\b|to\b)[\w-]+,?\s+){0,3}$", words[:at], re.I):
+            continue  # "a farmer who sells goats", "the wolf that takes a lamb every night": what lies on the counter or was eaten stands nowhere
         before = re.search(rf"(?<![\w-])((?:(?:dark|light|pale) )?(?:{known}))\s+$", words[:at], re.I)
         noun = " ".join(ONE_OF.get(one, one) for one in word.lower().split())
         name = " ".join(filter(None, (before and before[1].lower(), noun)))

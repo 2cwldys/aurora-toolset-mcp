@@ -1,4 +1,5 @@
 """Tests of who is asked for in a wish. The palette is made up, neither the game nor the toolset is needed"""
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -20,6 +21,16 @@ class Asked(unittest.TestCase):
     def heard(self, wish):
         with mock.patch.object(asked, "rows", lambda: ROWS):
             return [(one.words, one.many, one.about) for one in asked.hears(wish)]
+
+    def test_the_animals_that_the_game_has_none_of_are_somebody_too(self):
+        """They are made with make_person, so a wish may count on them. Before, "six sheep" were words that nobody knew"""
+        for wish, folk in (("A meadow with six sheep", [("six sheep", 6)]), ("A flock of four sheep grazes there, and two goats stand by the well", [("four sheep", 4), ("two goats", 2)]), ("Pigeons sit on the roof", [("Pigeons", 2)]),
+                           ("A goat statue", [])):
+            self.assertEqual([one[:2] for one in self.heard(wish) if one[0] in dict(folk) or not folk], folk, wish)
+
+    def test_what_a_wolf_has_eaten_stands_nowhere(self):
+        for wish, there in (("The wolf takes a lamb every night", False), ("A farmer lost three sheep", False), ("Somebody has stolen the goats", False), ("The player finds a lost lamb", True), ("A guard with a stolen goat", True)):
+            self.assertEqual(any(re.search("lamb|sheep|goat", words) and many for words, many, about in self.heard(wish)), there, wish)
 
     def test_who_and_how_many(self):
         for wish, folk in (("Six guests", [("Six guests", 6)]), ("Twelve people live there", [("Twelve people", 12)]), ("the king and his loyal servants", [("the king", 1), ("his loyal servants", 2)]), ("a dozen human priests pray", [("a dozen human priests", 12)]),
