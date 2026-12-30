@@ -3,11 +3,13 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import test_harness as base  # noqa: E402  (first: it keeps the tests away from the user's own files)
 
 import demands  # noqa: E402
+import gamepictures  # noqa: E402
 import maker  # noqa: E402
 import paper  # noqa: E402
 import test_smallgame  # noqa: E402
@@ -48,6 +50,9 @@ class Grown(base.WithToolset):
             self.assertEqual(len(demands.opened(module.files()["keep.git"])["Placeable List"]), len(pieces))  # the same call again makes no second one
 
     def test_a_color_is_that_of_the_leaves(self):
+        self.enterContext(paper.opened(test_smallgame.world()))  # with bark and leaves that are made up: GitHub has none of the game's
+        self.enterContext(mock.patch.object(gamepictures, "swatches", dict))  # nor what else is red there
+
         def colors(words):
             parts = maker.made(words)[0]
             return [[round(v) for v in base_color(part)] for part in parts if "_leaf" in part.material.name], [base_color(part) for part in parts if "_leaf" not in part.material.name][0]
@@ -62,6 +67,7 @@ class Grown(base.WithToolset):
         self.assertEqual(maker.understood("a crystal tree").main, "crystal")
 
     def test_leaves_are_seen_from_both_sides_and_have_gaps(self):
+        self.enterContext(paper.opened(test_smallgame.world()))
         for words in ("a tree", "a birch", "a willow", "a fir tree", "a blossom tree"):
             parts = maker.made(words)[0]
             leaves = [part for part in parts if "_leaf" in part.material.name]

@@ -13,6 +13,12 @@ import shapebox  # noqa: E402
 
 
 class Tales(base.WithToolset):
+    def setUp(self):
+        super().setUp()
+        for one in self.materials()[:2]:  # gray noise for the pictures of the game, which GitHub doesn't have
+            one.start()
+            self.addCleanup(one.stop)
+
     def test_each_is_found_by_the_words_of_a_wish(self):
         for words, shape in (("a star chart", "star chart"), ("a map of the stars", "star chart"), ("a sky map", "star chart"), ("roasted chestnuts", "roasted chestnuts"), ("a pan of roasted chestnuts", "roasted chestnuts"), ("a pan", "pan"),
                              ("a bag of chestnuts", "bag of chestnuts"), ("a bag", "sack"), ("a pair of red mittens", "mittens"), ("a pearl", "pearl"),

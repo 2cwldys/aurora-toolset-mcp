@@ -4227,3 +4227,5 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Two branches make the same number of a patch note** (`notes.py`): whoever is merged later takes the next free one.
 - **A new folder is looked at by no check** (`test_what_changed.py`): each has a list of its own of what is code. A test asks all of them.
 - **What was skipped counts as green** (`what_changed.py`): only a commit whose runs have all ended, with no red job, is one to compare with.
+- **A test that makes a thing was green here and would have been red at GitHub** (`test_stately.py`, `test_tales.py`, `test_grown.py`, `test_things.py`): it asked the installed game for bark, bronze and
+  brick, and GitHub has no game. Such a test takes `self.materials()` or the small made-up game. `as_github.py . linux FILE` shows it here, before anything is pushed.

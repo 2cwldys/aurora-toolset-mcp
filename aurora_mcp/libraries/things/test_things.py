@@ -265,6 +265,9 @@ class Things(base.WithToolset):
 
     def test_the_same_stone_is_brought_to_its_size_once(self):
         """And another stone, another size or one that lies the other way is another picture"""
+        for one in self.materials()[:2]:  # GitHub has no pictures of the game
+            one.start()
+            self.addCleanup(one.stop)
         stone, wood = paintbox.stuff("stone"), paintbox.stuff("oak wood")
         paintbox.scaled.clear()
         pages = [paintbox.laid(stuff, (40, 30), scale, grain, seed).tobytes() for stuff, scale, grain, seed in ((stone, 90, "", 1), (stone, 90, "", 1), (stone, 90, "", 2), (stone, 120, "", 1), (wood, 90, "h", 1), (wood, 90, "v", 1))]

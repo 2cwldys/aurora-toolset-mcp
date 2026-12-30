@@ -11,6 +11,12 @@ import maker  # noqa: E402
 
 
 class Stately(base.WithToolset):
+    def setUp(self):
+        super().setUp()
+        for one in self.materials()[:2]:  # gray noise for the pictures of the game, which GitHub doesn't have
+            one.start()
+            self.addCleanup(one.stop)
+
     def test_words_become_them_and_nobody_who_plays_them(self):
         for words, shape in (("an old tavern piano", "piano"), ("a spinet", "piano"), ("a white grand piano", "grand piano"), ("a harpsichord", "grand piano"), ("an organ", "organ"), ("a church organ 6 m high", "organ"),
                              ("a golden idol", "idol"), ("a stone god", "idol"), ("a grindstone", "grindstone"), ("a whetstone", "grindstone"), ("a market cross", "market cross"), ("a stone cross on steps", "market cross"),
