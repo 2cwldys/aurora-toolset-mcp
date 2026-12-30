@@ -22,7 +22,8 @@ TOUCH = 0.01  # m: nobody sees a smaller gap in the game
 # {shape: why pieces of it lie by themselves}. One that isn't loose any more has to go from here
 MEANT = {"campfire": "stones around it", "log pile": "round logs, each in the hollow between two", "mushroom": "three of them", "scarecrow": "straws in an open sleeve", "coin stacks": "coins",
          "playing cards": "cards", "dice": "dice", "flower arch": "roses on their stems, before the leaves", "painted scenery": "two rows of trees", "cannonballs": "a frame around them",
-         "apple tree": "apples among the leaves, which are no bodies"}
+         "apple tree": "apples among the leaves, which are no bodies",
+         "bag of chestnuts": "some fell out", "mittens": "a pair", "roasting spit": "a fire with stones around it"}
 
 
 class Built(Exception):

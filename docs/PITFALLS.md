@@ -2792,6 +2792,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   material or a place lets the same list of sentences run before and after. Test: `test_grown.Grown.test_what_is_made_of_a_tree_or_stands_under_one_is_no_tree`.
 - **"A market cross" became a stall, and "a stone cross on steps" stairs** (`things/stately.py`): where no shape knows the whole phrase, one that knows a word of it is taken, and nothing is left over that would tell. Whoever
   adds a shape asks for its usual names first and looks at what they give until now. Test: `test_stately.Stately.test_words_become_them_and_nobody_who_plays_them`.
+- **"A pearl on a marble pedestal" lost its marble** (`things/tales.py`): the two had become one shape, whose words swallowed what stood between them. `maker.made` puts one thing on another by itself, as soon as both have a
+  shape: whoever wants "X on a Y" adds only X. Test: `test_tales.Tales.test_a_pearl_lies_on_its_pedestal`.
 - **Hearing an area took four seconds before it began** (`earshot.py`, `scenes.py: sound`): the long background sounds of the game are packed (IMA ADPCM), and Python unpacked 25 s of rain number by
   number. The page does that itself now (`earshot.js: unpacked`), and a test holds both to the same numbers.
 - **A script that only a button of a window runs would be thrown out as unused** (`filenames.py: in_window`): what a window runs, opens and shows stands in a file with no fields. `in_window` tells it

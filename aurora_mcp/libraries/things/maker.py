@@ -54,7 +54,7 @@ VARIANTS = (*((tree, words_, new) for tree in ("tree", "birch tree", "apple tree
                                                                                                       (r"\b(in (full )?bloom|blooming|blossom(s|ing)?|flowering)\b", "blossom tree"))), ("table", r"\bround\b", "round table"), ("pillar", r"\b(broken|ruined|fallen|toppled|crumbling)\b", "broken pillar"), ("cylinder", r"\bbox\b", "cylinder"),
             ("box", r"\blid(ded)?\b|\b(that|it|can|which) (can )?opens?\b|\bopen(able|ing)\b", "lidded box"), ("crate", r"\blid(ded)?\b|\b(that|it|can|which) (can )?opens?\b|\bopen(able|ing)\b", "lidded box"),
             ("box", r"\b(open|empty|hollow)\b", "open box"), ("crate", r"\b(open|empty|hollow)\b", "open box"),
-            ("curtain", r"\b(torn|tattered|ragged|shredded|ripped|moth[- ]eaten)\b", "torn curtain"), ("post", r"\bribbons?\b", "maypole"), ("heap", r"\bcannon ?balls?\b", "cannonballs"), ("arch", r"\b(roses?|flowers?|floral|vines?|ivy|blossoms?|wedding)\b", "flower arch"))
+            ("curtain", r"\b(torn|tattered|ragged|shredded|ripped|moth[- ]eaten)\b", "torn curtain"), ("post", r"\bribbons?\b", "maypole"), ("heap", r"\bcannon ?balls?\b", "cannonballs"), ("sack", r"\bchestnuts\b", "bag of chestnuts"), ("pan", r"\bchestnuts\b", "roasted chestnuts"), ("arch", r"\b(roses?|flowers?|floral|vines?|ivy|blossoms?|wedding)\b", "flower arch"))
 FITTINGS = r"\b(bands?|straps?|hoops?|fittings?|trims?|hinges?|handles?|corners?|edges?|feet|foot|legs?|caps?|rims?|lids?|tops?|base|locks?|borders?|frames?|roofs?|canopy|awning|cushions?|bars|spokes|" \
            r"chains?|hilt|guard|pommel|grip|ornaments?|inlays?)\b"
 PARTS = ("what", "name", "says", "size", "at", "turn", "on", "from", "to", "thick", "outline", "profile", "repeat", "step", "around", "radius", "mirror", "material", "pattern", "trim")
@@ -129,7 +129,8 @@ def sized(shape, given=None, whole=None, larger=1.0, longer=None):
 
 def understood(text, material="", pattern="", trim="", says=""):
     """What somebody wants, from their words. What is given beside them counts more"""
-    wish = heard(text, material, pattern, trim, says)
+    wish = heard(re.sub(r"\b(?:chart|map)(s?) of the (?:night )?(?:stars|sky|heavens)\b", r"star chart\1", str(text), flags=re.I), material, pattern, trim, says)
+    wish = wish._replace(unused=" ".join(word for word in wish.unused.split() if word not in wish.shape.split()))  # "a pan of roasted chestnuts" is a pan until all of it was read
     if wish.shape not in GROWN:
         return wish
     shade = rf"(?:(?:dark|light|pale|bright) )?(?:{'|'.join(paintbox.known().colors)}|gold|silver)"
