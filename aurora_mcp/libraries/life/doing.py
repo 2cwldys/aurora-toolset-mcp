@@ -203,10 +203,15 @@ def sided(text):
     """ "To the left stands a guard" is said as "on the left", there the word before is one of WHERE, and "to the left of the throne" as "beside the throne" """
     text = re.sub(rf"\b{furniture.NEXT_TO}\b", lambda hit: "Beside" if hit[0][0] in "TOA" else "beside", text, flags=re.I)
     text = re.sub(rf"\bcorner\s+(?:on|to|at)\s+the\s+{furniture.SIDE}", r"\g<side> corner", text, flags=re.I)
+    text = re.sub(r"\bat\s+((?:the|an?|his|her|their)\s+(?:[\w-]+\s+)?[\w-]+?)(?:['’]s|(?<=s)['’])\s+(?:feet|side)\b", r"beside \1", text, flags=re.I)  # "a jester at the king's feet"
     return re.sub(rf"\b{furniture.TO_A_SIDE}", lambda hit: "On" if hit[0][0] == "T" else "on", text, flags=re.I)
 
 
 FAMILY = re.compile(r"\b(?:sons?|daughters?|child(?:ren)?|bab(?:y|ies)|mothers?|fathers?|brothers?|sisters?|wi(?:fe|ves)|husbands?|uncles?|aunts?|nephews?|nieces?|grand\w+|pupils?|apprentices?|m[ae]n|wom[ae]n)$", re.I)
+
+
+def low_names(names):
+    return {str(name).lower() for name in names}
 
 
 def given_to(text, start=0):
@@ -231,11 +236,12 @@ def understood(sentence, names=(), speech=True, here=()):
         what, many = over["what"], furniture.one_of(over["what"]) != over["what"] and " of " not in over["what"]
         says += ["*growls*"] if beast else [f"The {what} {'are' if many else 'is'} mine!", "I saw it first!" if not many else "I saw them first!", "Let go!"] if not says else []
         text = f"{text[:over.start()].rstrip(' ,') if beast else text[:over.start()] + ('argues' if over['ending'] in ('s', 'es') else 'arguing' if over['ending'] == 'ing' else 'argue')} {text[over.end():].lstrip()}"
-    if told := whereto.TOLD_TO.search(covered(text)):  # one talks to them, whichever of the two comes first
+    told, given = whereto.TOLD_TO.search(covered(text)), next(iter(given_to(covered(text))), None)
+    if told:  # one talks to them, whichever of the two comes first
         whom, ends = told["whom"] or told["whom2"], "ing" if told["does"].lower().endswith("ing") else "s" if told["does"].lower().endswith("s") else ""
         says += [] if says else ["*turns a page*"] if told["does"].lower().startswith("read") else ["Once upon a time..."] if re.search(r"stor|tale|legend|fable", told["what"] or told["what2"], re.I) else []
         text = f"{text[:told.start()]}talk{ends} to {whom}{text[told.end():]}"
-    if given := next(iter(given_to(covered(text))), None):  # one stands with them and holds it out, for no hand of the game takes anything
+    elif given:  # one stands with them and holds it out, for no hand of the game takes anything
         what, does = given["what"] or given["what2"], given["does"].lower()
         says += [] if says else ["Listen closely, I will show you once more."] if does.startswith("teach") else ["Look there!"] if does.startswith("show") else [f"*holds out {what}*"]
         text = f"{text[:given.start()]}talk{'ing' if does.endswith('ing') else 's' if does.endswith('s') else ''} to {given['whom'] or given['whom2']}{text[given.end():]}"
@@ -335,6 +341,9 @@ def understood(sentence, names=(), speech=True, here=()):
             if how not in ("next to", "close to", "over") and not lies and not re.search(r"\b(?:an?|his|her|its|their|with) [\w ]*(?:tattoo|picture)s?$", before, re.I):
                 acts.append(("", how, shorter(hit["what"]), "", (), ""))
                 text = before + " " + text[hit.end():]
+        elif (hit := re.search(rf"\s*,?\s*\b(?P<how>beside|behind|before|in front of)\s+(?P<what>{SMALL}(?:[\w-]+\s+)?[\w-]+)(?=\s*(?:$|[,.;]|\b(?:and|with|in|at)\b))", covered(text), re.I)) and (FAMILY.search(hit["what"]) or trade_of(hit["what"]) or shorter(hit["what"]) in low_names(names)):
+            acts.append(("", hit["how"].lower(), shorter(hit["what"]), "", (), ""))  # "a jester beside the king"
+            text = text[:hit.start()] + " " + text[hit.end():]
     text = re.sub(r"\s+([,.;:])", r"\1", " ".join(text.split()))
     text = re.sub(r"(?:[\s,;]+(?:and|who|that|which|while|then|also|he|she|they|is|are))+[\s,;.]*$|[\s,;]+$", "", re.sub(r"^[\s,;]+", "", re.sub(r",\s*(?=[,.])", "", text)))
     does = settled(acts, says, huddle)._replace(row=bool(row))
@@ -342,6 +351,8 @@ def understood(sentence, names=(), speech=True, here=()):
         return text, does._replace(day=(does.day or Act("sleep"))._replace(do="sleep", dead=True), night=None, says=(), also=())
     if away and does.day and not does.day.what and not does.day.stations:
         does = does._replace(day=does.day._replace(how=APART))
+    if (told or given) and does.day and does.day.do == "talk" and does.day.to and not does.day.what:  # right beside them: as people talk across a hall, the wine stayed six meters away from the king
+        does = does._replace(day=does.day._replace(how="beside", what=does.day.to))
     if does.day and does.day.do == "sit" and re.fullmatch(FLAT, does.day.what):  # no chair is brought to who sits on a rug
         does = does._replace(day=does.day._replace(do="rest"))
     if does.day and does.day.do == "sleep" and re.fullmatch(SEAT, does.day.what):  # who falls asleep on a bench sits there: lying down they would be on the ground beside it

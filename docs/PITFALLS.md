@@ -2201,6 +2201,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **The servant who brings the king wine stood six meters away from him, and the maids offered their cake to nobody.** Who talks to somebody is placed as one talks across a hall. Whoever gives, shows,
+  teaches or tells somebody something stands right beside them now (`doing.understood` says "beside" and whom), and the check asks for just that. "Two guards beside the king" and "a jester at the
+  king's feet" say where somebody is without a verb, too. Tests: test_life.Words.test_beside_somebody_needs_no_verb, test_deeds.Deeds.test_who_gives_something_is_beside_them.
 - **She slept on the floor beside her bed.** In the file somebody stands next to the bed, and the script lays them into it, as high as the bed is. The preview only knew how they lie, and not where: a
   user who looks at that picture must think that the bed was missed. Whatever a script moves at once is shown where it will be. Test: test_life.Pictures.test_how_somebody_is_seen.
 - **Nobody could play the new organ.** A lute is in the hands of whoever plays it, and to an organ or a piano one has to go. "Plays the church organ" was "not used", and with the word added alone it

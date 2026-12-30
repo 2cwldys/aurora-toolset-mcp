@@ -426,6 +426,8 @@ def deed(demand, files, areas):
         return MISSING, "nobody is there who could do it"
     verb = DEED.search(words) if not SOME.match(words) else None
     wanted = act_of(verb[0]) if verb else as_made(its[0]) if not SOME.match(words) and (its := re.search(rf"\b{re.escape(words.split()[-1])}\b[^\"]*", demand.how.partition('who="')[2].partition('"')[0]) if len(words.split()) < 2 else re.search(re.escape(words) + r"[^\"]*", demand.how) or [words]) else ""
+    if gets := next((words[start:end] for start, end in whereto.those_who_get(words)), ""):  # "serves cake to the guests": beside them, as doing.understood says it
+        wanted, verb, words = "talk", None, f" beside {gets}"
     if not verb and furniture.HOLDS_A_BOOK.search(words):
         wanted = "*turns a page*"
     if over := doing.QUARRELS.search(words):  # over a bone is no place, and only animals growl

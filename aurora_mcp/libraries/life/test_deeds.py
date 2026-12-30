@@ -58,6 +58,16 @@ class Deeds(unittest.TestCase):
     def states(self, wish, files):
         return [one.state for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind in ("doing", "talk")]
 
+    def test_who_gives_something_is_beside_them(self):
+        """The maids who serve cake "do talk", said the check, and that wasn't what it waited for"""
+        for wish in ("Two maids serve cake to the guests. Three guests.", "Two maids tell the guests a story. Three guests."):
+            for x, does, state in ((3, "talk", THERE), (30, "talk", WRONG), (3, "sleep", WRONG)):
+                there = area(*[somebody("Maid", x, n, does) for n in range(2)], *[somebody("Guest", 1, n, "sit") for n in range(3)])
+                self.assertEqual([one.state for one in demands.checked(demands.heard(wish), there, ("hall",)) if one.kind == "doing"], [state], (wish, x, does))
+        for x, state in ((2, THERE), (30, WRONG)):
+            there = area(somebody("King", 1, 1, "sit"), somebody("Jester", x, 1, "dance"))
+            self.assertEqual([one.state for one in demands.checked(demands.heard("A king. A jester at the king's feet."), there, ("hall",)) if one.kind == "doing"], [state])
+
     def test_where_somebody_is_counts_without_a_verb(self):
         """Of "a cook at the stove" the stove was left over as something that nobody can check"""
         for wish, place, about in (("A cook at the stove.", "at the stove", "A cook"), ("Two guards beside the door.", "beside the door", "Two guards"), ("An old man in the corner.", "in the corner", "An old man"), ("A king on the throne.", "on the throne", "A king")):
