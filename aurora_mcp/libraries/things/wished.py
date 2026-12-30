@@ -28,6 +28,11 @@ WORN = re.compile(r"\b(?:robes?|cloaks?|coats?|capes?|dress(?:es)?|gowns?|tunics
 REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over|above|around|to|through|from)\s+(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:[\w-]+\s+)?$", re.I)
 
 
+TICKS = re.compile(rf"(?<![\w'’-])(?P<what>(?:{demands.FIRST}\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|to|the|an?)\b)[a-z][\w'’-]*\s+){{0,2}}clocks?)\s+(?:(?:is|are)\s+)?(?:\w+ly\s+)?(?:tick(?:s|ing)?|chim(?:es?|ing))\b(?:\s+(?:\w+ly|away))?"
+                   r"(?:\s+(?P<at>(?:on|at|against|near)\s+(?:the|an?)\s+wall)\b)?", re.I)
+CLOCK = re.compile(r"\bclocks?\b", re.I)
+
+
 TRIMMED = re.compile(rf"\s+(?P<with>with\s+(?:(?:{demands.SHADES})(?:\s*,\s*|\s+and\s+)){{0,3}}(?:(?!(?:and|or|the|his|her)\b)[\w-]+\s+){{0,2}}(?:ribbons?|bands?|straps?|hinges?|fittings?|carvings?|runes?|stripes?|spikes?|studs?|handles?|wheels?))\b", re.I)  # what belongs to it
 
 
@@ -79,6 +84,13 @@ def hears(wish, so_far=()):
             if not any(one.start == start and one.kind == "thing" and one.words == words for one in so_far if "furnish" in one.how):  # that one was heard by somebody who can furnish with it
                 out.append(Demand(words, "thing", 1 if hit[0].lower() in ("ore", "firewood", "lumber") else demands.number(words, hit[0].lower()), start=start, how=made(words, wish, hit.end())))
                 out += [*set_on(words, wish, start), *trimmings(words, wish, hit.end())]
+    for hit in TICKS.finditer(wish):  # "A clock ticks on the wall": it is there. No clock of ours hangs, so it stands at the wall. If another sentence tells where it stands, that one counts
+        if all(hit.end("what") <= a or hit.start("what") >= b for a, b in taken) and not CLOCK.search(wish[:hit.start("what")] + wish[hit.end("what"):]):
+            taken.append(hit.span("what"))
+            words = hit["what"]
+            out.append(Demand(words, "thing", demands.number(words, words.split()[-1].lower()), start=hit.start("what"), how=f'make_thing(what="{words}{" at the wall" if hit["at"] else ""}", area="AREA")'))
+            if hit["at"]:
+                out.append(Demand(hit["at"], "thing", about=words, start=hit.start("at")))
     for one in so_far:
         if one.kind == "thing" and not one.about and one.many and one.start not in {other.start for other in out}:
             out += trimmings(one.words, wish, one.end)  # of what others heard

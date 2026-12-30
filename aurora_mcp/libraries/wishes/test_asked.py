@@ -138,6 +138,16 @@ class Asked(unittest.TestCase):
             self.assertEqual(self.heard(wish), [], wish)
         self.assertEqual([one[0] for one in self.heard("Two guards saddle the horses.")][:1], ["Two guards"])
 
+    def test_a_row_is_no_place_that_is_known(self):
+        """"In a row" became "in the row", and that is somewhere"""
+        call = lambda wish: next(one.how for one in demands.heard(wish) if one.kind == "person")
+        self.assertIn("in a row at the wall", call("Four children stand in a row at a wall.").replace("at a wall", "at the wall"))
+        self.assertIn("at the desk", call("A clerk sits at a desk."))
+
+    def test_who_is_only_named_is_named_in_the_call(self):
+        """"Between two guards sits a girl" made the call who="two\""""
+        self.assertEqual([one.how for one in demands.heard("Between two guards sits a small girl.") if one.words == "two guards"], ['make_person(area="AREA", who="two guards")'])
+
     def test_who_counts_money_is_no_count(self):
         self.assertEqual([one[0] for one in self.heard("Five thieves drink and count money")], ["Five thieves"])
         self.assertEqual([one[0] for one in self.heard("A count drinks there")], ["A count"])

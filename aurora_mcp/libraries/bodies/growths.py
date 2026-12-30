@@ -284,7 +284,7 @@ def made_wings(shelf, wish, form, dyes):
 def on_a_head(fields, haks=()):
     """What of ours has grown on somebody's head: {"crown"}, {"hair", "beard"}. Their fields tell only its number, its model says the rest"""
     number = int(fields.get("xAppearance_Head") or fields.get("Appearance_Head") or 0)
-    letter = NUMBERS.get(int(fields.get("Race", 6)))
+    letter = NUMBERS.get(int(fields.get("Appearance_Type", -1))) or NUMBERS.get(int(fields.get("Race", 6)))  # a child is a human with the body of a halfling
     if number < 200 or not letter:
         return set()
     try:

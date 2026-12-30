@@ -96,6 +96,12 @@ class Words(unittest.TestCase):
         self.assertGreater(self.heard("a long ponytail")["hair"].much, self.heard("a ponytail")["hair"].much)
         self.assertEqual(heads.told_of("eye", heads.Wish("patch", "right")), "a patch over the right eye")
 
+    def test_one_eye_is_a_patch(self):
+        for said in ("a boy with one eye", "she has a blind eye", "a one-eyed girl"):
+            self.assertEqual(self.heard(said)["eye"].form or "patch", "patch", said)
+        self.assertEqual([*self.heard("a man with a scar over one eye")], [*self.heard("a man with a scar over the left eye")])
+        self.assertNotIn("eye", self.heard("a woman with one green eye and one blue eye"))
+
     def test_give_somebody_a_scar(self):
         self.assertEqual(growths.given_to("give the guard a long black ponytail and a scar over the left eye", ["Guard"]), ("Guard", "a long black ponytail and a scar over the left eye"))
 

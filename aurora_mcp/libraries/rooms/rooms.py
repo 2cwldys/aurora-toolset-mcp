@@ -765,7 +765,7 @@ class Draft:
     """One way to do it"""
     def __init__(self, land, wish, box, deal, seed, names):
         self.land, self.wish, self.box, self.deal, self.seed, self.names = land, wish, box, deal, seed, names
-        self.rooms, self.entered, self.extras, self.reserved, self.lake, self.left, self.bridged = [], [], [], set(), set(), [], False
+        self.rooms, self.entered, self.extras, self.reserved, self.lake, self.left, self.bridged, self.built_on = [], [], [], set(), set(), [], False, set()
         self.links, self.trunk, self.doorsteps = [], [], []  # doorsteps: the tiles of each way in
         self.cut = gorges.cut(box, wish.crossing, deal, next((side for side, kind, _ in wish.ways_in if side in SIDE and not kind), None)) if wish.crossing else None
         self.ledges = []  # [(the corners of ground that lies higher, the tile with the slope that leads up, the side its foot is on)]
@@ -1162,6 +1162,7 @@ class Draft:
                     if isinstance(where, gorges.Spot):
                         gorges.at_the_door(self, entry["group"], *spot)
                     built |= {*self.land.covers(entry["group"], *spot)}
+                    self.built_on |= built
                     break
             else:
                 self.left.append(entry["path"][-1])
@@ -1187,7 +1188,7 @@ class Draft:
         (left, right), (low, high) = ((min(v), max(v)) for v in zip(*main.spots))
         rim = {(x, y) for x in range(x1, x2) for y in range(y1, y2) if x in (x1, x2 - 1) or y in (y1, y2 - 1)}
         gates = [self.rooms[n] for n in self.entered if self.rooms[n].name.startswith("Way out")]
-        ways = [sorted(room.tiles & rim) for room in gates]
+        ways = [sorted((room.tiles & rim) - self.built_on or room.tiles & rim) for room in gates]  # a house may stand at the way out, and the road goes past it
         outs = {tile for way in ways for tile in way}
         if what := wish.led.get("stream"):
             rows = [([(x, y) for x in range(left, max(right, left + 1))], [(x1, None), (x2 - 1, None)]) for y in (low - 1, high)] + [([(x, y) for y in range(low, max(high, low + 1))], [(None, y1), (None, y2 - 1)]) for x in (left - 1, right)]

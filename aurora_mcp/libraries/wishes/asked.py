@@ -233,6 +233,7 @@ def heard(wish, so_far=()):
             continue  # "her daughter is lost" asks for a talk of her, and for nobody who stands beside her
         if not again and (figure := those.get(start)):
             line = figure.line.replace('"', "'").replace("\n", "\\n")  # all that is said of them, whole, see cast.py
+            line = wish[start:end] if re.fullmatch(rf"one|{NUMBER.pattern}", line.strip(), re.I) else line  # "Between two guards sits a girl": of the two nothing else is said
             line = re.sub(r"\b(?:more|others)\b", same, line, count=1, flags=re.I) if same else line
             if figure.title and (hit := cast.before_them(wish, start, end)) and hit["name"] == figure.title:  # "Marta, a stout innkeeper": what she does later is told of Marta
                 start = wish.rindex(hit["name"], 0, start)

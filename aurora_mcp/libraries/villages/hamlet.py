@@ -98,10 +98,21 @@ def over_bridges(plan, area):
     return {tuple(tile): tuple(land.edges_of(*tile)) for tiles in plan.bridges(area) for tile in tiles}
 
 
+def on_roads(plan, area):
+    """{each tile of a road: the sides that it crosses}"""
+    land = plan.land(area)
+    is_road = lambda what: bool(what) and bool(ROAD.search(str(land.set.called.get(what, what))) or ROAD.search(str(what)))
+    return {tile: sides for tile in land.tiles() if (sides := {side for side, what in enumerate(land.edges_of(*tile)) if is_road(what)})}
+
+
 def beside_bridges(plan, area, thing):
-    """place() for one building, but never on a bridge nor where its road goes on: there the ground suits many, and the bridge would be gone. Then it stands as near to that spot as it can -> [what place() tells]"""
-    before, kept, noted = over_bridges(plan, area), dict(plan.drv.check.kept), [*plan.notes]
-    whole = lambda: before.items() <= over_bridges(plan, area).items()
+    """place() for one building, but never on a bridge or a road nor where these go on: there the ground suits many, and the bridge would be gone or the road cut in two. Then it stands as near to that spot as it can
+    -> [what place() tells]"""
+    before, roads, kept, noted = over_bridges(plan, area), on_roads(plan, area), dict(plan.drv.check.kept), [*plan.notes]
+
+    def whole():
+        now = on_roads(plan, area)
+        return before.items() <= over_bridges(plan, area).items() and all(sides <= now.get(tile, set()) for tile, sides in roads.items())
 
     def back():
         plan.drv.check.kept.clear()
@@ -109,7 +120,7 @@ def beside_bridges(plan, area, thing):
         plan.notes[:] = noted
     there = plan.standing(area)
     told = plan.place(area, [thing])[0]
-    if not told or not before or whole():
+    if not told or not before and not roads or whole():
         return told
     new = next((one for one in plan.standing(area) if one not in there), None)
     back()
@@ -117,14 +128,14 @@ def beside_bridges(plan, area, thing):
         land, (a, b) = plan.land(area), min(map(tuple, new["covers"]))
         entry = next(one for one in land.set.entries if land.set.groups[one["group"]]["name"] == new["name"] and len(land.covers(one["group"], a, b, 0)) == len(new["covers"]))
         near = lambda spot: min(math.dist(tile, (a, b)) for tile in land.covers(entry["group"], *spot))
-        free = [spot for spot in land.spots_for(entry["group"]) if not before.keys() & land.covers(entry["group"], *spot).keys()]
+        free = [spot for spot in land.spots_for(entry["group"]) if not (before.keys() | roads.keys()) & land.covers(entry["group"], *spot).keys()]
         for x, y, turns in sorted(free, key=lambda spot: (round(near(spot), 3), spot))[:24]:
             name = " > ".join(entry["path"]) + (f"#{entry['number']}" if entry["number"] else "")
             told = plan.place(area, [{one: what for one, what in thing.items() if one != "next_to"} | {"what": name, "x": x, "y": y, "turns": turns}])[0]
             if told and whole():
                 return told
             back()
-    plan.notes.append(f"NOT POSSIBLE, {thing['what']}: it would only fit where a bridge is, and the bridge stays")
+    plan.notes.append(f"NOT POSSIBLE, {thing['what']}: it would only fit where a {'bridge' if before else 'road'} is, and the {'bridge' if before else 'road'} stays")
     return []
 
 

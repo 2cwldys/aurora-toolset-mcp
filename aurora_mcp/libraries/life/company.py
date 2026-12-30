@@ -53,6 +53,7 @@ class Someone(NamedTuple):
     low: bool = False  # sits on the ground where no seat is: a beggar, or villagers around a fire
     leaves: str = ""  # why they can't be put on a stage, "he goes away at night": nobody gets down from it
     abreast: tuple = (0, 1)  # the number among so many who stand before the same: bride and groom are side by side
+    row: bool = False  # all of them on one line
 
 
 class Seat(NamedTuple):
@@ -185,6 +186,7 @@ class Company:
         for x, y in taken:
             self.used += [seat for seat in self.seats if math.dist((seat.x, seat.y), (x, y)) < 0.4]
             self.used += [Seat(thing.x, thing.y, 0, thing) for _, thing in self.things if thing.role in SAME["bed"] and math.dist((thing.x, thing.y), (x, y)) < thing.piece.deep / 2]
+        self.lines = {}  # {title: the spots of those who stand in a row}
         self.placed = []  # [(x, y, the group it belongs to or None)]
         self.stages = stages_in(git_data, self.rows, store)
         self.doorways = set()
@@ -567,6 +569,46 @@ class Company:
         way = wall(x, y)
         return round(x, 2), round(y, 2), degrees((-way[0], -way[1]))
 
+    def in_row(self, one, n, found, kind):
+        """The spot of the n-th of those who stand in a row: side by side on one line, all with the same look. Found is where the first of them would stand alone. None: the line has no room for this one"""
+        if n and one.title in self.lines:
+            line = self.lines[one.title]
+            return line[n] if n < len(line) else None
+        if not found:
+            return None
+        starts, high = [found], self.room.high
+        behind = lambda x, y, turn: kind != "wall" or any(self.room.cell(x + math.sin(math.radians(turn)) * k * STEP, y - math.cos(math.radians(turn)) * k * STEP) not in high for k in range(1, 6))  # the wall goes on there
+        if kind == "wall":  # any place along the walls will do: the one with enough room that is nearest
+            inner = [cell for cell, away in self.room.away.items() if 0.45 <= away <= 0.95 and not cell[0] % 3 and not cell[1] % 3]
+            for x, y in sorted(map(self.room.spot, inner), key=lambda spot: math.dist(spot, found[:2])):
+                way = min(space.WAYS.values(), key=lambda way: next((k for k in range(1, 9) if self.room.cell(x + way[0] * k * STEP, y + way[1] * k * STEP) not in self.room.high), 9))
+                starts.append((round(x, 2), round(y, 2), degrees((-way[0], -way[1]))))
+        else:
+            turn, back = math.radians(found[2]), [far / 2 for far in range(9)]
+            starts += [(round(found[0] + math.sin(turn) * far, 2), round(found[1] - math.cos(turn) * far, 2), found[2]) for far in back[1:]]
+        best = []
+        for x, y, turn in starts:
+            along = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+            free = lambda far, gap, x=x, y=y, along=along, turn=turn: self.fits(x + along[0] * far, y + along[1] * far, gap) and behind(x + along[0] * far, y + along[1] * far, turn)
+            for gap in (CLOSE, 0.8):
+                line = [0.0] if free(0.0, gap) else []
+                for way in (1, -1):
+                    last = 0.0
+                    while line and len(line) < 2 * one.many and (far := next((last + way * (gap + k / 4) for k in range(5) if free(last + way * (gap + k / 4), gap)), None)) is not None:  # past a plant or a post
+                        line.append(far)
+                        last = far
+                line = sorted(sorted(line, key=abs)[:one.many])
+                if len(line) > len(best):
+                    best = [(round(x + along[0] * far, 2), round(y + along[1] * far, 2), turn) for far in line]
+                if len(line) >= one.many:
+                    break
+            if len(best) >= one.many:
+                break
+        self.lines[one.title] = best
+        if len(best) < one.many:
+            self.note(f"only {len(best)} of {one.many} {one.title} have room in one row")
+        return best[0] if best else None
+
     def in_the_middle(self, one, n):
         spot = self.near(*self.open_spot(), 7, CLOSE if one.huddle else 1.8, 0.6 if one.act and one.act.do == "dance" else BODY)
         return spot and (*spot, toward(*spot, *self.focus()))
@@ -767,6 +809,8 @@ class Company:
             spot = self.near(*corners[n % 4], 8)
             found, at = spot and (*spot, toward(*spot, *self.frame.middle)), "near the entrance" if one.trade == "beggar" else "in the corner"
         found = found or self.in_free_parts(one, n, one.title if one.talks or one.huddle else None)
+        if one.row and one.many > 1:
+            found = self.in_row(one, n, found, goal.kind if goal else "") or found
         if not found:
             self.note(f"no room was left for {title}")
             return None

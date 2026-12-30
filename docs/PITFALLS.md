@@ -2516,12 +2516,30 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"Between two of the bigger boys sits a small girl" was heard as a girl, and no more** (`deeds.is_between`): "between" was no place. She sits between two if one is on each side of her, within 5 m. And "between two guards sits a girl" called for
+  who="two" (`asked.py`): of whom nothing else is said, the call has the whole name. Test: `test_somebody_sits_between_two_others`, `test_who_is_only_named_is_named_in_the_call`.
+- **A boy with one eye had two, and nobody said so** (`people.py`, `heads.NOUNS`, `proof.looks_so`): the game's own children are one whole model. For a patch or a scar they get the body of a halfling as for hair and clothes, and women get
+  a patch, too, for whom the game has no such head. The check reads it from the made head. It took a yellow dress for a yellow scarf: the game has none, and that is said. Test: `test_one_eye_is_a_patch`,
+  `test_a_patch_of_ours_and_a_scarf`.
+- **"A clock ticks on the wall" was heard by nobody** (`wished.TICKS`): what a thing does tells that it is there, too, and not only that it stands or lies. No made clock hangs, so it stands at the wall. Its ticking stays unheard, for the
+  game has no such sound. Test: `test_a_clock_that_ticks_is_there`.
+- **"In a row at the wall" was a loose crowd at the wall** (`company.in_row`, `deeds.is_row`): each looked for a spot of their own near the others. The first of them takes the line for all now, along the wall or across the way they look, and
+  who has no room on it is told. The check measured nothing, and asked for a place called "lin". Test: `test_who_stands_in_a_row_stands_on_one_line`, `test_a_row_is_looked_for`, `test_a_row_is_no_place_that_is_known`.
+- **"Two of them hold books" was a thing, and "One of them sleeps" nothing** (`deeds.OF_THEM`, `furniture.books_held`): a sentence that begins with a part of a group tells of those who were named before it, and the check counts only
+  so many. No hand in the game holds a book: who has one shows "*turns a page*" now and then, and reads if nothing else is said. "A shelf with books" holds them for nobody. Test: `test_a_part_of_them_holds_books_or_sleeps`,
+  `test_who_holds_a_book_reads`.
 - **"Three barrels on the right" were looked for beside a thing called "the right"** (`fittings.py`, `deeds.py`): there is none, so the wish counted as not met, the same call was made three times, and
   there were nine barrels. A side of a room is a part of it, as its corners and its middle are, and nothing in the files has that name. Which side is the left one is asked in one place
   (`leftright.py`), by whoever furnishes the room, whoever sends somebody there and whoever checks afterwards: as one sees it who comes in and looks to the far end. Where nobody can tell, as under the
   open sky, the check says so instead of "wrong". Tests: `test_on_which_side_of_the_room_it_stands`, `test_left_is_left_for_whoever_comes_in`, `test_whether_they_are_on_that_side`.
 - **The road over a bridge ended two tiles before the road of the village** (`hamlet.one_road`): the bridge brings a piece of road of its own, and nobody led it on. It is joined with the nearest other one, or the answer says why not. In a
   forest one walks on what is called forest: there is no meadow to paint, and asking for one made every road fail. Test: `test_the_road_over_the_bridge_and_that_of_the_village_are_one`.
+- **A lodge was put onto the road of the village, and cut it in two** (`hamlet.beside_bridges`): `place` clears what a building stands on, and only bridges were kept. Each side of a road that crosses to the next tile has to be
+  there afterwards, too, else the building goes to the nearest free spot beside it. Test: `test_no_house_stands_on_the_road`.
+- **"No room for: Lodge, a road", above the line with the road that was laid** (`plans.py`): the line was dropped only if all of its parts were built after all. Each part is looked at by itself now, and a road counts where a line
+  begins with "Road from tile" or "Road from the way in". Test: `test_a_road_that_was_laid_afterwards_had_room`.
+- **"A village with a road, five houses" made no area at all** (`rooms.lead`): a house stood on the tile at the border where the road began, and the whole plan was refused. A road begins beside the houses at the way out. Test:
+  `test_a_road_begins_beside_the_house_at_the_way_out`.
 - **"Two torches before the houses" was checked as if they stood anywhere** (`fittings.hears`): `furnish` knew the words and the wish did not, so its call said something else. A new place in `housing.py` goes into `hears` and
   `thing_checked`, too. Test: `test_what_stands_before_the_houses`.
 - **Four lanterns "between the houses" stood in one row on the green.** `housing.strung` finds the spots halfway from house to house, but the wish gave furnish only "lanterns". "Between the houses"

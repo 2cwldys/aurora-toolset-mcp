@@ -386,6 +386,15 @@ class Insides(unittest.TestCase):
                     self.assertTrue({tile for tile, _ in self.lanes(plan, "stream")} & {tile for tile, _ in self.lanes(plan, "road")}, said)
                     self.assertFalse(plan.shaped.missing())
 
+    def test_a_road_begins_beside_the_house_at_the_way_out(self):
+        """"A road, five houses and an inn" made no area at all: a house stood where the road began"""
+        with mock.patch.dict(SETS, tford=ford(built=(("House 1", []), ("House 2", [])))):
+            for number in (1, 2, 6, 7):
+                with self.subTest(number):
+                    plan, area, said = self.planned(f"a village with a road, five houses, plan {number}", 7, 7, base="tford")
+                    self.assertRegex("\n".join(said), r"\nA road")
+                    self.assertFalse({tile for tile, _ in self.lanes(plan, "road")} & {(one["x"], one["y"]) for one in plan.shaped.extras}, said)
+
     def test_mountains_that_a_tileset_does_not_have_are_told(self):
         """"A mountain village" was built on a meadow, and the answer didn't say a word about it"""
         with mock.patch.dict(SETS, tford=ford()):

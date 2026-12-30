@@ -924,7 +924,7 @@ class Sentence:
         if not old and not read.job and not read.classes and not read.beast and (hit := re.search(rf"(?<![\w-])(?:{CHILD})(?![\w-])", self.text)):  # the game has models of its own for them
             code = "nw_femalekid01" if self.female else "nw_malekid01"
             read.beast = next((r for r in read.creatures if r["resref"].lower() == code), None)
-            if read.beast and (read.hair or read.skin or read.tattoo or read.head is not None or read.tags & faces.STYLES or any(t.kind in (*WORN, "cloak", "helmet") for t in read.things)):
+            if read.beast and (read.hair or read.skin or read.tattoo or read.head is not None or read.tags & {*faces.STYLES, "eyepatch", "scar"} or any(t.kind in (*WORN, "cloak", "helmet") for t in read.things)):
                 # on these no hair and no clothes can be changed, and a girl in a red dress was a woman. A halfling's body has the size of a child and shows both
                 kid, read.beast, self.build, read.called = code, None, "Halfling", singular(re.sub(r"children$", "child", hit[0].split()[-1].lower()))
                 self.told.append(f"the game's own {'girl' if self.female else 'boy'} is one whole model, on which no hair and no clothes show, so {'they have' if self.many > 1 else 'she has' if self.female else 'he has'} the body of a halfling, which is as tall as a child")
