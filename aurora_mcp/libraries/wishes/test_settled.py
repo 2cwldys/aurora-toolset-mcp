@@ -47,6 +47,13 @@ class Settled(unittest.TestCase):
             self.assertTrue(said, wish)
             self.assertEqual({one[one.index(", also"):] if ", also" in one else "" for one in said}, {more}, wish)
 
+    def test_what_one_works_with_stands_where_they_work(self):
+        """A gnome worked in the laboratory with potions, and the potions stood in the library"""
+        rooms = "A school with a library, a laboratory and a kitchen. "
+        for wish, room in (("A pupil reads in the library, and a gnome works in the laboratory with potions.", "laboratory"), ("In the kitchen a gnome works with potions.", "kitchen"), ("Potions stand in the library.", "library"), ("There are potions.", "")):
+            how = next(one.how for one in demands.heard(rooms + wish) if one.kind == "thing" and one.words.lower() == "potions").split("\n")[0].replace("Potions", "potions")
+            self.assertEqual(how, f'furnish(area="AREA", what="potions"{f', where="the {room}"' if room else ""})', wish)
+
     def test_a_trap_is_for_the_level_of_the_wish(self):
         """The second try of a call for a trap said "for level 3", also in a mine for level 5"""
         for wish, level in (("A mine for a party of level 5. Six traps, the deeper the harder, never on the way in.", "5"), ("A mine. Six traps, the deeper the harder, never on the way in.", "3")):

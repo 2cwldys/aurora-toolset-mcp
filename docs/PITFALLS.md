@@ -1317,6 +1317,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **The gnome worked in the laboratory, and his potions stood in the library** (`wishes/props.py: into_rooms`): a thing got its room only from what is said behind it ("barrels in a side cave"). With
+  "in the laboratory with potions" the room is said before. Test: `test_settled.Settled.test_what_one_works_with_stands_where_they_work`.
 - **One of eight merchants was there, though eight stood behind their stalls** (`wishes/proof.py: TITLES`): "somebody" is a fishmonger, a baker and a tailor, and only the call says so. They are
   counted by the names it gives them. Test: `test_proof.Proof.test_somebody_behind_each_stall_is_who_the_call_names`.
 - **What is said of two places was looked for in one** (`wishes/air.py: checks`): "it gets darker the deeper one goes" belongs to the lower level, and that one is as dark at its end as at its
