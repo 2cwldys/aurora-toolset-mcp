@@ -2431,6 +2431,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 - **A flock of six sheep became six men who are called "Sheep Graze"** (`nearest.py`, `monsters/farmyard.py`): the game has no sheep, and a word that nobody knows is a name. There are sheep, goats and pigeons
   of our own now, and once one is in the module, the same words mean it. Test: `test_a_flock_stands_in_the_module`.
+- **"Pigs" in a farmyard were a thing to be modeled, "2 pigs"** (`monsters/farmyard.py`): the game has a boar and no pig, so the wish took them for no living being, and make_person refused them. The pig is
+  one of our own now. Two words need care: "a farmer sows wheat" has no sow in it, and "a roast pig" lies on the table. Tests: `test_who_is_meant`, `test_pigs_in_a_farmyard_are_alive`.
 
 ## A place, and who and what is in it
 - **"No way leads to the helmsman", though stairs lead up to the wheel.** They are 1.15 m wide, and the search for a way wanted 60 cm on each side of somebody. In the game a person takes up 30 cm

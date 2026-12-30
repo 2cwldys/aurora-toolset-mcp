@@ -2,9 +2,9 @@
 # Monsters, animals and people of your own
 How to model in Blender, export and preview: guide `models`.
 
-## Sheep, goats and pigeons are ready
+## Sheep, goats, pigs and pigeons are ready
 The game has none. `make_monster(hak, code="sheep", name="Sheep")` without model and moves_like makes one with bones, body and movements of its own. The name says how it looks:
-"Black Sheep", "Ram", "Lamb", "Billy Goat", "White Dove". You need no call of your own for them: "six sheep graze on the hill" and "a boy herds two goats" in make_person make them along with it. With moves_like or model it is one on the bones of a donor, as below.
+"Black Sheep", "Ram", "Lamb", "Billy Goat", "Black Pig", "Piglet", "White Dove". You need no call of your own for them: "six sheep graze on the hill" and "a boy herds two goats" in make_person make them along with it. With moves_like or model it is one on the bones of a donor, as below.
 
 ## A new body
 1. Choose a creature of the game with a similar build, the donor: its bones and movements become those of the new one. Two legs and long arms: Troll, Ogre,
