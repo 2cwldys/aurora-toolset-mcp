@@ -69,6 +69,18 @@ For a border, a harbor, a yard and a house: *"a barrier across the road"*, *"a r
 
 For a schoolhouse, or the study of somebody who hunts: *"a blackboard"*, *"a stuffed owl"*.
 
+<div align="center">
+<img src="../../../../docs/images/things_green.webp" alt="A village green with a half-timbered house: a tall stone cross on eight-sided steps with four children around it, a hedge with white flowers, a tree in bloom, an apple tree with red apples and a large oak behind it" width="100%">
+</div>
+
+For a village green: *"a market cross"*, *"a hedge with white flowers"*, *"an apple tree"*, *"a cherry tree in bloom"*, *"an oak"*. There are birches, willows, firs, trees in autumn and bare ones as well, and people walk beneath their leaves and around their trunks.
+
+<div align="center">
+<img src="../../../../docs/images/things_hall.webp" alt="A hall with a plank floor: a man with white hair in black stands at the keys of a large organ with silver pipes, before him a dark blue chart of the stars on a stand, a golden idol with green eyes, and three people at a grand piano" width="100%">
+</div>
+
+For a chapel, a hall or a temple: *"an organ"*, *"a grand piano"*, *"a golden idol with green eyes"*, *"a star chart"*. Somebody can use them: *"An old man plays the organ"* puts him before its keys. The game has no sound of an organ or a piano, so choose the music of the area for it.
+
 For a harvest festival, a wedding and a haunted theater, each from its own few words: *"a tall pole with ribbons"*, *"a pumpkin"*, *"a scarecrow"*, *"an arch of roses"*, *"a white wedding cake"*, *"a torn red curtain"*, *"playing cards"*, *"a hammock"*. The game has none of them.
 
 <details>
