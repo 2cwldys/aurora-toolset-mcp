@@ -49,7 +49,6 @@ class Sites(unittest.TestCase):
         self.assertEqual([*self.calls("A forest with a hut. Under the hut lies a crypt with a ghoul.")], ["Forest", "Hut", "Crypt"])  # what lies below it is reason enough
         self.assertEqual([*self.calls("A village with a tavern and a well. Two guards drink at a table.")], ["Village"])
 
-    @mock.patch.object(palette, "rows", lambda kind, *_: [GHOUL] if kind == "creature" else [])
     def test_a_place_has_the_name_that_the_user_gives_it(self):
         """Port Elm was made as "Port", Elmwood as "Small Village" """
         for wish, name, rooms in (("Port Elm, a harbor village by the sea with a smithy. A smith works there.", "Port Elm", ("a harbor village", "a smithy")), ("Elmwood, a small village by a river.", "Elmwood", ("a small village", "a river")),
@@ -65,6 +64,7 @@ class Sites(unittest.TestCase):
         """It had the name and nothing else, and became a living room"""
         self.assertEqual(self.calls("A courtroom in a rich town. A judge sits there.")["Courtroom"]["rooms"], "a courtroom")
 
+    @mock.patch.object(palette, "rows", lambda kind, *_: [GHOUL] if kind == "creature" else [])
     def test_levels(self):
         wish = "A sunken crypt on two levels. Above: a chapel. Below: three groups of ghouls and a coffin. A bench stands there. It gets darker the deeper one goes."
         made = self.calls(wish)
