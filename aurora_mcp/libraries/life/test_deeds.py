@@ -239,7 +239,8 @@ class Deeds(unittest.TestCase):
         how = [one.how for one in demands.heard("A king. The queen sits beside him") if one.kind == "doing"]
         self.assertEqual(how, ['make_person(area="AREA", who="The queen sits beside the king")'])
         for x, state in ((3, THERE), (30, WRONG)):
-            self.assertEqual(self.states("A king. The queen sits beside him", area(somebody("King Harald", 1, 1, "sit"), somebody("The Queen", x, 1, "sit"))), [state])
+            for queen in ("The queen", "The queen in a blue dress"):  # a dress is no place, though she is in it
+                self.assertEqual(self.states(f"A king. {queen} sits beside him", area(somebody("King Harald", 1, 1, "sit"), somebody("The Queen", x, 1, "sit"))), [state])
 
     def test_another_way_brings_the_place_first(self):
         how = next(one.how for one in demands.heard("Four guards: two beside the throne") if one.kind == "doing").split("\n")

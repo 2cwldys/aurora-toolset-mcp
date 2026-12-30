@@ -101,6 +101,13 @@ class Proof(unittest.TestCase):
         self.assertEqual(self.states("the king", somebody("Mary"), mary__utc=blueprint("make_person: Mary: a maid who serves the king")), [("the king", "missing")])
         self.assertEqual(self.states("a maid", somebody("Mary", sex=1), mary__utc=blueprint("make_person: Mary: a maid who serves the king")), [("a maid", "there")])
 
+    def test_somebody_behind_each_stall_is_who_the_call_names(self):
+        """Eight merchants stood behind eight stalls, and "only 1 of 8" was there: only one of them was called a merchant"""
+        wish = "A market square: two stalls with fish and bread, each with somebody behind it who sells them."
+        for names, state in ((("Fishmonger", "Baker"), demands.THERE), (("Fishmonger", "Fishmonger"), demands.MISSING), (("Baker",), demands.MISSING), ((), demands.MISSING)):
+            self.assertIn(("somebody", state), self.states(wish, *map(somebody, names)), names)
+        self.assertIn("Baker: nobody there is called so", self.why(wish, somebody("Fishmonger")))
+
     def test_her_son_stands_there_by_his_name(self):
         wish = "Marta begs the player to find her son Pim and pays 100 gold for it"
         self.assertIn(("her son Pim", "there"), self.states(wish, somebody("Pim")))

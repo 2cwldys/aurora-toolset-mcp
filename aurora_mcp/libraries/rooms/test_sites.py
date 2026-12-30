@@ -338,6 +338,16 @@ class Sites(unittest.TestCase):
             self.assertEqual(state(*given), (demands.MISSING, "nothing stands before that door"), given)
         self.assertEqual(sites.checks(demands.Demand("behind crates", "way"), {}, ("cellar",))[0], demands.MISSING)
 
+    def test_what_the_game_names_by_a_number_stands_there_too(self):
+        """The crates of the game have no text of their own, only the number of one: nine were put before the door, for none was seen"""
+        root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
+        at = lambda x: {"X": gff.Float(x), "Y": gff.Float(5.0)}
+        root["Door List"] = gff.List([gff.Struct(8, Tag=gff.CExoString("cave_to_secretwayout"), **at(5.0))])
+        root["Placeable List"] = gff.List([gff.Struct(9, LocName=gff.CExoLocString(gff.Dword(5599), {}), TemplateResRef=gff.ResRef("plc_box1"), **at(7.0))])
+        gff.write(out, root, b"GIT ")
+        with mock.patch.object(palette, "text_of", {5599: "Crate"}.get):
+            self.assertEqual(sites.checks(demands.Demand("behind crates", "way"), {"cave.git": out.getvalue()}, ("cave",)), (demands.THERE, ""))
+
     def test_a_place_is_there_once_an_area_has_its_name(self):
         def files(name):
             root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()

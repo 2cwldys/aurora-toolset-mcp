@@ -1,5 +1,6 @@
 """Whether those who are asked for stand there, for demands.CHECKS: their number, race and sex, and whether what they wear, hold and look like is what was said. It reads the files of the module or
 of a preview, never what somebody says about them. Where the files can't tell, such as whether somebody is loyal, it says so and doesn't count it as seen"""
+import collections
 import re
 
 import asked, colors, creatures, demands, faces, footprint, furniture, growths, people, wardrobe
@@ -115,6 +116,7 @@ def meant_by(words, files, areas):
     return found or [(one[3], one[1]) for one in folk(files, areas) if (name := creatures.called(one[1]))[:1].isupper() and re.search(rf"(?<![\w'’-]){re.escape(name)}(?![\w'’-])", words)]  # "Berta, a baker" stands there as Berta
 
 
+TITLES = re.compile(r'(?:who="|\\n)([A-Z][\w\'’ -]*):')  # "Baker: a man in an apron\\nTailor: .."
 OF_THEIRS = re.compile(r'who="(?:(?:his|her|their|my|our)\s+(?:[\w-]+\s+){1,2}?(?P<son>[A-Z][\w-]+)|(?P<name>[A-Z][\w\'’-]+):)')
 
 
@@ -122,6 +124,9 @@ def person(demand, files, areas):
     if re.search(r"\bone$|^another$", demand.words, re.I) and (kind := re.search(r'who="(?:[^":]*:\s*)?(?:an?|another)\s+([\w-]+)', demand.how)):  # "three wolves and a bigger one": a second kind of them
         kinds = {str(one.get("TemplateResRef", "")).lower() for words, one, *_ in folk(files, areas) if re.search(rf"\b{re.escape(kind[1].lower())}", words)}
         return (THERE, "") if len(kinds) > 1 or kinds and demand.words.lower() == "another" else (MISSING, f"only one kind of {kind[1]} is there")
+    if demand.many > 1 and len(titles := TITLES.findall(demand.how)) >= demand.many:  # "eight stalls, each with somebody behind it": the call says who they are
+        lost = [*(collections.Counter(titles) - collections.Counter(creatures.called(one[1]) for one in folk(files, areas))).elements()]
+        return (THERE, "") if len(titles) - len(lost) >= demand.many else (MISSING, f"{', '.join(lost)}: nobody there is called so")
     more = re.search(r"\b(?:more|others)$", demand.words, re.I) and re.search(r'who="[\w-]+\s+(?:[\w-]+\s+)??(\w+s|\w*(?:men|women|children|folk))\b', demand.how)  # "ten more", of those who were told before: the call says who that is
     called, good, wrong, left = those(more[1] if more else demand.words, files, areas)
     if demand.many == 0:

@@ -38,6 +38,21 @@ def every(line):
 
 
 class Settled(unittest.TestCase):
+    def test_who_fights_there_gets_the_level_of_the_wish(self):
+        """Eight goblins of level 1 waited in a mine "for a party of level 5": they stood there before the levels came, so they were left alone"""
+        levels = lambda wish: [given["what"] for one in demands.heard(wish) if one.kind in ("loot", "trap") for tool, given in ready.calls(one.how)[:1] if tool == "grade"]
+        for wish, more in (("A mine for level 5. Four goblins and an ogre chief stand there.", ", also the goblin"), ("A cave for a party of level 3. Three wolves and two trolls guard it.", ", also the wolf, also the troll"),
+                           ("A mine for level 5. A half-orc woman and three farmers stand there.", ""), ("A mine. Four goblins stand there. Six traps.", "")):
+            said = levels(wish)
+            self.assertTrue(said, wish)
+            self.assertEqual({one[one.index(", also"):] if ", also" in one else "" for one in said}, {more}, wish)
+
+    def test_a_trap_is_for_the_level_of_the_wish(self):
+        """The second try of a call for a trap said "for level 3", also in a mine for level 5"""
+        for wish, level in (("A mine for a party of level 5. Six traps, the deeper the harder, never on the way in.", "5"), ("A mine. Six traps, the deeper the harder, never on the way in.", "3")):
+            hows = " ".join(one.how for one in demands.heard(wish) if one.kind == "trap")
+            self.assertEqual(set(re.findall(r"level (\d)", hows)), {level}, hows)
+
     def of(self, wish, kind=""):
         with mock.patch.object(asked, "rows", lambda: ROWS):
             return [one for one in demands.heard(wish) if one.kind == kind or not kind]

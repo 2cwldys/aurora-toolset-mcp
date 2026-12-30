@@ -252,11 +252,11 @@ def settles(wish, some):
 
 
 def for_a_level(wish, some):
-    """Traps and loot need a level. A wish that names none, and has nobody to fight, gets those for level 3 when the first call finds none: the user sees it in the preview. And where no trap of that kind is so easy, any trap is better than none"""
-    out = []
+    """Traps and loot need a level. A call that names none gets that of the wish. A wish without one, and has nobody to fight, gets those for level 3 when the first call finds none: the user sees it in the preview. And where no trap of that kind is so easy, any trap is better than none"""
+    out, level = [], its[1] if (its := re.search(r"\blevels?\s+(\d+)", wish, re.I)) else 3
     for one in some:
         if one.kind in ("loot", "trap") and (hit := re.match(r'grade\(area="AREA", what="([^"]*)"\)$', one.how)) and not re.search(r"\blevels?\s+\d", hit[1], re.I):
-            easy = "a trap, for level 3" if one.kind == "trap" and one.many < 2 else f"{hit[1].rstrip(' .;,')}, for level 3"
+            easy = f"{'a trap' if one.kind == 'trap' and one.many < 2 else hit[1].rstrip(' .;,')}, for level {level}"
             one = one._replace(how=f'{one.how}\ngrade(area="AREA", what="{easy}")')
         out.append(one)
     return out

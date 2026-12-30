@@ -410,7 +410,8 @@ def deed(demand, files, areas):
         wanted = "*growls*" if doing.GROWLS.search(demand.about) else "talk"
     place = PLACE.search(f"{words[:over.start()]}{words[over.end():]}" if over else words) if not FAR_FROM.search(words) else None
     if place and (HIM.match(place["what"]) or re.fullmatch(r"it|them", place["what"].strip())):  # the call that brings it says who "him" is, and what "it" is
-        place = PLACE.search(demand.how.partition('who="')[2], len(demand.about)) or place
+        call = demand.how.partition('who="')[2]
+        place = PLACE.search(call, max(len(demand.about), call.find(verb[0]) if verb else 0)) or place  # "in a blue dress sits beside the king": where somebody sits is told after the verb
     amid = BETWEEN.search(words)
     noun = re.sub(r"\W+$", "", demand.about).split()[-1].lower()
     part = PART.match(words)

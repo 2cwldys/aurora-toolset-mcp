@@ -7,6 +7,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A crate had no name** (`rooms/sites.py: checks`, `wishes/trimmings.py: label`): what the game itself names has only the number of a text in its file. Whoever read the text in the file alone saw
+  nothing there, so nine crates were put before one door. `creatures.called` reads both. Test: `test_sites.Sites.test_what_the_game_names_by_a_number_stands_there_too`.
+- **Files of the game that the game doesn't have** (`rooms/sites.py`, `wishes/trimmings.py`, `guides/items.md`): crates before a secret door had the name of a file that never was, and a guide said to
+  copy a shop that isn't there. The tool looked for the next best and said so in one line that nobody read. Every name of a file of the game in our code and guides is looked up in the installed game
+  now. Test: `test_gameplay.NamedInOurCode.test_every_file_of_the_game_that_we_name_is_there`.
 - **Work that was never saved was deleted with the leftovers** (`leftovers.py: all_saved`): the toolset did not say which module it had open, and `Path("")` is no missing file but the folder where the
   server runs. Something had just been changed there, so the newest change counted as saved. *A path that may be empty is asked for with `if not str(path)` before anybody looks at its time or its
   size, and what is not known never counts as saved.*
@@ -1312,6 +1317,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **One of eight merchants was there, though eight stood behind their stalls** (`wishes/proof.py: TITLES`): "somebody" is a fishmonger, a baker and a tailor, and only the call says so. They are
+  counted by the names it gives them. Test: `test_proof.Proof.test_somebody_behind_each_stall_is_who_the_call_names`.
+- **What is said of two places was looked for in one** (`wishes/air.py: checks`): "it gets darker the deeper one goes" belongs to the lower level, and that one is as dark at its end as at its
+  entrance. The call names both levels, so both are looked at. Test: `test_air.Air.test_darker_in_the_second_of_two_levels`.
+- **The place of "beside him" was a blue dress** (`life/deeds.py: deed`): who "him" is stands in the call, and the first "in" there told what she wears. Where somebody sits is told after the verb. So
+  the queen was made and seated three times. Test: `test_deeds.Deeds.test_him_is_who_was_spoken_of`.
+- **A review that is stricter than the tool it sends one to** (`levels/spoils.py: who_fights, checks`): grade leaves a single hard fight and lets a mine get harder with its depth, and the review
+  called both wrong. So the same call was made again and again, or wolves were made weaker that were just right. What a tool leaves alone, its check has to let pass. Tests:
+  `test_spoils.Spoils.test_the_only_fight_of_a_place_may_be_a_hard_one`, `test_spoils.Spoils.test_loot_and_its_level`.
+- **"Also the wolves" changed no wolf** (`levels/newcomers.py: MANY`): a name with an s at its end was looked for, and one says wolves, harpies, thieves and lizardmen. Test:
+  `test_newcomers.Who.test_wolves_are_the_wolf`.
 - **What stood right was called wrong, three times in one town** (`life/deeds.py: is_near, away`, `villages/homes.py: is_quay`): "at the water" was looked for at the smith's water trough, "near the
   inn" at the middle of a house that is eighteen meters deep, and a quay by its name, though a city's tileset only has paving that meets water. An agent mends what is right then, and makes it worse.
   Whoever writes a check lets it look at something that is right, too, and at the picture of it. Tests: `test_deeds.Deeds.test_at_the_water_is_the_shore_and_no_trough`,
@@ -2133,6 +2149,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **Goblins of level 1 in a mine for level 5** (`wishes/trimmings.py: grown_too`): who stood there before the levels came is left as they are, and those of the same wish stood there already. The call
+  for the levels names them now: "also the goblin". Test: `test_settled.Settled.test_who_fights_there_gets_the_level_of_the_wish`.
 - **The baker's bread lay on the cobbles** (`wishes/wares.py`): the market of a city's tileset counted as his stall, so none was made, and nothing can lie on a piece of the ground. Goods need a stall
   that stands there as a thing. The first mend changed nothing: this check said "missing", another library had seen the tile and said "there", and the good answer wins. Who knows better than all others
   gives three values, see `demands.checked`. Test: `test_settled.Settled.test_goods_lie_on_a_stall_and_not_on_the_ground`.

@@ -4,7 +4,7 @@ import json
 import math
 import re
 
-import colortext
+import creatures
 import demands
 import furniture
 import telling
@@ -17,7 +17,7 @@ DYED = re.compile(rf"\b(?P<what>banners?|flags?|pennants?|carpets?|rugs?|curtain
 SMALL = ((re.compile(r"\bmends?\s+(?:(?:their|his|her|the)\s+)?(?P<what>nets?)\b", re.I), "nw_plc_net", 2, "who"),
          (re.compile(r"\b(?:\w+\s+)?(?P<what>(?:wol(?:f|ves)|bear|animal|foot)\s*(?:tracks|prints))\b", re.I), "x0_tracks", 4, "cave|den|lair|bridge"),
          (re.compile(r"\bspilled\s+(?P<what>crates|barrels|sacks)\b", re.I), "tm_pl_brokecrate", 3, "cart|wagon"))
-WHOLE = {"crates": "plc_crate1", "barrels": "plc_barrel", "sacks": "plc_sacks"}  # not all that fell from a cart is broken
+WHOLE = {"crates": "plc_box1", "barrels": "plc_barrel", "sacks": "plc_sacks"}  # not all that fell from a cart is broken
 BEHIND = re.compile(r'inside_of="(?P<land>[^">]+) > (?!Stairs)')  # an inn that is a place of its own stands in this one
 CARDS = re.compile(r"\bplays?\s+(?P<what>cards|dice)\b", re.I)
 MADE_SMALL = {"card": "playing cards", "dice": "dice", "coin": "coin stacks", "money": "coin stacks", "gold": "coin stacks"}  # what the palette doesn't have for a table: its coins are a heap on the floor
@@ -99,7 +99,16 @@ def settles(wish, some):
             left = whole.many - part
             some[some.index(whole)] = whole._replace(many=left, how=re.sub(r'(what=")[^"]*', rf"\g<1>{left} {' '.join(whole.words.split()[1:])}", whole.how, count=1))
             some.append(Demand(hit[0], "thing", part, start=hit.start(), place=whole.place, how=f'furnish(area="AREA", what="{part} broken chairs")'))
-    return some
+    return [grown_too(one, some) for one in some]
+
+
+def grown_too(one, some):
+    """The call for traps and loot of a level, with those of the wish who fight there: they came with it, and whoever stood there before stays as they are"""
+    if one.kind not in ("loot", "trap") or not (hit := re.search(r'grade\(area="AREA", what="([^"]*\blevels?\s+\d[^"]*)"', one.how.partition("\n")[0])):
+        return one
+    foes = dict.fromkeys(furniture.one_of(kind[0].lower()) for who in some if who.kind == "person" and who.many and (not one.place or who.place in ("", one.place)) and not re.search(r"\blevel \d", who.how) for kind in telling.FOES.finditer(who.words) if who.words[kind.start() - 1:kind.start()] != "-")  # a half-orc is no orc
+    more = "".join(f", also the {kind}" for kind in foes if not re.search(rf"\balso the {kind}\b", hit[1]))
+    return one._replace(how=f"{one.how[:hit.end(1)].rstrip(' .;,')}{more}{one.how[hit.end(1):]}") if more else one
 
 
 def named(files, areas, words):
@@ -107,7 +116,7 @@ def named(files, areas, words):
 
 
 def label(one):
-    return f"{colortext.title(one['LocName']) if 'LocName' in one else ''} {one.get('Tag', '')} {one.get('TemplateResRef', '')}".replace("_", " ")
+    return f"{creatures.called(one)} {one.get('Tag', '')} {one.get('TemplateResRef', '')}".replace("_", " ")
 
 
 def checks(demand, files, areas):
