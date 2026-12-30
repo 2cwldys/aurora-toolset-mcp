@@ -277,6 +277,16 @@ class Sites(unittest.TestCase):
             self.assertEqual({at: one.get("rooms") for at, one in self.calls(wish).items()}, {name: rooms}, wish)
         self.assertEqual([*self.calls("A mill stands in a valley. Later the hero dances on the village green of Applewick.")], ["Mill"])  # the wish has a place of its own
 
+    def test_a_fort_in_the_hills_is_no_house(self):
+        """Nobody knew the word, so nothing was built. And a fort alone is the inside of one, but not with the land around it"""
+        for wish, name, given in (("Fort Kilgore, a border fort in the hills. Four guards stand at the gate.", "Fort Kilgore", {"tileset": "tno01", "rooms": "a border fort"}),
+                                  ("A fort in the mountains with two towers.", "Fort", {"tileset": "tno01", "rooms": "two towers"}), ("A fort with two barracks and a kitchen.", "Fort", {})):
+            made = self.calls(wish)
+            self.assertEqual([*made], [name])
+            self.assertLessEqual(given.items(), made[name].items(), wish)
+            self.assertEqual("tileset" in made[name], bool(given))
+        self.assertEqual(self.places("Fort Kilgore, a border fort in the hills. Four guards stand at the gate.")["Four guards"], "Fort Kilgore")
+
 
 if __name__ == "__main__":
     unittest.main()

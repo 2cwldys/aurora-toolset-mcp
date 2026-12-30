@@ -15,7 +15,7 @@ import roomsense
 import ships
 from demands import Demand
 
-NOUNS = rf"(?:{insides.PUBLIC}|{insides.WORKS}|{insides.SKY.pattern[2:-2]}|{insides.ROOF.pattern[2:-2]}|{rooms.KINDS.pattern[2:-2]}|(?:{'|'.join(words for words, _ in insides.ELSE)})|schools?|academ(?:y|ies)|universit(?:y|ies)|monaster(?:y|ies)|abbeys?|pass|squares?|gates?|arenas?|shores?|coasts?|hideouts?|hide-outs?|mills?|lairs?|dens?|dungeons?|lighthouses?|outposts?)"
+NOUNS = rf"(?:{insides.PUBLIC}|{insides.WORKS}|{insides.SKY.pattern[2:-2]}|{insides.ROOF.pattern[2:-2]}|{rooms.KINDS.pattern[2:-2]}|(?:{'|'.join(words for words, _ in insides.ELSE)})|schools?|academ(?:y|ies)|universit(?:y|ies)|monaster(?:y|ies)|abbeys?|pass|squares?|gates?|arenas?|shores?|coasts?|hideouts?|hide-outs?|mills?|lairs?|dens?|dungeons?|lighthouses?|outposts?|{insides.FORT})"
 WRITTEN = re.compile(r"\b(?:letter|note|book|scroll|diary|sign|map|contract|ledger)s?\s[^.;!?\n]*\b(?:that|which|how|about|from)\b[^.;!?\n]*$", re.I)  # what a letter tells of is not here
 TRACKS = re.compile(r"\b(?:wol(?:f|ves)|bear|animal|foot|goblin|orc|deer|troll)\s*(?:tracks|prints)$", re.I)  # of whoever went there: no rails
 NOUN = re.compile(rf"(?<![\w'’-])(?!(?:(?<=\bto )|(?<=\bcan )|(?<=\bmay )|(?<=\bcould ))store\b){NOUNS}(?![\w'’-]|\s+(?:days?|stalls?|booths?)\b)", re.I)  # on market day one is on a square, and who can store gold needs no shop
@@ -129,6 +129,11 @@ def is_open(name, words=""):
     return bool(found) and not insides.roofed(found[0])
 
 
+def in_the_land(wish, words, end):
+    """The tileset of a fort of which the land around it is told, "a fort in the mountains", or "": that is no longer the inside of one"""
+    return insides.fitting("Border Fort", "", "")[0] if re.search(rf"\b{insides.FORT}$", words, re.I) and re.match(insides.IN_THE_LAND, wish[end:], re.I) else ""
+
+
 def hears(wish, so_far=()):
     """demands.HEARS: a place that is only known by where its name stands in the wish, and how many chambers it shall have"""
     out, taken = [], [(one.start, one.end) for one in so_far if one.kind]
@@ -197,7 +202,7 @@ def sites(wish, some):
         first, words = (first[0], low.end()), f"{words} in the {'mines' if re.match('mountain|hill|cliff', low['what'], re.I) else low['what']}"
     if (flows := flowing(wish, first[1]))[0]:
         first, words = (first[0], flows[1]), words + flows[0]
-    main = Site(name, *first, words, outside=is_open(name) and not low)
+    main = Site(name, *first, words, outside=(is_open(name) or bool(in_the_land(wish, words, first[1]))) and not low)
     out = [main]
     if way := WAYS.search(wish):
         return ways_out(wish, main, way)
@@ -511,6 +516,8 @@ def call(wish, site, mine, doors=()):
 
 def land_of(wish, site):
     """The tileset of the land in which a place lies, if its own words tell of another one or of none: "an excavation in the jungle", "a lumber camp at the edge of a wood", or "" """
+    if fort := in_the_land(wish, site.words, site.end):
+        return fort
     lies = AROUND.match(wish, site.end)
     land = lies and re.match(r"(?:the|an?|some)\s+(?:[\w'’-]+\s+){0,2}?" + insides.SKY.pattern, wish[lies.end():], re.I)
     if not land or not (there := insides.fitting(titled(land[0]), "", "")) or insides.roofed(there[0]):

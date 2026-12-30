@@ -2879,6 +2879,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   thing called white ribbons. Look at the word behind (`homes.HOUSES`, `fittings.EVENT`) and at what belongs to a thing (`wished.TRIMMED`, `maker.RIBBONS`) before you take a word for a thing. Tests:
   `test_a_stall_is_no_building`, `test_a_ring_around_something_and_an_event`, `test_ribbons_belong_to_the_maypole`, `test_the_ribbons_of_a_maypole_have_the_color_and_not_its_pole`.
 - **Two parts of the program have to call a thing by the same word.** make_thing named it "May Pole", and `openair.CENTRAL` looked for "maypole": nobody danced around it, and no bench stood there.
+- **"Fort Kilgore, a border fort in the hills" had no place** (`sites.NOUNS`, `insides.FORT`): new_area knew the word, and whoever hears a wish did not. A word for a place belongs into both. And a fort of which
+  the land around is told is no inside: its tileset is that of a castle from outside. Test: `test_a_fort_in_the_hills_is_no_house`.
 
 ## Local models and other clients
 - **A call that is accepted can still get nowhere.** People who were asked for once more only changed their places, and the files were others each time. Count how often the same call was sent, not
