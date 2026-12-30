@@ -114,7 +114,7 @@ What somebody does decides it. A smith stands by the forge, a guard at the door,
 | A brown wolf is gray | An animal of the game is one whole model with one coat. The answer names the ones beside it in the palette, such as Dire Wolf and Winter Wolf. For another coat: `make_monster` without a model repaints one |
 | A sash or a belt cannot be seen | A coat, an apron or a dress hangs over it. If you name no clothes, some without a coat are chosen, for a woman too. If you do name them, the answer says what hides it |
 | The straw hat is not of straw | Hats, hoods and tiaras of the game belong to a head. Somebody gets a head with a hat, in the color and shape it has. Dwarves have none, and the answer says so |
-| *"A donkey"* is refused | The game has no donkey. The answer names what comes nearest, such as Horse or Ox. A model of your own can be one. Sheep, goats, pigs, cats and pigeons are ready: see [Monsters of your own](../../monsters/study/monsters.md) |
+| *"A donkey"* is refused | The game has no donkey. The answer names what comes nearest, such as Horse or Ox. A model of your own can be one. Sheep, goats, pigs, cats, pigeons, camels and scorpions are ready: see [Monsters of your own](../../monsters/study/monsters.md) |
 | A word is listed as `Not used` | Nothing in the game or the libraries stands for it. Say it another way, or set it by hand |
 | `NOT MADE, for it is a thing and nobody` | *"a crate that fell open"* is not a person. Ask for it as a thing |
 | Somebody stands where you did not expect | Say the place: *"behind the counter"*, *"next to the well"*. `NOT as said` in the answer means no free spot was found |
