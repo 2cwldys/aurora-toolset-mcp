@@ -523,6 +523,23 @@ class Here(unittest.TestCase):
             self.assertFalse(harness.check_now(False, 1, "main", lambda *_: None, "HEAD", True))  # one that is red now isn't green any more, whatever an earlier look said
             self.assertEqual({name: [mark.split()[0] for mark in marks] for name, marks in harness.notes_of("parts").items()}, {"lamps": ["one", "two"], "wiki": ["one"], "notes": ["one", "two"], "only here": ["one", "two"]})
 
+    def test_what_was_green_is_kept_though_the_check_is_stopped(self):
+        """Three jobs were red after ten minutes, and nobody could begin again with the mend: three hundred parts that were green would have run once more"""
+        say = lambda words: [sys.executable, "-c", f"print({words!r})"]
+        every = [harness.Check("lamps", say("fine"), self.dir), harness.Check("glass", say("needs the game: Glass.test_pane"), self.dir, again=tuple(say("fine")[:2]) + ("raise SystemExit(1)",)), harness.Check("wicks", say("fine"), self.dir)]
+        kept = []
+        with mock.patch.dict(os.environ, NWN_ROOT="open"), mock.patch.multiple(harness, greens=lambda: self.dir / "green", git=lambda *_: "abc", keep_notes=lambda name, what: kept.append((name, sorted(one for one in what if what[one])))), \
+             mock.patch.object(harness.Noted, "EVERY", 0):
+            ended = harness.Noted("abc", "main")
+            self.assertEqual([one.name for one, _ in harness.run_all(every, 1, lambda *_: None, 0, ended)], ["glass, what needs the game"])
+        self.assertEqual({name for name, _ in kept}, {"parts"})  # what is owed nobody knows before the end
+        self.assertTrue(all("glass" not in names for _, names in kept), "its second half was still to come, and that was red")
+        self.assertEqual([(one.name, good) for one, good, _ in ended if "glass" in one.name], [("glass", True), ("glass, what needs the game", False)])
+        with mock.patch.multiple(harness, greens=lambda: self.dir / "green", git=lambda *_: "abc"):
+            harness.keep(ended, "abc", "main")
+            self.assertEqual({one: bool(marks) for one, marks in harness.notes_of("parts").items()}, {"lamps": True, "glass": False, "wicks": True})
+            self.assertFalse([*self.dir.glob("*.new")])
+
     def test_what_nothing_can_be_done_with_beside_a_game_is_owed(self):
         """Blender doesn't start while somebody plays, and the harness called that a test that nobody ever runs. So nothing could go out until they had stopped"""
         sys.path.insert(1, str(HERE.parent / "aurora_mcp"))

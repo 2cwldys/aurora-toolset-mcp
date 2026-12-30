@@ -109,7 +109,7 @@ def on_top(branch, folder):
         return
     if folder is None:
         raise Held("main has moved on, and the branch is open in no folder in which it could be merged")
-    if git("status", "--porcelain", "--untracked-files=no", folder=folder):
+    if git("status", "--porcelain", "--untracked-files=no", "--ignore-submodules=all", folder=folder):  # a worktree has the folders of the submodules only if somebody fetched them
         raise Held(f"main has moved on, and in {folder} something isn't committed yet")
     if not git("merge", "-q", "--no-edit", "origin/main", folder=folder, may_fail=True):
         git("merge", "--abort", folder=folder, may_fail=True)

@@ -268,6 +268,7 @@ def run_all(every, most, say=print, longest=0, ended=None, browsers=99):
     that wait until no game runs]). browsers: how many of those that draw may run at the same time"""
     longest, usual, gives_way = longest or patience(), most, False
     until = {}  # {the file with what it says: seconds that it may take}
+    first = {}  # {the name of a check: what is to be said of it} whose second half, with the game, still has to run: nobody says before that it is green
     waiting, running, bad, number = sorted(every, key=lambda one: (not (one.draws and browsers == 1), not one.name.startswith(("test_harness", "test_kept", "kept results")))), {}, [], itertools.count()
     with tempfile.TemporaryDirectory(prefix="harness_", ignore_cleanup_errors=True) as notes:
         may = lambda one: (not one.game or sum(other.game for other, *_ in running.values()) < 2) and (not one.draws or sum(other.draws for other, *_ in running.values()) < browsers)
@@ -302,6 +303,7 @@ def run_all(every, most, say=print, longest=0, ended=None, browsers=99):
                 left = re.findall(r"^left out: .+ isn't here.*", text, re.M)
                 if need := one.again and re.search(r"^needs the game: (.+)", text, re.M):
                     if os.environ.get("NWN_ROOT"):  # find_game.py says so
+                        first[f"{one.name}, what needs the game"] = one, not process.returncode, []
                         waiting.insert(0, Check(f"{one.name}, what needs the game", [*one.again, *need[1].split()], one.folder, one.jobs, game=True))
                     else:
                         left.append(f"left out: {len(need[1].split())} tests need the installed game, and it isn't here")
@@ -309,8 +311,8 @@ def run_all(every, most, say=print, longest=0, ended=None, browsers=99):
                 left += [f"later: {len(later)} of its tests wait until no game runs"] if later else []
                 for line in left:
                     say(f"               {line}")
-                if ended is not None:
-                    ended.append((one, not process.returncode, later))
+                if ended is not None and f"{one.name}, what needs the game" not in first:
+                    ended.extend(filter(None, (first.pop(one.name, None), (one, not process.returncode, later))))  # both at once
     return bad
 
 
@@ -362,7 +364,33 @@ def notes_of(name):
 
 
 def keep_notes(name, what):
-    greens().with_name(f"workflow_harness_{name}.json").write_text(json.dumps(what, indent=1), "utf-8")
+    """In one piece: whoever is stopped while they write leaves the old ones there"""
+    path = greens().with_name(f"workflow_harness_{name}.json")
+    fresh = path.with_suffix(".new")
+    fresh.write_text(json.dumps(what, indent=1), "utf-8")
+    for left in range(20, -1, -1):
+        try:
+            os.replace(fresh, path)
+            return
+        except PermissionError:  # somebody reads it at this moment
+            if not left:
+                raise
+            time.sleep(0.1)
+
+
+class Noted(list):
+    """What has ended so far. What was green is written down as it goes on, so a check that is stopped after three hundred of its parts doesn't begin with the first one again"""
+    EVERY = 30  # seconds
+
+    def __init__(self, commit, base):
+        super().__init__()
+        self.commit, self.base, self.last = commit, base, time.time()
+
+    def extend(self, some):
+        super().extend(some)
+        if time.time() - self.last >= self.EVERY:
+            keep(self, self.commit, self.base, whole=False)
+            self.last = time.time()
 
 
 def mark_of(one, commit, base):
@@ -370,21 +398,23 @@ def mark_of(one, commit, base):
     return f"{commit} {git('rev-parse', base)}" if "--base" in one.command else commit
 
 
-def keep(ended, commit, base):
-    """Notes what was green at this commit, although something else may have been red, and what is still owed"""
-    parts, owed, whole = notes_of("parts"), notes_of("owed"), lambda one: one.name.partition(", what needs the game")[0]
-    red = {whole(one) for one, good, _ in ended if not good}
+def keep(ended, commit, base, whole=True):
+    """Notes what was green at this commit, although something else may have been red, and what is still owed. whole: all of it has ended. Before that nobody knows what is owed: a file can be run in parts"""
+    parts, owed, name_of = notes_of("parts"), notes_of("owed"), lambda one: one.name.partition(", what needs the game")[0]
+    red = {name_of(one) for one, good, _ in ended if not good}
     for one, _, _ in ended:
-        if one.name == whole(one) and ", owed since " not in one.name:
+        if one.name == name_of(one) and ", owed since " not in one.name:
             old = [mark for mark in parts.get(one.name, ()) if mark.split()[0] != commit]
             parts[one.name] = [*old[-40:], *([mark_of(one, commit, base)] if one.name not in red else [])]
+    keep_notes("parts", parts)
+    if not whole:
+        return
     for file in {one.command[one.command.index("here") + 1] if "here" in one.command else one.name.partition(",")[0] for one, _, _ in ended}:
         its = [(one, good, later) for one, good, later in ended if file in one.command]
         if later := sorted({name for *_, some in its for name in some}):
             owed[file] = {"tests": later, "since": commit}
         elif file in owed and its and all(good for _, good, _ in its):
             del owed[file]
-    keep_notes("parts", parts)
     keep_notes("owed", owed)
 
 
@@ -401,7 +431,8 @@ NOT_BEGUN = "No test was started: mend this first, and then the check does the r
 
 def check_now(here, most, base, say, commit, all_of_it, only_owed=False):
     import find_game  # noqa: F401  it tells by the environment where the game is. The copy of a commit has no settings.txt that could
-    began, commit, ended = time.time(), git("rev-parse", f"{commit}^{{commit}}"), []
+    began, commit = time.time(), git("rev-parse", f"{commit}^{{commit}}")
+    ended = [] if here else Noted(commit, base)
     if only_owed and (turns.game() or not notes_of("owed")):
         say(f"{turns.game()} runs, and nothing heavy works beside a game." if notes_of("owed") else "Nothing is owed: all tests were done.")
         return not notes_of("owed")

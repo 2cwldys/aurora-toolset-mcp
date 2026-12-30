@@ -74,6 +74,24 @@ class Waiting(unittest.TestCase):
         self.assertTrue(self.run_(), self.said)
         self.assertEqual({*self.git("ls-tree", "--name-only", "main", folder=self.origin).split()}, {"mill", "first", "second"})
 
+    def test_empty_folders_of_submodules_are_no_open_work(self):
+        """In a worktree git calls each of them deleted, and a branch that was ready was held back"""
+        self.git("update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},submodules/lamps")
+        self.git("commit", "-q", "-m", "lamps")
+        self.git("push", "-q", "origin", "main")
+        self.branch("first")
+        self.branch("second", at="main")
+        self.assertIn("submodules/lamps", self.git("status", "--porcelain"))
+        self.line.add("first", straight=True)
+        self.line.add("second", straight=True)
+        self.assertTrue(self.run_(), self.said)
+        self.assertEqual({*self.git("ls-tree", "--name-only", "main", folder=self.origin).split()}, {"mill", "first", "second", "submodules"})
+        self.branch("third", at="main")  # and what somebody really has open is left alone
+        (self.work / "third").write_text("not yet", "utf-8")
+        self.line.add("third", straight=True)
+        self.assertFalse(self.run_())
+        self.assertIn("isn't committed yet", self.line.rows()[-1]["said"])
+
     def test_what_does_not_fit_is_held_back_and_the_next_one_goes(self):
         self.branch("third", at="main")
         self.branch("first", "mill", "left")

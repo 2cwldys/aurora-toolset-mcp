@@ -3712,6 +3712,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **"Something isn't committed yet", said the queue, and all was** (`push_queue.py`): a worktree has no folders for the submodules unless somebody fetches them, and git calls each of them deleted. So
+  main wasn't merged in, and the branch was held back. Whoever asks git whether somebody's work is open adds `--ignore-submodules=all`. Test: `test_empty_folders_of_submodules_are_no_open_work`.
+- **A check that was red after ten minutes had to run on for an hour** (`harness.py`): what was green was only written down at its end, so whoever stopped it to begin again with the mend had to do
+  three hundred parts once more. They are written down every half minute now, in one piece, so that nobody finds half a file. A test file that has a second half with the game counts only after both:
+  before that nobody knows whether it is green. Test: `test_what_was_green_is_kept_though_the_check_is_stopped`.
 - **A file that a page newly imports has to stand in the line `# covers:` of each job that names the page** (`checks.yml`, the job docs): all tests were green, and the whole check was still red after
   half an hour, for `wikipage.js` had begun to use `copied.js`. A test of a few seconds follows the imports now. Test: `test_whoever_looks_at_a_page_file_looks_at_what_it_imports`.
 - **The check before a push took half of the processor, and somebody was playing** (`turns.py`: `fill_the_screen`): a game was known by the folder of a shop, by Windows' own list, or by its name in
