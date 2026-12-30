@@ -7,8 +7,11 @@ import re
 import creatures
 import demands
 import enclosing
+import footprint
 import furniture
+import maker
 import recipes
+import statues
 import walk
 import whereto
 from demands import MISSING, THERE, Demand
@@ -191,6 +194,139 @@ def stands(wish, so_far=()):
     return out
 
 
+SIZE = re.sub(r"\?P<\w+>", "?:", maker.AS_LONG)
+SIZED = re.compile(rf"(?<![\w'’-])(?P<what>{A_FEW}\s+(?:(?P<first>{SIZE})\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|that|which|is|are)\b)[\w'’-]+\s+){{0,3}}?[\w'’-]+(?:\s+of\s+(?:an?\s+|the\s+)?(?:(?!(?:and|or|with|in|on|at|by|that|which|is|are)\b)[\w'’-]+\s+){{0,2}}?[\w'’-]+)?)"
+                   rf"(?(first)|,?\s+(?:(?:that|which)\s+is\s+|(?:is|are|stands?)\s+)?(?:(?:about|almost|nearly|over|at least)\s+)?(?P<size>{SIZE}))(?![\w'’-])", re.I)
+STANDS_AT = re.compile(rf"\s*,?\s*(?:(?:that|which)\s+)?(?:{AT_REST}\s+)?(?P<at>(?:in\s+the\s+(?:middle|cent(?:er|re)|corner)(?:\s+of\s+(?:it|the\s+[\w'’-]+))?|(?:before|behind|beside|near|next\s+to|in\s+front\s+of|opposite)\s+(?:the|an?)\s+[\w'’-]+))\b", re.I)
+
+
+def measured(wish, so_far=()):
+    """demands.WHOLE: a thing with its size, "a statue 4 m high", "a pillar twice as tall as a man". Nobody heard the size, and the man of whom it speaks stood in the temple, too"""
+    out = []
+    for hit in SIZED.finditer(wish):
+        what, size = hit["what"], hit["first"] or hit["size"]
+        try:
+            maker.understood(f"{what} {size}")
+        except ValueError:
+            continue  # somebody two meters tall, or a hall of that length: others know them
+        noun = re.split(r"\s+of\s+", what, flags=re.I)[0].split()[-1].lower()
+        at = STANDS_AT.match(wish, hit.end())
+        how = f'make_thing(what="{what if hit["first"] else f"{what} {size}"}{" " + at["at"] if at else ""}", area="AREA")'
+        words = what if hit["first"] else what.rstrip(",")
+        out.append(Demand(words, "thing", demands.number(words, noun), start=hit.start("what"), how=how))
+        out.append(Demand(size, "looks", about=words, start=hit.start("first" if hit["first"] else "size"), how=how))
+        if at:
+            out.append(Demand(at["at"], "thing", about=words, start=at.start("at"), how=how))
+    return out
+
+
+OURS = ("cracked pillar", "amphora", "drying nets", "skull pole", "octopus idol", "boardwalk", "water lilies")  # nobody else knows these, so they count wherever they are named. A broken bridge is for the ground to say
+BY_NAME = re.compile(rf"(?<![\w'’-])(?P<what>(?:{demands.FIRST}\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|to|the|an?)\b)[a-z][\w'’-]*\s+){{0,2}}?(?:{'|'.join([*(said.pattern for said, _ in maker.DROWNED), *(recipes.SHAPES[name].words.pattern for name in OURS)])}))(?![\w'’-])", re.I)
+DOING = re.compile(r"\s+(?P<does>(?:still\s+)?(?:holds?|carr(?:y|ies)|bears?|supports?)\s+(?:up\s+)?(?:the|a)\s+(?:roof|ceiling|vault|dome)|(?:leads?|runs?|goes)\s+(?:over|across|through)\s+(?:the|a|some)\s+(?:[\w'’-]+\s+)?(?:ground|earth|mud|marsh|swamp|bog|moor|reeds))\b", re.I)
+RAISED = r"(?:(?:stone|marble|old|small|low|high|tall|broken|black|white|round|golden|wooden)\s+)*(?:pedestals?|plinths?)"
+LAID = r"(?:(?!(?:and|or|of|with|in|on|at|by|for|that|which|is|are)\b)[\w'’-]+\s+){0,3}?[\w'’-]+"
+ON_IT = re.compile(rf"(?<![\w'’-])(?P<what>(?:an?|one|the)\s+{LAID})\s+(?:(?:that|which)\s+)?(?:(?:{AT_REST}|is|set|placed)\s+)?(?P<at>(?:up)?on\s+(?P<its>(?:an?|the)\s+{RAISED}))(?![\w'’-])", re.I)
+ON_THIS = re.compile(rf"(?<![\w'’-])(?P<at>(?:up)?on\s+(?P<its>(?:an?|the)\s+{RAISED})),?\s+(?:there\s+)?(?:{AT_REST}|is)\s+(?P<what>(?:an?|one|the)\s+{LAID})(?=\s*(?:[.,;:!?\n]|$|(?:and|with|in|that|which)\b))", re.I)
+
+
+OF_STONE = r"(?:(?:white|black|gr[ae]y|green|red|pale|dark)\s+)?(?:stone|marble|granite|limestone|sandstone|bronze|alabaster|basalt|obsidian|jade|brass|copper|iron|gold(?:en)?|silver)"
+BEASTS = r"horses?|stallions?|dolphins?|eagles?|falcons?|ravens?|owls?|wolf|wolves|bears?|bulls?|boars?|dogs?|hounds?|cats?|panthers?|tigers?|leopards?|serpents?|snakes?|stags?|deer|elephants?|fish(?:es)?|swans?|frogs?|toads?|turtles?|rams?|griffins?|gryphons?|sphinx(?:es)?|unicorns?"
+WHOM = "|".join(statues.WHO.values())
+METAL_FOLK = re.compile(r"(?:gold(?:en)?|silver|copper|brass|bronze|iron)$", re.I)  # "a golden lion" is a lion of that color, and "an iron guard" one of the Iron Guard: only a city's bronze stands on a square
+CARVED = re.compile(rf"(?<![\w'’-])(?P<what>(?:(?P<many>{A_FEW})\s+)(?:(?!(?:and|or|of|with|wood|wooden)\b)[a-z][\w'’-]*\s+){{0,2}}?(?P<of>{OF_STONE})\s+(?:(?:winged|old|great|roaring|sleeping|sitting|kneeling|praying|weeping|armou?red)\s+)?(?:(?P<whom>{WHOM})|(?P<beast>{BEASTS})))(?![\w'’-])"
+                    rf"(?=\s*(?:[.,;:!?\n)]|$)|\s+(?:and|with|in|on|upon|at|by|before|behind|beside|near|next|to|around|under|over|above|between|opposite|from|that|which|who|is|are|\w+s|[a-z]+ed|stand|guard|flank|watch|look|gaze|sit|lie|kneel|weep|pray|keep|tower|rise|hold|carry)\b)", re.I)  # and no "stone lion inn"
+FLANKED = re.compile(r"(?P<does>\b(?:is\s+|are\s+)?(?:flanked|guarded|watched(?:\s+over)?|framed)\s+(?:\w+\s+)?by)\s+$", re.I)
+KEEPS = re.compile(r"\s+(?P<does>(?:(?:that|which|who)\s+)?(?:silently\s+)?(?:guards?|flanks?|watch(?:es)?(?:\s+over)?|keeps?\s+watch(?:\s+(?:over|at|by|before))?|weeps?(?:\s+over)?|prays?(?:\s+(?:over|at|before))?|kneels?(?:\s+(?:at|before))?|looks?\s+(?:down\s+)?(?:at|on|over)|gazes?\s+(?:at|over)|towers?\s+over|sits?\s+(?:before|beside|by|at))(?:\s+(?P<its>(?:the|an?|its|their)\s+[\w'’-]+(?:\s+(?:of|to)\s+(?:the\s+)?[\w'’-]+)?))?)(?![\w'’-])", re.I)
+ITS_OWN = re.compile(rf"\s+(?:(?:that|which)\s+)?(?:{AT_REST}\s+)?(?P<at>(?:up)?on\s+(?:an?|its|their)\s+{RAISED})(?![\w'’-])", re.I)
+
+
+def carved_as(what):
+    """What to ask for if these words name a figure of stone or metal: "two statues of a lion, of stone" for "two stone lions". None if they name somebody"""
+    if not (hit := CARVED.fullmatch(what.strip())) or METAL_FOLK.match(hit["of"]) and hit["of"].lower() != "bronze":
+        return None
+    noun = furniture.one_of((hit["whom"] or hit["beast"]).lower())
+    many = demands.number(what, (hit["whom"] or hit["beast"]).lower())
+    first = "a statue" if many == 1 else f"{many} statues"
+    return f"{first} of {'an' if noun[0] in 'aeiou' else 'a'} {noun}, of {hit['of'].lower()}"
+
+
+def carved(wish, so_far=()):
+    """demands.WHOLE: "two stone lions guard the gate". They were two lions, who guarded it, and "a bronze king on a pedestal" somebody who had climbed one. A giant or a golem of stone and a bronze dragon live"""
+    out = []
+    for hit in CARVED.finditer(wish):
+        if not (said := carved_as(hit["what"])):
+            continue
+        end, what = hit.end("what"), hit["what"]
+        does, own, at = KEEPS.match(wish, end), ITS_OWN.match(wish, end), STANDS_AT.match(wish, end)
+        where = f", {at['at']}" if at else f", before {does['its']}" if does and does["its"] and not re.search(r"\b(?:watch|look|gaze|tower)", does["does"], re.I) else ""
+        how = f'make_thing(what="{said}{where}", area="AREA")' if hit["whom"] else f'furnish(area="AREA", what="{said.partition(" of ")[0]}")'  # of a beast we have no shape
+        out.append(Demand(what, "thing", demands.number(what, (hit["whom"] or hit["beast"]).lower()), start=hit.start("what"), how=how))
+        if first := FLANKED.search(wish[:hit.start("what")]):
+            out.append(Demand(first["does"], "thing", about=what, start=first.start("does"), how=how))
+        if own:  # each of ours stands on one
+            out.append(Demand(own["at"], "thing", about=what, start=own.start("at"), how=how))
+        elif at:
+            out.append(Demand(at["at"], "thing", about=what, start=at.start("at"), how=how))
+        elif does:
+            out.append(Demand(does["does"], "thing", about=what, start=does.start("does"), how=how))
+    return out
+
+
+def by_name(wish, so_far=()):
+    """demands.WHOLE: what drowned.py builds. "Skulls on poles" were skulls and somebody's poles, and "an idol with the head of an octopus" any idol"""
+    out = []
+    for hit in BY_NAME.finditer(wish):
+        what = hit["what"]
+        noun = "skulls" if re.match(r"(?:[\w'’-]+\s+){0,3}?skulls\s+(?:\w+\s+)?(?:up)?on", what, re.I) else what.split()[-1].lower()
+        one = maker.understood(what).shape in ("water lilies", "drying nets") and not re.match(rf"(?:{demands.NUMBER.pattern})\s", what, re.I)
+        many = 1 if one else demands.number(what, noun)
+        if many == 1 and not one and not re.match(rf"{demands.FIRST}\s", what, re.I) and (furniture.one_of(noun) != noun or noun.endswith("ae")):
+            many = 2
+        at = STANDS_AT.match(wish, hit.end())
+        said = what if re.match(rf"{demands.FIRST}\s", what, re.I) or many < 2 else f"{many} {what}"
+        how = f'make_thing(what="{said}{" " + at["at"] if at else ""}", area="AREA")'
+        out.append(Demand(what, "thing", many, start=hit.start("what"), how=how))
+        if at:
+            out.append(Demand(at["at"], "thing", about=what, start=at.start("at"), how=how))
+        elif does := DOING.match(wish, hit.end()):
+            out.append(Demand(does["does"], "thing", about=what, start=does.start("does"), how=how))  # for whoever looks at it
+    return out
+
+
+def raised(wish, so_far=()):
+    """demands.WHOLE: something on a pedestal. The pedestal itself nobody made, or it stood in one place and the pearl lay in another"""
+    out = []
+    for hit in (*ON_IT.finditer(wish), *ON_THIS.finditer(wish)):
+        try:
+            maker.understood(hit["what"])
+        except ValueError:
+            continue
+        if carved_as(hit["what"]):
+            continue  # that one has its own, see carved()
+        its = re.sub(r"^(?:an?|the)\s+", "", hit["its"], flags=re.I)
+        there = re.match("the", hit["its"], re.I)
+        how = f'make_thing(what="{hit["what"]} on {"the" if there else "a"} {its}", area="AREA")'  # both are one thing then, unless the pedestal is there
+        if not there:
+            out.append(Demand(hit["its"], "thing", 1, start=hit.start("its"), how=how))
+        out.append(Demand(hit["what"], "thing", 1, start=hit.start("what"), how=how))
+        out.append(Demand(re.match(r"\w+", hit["at"])[0], "thing", about=hit["what"], start=hit.start("at"), how=how))
+    return out
+
+
+def as_large(demand, files, areas):
+    """demands.CHECKS for what measured() heard: a thing of ours was made from a sentence, which stands in its blueprint. The game's own have the size they have"""
+    if demand.kind != "looks" or not re.fullmatch(SIZE, demand.words, re.I):
+        return None
+    wanted = maker.understood(f"{demand.about} {demand.words}")
+    near = lambda a, b: abs(a - b) <= 0.12 * b
+    for made_of in sentences(files, areas):
+        with contextlib.suppress(ValueError):
+            its = maker.understood(made_of)
+            if its.shape == wanted.shape and near(its.size[2], wanted.size[2]) and near(max(its.size[:2]), max(wanted.size[:2])):
+                return THERE, ""
+    return MISSING, f"no {re.sub(rf'^{demands.FIRST} ', '', demand.about, flags=re.I)} of that size is there", True
+
+
 def played(wish, so_far=()):
     """The piano of "a bard plays the piano" and the palisade of "a camp behind a palisade", if the wish names it nowhere else. These words stay with who hears what the bard does"""
     out, there = [], [one for one in so_far if one.kind == "thing" and NAMED.search(one.words)]
@@ -251,6 +387,16 @@ def checks(demand, files, areas):
         return (MISSING, "nothing there is one") if not those else (THERE, "") if any(lit(one, haks) for one in those) else (demands.WRONG, "none of them gives light")
     if demand.kind != "thing" or demand.about or not demand.many:
         return None
+    if (said := carved_as(demand.words)) and demand.how.startswith("make_thing("):
+        have = sum(maker.understood(said).shape == its for its in shapes_made(files, areas))
+        return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many}")
+    if (up := re.match(r'make_thing\(what="(?P<what>.+) on (?:the|a) (?P<its>[^"]+)", area', demand.how)) and re.fullmatch(RAISED, up["its"], re.I):
+        noun = re.sub(r"s$", "", demand.words.lower().split()[-1])
+        have = sum(bool(re.search(rf"\b{re.escape(noun)}", made_of, re.I)) for made_of in sentences(files, areas))
+        return (THERE, "") if have else (MISSING, "0 of 1")
+    if hit := BY_NAME.fullmatch(demand.words):
+        have = sum(maker.understood(hit["what"]).shape == its for its in shapes_made(files, areas))
+        return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many}")
     if not (shapes := shapes_of(demand.words)):
         if not demand.how.startswith("make_thing(") or not (noun := re.sub(r"s$", "", demand.words.lower().split()[-1])):
             return None
@@ -292,8 +438,24 @@ def closed_in(demand, files, areas):
     return THERE, ""
 
 
+def shapes_made(files, areas):
+    """The shape of each thing of ours that stands there"""
+    for made_of in sentences(files, areas):
+        with contextlib.suppress(ValueError):
+            yield maker.understood(made_of).shape
+
+
+def sentences(files, areas):
+    """What each thing of ours that stands there was made from, as its blueprint says"""
+    for area in areas:
+        for one in demands.opened(files[f"{area}.git"]).get("Placeable List") or ():
+            code = f"{str(one.get('TemplateResRef', '')).lower()}.utp"
+            if code in files and (made_of := footprint.wish_in(demands.opened(files[code]).get("Comment", ""))):
+                yield made_of
+
+
 def shapes_of(words):
-    return [shape for shape in (*KNOWN.values(), *(recipes.SHAPES[name] for name in ANYWHERE)) if (hit := [*shape.words.finditer(words.lower())]) and hit[-1].end() == len(words)]
+    return [shape for shape in (*KNOWN.values(), *(recipes.SHAPES[name] for name in (*ANYWHERE, *OURS))) if (hit := [*shape.words.finditer(words.lower())]) and hit[-1].end() == len(words)]
 
 
 def named(shape, files, areas):

@@ -4304,3 +4304,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"A statue twice as tall as a man" was a statue and a man** (`maker.in_meters`, `wished.measured`): a size in words became no size, and whoever is in the comparison came along. All such words are meters before
   anything else is read. "A statue 4 m high" says nobody whom it shows, and the game's own have one size only, so ours is a king; without a size it stays with furnish. The size is checked by the sentence in the
   blueprint. Tests: `test_a_size_in_words`, `test_a_statue_of_nobody_needs_a_size`, `test_the_size_belongs_to_the_thing`, `test_the_size_is_looked_at`.
+- **A crown on a pedestal lay in the pearl on another one** (`whereto.taken_out`, `wished.raised`): "on a table" means one that is there, but each pedestal has its own thing. "On a pedestal" makes both as one, "on the
+  pedestal" takes the one that stands there. Tests: `test_a_pedestal_is_new_and_the_pedestal_is_there`, `test_a_pearl_and_its_pedestal_are_one_call`.
+- **"Two stone lions guard the gate" were two living lions** (`wished.carved`): whoever is of stone, marble or bronze is a statue, and guarding is where it stands. Giants, golems, dragons and wood elves live, a golden
+  lion is one of that color, and iron guards are men. Test: `test_lions_of_stone_are_no_lions`.
