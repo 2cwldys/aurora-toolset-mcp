@@ -103,10 +103,10 @@ def spoken_of(wish, so_far):
             folk.append(Again(one.words, hit.end(), hit.start()))
     turned = {one.start: hit.start("all") for one in folk if isinstance(one, Demand) and (hit := TURNED.search(wish[:one.start]))}  # "Beside the king stand two guards": they stand, and not the king
     folk = sorted((one for one in folk if isinstance(one, Demand) or not any(begins <= one.start < start for start, begins in turned.items())), key=lambda one: one.start)
-    ends = dialogs.sentence_ends(wish)
+    ends, gets = dialogs.sentence_ends(wish), whereto.those_who_get(wish)  # "a mother tells her son a story and stirs the soup": it is the mother who stirs
     for one in folk:
         till = min((start for start, _ in ends if start >= one.end), default=len(wish))  # "Four guards: two at the door" goes on
-        if later := [turned.get(other.start, other.start) for other in folk if one.end <= other.start < till and not TOWARDS.search(wish[one.end:other.start])]:
+        if later := [turned.get(other.start, other.start) for other in folk if one.end <= other.start < till and not TOWARDS.search(wish[one.end:other.start]) and not any(a <= other.start < b for a, b in gets)]:
             till = min(later)
         out.append((one, demands.its_end(wish, one.end, till)))
     return out
@@ -199,6 +199,9 @@ def hears(wish, so_far=()):
             add(hit.start(), hit.end(), "talk", one.words, 1, WRITE.format(who=who, more=f", where they say that they {re.sub(r'^who ', '', hit[0], flags=re.I)}"))
         for hit in whereto.TOLD_TO.finditer(wish, one.end):  # "tells the children a story": the children are the next to be spoken of, and still a part of what this one does
             if hit.start() < till and not re.match(r"\s+(?:of|about|how|why|when|where|who|that)\b", wish[hit.end():], re.I):  # "a story of the sea" is one that a player can hear, too
+                add(begin(hit.start()), hit.end(), "doing", about, getattr(one, "many", 1), f'make_person(area="AREA", who="{who} {hit[0]}")', sure=True)
+        for hit in doing.given_to(wish, one.end):
+            if hit.start() < till:
                 add(begin(hit.start()), hit.end(), "doing", about, getattr(one, "many", 1), f'make_person(area="AREA", who="{who} {hit[0]}")', sure=True)
         for hit in TELLS.finditer(wish, one.end, till):
             end = hit.end()

@@ -1333,6 +1333,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A mother shows her son the stars" made somebody called "a son the stars".** Whoever gets something was read as the next one who acts, so what they get stuck to them, and of "tells her son a story
+  and stirs the soup" the son stirred it. `whereto.those_who_get` finds them for *give, hand, bring, offer, serve, show, teach, tell* and *read*, in both orders. The giver stands with them and holds
+  it out as a line, for no hand of the game takes anything, and no cup lies on the floor for it. The player gets nothing that way: that is a task or a talk. Tests:
+  test_life.Words.test_who_gives_somebody_something_goes_to_them, test_settled.Settled.test_who_gets_something_is_nobody_who_acts.
 - **A guard at the door was said not to be at the door, and the same call was made three times.** At the end of a passage guards stand where it opens into the room, up to 7.5 m from the door, and the
   check allowed 5 m. Whoever changes how far from a thing people are placed changes the check too (`deeds.MOUTH`). Test: test_deeds.Deeds.test_the_mouth_of_a_passage_is_at_the_door.
 - **"A cook at the stove" was made, and nobody could check where the cook is.** Only a place behind a verb was heard (*stands at the stove*). A place right behind a person counts now without one

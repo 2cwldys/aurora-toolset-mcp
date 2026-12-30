@@ -206,6 +206,14 @@ def sided(text):
     return re.sub(rf"\b{furniture.TO_A_SIDE}", lambda hit: "On" if hit[0][0] == "T" else "on", text, flags=re.I)
 
 
+FAMILY = re.compile(r"\b(?:sons?|daughters?|child(?:ren)?|bab(?:y|ies)|mothers?|fathers?|brothers?|sisters?|wi(?:fe|ves)|husbands?|uncles?|aunts?|nephews?|nieces?|grand\w+|pupils?|apprentices?|m[ae]n|wom[ae]n)$", re.I)
+
+
+def given_to(text, start=0):
+    """[a hit of whereto.GIVEN_TO] where it is somebody who gets it: "brings wine to the king", and not "brings water to the kitchen" """
+    return [hit for hit in whereto.GIVEN_TO.finditer(text, start) if (whom := hit["whom"] or hit["whom2"]) and (FAMILY.search(whom) or trade_of(whom))]
+
+
 def understood(sentence, names=(), speech=True, here=()):
     """-> (the sentence without all that, Doing). names: of what stands in the area, which can be meant as well. speech: also take what it says, in quotes or between stars. here: words for buildings
     that do stand there: "a beggar at the inn" may mean no more than whose beggar it is"""
@@ -227,6 +235,10 @@ def understood(sentence, names=(), speech=True, here=()):
         whom, ends = told["whom"] or told["whom2"], "ing" if told["does"].lower().endswith("ing") else "s" if told["does"].lower().endswith("s") else ""
         says += [] if says else ["*turns a page*"] if told["does"].lower().startswith("read") else ["Once upon a time..."] if re.search(r"stor|tale|legend|fable", told["what"] or told["what2"], re.I) else []
         text = f"{text[:told.start()]}talk{ends} to {whom}{text[told.end():]}"
+    if given := next(iter(given_to(covered(text))), None):  # one stands with them and holds it out, for no hand of the game takes anything
+        what, does = given["what"] or given["what2"], given["does"].lower()
+        says += [] if says else ["Listen closely, I will show you once more."] if does.startswith("teach") else ["Look there!"] if does.startswith("show") else [f"*holds out {what}*"]
+        text = f"{text[:given.start()]}talk{'ing' if does.endswith('ing') else 's' if does.endswith('s') else ''} to {given['whom'] or given['whom2']}{text[given.end():]}"
     if asks := BEGS.search(covered(text)):  # "sits in the cage and begs for water": the game's beggars only hold out a hand
         what = re.sub(r"^(?:his|her|their|its)\b", "my", asks["what"], flags=re.I)
         says += [] if says else ["*whimpers*"] if GROWLS.search(text[:asks.start()]) else ["Please, spare my life!", "I beg you, let me live!"] if re.fullmatch(r"my li(?:fe|ves)", what, re.I) else [f"Please... {what}!", f"I beg you: {what}!"]

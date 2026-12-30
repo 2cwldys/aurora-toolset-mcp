@@ -138,7 +138,7 @@ def somebodies(wish, creatures):
     alone = lambda start, end: re.search(rf"(?:^|\s)(?:(?!one\b){NUMBER.pattern}|who|that|to|\w+[^s\W]s|people|men|women|children|folk)\s+$", wish[:start], re.I) and furniture.one_of(wish[start:end].lower()) == wish[start:end].lower()  # "four guard the door"
     verb = lambda start, end: VERBS.search(wish[start:end]) and WHOM.match(wish[end:]) and (alone(start, end) or re.search(r"[\w'’-]+\s+$", wish[:start]) and not re.search(rf"(?:^|[.,;:]|\b(?:{FIRST}|and|with|of|old|young))\s+$", re.sub(r"\bone\s+$", "x ", wish[:start]), re.I))
     said = lambda start, end: furniture.one_of(wish[start:end].lower())
-    listens = [hit.span("whom" if hit["whom"] else "whom2") for hit in whereto.TOLD_TO.finditer(wish)]
+    listens = whereto.those_who_get(wish)
     known = lambda start, end: any(a <= start and end <= b and re.match(r"(?:the|his|her|their)\b", wish[a:b], re.I) for a, b in listens) and any(other[0] != start and said(*other) == said(start, end) for other in found)  # "tells the children a story. Three children sit there"
     found = [(start, end) for start, end in found if not verb(start, end) and not known(start, end) and not COUNTS.match(wish, start) and not AFTER.match(wish, end) and not READS.search(wish[:start])
              and not OF_WHOM.search(wish[:start]) and not OF_WHOM.search(wish[:end - len(wish[start:end].split()[-1])]) and not ONLY_TOLD.search(wish[:start]) and not PICTURED.search(wish[:start]) and not TOLD_ABOUT.search(wish[:start]) and not WENT_THROUGH.search(wish[:start]) and not MEAT.search(wish[:start]) and not (re.fullmatch("(?:drunk|wounded|injured|sick)", wish[start:end], re.I) and IS_SO.search(wish[:start]))
