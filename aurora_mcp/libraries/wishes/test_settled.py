@@ -41,6 +41,7 @@ def every(line):
 class Settled(unittest.TestCase):
     def test_who_fights_there_gets_the_level_of_the_wish(self):
         """Eight goblins of level 1 waited in a mine "for a party of level 5": they stood there before the levels came, so they were left alone"""
+        self.enterContext(mock.patch.object(asked, "rows", lambda: [{"path": ["Monsters", name], "resref": name.lower(), "tab": "Standard"} for name in ("Goblin", "Ogre", "Wolf", "Troll", "Orc")]))
         levels = lambda wish: [given["what"] for one in demands.heard(wish) if one.kind in ("loot", "trap") for tool, given in ready.calls(one.how)[:1] if tool == "grade"]
         for wish, more in (("A mine for level 5. Four goblins and an ogre chief stand there.", ", also the goblin"), ("A cave for a party of level 3. Three wolves and two trolls guard it.", ", also the wolf, also the troll"),
                            ("A mine for level 5. A half-orc woman and three farmers stand there.", ""), ("A mine. Four goblins stand there. Six traps.", "")):
