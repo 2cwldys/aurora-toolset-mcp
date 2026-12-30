@@ -12,6 +12,7 @@ import paintbox
 import recipes
 import shapebox
 import shelf
+import statues
 import worlds
 from naming import MANY
 
@@ -129,7 +130,11 @@ def sized(shape, given=None, whole=None, larger=1.0, longer=None):
 
 def understood(text, material="", pattern="", trim="", says=""):
     """What somebody wants, from their words. What is given beside them counts more"""
-    wish = heard(re.sub(r"\b(?:chart|map)(s?) of the (?:night )?(?:stars|sky|heavens)\b", r"star chart\1", str(text), flags=re.I), material, pattern, trim, says)
+    text, called = statues.plain(re.sub(r"\b(?:chart|map)(s?) of the (?:night )?(?:stars|sky|heavens)\b", r"star chart\1", str(text), flags=re.I))
+    wish = heard(text, material, pattern, trim, says)
+    if wish.shape in statues.HAS:
+        alive = wish.main == "stone" and not material  # "a stone lion" only tells that it is no living one
+        wish = wish._replace(called=called or (f"stone {wish.called}" if alive and wish.called else wish.called), main="" if alive else wish.main, unused=" ".join(re.sub(rf"\b(?:{statues.HAS[wish.shape]})\b", " ", wish.unused).split()))
     wish = wish._replace(unused=" ".join(word for word in wish.unused.split() if word not in wish.shape.split()))  # "a pan of roasted chestnuts" is a pan until all of it was read
     if wish.shape not in GROWN:
         return wish

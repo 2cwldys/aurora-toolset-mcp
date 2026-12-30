@@ -4241,3 +4241,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **What was skipped counts as green** (`what_changed.py`): only a commit whose runs have all ended, with no red job, is one to compare with.
 - **A test that makes a thing was green here and would have been red at GitHub** (`test_stately.py`, `test_tales.py`, `test_grown.py`, `test_things.py`): it asked the installed game for bark, bronze and
   brick, and GitHub has no game. Such a test takes `self.materials()` or the small made-up game. `as_github.py . linux FILE` shows it here, before anything is pushed.
+- **"A statue of a knight" was no shape, though "a knight statue" was one** (`things/statues.py`): the words are cut at each "of" and "with", so a statue lost whom it shows, and one of a woman with a jug
+  her jug. `plain` turns it around before anything is cut, and keeps the name: "Statue Of The Old King Harald". Test: `test_whom_they_show`.
+- **An arm of two pipes looks put on** (`things/statues.py: limb`): each piece has its own light, and one saw where they met. An arm, a tail or the bone of a wing is one body along a soft line, and the shoulders
+  go from arm to arm. A face is one body, too, whose corners stand closer together in front.
