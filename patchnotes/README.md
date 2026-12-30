@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 626 | 2026-12-29 | [The painter and your local agent share the graphics card](0626-the-painter-and-your-local-agent-share-the-graphic.md) |
 | 625 | 2026-12-29 | [A missing wall, a walk that goes backwards and one that stands still are told](0625-a-missing-wall-a-walk-that-goes-backwards-and-one.md) |
 | 624 | 2026-12-29 | [The toolset on your phone: scan a code at home, and build from the sofa](0624-the-toolset-on-your-phone-scan-a-code-at-home-and.md) |
 | 623 | 2026-12-29 | [Play it in the game: Neverwinter Nights starts with your module at one press](0623-play-it-in-the-game-neverwinter-nights-starts-with.md) |
