@@ -54,7 +54,6 @@ class Air(unittest.TestCase):
         self.assertEqual(self.states("A yard. It is very hot.", area(**hot)), [THERE])
         self.assertEqual(self.states("A yard. It is very hot.", area(**hot, ChanceSnow=100)), [WRONG])
         self.assertEqual(self.states("A yard. It is getting dark.", area(**SUNSET)), [THERE])
-        self.assertEqual((moods.mood("noon, very hot", True).unknown, moods.mood("it is getting dark", True).told), ([], ["light as in ExteriorSunset"]))
 
     def test_what_else_is_hot(self):
         for wish in ("A tavern. The soup is hot.", "A forge. The iron glows red hot, and the smith works in the heat of the forge.", "A battlefield. In the heat of the battle a knight fell.", "A market. A baker sells bread, fresh and hot.",

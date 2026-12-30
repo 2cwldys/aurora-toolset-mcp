@@ -1,5 +1,6 @@
 """Tests of what people do and say in a wish, and whether they do. People and things are made up, neither the game nor the toolset is needed"""
 import io
+import re
 import sys
 import unittest
 from pathlib import Path
