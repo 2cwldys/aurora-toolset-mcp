@@ -42,8 +42,8 @@ A good sentence says what it is, what it is made of, and what is special about i
 | A room | table, round table, bench, stool, chair, throne, bed, shelf, bookcase, mirror, weapon rack, blackboard, stuffed owl, rug, banner |
 | Light and fire | torch, candle, candelabra, lantern, lamp post, brazier, campfire |
 | The kitchen, and the witch | cauldron, pot, pan, urn, bowl, goblet, bottle, bucket, trough |
-| Village and road | well, fountain, market stall (a stall with vegetables, fruit, bread, cheese, fish, cloth or flowers), tent, sunshade with a roof of palm leaves, awning of cloth, cart, sign, signpost, noticeboard, fence, palisade, gate, wall, arch, stairs, platform, barricade |
-| Graves and temples | altar, pedestal, obelisk, pillar, broken pillar, sarcophagus, coffin, gravestone, grave cross, painted cross |
+| Village and road | well, fountain, market stall (a stall with vegetables, fruit, bread, cheese, fish, cloth or flowers), tent, sunshade with a roof of palm leaves, awning of cloth, fishing nets that dry, boardwalk, broken bridge, cart, sign, signpost, noticeboard, fence, palisade, gate, wall, arch, stairs, platform, barricade |
+| Graves and temples | altar, pedestal, obelisk, pillar, cracked pillar, broken pillar, octopus idol, amphora, crown, skull on a pole, sarcophagus, coffin, gravestone, grave cross, painted cross |
 | A feast, a farm, a stage | maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery, rose arch, winch, wig, herbs, sledge, hammock |
 | A yard, a harbor, a house | barrier, boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock, mantel clock, pool, bathtub, cradle, trapdoor, parcel, pillow |
 | A hall, a temple, a market | piano, grand piano, organ, idol, grindstone, market cross |
@@ -52,7 +52,7 @@ A good sentence says what it is, what it is made of, and what is special about i
 | Small things for a table | coin stacks, playing cards, dice |
 | Work | anvil, ladder, wheel, lever, bell, target, cage, pickaxe, shovel |
 | What grows | tree (an oak), birch tree, willow tree, apple tree, fir tree, blossom tree, autumn tree, bare tree, hedge |
-| Nature and magic | boulder, ore, stalagmite, mushroom, log pile, hay bale, haystack, heap, crystal, gem, orb, portal, book |
+| Nature and magic | boulder, water lilies, ore, stalagmite, mushroom, log pile, hay bale, haystack, heap, crystal, gem, orb, portal, book |
 
 Anything else can be put together from these, or from plain bodies such as a cylinder, a dome or a ring.
 </details>

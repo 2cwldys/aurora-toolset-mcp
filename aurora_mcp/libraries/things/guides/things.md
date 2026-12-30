@@ -22,6 +22,8 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
   - a yard, a harbor, a house: barrier (across a road), boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock, mantel clock,
     grindstone, market cross, pool, bathtub, cradle, trapdoor, parcel, pillow
   - a hall, a temple: piano, grand piano, organ (with pipes), each with its bench, idol. An organ or a piano goes to a wall by itself, and "an old man plays the organ" seats him at the keys. A certain god or beast ("an idol of a snake god") is for sculpt
+  - a sunken temple, a swamp, a shore: cracked pillar, octopus idol ("an idol with the head of an octopus"), crown, amphora, skull pole ("skulls on poles"), drying nets ("fishing nets hung up to dry"), boardwalk,
+    broken bridge (one looks at it, the ground below decides where people walk), water lilies ("pink water lilies": the leaves stay green). "A black pearl on a pedestal" is both in one
   - statues on a pedestal, 2.6 m high: knight statue (closed helmet, both hands on the sword), king statue, queen statue, woman statue (a goddess), jug bearer (a woman with a jug), angel statue, lion statue.
     "A bronze statue of the old king Harald" gets that name. Anybody else, such as a dragon or a wizard, is for sculpt
   - for a story: star chart, roasted chestnuts, bag of chestnuts, mittens, pearl, roasting spit (a boar on a spit over a fire)
@@ -39,7 +41,7 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
 - **A pattern:** X lattice, cross (one big X), grid, panels, frame, bands, studs, planks, bricks, blocks, tiles, checker, stripes, scales, flutes, spiral, swirl, meander, runes, flames,
   books. "with fine silver lattice", "with glowing blue runes", "red and white striped".
 - **What is on it:** "bound in iron", "with gold trim", "with black metal legs" is the second material, for bands, frames and fittings.
-- **How large:** "2 m high", "1.5 x 1 x 0.8 m", "small", "huge", "tall", "wide".
+- **How large:** "2 m high", "three meters wide", "twice as tall as a man", "waist-high", "1.5 x 1 x 0.8 m", "small", "huge", "tall", "wide".
 - **Words written on it:** a gravestone that says "Here lies Bob". A sign called "The Crooked Goose" shows its name. A signpost pointing to Millbrook, Old Mine and Harbor.
 - **Its fire:** a torch with blue flames, a campfire with green fire. What glows gives light in the game.
 - **What stands on it:** an oak table with two candles and a book on it; a goblet on a pedestal.

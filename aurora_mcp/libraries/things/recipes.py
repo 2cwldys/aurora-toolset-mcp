@@ -686,7 +686,7 @@ def cauldron(b, w, d, h):
         b.ring(0.09 * w, 0.025 * w, b.trim, (s * r * 0.99, 0, z + 0.55 * h), (90, 0, 0), 10, 5)
 
 
-@shape("pot", "pots?|flower ?pots?|crocks?|jars?|amphoras?|amphorae", (0.55, 0.55, 0.7), "clay", "", "bands", "vessels", top=None, unit=0.7)
+@shape("pot", "pots?|flower ?pots?|crocks?|jars?", (0.55, 0.55, 0.7), "clay", "", "bands", "vessels", top=None, unit=0.7)
 def pot(b, w, d, h):
     r = w / 2
     vessel(b, [(r * 0.55, 0), (r * 0.82, 0.16 * h), (r, 0.45 * h), (r * 0.86, 0.72 * h), (r * 0.56, 0.86 * h), (r * 0.54, 0.92 * h), (r * 0.7, h)], 0.05 * w)
@@ -1412,4 +1412,5 @@ import grown  # noqa: E402,F401  trees and hedges
 import handy  # noqa: E402,F401  and these
 import stately  # noqa: E402,F401  a piano, an organ, an idol, a grindstone, a market cross
 import statues  # noqa: E402,F401  a knight, a king, a queen, women, an angel and a lion on pedestals
+import drowned  # noqa: E402,F401  a cracked pillar, an amphora, nets that dry, a skull on a pole, an octopus idol, a boardwalk, water lilies
 import tales  # noqa: E402,F401  a star chart, chestnuts, mittens, a pearl, a roast on a spit

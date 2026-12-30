@@ -4299,3 +4299,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   is no part of it, or the same call again makes a second ring outside of the first. Tests: `test_a_palisade_goes_around_the_whole_village`, `test_a_road_goes_through_and_rocks_close_the_rest`.
 - **A ring through a narrow valley shut off all that lies behind it** (`enclosing.cut_off`): `ways.Ways` knows only the ground, and nothing of what stands on it. Whoever puts a row of things across an area looks
   what is still reached with them there. Test: `test_nobody_is_shut_off_behind_it`.
+- **"An idol with the head of an octopus" was any idol, and "skulls on poles" were a pole** (`maker.DROWNED`): at "with" the sentence is cut, and what comes behind "on" is the last word, which counts. Such
+  phrases are put into one name before anything is cut. An amphora was a pot, and the leaves of pink lilies were pink. Tests: `test_each_has_its_words`, `test_what_it_is_made_of_stays_and_lilies_bloom_in_their_color`.
+- **"A statue twice as tall as a man" was a statue and a man** (`maker.in_meters`, `wished.measured`): a size in words became no size, and whoever is in the comparison came along. All such words are meters before
+  anything else is read. "A statue 4 m high" says nobody whom it shows, and the game's own have one size only, so ours is a king; without a size it stays with furnish. The size is checked by the sentence in the
+  blueprint. Tests: `test_a_size_in_words`, `test_a_statue_of_nobody_needs_a_size`, `test_the_size_belongs_to_the_thing`, `test_the_size_is_looked_at`.
