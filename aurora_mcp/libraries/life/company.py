@@ -138,6 +138,28 @@ def as_used(things):
     return out
 
 
+def stages_in(git_data, rows, store):
+    """-> [(its Thing, the ground within its edge)] of the stages on which somebody can stand. rows: as there() gives them"""
+    listed = load_gff(git_data)[0].get("Placeable List", ())
+    return [(thing, box) for n, thing in rows if thing.piece.tops and thing.piece.scale == 1 and (box := walk.stage(walk.model_of(listed[n], store.haks), tuple(store.haks)))]
+
+
+def stage_below(stages, x, y):
+    """The one of these stages on which somebody at this spot stands, or None"""
+    for thing, (left, low, right, high) in stages:
+        (a, b), turn = ontop.middle(thing.piece.box), math.radians(thing.turn)
+        across, deep = (x - thing.x) * math.cos(turn) + (y - thing.y) * math.sin(turn) + a, (y - thing.y) * math.cos(turn) - (x - thing.x) * math.sin(turn) + b
+        if left < across < right and low < deep < high:
+            return thing, (left, low, right, high)
+    return None
+
+
+def boards_at(stages, x, y):
+    """How many meters above the ground somebody stands there: 0 beside all stages"""
+    stage = stage_below(stages, x, y)
+    return round(stage[0].up + stage[0].piece.tops[0][0], 2) if stage else 0.0
+
+
 class Company:
     """One room, or a part of the outside, and who comes there. git_data: the area as it stands, tiles: those of the room, doors: [(x, y)] of the area's doors, first: a spot people come from,
     apart: numbers in its Creature List that don't count, for they get a new place, halls: {number of a room of the area: its middle}, where somebody may walk to"""
@@ -163,8 +185,7 @@ class Company:
             self.used += [seat for seat in self.seats if math.dist((seat.x, seat.y), (x, y)) < 0.4]
             self.used += [Seat(thing.x, thing.y, 0, thing) for _, thing in self.things if thing.role in SAME["bed"] and math.dist((thing.x, thing.y), (x, y)) < thing.piece.deep / 2]
         self.placed = []  # [(x, y, the group it belongs to or None)]
-        listed = load_gff(git_data)[0].get("Placeable List", ())
-        self.stages = [(thing, box) for n, thing in self.rows if thing.piece.tops and thing.piece.scale == 1 and (box := walk.stage(walk.model_of(listed[n], store.haks), tuple(store.haks)))]
+        self.stages = stages_in(git_data, self.rows, store)
         self.doorways = set()
         for x, y, way in room.doors:
             self.doorways |= cells(x + way[0] * 1.3, y + way[1] * 1.3, *((2.6, 2.4) if way[0] else (2.4, 2.6)))
@@ -754,16 +775,10 @@ class Company:
 
     def stage_under(self, x, y):
         """The stage on which somebody at this spot stands, or None"""
-        for thing, (left, low, right, high) in self.stages:
-            (a, b), turn = ontop.middle(thing.piece.box), math.radians(thing.turn)
-            across, deep = (x - thing.x) * math.cos(turn) + (y - thing.y) * math.sin(turn) + a, (y - thing.y) * math.cos(turn) - (x - thing.x) * math.sin(turn) + b
-            if left < across < right and low < deep < high:
-                return thing, (left, low, right, high)
-        return None
+        return stage_below(self.stages, x, y)
 
     def high_at(self, x, y):
-        stage = self.stage_under(x, y)
-        return round(stage[0].up + stage[0].piece.tops[0][0], 2) if stage else 0.0
+        return boards_at(self.stages, x, y)
 
     def on_stage(self, stage, one, n, name):
         """A place near the front of it, where players can talk to them from below: nobody gets up there. None: no room is left"""

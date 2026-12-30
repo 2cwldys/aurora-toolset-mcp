@@ -2906,6 +2906,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A harvest festival had no village** (`rooms/sites.py: GREEN, BY_NAME, BY_WATER`): "a harvest festival on the village green of Applewick" sounded as if that green was there already, "in the village Lower Marsh"
   made an area that is called Village, and "by the river" in front of it was lost. If a wish names no place before, such a green is the place, and its village the name. Test:
   `test_a_feast_on_the_green_makes_the_village`.
+- **"A winter market in the small town of Hollenfels" was called Winter Market** (`rooms/sites.py: TOWN_OF, IN_TOWN`): whoever looked for Hollenfels in the module found nothing. What is held in the open has the
+  name of its town. An inn there has not (`HELD_THERE`), and "the castle of Lord Bertram" is none called Lord Bertram. Test: `test_the_town_of_somebody_is_called_so`.
 - **A stall, an event and a trimming are named after something else.** "Two bakery stalls" became bakeries, "a pie contest" a pie, and "a maypole with red and white ribbons" got a red pole and a second
   thing called white ribbons. Look at the word behind (`homes.HOUSES`, `fittings.EVENT`) and at what belongs to a thing (`wished.TRIMMED`, `maker.RIBBONS`) before you take a word for a thing. Tests:
   `test_a_stall_is_no_building`, `test_a_ring_around_something_and_an_event`, `test_ribbons_belong_to_the_maypole`, `test_the_ribbons_of_a_maypole_have_the_color_and_not_its_pole`.
@@ -2916,6 +2918,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   now, and whoever is put inside is drawn as high as the boards are. For everybody else, for things and for patrols `walk.footprint` still closes all of it. Nobody gets down from there, so whoever has another
   place at night, walks rounds or follows somebody is not put on it, and comes down if that is said later. Every script that sets the height of somebody back takes `AU_HIGH`, not 0. Tests:
   `test_who_is_on_the_stage_stands_on_its_boards`, `test_nobody_is_locked_in_on_a_stage`, `test_who_follows_somebody_comes_down_from_the_stage`, `test_the_walk_map_of_a_stage_is_only_its_edge`.
+  Whoever moves or deletes the stage by hand leaves them up in the air: `living.in_the_air` names them in the review of the area. Test: `test_who_stands_in_the_air_is_named_once_the_stage_is_gone`.
 
 ## Local models and other clients
 - **Both models fit on the graphics card by the numbers, and the painter crawled until the driver cut it off** ("device lost", `aurora_mcp/graphics.py: SPARE`): 16 GB, 9.4 of them used, 5.2 needed,

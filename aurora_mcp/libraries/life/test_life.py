@@ -34,6 +34,7 @@ import shelf
 import space
 import speaking
 import test_furnishing as rooms_there
+import tilesense
 import walk
 import whereto
 import whole
@@ -580,6 +581,26 @@ class Places(World):
         self.settle(self.plan, self.area, Wish("stands at the door", entries=(0,), title="Noble"))
         noble, values = self.people()[0]
         self.assertEqual((scenes.adjusted(noble).get("off"), values.get("AU_HIGH")), (None, None))  # down again
+
+    def test_who_stands_in_the_air_is_named_once_the_stage_is_gone(self):
+        self.on_a_stage(("a noble stands on the stage", "noble"))
+        kept, file = self.plan.drv.check.kept, f"{self.area}.git"
+        with mock.patch.object(living.plans, "Plan", lambda files, haks: self.plan):
+            said = lambda: living.in_the_air(kept, self.plan.haks(), self.area)
+            self.assertEqual(said(), [])  # all is well
+            root, kind = load_gff(kept[file])
+            stage = next(one for one in root["Placeable List"] if walk.model_of(one) == walk.model_of(self.table) and spot_of(one) == spot_of(self.table))
+            stage["X"] = gff.Float(float(stage["X"]) + 6)
+            kept[file] = packed(root, kind)
+            (weight, words), = said()
+            self.assertEqual(weight, 3)
+            self.assertIn("no stage is below any more", words)
+            root["Placeable List"] = gff.List([one for one in root["Placeable List"] if one is not stage])
+            kept[file] = packed(root, kind)
+            self.assertIn("noble at (", said()[0][1])
+            self.settle(self.plan, self.area, Wish("stands at the door", entries=(0,), title="Noble"))
+            self.assertEqual(said(), [])
+        self.assertIn(living.in_the_air, [*tilesense.REMARKS])
 
     def test_nobody_is_locked_in_on_a_stage(self):
         told = self.on_a_stage(("a noble stands on the stage and sleeps at night", "noble"), Wish("a commoner stands on the stage", "commoner", title="Commoner", leaves="they follow somebody"))

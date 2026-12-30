@@ -1,4 +1,5 @@
 """Tests of the places of a wish: which there are, what lies behind what, and who and what belongs into which. Neither the game nor the toolset is needed"""
+import io
 import sys
 import unittest
 from pathlib import Path
@@ -7,6 +8,9 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
 import find_game  # noqa: E402, F401  must come before nwn.environ is used
 
+from nwn import gff
+
+import creatures
 import demands
 import palette
 import ready
@@ -49,7 +53,6 @@ class Sites(unittest.TestCase):
         self.assertEqual([*self.calls("A forest with a hut. Under the hut lies a crypt with a ghoul.")], ["Forest", "Hut", "Crypt"])  # what lies below it is reason enough
         self.assertEqual([*self.calls("A village with a tavern and a well. Two guards drink at a table.")], ["Village"])
 
-    @mock.patch.object(palette, "rows", lambda kind, *_: [GHOUL] if kind == "creature" else [])
     def test_a_place_has_the_name_that_the_user_gives_it(self):
         """Port Elm was made as "Port", Elmwood as "Small Village" """
         for wish, name, rooms in (("Port Elm, a harbor village by the sea with a smithy. A smith works there.", "Port Elm", ("a harbor village", "a smithy")), ("Elmwood, a small village by a river.", "Elmwood", ("a small village", "a river")),
@@ -65,6 +68,7 @@ class Sites(unittest.TestCase):
         """It had the name and nothing else, and became a living room"""
         self.assertEqual(self.calls("A courtroom in a rich town. A judge sits there.")["Courtroom"]["rooms"], "a courtroom")
 
+    @mock.patch.object(palette, "rows", lambda kind, *_: [GHOUL] if kind == "creature" else [])
     def test_levels(self):
         wish = "A sunken crypt on two levels. Above: a chapel. Below: three groups of ghouls and a coffin. A bench stands there. It gets darker the deeper one goes."
         made = self.calls(wish)
@@ -276,6 +280,41 @@ class Sites(unittest.TestCase):
                                   ("I need a spring fair by the river in the village Lower Marsh. Three benches stand there.", "Lower Marsh", "a village, a river")):
             self.assertEqual({at: one.get("rooms") for at, one in self.calls(wish).items()}, {name: rooms}, wish)
         self.assertEqual([*self.calls("A mill stands in a valley. Later the hero dances on the village green of Applewick.")], ["Mill"])  # the wish has a place of its own
+
+    def test_a_secret_door_is_behind_what_stands_before_it(self):
+        def files(door, *things):
+            root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
+            at = lambda x: {"X": gff.Float(x), "Y": gff.Float(5.0)}
+            root["Door List"] = gff.List([gff.Struct(8, Tag=gff.CExoString(door), **at(5.0))])
+            root["Placeable List"] = gff.List([gff.Struct(9, LocName=creatures.text(name), TemplateResRef=gff.ResRef("x"), **at(x)) for name, x in things])
+            gff.write(out, root, b"GIT ")
+            return {"cellar.git": out.getvalue()}
+        state = lambda *given: sites.checks(demands.Demand("behind crates", "way"), files(*given), ("cellar",))
+        self.assertEqual(state("SecretDoor", ("Crate", 8.0)), (demands.THERE, ""))
+        for given in (("SecretDoor", ("Crate", 15.0)), ("SecretDoor", ("Barrel", 6.0)), ("Door", ("Crate", 6.0)), ("SecretDoor",)):
+            self.assertEqual(state(*given), (demands.MISSING, "nothing stands before that door"), given)
+        self.assertEqual(sites.checks(demands.Demand("behind crates", "way"), {}, ("cellar",))[0], demands.MISSING)
+
+    def test_a_place_is_there_once_an_area_has_its_name(self):
+        def files(name):
+            root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
+            root["Name"] = creatures.text(name)
+            gff.write(out, root, b"ARE ")
+            return {"mill.are": out.getvalue()}
+        mill = demands.Demand("a mill", "area", place="Mill")
+        self.assertEqual(sites.checks(mill, files("The Old Mill"), ("mill",)), (demands.THERE, ""))
+        self.assertEqual(sites.checks(mill, files("The Harbor"), ("mill",)), (demands.MISSING, "no area has this name"))
+        self.assertEqual(sites.checks(mill, {}, ("mill",)), (demands.MISSING, "no area has this name"))
+        self.assertIsNone(sites.checks(mill._replace(words="a river"), files("The Old Mill"), ("mill",)))  # it belongs to the mill, and is not the mill
+        self.assertIsNone(sites.checks(mill._replace(kind="thing"), files("The Old Mill"), ("mill",)))
+
+    def test_the_town_of_somebody_is_called_so(self):
+        """"The small town of Hollenfels" was a Winter Market, and nobody found Hollenfels in the module"""
+        for wish, name in (("Please build a winter market in the small town of Hollenfels. Two guards stand at a fire.", "Hollenfels"), ("I want the old city of Karsk Hollow with a well. A beggar waits there.", "Karsk Hollow"),
+                           ("A tavern in the town of Karsk. A bard sings there.", "Tavern")):
+            self.assertEqual([*self.calls(wish)], [name], wish)
+        self.assertEqual(self.calls("I want the old city of Karsk Hollow with a well.")["Karsk Hollow"]["rooms"], "an old city, a well")
+        self.assertIn("market", self.calls("A winter market in the town of Hollenfels. Two guards stand there.")["Hollenfels"]["rooms"])
 
     def test_a_fort_in_the_hills_is_no_house(self):
         """Nobody knew the word, so nothing was built. And a fort alone is the inside of one, but not with the land around it"""

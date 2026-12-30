@@ -16,6 +16,7 @@ import furniture
 import palette
 import parcel
 import placed
+import plans
 import reacting
 import roomsense
 import scenes
@@ -828,6 +829,23 @@ def loose_ends(files):
             shut.append(f"{many} in {parcel.title(files[f'{area}.are']) or area}")
     return [*([f"people who say nothing: {', '.join(mute[:8])}{f' and {len(mute) - 8} more areas' * (len(mute) > 8)}"] if mute else []),
             *([f"doors that are locked because they lead nowhere yet: {', '.join(shut[:8])}{f' and {len(shut) - 8} more areas' * (len(shut) > 8)}"] if shut else [])]
+
+
+def in_the_air(files, haks, area, wish=""):
+    """tilesense.REMARKS: who was put on a stage that somebody has moved, changed or taken away since"""
+    if b"AU_HIGH" not in (files.get(f"{area}.git") or b""):
+        return []
+    git, store = bytes(files[f"{area}.git"]), furniture.Store(haks, files)
+    ground = walk.Walk(files[f"{area}.are"], plans.Plan(files, haks).tileset(area), haks)
+    stages, those = company.stages_in(git, company.there(git, ground, store)[0], store), {}
+    for entry in load_gff(git)[0].get("Creature List", ()):
+        if not (up := float(variables_of(entry).get("AU_HIGH", 0) or 0)):
+            continue
+        if abs(up - (boards := company.boards_at(stages, *spot_of(entry)))) > 0.1:
+            said = f"{next((name for name in names_of(entry)), '') or str(entry.get('Tag', ''))} at ({', '.join(f'{v:.1f}' for v in spot_of(entry))})"
+            those.setdefault((round(up, 1), boards), []).append(said)
+    return [(3, f"{', '.join(names)}: {up:.1f} m above the ground, and {f'the stage below is {boards:.1f} m high now' if boards else 'no stage is below any more'}. make_person with \"... stands on the stage\" puts them on it, any other place back on the ground")
+            for (up, boards), names in those.items()]
 
 
 def told_of_doors(barred, free, shown=""):

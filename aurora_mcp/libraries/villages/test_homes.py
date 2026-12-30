@@ -52,6 +52,21 @@ class Homes(unittest.TestCase):
             root["Placeable List"] = gff.List([thing(*one) for one in some])
             self.assertEqual(homes.checks(camp, self.plan.drv.check.files() | {f"{self.area}.git": packed(root, kind)}, (self.area,))[0], state, some)
 
+    def test_a_village_and_its_land_need_an_area_first(self):
+        village, forest = demands.Demand("a small village", "area"), demands.Demand("a deep forest", "area")
+        self.assertEqual(homes.checks(village, {}, (self.area,)), (MISSING, "there is no area outside yet"))
+        self.assertEqual(homes.checks(forest, {}, (self.area,)), (MISSING, "there is no area yet"))
+        with mock.patch.object(self.plan, "tileset", lambda area: mock.Mock(interior=True)):  # a cellar is no village
+            self.assertEqual(homes.checks(village, self.plan.drv.check.files(), (self.area,)), (MISSING, "there is no area outside yet"))
+
+    def test_hills_are_ground_that_is_higher(self):
+        hills = demands.Demand("green hills", "area")
+        self.assertEqual(homes.checks(hills, self.plan.drv.check.files(), (self.area,)), (MISSING, "the ground has none"))
+        flat = self.plan.land(self.area)
+        raised = mock.Mock(corner={**flat.corner, next(iter(flat.corner)): (next(iter(flat.corner.values()))[0], 1)}, edge=flat.edge, set=flat.set)
+        with mock.patch.object(self.plan, "land", lambda area: raised):
+            self.assertEqual(homes.checks(hills, self.plan.drv.check.files(), (self.area,)), (THERE, ""))
+
     def test_land_that_is_only_painted_or_a_heap_is_none(self):
         """A theater with a painted forest was built in a forest, and a cave with a mountain of gold on a mountain"""
         for wish in ("a painted forest as scenery", "a picture of a lake", "a mountain of gold", "rivers of lava"):

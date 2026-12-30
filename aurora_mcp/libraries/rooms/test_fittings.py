@@ -170,6 +170,31 @@ class Fittings(unittest.TestCase):
         self.assertEqual(self.states("two doors", area(doors=[door(0), door(1)])), [("two doors", THERE)])
         self.assertEqual(self.states("a locked door", area(doors=[door(0)])), [("a locked door", MISSING)])
 
+        locked = lambda *doors: fittings.checks(demands.Demand("two locked doors", "thing", 2), area(doors=[door(one) for one in doors]), ("hall",))
+        self.assertEqual((locked(1, 0, 1), locked(1, 0)), ((THERE, ""), (MISSING, "1 of 2")))
+
+    def test_a_room_that_was_planned_by_a_name_is_found_by_it(self):
+        """Nobody can see from its furniture that a chamber is that of the chief"""
+        told = SimpleNamespace(names={(1, 0): "guard room", (2, 0): "guard room", (3, 0): "hall of the chief"})
+        with mock.patch.object(fittings.bench, "open_now", lambda: SimpleNamespace(rooms="told"), create=True), mock.patch.object(fittings.bench, "module_haks", lambda: (), create=True):
+            plan = fittings.plans.Plan()
+            plan.drv, plan.as_told = SimpleNamespace(), lambda area: told
+            checked = lambda words, many=1: fittings.checks(demands.Demand(words, "room", many), area(), ("hall",))
+            self.assertEqual(checked("the hall of the chief"), (THERE, ""))
+            self.assertEqual(checked("two guard rooms", 2), (THERE, ""))
+            self.assertEqual(checked("three guard rooms", 3)[0], MISSING)
+            self.assertEqual(checked("the chamber of the oracle"), (MISSING, "no room was planned by that name"))
+
+    def test_a_thing_may_be_a_part_of_a_ready_made_room(self):
+        """It is a part of the tile then, and no file lists it"""
+        gong = demands.Demand("a gong", "thing")
+        self.assertEqual(fittings.checks(gong, area(), ("hall",))[0], MISSING)
+        with mock.patch.object(fittings.roomsense, "ready", lambda land, tiles: "temple with a gong"):
+            self.assertIsNone(fittings.checks(gong, area(), ("hall",)))
+
+    def test_without_an_area_nothing_is_there(self):
+        self.assertEqual(fittings.checks(demands.Demand("a gong", "thing"), {}, ("hall",)), (MISSING, "there is no area yet"))
+
     def test_a_ring_around_something_and_an_event(self):
         """Benches in a circle around the maypole stood anywhere, and a pie contest brought a pie"""
         said = {one.words: one.how for one in fittings.hears("Benches stand in a circle around the maypole")}
