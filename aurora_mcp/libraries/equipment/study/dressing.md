@@ -59,6 +59,7 @@ In this run Aldric had something in the head, neck, chest, back, hands, both rin
 | What you see | Why | What helps |
 |---|---|---|
 | *"a red sash"* is not seen | A coat, an apron or a dress that you named hangs over it, and the answer says so. Clothes that nobody named are chosen without one | Say a shirt or a vest with trousers |
+| A cook in *"a white apron over a brown dress"* has brown trousers and no skirt | The game's apron takes the place where a long skirt would be, and it has no other apron. What shows below it has the color of the dress | *"a brown dress"* alone has its skirt |
 | *"boots from Ranger Boots.glb"* | A file name says nothing about the person. It is one piece, also with spaces and capital letters | *"with Ranger Boots.glb"* works, too: its last word says what it is |
 | Somebody has a sword they were not given | The trade brings its gear | Say what they carry instead, or take it away in `set_properties` |
 | An orc's belt is not seen | An orc is one model: only what is held shows | The answer says so |
