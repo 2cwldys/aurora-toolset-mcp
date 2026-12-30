@@ -270,6 +270,25 @@ class Workflows(unittest.TestCase):
                 if path and job in covers and covers[job] != ["everything"]:
                     self.assertTrue(what_changed.covered(path, [*covers[job], *all_when]) or any(one.startswith(f"{path}/") for one in covers[job]), f"The job {job} uses {path}, and its line # covers: doesn't say so")
 
+    def test_whoever_looks_at_a_page_file_looks_at_what_it_imports(self):
+        """The page of the wiki took one more file, the job that reads the page didn't say so, and only the whole check found it, after half an hour"""
+        def brought(path):
+            """The files that this one imports, those that they import, and so on"""
+            out, todo = set(), [path]
+            while todo:
+                one = todo.pop()
+                for its in re.findall(r"""(?:^|[;}\s])(?:import|export)\b[^;'"]*?['"](\.{1,2}/[^'"]+)['"]""", (ROOT / one).read_text("utf-8")):
+                    its = os.path.normpath(f"{os.path.dirname(one)}/{its}").replace("\\", "/")
+                    if its not in out and (ROOT / its).is_file():
+                        out.add(its)
+                        todo.append(its)
+            return out
+        self.assertIn("previewer/page/copied.js", brought("previewer/page/wikipage.js"))
+        for file in ("checks.yml", "previewer.yml"):
+            for job, those in what_changed.plan((ROOT / what_changed.WORKFLOWS / file).read_text("utf-8")).covers.items():
+                pages = [one for one in those if re.search(r"\.m?js$", one) and "*" not in one and one[0] != "!"]
+                self.assertEqual({one: left for one in pages if (left := sorted(its for its in brought(one) if not what_changed.covered(its, those)))}, {}, f"the line # covers: of the job {job} in {file} leaves these out")
+
     def test_no_name_stands_twice_in_a_class_or_a_file(self):
         """Python takes the second one and says nothing. Two lines of work each gave the preview a "card": the merge had no conflict, and no ring and no amulet could be shown any more"""
         def twice(text):

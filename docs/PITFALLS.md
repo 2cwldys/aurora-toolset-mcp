@@ -3582,6 +3582,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A file that a page newly imports has to stand in the line `# covers:` of each job that names the page** (`checks.yml`, the job docs): all tests were green, and the whole check was still red after
+  half an hour, for `wikipage.js` had begun to use `copied.js`. A test of a few seconds follows the imports now. Test: `test_whoever_looks_at_a_page_file_looks_at_what_it_imports`.
 - **The check before a push took half of the processor, and somebody was playing** (`turns.py`: `fill_the_screen`): a game was known by the folder of a shop, by Windows' own list, or by its name in
   limits.ini. One that came with an installer of its own lies in none of them. Now a program counts as a game, too, if a window of it without a frame fills a whole screen, and it stays one until it is
   closed. Asking for the program in front isn't enough: with two screens the game goes on beside the chat. Browsers, players of films and editors are left out by their folders. Test:
