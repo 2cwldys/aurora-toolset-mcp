@@ -10,6 +10,7 @@ shows: encounters make_encounter, life jobs.FINISHES, rooms shelf.PLANNERS
 accepted: after update 301, 2026-12-26, 74b2f949: the first one
 accepted: after update 321, 2026-12-26, 05e7ba58: Those of an encounter look to where the players walk in: the game counts the way of a spawn point from the north
 accepted: after update 566, 2026-12-28, 88c0efb8: the look over an area also says when nothing at all is heard in it
+accepted: after update 655, 2026-12-30, 5fadb6e7: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
 ---
 said 1
   - Made and saved: keep (Keep), Keep, 12 x 12 tiles
@@ -41,9 +42,9 @@ said 3
   - For 4 players that is a fight for level 5, harder than usual there, as you wanted it.
   - It happens once. Say "comes back after ten minutes" for more.
 said 4
-  - Changed in Keep: ambush 1 at the chest in room 4, at 15, 39 m. It begins when a player walks in there: the spot is 12 m wide, as wide as the way.
-  - - At once: 3 x Goblin (0.25) and 1 x Goblin Elite (3), 17 m away, in plain view, for nothing there hides them
-  - - With them: 2 x Wolf (1), from both sides, 15 m away, in plain view, for nothing there hides them
+  - Changed in Keep: ambush 1 at the chest in room 4, at 30, 39 m. It begins when a player walks in there: the spot is 12 m wide, as wide as the way.
+  - - At once: 3 x Goblin (0.25) and 1 x Goblin Elite (3), 13 m away, in plain view, for nothing there hides them
+  - - With them: 2 x Wolf (1), from both sides, 13 m away, in plain view, for nothing there hides them
   - For 4 players that is a fight for level 5, harder than usual there, as you wanted it.
   - It happens once. Say "comes back after ten minutes" for more.
   - 'the last chamber' is room 4 at 20, 25 m
@@ -58,7 +59,7 @@ said 5
     | #3d3c40 #4c4848 #544e4c #3a3a3e
     | #807062 #75685b #20242f #20242f
     | #605852 #544e4b #20242f #20242f
-    | #a68e75 #7c6d5e #20242f #20242f
+    | #a68e74 #7c6d5f #20242f #20242f
 module
   au_ambush.nss: as in libraries/encounters/scripts
   au_barred.nss: as in libraries/life/scripts
@@ -82,46 +83,45 @@ module
   keep.git
     door nw_door_normal: at 75.0 119.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-    encounter AU_AMBUSH_1: at 15.4 39.2, Active 1, Difficulty 2, DifficultyIndex 2, Faction 1, LocalizedName "Ambush 1: Goblin", MaxCreatures 3, OnEntered au_ambush, PlayerOnly 1, RecCreatures 3, ResetTime 60, SpawnOption 1, Tag AU_AMBUSH_1
+    encounter AU_AMBUSH_1: at 29.6 39.2, Active 1, Difficulty 2, DifficultyIndex 2, Faction 1, LocalizedName "Ambush 1: Goblin", MaxCreatures 3, OnEntered au_ambush, PlayerOnly 1, RecCreatures 3, ResetTime 60, SpawnOption 1, Tag AU_AMBUSH_1
       CreatureList 1: Appearance 10, CR 0.25
-      Geometry 1: X 2.50, Y 5.75, Z 0.03
-      Geometry 2: X -2.50, Y 5.75, Z 0.03
-      Geometry 3: X -2.50, Y -5.75, Z 0.03
-      Geometry 4: X 2.50, Y -5.75, Z 0.03
-      SpawnPointList 1: Orientation 2.64, X 24.64, Y 56.07
-      SpawnPointList 2: Orientation 2.70, X 24.64, Y 58.93
-      SpawnPointList 3: Orientation 2.30, X 24.64, Y 47.50
+      Geometry 1: X -2.50, Y -5.75, Z 0.03
+      Geometry 2: X 2.50, Y -5.75, Z 0.03
+      Geometry 3: X 2.50, Y 5.75, Z 0.03
+      Geometry 4: X -2.50, Y 5.75, Z 0.03
+      SpawnPointList 1: Orientation -1.78, X 17.50, Y 41.79
+      SpawnPointList 2: Orientation -1.93, X 18.93, Y 43.21
+      SpawnPointList 3: Orientation -1.66, X 16.07, Y 40.36
       VarTable: AU_MADE 1, AU_SAID "four goblins ambush the party in room 3, two wolves from both sides | make it harder | move the ambush to the chest in room 4"
-    encounter AU_AMBUSH_1: at 15.4 39.2, Active 1, Difficulty 2, DifficultyIndex 2, Faction 1, LocalizedName "Ambush 1: Goblin Elite", MaxCreatures 1, OnEntered au_ambush, PlayerOnly 1, RecCreatures 1, ResetTime 60, SpawnOption 1, Tag AU_AMBUSH_1
+    encounter AU_AMBUSH_1: at 29.6 39.2, Active 1, Difficulty 2, DifficultyIndex 2, Faction 1, LocalizedName "Ambush 1: Goblin Elite", MaxCreatures 1, OnEntered au_ambush, PlayerOnly 1, RecCreatures 1, ResetTime 60, SpawnOption 1, Tag AU_AMBUSH_1
       CreatureList 1: Appearance 12, CR 3.00
-      Geometry 1: X 2.50, Y 5.75, Z 0.03
-      Geometry 2: X -2.50, Y 5.75, Z 0.03
-      Geometry 3: X -2.50, Y -5.75, Z 0.03
-      Geometry 4: X 2.50, Y -5.75, Z 0.03
-      SpawnPointList 2: Orientation 2.45, X 24.64, Y 50.36
+      Geometry 1: X -2.50, Y -5.75, Z 0.03
+      Geometry 2: X 2.50, Y -5.75, Z 0.03
+      Geometry 3: X 2.50, Y 5.75, Z 0.03
+      Geometry 4: X -2.50, Y 5.75, Z 0.03
+      SpawnPointList 2: Orientation -1.55, X 14.64, Y 38.93
       VarTable: AU_MADE 1
-    encounter AU_AMBUSH_1: at 15.4 39.2, Active 1, Difficulty 2, DifficultyIndex 2, Faction 1, LocalizedName "Ambush 1: Wolf", MaxCreatures 1, OnEntered au_ambush, PlayerOnly 1, RecCreatures 1, ResetTime 60, SpawnOption 1, Tag AU_AMBUSH_1
+    encounter AU_AMBUSH_1: at 29.6 39.2, Active 1, Difficulty 2, DifficultyIndex 2, Faction 1, LocalizedName "Ambush 1: Wolf", MaxCreatures 1, OnEntered au_ambush, PlayerOnly 1, RecCreatures 1, ResetTime 60, SpawnOption 1, Tag AU_AMBUSH_1
       CreatureList 1: Appearance 24, CR 1.00
-      Geometry 1: X 2.50, Y 5.75, Z 0.03
-      Geometry 2: X -2.50, Y 5.75, Z 0.03
-      Geometry 3: X -2.50, Y -5.75, Z 0.03
-      Geometry 4: X 2.50, Y -5.75, Z 0.03
-      SpawnPointList 2: Orientation 2.56, X 24.64, Y 53.21
+      Geometry 1: X -2.50, Y -5.75, Z 0.03
+      Geometry 2: X 2.50, Y -5.75, Z 0.03
+      Geometry 3: X 2.50, Y 5.75, Z 0.03
+      Geometry 4: X -2.50, Y 5.75, Z 0.03
+      SpawnPointList 2: Orientation -1.86, X 16.07, Y 43.21
       VarTable: AU_MADE 1
-    encounter AU_AMBUSH_1: at 15.4 39.2, Active 1, Difficulty 2, DifficultyIndex 2, Faction 1, LocalizedName "Ambush 1: Wolf", MaxCreatures 1, OnEntered au_ambush, PlayerOnly 1, RecCreatures 1, ResetTime 60, SpawnOption 1, Tag AU_AMBUSH_1
+    encounter AU_AMBUSH_1: at 29.6 39.2, Active 1, Difficulty 2, DifficultyIndex 2, Faction 1, LocalizedName "Ambush 1: Wolf", MaxCreatures 1, OnEntered au_ambush, PlayerOnly 1, RecCreatures 1, ResetTime 60, SpawnOption 1, Tag AU_AMBUSH_1
       CreatureList 1: Appearance 24, CR 1.00
-      Geometry 1: X 2.50, Y 5.75, Z 0.03
-      Geometry 2: X -2.50, Y 5.75, Z 0.03
-      Geometry 3: X -2.50, Y -5.75, Z 0.03
-      Geometry 4: X 2.50, Y -5.75, Z 0.03
-      SpawnPointList 2: Orientation -0.30, X 11.79, Y 27.50
+      Geometry 1: X -2.50, Y -5.75, Z 0.03
+      Geometry 2: X 2.50, Y -5.75, Z 0.03
+      Geometry 3: X 2.50, Y 5.75, Z 0.03
+      Geometry 4: X -2.50, Y 5.75, Z 0.03
+      SpawnPointList 2: Orientation 0.30, X 33.21, Y 27.50
       VarTable: AU_MADE 1
-    placeable dd_pl_paint1: at 14.2 44.7, 0°
-    placeable dd_pl_paint1: at 20.0 5.3, 180°
+    placeable dd_pl_paint1: at 24.4 47.2, 90°
     placeable plc_barrel: at 20.8 94.6, 1°
     placeable plc_barrel: at 21.8 94.6, 0°
-    placeable plc_bench: at 5.3 26.8, 90°
-    placeable plc_bench: at 34.7 27.2, 270°
+    placeable plc_bench: at 5.3 23.2, 90°
+    placeable plc_bench: at 34.7 23.0, 270°
     placeable plc_bones: at 36.9 113.1, 272°
     placeable plc_bones: at 52.1 109.1, 350°
     placeable plc_box1: at 7.6 76.2, 171°
@@ -132,13 +132,14 @@ module
     placeable plc_box3: at 34.5 91.3, 260°
     placeable plc_box4: at 8.2 75.4, 186°
     placeable plc_chest1: at 9.5 75.4, 180°
-    placeable plc_chest1: at 14.5 44.6, 0°
     placeable plc_chest1: at 19.8 65.4, 180°
+    placeable plc_chest1: at 30.5 44.6, 0°
     placeable plc_chstdrwrs: at 5.5 85.0, 90°
     placeable plc_haybundle: at 41.8 114.6, 0°
     placeable plc_keg: at 21.5 93.9, 2°
-    placeable plc_pottedplant: at 5.5 44.6, 0°, 0.70 times as large
+    placeable plc_pottedplant: at 5.5 5.4, 0°, 0.70 times as large
     placeable plc_pottedplant: at 24.5 44.6, 0°, 0.70 times as large
+    placeable plc_pottedplant: at 34.5 5.4, 0°, 0.70 times as large
     placeable plc_sacks: at 6.3 75.3, 184°
     placeable plc_sacks: at 5.8 76.1, 175°
     placeable plc_sacks: at 7.2 75.4, 180°
@@ -165,10 +166,10 @@ module
     placeable tm_pl_rugrectred: at 20.0 36.2, 180°
     placeable tm_pl_rugrectred: at 20.0 41.8, 180°
     placeable tm_pl_tablepoor: at 49.0 110.0, 90°
-    placeable tm_pl_vasefrngrn: at 5.4 5.3, 0°, 0.55 times as large
-    placeable tm_pl_vasefrngrn: at 34.6 5.3, 0°, 0.55 times as large
-    placeable x0_painting: at 30.5 44.7, 0°
-    placeable x0_painting: at 34.7 23.5, 270°
+    placeable tm_pl_vasefrngrn: at 5.4 44.7, 0°, 0.55 times as large
+    placeable x0_painting: at 14.5 44.7, 0°
+    placeable x0_painting: at 20.2 5.3, 180°
+    placeable x0_painting2: at 30.5 44.7, 0°
     placeable x0_wheelbarrow: at 30.5 65.4, 180°
     placeable x3_plc_barrel1: at 21.8 93.0, 12°
     placeable x3_plc_barrel1: at 33.8 79.7, 280°
@@ -198,24 +199,24 @@ module
     placeable x3_plc_barrel3: at 34.5 79.5, 270°
     placeable x3_plc_cage001: at 35.5 111.5, 90°
     placeable x3_plc_cage001: at 43.5 114.6, 0°
-    placeable x3_plc_flgrav06: at 5.4 23.8, 90°
-    placeable x3_plc_flgrav06: at 5.4 28.5, 90°
-    placeable x3_plc_flgrav06: at 24.4 46.8, 90°
-    placeable x3_plc_flgrav06: at 34.6 27.0, 270°
+    placeable x3_plc_flgrav06: at 5.4 26.2, 90°
+    placeable x3_plc_flgrav06: at 25.6 47.2, 270°
+    placeable x3_plc_flgrav06: at 34.6 22.8, 270°
+    placeable x3_plc_flgrav06: at 34.6 27.2, 270°
     placeable x3_plc_hayb001: at 40.8 114.3, 357°
     placeable x3_plc_jars001: at 16.0 70.2, 80°
-    placeable x3_plc_statuec: at 5.6 20.5, 90°
-    placeable x3_plc_statuec: at 25.4 46.5, 270°
+    placeable x3_plc_statuec: at 34.4 20.8, 270°
     placeable x3_plc_statuec: at 34.4 25.2, 270°
-    placeable x3_plc_torch003: at 5.4 26.2, 90°
-    placeable x3_plc_torch003: at 15.2 44.6, 0°
+    placeable x3_plc_statuec: at 34.4 29.2, 270°
+    placeable x3_plc_torch003: at 5.4 23.2, 90°
     placeable x3_plc_torch003: at 15.4 70.0, 90°
+    placeable x3_plc_torch003: at 15.5 44.6, 0°
+    placeable x3_plc_torch003: at 19.2 5.4, 180°
     placeable x3_plc_torch003: at 19.8 65.4, 180°
-    placeable x3_plc_torch003: at 21.0 5.4, 180°
-    placeable x3_plc_torch003: at 24.4 45.8, 90°
+    placeable x3_plc_torch003: at 24.4 46.2, 90°
     placeable x3_plc_torch003: at 25.6 62.5, 270°
     placeable x3_plc_torch003: at 29.2 44.6, 0°
-    placeable x3_plc_torch003: at 34.6 22.2, 270°
+    placeable x3_plc_torch003: at 34.6 24.0, 270°
     placeable x3_plc_torch003: at 35.4 110.5, 90°
     placeable x3_plc_torch003: at 35.5 94.4, 180°
     placeable x3_plc_torch003: at 35.6 102.8, 270°

@@ -13,6 +13,7 @@ shows: life jobs.FINISHES, rarities make_finds, rarities scenes.TELLS, rooms she
 accepted: after update 359, 2026-12-27, cd9041b0: the first one
 accepted: after update 383, 2026-12-27, ce3aa0f8: The rarer a blade the better it strikes, what each find does goes by what was asked for, and the stories were gone through one by one
 accepted: after update 394, 2026-12-27, 35074618: the answer calls a room by the name of the wish now, such as Hall, and no longer Floor
+accepted: after update 655, 2026-12-30, 582177fa: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
 ---
 said 1
   - Made and saved: fortelm (Fort Elm), Keep, 12 x 12 tiles
@@ -117,19 +118,22 @@ module
   fortelm.git
     door nw_door_normal: at 5.0 79.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-    placeable plc_bench: at 5.3 28.0, 90°
-    placeable plc_bench: at 44.7 32.0, 270°
-    placeable plc_chest1: at 24.5 54.6, 0°, OnDeath au_rare, OnOpen au_rare
-      VarTable: AU_RARE 10, AU_RARE_AGAIN 1800
+    placeable dd_pl_paint1: at 4.3 56.0, 90°
+    placeable dd_pl_paint1: at 5.3 30.8, 90°
+    placeable dd_pl_paint1: at 25.0 5.3, 180°
+    placeable plc_bench: at 4.3 56.0, 90°
+    placeable plc_bench: at 5.3 31.0, 90°
     placeable plc_chest1: at 25.5 54.6, 0°, OnDeath au_rare, OnOpen au_rare
       VarTable: AU_RARE 10, AU_RARE_AGAIN 1800
-    placeable plc_chest1: at 44.6 28.8, 270°, OnDeath au_rare, OnOpen au_rare
+    placeable plc_chest1: at 26.8 54.6, 0°, OnDeath au_rare, OnOpen au_rare
       VarTable: AU_RARE 10, AU_RARE_AGAIN 1800
-    placeable plc_pottedplant: at 4.5 54.4, 0°, 0.70 times as large
-    placeable plc_pottedplant: at 5.5 54.4, 0°, 0.70 times as large
+    placeable plc_chest1: at 44.6 31.0, 270°, OnDeath au_rare, OnOpen au_rare
+      VarTable: AU_RARE 10, AU_RARE_AGAIN 1800
+    placeable plc_pottedplant: at 5.5 5.4, 0°, 0.70 times as large
     placeable plc_pottedplant: at 44.5 5.4, 0°, 0.70 times as large
-    placeable plc_statue1: at 4.6 56.2, 90°
+    placeable plc_statue1: at 5.6 29.0, 90°
     placeable plc_statue1: at 44.4 30.0, 270°
+    placeable plc_statue1: at 44.4 34.0, 270°
     placeable plc_table: at 25.0 5.7, 180°
     placeable tm_pl_rugrectred: at 25.0 12.7, 180°
     placeable tm_pl_rugrectred: at 25.0 18.3, 180°
@@ -139,23 +143,20 @@ module
     placeable tm_pl_rugrectred: at 25.0 40.6, 180°
     placeable tm_pl_rugrectred: at 25.0 46.2, 180°
     placeable tm_pl_rugrectred: at 25.0 51.8, 180°
-    placeable tm_pl_vasefrngrn: at 5.4 5.3, 0°, 0.55 times as large
-    placeable x0_painting: at 4.5 54.3, 180°
-    placeable x0_painting: at 5.7 57.5, 270°
-    placeable x0_painting: at 25.2 54.7, 0°
-    placeable x0_painting2: at 24.8 5.3, 180°
+    placeable tm_pl_vasefrngrn: at 4.4 54.3, 0°, 0.55 times as large
+    placeable tm_pl_vasefrngrn: at 44.6 54.7, 0°, 0.55 times as large
+    placeable x0_painting2: at 25.8 54.7, 0°
     placeable x3_plc_flgrav06: at 4.4 57.5, 90°
     placeable x3_plc_flgrav06: at 5.4 27.8, 90°
     placeable x3_plc_flgrav06: at 5.4 32.2, 90°
     placeable x3_plc_flgrav06: at 44.6 28.8, 270°
-    placeable x3_plc_statuec: at 5.6 30.0, 90°
-    placeable x3_plc_statuec: at 44.4 34.2, 270°
-    placeable x3_plc_torch003: at 5.4 31.2, 90°
-    placeable x3_plc_torch003: at 5.6 56.5, 270°
-    placeable x3_plc_torch003: at 25.8 5.4, 180°
-    placeable x3_plc_torch003: at 26.2 54.6, 0°
-    placeable x3_plc_torch003: at 44.6 26.8, 270°
-    placeable x3_plc_torch003: at 44.6 31.8, 270°
+    placeable x3_plc_statuec: at 5.6 33.8, 90°
+    placeable x3_plc_torch003: at 4.5 54.4, 180°
+    placeable x3_plc_torch003: at 5.4 26.8, 90°
+    placeable x3_plc_torch003: at 24.0 5.4, 180°
+    placeable x3_plc_torch003: at 26.8 54.6, 0°
+    placeable x3_plc_torch003: at 44.6 27.0, 270°
+    placeable x3_plc_torch003: at 44.6 32.0, 270°
   hazardhusk.uti: BaseItem 2, Cost 12959, DescIdentified "The flood took Cuckoo Green in one night, and brought one thing back: this armor, in the fork of a tree, at the height of a church tower. It had belonged to Bettrys Tarrow, who had been laughed at for building a boat. The new town stands on the hill. Once a year it is carried down to the river and shown to the water, and so far the water has looked away.\n\nBread that falls down near it never lands on the butter. It was last seen near Fort Elm.\n\n<cþ¤Ð>Heroic</c>", Description "Water runs off it at once, as if it were in a hurry. A coin dropped next to it lands on its edge.", LocalizedName "<cþ¤Ð>Hazardhusk</c>", ModelPart1 1, StackSize 1
     PropertiesList 1: ChanceAppear 100, CostTable 1, CostValue 5, Param1 255, PropertyName 1
     PropertiesList 2: ChanceAppear 100, CostTable 1, CostValue 1, Param1 255, PropertyName 40

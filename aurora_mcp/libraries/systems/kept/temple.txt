@@ -10,6 +10,7 @@ shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLAN
 accepted: after update 383, 2026-12-27, 50201c59: the first one
 accepted: after update 383, 2026-12-27, 6d335cf8: the body looks like somebody who lies there, not like a mat with a pillow
 accepted: after update 394, 2026-12-27, 7112336b: the answer calls a room by the name of the wish now, such as Hall, and no longer Floor
+accepted: after update 655, 2026-12-30, 7adb3302: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
 ---
 said 1
   - Made and saved: templeofdawn (Temple of Dawn), Keep, 8 x 8 tiles
@@ -19,7 +20,7 @@ said 1
   - 2: Small hall, about 2 x 3 tiles, middle at x 70, y 65, to 1
   - Exit 1 at tile (4, 7), turned 2x
   - Doors: in 1 doorways
-  - Room 2 is furnished as a temple, holy: 7 banners, 1 great statue, 1 rug, 1 altar, 2 standing lights, 2 runners, 10 pews, 1 lectern, 8 statues, 4 plants, 6 torches. Spots: altar 70, 70.4; lectern 72.2, 68.4; open floor 4 x 14 m around 69.9, 63.1
+  - Room 2 is furnished as a temple, holy: 7 banners, 1 great statue, 1 rug, 1 altar, 2 standing lights, 2 runners, 9 pews, 1 lectern, 8 statues, 4 plants, 6 torches. Spots: altar 70, 70.4; lectern 72.2, 68.4; open floor 4 x 14 m around 69.9, 63.1
   - Every room can be reached on foot.
   - Players begin in Temple of Dawn at 45.0, 75.0, looking south
   - 1 door in Temple of Dawn leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (45.0, 79.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
@@ -98,8 +99,8 @@ module
     placeable tm_pl_vasefrnblu: at 74.6 74.7, 0°, 0.55 times as large
     placeable tm_pl_vasefwrblu: at 66.8 71.6, 0°, 0.45 times as large
     placeable tm_pl_vasefwrblu: at 73.2 71.6, 0°, 0.45 times as large
-    placeable x2_plc_statue_f: at 63.2 65.4, 0°
     placeable x2_plc_statue_f: at 65.6 63.5, 90°
+    placeable x2_plc_statue_f: at 66.5 74.4, 0°
     placeable x2_plc_statue_f: at 71.0 74.4, 0°
     placeable x2_plc_statue_f: at 74.4 65.0, 270°
     placeable x2_plc_statue_h: at 70.0 74.6, 0°
@@ -107,7 +108,6 @@ module
     placeable x3_plc_bench003: at 66.6 60.8, 180°
     placeable x3_plc_bench003: at 66.6 62.5, 180°
     placeable x3_plc_bench003: at 66.6 64.2, 180°
-    placeable x3_plc_bench003: at 66.6 65.9, 180°
     placeable x3_plc_bench003: at 73.4 59.1, 180°
     placeable x3_plc_bench003: at 73.4 60.8, 180°
     placeable x3_plc_bench003: at 73.4 62.5, 180°
@@ -123,8 +123,8 @@ module
     placeable x3_plc_statuec: at 65.6 70.5, 90°
     placeable x3_plc_statuec: at 68.5 55.6, 180°
     placeable x3_plc_statuec: at 71.5 55.6, 180°
-    placeable x3_plc_statuec: at 74.4 70.5, 270°
-    placeable x3_plc_torch003: at 62.5 64.4, 180°
+    placeable x3_plc_statuec: at 74.4 73.5, 270°
+    placeable x3_plc_torch003: at 62.5 65.6, 0°
     placeable x3_plc_torch003: at 65.4 60.5, 90°
     placeable x3_plc_torch003: at 65.4 69.2, 90°
     placeable x3_plc_torch003: at 74.6 58.5, 270°

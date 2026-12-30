@@ -8,6 +8,7 @@ shows: systems tilesense.REMARKS
 accepted: after update 506, 2026-12-28, 363bf07a: the first one
 accepted: after update 506, 2026-12-28, c2f1bccf: Pit and war share the area in which players can hurt each other: it says for which of them it is so
 accepted: after update 566, 2026-12-28, 16c62833: the look over an area also says when nothing at all is heard in it
+accepted: after update 655, 2026-12-30, 401da80a: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
 ---
 said 1
   - Made and saved: oldarena (Old Arena), Keep, 12 x 12 tiles
@@ -17,7 +18,7 @@ said 1
   - 2: Hall, about 5 x 6 tiles, middle at x 25, y 30, to 1
   - Exit 1 at tile (0, 7), turned 2x
   - Doors: in 1 doorways
-  - Room 2 is furnished as an entrance, plain: 8 runners, 4 statues, 2 benches, 1 side table, 4 plants, 4 banners, 4 paintings, 6 torches. Spots: open floor 38 x 48 m around 25, 30.5
+  - Room 2 is furnished as an entrance, plain: 8 runners, 4 statues, 2 benches, 1 side table, 3 plants, 4 banners, 4 paintings, 6 torches. Spots: open floor 38 x 48 m around 25, 30.5
   - Every room can be reached on foot.
   - Players begin in Old Arena at 5.0, 75.0, looking south
   - 1 door in Old Arena leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 79.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
@@ -39,7 +40,7 @@ said 4
   - Nothing at all is heard in it: no music, no background, no sound.
   picture: 810 x 1100
     | #38383c #20242f #20242f #20242f
-    | #887867 #8b7a69 #8b7b69 #8b7a69
+    | #887867 #8b7a69 #8b7b69 #8b7b69
     | #99846d #a68e74 #a68e74 #a68e74
     | #99846d #a68e74 #a68e74 #a68e74
 module
@@ -73,10 +74,11 @@ module
       VarTable: AU_PIT 1, AU_PIT_BET 0, AU_PIT_LAST 10, AU_PIT_ROOM 10, AU_PIT_SIZE 9, AU_PIT_STAKE 50, AU_PIT_TALK 0, AU_PIT_WAIT 60, AU_PIT_WAS "Plot=0"
     door nw_door_normal: at 5.0 79.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-    placeable dd_pl_paint1: at 5.7 56.0, 270°
-    placeable plc_bench: at 5.3 30.5, 90°
-    placeable plc_bench: at 44.7 31.5, 270°
-    placeable plc_statue1: at 4.6 56.5, 90°
+    placeable dd_pl_paint1: at 5.7 57.5, 270°
+    placeable plc_bench: at 4.3 55.8, 90°
+    placeable plc_bench: at 5.3 30.8, 90°
+    placeable plc_pottedplant: at 44.5 54.6, 0°, 0.70 times as large
+    placeable plc_statue1: at 5.6 33.2, 90°
     placeable plc_statue1: at 44.4 29.8, 270°
     placeable plc_table: at 25.0 5.7, 180°
     placeable tm_pl_rugrectred: at 25.0 12.7, 180°
@@ -87,25 +89,23 @@ module
     placeable tm_pl_rugrectred: at 25.0 40.6, 180°
     placeable tm_pl_rugrectred: at 25.0 46.2, 180°
     placeable tm_pl_rugrectred: at 25.0 51.8, 180°
-    placeable tm_pl_vasefrngrn: at 4.4 54.3, 0°, 0.55 times as large
     placeable tm_pl_vasefrngrn: at 5.4 5.3, 0°, 0.55 times as large
-    placeable tm_pl_vasefrngrn: at 5.4 54.3, 0°, 0.55 times as large
     placeable tm_pl_vasefrngrn: at 44.6 5.3, 0°, 0.55 times as large
-    placeable x0_painting: at 25.0 5.3, 180°
-    placeable x0_painting2: at 25.5 54.7, 0°
-    placeable x0_painting2: at 44.7 32.0, 270°
+    placeable x0_painting: at 5.3 31.0, 90°
+    placeable x0_painting: at 25.5 54.7, 0°
+    placeable x0_painting2: at 25.2 5.3, 180°
+    placeable x3_plc_flgrav06: at 4.4 57.5, 90°
+    placeable x3_plc_flgrav06: at 5.4 24.8, 90°
     placeable x3_plc_flgrav06: at 5.4 30.0, 90°
-    placeable x3_plc_flgrav06: at 5.6 57.5, 270°
-    placeable x3_plc_flgrav06: at 44.6 26.2, 270°
     placeable x3_plc_flgrav06: at 44.6 31.0, 270°
     placeable x3_plc_statuec: at 5.6 28.8, 90°
     placeable x3_plc_statuec: at 44.4 34.2, 270°
-    placeable x3_plc_torch003: at 4.5 54.4, 180°
-    placeable x3_plc_torch003: at 5.4 27.2, 90°
-    placeable x3_plc_torch003: at 24.5 54.6, 0°
-    placeable x3_plc_torch003: at 26.2 5.4, 180°
-    placeable x3_plc_torch003: at 44.6 28.2, 270°
-    placeable x3_plc_torch003: at 44.6 33.0, 270°
+    placeable x3_plc_torch003: at 4.4 56.0, 90°
+    placeable x3_plc_torch003: at 5.4 27.5, 90°
+    placeable x3_plc_torch003: at 24.0 5.4, 180°
+    placeable x3_plc_torch003: at 27.0 54.6, 0°
+    placeable x3_plc_torch003: at 28.8 5.4, 180°
+    placeable x3_plc_torch003: at 44.6 28.5, 270°
     waypoint nw_waypoint001: at 27.0 44.0, 270°, Appearance 1, LocalizedName "A fighter stands here at first, place 7", Tag AU_PIT_7
       VarTable: AU_MADE 1
     waypoint nw_waypoint001: at 29.4 32.9, 180°, Appearance 1, LocalizedName "Who comes out of the pit finds themselves here", Tag AU_PIT_OUT

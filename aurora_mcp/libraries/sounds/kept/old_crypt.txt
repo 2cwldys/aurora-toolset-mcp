@@ -8,6 +8,7 @@ call: make_sound(what="quieter, heard 8 m far", name="Alarm Bell")
 shows: life jobs.FINISHES, rooms shelf.PLANNERS, sounds find_sounds, sounds gamesounds.SOURCES, sounds make_sound
 accepted: after update 217, 2026-12-25, 7d94d281: the first one
 accepted: after update 464, 2026-12-27, 22ab06dd: what is written into a file stands exactly where it was asked for, also where four tiles meet
+accepted: after update 655, 2026-12-30, 2c09ff1b: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
 ---
 said 1
   - Made and saved: oldcrypt (Old Crypt), Keep, 8 x 8 tiles
@@ -18,7 +19,7 @@ said 1
   - Exit 1 at tile (7, 1), turned 2x
   - Doors: in 1 doorways
   - Room 2 is furnished as a crypt, plain: 1 tomb, 2 standing lights, 16 coffins, 2 statues, 5 urns, 4 bones, 1 skulls, 5 torches. Spots: tomb 45, 32.6; open floor 6 x 12 m around 38.4, 28.8
-  - Room 3 is furnished as a crypt, plain: 1 tomb, 2 standing lights, 16 coffins, 2 statues, 5 urns, 5 bones, 1 skulls, 5 torches. Spots: tomb 15, 72.6; open floor 6 x 16 m around 21.4, 63.1
+  - Room 3 is furnished as a crypt, plain: 1 tomb, 2 standing lights, 16 coffins, 2 statues, 5 urns, 5 bones, 1 skulls, 5 torches. Spots: tomb 15, 72.6; open floor 6 x 13 m around 21.4, 64.4
   - Every room can be reached on foot.
   - Players begin in Old Crypt at 75.0, 15.0, looking south
   - 1 door in Old Crypt leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (75.0, 19.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
@@ -68,9 +69,9 @@ module
     door nw_door_normal: at 75.0 19.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
     placeable plc_bones: at 5.6 74.5, 0°
-    placeable plc_bones: at 7.1 65.1, 61°
-    placeable plc_bones: at 8.4 64.1, 259°
-    placeable plc_bones: at 11.9 66.9, 149°
+    placeable plc_bones: at 10.4 55.6, 186°
+    placeable plc_bones: at 10.1 67.6, 13°
+    placeable plc_bones: at 20.1 71.4, 215°
     placeable plc_bones: at 24.4 74.5, 0°
     placeable plc_bones: at 39.1 22.1, 150°
     placeable plc_bones: at 52.1 29.6, 146°
@@ -80,7 +81,7 @@ module
     placeable plc_candelabra: at 17.6 72.6, 0°
     placeable plc_candelabra: at 42.4 32.6, 0°
     placeable plc_candelabra: at 47.6 32.6, 0°
-    placeable plc_pileskulls: at 21.9 71.6, 88°
+    placeable plc_pileskulls: at 19.9 57.4, 88°
     placeable plc_pileskulls: at 42.6 30.4, 291°
     placeable plc_sarco2: at 11.9 58.7, 0°
     placeable plc_sarco2: at 11.9 62.1, 0°
@@ -117,9 +118,9 @@ module
     placeable plc_statue1: at 14.2 55.6, 180°
     placeable plc_statue1: at 46.0 34.4, 0°
     placeable plc_statue1: at 54.4 25.2, 270°
-    placeable plc_urn: at 15.2 55.3, 180°, 0.70 times as large
-    placeable plc_urn: at 15.2 74.7, 0°, 0.70 times as large
-    placeable plc_urn: at 24.3 53.2, 90°, 0.70 times as large
+    placeable plc_urn: at 5.3 64.0, 90°, 0.70 times as large
+    placeable plc_urn: at 15.5 55.3, 180°, 0.70 times as large
+    placeable plc_urn: at 15.8 74.7, 0°, 0.70 times as large
     placeable plc_urn: at 24.7 65.8, 270°, 0.70 times as large
     placeable plc_urn: at 25.7 53.2, 270°, 0.70 times as large
     placeable plc_urn: at 43.8 34.7, 0°, 0.70 times as large
@@ -130,11 +131,11 @@ module
     placeable x0_tomb: at 15.0 72.6, 0°
     placeable x0_tomb: at 45.0 32.6, 0°
     placeable x3_plc_statuec: at 5.6 65.0, 90°
-    placeable x3_plc_torch003: at 5.4 67.8, 90°
-    placeable x3_plc_torch003: at 14.5 74.6, 0°
-    placeable x3_plc_torch003: at 15.5 55.4, 180°
-    placeable x3_plc_torch003: at 24.4 52.5, 90°
-    placeable x3_plc_torch003: at 24.6 65.5, 270°
+    placeable x3_plc_torch003: at 5.4 63.5, 90°
+    placeable x3_plc_torch003: at 15.0 74.6, 0°
+    placeable x3_plc_torch003: at 15.8 55.4, 180°
+    placeable x3_plc_torch003: at 24.6 65.2, 270°
+    placeable x3_plc_torch003: at 25.6 53.0, 270°
     placeable x3_plc_torch003: at 32.5 34.4, 180°
     placeable x3_plc_torch003: at 35.4 24.8, 90°
     placeable x3_plc_torch003: at 44.5 15.4, 180°
