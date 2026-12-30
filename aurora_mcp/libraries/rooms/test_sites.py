@@ -18,6 +18,7 @@ import ready
 import shelf
 
 shelf.load()
+import asked  # noqa: E402
 import fittings  # noqa: E402
 import sites  # noqa: E402  the shelf knows where it stands
 
@@ -59,8 +60,9 @@ class Sites(unittest.TestCase):
             for wish in (f"{a.title()} {word}. A bard sings there.", f"A bard sings in {a} {word}.", f"In {a} {word} two men talk."):
                 with self.subTest(wish):
                     self.assertEqual([one["rooms"].split()[-1] for one in self.calls(wish).values()][:1], [word])
+        dragon = [{"path": ["Dragons", "Dragon"], "resref": "nw_dragon", "tab": "Standard"}]  # not that of the real game: GitHub has none
         for wish in ("A fountain. Two boys play there.", "A dragon. It sleeps there.", "A table. A lamp stands there."):
-            with self.subTest(wish):
+            with self.subTest(wish), mock.patch.object(asked, "rows", lambda: dragon):
                 self.assertEqual(self.calls(wish), {})
 
     def test_a_street_lamp_is_no_street(self):
