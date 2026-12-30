@@ -4308,3 +4308,6 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   pedestal" takes the one that stands there. Tests: `test_a_pedestal_is_new_and_the_pedestal_is_there`, `test_a_pearl_and_its_pedestal_are_one_call`.
 - **"Two stone lions guard the gate" were two living lions** (`wished.carved`): whoever is of stone, marble or bronze is a statue, and guarding is where it stands. Giants, golems, dragons and wood elves live, a golden
   lion is one of that color, and iron guards are men. Test: `test_lions_of_stone_are_no_lions`.
+- **A frog that leaps and an octopus that dies sank into the ground** (`pond.lowest`): legs that stretch and arms that go limp reach lower than the body was lifted for. How deep the lowest joint would be is
+  added to the height of the body, so a frog pushes itself off and nothing has to be tuned for each movement. Test: `test_nothing_goes_into_the_ground`.
+- **"An idol with the head of an octopus" brought an octopus, and "The Green Frog" a frog** (`farmyard.wanted`): a name in capitals, a part of an animal and a picture of one are none. Test: `test_who_is_still_missing`.

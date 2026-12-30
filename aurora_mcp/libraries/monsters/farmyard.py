@@ -1,4 +1,4 @@
-"""Animals of our own that the game doesn't have: sheep, goats, pigs, cats, camels, pigeons and scorpions. Each has bones, a body and movements of its own, all of them made here from numbers: nothing of a model of the game is in it.
+"""Animals of our own that the game doesn't have: sheep, goats, pigs, cats, camels, pigeons, scorpions, frogs and octopuses. Each has bones, a body and movements of its own, all of them made here from numbers: nothing of a model of the game is in it.
 Only the names of the movements are the game's, for it calls them by these. A leg is two bones that reach for a spot on the ground, so the hooves stay where they stand while the body moves above them."""
 import math
 import random
@@ -13,6 +13,7 @@ import modelbox
 import monsters
 import moves
 import paintbox
+import pond
 import shapebox
 import skeletons
 from gamemodels import rotated
@@ -59,9 +60,11 @@ class Kind(NamedTuple):
     tip: tuple = ()  # where the end of a long tail begins, which moves by itself
     sits: tuple = ()  # how it sits while nothing happens, as (sinks, body, neck, head, how far the feet behind come forward): a cat does
     rests: tuple = ()  # how far it sinks when it lies down to rest, on its folded legs
-    crawls: bool = False  # eight legs, claws and a sting: see crawlers.py
+    by: object = None  # the module that makes its bones and its movements, if not this one: crawlers.py or pond.py
     race: int = ANIMAL  # its row in racialtypes.2da
     does: str = ""  # what it does besides, for whoever made it
+    large: tuple = ()  # the words for a larger one, and how many times as large it is then: ((words, how many), ...)
+    walks: str = "walks"
 
 
 LOW = -44, 58  # how a camel turns its neck and its head to lay them down
@@ -91,14 +94,21 @@ KINDS = {one.name: one for one in (
     Kind("Scorpion", r"(?:(?:giant|huge|monstrous) )?scorpions?", "Spider_Giant", (0, 0, 0.23), (0, 0.3, 0.23), (0, 0.4, 0.205), crawlers.TAIL[0],
          {name: Leg((s * crawlers.HIPS[n][0], *crawlers.HIPS[n][1:]), 0.25, 0.42, 1, 0.0, 0.0) for name, s, n in crawlers.leg_names()}, (), 0.62, 0.95, 0.13, r"scorpion young",
          {**GRAZER, "BLOODCOLR": "G", "MOVERATE": "NORM", "PERSPACE": 0.55, "CREPERSPACE": 0.75, "HEIGHT": 1.0, "HITDIST": 0.75, "PREFATCKDIST": 2.0, "SIZECATEGORY": 3, "FOOTSTEPTYPE": -1, "SOUNDAPPTYPE": 3}, "brown wax", (), 0.4,
-         "feels around with its claws", crawls=True, race=VERMIN, does="grabs with its claws, stings with its tail"),
+         "feels around with its claws", by=crawlers, race=VERMIN, does="grabs with its claws, stings with its tail", large=(("huge|monstrous|enormous", 1.8),)),
     Kind("Pigeon", r"pigeons?|doves?", "Chicken", (0, -0.01, 0.15), (0, 0.06, 0.18), (0, 0.085, 0.245), (0, -0.1, 0.14),
          {"l": Leg((-0.028, 0.0, 0.095), 0.043, 0.04, -1, 0.0, 0.0), "r": Leg((0.028, 0.0, 0.095), 0.043, 0.04, -1, 0.5, 0.5)}, (0.012, -38, -62, 12), 0.16, 0.9, 0.075, r"squabs?",
-         {**GRAZER, "MOVERATE": "VSLOW", "WALKDIST": 0.3, "PERSPACE": 0.13, "CREPERSPACE": 0.13, "HEIGHT": 0.3, "HITDIST": 0.13, "PREFATCKDIST": 1.2, "SIZECATEGORY": 1, "FOOTSTEPTYPE": -1, "SOUNDAPPTYPE": 5}, "gray wax", ((-0.045, 0.05, 0.185), (0.045, 0.05, 0.185))))}
+         {**GRAZER, "MOVERATE": "VSLOW", "WALKDIST": 0.3, "PERSPACE": 0.13, "CREPERSPACE": 0.13, "HEIGHT": 0.3, "HITDIST": 0.13, "PREFATCKDIST": 1.2, "SIZECATEGORY": 1, "FOOTSTEPTYPE": -1, "SOUNDAPPTYPE": 5}, "gray wax", ((-0.045, 0.05, 0.185), (0.045, 0.05, 0.185))),
+    Kind("Frog", r"(?:(?:giant|huge|monstrous|tree|water|poison) )?(?:(?:bull)?frogs?|toads?)", "Chicken", (0, -0.02, 0.066), (0, 0.03, 0.09), (0, 0.045, 0.107), (0, -0.09, 0.05), {}, (), 0.34, 0.8, 0.06, r"froglets?",
+         {**GRAZER, "MOVERATE": "SLOW", "PERSPACE": 0.13, "CREPERSPACE": 0.13, "HEIGHT": 0.2, "HITDIST": 0.13, "PREFATCKDIST": 1.2, "SIZECATEGORY": 1, "FOOTSTEPTYPE": -1, "SOUNDAPPTYPE": 5}, "green wax", (), 0.6,
+         "breathes with its throat, snaps at flies", by=pond, does="snaps with its wide mouth", large=(("giant|huge|monstrous|enormous|as large as a (?:dog|man|horse)", 6.0), ("bullfrogs?", 1.4)), walks="hops"),
+    Kind("Octopus", r"(?:(?:giant|huge|great|monstrous) )?(?:octopus(?:es)?|octopi|squids?|krakens?|cuttlefish)|(?:many-)?tentacled (?:beasts?|monsters?|creatures?|horrors?)|(?:beasts?|monsters?|creatures?|horrors?) (?:with|of) (?:(?:many|long|eight|its) )*tentacles", "Spider_Giant",
+         (0, 0, 0.32), (0, 0.02, 0.42), (0, 0.02, 0.46), (0, -0.2, 0.3), {}, (), 0.8, 1.5, 0.3, r"octopus young",
+         {**GRAZER, "BLOODCOLR": "G", "MOVERATE": "SLOW", "PERSPACE": 0.6, "CREPERSPACE": 0.9, "HEIGHT": 1.1, "HITDIST": 0.8, "PREFATCKDIST": 2.2, "SIZECATEGORY": 4, "FOOTSTEPTYPE": -1, "SOUNDAPPTYPE": 3}, "dark red wax", (), 0.4,
+         "feels around with its arms", by=pond, does="lashes with the two arms in front", large=(("krakens?", 3.0), ("giant|huge|great|monstrous|enormous", 1.8)), walks="glides on its arms"))}
 
 
-NO_ANIMAL = r"(?![\w'’-])(?!\s+(?:drivers?|traders?|dealers?|trainers?|handlers?|keepers?|breeders?|hunters?|slayers?|owners?|lad(?:y|ies)|caravans?|riders?|venom|poison|stings?|kings?|queens?|trains?|races?|racers?|saddles?|humps?|hair|loads?|dogs?|herds?|herders?|pens?|sheds?|folds?|stables?|barns?|skins?|hides?|horns?|bells?|cheese|milk|meat|stew|pies?|roast|wool|hounds?|boys?|girls?|lofts?|cotes?|farms?|farmers?|st(?:y|ies)|troughs?|heads?|tails?|feed|iron|burglars?|nip|inn|tavern|people|folk|eyes?|statues?|figurines?|masks?)\b|\s+o['’]|\s+on\s+(?:a|the|its)\s+(?:spit|platter)\b)"
-COOKED = r"(?<!roast )(?<!roasted )(?<!suckling )(?<!stuffed )(?<!smoked )"  # "a roast pig" lies on the table
+NO_ANIMAL = r"(?![\w'’-])(?!\s+(?:ponds?|idols?|masks?|legs?|ink|soup|catchers?|princes?|drivers?|traders?|dealers?|trainers?|handlers?|keepers?|breeders?|hunters?|slayers?|owners?|lad(?:y|ies)|caravans?|riders?|venom|poison|stings?|kings?|queens?|trains?|races?|racers?|saddles?|humps?|hair|loads?|dogs?|herds?|herders?|pens?|sheds?|folds?|stables?|barns?|skins?|hides?|horns?|bells?|cheese|milk|meat|stew|pies?|roast|wool|hounds?|boys?|girls?|lofts?|cotes?|farms?|farmers?|st(?:y|ies)|troughs?|heads?|tails?|feed|iron|burglars?|nip|inn|tavern|people|folk|eyes?|statues?|figurines?|masks?)\b|\s+o['’]|\s+on\s+(?:a|the|its)\s+(?:spit|platter)\b)"
+COOKED = r"(?<!roast )(?<!roasted )(?<!suckling )(?<!stuffed )(?<!smoked )(?<!fried )(?<!grilled )(?<!boiled )(?<!dried )"  # "a roast pig" lies on the table
 
 
 def named(words):
@@ -111,7 +121,7 @@ def kind_of(words):
     return hits[-1][0] if (hits := named(words)) else None
 
 
-ONE_OF = {"ewes": "ewe", "rams": "ram", "lambs": "lamb", "goats": "goat", "kids": "kid", "pigeons": "pigeon", "doves": "dove", "pigs": "pig", "piglets": "piglet", "hogs": "hog", "sows": "sow", "swine": "pig", "cats": "cat", "kittens": "kitten", "scorpions": "scorpion", "camels": "camel", "dromedaries": "dromedary", "calves": "calf", "foals": "foal"}
+ONE_OF = {"ewes": "ewe", "rams": "ram", "lambs": "lamb", "goats": "goat", "kids": "kid", "pigeons": "pigeon", "doves": "dove", "pigs": "pig", "piglets": "piglet", "hogs": "hog", "sows": "sow", "swine": "pig", "cats": "cat", "kittens": "kitten", "scorpions": "scorpion", "camels": "camel", "dromedaries": "dromedary", "calves": "calf", "foals": "foal", "frogs": "frog", "bullfrogs": "bullfrog", "toads": "toad", "octopuses": "octopus", "octopi": "octopus", "squids": "squid", "krakens": "kraken"}
 
 
 def wanted(words, there=()):
@@ -120,6 +130,8 @@ def wanted(words, there=()):
     for kind, at, word in named(words):
         if re.search(r"\b(?<!\ba )(?<!\bthe )(?:(?:sell|trade|deal|buy|cook|roast|eat|serve|take|steal|kill|devour|slaughter|lose)(?:s|ing)?|sold|bought|ate|took|stole|stolen|taken|killed|lost)\s+(?:in\s+)?(?:(?!and\b|with\b|beside\b|near\b|next\b|to\b)[\w-]+,?\s+){0,3}$", words[:at], re.I):
             continue  # "a farmer who sells goats", "the wolf that takes a lamb every night": what lies on the counter or was eaten stands nowhere
+        if word[0].isupper() and re.search(r"\b[A-Z][\w'’]*\s+$", words[:at]) or re.search(r"\b(?:heads?|face|form|shape|likeness|image|picture|painting|statues?|idols?|sign|taste|legs?|eyes?|arms?) of (?:an? |the |many )?(?:[\w-]+ )?$", words[:at], re.I):
+            continue  # "the inn The Green Frog", and "an idol with the head of an octopus"
         before = re.search(rf"(?<![\w-])((?:(?:dark|light|pale) )?(?:{known}))\s+$", words[:at], re.I)
         noun = " ".join(ONE_OF.get(one, one) for one in word.lower().split())
         name = " ".join(filter(None, (before and before[1].lower(), noun)))
@@ -131,8 +143,8 @@ def wanted(words, there=()):
 # ---- how it is built ----------------------------------------------------------------------------------------------
 def skeleton(kind):
     """[Bone], the root first. They all stand straight, so a turn of one is a turn around the axes of the animal"""
-    if kind.crawls:
-        return crawlers.skeleton(kind)
+    if kind.by:
+        return kind.by.skeleton(kind)
     out, straight = [Bone("root", None, (0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0))], (0.0, 0.0, 0.0, 1.0)
     where = {"root": (0.0, 0.0, 0.0)}
 
@@ -211,7 +223,7 @@ def bodies(kind, coat, face, horns, seed=3):
     """The Builder with all that one sees, each piece named after its bone"""
     wool, skin = shapebox.Look(paintbox.stuff(coat), unit=0.12), shapebox.Look(paintbox.stuff(face), unit=0.1)
     b, chance = shapebox.Builder(wool, skin, seed), random.Random(seed)
-    {"Sheep": sheep, "Goat": goat, "Pig": pig, "Cat": cat, "Camel": camel, "Pigeon": pigeon, "Scorpion": crawlers.scorpion}[kind.name](b, kind, wool, skin, horns, chance)
+    {"Sheep": sheep, "Goat": goat, "Pig": pig, "Cat": cat, "Camel": camel, "Pigeon": pigeon, "Scorpion": crawlers.scorpion, "Frog": pond.frog, "Octopus": pond.octopus}[kind.name](b, kind, wool, skin, horns, chance)
     return b
 
 
@@ -753,8 +765,8 @@ def steps(kind, t, long, far, way=(0, 1), stays=0.64, lift=0.06, swift=False):
 
 def movements(kind):
     """[Move]: every one that the game calls for in a creature, about forty of them, from a dozen ways to move"""
-    if kind.crawls:
-        return crawlers.movements(kind)
+    if kind.by:
+        return kind.by.movements(kind)
     bird, tall, out = bool(kind.wings), kind.head[2], []
     give = 0.004 * kind.legs[next(iter(kind.legs))].hip[2] / 0.5  # its legs are never quite straight
     ear = lambda t, *when: tuple(sum(bump(t, a, a + 0.25, 28) for a in some) for some in (when[::2], when[1::2]))
@@ -974,6 +986,11 @@ def colored(kind, words):
         return coat, coat, bool(re.search(r"\b(?:pack|baggage|caravan)[ -]camels?\b|\b(?:bags?|loaded|laden|packed|burdens?|goods|luggage|packs|wares|bales)\b", words, re.I))
     if kind.name == "Scorpion":  # (its shell, its legs)
         return f"{said or 'brown'} wax", {"": "dark tan wax", "brown": "dark tan wax", "black": "dark gray wax"}.get(said, f"{'dark ' if ' ' not in said else ''}{said} wax"), None
+    if kind.name == "Frog":  # (its back, its belly, whether it is a toad with its warts)
+        toad = bool(re.search(r"\btoads?\b", words, re.I))
+        return f"{said or ('dark tan' if toad else 'olive green' if 'olive green' in paintbox.known().colors else 'green')} wax", "beige wax", toad
+    if kind.name == "Octopus":
+        return f"{said or 'dark red'} wax", "pink wax" if said in ("", "red", "dark red", "pink") else "beige wax", None
     if kind.name == "Pigeon":
         return coat, face, None if "gray" in coat else False
     return coat, face, bool(re.search(r"\brams?\b|\bbilly\b|\b(?:big|large|long|curled|mighty) horns?\b", words, re.I))
@@ -983,8 +1000,8 @@ def animal(kind, words="", size=1.0, code="animal"):
     """The Animal that these words ask for"""
     if re.search(rf"\b(?:{kind.young})\b|\b(?:young|baby|small|little)\s+(?:{kind.words})\b", words, re.I):
         size *= kind.small
-    if kind.crawls and re.search(r"\b(?:huge|monstrous|enormous)\b", words, re.I):
-        size *= 1.8
+    if kind.large and (hit := re.search("|".join(rf"\b(?P<n{n}>{said})\b" for n, (said, _) in enumerate(kind.large)), words, re.I)):
+        size *= kind.large[int(hit.lastgroup[1:])][1]
     look = colored(kind, words)
     if kind.name == "Camel" and look[2]:
         kind = kind._replace(wide=0.62)  # it falls onto its bags
@@ -992,7 +1009,7 @@ def animal(kind, words="", size=1.0, code="animal"):
     way = tuple(a - b for a, b in zip(kind.head, kind.neck))
     long = sum(v * v for v in way)
     for part in parts:
-        part.links = [{part.name: 1.0}] * len(part.spots)
+        part.links = kind.by and kind.by.tied(part) or [{part.name: 1.0}] * len(part.spots)
         if part.name == "neck":  # it bends as skin does: what is in the breast stays with the body
             far = [soft(min(max(sum((a - b) * v for a, b, v in zip(spot, kind.neck, way)) / long / 0.75 + 0.15, 0.0), 1.0)) for spot in part.spots]
             part.links = [{"body": 1 - much, "neck": much} if 0.02 < much < 0.98 else {"neck" if much > 0.5 else "body": 1.0} for much in far]
@@ -1044,7 +1061,7 @@ def made(code, title, kind, words, size=1.0, about=None, cells=None, tables=None
         values["SoundSetFile"] = SILENT
     files[f"{code}.utc"] = modelbox.blueprint("utc", code, title, values, plain, "FirstName", about, was, {"LastName": CExoLocString(0xFFFFFFFF, {})})
     tall = max(spot[2] for part in grown for spot in part.spots)
-    said = [f"The game has no {kind.name.lower()}, so this is one of our own, {tall:.2f} m tall: its body, its {len(one.bones)} bones and all its {len(one.moves)} movements were made for it. It {kind.eats}, looks around, walks, "
+    said = [f"The game has no {kind.name.lower()}, so this is one of our own, {tall:.2f} m tall: its body, its {len(one.bones)} bones and all its {len(one.moves)} movements were made for it. It {kind.eats}, looks around, {kind.walks}, "
             f"{'flutters up when it flees' if kind.wings else kind.does or 'runs, butts'}, falls and dies.",
             f"appearance.2da row {number}. Blueprint {code}: " + ("all but its look and its name stays as it was" if was else f"{'an animal' if kind.race == ANIMAL else 'a vermin'} with the abilities and hit points of {plain}") + ". Change them with edit_blueprint.",
             *said, *([] if sounds or was else ["It makes no sound so far: sounds={\"hello\": \"baa.wav\"} gives it some."])]

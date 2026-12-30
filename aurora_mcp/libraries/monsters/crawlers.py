@@ -19,6 +19,11 @@ def leg_names():
     return [(f"{side}{n + 1}", s, n) for side, s in SIDES for n in range(4)]
 
 
+def tied(part):
+    """Each of its pieces is stiff and has one bone"""
+    return None
+
+
 def spots(s, n):
     """Hip, knee and foot of a leg while it stands"""
     (x, y, z), (fx, fy, fz) = HIPS[n], FEET[n]

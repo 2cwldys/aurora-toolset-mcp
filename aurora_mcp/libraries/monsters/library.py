@@ -33,7 +33,7 @@ def make_monster(hak: str, code: str, name: str, moves_like: str = "", model: st
     sounds: {"attack": ["growl", "roar.wav"], "death": "moan", "like": "Wolf"}: files (.wav, .mp3), voices made here (growl, roar, grunt, screech, hiss, moan,
     squeal, rumble, chitter), or another creature's.
     Without moves_like it is the creature that comes nearest to its name.
-    Sheep, goats, pigs, cats, pigeons, camels and scorpions are ready, with bodies and movements of their own: name="Black Sheep", "Ram", "Lamb", "White Dove", "Pack Camel", without model and moves_like.
+    Sheep, goats, pigs, cats, pigeons, camels, scorpions, frogs and octopuses are ready, with bodies and movements of their own: name="Black Sheep", "Ram", "Lamb", "White Dove", "Pack Camel", without model and moves_like.
     cells: other columns of appearance.2da. It is checked to be compatible with the creature it moves like. Faults of the model are repaired, and the answer
     says which; repair=false leaves them."""
     tables, was = functools.partial(bench.table_for, hak), modelbox.made_before(hak, code, bench.own_files(), "utc")
