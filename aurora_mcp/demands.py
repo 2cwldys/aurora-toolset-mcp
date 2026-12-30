@@ -250,6 +250,7 @@ def unheard(wish, some):
             first, last = start + says[0].start(), start + says[-1].end()
             if not (len(says) == 1 and re.search(r"\bthe\s+$", wish[:first], re.I) and any(one.kind in ("area", "room", "thing") and re.search(rf"\b{re.escape(furniture.one_of(wish[first:last].lower()))}\b", one.words.lower()) for one in some)
                     or is_named(wish[first:last], last, some)
+                    or wish[first:last].lower() in ("room", "place", "area") and re.search(r"\b(?:of|in|from|across|through) the\s+$", wish[:first], re.I)  # "in the middle of the room" is said already
                     or wish[first:last].lower() in {one.place.lower() for one in some if one.kind == "area"}  # "on the green of Applewick": the area is called so
                     or re.fullmatch(rf"{NUMBER.pattern} of (?:them|these|those) \w+", wish[first:last], re.I) and any(one.kind == "person" and 0 < one.start - last < 3 for one in some)):  # "in six of them lie sick people"
                 out.append(Demand(wish[first:last], start=first, why=UNHEARD))  # but "In the forest a hermit sleeps", after "a forest in the north", says only where he is

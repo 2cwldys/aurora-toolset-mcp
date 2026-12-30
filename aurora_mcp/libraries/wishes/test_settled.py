@@ -63,6 +63,7 @@ class Settled(unittest.TestCase):
         with mock.patch.object(asked, "rows", lambda: ROWS):
             self.assertEqual(left("A tiny girl called Pip sits there. Pip has lost her slate and gives you 20 gold if you find it."), [])
             self.assertEqual(left("A smith called Borin works there. Borin hates mornings."), ["Borin hates mornings"])
+            self.assertEqual(left("A small boy stands in the middle of the room."), [])
 
     # ---- cast.py: who comes, in whole lines
     def test_each_of_a_group_gets_what_is_said_of_them(self):
