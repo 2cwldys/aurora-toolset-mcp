@@ -240,6 +240,24 @@ class AtHome(test_toolset.Running):
             console.log(JSON.stringify([first, old, url !== second, door.state().on, after]));""")
         self.assertEqual(said, [200, 404, True, False, [404, ""]])
 
+    def test_a_computer_that_leaves_its_home_shuts_the_door(self):
+        said = by_node("""
+            let clock = 0, there = ['127.0.0.1'], nets = [{ name: 'Wi-Fi', address: '127.0.0.1', netmask: '255.0.0.0', sure: true }];
+            const opened = async (...looks) => {
+              const door = new home.Home({ handles: () => {}, finds: async () => { if (!nets.length) throw new Error('public'); return nets; }, interfaces: () => ({ x: there.map((address) => ({ address })) }), clock: () => clock });
+              await door.open(); const all = [];
+              for (const [later, act] of looks) { clock += later; act?.(); all.push((await door.look()).on); }
+              await door.shut(); return all;
+            };
+            const out = { stays: await opened([20000], [20000], [3600000]) };
+            const [home_] = nets;
+            out.gone = await opened([20000], [20000, () => { there = ['127.0.0.9']; }]); there = ['127.0.0.1'];
+            out.public = await opened([20000], [3600000, () => { nets = []; }]); nets = [home_];
+            out.other = await opened([3600000, () => { nets = [{ ...home_, name: 'Another' }]; }]); nets = [home_];
+            out.nobody_says = await opened([20000, () => { nets = [{ ...home_, sure: false }]; }], [3600000]);
+            console.log(JSON.stringify(out));""")
+        self.assertEqual(said, {"stays": [True, True, True], "gone": [True, False], "public": [True, False], "other": [False], "nobody_says": [True, False]})
+
     def test_only_a_home_network_counts(self):
         said = by_node(f"""
             const at = (address, internal = false) => [{{ family: 'IPv4', address, netmask: '255.255.255.0', internal }}, {{ family: 'IPv6', address: 'fe80::1', netmask: 'ffff::', internal }}];

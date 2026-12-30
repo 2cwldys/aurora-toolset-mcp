@@ -70,7 +70,7 @@ built, if it is stuck and nothing on this computer tells, and the painter for im
 - **Closed until you open it.** The toolset of our own answers only this computer. A phone gets in when you press *File > On my phone* in its window, and an agent can't press that for you.
 - **Only from your home.** It listens on the address that your computer has in your home network, never on one of the internet, and whoever calls from another network gets no answer. In a network that Windows calls public it doesn't open.
 - **One code, one phone.** The code that you scan counts once and for ten minutes. The phone then has a key of its own, which no address shows. In the window you see who is in.
-- **It ends** with *Shut it*, and always when you close the window on your computer.
+- **It ends** with *Shut it*, always when you close the window on your computer, and when the computer leaves your home network or wakes up in another one.
 - **Not encrypted.** Within your Wi-Fi it is plain http, so somebody who already sits in your network and listens there could read along. Don't open it where you don't trust the others.
 - **What a phone can't do:** start the game, an editor or an agent on your computer, or let another phone in.
 

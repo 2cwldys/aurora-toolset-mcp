@@ -11,6 +11,7 @@ import { networkInterfaces } from 'node:os';
 const LASTS = 10 * 60 * 1000; // milliseconds that a code counts, and that the door stays open if nobody comes
 const KEPT = 12 * 60 * 60; // seconds that a phone keeps its key. The key ends with the program in any case
 const MOST = 8; // phones
+const OFTEN = 20 * 1000; // milliseconds between two looks at whether this is still the same home
 const HOMES = [['10.0.0.0', 8], ['172.16.0.0', 12], ['192.168.0.0', 16]]; // addresses that exist only behind a router, see RFC 1918
 const KINDS = [[/iPhone/, 'iPhone'], [/iPad/, 'iPad'], [/Android.*Mobile/, 'Android phone'], [/Android/, 'Android tablet'], [/Windows/, 'Windows computer'], [/Macintosh/, 'Mac or iPad'], [/Linux/, 'Linux computer']];
 const secret = () => randomBytes(18).toString('base64url');
@@ -37,14 +38,14 @@ const categories = (platform = process.platform) => (platform !== 'win32' ? Prom
     });
 }));
 
-/** The home networks of this computer: [{name, address, netmask}]. Those that Windows calls public are none, and networks of virtual machines have no name there */
+/** The home networks of this computer: [{name, address, netmask, sure: the computer itself says so}]. Those that Windows calls public are none, and networks of virtual machines have no name there */
 export async function networks({ env = process.env, interfaces = networkInterfaces, asks = categories } = {}) {
   if (env.TOOLSET_HOME) return JSON.parse(env.TOOLSET_HOME).filter(({ address }) => address.startsWith('127.'));
   const all = Object.entries(interfaces()).flatMap(([name, own]) => own.filter(({ family, internal, address }) => (family === 'IPv4' || family === 4) && !internal && ofAHome(address)).map(({ address, netmask }) => ({ name, address, netmask })));
   if (!all.length) throw new Error('This computer is in no home network just now. Phone and computer have to be in the same one, by cable or by Wi-Fi.');
   const known = await asks();
   if (!known) return all;
-  const its = all.filter(({ name }) => known[name] >= 1);
+  const its = all.filter(({ name }) => known[name] >= 1).map((one) => ({ ...one, sure: true }));
   if (!its.length) {
     const open = all.find(({ name }) => known[name] === 0);
     throw new Error(open ? `Windows calls the network "${open.name}" public, as in a hotel or a café. The toolset opens for a phone only at home. If this is your home: Windows settings, Network & internet, "${open.name}", Private network.`
@@ -61,8 +62,8 @@ const front = (nonce) => `<!DOCTYPE html>
 
 export class Home {
   /** handles(req, res, {own, word, far}): who answers what a phone asks for once it is in. news(): something of this is another one now */
-  constructor({ handles, news = () => {}, finds = networks, clock = Date.now, lasts = LASTS }) {
-    Object.assign(this, { handles, news, finds, clock, lasts, phones: new Map(), server: null, code: '', till: 0 });
+  constructor({ handles, news = () => {}, finds = networks, interfaces = networkInterfaces, clock = Date.now, lasts = LASTS }) {
+    Object.assign(this, { handles, news, finds, interfaces, clock, lasts, looked: 0, phones: new Map(), server: null, code: '', till: 0 });
   }
 
   /** What the window shows */
@@ -83,7 +84,19 @@ export class Home {
     await new Promise((done, fails) => { server.once('error', fails); server.listen(0, this.net.address, done); });
     this.server = server;
     this.host = `${this.net.address}:${server.address().port}`;
+    this.looked = this.clock();
+    this.watch = setInterval(() => this.look().catch(() => this.shut()), OFTEN);
+    this.watch.unref();
     return this.anew();
+  }
+
+  /** A laptop goes from home to a café with the door open, and may even get the same address there. So the door shuts as soon as its address is gone, and after a sleep it stays only if the computer says that this is the same home */
+  async look() {
+    const now = this.clock(), slept = now - this.looked > 3 * OFTEN, { name, address } = this.net;
+    this.looked = now;
+    if (!Object.values(this.interfaces()).flat().some((one) => one.address === address)) return this.shut();
+    if (slept && !(await this.finds().catch(() => [])).some((one) => one.sure && one.name === name && one.address === address)) return this.shut();
+    return this.state();
   }
 
   /** Another code. The one before counts no longer, and who is in stays in */
@@ -100,6 +113,7 @@ export class Home {
 
   async shut() {
     clearTimeout(this.late);
+    clearInterval(this.watch);
     const { server } = this;
     Object.assign(this, { server: null, code: '', host: '' });
     this.phones.clear();
