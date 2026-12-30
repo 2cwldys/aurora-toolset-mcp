@@ -10,7 +10,7 @@ drive(async ({ call, run, shot }) => {
   const out = {}, cards = "[...document.querySelectorAll('#ask .gallery button:not([hidden])')]";
   const press = (words, where = '#ask .answers') => run(`[...document.querySelectorAll('${where} button')].find((one) => one.innerText === '${words}').click()`);
   const drawn = "[...document.querySelectorAll('#ask img')].every((one) => one.complete && one.naturalWidth)";
-  const seen = () => run(`return { title: document.querySelector('#ask h2').innerText, says: [...document.querySelectorAll('#ask .says li')].map((one) => [...one.children].map((part) => part.innerText)),
+  const seen = () => run(`return { title: document.querySelector('#ask h2').innerText, says: [...document.querySelectorAll('#ask .speeches li')].map((one) => [...one.children].map((part) => part.innerText)),
     link: document.querySelector('#ask a')?.href, wide: document.querySelector('#ask').scrollWidth <= document.querySelector('#ask').clientWidth }`);
   await screen(false);
   await goes(call)(url);
@@ -22,7 +22,7 @@ drive(async ({ call, run, shot }) => {
   await until(drawn);
   out.first = await run(`return ${cards}.map((one) => [...one.children].map((part) => part.innerText))`);
   await run("document.querySelector('#ask .gallery button').click()");
-  await until("document.querySelector('#ask .says li')");
+  await until("document.querySelector('#ask .speeches li')");
   out.before = await seen(); // no module is open, so there is no box for a sentence
   await press('Close');
 
@@ -36,15 +36,15 @@ drive(async ({ call, run, shot }) => {
   await until(drawn);
   await shot('with_gallery');
   await run("document.querySelector('#ask [data-page=people]').click()");
-  await until("document.querySelector('#ask .says li')");
+  await until("document.querySelector('#ask .speeches li')");
   await until(drawn);
   out.people = await seen();
   await shot('with_gallery_people');
   await press('Back');
   await until(`${cards}.length`);
   await run("document.querySelector('#ask [data-page=people]').click()");
-  await until("document.querySelector('#ask .says li')");
-  await press('Use it here', '#ask .says');
+  await until("document.querySelector('#ask .speeches li')");
+  await press('Use it here', '#ask .speeches');
   await until("!$('ask').open && $('wish').value && document.activeElement === $('wish')");
   out.wish = await run("return [$('wish').value, !$('say').hidden]");
 
@@ -56,7 +56,7 @@ drive(async ({ call, run, shot }) => {
   await until(drawn);
   await shot('with_gallery_phone');
   await run("document.querySelector('#ask [data-page=people]').click()");
-  await until("document.querySelector('#ask .says li')");
+  await until("document.querySelector('#ask .speeches li')");
   await until(drawn);
   out.phone = (await seen()).wide;
   await shot('with_gallery_phone_people');

@@ -229,16 +229,18 @@ class AtHome(test_toolset.Running):
 
     def test_a_code_grows_old_and_a_door_through_which_nobody_came_shuts_itself(self):
         said = by_node("""
-            const told = [], door = new home.Home({ handles: () => {}, news: () => told.push(1), finds: async () => [{ name: 'Home', address: '127.0.0.1', netmask: '255.0.0.0' }], lasts: 300 });
+            const finds = async () => [{ name: 'Home', address: '127.0.0.1', netmask: '255.0.0.0' }];
+            const door = new home.Home({ handles: () => {}, finds });  // it stays open as long as in real life: on a slow computer the first fetch alone takes longer than any short time
             const { url } = await door.open(), first = (await fetch(url)).status;
-            const second = door.anew().url, old = (await fetch(url)).status;
-            await new Promise((done) => setTimeout(done, 900));
-            const now = 5; let clock = 0;
-            const slow = new home.Home({ handles: () => {}, finds: door.finds, clock: () => clock, lasts: 60000 });
+            const second = door.anew().url, old = (await fetch(url)).status; await door.shut();
+            const brief = new home.Home({ handles: () => {}, finds, lasts: 50 }), was = (await brief.open(), Boolean(brief.server));
+            while (brief.state().on) await new Promise((done) => setTimeout(done, 20));  // nobody comes. by_node ends it after a minute
+            let clock = 0;
+            const slow = new home.Home({ handles: () => {}, finds, clock: () => clock, lasts: 60000 });
             const late = (await slow.open()).url; clock = 60000;
             const after = [(await fetch(late)).status, slow.state().url]; await slow.shut();
-            console.log(JSON.stringify([first, old, url !== second, door.state().on, after]));""")
-        self.assertEqual(said, [200, 404, True, False, [404, ""]])
+            console.log(JSON.stringify([first, old, url !== second, was, brief.state().on, after]));""")
+        self.assertEqual(said, [200, 404, True, True, False, [404, ""]])
 
     def test_a_computer_that_leaves_its_home_shuts_the_door(self):
         said = by_node("""

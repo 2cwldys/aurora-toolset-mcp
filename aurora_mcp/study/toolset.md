@@ -4,7 +4,7 @@
 Double-click `toolset.cmd`, and a window opens in which you look after your module by yourself. It needs the game and nothing else: no Aurora toolset, no second editor, and nobody to talk to. Behind its fields stand the same tools that your agent uses, so both of you do the same things in the same way.
 
 <div align="center">
-<img src="../../docs/images/toolset_guard.webp" alt="The window of the toolset. At the top the menus File, Edit, View, Make, Tools, Play and Help, below them a bar with big buttons, at the left everything in the module as a tree. In the middle a tavern: Rolf in a blue coat stands in a golden ring among tables and chairs. At the right are his settings: name, tag, race and gender, and buttons to hear his voice, to give him a quest or to shape his face" width="100%">
+<img src="../../docs/images/toolset_guard.webp" alt="The window of the toolset. At the top the menus File, Edit, View, Make, Tools, Play and Help, below them a bar with big buttons, at the left everything in the module as a tree. In the middle a tavern with its walls cut off: Marta Reed in a green dress stands in a golden ring before the kegs, among tables and stools. At the right are her settings: name, tag, race and gender, and buttons to hear her voice, to give her a quest or to shape her face" width="100%">
 </div>
 
 **It works in a copy.** Your module `Millbrook.mod` stays as it is. What you change goes into `Millbrook_agent.mod` beside it, until you hand it over with your own yes.
@@ -91,7 +91,7 @@ A chest that stands open, and a guard who should be harder to beat.
 Many lines? Type a word into the field above the list, and only the lines that have it stay. **Save as text** writes down what is shown.
 
 <div align="center">
-<img src="../../docs/images/toolset_check_search.webp" alt="The panel Check below the tavern, with the word empty in its search field: two lines, each saying that jars are empty and no script fills them" width="60%">
+<img src="../../docs/images/toolset_check_search.webp" alt="The panel Check below the tavern, with the word empty in its search field: one line, saying that jars are empty and no script fills them" width="60%">
 </div>
 
 7. **Hand over.** It says which file it is and how you open it, in the game, in Aurora or in Moonglow. *Play it in the game* starts the game with it at once. If you want it under the module's own name, it asks once and names the file. The old one stays beside it.
@@ -107,7 +107,7 @@ A gray line in a menu can't be done at this moment, and says why when the mouse 
 You can do all of it by yourself, with no agent. What the Aurora toolset and Moonglow let you do by hand is here, too: [267 of 268 things](../../docs/TOOLSET_PARITY.md), and the last one partly. **File, Edit, View, Make, Tools, Play** and **Help** hold it, with its key at the right.
 
 <div align="center">
-<img src="../../docs/images/toolset_menus.webp" alt="The whole window on a wide screen. At the top the menus File, Edit, View, Make, Tools, Play and Help, and the field What do you want to do. The menu Tools is open: Scripts, Conversations, Journal, Factions, Windows in the game, Haks and their order, then Check, Compile all scripts, What nobody uses, Does it survive a save and Who works where, each with its key. Below lies a tavern with its guests" width="100%">
+<img src="../../docs/images/toolset_menus.webp" alt="The whole window on a wide screen. At the top the menus File, Edit, View, Make, Tools, Play and Help, and the field What do you want to do. The menu Tools is open: Scripts, Conversations, Journal, Factions, Windows in the game, Haks and their order, then Check, Compile all scripts, What nobody uses, Does it survive a save and Who works where, each with its key. Below lies a tavern with its walls cut off" width="100%">
 </div>
 
 - **Make** is for what is new: a script, a conversation, a quest, a faction, a window in the game, an area, or somebody from a few questions.
@@ -120,7 +120,7 @@ You can do all of it by yourself, with no agent. What the Aurora toolset and Moo
 You know the Aurora toolset, and look for something? *Help > Where everything is* has all of it in one list, with the way to it and its name in Aurora:
 
 <div align="center">
-<img src="../../docs/images/toolset_everything.webp" alt="The window Where everything is, with a search. Below the heading The module and its file stand Save it under another name: File, Save under another name, in Aurora File, Save As. Bring in an .erf, Write an .erf, Begin a new module and more, each with its way" width="86%">
+<img src="../../docs/images/toolset_everything.webp" alt="The window Where everything is, with a search. Below the heading The module and its file stand Save it as a folder of files, for git: File, A folder for git. Say what the program shall do by itself: File, Options, in Aurora Tools, Options. Bring in an .erf, Write an .erf, Begin a new module and more, each with its way" width="86%">
 </div>
 
 1. Type a word, such as `faction` or `save as`. Several words may stand in any order.
@@ -135,7 +135,7 @@ Too small or too large for your eyes? *View > Letters and buttons*: **Smaller**,
 ## The bar at the top
 
 <div align="center">
-<img src="../../docs/images/toolset_kit.webp" alt="The bar across the window: Choose, Ground, Buildings, Creatures, Placeables, Doors, Items, Shops, Waypoints, Sounds, Triggers, Encounters and Start, and behind a line New area, Scripts, Conversations, Journal, Factions, Windows and Haks. Below it the tree of the module, a tavern, and the settings of Rolf at the right" width="100%">
+<img src="../../docs/images/toolset_kit.webp" alt="The bar across the window: Choose, Ground, Buildings, Creatures, Placeables, Doors, Items, Shops, Waypoints, Sounds, Triggers, Encounters and Start, and behind a line New area, Scripts, Conversations, Journal, Factions, Windows and Haks. Below it the tree of the module, a tavern, and the settings of Marta Reed at the right" width="100%">
 </div>
 
 Whatever one can put into an area has its button here. A click opens what there is of it at the left, with a search of its own. **Choose** lets go of what hangs at your mouse, like Esc. The tab *Palette* shows all kinds together, and P opens it.
@@ -143,7 +143,7 @@ Whatever one can put into an area has its button here. A click opens what there 
 Behind the line stands what has no place in the picture. **Scripts**, **Conversations**, **Journal**, **Factions** and **Windows** each open a list of those that are there, with a new one on top.
 
 <div align="center">
-<img src="../../docs/images/toolset_scripts.webp" alt="The window Scripts: a large golden button New script, and below it six scripts, each with who runs it: a door that doesn't open, the module, and lines in the talks of Rolf and Hulda" width="70%">
+<img src="../../docs/images/toolset_scripts.webp" alt="The window Scripts: a large golden button New script, and below it five scripts, each with who runs it: a door that doesn't open, and Marta Reed all day long, before a line of her talk and with a line of it" width="70%">
 </div>
 
 No agent is needed for any of this. If one works with you, it builds in the same module, and you see what it does.
@@ -545,7 +545,7 @@ Press the button once more, or show something else, and it is quiet. Is it silen
 You placed a fire, five tents and seven people, and the camp should stand on the other side of the road.
 
 <div align="center">
-<img src="../../docs/images/toolset_many.webp" alt="Thirteen things in a tavern are chosen: three people, a long table, stools, tankards and two barrels have golden rings and frames. At the right stands 13 chosen, with the buttons In one row, Evenly apart, Face one way, Mirror and Keep as a set, and the names with a cross each" width="75%">
+<img src="../../docs/images/toolset_many.webp" alt="Twelve things in a tavern are chosen: the innkeeper, stools, candles, tankards and a table have golden rings and frames. At the right stands 12 chosen, with the buttons In one row, Evenly apart, Face one way, Mirror and Keep as a set, and the names with a cross each" width="75%">
 </div>
 
 1. **Hold Shift and drag a frame** around it. Whatever stands in the frame is chosen. A click with Shift or Ctrl adds one more, or takes one out again. In the list of the module at the left that works, too.
@@ -811,7 +811,7 @@ A bard and a sorcerer know their spells by heart, each once. Whoever has no clas
 You called the place *Old Mill*. Now it is the *New Mill*, but the name is also in a sign, in three talks, in the journal and in a script.
 
 <div align="center">
-<img src="../../docs/images/toolset_search.webp" alt="At the left the search with the word gold: two scripts, and below them In texts and scripts, eight places in lines of a talk and of scripts. In the middle the question Replace everywhere: these words, gold, are these from now on, silver" width="100%">
+<img src="../../docs/images/toolset_search.webp" alt="At the left the search with the word gold: two scripts, and below them In texts and scripts, six places in lines of scripts. In the middle the question Replace everywhere: these words, gold, are these from now on, silver" width="100%">
 </div>
 
 1. **Type it into the search** at the left. First comes what is called so. A moment later, below *In texts and scripts*, come the places where it is written: descriptions, what people say, the journal, tags, variables, comments and lines of scripts.
@@ -1479,7 +1479,7 @@ Your agent reads the same after `write_conversation`, line by line, and which li
 **Things and people, too.** Choose somebody, a door, a chest or a trigger in an area, and open the tab **Try** at the right:
 
 <div align="center">
-<img src="../../docs/images/toolset_cast.webp" alt="The innkeeper is chosen in the tavern. In the tab Try stands what happens to them when Magic Missile is cast: hit points lost, one missile after another. Below it the questions: the level of whoever casts it, how far away, whether they are an enemy" width="75%">
+<img src="../../docs/images/toolset_cast.webp" alt="The innkeeper is chosen in the tavern. In the tab Try stands what happens to her when Magic Missile is cast: a light is seen at her after one second. Below it the questions: the level of whoever casts it, how far away, whether they are an enemy" width="75%">
 </div>
 
 - **What happens at it:** a click on *OnEnter* is a player who steps into the trigger, one on *OnUsed* a hand on the lever.

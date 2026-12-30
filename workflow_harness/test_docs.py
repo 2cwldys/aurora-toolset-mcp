@@ -491,5 +491,20 @@ class Theirs(unittest.TestCase):
                 self.assertIn(text[:80], moonglow.answer(head, (), (), None))
 
 
+class PicturesOfTheToolset(unittest.TestCase):
+    """docs/make_shots.py takes them in the real window with the installed game. What can be looked at without both: that each picture it cuts is one that the wiki has, and that its screen is taken"""
+    def test_each_picture_it_takes_is_in_the_wiki_and_its_screen_is_taken(self):
+        script = (ROOT / "docs" / "shots.mjs").read_text("utf-8")
+        program = (ROOT / "docs" / "make_shots.py").read_text("utf-8")
+        cuts = dict(re.findall(r'"(\w+)": \("(\w+)", ', program))
+        self.assertGreater(len(cuts), 15)
+        pages = "".join(f.read_text("utf-8") for f in [*(ROOT / "aurora_mcp" / "study").glob("*.md"), ROOT / "README.md"])
+        for name, screen in {**cuts, "turned": "turned"}.items():
+            with self.subTest(name):
+                self.assertTrue((ROOT / "docs" / "images" / f"toolset_{name}.webp").is_file())
+                self.assertIn(f"toolset_{name}.webp", pages)
+                self.assertTrue(re.search(rf"\b(?:shot|asked)\('{screen}'\)", script), f"docs/shots.mjs never takes the screen {screen}")
+
+
 if __name__ == "__main__":
     unittest.main()
