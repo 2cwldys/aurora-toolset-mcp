@@ -95,7 +95,7 @@ def choices(name, tileset=None):
 
 
 # a place that is only described: whether it lies under a roof, and which tileset it needs then. What is special stands first
-ROOF = re.compile(r"\b(?:interiors?|inside|indoors|rooms?|halls?|chambers?|cellars?|attic|corridors?|caves?|caverns?|grottos?|mines?|crypts?|tombs?|catacombs?|mausoleums?|sewers?|dungeons?|"
+ROOF = re.compile(r"\b(?:interiors?|inside|indoors|rooms?|halls?|chambers?|cellars?|attic|corridors?|caves?|caverns?|grottos?|mines?|crypts?|tombs?|catacombs?|mausoleums?|sewers?|drains?|dungeons?|"
                   r"prisons?|jails?|lairs?|dens?|tunnels?|underdark|temples?|church|chapel|cathedral|shrine|inns?|taverns?|pubs?|taproom|house|home|cottage|hut|shop|store|smithy|forge|"
                   r"cabin|lodge|shack|hovel|villa|mansion|farm ?house|library|laboratory|kitchen|throne|castle|keep|palace|manor|towers?|barracks|guild\w*|brewery|bakery|\w+rooms?|study|offices?|armou?ry|arsenal|treasury|vaults?|archives?|observatory|"
                   r"infirmary|dormitory|museum|gallery|parlou?r|workshop|stables?|barn|warehouse|pantry|larder|foyer|lobby|refectory|sanctum|sanctuary)\b", re.I)
@@ -106,7 +106,7 @@ OPEN = ((r"court ?yards?|ramparts?|battlements?|moats?|drawbridges?|(?:castle|pa
         (r"forests?|woods|woodlands?|grove|glade", "ttf01"), (r"city|town|streets?|alleys?|harbou?r|docks?|plaza|(?<!village )market ?(?:squares?|places?)", "tcn01"),
         (r"village|hamlet|farms?|fields?|meadows?|hills?|roads?|paths?|rivers?|lakes?|ponds?|countryside|rural|plains?|camp|swamps?|marsh\w*|garden|graveyard|cemetery|valley|clearing|outside|outdoors", "ttr01"))
 SKY = re.compile(rf"\b(?:{'|'.join(words for words, _ in OPEN)})\b", re.I)
-DEEP = re.compile(r"\b(?:sewers?|catacombs?|crypts?|ice ?caves?|caves?|caverns?|mines?|dungeons?)$", re.I)
+DEEP = re.compile(r"\b(?:sewers?|drains?|catacombs?|crypts?|ice ?caves?|caves?|caverns?|mines?|dungeons?)$", re.I)
 WITHIN = re.compile(r"\b(?:in|inside|within|beneath|below|under)((?: [\w']+){1,4})", re.I)  # "a camp in a cave" is in a cave
 # buildings that one means the inside of when the name ends with them: a "City Bank" is no street, but a river bank no house
 PUBLIC = (r"hospitals?|clinics?|asylums?|monaster(?:y|ies)|abbeys?|priory|convents?|cloisters?|schools?|academ(?:y|ies)|universit(?:y|ies)|colleges?|theat(?:er|re)s?|operas?|playhouses?|embass(?:y|ies)|casinos?|gambling (?:houses?|halls?|dens?)|"

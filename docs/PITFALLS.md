@@ -1325,6 +1325,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A cave full of bats" was one bat with a long name.** The words of somebody began at the last "a" before them, and "full of" didn't end what stood before. So there was no cave. Now it does, and
+  "full of", "crawling with" and "infested with" mean five at least. (`test_settled.Settled.test_a_cave_full_of_bats_is_a_place`)
+- **What was told of a door was told of the knight before it.** In "an old knight in chains, the third is empty and its door stands open" all of it went to the knight, and the deed "stands open" to
+  whoever had stood somewhere before. A sentence about somebody ends where it goes on with another subject: `demands.its_end` knows doors, gates, candles and "the third is".
+  (`test_settled.Settled.test_what_is_told_of_somebody_ends_where_it_is_told_of_a_door`)
 - **"Another one sleeps" put the first cook to bed** (`wishes/asked.py: ALSO`, `life/deeds.py: with_their_kind`): "another" was somebody, and "another one" wasn't. "One sleeps" was left of it, and
   that was the cook who works at the stove. Test: `test_deeds.Deeds.test_who_another_is_the_call_says`.
 - **The gnome worked in the laboratory, and his potions stood in the library** (`wishes/props.py: into_rooms`): a thing got its room only from what is said behind it ("barrels in a side cave"). With
@@ -2161,6 +2166,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **A prisoner stood in his cell, for it had no chair.** Without a seat only beggars, children and prisoners by trade sat on the ground. Whoever sits in a cell, a cage, a pit or a cave does it too
+  now. (`test_life.Places.test_who_has_no_seat_sits_on_the_ground`)
 - **A priest who walks nowhere waited for the pattern of a walk.** What somebody does is found with patterns that hold the names of all who are there, so with each new person they are other ones, and
   with thirty thousand letters each takes 40 ms to build. Four were built for each sentence, and most of them nobody asked. They are only built when a sentence comes to them now.
   (`test_life.Words.test_a_long_pattern_is_only_built_if_it_is_asked`)

@@ -56,6 +56,21 @@ class Settled(unittest.TestCase):
             how = next(one.how for one in demands.heard(rooms + wish) if one.kind == "thing" and one.words.lower() == "potions").split("\n")[0].replace("Potions", "potions")
             self.assertEqual(how, f'furnish(area="AREA", what="potions"{f', where="the {room}"' if room else ""})', wish)
 
+    def test_what_is_told_of_somebody_ends_where_it_is_told_of_a_door(self):
+        """ "The third is empty and its door stands open" was said of the knight in the second cell, and the pickpocket of the first one was asked again and again to stand open"""
+        wish = "A prison with four cells. In the first cell sits a pickpocket who whistles, in the second an old knight who prays, the third is empty and its door stands open, and in the fourth something growls."
+        self.assertEqual(self.lines(wish), ["a pickpocket who whistles sits in the first cell", "an old knight who prays in the second cell"])
+        self.assertEqual([one.words for one in self.of(wish, "doing")], ["In the first cell sits", "whistles", "prays"])
+        self.assertEqual(self.lines("In the first room two guards sleep, in the second a bard plays the lute and in the last sits a maid."), ["two guards sleep, in the first room", "a bard plays the lute in the second room", "a maid sits in the last room"])
+        self.assertEqual(self.lines("A guard sleeps in the hall, and the gate stands open."), ["A guard sleeps in the hall"])
+
+    def test_a_cave_full_of_bats_is_a_place(self):
+        """All of it was one person, "a cave full of bats", and there was neither a cave nor more than one bat"""
+        for wish, place, folk in (("A secret door leads to an old drain full of trolls.", "an old drain", "five trolls"), ("A cellar full of drunken guards.", "A cellar", "five drunken guards"),
+                                  ("A cave crawling with ghouls, and a chest.", "A cave", "five ghouls"), ("A hall full of three trolls.", "A hall", "three trolls")):
+            self.assertIn(place, [one.words for one in self.of(wish) if one.kind in ("area", "room")], wish)
+            self.assertEqual(self.lines(wish), [folk], wish)
+
     def test_a_trap_is_for_the_level_of_the_wish(self):
         """The second try of a call for a trap said "for level 3", also in a mine for level 5"""
         for wish, level in (("A mine for a party of level 5. Six traps, the deeper the harder, never on the way in.", "5"), ("A mine. Six traps, the deeper the harder, never on the way in.", "3")):

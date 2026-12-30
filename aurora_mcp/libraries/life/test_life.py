@@ -89,6 +89,10 @@ class World(unittest.TestCase):
 
 
 class Words(unittest.TestCase):
+    def test_who_squats_sits_on_the_ground(self):
+        for sentence in ("two guards squat in the shade", "a guard squats in the shade", "a guard who is squatting in the shade"):
+            self.assertEqual(self.understood(sentence)[2].day.do, "rest", sentence)
+
     def test_a_long_pattern_is_only_built_if_it_is_asked(self):
         """The patterns for where somebody walks have thirty thousand letters, and with the name of each new person they are others: a quarter of a second for "a priest who prays", who walks nowhere"""
         for sentence, many in (("A priest called Obo", 0), ("Obo stands at the Obo", 1), ("Obo walks from the Obo to the well", 1)):
@@ -1116,8 +1120,9 @@ class Places(World):
             there.notes, there.inside, there.rulers, there.used = [], False, [], []
             with mock.patch.multiple(there, named_target=lambda *_: [table], seat_for=lambda *_: None, at_target=lambda *_: (5, 6, 0), settled=lambda one, place: place, create=True):
                 self.assertEqual(there.place_one(company.Someone("beggar", doing.Act("sit", how, "stall"), 1, "Beggar", low=True), 0, []).low, low, how)
-        part = lambda trade, who: SimpleNamespace(trade=trade, wish=SimpleNamespace(who=who))
-        for trade, who, inside, low in (("guest", "three villagers", False, True), ("guest", "three villagers", True, False), ("guest", "a noble lady", False, False), ("child", "a boy", True, True), ("ruler", "a king", False, False)):
+        part = lambda trade, who: SimpleNamespace(trade=trade, wish=SimpleNamespace(who=who), does=doing.understood(who)[1])
+        for trade, who, inside, low in (("guest", "three villagers", False, True), ("guest", "three villagers", True, False), ("guest", "a noble lady", False, False), ("child", "a boy", True, True), ("ruler", "a king", False, False),
+                                        ("thief", "a pickpocket who whistles sits in the first cell", True, True), ("thief", "a pickpocket who sits in the hall", True, False)):
             self.assertEqual(living.sits_low(part(trade, who), inside), low, who)
 
     def test_a_table_of_the_floor_is_known_by_its_seats(self):

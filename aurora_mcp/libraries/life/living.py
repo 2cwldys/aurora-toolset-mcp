@@ -308,8 +308,9 @@ def errand(part):
 
 
 def sits_low(part, inside):
-    """Whether somebody sits on the ground if no seat is there: whoever begs or plays does it anywhere, and outside everybody who is no lord"""
-    return part.trade in ("beggar", "child", "prisoner", "drunk", "farmer") or not inside and part.trade not in ("ruler", "consort") and not re.search(MANNERED, part.wish.who, re.I)
+    """Whether somebody sits on the ground if no seat is there: whoever begs or plays does it anywhere, whoever is locked up too, and outside everybody who is no lord"""
+    act = part.does.day or part.does.night
+    return part.trade in ("beggar", "child", "prisoner", "drunk", "farmer") or bool(act and re.search(r"\b(?:cells?|cages?|dungeons?|pits?|caves?|sewers?|drains?)$", act.what or "", re.I)) or not inside and part.trade not in ("ruler", "consort") and not re.search(MANNERED, part.wish.who, re.I)
 
 
 # ---- everybody -------------------------------------------------------------------------------------------

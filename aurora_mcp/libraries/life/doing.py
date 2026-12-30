@@ -90,7 +90,7 @@ VERBS = {
     "play": r"play(?:s|ing) (?:(?:the|an?|his|her|some|on|for|sad|old|merry) ?)*(?:music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?)|sing(?:s|ing)|mak(?:es|ing) music|beat(?:s|ing) (?:(?:the|an?|his|her|its|big|old|war|little) )+drums?|" + rf"(?:strum(?:s|ming)|drumming|(?<!the )(?<!with )(?<!and )(?<!his )(?<!her )(?<!of )(?<!war )(?<!big )(?<!two )(?<!some )drums){ENDS}"
             r"|play(?:s|ing)(?=\s*(?:[,.;]|$)|\s+(?:for|by|at|near|beside|next to|before|in|on|and)\b(?! (?:an?|the|his|her|some) (?:lute|harp|flute|drum|fiddle|pipe)))",  # a bard who only "plays"
     "beg": r"beg(?:s|ging)(?: for (?:coins?|money|food|alms))?",
-    "rest": r"rest(?:s|ing)?(?= )|(?:sits?|sitting|lies|lying|is|are)(?: there)? (?:tied|bound|chained|shackled)(?: up)?(?: and gagged)?|sit(?:s|ting)? on the (?:floor|ground)|lounges?|lounging",
+    "rest": r"rest(?:s|ing)?(?= )|(?:sits?|sitting|lies|lying|is|are)(?: there)? (?:tied|bound|chained|shackled)(?: up)?(?: and gagged)?|sit(?:s|ting)? on the (?:floor|ground)|lounges?|lounging|squat(?:s|ting)?|hunker(?:s|ing)?(?: down)?",
     "talk": r"haggl(?:es|ing)|bargain(?:s|ing)|flirt(?:s|ing)|talk(?:s|ing)?|chat(?:s|ting)?|gossip(?:s|ing)?|convers(?:es?|ing)|speak(?:s|ing)?(?= (?:with|to)\b)|argu(?:es?|ing)|discuss(?:es|ing)?|whisper(?:s|ing)?(?= (?:with|to)\b)|debat(?:es?|ing)"
             r"|(?:hold|giv|mak|deliver)(?:e?s|ing) (?:(?:an?|the|his|her|their|long|short|solemn|fiery) )*(?:speech(?:es)?|sermons?|lectures?|address|eulogy)|preach(?:es|ing)?",
     "drink": r"(?:drink(?:s|ing)|eat(?:s|ing)) " + rf"{ITS}{FOOD}(?: and {ITS}{FOOD})?" + r"|drink(?:s|ing)|toast(?:s|ing)|feast(?:s|ing)|eat(?:s|ing)|din(?:es|ing)",

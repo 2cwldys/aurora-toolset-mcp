@@ -60,10 +60,14 @@ class Demand(NamedTuple):
         return self.start + len(self.words)
 
 
+OF_ITSELF = re.compile(rf"(?<=\s)(?:{'|'.join(sorted(map(re.escape, naming.MORE), key=len, reverse=True))}|\d{{1,2}})[ -](?:posters?|storey(?:ed)?|story|storied|legged|headed|handed|sided|armed|wheeled|masted|pronged|cornered|pointed|foot|meters?|metres?|seater)\b", re.I)
+
+
 def number(words, noun):
     """How many: 2 of "two old guards", 2 also of "his guards", who are more than one, and 8 of "four groups of goblins" """
     if re.match(r"(?:many|lots of|plenty of|dozens of|rows of|a lot of)\b", words, re.I):
         return MANY
+    words = OF_ITSELF.sub(lambda hit: "-" * len(hit[0]), words)  # one bed, and it has the four posts
     those = [int(hit[0]) if hit[0].isdigit() else naming.MORE[" ".join(hit[0].lower().split())] for hit in NUMBER.finditer(words)]
     said = next((many for many in those if many > 1), those[0] if those else 0)  # "the three guards" are three
     several = 2 if furniture.one_of(noun.lower()) != noun.lower() and not noun.endswith("folk") else 1  # and Berta is one
@@ -78,14 +82,29 @@ ACTS = r"(?:roll|stir|carry|shovel|push|pull|drag|haul|load|pour|throw|chase|gri
 STANDS = r"(?:sits?|stands?|lies?|lie|sleeps?|waits?|lives?|kneels?|hangs?|crouch(?:es)?|lurks?|rests?|squats?|lounges?|dwells?|works?|sings?|dances?|walks?|paces|plays?|drinks?|eats?|prays?|grazes?|leans?)"  # what comes before whoever does it: "in the corner sits an old man"
 
 
+# What a sentence about somebody goes on with that isn't about them: "an old knight in chains, the third is empty and its door stands open"
+NEXT_SUBJECT = re.compile(r"(?:,|;|\band\b)\s+(?:(?:and|but|while)\s+)?(?P<at>(?:in\s+|on\s+|at\s+)?the\s+(?:first|second|third|fourth|fifth|sixth|last|next|other)(?:\s+one)?\s+(?:is|are|has|have|stands?|lies?|something|nobody|nothing|there)\b"
+                          r"|(?:the|its|his|her|their)\s+(?:(?!(?:and|who|with|in|on|at|by|to)\b)[\w-]+\s+)?(?:doors?|gates?|windows?|shutters?|walls?|floor|ceiling|roof|candles?|torch(?:es)?|lamps?|bells?)\s+(?:is|are|stands?|hangs?|burns?|creaks?|rings?|closes?|opens?|shuts?|flickers?)\b)", re.I)
+
+
+def its_end(wish, start, end):
+    """Where the words about somebody end that begin at start: at the end, or where the sentence goes on with another subject"""
+    return hit.start() if (hit := NEXT_SUBJECT.search(wish, start, end)) else end
+
+
+FULL_OF = re.compile(r"\b(?:full\s+of|(?:filled|crowded|packed|swarming|crawling|teeming|infested|overrun)\s+(?:with|by))\s+(?=(?:[a-z-]+\s+){0,2}$)", re.I)  # "a cave full of bats": of these there are more than two
+
+
 def whole(wish, start):
     """Where the words for somebody begin: "three old servants", not "servants" alone"""
-    clause = re.split(r"[,.;:!?\n]|\b(?:and|with|in|at|by|on|for|where|who|whose|that|which|to)\b", wish[:start])[-1]
+    if full := FULL_OF.search(wish[:start]):
+        return full.end()
+    clause = re.split(r"[,.;:!?\n]|\b(?:and|with|in|at|by|on|for|where|who|whose|that|which|to|full\s+of)\b", wish[:start])[-1]
     groups = GROUPS.search(clause)
-    hits = [hit for hit in re.finditer(rf"(?<![\w'’-]){FIRST}(?=\s)", clause[:groups.start() + len(groups["many"] or "") + 1] if groups else clause, re.I)]
+    hits = [hit for hit in re.finditer(rf"(?<![\w'’-]){FIRST}(?=\s)", clause[:groups.start() + len(groups["many"] or "") + 1] if groups else clause, re.I) if not OF_ITSELF.match(clause, hit.start())]  # "a four poster bed" is one
     if hits and re.match(rf"\s+(?:{ACTS}|(?<=one\s){ACTS}(?:e?s))\s", clause[hits[-1].end():], re.I):  # "two dwarves stir, two roll barrels, one shovels coal"
         return start
-    if hits and (turned := [*re.finditer(rf"\b{STANDS}\s+", clause[hits[-1].end():], re.I)]):  # "behind the bar stands Berta", "on the throne sits King Aldric"
+    if hits and (turned := [hit for hit in re.finditer(rf"\b{STANDS}\s+", clause[hits[-1].end():], re.I) if clause[hits[-1].end():][:hit.start()].strip() or not re.fullmatch("an?|the", hits[-1][0], re.I)]):  # "behind the bar stands Berta", "on the throne sits King Aldric"
         return start - len(clause) + hits[-1].end() + turned[-1].end()
     if hits and len(clause[hits[-1].end():].split()) < 5:
         return start - len(clause) + hits[-1].start()

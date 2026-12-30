@@ -63,6 +63,9 @@ LAID = re.compile(r"\b(?:wounded|injured|dying|unconscious|sick|dead|slain|drunk
 CAUGHT = r"\bin\s+(?:chains|shackles|irons|fetters|a cage|the cage)\b|\b(?:captured|captive|chained|shackled|imprisoned|prisoner|convict|hostage)s?\b"
 
 
+ITS_THINGS = re.compile(rf",?\s+and\s+(?:an?|the|some|{NUMBER.pattern})\s+(?![^,.;]*\b(?:with|who)\b)[^,.;]*$", re.I)  # "a cellar crawling with spiders, and a chest": it is the cellar that has one
+
+
 NOWHERE = -2  # they are only told of
 ANOTHER = r"\b(?:whose|tells?|telling|speaks?|talks?|says?|warns?|asks?|looks? for|(?:of|for|about|with) (?:the|an?|his|her|their|its))\b"  # after these it is something else that is gone: "a captain tells of a ship that never came back"
 
@@ -233,7 +236,9 @@ def figures(wish, folk, talks=(), things=()):
         if n in skip:
             continue
         begin, stop = sentence(wish, start)
+        stop = demands.its_end(wish, end, stop)
         said, many = wish[start:end], number(wish[start:end], what.lower())
+        many = demands.MANY if many == 2 and demands.FULL_OF.search(wish[:start]) and not NUMBER.search(said) else many
         if n not in names and (hit := theirs(wish, start, end)) and hit["name"] in names.values():  # "her son Pim", of whom a sentence of his own tells more
             continue
         again = re.match(r"(?:the|his|her|their)\s", said, re.I) and next((one for one in reversed(out) if single(what) in map(furniture.one_of, one.what.lower().split())), None)
@@ -308,6 +313,10 @@ def figures(wish, folk, talks=(), things=()):
                     continue
                 text = text.replace(wish[a:b] + own, f"the {noun}", 1) if not re.match(r"(?:her|his|their)\s", wish[a:b], re.I) else text.replace(wish[a:b] + own, "", 1)
             lead = re.search(rf"(?:^|[,;:]|\band\b)\s*(?:{furniture.NEXT_TO}|at|in|inside|on|near|by(?=\s+the\s+(?!(?:way|time|hour|light|hand|name|order|thousands?|dozens?)\b))|beside|behind|under|around|before|{furniture.TO_A_SIDE})\s+the\s+([\w'-]+(?:\s+[\w'-]+)?)(?:{furniture.OF_ITS_ROOM})?\s*,?\s*$", wish[begin:start], re.I)  # "in the kitchen two servants"
+            which = NEXT_ROOM.fullmatch(lead[1]) if lead else None  # "in the first cell sits a thief, in the second an old knight"
+            if which and (room := room_meant(wish, start)):
+                text = f"{trimmed(text)}{'' if re.search(rf'{chr(92)}b{DOES}{chr(92)}b', text, re.I) else ' stands' if many == 1 else ' stand'} in the {which[0]} {room}"
+                lead = None
             inside = lead and ROOMS.search(lead[1]) and not re.match(r"(?:corner|middle|cent(?:er|re))\b", lead[1], re.I)
             text += f" in the {lead[1]}" if inside else ""
             its = re.split(rf"(?=,?\s+and\s+(?:an?|the|{NUMBER.pattern})\s)", trimmed(text)[len(said):], maxsplit=1, flags=re.I)[0]  # "... a woman prays, and a banner hangs at the wall": the wall isn't hers
@@ -325,6 +334,7 @@ def figures(wish, folk, talks=(), things=()):
         if not objects[n]:
             text = ASKS.sub("", cut(text, 0, len(text), gone) if text.startswith(wish[base:base + 12]) and len(text) <= till - base else text)
             text = alone(text, said, things) if not title else text
+            text = ITS_THINGS.sub("", text) if demands.FULL_OF.search(wish[:start]) else text
             text = re.sub(r"\s+:\s.*$", "", text, flags=re.S)  # "asks for help: his flour is gone" is what they say
             text = re.sub(r"\s*,?\s+and\s+it\s+[a-z]+s\b.*$", "", text, flags=re.S) if not objects[n] else text  # "Tobin is worried about the wolf, and it lurks in the wood": it is the wolf that does
             if ":" in wish[begin:start] and (does := re.search(r"\bwho\b", text)) and (item := re.search(rf",\s+(?:and\s+)?(?:an?|{NUMBER.pattern})\s", text[does.end():], re.I)):
@@ -344,6 +354,7 @@ def figures(wish, folk, talks=(), things=()):
         who_does = re.match(rf"\s+(?:who|that)\s+(?={DOES}\b)", its, re.I)  # "Behind the altar kneels a priest who prays" does both
         if (turned := TURNED.search(wish[begin:start])) and (who_does or not re.search(rf"\b{DOES}\b", its.partition(",")[0], re.I)):  # "In the corner sits an old man", "There sits Vivienne"
             deed = " ".join(filter(None, (re.sub(r"(?<=[^s])s$", "", turned["does"].lower()), "" if re.fullmatch(r"there|here|.*\b(?:it|them|which|whom)", turned["place"].strip(), re.I) else turned["place"].strip().lower())))
+            deed += f" {room}" if re.search(rf"\bin the {ORDINAL}$", deed) and (room := room_meant(wish, start)) else ""
             head, *tail = [said, f" and {its[who_does.end():]}"] if who_does else re.split(r"(?=,)", text, maxsplit=1)
             text = f"{trimmed(head)} {re.sub(r'^([a-z]+)', lambda hit: hit[0] + 's' * (many == 1), deed)}{''.join(tail)}"
             for k in follow:  # "In the corner sit an old man and a witch"
@@ -525,6 +536,16 @@ def here(wish, begin, start):
         after = re.match(r"\s*[\w-]*\s*(?:at|in|near|by|beside)\s+(?:the|an?)\s+[\w-]+", wish[start:][len(re.match(r"\S+\s*\S*", wish[start:])[0]):], re.I)
         return f"stand {after[0].strip()}" if after else ""
     return ""
+
+
+ORDINAL = r"(?:first|second|third|fourth|fifth|sixth|seventh|eighth|last|next|other)"
+NEXT_ROOM = re.compile(rf"{ORDINAL}(?=\s+one$|$)(?:\s+one)?", re.I)
+ORDERED = re.compile(rf"\bthe\s+{ORDINAL}\s+(?P<room>[a-z]+)\b", re.I)
+
+
+def room_meant(wish, at):
+    """"cell" for "in the second", if the first one was a cell"""
+    return next((one["room"] for one in reversed([*ORDERED.finditer(wish, 0, at)]) if ROOMS.search(one["room"])), "")
 
 
 PLACED_FIRST = re.compile(r"(?:[;,:]|\b(?:and|while|but)\b)\s*(?P<place>(?:by|at|on|in|under|near|beside|behind|around|before|next to|in front of)\s+(?:the|an?|his|her|their)\s+(?:(?!(?:and|or|who|that|with|of)\b)[\w'’-]+\s+){1,3}?),?\s*$", re.I)  # "and by the well an old man sleeps"

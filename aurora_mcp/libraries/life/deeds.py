@@ -24,7 +24,7 @@ from shelf import bench
 
 SHOWN = [said for line, said in doing.GESTURES.items() if line in ("*weeps*", "*murmurs*", "*hums*", "*shouts*", "*growls*", "*barks*", "*howls*", "*bleats*", "*moos*", "*neighs*", "*clucks*", "*meows*", "*purrs*", "*{}*")]  # what is shown now and then, and heard as something that they do
 DEED = re.compile(rf"{doing.LIES_DEAD.pattern.replace('?P<one>', '?:')}|" + r"\b(?:sit|sleep|guard|patrol|dance|work|sweep|pray|kneel|read|play|sing|beg|rest|talk|chat|gossip|drink|eat|feast|serve|cook|walk|mend|repair|sell|watch|stand|wait|juggle|hammer|bake|tend|cheer|laugh|sway|pace"
-                  r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|stir|argu|whisper|stagger|lean|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies?|lying)\b"
+                  r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|stir|argu|whisper|stagger|lean|squat|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies?|lying)\b"
                   rf"|\b(?:{doing.forms(doing.HANDS)}|{doing.HANDS.replace(' ', '|')})(?=(?: up| down)? {doing.ITS}{doing.OBJECT}\b)|\b(?:hides?|hiding|lurks?|lurking|linger(?:s|ing)?|loiter(?:s|ing)?|gather(?:s|ing)?(?=\s+(?:at|around|round|near|in|on|before|beside|by|behind)\b)|crouch(?:es|ing)?|flutter(?:s|ing)?|scurr(?:y|ies|ying)|fish(?:es|ing)|runs?|running|chas(?:es?|ing) (?:each other|one another))(?=\s+(?:{doing.WHERE}|among)\b)|\b(?:{'|'.join(SHOWN)})(?![\w'-])|\bgraz(?:es?|ing)\b|(?<!\ba )(?<!\bthe )(?<!\bto )\b(?:knit|sew|weave|dig|spin|paint|train)s?(?=\s*(?:[,.;:!?\n]|$)|\s+(?:(?:{doing.WHERE}|and|while|outside|together|there)\b))|\bwarm(?:s|ing)? (?:his|her|their) (?:cold )?(?:hands|feet|fingers)\b|\b(?:writ(?:es?|ing) (?:[\w']+ ){{1,3}}down|tak(?:es?|ing) (?:the )?(?:minutes|notes))\b", re.I)
 FAR_FROM = re.compile(r"\s+from\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+[\w'-]+)?\s+to\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+and back)?|\s+(?:between)\s+(?:the )?[\w'-]+\s+and\s+(?:the )?[\w'-]+", re.I)
 PLACE = re.compile(rf"(?:\s+in\s+(?:an?|the|their)\s+(?:row|line|circle|ring|queue|group))?\s+(?P<how>{doing.WHERE}|among|{furniture.TO_A_SIDE})\s+(?!(?:an?|the)\s+(?:row|line|circle)\b)(?P<what>{doing.EDGE.pattern.replace('?P<of>', '?:')}|(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:(?!(?:and|or|who|that|with|in|on|at|by|near|from|to|while|for)\b)[\w'’-]+)(?:\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are|because|since|so|as|until|when|if|but|where|whose)\b)[\w'’-]+)?)(?![\w'’-])", re.I)
@@ -45,7 +45,7 @@ TOWARDS = re.compile(rf"\b(?:{doing.WHERE}|with|to|for|of|from|over|after|serves
 # what somebody may do in the files when the wish says this. A child that plays cheers, a guard who watches patrols
 FITS = {"pray": ("pray", "worship"), "worship": ("pray", "worship"), "play": ("play", "cheer", "dance", "laugh"), "guard": ("guard", "patrol", "stand"), "stand": ("stand", "guard", "talk", "work", "drink", "cheer", "laugh", "beg", "play"),
         "talk": ("talk", "sit", "drink"), "drink": ("drink", "sit"), "work": ("work", "sweep"), "rest": ("rest", "sit", "sleep"), "beg": ("beg",), "patrol": ("patrol",)}
-OTHERS = {"watch": "guard", "kneel": "pray", "sell": "stand", "lean": "stand", "hid": "stand", "lurk": "stand", "linger": "stand", "loiter": "stand", "gather": "stand", "crouch": "stand", "fish": "stand", "lie": "sleep", "serv": "work", "walk": "patrol", "march": "patrol", "stroll": "patrol", "chas": "patrol", "run": "patrol", "eat": "drink", "feast": "drink"}
+OTHERS = {"watch": "guard", "kneel": "pray", "sell": "stand", "lean": "stand", "hid": "stand", "lurk": "stand", "linger": "stand", "loiter": "stand", "gather": "stand", "crouch": "stand", "squat": "rest", "fish": "stand", "lie": "sleep", "serv": "work", "walk": "patrol", "march": "patrol", "stroll": "patrol", "chas": "patrol", "run": "patrol", "eat": "drink", "feast": "drink"}
 SEATED = re.compile(r"\b(?:tables?|desks?|bars?|counters?|bench(?:es)?|chairs?|armchairs?|stools?|thrones?|pews?|couch(?:es)?|sofas?|beds?|saddles?)$", re.I)  # there one sits on something, and anywhere else on the ground
 REACH = {"near": 9, "around": 7, "round": 7, "in": 5, "by": 6, "before": 7}  # meters. For all else NEAR
 NEAR = 5
@@ -107,7 +107,7 @@ def spoken_of(wish, so_far):
         till = min((start for start, _ in ends if start >= one.end), default=len(wish))  # "Four guards: two at the door" goes on
         if later := [turned.get(other.start, other.start) for other in folk if one.end <= other.start < till and not TOWARDS.search(wish[one.end:other.start])]:
             till = min(later)
-        out.append((one, till))
+        out.append((one, demands.its_end(wish, one.end, till)))
     return out
 
 

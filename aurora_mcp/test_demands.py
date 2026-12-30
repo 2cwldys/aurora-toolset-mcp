@@ -83,7 +83,8 @@ class Demands(unittest.TestCase):
     def test_how_many_and_whose_words(self):
         for wish, noun, words, many in (("put three old lamps there", "lamps", "three old lamps", 3), ("a row of lamps", "lamps", "a row of lamps", 2), ("many candles", "candles", "many candles", demands.MANY), ("a dozen lamps", "lamps", "a dozen lamps", 12),
                                         ("with two groups of orcs", "orcs", "two groups of orcs", 4), ("near the well", "well", "the well", 1), ("the three guards", "guards", "three guards", 3), ("a pack of four wolves", "wolves", "four wolves", 4), ("thirty barrels", "barrels", "thirty barrels", 30),
-                                        ("two dwarves stir, two roll barrels", "barrels", "barrels", 2), ("a chest that holds two rings", "rings", "two rings", 2), ("behind the bar stands Berta", "Berta", "Berta", 1), ("on the throne sits King Aldric", "Aldric", "King Aldric", 1)):
+                                        ("two dwarves stir, two roll barrels", "barrels", "barrels", 2), ("a chest that holds two rings", "rings", "two rings", 2), ("behind the bar stands Berta", "Berta", "Berta", 1), ("a four poster bed", "bed", "a four poster bed", 1), ("a cave full of old bats", "bats", "old bats", 2),
+                                        ("a squat dwarf sits there", "dwarf", "a squat dwarf", 1), ("on the throne sits King Aldric", "Aldric", "King Aldric", 1)):
             start = wish.index(noun)
             said = wish[demands.whole(wish, start):start + len(noun)]
             self.assertEqual((said, demands.number(said, noun)), (words, many), wish)
