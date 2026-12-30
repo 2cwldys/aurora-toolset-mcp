@@ -90,6 +90,10 @@ def toward(x, y, to_x, to_y):
 FEET, CROWN = 0.6, 1.35  # meters from where somebody stands to their feet and to the top of their head, once they lie on their back (deadbck). Measured at the game's own bodies, the tallest of them
 
 
+def is_bed(words):
+    return bool(re.search(r"\b(?:bed|bunk|bedroll|cot)s?$", words))
+
+
 def lying(piece):
     """Where somebody lies in a bed that looks to the south -> (meters to the right of its spot, meters behind it, meters up). They fall on their back, the head to the pillow, and all of them has to be on it: not every
     bed has its spot in its middle, and in a short one there is just room enough. A narrow board is its end and no pillow"""

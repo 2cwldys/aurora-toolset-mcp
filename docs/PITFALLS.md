@@ -1301,7 +1301,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## The user's words
 - **"A spell Ice Burst: shards of ice fly ..." was made as Arcane Burst** (`spellbook.name_in`): only a name at the very beginning or behind "called" was one, and most people say what it is first. "A
   new spell Ice Burst, ..." and "make a cold spell Ice Burst that ..." have it now, too. "New spell: a ball of fire" has none, for these two words aren't a name. Test:
-  `test_a_name_is_no_part_of_what_it_does`.
+  `test_which_sentences_are_spells`.
 - **"A meadow with six sheep" was asked for, and the check said "look yourself"** (`libraries/wishes/asked.py: with_ours`): who is somebody was read from the palette of the game, and it has no sheep.
   What a library makes at the first mention (`nearest.BRINGS`) counts as if it stood there. As soon as it did, a lamb stood alive on the meadow whose wolf "takes a lamb every night": what somebody
   took, ate or lost is nobody (`is_gone`), and "a lost lamb" is there all the same.
@@ -2023,6 +2023,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **"Two travelers who sleep in their beds at night" slept in an inn with five beds, and one of them lay on the ground** (`living.where`, `living.a_bed_each`): everybody of one sentence went into the
+  same room, and in an inn each room has a single bed. Whoever sleeps goes to a free bed now, first in the room that suits them, then in the others, and only those for whom no bed is left anywhere lie
+  beside one. Test: `test_five_guests_take_the_beds_of_all_rooms`.
 - **"Cora sweeps in the Old Mill", and she stood in the hall** (`libraries/life/living.py: read`): the area's own name was known, and then the sentence was read a second time without it. That went
   well as long as a mill was no kind of place. With "mill" in the list of those it was a mill of the hall, which has none. An inn or a temple had the same fault all along. The name of an area is taken
   out of the sentence as soon as it is found, and nobody reads it twice.

@@ -946,6 +946,19 @@ class Places(World):
         self.assertFalse([one for one in said[:-1] if "no free bed" in str(one)])
         self.assertIn("no free bed for", str(said[-1]))
 
+    def test_five_guests_take_the_beds_of_all_rooms(self):
+        """Two travelers slept in an inn with five beds, and one of them lay on the ground: everybody went into the one room, and it had a single bed"""
+        bed = lambda x, y: SimpleNamespace(x=x, y=y, role="bed")
+        every = {1: {(0, 0)}, 2: {(1, 0)}, 3: {(2, 0)}}  # a taproom, a room with one bed and one with two
+        beds = [bed(15, 5), bed(22, 5), bed(28, 5)]
+        part = lambda many, **more: SimpleNamespace(wish=SimpleNamespace(many=many, spots=(), rooms=(), who="", **more), title="")
+        sleeps, named, sits = doing.Act("sleep", "in", "beds"), doing.Act("sleep", "by", "fire"), doing.Act("sit")
+        shares = lambda *those: [(n, *tiles, many) for n, tiles, many in living.a_bed_each([every[room] for room, *_ in those], [part(many) for _, many, _ in those], [act for *_, act in those], beds, every)]
+        self.assertEqual(shares((2, 3, sleeps)), [(0, (1, 0), 1), (0, (2, 0), 2)])
+        self.assertEqual(shares((2, 1, sleeps), (2, 1, sleeps)), [(0, (1, 0), 1), (1, (2, 0), 1)])  # who comes second goes to the next room
+        self.assertEqual(shares((2, 5, sleeps)), [(0, (1, 0), 3), (0, (2, 0), 2)])  # two too many: they stay where they would have been
+        self.assertEqual(shares((1, 2, named), (1, 4, sits), (2, 1, None)), [(0, (0, 0), 2), (1, (0, 0), 4), (2, (1, 0), 1)])
+
     def test_people_are_a_crowd_and_no_block(self):
         """"Twelve people live there" stood in three straight rows, like soldiers: nobody knew what people do"""
         for words in ("twelve people", "some folk", "six townspeople", "old people", "four neighbors", "onlookers"):

@@ -230,6 +230,24 @@ def begins(plan, area):
     return start[0], start[1], -math.sin(way), math.cos(way)
 
 
+def a_bed_each(rooms, parts, acts, beds, every):
+    """Whoever sleeps lies where a bed is free, for each room of an inn has one: five guests took the bed of one room, and four of them the ground beside it. beds: the free ones, every: the tiles of each room
+    -> [(the number of a part, the tiles of a room, how many of them)]"""
+    out, left = [], [*beds]
+    for n, (part, act) in enumerate(zip(parts, acts)):
+        many, mine = part.wish.many, {}
+        if act and act.do == "sleep" and not part.wish.spots and not rooms_said(part, act, every) and (not act.what or company.is_bed(act.what)):
+            lie = lambda tiles: [bed for bed in left if (int(bed.x // TILE), int(bed.y // TILE)) in tiles]
+            for tiles in [rooms[n], *sorted(every.values(), key=lambda tiles: -len(lie(tiles)))]:
+                if here := lie(tiles)[:many]:
+                    left = [bed for bed in left if bed not in here]
+                    mine[frozenset(tiles)], many = len(here), many - len(here)
+        if many or not mine:  # all others are where they would have been
+            mine[frozenset(rooms[n])] = mine.get(frozenset(rooms[n]), 0) + many
+        out += [(n, tiles, some) for tiles, some in mine.items()]
+    return out
+
+
 def located(plan, area, parts, acts, apart=(), taken=()):
     """-> ([[company.Place]] for each of them, notes)"""
     kept, store = plan.drv.check.kept, furniture.Store(plan.haks(), plan.drv.check.kept)
@@ -248,19 +266,21 @@ def located(plan, area, parts, acts, apart=(), taken=()):
         free = walk.Walk(kept[f"{area}.are"], plan.tileset(area), plan.haks(), kept[f"{area}.git"])
         halls = {n: (free.somewhere(1, walk.ROOM, tiles) or [roomsense.middle(tiles)])[0] for n, (tiles, _) in plan.rooms_in(area, things).items()}
     acts = [act._replace(what="", how="") if act and roomsense.numbers(act.what) else act for act in acts]  # the room is known now, and all of it is theirs
-    for tiles in {frozenset(tiles): None for tiles in rooms}:
-        those = [n for n, one in enumerate(rooms) if one == tiles]
+    free = [thing for thing in things if company.is_bed(thing.role) and not any(math.dist((thing.x, thing.y), spot) < thing.piece.deep / 2 for spot in taken)]
+    shares = a_bed_each(rooms, parts, acts, free, {n: tiles for n, (tiles, _) in plan.rooms_in(area, things).items()} if land.set.interior else {})
+    for tiles in dict.fromkeys(tiles for _, tiles, _ in shares):
+        those = [(n, many) for n, its, many in shares if its == tiles]
         crowd = []
-        for n in those:
+        for n, many in those:
             part, act = parts[n], acts[n]
             talks = part.does.talks or act is not None and act.do == "talk"
             for spot in part.wish.spots or (None,):
-                crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else part.wish.many, part.title, part.does.huddle, talks, spot, sits_low(part, land.set.interior)))
+                crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else many, part.title, part.does.huddle, talks, spot, sits_low(part, land.set.interior)))
         found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, land.set.interior, plan.shore(area), gate, known, halls, plan.woods(area) if any(re.search(doing.WOODS, f"the {words}") for act in acts if act for words in (act.what, *act.stations)) else ())
         notes += said
-        for n in those:
+        for n, _ in those:
             some = max(1, len(parts[n].wish.spots))
-            out[n], found = [place for places in found[:some] for place in places], found[some:]
+            out[n], found = [*(out[n] or ()), *(place for places in found[:some] for place in places)], found[some:]
     return out, notes
 
 
