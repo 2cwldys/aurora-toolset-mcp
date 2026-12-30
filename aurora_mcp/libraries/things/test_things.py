@@ -106,11 +106,12 @@ class Things(base.WithToolset):
             self.assertEqual(maker.understood(sentence).shape, name, sentence)
         self.assertEqual([maker.understood(text).shape for text in ("a tub", "a bowl", "a sign post", "a tree trunk chest")], ["open box", "bowl", "signpost", "chest"])  # as before
 
-    def test_a_stone_griffin_is_no_stone(self):
+    def test_a_stone_lion_is_no_stone(self):
         """A stone lion became a boulder, and "I did not use these words: lion" stood at the end of the answer"""
         for sentence in ("a stone griffin", "a huge stone griffin with golden eyes", "a stone troll at the gate"):
             with self.assertRaisesRegex(ValueError, "No shape is known in"):
                 maker.understood(sentence)
+        self.assertEqual(maker.understood("a stone lion").shape, "lion statue")  # it has a shape of its own now
         for sentence, name in (("a mossy stone", "boulder"), ("a large stone with runes", "boulder"), ("a stone in the ground", "boulder"), ("a stone, 2 m high", "boulder"), ("a flat stone to sit on", "boulder"), ("a stone wall", "wall")):
             self.assertEqual(maker.understood(sentence).shape, name, sentence)
         for there in (True, False):  # nobody hears of a tool that isn't there
