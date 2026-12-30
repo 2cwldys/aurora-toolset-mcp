@@ -30,7 +30,7 @@ By hand a shop is a store object, a hundred things dragged into it one by one, f
 <summary><b>What can be sold?</b></summary>
 
 - **Kinds:** weapons, armor, shields, helmets, clothes, ammunition, potions, scrolls, wands, rings, necklaces, jewelry, gems, food, drinks, books, instruments, torches, traps, tools for locks.
-- **Plain things of every day**, which the game doesn't have and which are made on the way: bread, cheese, honey, eggs, fruit, vegetables, spices, mead, cider, flowers, candles, ropes, firewood, toys, silk, cloth, carpets, furs, pottery, perfume, ink and paper. *"A stall that sells honey, candles and toys"* needs no hak.
+- **Plain things of every day**, which the game doesn't have and which are made on the way: bread, cheese, honey, eggs, fruit, vegetables, spices, mead, cider, flowers, candles, ropes, firewood, toys, silk, wool, linen, cloth, cow bells, apple pies, honey cakes, carpets, furs, pottery, perfume, ink and paper. *"A stall that sells honey, candles and toys"* needs no hak.
 - **More exactly:** longswords, bows and arrows, healing potions, scrolls of fireball.
 - **By name:** *"Longsword +2"*. Also your own things: *"Hilda also sells Frostbite"*, once you have made that sword.
 - **With a word before it:** *"magic swords"*, *"ordinary armor"*, *"fine weapons"*, *"a dozen arrows"*, *"two of each"*.

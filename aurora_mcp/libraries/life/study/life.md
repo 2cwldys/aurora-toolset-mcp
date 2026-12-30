@@ -35,6 +35,13 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"at the bar", "in the corner", "next to the well"* | Where |
 | *"On the left two guards wait"*, *"a priest kneels on the right side of the chapel"* | A side of the room, as you see it when you come in and look to its far end |
 | *"In the corner sits an old man"*, *"on the bridge two guards wait"* | The place may come first |
+| *"Six guards stand in a row at the wall"* | Side by side on one line. The answer names whoever finds no room on it |
+| *"Three monks kneel there, and one of them holds a book"* | He kneels with the others and turns a page now and then. No hand of the game holds a book, so you read it above his head |
+| *"Four guards in plate stand at the gate. One of them wears a red cloak"* | He stands at the gate, too. *"One of them sleeps"* is one of the four as well |
+| *"The king is dead"*, *"a dead man lies in the street"* | He lies on his back, day and night, and says nothing. For the game he is alive, so a player can still attack him |
+| *"Two nobles quarrel over the crown"*, *"two dogs fight over a bone"* | They stand close together. People argue about it in words of their own |
+| *"The sheep bleat"*, *"the cows moo"*, *"a horse neighs"* | One reads it above them now and then, and hears it where the game has such a sound |
+| *"Mira sits at the bar, Jorin at the table"* | Both sit. The second one does what the first one does, somewhere else |
 | *"The mayor stands on the stage"* | On the boards of a stage of your own, and players talk to them from below. Whoever goes away at night stands before it, for nobody gets down from there |
 | *"A bard plays the lute"* | With free hands. A bard who only sits there has a rapier |
 | *"on the bridge", "next to the smithy", "on the green"* | Where in a village: the bridge is where the road crosses the stream, the smithy the place with the anvil, and the green the open middle between the houses |
@@ -61,7 +68,16 @@ The answer names each place: here the king on the throne, the guests at the tabl
 ### 2. Read what did not fit
 "NOT as said" and "Not used" name what did not work, such as a shop with no trader. The answer also names who has nothing to say: ask for lines.
 
-### 3. Change somebody who is there
+### 3. Say how a group stands
+One sentence is enough for all of them, and for the one who is different: *"The king is dead: he lies before the throne. Six guards in chain mail stand in a row at the wall. Three monks in brown robes kneel beside the king, and one of them holds a book. Two nobles quarrel over the crown."*
+
+<div align="center">
+<img src="../../../../docs/images/life_deadking.webp" alt="A throne hall: the dead king in red and gold lies on the carpet before his throne, three monks kneel beside him, two nobles argue near a pillar, and guards stand in one line at the far wall" width="85%">
+</div>
+
+Whether it came out as you said is measured afterwards: whether they stand on one line, whether that is at the wall, and whether one of them has the book. What can't be measured is left to your eyes, and the answer says what that is.
+
+### 4. Change somebody who is there
 *"The king sits on the throne"* moves the king you have. What an earlier call made for them is cleared away.
 
 They look for a place that fits. *"Rolf sweeps where he stands"* leaves him there, turned as he is.
@@ -74,12 +90,13 @@ In [our own toolset](../../../study/toolset.md#give-somebody-something-to-do) it
 <img src="../../../../docs/images/toolset_chores.webp" alt="Rolf stands in the tavern, the window What they do with a list for the day and one for the night, and Rolf sweeps the floor with a staff" width="100%">
 </div>
 
-### 4. Watch them for a day
+### 5. Watch them for a day
 Press *Play* in [our own toolset](../../../study/toolset.md): guards walk from post to post. Press *Night*, and whoever has a bed goes there and lies down. Press *Day*, and they get up and go back to work.
 
 ## When it goes wrong
 
 - **Somebody stands in a strange spot.** Say where, with the name of a thing in the room.
+- **"A small girl sits between two of the bigger boys" isn't done.** Between two things it works, between two of one group not yet. The answer says so: name them, or move her by hand.
 - **Nobody says anything.** `make_person("everybody has something to say", area=...)`, or write a conversation.
 - **A reaction does not show on the preview.** It is a script: only the game tells whether it does it. Try it there.
 

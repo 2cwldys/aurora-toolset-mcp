@@ -20,6 +20,7 @@ That sentence made all of it: the mill and the houses in places where they fit, 
 | *"A harvest festival on the village green of Applewick, in the middle a maypole with red and white ribbons"* | [The village with this name](#a-festival-on-the-green), and all of it on its green |
 | *"A small village"* | A green with houses around it. You say how many, or it takes three or four and tells you so |
 | *"A village with a road, a bridge over a stream, an inn and a temple"* | The road comes in on one side and leaves on the other. The stream runs from border to border, and the bridge is where they cross. *"A guard on the bridge"* finds it later |
+| *"A village with a road, five houses and an inn. Two torches burn before the houses"* | The road begins on a free spot of the border and no house stands on it. The torches stand on poles beside the doors of the houses. *"Barrels stand outside the houses"* works, too |
 | *"A snowy pass with pines and rocks, an empty clearing in the middle"* | A way through with two ends, in the wood that the tileset has. The rocks lie at the rim, and the clearing stays empty |
 | *"The same, another plan"* | A different arrangement of the same words |
 | *"Raise the north corner to a hill and lead a road up to it"* | Exactly that, checked tile by tile |
@@ -86,6 +87,7 @@ The tileset decides what can lie side by side. If a step can't be done, **nothin
 | A road ends in the open | The review asks about it: lead it to a building or to the border, or give its end a reason |
 | The same tile lies beside itself many times | Ask for *"a varied look"* |
 | Somebody cannot be placed | Creatures can't stand in trees or deep water. They are moved to the nearest free spot, and you hear of it |
+| `No room for: Lodge` | Everything else found its place, and only what stands in this line is missing. A building keeps off roads and bridges: name a larger size, or fewer houses |
 | A hill you named did not come | A sentence plans rooms, buildings, roads and water. Ask for heights as a step: *"raise the north side"* |
 | `LEFT OVER: 'mountain'` | This tileset has no mountains, or no snow, or no desert. Ask which one has them |
 | `Water: 12 corners instead of a stream` | This tileset has no streams, so there is a pond |
