@@ -1018,7 +1018,24 @@ def log_pile(b, w, d, h):
                 b.turned([(r * 0.97, -w * 0.47), (r, 0), (r * 0.93, w * 0.47)], b.main, low=end, high=end, sides=9)
 
 
-@shape("hay bale", "hay ?(bale|stack)?s?|straw ?(bale|stack)?s?|bales?", (1.2, 0.7, 0.65), "straw", "burlap", "", "nature", has=("bands",))
+@shape("haystack", "(?:hay|straw) ?(?:stack|rick|mow|pile|heap)s?", (2.6, 2.4, 2.2), "straw", "old oak", "", "nature", top=None)
+def haystack(b, w, d, h):
+    """Tall enough to hide behind: hay heaped around a pole, layer over layer, each a little wider than the one above it"""
+    straw, chance, tall = b.main, random.Random(11), 0.93 * h
+    b.rod([(0, 0, 0.8 * h), (0.02, 0.01, h)], 0.07, b.trim, sides=7)
+    out = lambda t: 0.44 * w * (1 - t ** 2.6) ** 0.62 * (0.9 + 0.1 * min(1, t * 6))  # how wide it is at this part of its height
+    layers = 7
+    with b.rough(0.05, 0.35, 6):
+        b.turned([(out(0), 0)] + [(out((n + part) / layers) * wide, (n + part) / layers * tall) for n in range(layers) for part, wide in ((0.12, 1.08), (0.75, 1.0)) if n or part > 0.5] + [(0.05, tall)], straw, sides=20, squash=d / w)
+    for n in range(layers):  # loose stalks hang over the edge of each layer
+        t = (n + 0.2) / layers
+        for k in range(max(9, int(26 * out(t) / out(0)))):
+            a, r, long = 2 * math.pi * (k + chance.random()) / max(9, int(26 * out(t) / out(0))), out(t), chance.uniform(0.16, 0.34)
+            x, y, z = r * math.cos(a), r * math.sin(a) * d / w, t * tall + 0.05
+            b.rod([(x * 0.8, y * 0.8, z + 0.05), (x * 1.09, y * 1.09, max(0.02, z - long * 0.5)), (x * 1.12 + 0.05 * math.sin(k), y * 1.12, max(0.01, z - long))], 0.018, straw, sides=3)
+
+
+@shape("hay bale", "hay ?(?:bale)?s?|straw ?(?:bale)?s?|bales?", (1.2, 0.7, 0.65), "straw", "burlap", "", "nature", has=("bands",))
 def hay_bale(b, w, d, h):
     with b.rough(0.02, 0.2, 2):
         b.block(w, d, h, b.main, edge=0.04, without=("bottom",))

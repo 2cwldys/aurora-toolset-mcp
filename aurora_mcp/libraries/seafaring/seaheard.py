@@ -8,7 +8,7 @@ from demands import MISSING, THERE, WRONG, Demand
 from module_check import load_gff, variables_of
 from pitheard import SENTENCE, WHERE, Files
 
-SURE = re.compile(r"\b(?:players?|passengers?|travell?ers|adventurers|you|people|everybody|ferry|ferries|ferrym[ae]n|for\s+\d[\d,. ]*\s*gold|(?:port|city|town|harbou?r)\s+to\s+(?:port|city|town|harbou?r)|ships?\s+(?:is|are)\s+for\s+sale)\b", re.I)
+SURE = re.compile(r"\b(?:players?|passengers?|travell?ers|adventurers|you|people|everybody|ferry|ferries|ferrym[ae]n\b[^.;!?\n]*\b(?:takes?|brings?|carr(?:y|ies)|rows?|ferr(?:y|ies)|sails?|across)|for\s+\d[\d,. ]*\s*gold|(?:port|city|town|harbou?r)\s+to\s+(?:port|city|town|harbou?r)|ships?\s+(?:is|are)\s+for\s+sale)\b", re.I)
 STORY = re.compile(r"\b(?:once|used\s+to|long\s+ago|years\s+ago|tells?|stor(?:y|ies)|legends?|dreams?|remembers?|sank|sunk|drowned|wrecks?|wrecked)\b", re.I)
 ONWARD = re.compile(rf"\s*(?:(?:sometimes|now\s+and\s+then)\s+)?(?:(?:the|a|an|each|every|one)\s+)?(?:{seawords.VOYAGE}|passengers?|pirates?|storms?|players?\s+(?:(?:can|may)\s+)?(?:{seawords.BUYS}|board|sail|travel)|(?:the|their)\s+ships?|it\s+(?:costs|takes|sails)|there\s+are\s+(?:pirates|storms))\b", re.I)
 APART = re.compile(r"(?:[,;:]\s*(?:(?:and|but|where|with)\s+)?|\s(?:and|with|where|but)\s+)", re.I)

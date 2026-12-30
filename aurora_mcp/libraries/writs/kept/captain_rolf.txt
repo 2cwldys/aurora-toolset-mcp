@@ -13,6 +13,7 @@ accepted: after update 383, 2026-12-27, 6217d2e2: the first one
 accepted: after update 383, 2026-12-27, 73de50ae: an old talk that nobody speaks any more no longer offers the writs
 accepted: after update 394, 2026-12-27, 22ff2202: the answer calls a room by the name of the wish now, such as Hall, and no longer Floor
 accepted: after update 638, 2026-12-30, e2414c5f: a wolf pelt in a quest looks like a fur of the shops and no longer like an arrow
+accepted: after update 655, 2026-12-30, 51758150: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
 ---
 said 1
   - Made and saved: oldcrypt (Old Crypt), Keep, 12 x 12 tiles
@@ -124,14 +125,13 @@ module
     creature captain_rolf: at 6.8 54.4, 180°
     door nw_door_normal: at 5.0 79.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-    placeable dd_pl_paint1: at 4.5 54.3, 180°
+    placeable dd_pl_paint1: at 44.7 28.0, 270°
+    placeable plc_bench: at 4.3 55.8, 90°
     placeable plc_bench: at 5.3 31.0, 90°
-    placeable plc_bench: at 44.7 28.0, 270°
-    placeable plc_pottedplant: at 4.5 54.4, 0°, 0.70 times as large
     placeable plc_pottedplant: at 5.5 5.4, 0°, 0.70 times as large
-    placeable plc_pottedplant: at 5.5 54.4, 0°, 0.70 times as large
     placeable plc_pottedplant: at 44.5 5.4, 0°, 0.70 times as large
-    placeable plc_statue1: at 4.6 56.2, 90°
+    placeable plc_pottedplant: at 44.5 54.6, 0°, 0.70 times as large
+    placeable plc_statue1: at 44.4 26.0, 270°
     placeable plc_table: at 25.0 5.7, 180°
     placeable tm_pl_rugrectred: at 25.0 12.7, 180°
     placeable tm_pl_rugrectred: at 25.0 18.3, 180°
@@ -141,22 +141,23 @@ module
     placeable tm_pl_rugrectred: at 25.0 40.6, 180°
     placeable tm_pl_rugrectred: at 25.0 46.2, 180°
     placeable tm_pl_rugrectred: at 25.0 51.8, 180°
-    placeable x0_painting: at 4.3 57.5, 90°
-    placeable x0_painting: at 24.8 5.3, 180°
-    placeable x0_painting2: at 25.2 54.7, 0°
-    placeable x3_plc_flgrav06: at 5.4 31.2, 90°
+    placeable tm_pl_vasefrngrn: at 4.4 54.3, 0°, 0.55 times as large
+    placeable x0_painting: at 4.3 56.5, 90°
+    placeable x0_painting: at 24.2 5.3, 180°
+    placeable x0_painting2: at 25.5 54.7, 0°
+    placeable x3_plc_flgrav06: at 5.4 26.0, 90°
+    placeable x3_plc_flgrav06: at 5.4 30.8, 90°
     placeable x3_plc_flgrav06: at 5.6 57.2, 270°
-    placeable x3_plc_flgrav06: at 44.6 28.5, 270°
-    placeable x3_plc_flgrav06: at 44.6 33.2, 270°
+    placeable x3_plc_flgrav06: at 44.6 31.2, 270°
     placeable x3_plc_statuec: at 5.6 29.2, 90°
     placeable x3_plc_statuec: at 5.6 33.5, 90°
     placeable x3_plc_statuec: at 44.4 30.0, 270°
-    placeable x3_plc_torch003: at 5.4 26.8, 90°
-    placeable x3_plc_torch003: at 5.4 32.2, 90°
-    placeable x3_plc_torch003: at 5.6 55.8, 270°
-    placeable x3_plc_torch003: at 23.8 5.4, 180°
-    placeable x3_plc_torch003: at 26.2 54.6, 0°
-    placeable x3_plc_torch003: at 44.6 31.2, 270°
+    placeable x3_plc_torch003: at 4.5 54.4, 180°
+    placeable x3_plc_torch003: at 5.4 28.0, 90°
+    placeable x3_plc_torch003: at 20.8 5.4, 180°
+    placeable x3_plc_torch003: at 23.5 54.6, 0°
+    placeable x3_plc_torch003: at 25.2 5.4, 180°
+    placeable x3_plc_torch003: at 44.6 32.2, 270°
     waypoint nw_waypoint001: at 6.8 54.4, 180°, Appearance 1, LocalizedName "POST_CAPTAIN_ROLF", Tag POST_CAPTAIN_ROLF
       VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
   module.ifo: Mod_Entry_Area oldcrypt, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 115.00, Mod_Entry_Y 15.00, Mod_OnAcquirItem au_writ, Mod_OnClientEntr au_writ

@@ -228,10 +228,11 @@ class People(base.WithToolset):
     def test_who_has_no_trade_is_called_what_was_said(self):
         who = self.society()
         for sentence, title, many in (("a bride in a white dress", "Bride", 1), ("a groom", "Groom", 1), ("six wedding guests", "Wedding Guest", 6), ("a ghost", "Ghost", 1), ("the spirit of a drowned sailor", "Ghost Sailor", 1), ("a ghostly woman", "Ghost Woman", 1),
-                                      ("three ghosts of pupils", "Ghost Pupil", 3), ("a lighthouse keeper", "Lighthouse Keeper", 1), ("a mermaid", "Mermaid", 1), ("a lazy usher", "Lazy Usher", 1), ("a wise old soothsayer in dark robes", "Old Wise Soothsayer", 1), ("the harbor master", "Harbor Master", 1), ("Twelve people live there", "Commoner", 12), ("five persons", "Commoner", 5), ("a wise old advisor in dark robes", "Advisor", 1), ("a wise old man", "Old Wise Man", 1), ("a stranger", "Stranger", 1), ("the ghost of the miller: a pale man", "Ghost of the Miller", 1)):
+                                      ("three ghosts of pupils", "Ghost Pupil", 3), ("a lighthouse keeper", "Lighthouse Keeper", 1), ("a mermaid", "Mermaid", 1), ("a lazy usher", "Lazy Usher", 1), ("a village elder", "Village Elder", 1), ("three elders", "Elder", 3), ("the elder of the village", "Elder", 1), ("an elder dwarf", "Old Dwarf", 1), ("a wise old wayfarer in dark robes", "Old Wise Wayfarer", 1), ("a wise old soothsayer in dark robes", "Soothsayer", 1), ("the harbor master", "Harbor Master", 1), ("Twelve people live there", "Commoner", 12), ("five persons", "Commoner", 5), ("a wise old advisor in dark robes", "Advisor", 1), ("a wise old man", "Old Wise Man", 1), ("a stranger", "Stranger", 1), ("the ghost of the miller: a pale man", "Ghost of the Miller", 1)):
             one = who(sentence)
             self.assertEqual((one.title, one.many), (title, many), sentence)
         self.assertEqual((who("a bride").values["Gender"], who("a groom").values["Gender"], who("a ghost").values["Skin"]), ("Female", "Male", "pale blue"))
+        self.assertEqual(who("a mermaid").values["Gender"], "Female")
         self.assertIn("'mermaid' is only its name", who("a mermaid").told[-1])  # so nobody believes that she has a tail
         for words in ("a bride", "a ghost", "wedding guests", "a lighthouse keeper"):
             self.assertTrue(people.is_somebody(words, self.rows, self.beings, {}), words)
@@ -1143,6 +1144,17 @@ class Together(unittest.TestCase):
                 self.assertEqual(named(there), after)
                 self.assertEqual("which one is meant" in said, then == "the guard in a red cloak")
                 self.assertEqual("already, so nobody was made" in said, then == "the guards")
+
+    def test_a_verb_nobody_knows_makes_no_others(self):
+        """"The old women work under a tree" wasn't understood, and three more stood there, called Old Work"""
+        self.opened()
+        self.crowd("two old women")
+        said, there = self.crowd("the old women flombulate under a tree")
+        self.assertIn("NOT UNDERSTOOD: 'flombulate under a tree'. 2 who are called so are in", said)
+        self.assertEqual([str(one["Tag"]) for one in there], ["OLD_WOMAN"] * 2)
+        said, there = self.crowd("a young man flombulates")
+        self.assertIn("Made 'Man'", said)
+        self.assertIn("Not used: 'flombulates'", said)
 
     def test_in_a_second_area_they_have_a_place_too(self):
         """Two guards of the same kind stood in the middle of the second hall, with nothing to do"""

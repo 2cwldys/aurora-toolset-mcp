@@ -22,6 +22,7 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 | *"On the left stands a cage, on the right three barrels"*, *"a banner at the left wall"* | Left and right as you see them when you come in and look to the far end of the room, where the throne or the altar is |
 | *"Above the fireplace hangs a portrait"*, *"on the table lies a book"* | The place may come first or last in your sentence |
 | *"Beds in the guest rooms, a locked chest and a barrel in the storeroom"* | Each thing in the room you named for it, and the barrel doesn't block the chest |
+| *"A gym with two benches"*, *"a hallway"*, *"a prison cell"*, *"a hotel"*, *"a morgue"* | Other words for a room are understood: a training hall, a corridor, a jail, a tavern with beds, a crypt. The answer says how it was planned, so you can say what you would like otherwise |
 | *"A poor bedroom, clear it first"* | The plain furniture goes and new comes |
 | *"A garden with an arch of roses, two benches and a long table"* | A place under the open sky with a middle: the arch at its far end, the benches before it, the table aside |
 | *"A stone bridge over a deep gorge, a camp, on the other side a ruined watchtower"* | A gorge from one edge of the area to the other, and the bridge is the only way across |
@@ -70,6 +71,12 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 > [!TIP]
 > **Which room?** Say it as you would: *"the last chamber"*, *"the largest hall"*, *"the second cell"*, *"the kitchen"*, *"each cell"*, *"room 3"*. It works for furniture, people, things and sounds, and for what a room is: *"a mine with three chambers, a camp in the last chamber"*. A room also keeps the name that you gave it: after *"a guard room and a hall behind it"* you can say *"four goblins in the guard room, their chief in the hall behind it"*, or *"the guards' room"*.
 
+### A way stays free
+
+Furniture closes no part of a room off. A way of one meter is left to every corner, every seat and every doorway, for what a room brings by itself and for what you ask for. If the last cupboard would shut a corner, it stands somewhere else, and if there is no such place, the answer says so. Only what a room is about comes in any case, such as the judge's bench or the anvil.
+
+The same words twice bring nothing twice: an agent that isn't sure whether its call went through may send it again. *"Another cage"* and *"more barrels"* always add.
+
 ### Left and right
 
 <div align="center">
@@ -79,6 +86,18 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 *"A courtroom: on the left stands an iron cage, and on the right three barrels. The boy Wick stands before the judge. On the left the baker Oda points at Wick and shouts, on the right his mother Lene weeps. To the left a priest kneels, and to the right two guards wait"*. Left and right are yours when you come in and look to the far end of the room, where the judge, the altar or the throne is. That holds for things and for people, and the count at the end looks whether they are on that side.
 
 *"To the right of the bed"* means beside the bed. Under the open sky nobody can tell where left is: name a thing that stands there, as in *"beside the well"*.
+
+**A corner has a side, too:** *"a statue of a lion stands in the left corner, a gong in the right corner"*.
+
+### A portrait behind the throne
+
+<div align="center">
+<img src="../../../../docs/images/rooms_portrait.webp" alt="A throne room seen from above the carpet: a servant in gray kneels before a tall throne, a framed picture hangs on the wall right behind it, and banners with golden eagles hang to both sides" width="90%">
+</div>
+
+*"A throne room called Hall of Maren. A portrait of the late queen Maren hangs behind the throne. A statue of a lion stands in the left corner, and a gong in the right corner. An old servant in gray kneels before the throne"*. The portrait hangs in line with the throne, and the banners of the room make way for it. It is called "Portrait of the late queen Maren", and whoever walks up to it can read that. The picture in the frame is one of the game's own: it is the name that tells whom it shows. A statue works the same way, *"a statue of a lion"*.
+
+Is the wall behind a throne full already, in a room that stood there before? Then nothing of yours is taken down. The picture hangs as near as it can, and the answer says how far to the side.
 
 ### Under the open sky
 
@@ -123,6 +142,7 @@ Once the rooms stand, say the place and the number in the same breath as the thi
 | *"A chest in the last chamber"* | It stands in the last one, and the answer says which room that is |
 | *"A bed in the chief's hall"*, where you asked for *the hall of the chief* | It stands in that hall, and not in another one that looks like a hall as well |
 | *"Two barrels in the corner of room 3"* | Two of them, each in a corner of that room |
+| *"A cage"*, *"an anvil"*, *"an altar"*, and no word about the room | It comes to where it belongs: the prison or the guard room, the smithy, the chapel. What belongs nowhere in particular comes into a room that is still empty, or else into the largest one |
 | *"A torch in every chamber but the first"* | One on a wall of each other chamber |
 | *"Three skeletons in the chapel"* | Three who walk and fight, and not a heap of bones |
 | *"A rat in each of the last two chambers"* | One in each of these two, and nowhere else |
@@ -172,6 +192,7 @@ new_area(name="The Sunken Crypt", tileset="tdc01", width=9, height=9, rooms="a c
 - The user's words go into `rooms` unchanged, but **leave people out**: they are `make_person`'s job.
 - Keep what the answer says: room numbers, middles, spots. `make_person` and `place` take them.
 - A line with `LEFT OVER` is something that did not happen. Tell the user.
+- What hangs behind or above a thing goes into the words of its room: `rooms="a throne room with a portrait of the old king behind the throne, a kitchen"`. In a later `furnish` the wall may be full: read `NOT as said`.
 - `furnish` keeps what has a script, a conversation or something in it, also with `anew=True`.
 - Outdoors, `furnish` needs a place: a spot or a thing to stand beside.
 - Check with `preview(area="NAME > the last chamber")` and `review_area`: an empty room, or rock before the eye, shows there.

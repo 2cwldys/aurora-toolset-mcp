@@ -16,6 +16,7 @@ That is Saltmarsh Quay. One sentence asked for the place, and four for its peopl
 | *"Old Bram, a bald harbor master with a long white beard in a dark blue coat who stands on the pier"* | One man with that name, a new head for the beard, and the coat sewn from pieces of the game |
 | *"two fishermen who mend nets"* | Two of them, one blueprint, placed at work near the water |
 | *"Dura, a dwarf trader with a braided red beard and a mohawk, in a green vest"* | A dwarf with that mohawk and braided beard. Here a woman: see below |
+| *"a village elder"*, *"a waiter"*, *"two recruits"*, *"a gardener"*, *"a ferryman"* | Several hundred words for trades and ranks are known, each with clothes that fit. Of a word that nobody knows the answer says that it is only a name, and you say how they look |
 | *"eight villagers"* | A crowd: men and women, young and old, each with a face and clothes of their own |
 | *"Marta, a stout barkeep, stands behind the bar. Two dwarves drink at a table. She has gray hair."* | One woman called Marta, and two dwarves. *She*, *he* and *they* are whoever fits, also some sentences later |
 | *"long white hair and a red cloak"*, with the name Old Bram | The same Bram, changed, and his placed copies with him |

@@ -18,6 +18,7 @@ shelf.load()
 import asked  # noqa: E402  the shelf knows where it stands
 import tilesense  # noqa: E402
 import deeds  # noqa: E402
+import doing  # noqa: E402
 import reacting  # noqa: E402
 import wiring  # noqa: E402
 import fittings  # noqa: E402
@@ -89,6 +90,15 @@ class Deeds(unittest.TestCase):
         self.assertEqual(self.states(wish, caught(AU_DO="rest", AU_SAY_1="Please... water!"))[:3], [THERE] * 3)
         self.assertEqual(self.states(wish, caught(AU_DO="rest", AU_SAY_1="Fine weather."))[1], WRONG)
         self.assertEqual(self.states("A guest sits at the table", area(somebody("Guest", 1, 1, AU_DO="rest"), thing("Table", 1, 2))), [WRONG])
+
+    def test_several_who_knit_or_dig_are_at_work(self):
+        """One woman knits, and that was heard. Of two who knit it wasn't"""
+        self.assertEqual([self.heard(wish)[0][:2] for wish in ("Two old women knit by the fire.", "Three maids sew.", "Two men dig.", "Four guards train in the yard.")],
+                         [("knit by the fire", "doing"), ("sew", "doing"), ("dig", "doing"), ("train in the yard", "doing")])
+        self.assertEqual(self.states("Two men dig.", area(*(somebody("Man", n, 1, "work") for n in range(2)))), [THERE])
+        self.assertEqual(self.heard("A box with paints"), [])
+        self.assertEqual([self.heard(wish)[0][0] for wish in ("Two men stand in a circle.", "Six guards stand in a row before the king.")], ["stand in a circle", "stand in a row before the king"])  # it ended with "a circl"
+        self.assertEqual([doing.understood(f"{who} under a tree", names)[1].day[:3] for who, names in (("two women work", ("Tree, Willow, Small",)), ("a man works", ("tree",)), ("a boy sits", ("Tree, Willow, Small",)))], [("work", "under", "tree"), ("work", "under", "tree"), ("sit", "under", "tree")])
 
     def test_an_animal_sits_without_a_chair(self):
         """"Cat does stand", said the check of a cat that sat next to the innkeeper: no script lets it do so, for it does by itself"""

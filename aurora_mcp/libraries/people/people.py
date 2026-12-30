@@ -68,59 +68,62 @@ class Job(NamedTuple):
 MASTERS = r"harbou?r|dock|guild|stable|school|head|quarter|house|station|post|toll|ring|horse|kennel|ware ?house|feast|hunt"  # "the harbor master" is no master of anything else
 PLAYERS = r"(?:flute|lute|harp|drum|fiddle|violin|horn|lyre|pipe|bagpipe|cello|organ|piano)[ -]?players?"  # a plain "player" is the one who plays the module
 JOBS = [
-    Job(r"(?:town |city |palace |temple |royal |house |caravan )?guards?(?:m[ae]n|wom[ae]n)?|watchm[ae]n|sentr(?:y|ies)|sentinels?|jailers?|gaolers?|constables?|sheriffs?|bailiffs?|deput(?:y|ies)|gatekeepers?|doorkeepers?|doorm[ae]n|bouncers?|bodyguards?", "Fighter", "chainmail", ("longsword", "large shield"), "Defender", "guard"),
+    Job(r"(?:town |city |palace |temple |royal |house |caravan )?guards?(?:m[ae]n|wom[ae]n)?|watchm[ae]n|sentr(?:y|ies)|sentinels?|jailers?|gaolers?|constables?|sheriffs?|bailiffs?|jailors?|deput(?:y|ies)|gatekeepers?|doorkeepers?|doorm[ae]n|bouncers?|bodyguards?", "Fighter", "chainmail", ("longsword", "large shield"), "Defender", "guard"),
     Job(r"soldiers?|militia(?:m[ae]n)?|troopers?|infantr(?:y|ym[ae]n)|legionnaires?|men[- ]at[- ]arms|man[- ]at[- ]arms", "Fighter", "chainmail", ("longsword", "large shield"), "Defender", "guard fighter"),
+    Job(r"recruits?|cadets?|conscripts?|veterans?|deserters?|corporals?|reservists?", "Fighter", "chainmail", ("longsword",), "Defender", "guard fighter"), Job(r"halberdiers?", "Fighter", "chainmail", ("halberd",), "Defender", "guard fighter"),
+    Job(r"rebels?|revolutionar(?:y|ies)|insurgents?|rioters?|conspirators?", "Rogue", "studded leather", ("short sword",), "", "bandit rogue"),
     Job(r"knights?|templars?|cavaliers?|crusaders?", "Fighter", "full plate", ("longsword", "large shield"), "Defender", "knight fighter", 5),
     Job(r"death knights?|dark knights?|anti-?paladins?|blackguards?", "Blackguard", "black full plate", ("greatsword",), "", "blackguard evil"),
     Job(r"mercenar(?:y|ies)|sellswords?|sword(?:s|sw)om[ae]n|swordsm[ae]n|warriors?|fighters?|duell?ists?|adventurers?|hero(?:es)?|heroines?|champions?|weapon masters?|dwarven defenders?|purple dragon knights?|warlords?|shieldmaidens?",
         "Fighter", "chainmail", ("longsword",), "", "fighter"),
     Job(r"gladiators?|pit fighters?|wrestlers?", "Fighter", "gladiator's outfit", ("short sword", "small shield"), "", "gladiator fighter"),
+    Job(r"boxers?|fist ?fighters?|prize ?fighters?", "Fighter", "gladiator's outfit", (), "", "gladiator fighter"),
     Job(r"archers?|bowm[ae]n|marksm[ae]n|snipers?|arcane archers?", "Ranger", "leather armor", ("longbow",), "", "archer ranger"), Job(r"crossbowm[ae]n", "Fighter", "studded leather", ("light crossbow",), "Defender", "archer guard"),
     Job(r"squires?|pages?", "Fighter", "squire's tunic", ("longsword",), "", "young fighter", 1),
     Job(r"executioners?|torturers?|headsm[ae]n", "Fighter", "black leather armor", ("greataxe",), "", "evil barbarian"),
     Job(r"thugs?|ruffians?|brutes?|bull(?:y|ies)|enforcers?|goons?|henchm[ae]n", "Fighter", "leather armor", ("club",), "Hostile", "bandit evil"),
-    Job(r"bandits?|brigands?|outlaws?|highwaym[ae]n|robbers?|raiders?|marauders?|poachers?", "Rogue", "studded leather", ("short sword",), "Hostile", "bandit rogue evil"),
-    Job(r"pirates?|buccaneers?|corsairs?", "Rogue", "bloodsailor uniform", ("scimitar",), "Hostile", "sailor rogue evil"), Job(r"sailors?|seam[ae]n|crewm[ae]n|(?:first|second) mates?|helmsm[ae]n|boatswains?|navigators?|deckhands?|bosuns?|stowaways?|dockers?|dock ?workers?|ferrym[ae]n", "Commoner", "dark blue vest over a white shirt and gray trousers|commoner's tunic", (), "", "sailor commoner"),
-    Job(r"thie(?:f|ves)|burglars?|pickpockets?|cutpurses?|smugglers?|rogues?|spy|spies|scouts?|scoundrels?|shadowdancers?|harper scouts?", "Rogue", "rogue's tunic", ("dagger",), "", "rogue"),
+    Job(r"bandits?|brigands?|outlaws?|highwaym[ae]n|robbers?|raiders?|looters?|marauders?|poachers?", "Rogue", "studded leather", ("short sword",), "Hostile", "bandit rogue evil"),
+    Job(r"pirates?|buccaneers?|corsairs?", "Rogue", "bloodsailor uniform", ("scimitar",), "Hostile", "sailor rogue evil"), Job(r"sailors?|seam[ae]n|crewm[ae]n|(?:first|second) mates?|helmsm[ae]n|boatswains?|navigators?|deckhands?|bosuns?|stowaways?|dockers?|dock ?workers?|stevedores?|castaways?|ferrym[ae]n", "Commoner", "dark blue vest over a white shirt and gray trousers|commoner's tunic", (), "", "sailor commoner"),
+    Job(r"thie(?:f|ves)|burglars?|pickpockets?|cutpurses?|smugglers?|rogues?|spy|spies|scouts?|scoundrels?|swindlers?|informants?|informers?|con m[ae]n|shadowdancers?|harper scouts?", "Rogue", "rogue's tunic", ("dagger",), "", "rogue"),
     Job(r"assassins?|killers?|murderers?|hitm[ae]n", "Assassin", "assassin's garb", ("dagger",), "Hostile", "assassin evil"),
     Job(r"paladins?|champions? of torm|divine champions?|holy knights?", "Paladin", "full plate", ("longsword", "large shield"), "", "paladin"),
     Job(r"cultists?|fanatics?|zealots?", "Cleric", "black priest's robe", ("dagger",), "Hostile", "fanatic evil hood"),
-    Job(r"clerics?|battle priests?|war priests?", "Cleric", "chainmail", ("mace", "large shield"), "", "cleric"),
-    Job(r"(?:high )?priest(?:ess(?:es)?|s)?|bishops?|acolytes?|healers?|nuns?|abb(?:ot|ess)|friars?|preachers?|prophets?|oracles?|seers?|deacons?|herbalists?|pilgrims?", "Cleric", "priest's robe", (), "", "cleric"),
-    Job(r"wizards?|(?:arch)?mag(?:e|es|i|ician|icians)|conjurers?|enchanters?|sages?|warmages?|pale masters?", "Wizard", "wizard's robe", ("quarterstaff",), "", "wizard"), Job(r"illusionists?", "Wizard", "illusionist's robe", ("quarterstaff",), "", "wizard"),
+    Job(r"clerics?|battle priests?|war priests?|inquisitors?|exorcists?", "Cleric", "chainmail", ("mace", "large shield"), "", "cleric"),
+    Job(r"(?:high )?priest(?:ess(?:es)?|s)?|bishops?|cardinals?|acolytes?|initiates?|soothsayers?|diviners?|healers?|nuns?|abb(?:ot|ess)|friars?|preachers?|prophets?|oracles?|seers?|deacons?|herbalists?|pilgrims?", "Cleric", "priest's robe", (), "", "cleric"),
+    Job(r"wizards?|(?:arch)?mag(?:e|es|i|ician|icians)|conjurers?|summoners?|enchanters?|sages?|warmages?|pale masters?", "Wizard", "wizard's robe", ("quarterstaff",), "", "wizard"), Job(r"illusionists?", "Wizard", "illusionist's robe", ("quarterstaff",), "", "wizard"),
     Job(r"necromancers?", "Wizard", "necromancer's robe", ("quarterstaff",), "", "wizard evil"), Job(r"alchemists?", "Wizard", "conjurer's robe", (), "", "wizard"),
     Job(r"sorcer(?:er|ers|ess|esses)|warlocks?|enchantress(?:es)?|red dragon disciples?", "Sorcerer", "sorcerer's robe", ("dagger",), "", "sorcerer"), Job(r"witch(?:es)?|hags?|crones?", "Sorcerer", "black conjurer's robe", (), "", "sorcerer evil"),
     Job(r"druids?|hermits?|recluses?|shamans?|shifters?|witch doctors?", "Druid", "woodsman outfit", ("quarterstaff",), "", "druid"),
-    Job(r"rangers?|hunters?|huntsm[ae]n|huntress(?:es)?|trackers?|trappers?|woodsm[ae]n|foresters?|gamekeepers?", "Ranger", "leather armor", ("longbow",), "", "ranger"),
+    Job(r"rangers?|hunters?|huntsm[ae]n|huntress(?:es)?|trackers?|trappers?|woodsm[ae]n|foresters?|gamekeepers?|falconers?", "Ranger", "leather armor", ("longbow",), "", "ranger"),
     Job(r"barbarians?|savages?|tribes(?:m[ae]n|wom[ae]n)|berserkers?|warchiefs?", "Barbarian", "barbarian's outfit", ("greataxe",), "", "barbarian"),
     Job(r"monks?|martial artists?|senseis?", "Monk", "monk's outfit", (), "", "monk"), Job(r"ninjas?", "Monk", "assassin's garb", ("kama",), "", "assassin monk"),
     Job(r"bards?|troubadours?", "Bard", "bard's tunic", ("rapier",), "", "bard"),
-    Job(rf"minstrels?|musicians?|singers?|storytellers?|poets?|fiddlers?|drummers?|pipers?|flutists?|lutists?|harpists?|violinists?|{PLAYERS}", "Bard", "bard's tunic", (), "", "bard"),  # nobody fiddles with a rapier in the hand
+    Job(rf"minstrels?|musicians?|singers?|storytellers?|poets?|fiddlers?|drummers?|pipers?|flutists?|lutists?|harpists?|violinists?|lut[ea]nists?|trumpeters?|{PLAYERS}", "Bard", "bard's tunic", (), "", "bard"),  # nobody fiddles with a rapier in the hand
     Job(r"performers?|entertainers?|dancers?|acrobats?", "Bard", "performer's outfit", (), "", "bard"), Job(r"jesters?|fools?|clowns?", "Bard", "jester's outfit", (), "", "jester bard"),
     Job(r"kings?|queens?|emperors?|empress(?:es)?|monarchs?", "Commoner", f"{crowds.ROYAL}|noble outfit", (), "", "noble"),
-    Job(r"nobles?(?:m[ae]n|wom[ae]n)?|lords?|lad(?:y|ies)|barons?|baroness(?:es)?|dukes?|duchess(?:es)?|counts?|countess(?:es)?|princes?|princess(?:es)?|aristocrats?|mayors?|governors?|diplomats?|envoys?|"
+    Job(r"nobles?(?:m[ae]n|wom[ae]n)?|lords?|lad(?:y|ies)|barons?|baroness(?:es)?|dukes?|duchess(?:es)?|earls?|heirs?|heiress(?:es)?|counts?|countess(?:es)?|princes?|princess(?:es)?|aristocrats?|mayors?|governors?|diplomats?|envoys?|"
         r"ambassadors?|dames?|(?:court |royal )?advis[eo]rs?|counsell?ors?|chancellors?|viziers?|chamberlains?|(?:court |royal |high )?stewards?|ministers?", "Commoner", f"{crowds.FINE}|noble outfit", (), "", "noble"),
     Job(r"judges?|magistrates?", "Commoner", "black priest's robe", (), "", "noble old"),
     Job(rf"(?:{MASTERS})[- ]?(?:masters?|mistress(?:es)?)", "Commoner", "dark blue coat over a white shirt and gray trousers|green noble's tunic", (), "", "merchant noble", 5),
-    Job(r"merchants?|traders?|shopkeepers?|shop owners?|vendors?|sellers?|hawkers?|stall ?(?:keepers?|holders?)|jewell?ers?|peddlers?|tailors?|bankers?", "Commoner", "dark green doublet with gold sleeves and brown trousers|green noble's tunic", (), "Merchant", "merchant"),
+    Job(r"merchants?|traders?|shopkeepers?|shop owners?|vendors?|sellers?|hawkers?|stall ?(?:keepers?|holders?)|jewell?ers?|peddlers?|tailors?|bankers?|(?:green)?grocers?|vintners?|hatters?|furriers?", "Commoner", "dark green doublet with gold sleeves and brown trousers|green noble's tunic", (), "Merchant", "merchant"),
     Job(r"inn-?keepers?|bartenders?|barkeep(?:er)?s?|tavern ?keepers?|cooks?|chefs?|bakers?|butchers?|brewers?", "Commoner", "white apron over a beige shirt and brown trousers|commoner's outfit", (), "", "innkeeper"),
-    Job(r"barmaids?|waitress(?:es)?|maids?|maidens?|housewi(?:fe|ves)|seamstress(?:es)?|nurses?|midwi(?:fe|ves)|(?:milk|chamber|kitchen|dairy) ?maids?|laundress(?:es)?|fishwi(?:fe|ves)|governess(?:es)?|nann(?:y|ies)", "Commoner", "blue dress", (), "", "innkeeper commoner"),
-    Job(r"(?:black|gold|silver)?smiths?|weaponsmiths?|armou?rers?|tanners?|cobblers?|shoemakers?|saddlers?|bowyers?|fletchers?|glaziers?|(?:wheel|ship|cart)wrights?", "Commoner", "leather apron over a gray shirt and dark brown trousers|commoner's outfit", ("light hammer",), "", "smith commoner"),
-    Job(r"miners?|carpenters?|masons?|workers?|labou?rers?|stonecutters?", "Commoner", f"{crowds.PLAIN}|commoner's outfit", ("light hammer",), "", "smith commoner"),
+    Job(r"barmaids?|waitress(?:es)?|maids?|maidens?|housewi(?:fe|ves)|seamstress(?:es)?|nurses?|midwi(?:fe|ves)|(?:milk|chamber|kitchen|dairy) ?maids?|laundress(?:es)?|fishwi(?:fe|ves)|governess(?:es)?|nann(?:y|ies)|handmaidens?|embroiderers?|spinners?|knitters?", "Commoner", "blue dress", (), "", "innkeeper commoner"),
+    Job(r"(?:black|gold|silver)?smiths?|weaponsmiths?|armou?rers?|tanners?|cobblers?|shoemakers?|saddlers?|bowyers?|fletchers?|glaziers?|(?:wheel|ship|cart)wrights?|farriers?|smelters?|plumbers?", "Commoner", "leather apron over a gray shirt and dark brown trousers|commoner's outfit", ("light hammer",), "", "smith commoner"),
+    Job(r"miners?|prospectors?|carpenters?|masons?|bricklayers?|roofers?|thatchers?|workers?|labou?rers?|stonecutters?", "Commoner", f"{crowds.PLAIN}|commoner's outfit", ("light hammer",), "", "smith commoner"),
     Job(r"lumberjacks?|woodcutters?", "Commoner", "woodsman outfit", ("handaxe",), "", "farmer smith"),
-    Job(r"farmers?|peasants?|fisher(?:m[ae]n|folk)|shepherd(?:s|ess|esses)?|(?:goat|swine|cow)herds?|herders?|herdsm[ae]n|farm ?hands?|ostlers?|stable ?(?:hands?|boys?)|gardeners?|millers?", "Commoner", f"{crowds.PLAIN}|commoner's tunic", (), "", "farmer commoner"),
-    Job(r"servants?|butlers?|messengers?|couriers?|porters?|caretakers?|undertakers?|sextons?|bell ?ringers?|lamplighters?|chimney ?sweeps?|heralds?", "Commoner", "dark red vest over a white shirt and black trousers|commoner's tunic", (), "", "commoner"),
-    Job(r"scribes?|clerks?|librarians?|scholars?|teachers?|tutors?|lawyers?|advocates?|accountants?|historians?|archivists?|writers?|astronomers?|astrologers?|inventors?", "Commoner", "dark gray coat over a white shirt and dark brown trousers|commoner's tunic", (), "", "commoner"),
-    Job(r"villagers?|towns(?:folk|people|m[ae]n|wom[ae]n)|citizens?|commoners?|locals?|inhabitants?|residents?|settlers?|refugees?|slaves?", "Commoner", f"{crowds.PLAIN}|commoner's tunic", (), "", "commoner"),
+    Job(r"farmers?|peasants?|fisher(?:m[ae]n|folk)|shepherd(?:s|ess|esses)?|(?:goat|swine|cow)herds?|herders?|herdsm[ae]n|farm ?hands?|ostlers?|stable ?(?:hands?|boys?)|gardeners?|millers?|reapers?|ranchers?|shearers?|wagoners?|carters?", "Commoner", f"{crowds.PLAIN}|commoner's tunic", (), "", "farmer commoner"),
+    Job(r"servants?|butlers?|valets?|waiters?|footm[ae]n|scullions?|dish ?washers?|embalmers?|vergers?|messengers?|couriers?|porters?|caretakers?|undertakers?|sextons?|bell ?ringers?|lamplighters?|chimney ?sweeps?|heralds?", "Commoner", "dark red vest over a white shirt and black trousers|commoner's tunic", (), "", "commoner"),
+    Job(r"scribes?|clerks?|librarians?|scholars?|teachers?|tutors?|lawyers?|advocates?|accountants?|historians?|archivists?|writers?|playwrights?|architects?|archaeologists?|notar(?:y|ies)|tax ?collectors?|treasurers?|doctors?|physicians?|surgeons?|apothecar(?:y|ies)|astronomers?|astrologers?|inventors?", "Commoner", "dark gray coat over a white shirt and dark brown trousers|commoner's tunic", (), "", "commoner"),
+    Job(r"villagers?|towns(?:folk|people|m[ae]n|wom[ae]n)|citizens?|commoners?|locals?|inhabitants?|residents?|settlers?|colonists?|immigrants?|serfs?|elders?(?! (?:brothers?|sisters?|sons?|daughters?|trees?)\b)|refugees?|slaves?", "Commoner", f"{crowds.PLAIN}|commoner's tunic", (), "", "commoner"),
     Job(r"brides?|bridesmaids?", "Commoner", "white dress", (), "", "noble young"), Job(r"(?:bride)?grooms?|best m[ae]n", "Commoner", "black noble outfit", (), "", "noble young"),
     Job(r"(?:\w+ )?guests?|courtiers?|gentry|celebrants?|dignitar(?:y|ies)|mourners?", "Commoner", f"{crowds.FINE}|noble outfit", (), "", "noble"),
-    Job(r"patrons?|customers?|travell?ers?|visitors?|passers?[- ]?by|onlookers?|strangers?|attendants?|(?:\w+ )?keepers?|helpers?|assistants?|witness(?:es)?|accused|defendants?|suspects?|culprits?|victims?|companions?|wanderers?|explorers?|gamblers?|lovers?|sweethearts?|fianc[eé]e?s?|tenants?|widow(?:er)?s?|landlords?|landlad(?:y|ies)", "Commoner", f"{crowds.PLAIN}|commoner's outfit", (), "", "commoner"),
+    Job(r"patrons?|customers?|travell?ers?|visitors?|passers?[- ]?by|onlookers?|bystanders?|shoppers?|tourists?|foreigners?|newcomers?|hecklers?|protesters?|strangers?|attendants?|(?:\w+ )?keepers?|helpers?|assistants?|witness(?:es)?|accused|defendants?|suspects?|culprits?|victims?|companions?|wanderers?|explorers?|gamblers?|lovers?|sweethearts?|fianc[eé]e?s?|tenants?|widow(?:er)?s?|landlords?|landlad(?:y|ies)", "Commoner", f"{crowds.PLAIN}|commoner's outfit", (), "", "commoner"),
     Job(r"pupils?|students?|apprentices?", "Commoner", "gray vest over a white shirt and dark brown trousers|squire's tunic", (), "", "young commoner", 1),
-    Job(r"beggars?|vagabonds?|vagrants?|urchins?|prisoners?|captives?|hostages?|slaves?|madm[ae]n|madwom[ae]n|lunatics?|drunk(?:ard)?s?|lepers?", "Commoner", f"{crowds.POOR}|vagabond rags", (), "", "beggar commoner")]
+    Job(r"beggars?|tramps?|cripples?|vagabonds?|vagrants?|urchins?|prisoners?|captives?|hostages?|slaves?|madm[ae]n|madwom[ae]n|lunatics?|drunk(?:ard)?s?|lepers?", "Commoner", f"{crowds.POOR}|vagabond rags", (), "", "beggar commoner")]
 RANKS = ((r"grand ?masters?|arch(?=mage)|supreme|legendary|epic", 20), (rf"bosse?s?|overlords?|mighty|powerful|{''.join(f'(?<!{one}[ -])' for one in MASTERS.replace('u?', '').replace(' ?', '').split('|'))}(?<!harbour[ -])master", 12), (r"high(?= priest)|elite|captains?|commanders?|chiefs?|chieftains?|leaders?|generals?|champion|warchief", 8),
          (r"veterans?|experienced|seasoned|hardened|lieutenants?|sergeants?", 6), (r"young|novices?|apprentices?|initiates?|recruits?|rookies?|trainees?|weak", 1))
 WOMAN = (r"wom[ae]n|female|lad(?:y|ies)|girls?|she|her|hers|(?:arch)?priestess(?:es)?|sorceress(?:es)?|enchantress(?:es)?|huntress(?:es)?|witch(?:es)?|barmaids?|maids?|maidens?|waitress(?:es)?|nuns?|queens?|princess(?:es)?|countess(?:es)?|"
-         r"duchess(?:es)?|baroness(?:es)?|empress(?:es)?|brides?|bridesmaids?|nurses?|mothers?|grandmothers?|granddaughters?|nieces?|grandma|granny|wi(?:fe|ves)|housewi(?:fe|ves)|midwi(?:fe|ves)|widows?|daughters?|sisters?|aunt|heroines?|matrons?|hostess|seamstress(?:es)?|laundress(?:es)?|governess(?:es)?|shepherdess(?:es)?|\w+(?<!mer)maids?|(?:school|choir|flower|farm|servant|serving|kitchen|dairy) ?girls?|fishwi(?:fe|ves)|nann(?:y|ies)|fianc[eé]es?|(?:step|god)mothers?|mistress|abbess|"
+         r"duchess(?:es)?|baroness(?:es)?|empress(?:es)?|heiress(?:es)?|handmaidens?|brides?|bridesmaids?|nurses?|mothers?|grandmothers?|granddaughters?|nieces?|grandma|granny|wi(?:fe|ves)|housewi(?:fe|ves)|midwi(?:fe|ves)|widows?|daughters?|sisters?|aunt|heroines?|matrons?|hostess|seamstress(?:es)?|laundress(?:es)?|governess(?:es)?|shepherdess(?:es)?|\w+(?<!mer)maids?|(?:school|choir|flower|farm|servant|serving|kitchen|dairy) ?girls?|fishwi(?:fe|ves)|nann(?:y|ies)|fianc[eé]es?|(?:step|god)mothers?|mistress|abbess|"
          r"shieldmaidens?|\w+wom[ae]n|dames?|matriarch|crones?|hags?|vampiress|miss|mrs|ms|madam|madame")
 MAN = (r"m[ae]n|males?|gentlem[ae]n|boys?|he|his|him|sir|mister|mr|kings?|princes?|lords?|dukes?|counts?|barons?|emperors?|fathers?|grandfathers?|grandsons?|nephews?|grandpa|husbands?|sons?|brothers?|uncles?|fellow|guy|patriarch|monks?|friars?|abbot|butlers?|(?:bride)?grooms?|widowers?|"
        r"(?:swords|hunts|watch|guards|noble|towns|fisher|woods|bow|marks|tribes|seam|crossbow|mad|heads|high?way|infantry|militia)?m[ae]n")
@@ -146,7 +149,8 @@ KIN = r"wi(?:fe|ves)|husbands?|(?:step)?(?:daughters?|sons?)|(?:grand|step|god)?
 TITLES = r"captains?|commanders?|generals?|chiefs?|chieftains?|leaders?|lieutenants?|sergeants?|boss(?:es)?|overlords?"
 SKINNY = r"pale|tann?ed|ashen|albino|sunburn(?:t|ed)|ruddy|swarthy|ebony"  # words that only skin is described with
 STOUT = r"fat|obese|stout|plump|chubby|overweight|heavy ?set|burly|bulky|big[- ]bellied|pot[- ]bellied|round"
-OLD, YOUNG = r"old|elderly|aged|ancient|wrinkled|aging|grizzled|venerable", r"young|youthful|teenaged?"
+ELDER = r"elders|elder(?!\s+(?!(?:of|in|at|on|by|from|with|without|who|that|and|or|is|sits|stands)\b)\w)"  # one of the village's elders. "an elder dwarf" is an old one
+OLD, YOUNG = r"old|elder(?! (?:brother|sister|son|daughter|tree)s?\b)|elderly|aged|ancient|wrinkled|aging|grizzled|venerable", r"young|youthful|teenaged?"
 LOOKS = {"bald": r"bald(?:[- ]headed)?|hairless|shaved head|shaven head", "shaven": r"clean[- ]?shaven|beardless", "beard": r"beard(?:ed|s)?", "moustache": r"mou?stach(?:e|ed|es|ioed)|mustached", "goatee": r"goatee|chin beard",
          "stubble": r"stubble|stubbly|unshaven", "sideburns": r"sideburns|mutton ?chops|side whiskers", "ponytail": r"pony ?tails?", "topknot": r"top ?knot", "mohawk": r"mohawk", "bun": r"(?:hair )?bun|updo|hair up|pinned[- ]up",
          "braids": r"braid(?:s|ed)?|plaits?|pigtails", "dreadlocks": r"dread(?:lock|lock)?s|dreadlocked", "curly": r"curl(?:y|s|ed)|wavy", "bob": r"bob(?:bed)?", "slicked": r"slicked(?:[- ]back)?|greasy", "receding": r"receding|balding|thinning",
@@ -531,7 +535,9 @@ class Reader:
         if hit := self.take(r"(?:(?:glowing|shining|big|bright) )?[\w-]+ eye[sd]|eyes"):
             self.unused.append(hit[0])
         self.stout |= bool(self.take(STOUT))
-        for tag, pattern in (("old", OLD), ("young", YOUNG)):
+        if re.search(rf"(?<![\w-])(?:{ELDER})(?![\w-])", self.text):  # it says who they are, so it isn't used up
+            self.tags.add("old")
+        for tag, pattern in (("old", rf"(?!(?:{ELDER})(?![\w-]))(?:{OLD})"), ("young", YOUNG)):
             if self.take(pattern):
                 self.tags.add(tag)
         if self.take(r"(?:but |who (?:is|are) |that (?:is|are) )?not (?:yet )?(?:hostile|aggressive|(?:an )?enem(?:y|ies))(?: (?:at first|yet|at the (?:start|beginning)|to (?:the )?(?:players?|party|everybody|everyone)))?"):  # it was read as hostile
@@ -917,6 +923,7 @@ class Sentence:
         named = rf"|\s*(?:[\w'’-]+\s+){{0,2}}?{re.escape(self.first_name().lower())}(?![\w-])" if self.first_name() else ""
         whole = re.sub(rf"^((?:[^:.,;]{{1,40}}:{named})?\s*)(?:his|her)\s+(?=[\w-])", r"\1", whole, flags=re.I)  # "Pim: her son" and "her son Pim" are no woman: "her" is somebody else there
         said = [(m.start(), female, m[0]) for female, words in ((True, WOMAN), (False, MAN)) if (m := re.search(rf"(?<![\w-])(?:{words})(?![\w-]|['’]s?\s+(?:daughter|son|wife|widow|husband|mother|father|sister|brother|child)s?\b)", whole))]  # "a king's daughter" was a man
+        said = said or [(0, True, "") for _ in re.findall(r"(?<![\w-])(?:mermaids?|sirens?)(?![\w-])", whole)[:1]]  # what she is called says it
         said = said or [(0, True, "woman") for t in read.things if t.kind == "dress" and not old]
         if not old and not said and re.fullmatch(LADIES, self.first_name(), re.I):
             said = [(0, True, "")]
@@ -1024,7 +1031,7 @@ class Sentence:
             what = f"ghost {what}" if read.kind == "Ghost" else what
         elif re.search(rf"(?<!\w)(?i:{TITLES}) (?:{'|'.join(re.escape(titled(one)) for one in read.unused) or '(?!)'})(?!\w)", self.sentence):
             pass  # "Captain Elsbeth in full plate": that is a name, and understood() finds it
-        elif does in ("", "man", "woman") and (word := next((one for one in read.unused if (one in self.heads or one in self.heads.replace("old ", "")) and (not what or self.heads.endswith(f"{what} {one}"))), "")):  # "a mermaid", "a lazy usher", "a wise old advisor": nobody knew the word, but that is who it is
+        elif does in ("", "man", "woman") and (word := next((one for one in read.unused if not re.search(rf"(?<!\w)(?:{WOMAN}|{MAN}|{CHILD}|people|folk) {re.escape(one)}(?!\w)", self.heads, re.I) and (one in self.heads or one in self.heads.replace("old ", "")) and (not what or self.heads.endswith(f"{what} {one}"))), "")):  # "a mermaid", "a lazy usher", "a wise old advisor": nobody knew the word, but that is who it is
             if animal := nearest.gap_of(word, gaps=nearest.ANIMALS):  # "a black cat" was a man of that name
                 raise ValueError(f"{nearest.in_words(animal, {row['path'][-1].lower() for row in read.creatures})} A model of your own can be one: guide('new_monsters'). Nothing was made")
             read.unused.remove(word)

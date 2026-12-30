@@ -528,6 +528,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A new test took the place of an old one** (`test_settled.py`): two methods of one name in a class, and Python keeps the second. All were green, and one never ran again. Look whether the number of
+  tests has grown by as many as were written. `workflow_harness/tests_stay.py check` names such a pair before a push. Test: `test_two_tests_of_one_name_are_one_that_never_runs`.
 - **What a test makes after its made-up game is closed is made with the real one** (`test_farmyard.py`): two pigs were made one line below the `with paper.opened(...)`. Here that was green, for the
   game is installed; on GitHub there was no picture for their skin. Whoever asks for something that takes pictures, models or tables does it inside of the block. As GitHub sees it:
   `workflow_harness/as_github.py . windows FILE`. Test: `test_pigs_in_a_farmyard_are_alive`.
@@ -848,6 +850,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **24 of 24 demands were met, and a boy hid behind a bale of 65 cm** (`things/recipes.py`): "haystack" was one more word for a hay bale. No count sees that a thing has the wrong size for what
+  somebody does with it, only a picture does. Whoever puts a second word on a shape asks whether it is as large. Test: `test_things.Things.test_a_haystack_hides_somebody_and_a_bale_does_not`.
 - **An animal that sleeps stood in the preview** (`scenes.py`): "deadbck" is a movement of people. A creature that is one whole model has its own, "cdead", and `scenes.alike` names them all. Whoever
   shows what somebody does asks it for the names. Test: `test_how_somebody_is_seen`.
 - **The deck of the small ship lay under water.** A ship of the game has its origin where it likes: one at its keel, another on the line of the water. How deep each of them sinks was measured from its
@@ -1310,6 +1314,22 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **The well stood in the baker's sentence** (`wishes/cast.py: PLACED_FIRST`): in "a baker sells bread, and by the well an old man sleeps" the words of the baker ended only where the old man began. A
+  place between a comma or "and" and somebody new belongs to who comes next. Test: `test_asked.Asked.test_the_place_of_the_next_one_is_not_his`.
+- **"A street lamp" laid out a street, and "a tavern cat" opened a tavern** (`demands.NAMES_A_THING`): the last word says what something is. Whoever hears places asks this pattern about the word
+  behind them. Test: `test_sites.Sites.test_a_street_lamp_is_no_street`.
+- **"A tree" was asked of a tool that has none** (`things/wished.py`): make_thing knows no tree and no bush, furnish finds those of the game. A library that hears a thing first asks the tool that has
+  it, see `GROWN`. In the third round of hearing its own answer looks like one of somebody else, so it has to know it again. Test:
+  `test_settled.Settled.test_a_cart_is_there_when_somebody_only_stands_beside_it`.
+- **A man slept by the well, and there was no well** (`wishes/props.py: stood_at`): what somebody only stands beside, sits on or hides behind was no thing that was asked for. Nobody made it, and only
+  the one who looked for his place said so. Of sixty such things two came. Now each gets the call that it would have if it was named by itself. What the land or the house has (a gate, a river, a
+  window) stays out, see `NO_PROP`. Test: `test_settled.Settled.test_a_cart_is_there_when_somebody_only_stands_beside_it`.
+- **"Two old women knit" were not at work, though "an old woman knits" is** (`life/deeds.py`, `doing.py`): "knit" without an s can be a noun, so it was left out, and with it all that several people
+  do. It counts where nothing follows or a place does. Test: `test_deeds.Deeds.test_several_who_knit_or_dig_are_at_work`.
+- **A recruit, a waiter and an elder were nobody** (`people.JOBS`): of 373 everyday words for people 87 were in no list, and the wish was built without them and said nothing. A list of words is tried
+  with a list of words from outside, not with those that one thought of when writing it. All of them stand in `test_asked.FOLK` now. Test: `test_asked.Asked.test_everyday_words_for_people_are_people`.
+- **"By the well, an old man sleeps" was somebody called Well** (`wishes/asked.py`): "Marta, a stout woman" and "the well, an old man" look alike to a pattern. What stands behind "by", "on" or
+  "behind" at the head of a sentence is a place now (`PLACE_FIRST`), and it goes into the call. Test: `test_asked.Asked.test_a_place_that_is_named_first_is_nobody`.
 - **"Three wolves and a bigger one guard him .. he tells how he was attacked": the wolf was asked how it had been attacked** (`life/deeds.py`): "a bigger one" had no kind there, so nothing said that
   it is an animal, and the check found nobody who guards him. It is a bigger wolf now for whoever asks who does something or who "he" is (`deeds.with_their_kind`). Test:
   `test_settled.Settled.test_a_bigger_one_is_of_their_kind`.
@@ -2104,6 +2124,16 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **The baker's bread lay on the cobbles** (`wishes/wares.py`): the market of a city's tileset counted as his stall, so none was made, and nothing can lie on a piece of the ground. Goods need a stall
+  that stands there as a thing. The first mend changed nothing: this check said "missing", another library had seen the tile and said "there", and the good answer wins. Who knows better than all others
+  gives three values, see `demands.checked`. Test: `test_settled.Settled.test_goods_lie_on_a_stall_and_not_on_the_ground`.
+- **Nobody could sit under "Tree, Willow, Small"** (`whereto.ways_to_say`): some names of the palette have the kind first and what is special behind commas. Whoever compares a name with what people
+  say asks for all ways to say it. Test: `test_harness.Tests.test_a_name_of_the_palette_with_commas_is_said_another_way`.
+- **A village elder was called "Old Village"** (`people/people.py: ELDER`): "elder" counted as "old" and was used up before anybody looked for a trade. "An elder dwarf" is an old one, "the elder of
+  the village" is somebody. Test: `test_people.People.test_who_has_no_trade_is_called_what_was_said`.
+- **"The old women work under a tree" made three more, called "Old Work"** (`whereto.py`): "women" was no plural of "woman", so nobody who stood there was meant, and a verb that nobody knows became a
+  name. What stands behind several who are there is what they shall do. If it isn't understood, the answer says so, and nobody is made. Tests:
+  `test_harness.Tests.test_the_guards_are_those_who_stand_there`, `test_people.People.test_a_verb_nobody_knows_makes_no_others`.
 - **"Begs for water": they begged, and nobody learned for what.** What is begged for shows nowhere but in words. They say them now, and may sit, kneel or lie meanwhile. Coins, food and alms stay as
   they were: there a hand that is held out says enough. An animal whimpers. The check takes the words for the begging, whatever else they do. Tests:
   `test_life.Words.test_who_begs_for_something_says_so`, `test_deeds.Deeds.test_who_sits_and_begs_does_both`.
@@ -2566,6 +2596,23 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **Whoever opened the chest called nobody** (`encounters/waves.py: named`): a painting hung ten centimeters behind it. All that stood within 30 cm of the spot was "the chest", and the painting was
+  nearer to the way, so it got the script. Nobody saw it until the furniture moved a little. Whoever looks for a thing by its spot takes the nearest one, not the first within
+  reach. Test: `test_foes.Tool.test_a_painting_behind_the_chest_calls_nobody`.
+- **A rack that should stand beside the stall came before the stall** (`demands.in_order`): the calls of one kind are made in the order of the sentence, and in "sells swords at another stall" the
+  swords are said first. What has `next_to` a thing that another call of the wish makes waits for it, as it did for people already. Test: `test_settled.Settled.test_a_stall_shows_what_is_sold_there`.
+- **The baker went to somebody else's stall** (`life/company.py: named_target`): "the stall" was looked for by what a stall is like, and a counter on the market tile came before the "Bread Stall" that
+  was made for him. What bears the very name comes first. If two sell, each line names its stall. Test: `test_settled.Settled.test_a_stall_shows_what_is_sold_there`.
+- **A gym, a hallway and a cell were open country** (`rooms/insides.py: SAME_AS`): a word that no list has becomes the nearest one by its spelling, or a field. Another word for a place that is known
+  stands in this table, and the answer says how it was planned. In wishes 37 of 130 everyday places began none. Tests: `test_insides.Insides.test_another_word_for_a_place_is_that_place`,
+  `test_sites.Sites.test_everyday_words_for_places_are_places`.
+- **"Outside, in the market square" was only "outside"** (`rooms/sites.py`): "in the market square" sounds like one that is known already. Behind "outside" it is told for the first time. And "in front
+  of the courthouse lies the market square" made a square inside the courtroom. Test: `test_sites.Sites.test_outside_in_the_market_square_is_a_place`.
+- **"A painting of a ship" put a ship into the castle** (`rooms/sites.py`): whom a picture shows was known to those who hear people, and not to those who hear places. All of them ask
+  `furniture.on_pictures` now. Test: `test_sites.Sites.test_what_is_painted_is_no_place`.
+- **The portrait behind the throne hung beside it, for the banners were there first** (`rooms/sites.py`): a wish made the throne room with one call and hung the portrait with the next, and a new room
+  fills its walls. What hangs behind or above a thing stands in the words of its room now, `rooms="a throne room with a portrait .. behind the throne"`: there it goes before the room's own banners.
+  Whoever builds by hand does the same. Test: `test_sites.Sites.test_what_hangs_behind_the_throne_comes_with_its_room`.
 - **A cat was given a bar stool, and it snored like a man** (`life/company.py`, `life/scripts/au_life.nss`): what holds for a guest was done for whoever "sits" or "sleeps". An animal sits where it is
   (`doing.is_beast`, by the last word of who is meant: "Odo Fox: a guard" is a man), takes no seat from anybody, and only people snore. Tests: `test_an_animal_takes_no_chair`,
   `test_an_animal_does_not_snore_like_a_man`.

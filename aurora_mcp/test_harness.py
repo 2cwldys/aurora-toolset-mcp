@@ -2136,12 +2136,19 @@ class Tests(WithToolset):
                             ("the king, the queen and a guard", ["the king", "the queen", "a guard"]), ("the king, his sword and the queen", ["the king, his sword", "the queen"]), ("Rolf: a knight with his squire", ["Rolf: a knight", "the squire"]), ("Rolf: a guard and a servant", None)):
             self.assertEqual(whereto.apart([line], some), parts or [line])
 
+    def test_a_name_of_the_palette_with_commas_is_said_another_way(self):
+        """"Tree, Willow, Small" was no tree, and nobody could sit under it"""
+        self.assertEqual([[said for said in ("tree", "willow tree", "willow", "small tree", "bush") if whereto.fits(said, name)] for name in ("Tree, Willow, Small", "Willow Tree", "Well")], [["tree", "willow tree", "willow"], ["tree", "willow tree", "willow"], []])
+
     def test_the_guards_are_those_who_stand_there(self):
         there = [{"guard"}, {"guard"}, {"king aldric"}, {"dwarf guard"}, {"old cook"}, {"barmaid"}]
         for line, meant in (("the king in a blue robe", ([2], "in a blue robe")), ("the guards in red cloaks", ([0, 1, 3], "in red cloaks")), ("his guards wear red cloaks", ([0, 1, 3], "in red cloaks")), ("both guards should carry torches", ([0, 1], "with torches")),
                             ("the two guards", ([0, 1], "")), ("the guard in a red cloak", ([0, 1], None)), ("the old cook in white", ([4], "in white")), ("the fat old king has a beard", ([2], "fat old, with a beard")), ("the king, in red", ([2], "in red")),
                             ("the dwarf guard is bald", ([3], "bald")), ("the guard captain in plate", None), ("the king of the north in red", None), ("the guards of the king in red", ([0, 1, 3], "of the king in red")), ("the king \ue000", ([2], "\ue000")), ("a guard in plate", None), ("two guards", None), ("the queen in green", None), ("the kingdom in ruins", None)):
             self.assertEqual(whereto.those_said(line, there), meant, line)
+        two = [{"old woman"}, {"old woman"}]
+        self.assertEqual([whereto.those_said(line, two) for line in ("the old women in red dresses", "both women", "the men in red")], [([0, 1], "in red dresses"), ([0, 1], ""), None])  # "women" are several of a woman
+        self.assertEqual([whereto.does_what(line, two) for line in ("the old women flombulate under a tree", "the old women", "the men flombulate", "two old women flombulate")], [([0, 1], "flombulate under a tree"), None, None, None])
         self.assertEqual([whereto.meant_by(said, there) for said in ("guard", "guards", "king", "cook", "maid")], [[0, 1], [0, 1, 3], [2], [4], []])
 
     def test_areas_are_found_however_they_are_written(self):

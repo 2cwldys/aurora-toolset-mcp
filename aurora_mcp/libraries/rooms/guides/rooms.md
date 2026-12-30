@@ -32,7 +32,7 @@ room is, the plan knows the rest: beds with their heads to the wall, chairs at t
 - **Style:** royal, rich, plain, poor, holy, dark, dwarven, elven, drow, goblin. It comes from the words, the name of the area, or what stands there already, so a room keeps its style.
 - **Pieces and places:** "at the head", "in the corner", "at the wall", "in the middle", "beside the throne", "before the altar", "on the table", "at the bar". Names of the palette work, too.
 - **Left and right** are those of whoever comes in and looks along the room to its far end, where the throne, the altar or the judge is: "on the left a cage, on the right three barrels", "a banner at the left wall". "To the right of
-  the bed" is beside the bed. Under the open sky there is no left: name a thing that stands there.
+  the bed" is beside the bed. "In the left corner" is a corner of that side. Under the open sky there is no left: name a thing that stands there.
 - **Many of them:** "twenty chairs" with no table named stand in rows with a way between them, "thirty barrels" lie in several heaps. "Three rows of desks", "two rows of benches" stand across the room and look at its head, each desk with a chair. `where="the side cave"` puts them into that room.
 - **Numbers hold:** "a treasury with three chests" has three, whatever a treasury brings by itself. "A chest", "some chests" and "a few" say no number, so the room brings its own, too. "a chest in each, three in the last" is one in each and
   three in the last. What is said of the whole place, "a tavern with ten stools", comes into the room that it is about, and no other room brings any.
@@ -43,6 +43,9 @@ room is, the plan knows the rest: beds with their heads to the wall, chairs at t
 
 ## Where things are
 - The answer ends with **Spots**: "throne 35.7, 35; bar 12, 8; open floor 8 x 24 m around 27.5, 34.8". Those are meters for `place` and `make_person`: the king to the throne, dancers to the open floor.
+- **What hangs behind a throne** or above a desk belongs into the call that makes the room, `rooms="a throne room with a portrait of the old king behind the throne"`: there the banners make way. Later the wall may be full, and the answer says "NOT as said: .. 2 m to the side".
+- **"A portrait of the late king", "a statue of a lion"** get that name, and a player who walks up can read it.
+- **No room named:** a cage comes to the prison or the guard room, an anvil to the smithy, an altar to the chapel, a bookcase to the library; anything else into a room without furniture, or the largest one.
 - **The room may stand in the words themselves:** `furnish("Den", "a bed in the chief's hall, a chest in the corner of the last chamber")`. The name that the user gave it in `rooms` counts first. What comes after a comma with a room of its own is a wish of its own: in "a tavern with a bar, beds in the guest rooms, a chest in the storeroom" the bar stays in the tavern. A room that isn't there is refused, and nothing is placed.
 - `area_map` lists the rooms with their numbers and middles. `where` takes such a number, a kind ("bedroom"), "the last chamber", "each cell", "the kitchen and the first cell", "along the walls of the largest room", a thing in the room, or "x, y".
 - People need 1 m to pass, and 2 m between groups. Nobody stands in a doorway.

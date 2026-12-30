@@ -168,8 +168,16 @@ def plain(name):
     return " ".join(re.sub(r"0*(\d+)", r" \1 ", str(name).lower().replace("_", " ")).split())
 
 
+def ways_to_say(name):
+    """[the name itself, then how people say it] : "Tree, Willow, Small" of the palette is a tree and a willow tree"""
+    first, *more = (part.strip() for part in str(name).split(","))
+    return [name, first, *(f"{one} {first}" for one in more[:1])] if more and re.fullmatch(r"[A-Za-z -]+", first) else [name]
+
+
 def fits(said, name):
     """Whether "the well" may be the "Stone Well", and "the guards" the "Dwarf Guard" """
+    if "," in str(name) and len(ways := ways_to_say(name)) > 1:
+        return any(fits(said, one) for one in ways[1:])
     said, name = (re.sub(r"(?<=[^s\W])s\b", "", plain(text)) for text in (said, name))
     return len(said) > 2 and (said == name or name.startswith(f"{said} ") or name.endswith(f" {said}") or said.replace(" ", "") == name.replace(" ", "") or in_short(said, name))
 
@@ -193,10 +201,10 @@ def meant_by(said, named):
     different names one can't be told"""
     own = OWN_NAME.match(str(said).strip())
     said = str(said).lower()
-    one = re.sub(r"(?<=[^s])s$", "", said)
+    one = re.sub(r"(?<=[^s])s$", "", re.sub(r"men$", "man", re.sub(r"\bchildren$", "child", said)))  # "the old women" are each an Old Woman
     if exact := [n for n, names in enumerate(named) if said in names]:
         return exact
-    found = [n for n, names in enumerate(named) if any(fits(said, called) or one in plain(called).split() for called in names)]
+    found = [n for n, names in enumerate(named) if any(fits(said, called) or one != said and fits(one, called) or one in plain(called).split() for called in names)]
     if not found and own:  # "the groom Tomas" is Tomas, and "the brewer Hilda" is Hilda Copperkettle: a second one of the name is never meant
         found = [n for n, names in enumerate(named) if any(f"{called} ".startswith(f"{own[1].lower()} ") for called in names)]
         return found if len(found) == 1 else []
@@ -227,6 +235,19 @@ def those_said(line, named):
                 exact = [n for n in those if re.sub(r"(?<=[^s])s$", "", f"{said}{called}".lower()) in named[n]]
                 those = exact if many and len(those) != many == len(exact) else those  # "both guards" are the two whose name is Guard, and not the dwarf guard
                 return those, ", ".join(filter(None, (how, described(" ".join(rest))))) if len(those) == 1 or re.search(r"(?:[^s]s|men)$", called, re.I) else None
+    return None
+
+
+def does_what(line, named):
+    """"The guards flombulate under a tree", where guards are already -> (the numbers of those who are meant, "flombulate under a tree"), or None. Behind several no name goes on, so that is what they shall do,
+    and nobody has understood it. named: see meant_by"""
+    if not (hit := THESE.match(line)):
+        return None
+    how, words = " ".join(hit["how"].split()), hit["rest"].split()
+    for said in (f"{how} ", "") if how else ("",):
+        for n in range(min(4, len(words) - 1), 0, -1):
+            if re.search(r"(?:[^s]s|men|children)$", words[n - 1], re.I) and re.fullmatch(r"[a-z]{3,}(?<!s)", words[n]) and (those := meant_by(f"{said}{' '.join(words[:n])}", named)):
+                return those, " ".join(words[n:])
     return None
 
 

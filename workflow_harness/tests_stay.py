@@ -1,7 +1,7 @@
 """Tests stay. The more there is, the more a new thing can break, so nothing that is tested today loses its test unseen.
 
     check [--base COMMIT]   red if a test of the base is gone, checks less than it did, or is skipped now, and no commit says why.
-                            Red also if a commit changes code and no test, and doesn't say why
+                            Red also if two tests of one class have the same name, for the first one never runs, or if a commit changes code and no test, and doesn't say why
     count [--write]         how many tests and checks there are, for each part. --write: puts the sum into docs/QUALITY.md, for whoever reads it there
 
 What to write in a commit message, on a line of its own:
@@ -32,6 +32,7 @@ class Test(NamedTuple):
     file: str
     checks: int
     skipped: bool
+    hidden: bool = False  # a later one of the same class has its name, so it never runs
 
 
 def git(*args, given=None):
@@ -52,12 +53,13 @@ def in_python(text, file):
         name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
         return name.startswith(words)
     for group in ast.parse(text).body:
+        last = {one.name: one for one in group.body if isinstance(one, ast.FunctionDef)} if isinstance(group, ast.ClassDef) else {}
         for one in group.body if isinstance(group, ast.ClassDef) else ():
             if not isinstance(one, ast.FunctionDef) or not one.name.startswith("test"):
                 continue
             calls = [node for node in ast.walk(one) if isinstance(node, ast.Call)]
             marks = [ast.unparse(mark) for mark in (*one.decorator_list, *group.decorator_list)]
-            yield Test(one.name, file, sum(says(call, "assert", "fail") for call in calls), any("skip" in mark or "expectedFailure" in mark for mark in marks) or any(says(call, "skipTest") for call in calls))
+            yield Test(one.name, file, sum(says(call, "assert", "fail") for call in calls), any("skip" in mark or "expectedFailure" in mark for mark in marks) or any(says(call, "skipTest") for call in calls), one is not last[one.name])
 
 
 def in_script(text, file):
@@ -141,11 +143,14 @@ def check(base, say=print):
     now, before, gone, bare = look(base)
     if gone:
         say("What works already loses its test:", *gone, 'Put it back, or say in a commit message why: "Tests: test_name is gone, because ..."', sep="\n  ")
+    twice = [f"{test.name} ({test.file})" for test in now if test.hidden]
+    if twice:
+        say("Two tests of one class have the same name, and Python runs only the last one:", *twice, "Give the new one a name of its own", sep="\n  ")
     if bare:
         say("Code was changed without a test:", *bare, 'Add one that fails without the change, or say in the commit message why there is none: "Tests: none, because ..."',
             'For a commit that is merged already, a later one can say it: "Tests: none for 1a2b3c4, because ..."', sep="\n  ")
-    say(f"{len(now)} tests with {sum(t.checks for t in now)} checks, {before} tests before" + ("" if gone or bare else ". Nothing that was tested has lost its test"))
-    return not gone and not bare
+    say(f"{len(now)} tests with {sum(t.checks for t in now)} checks, {before} tests before" + ("" if gone or bare or twice else ". Nothing that was tested has lost its test"))
+    return not gone and not bare and not twice
 
 
 def counted(tests, page):

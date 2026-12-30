@@ -227,6 +227,27 @@ PLAIN = ("tavern inn temple church chapel castle palace cave cavern mine crypt t
          "swamp meadow mountain beach field garden graveyard camp road river lake island quarry farm arena").split()
 
 
+# other words for a kind of place that is known: "a gym" was open country. What stands in the third place may also be a part of something else, and begins no place of its own in a wish
+SAME_AS = (("corridor", r"hall ?ways?", r"passage ?ways?|passages?"), ("prison cell", r"(?:(?:dungeon|prison|jail) )?cell", ""), ("prison", r"penitentiar(?:y|ies)|gaols?|stockades?", "brigs?"), ("bathhouse", r"saunas?|steam baths?|bath houses?", "pools?"),
+           ("training hall", r"gym(?:s|nasiums?)?|dojos?|fencing schools?", ""), ("temple", r"mosques?|synagogues?|pagodas?|ziggurats?|basilicas?|minsters?", ""), ("tomb", r"pyramids?", ""), ("crypt", r"morgues?|mortuar(?:y|ies)|ossuar(?:y|ies)|necropolis(?:es)?", ""),
+           ("hut", r"igloos?|tree ?houses?|yurts?|tepees?|wigwams?|hermitages?", ""), ("beach", r"ship ?wrecks?|lagoons?|atolls?", "reefs?"), ("forest", r"thickets?|copses?|rain ?forests?", r"wood(?= (?:with|where|in|at|near|by|of)\b|[,.;]|$)"), ("desert", r"waste ?lands?|bad ?lands?", ""),
+           ("guardhouse", r"gate ?houses?|watch ?towers?", ""), ("farm", r"farm ?yards?|barn ?yards?", ""), ("garden", r"(?:back|front|side) ?yards?|yards?|patios?|hill ?tops?", r"terraces?"), ("mine", "", r"shafts?"), ("attic", r"lofts?|garrets?", ""),
+           ("convent", r"nunner(?:y|ies)", ""), ("tavern", r"ale ?houses?|saloons?|canteens?|mess ?halls?|restaurants?|diners?|eater(?:y|ies)", ""), ("inn", r"hotels?|hostels?|guest ?houses?", ""), ("manor", r"chateaux?|chateaus?", "estates?"), ("dormitory", r"bunk ?houses?", ""))
+OTHER_WORDS = "|".join(words for _, words, _ in SAME_AS if words)
+
+
+def plainer(words):
+    """"A small gym with a bench" said with a word that is known -> ("a small training hall with a bench", "gym"), or (the same words, "")"""
+    text = re.sub(r"(?<=[a-z])(?=[A-Z])|_", " ", words)
+    for known, *others in SAME_AS:
+        if hit := re.match(rf"\s*(?:(?:an?|the|some|one)\s+)?(?:(?!(?:with|and|of|in|at|by)\b)[\w'’-]+\s+){{0,2}}?(?P<it>{'|'.join(filter(None, others))})(?![\w'’-])(?!\s+(?!(?:with|where|in|at|near|by|of|on|and|under|behind|beside|full|that|which|whose)\b)[a-z])", text, re.I):
+            if hit["it"].lower() == known:
+                break
+            before = re.sub(r"\b(a)n?(\s+)$", lambda one: one[1] + "n" * (known[0] in "aeiou") + one[2], text[:hit.start("it")], flags=re.I)
+            return f"{before}{known}{text[hit.end('it'):]}", hit["it"]
+    return words, ""
+
+
 def nearest(name, rooms="", mood="", heard=""):
     """What a place becomes whose kind nobody knows: a word that is only spelled wrong, else what the wish says of where it lies, else open country -> (as fitting, what it became)"""
     for word in reversed(re.findall(r"[a-z]{4,}", f"{rooms} {re.sub(r'(?<=[a-z])(?=[A-Z])|_', ' ', name)}".lower())):
