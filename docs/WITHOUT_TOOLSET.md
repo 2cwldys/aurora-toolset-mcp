@@ -32,9 +32,9 @@ After a change `runtime\python.exe aurora_mcp\without_toolset.py` says in some m
 
 | Made | Modules | What is wrong with them, and with how many |
 |---|---|---|
-| in fast mode | 100 | NAME.nss isn't compiled (1) |
-| at the normal pace | 100 | NAME.nss isn't compiled (1) |
-| at the normal pace with previews off | 100 | NAME.nss isn't compiled (1) |
+| in fast mode | 103 | NAME.nss isn't compiled (1) |
+| at the normal pace | 103 | NAME.nss isn't compiled (1) |
+| at the normal pace with previews off | 103 | NAME.nss isn't compiled (1) |
 
 ## In part
 
@@ -128,7 +128,7 @@ The names in the fourth column stand in the next table.
 | list_custom_content | engine | no |  |  |
 | list_door_slots | engine | yes |  |  |
 | list_tilesets | engine | no |  |  |
-| loading_screen | loading | yes | `Work.handed` | a browser that draws unseen, as each Windows has one, `aurora_mcp.py:4941` `photographed: phone.strip(scene)` |
+| loading_screen | loading | yes | `Work.handed` | a browser that draws unseen, as each Windows has one, `aurora_mcp.py:4987` `photographed: phone.strip(scene)` |
 | look | engine | yes |  |  |
 | look_at_tags | engine | no |  |  |
 | look_in_hak | engine | no |  |  |
@@ -210,33 +210,33 @@ The code has a way to these, too. None of the calls came to them, so the last co
 
 | The line that wants a window | When |
 |---|---|
-| `jobs.py:252` `Jobs.free_creatures: self.view(area)` | only after the toolset has refused to save an area because somebody stands in a wall there. The editor for files moves them itself when it saves, see Open.freed in byfiles.py |
-| `jobs.py:2816` `Jobs.expect: self.desk.until(` | only while a second script is opened in the script editor. In the editor for files a script is opened by its name |
-| `jobs.py:3389` `Jobs.packs: self.do("menu", command="module properties")` | only after the toolset has left out of its save what it has never heard of, such as the colors of single pieces of an armor. The editor for files leaves nothing out |
+| `jobs.py:270` `Jobs.free_creatures: self.view(area)` | only after the toolset has refused to save an area because somebody stands in a wall there. The editor for files moves them itself when it saves, see Open.freed in byfiles.py |
+| `jobs.py:2914` `Jobs.expect: self.desk.until(` | only while a second script is opened in the script editor. In the editor for files a script is opened by its name |
+| `jobs.py:3487` `Jobs.packs: self.do("menu", command="module properties")` | only after the toolset has left out of its save what it has never heard of, such as the colors of single pieces of an armor. The editor for files leaves nothing out |
 
 ## What the editor for files does in the toolset's place
 
 | In `byfiles.py` | What is done | The toolset's own way | What is less than there | Tools |
 |---|---|---|---|---|
-| `Work.by_import` | New things come into the module, through an import | `jobs.py:3141` `Jobs.by_import: self.do("menu", command="fileimport")` |  | 25 |
-| `Work.handed` | Changed areas come into the module. They are closed for that and opened again | `jobs.py:3379` `Jobs.handed: self.do("tab", tab=area, then="Close")` |  | 28 |
-| `Work.keep_journal` | The journal comes into the folder where the toolset has the module unpacked, and the next save packs it | `jobs.py:3529` `Jobs.keep_journal: self.do("menu", command="module properties")` |  | 2 |
-| `Work.slipped_in` | Scripts come into the folder where the toolset has the module unpacked | `jobs.py:3366` `Jobs.slipped_in: handover.put(folder, files)` |  | 12 |
-| `Work.renewed` | The module is closed, its file is changed, and it is opened again | `jobs.py:2025` `Jobs.renewed: self.drv.anew(between)` |  | 7 |
-| `Work.haks_by_window` | Haks come into the list of the module | `jobs.py:3076` `Jobs.haks_by_window: self.do("menu", command="module properties")` |  | 1 |
-| `Work.start_at` | Players begin there | `jobs.py:2054` `Jobs.start_at: self.do("button", text="Paint Start Location")` |  | 1 |
-| `Work.choose_blueprint` | A blueprint is chosen in the palette, and the window for it or for a copy of it is opened | `jobs.py:413` `Jobs.blueprint: self.choose_blueprint(kind, copy_of or name` |  | 5 |
-| `Work.renew` | All copies become like their blueprint | `jobs.py:750` `Jobs.renew: self.choose_blueprint(kind, code, then="Update Instances")` |  | 3 |
-| `Work.trained` | People get their levels and templates, and what follows from these: hit points, skills, spells, how hard they are | `jobs.py:521` `Jobs.trained: self.choose_blueprint("creature", code, then="Edit")` |  | 7 |
-| `Work.put_down` | A thing is clicked into an area | `jobs.py:1370` `Jobs.put_down: self.click(area, lambda: self.choose_blueprint(kind, what)` |  | 3 |
-| `Work.window_of` | The window for the settings of the module, or of an area, is opened | `jobs.py:2625` `Jobs.window_of: self.do("menu", command=f"{what} properties")` |  | 1 |
-| `Work.find_object` | A thing that stands in an area is looked for in the toolset's list | `jobs.py:2771` `Jobs.find_object: self.desk.branch_rows(self.tree(True), path)` |  | 1 |
-| `Work.edit` | The window for the settings of a thing is opened | `jobs.py:2800` `Jobs.edit: self.do("choose", path=path, then="Properties"` |  | 1 |
-| `Work.fill` | Settings are filled into the boxes of a window by their names, on whatever page they are, and OK is pressed | `jobs.py:2914` `Jobs.fill: ` |  | 6 |
-| `Work.effects` | An item gets its magic from two lists | `jobs.py:1116` `Jobs.effects: self.do("button", text="bAdd")` |  | 1 |
-| `Work.while_closed` | Quests and factions come into their files while the module is closed | `jobs.py:2627` `Jobs.while_closed: ` |  | 6 |
+| `Work.by_import` | New things come into the module, through an import | `jobs.py:3239` `Jobs.by_import: self.do("menu", command="fileimport")` |  | 25 |
+| `Work.handed` | Changed areas come into the module. They are closed for that and opened again | `jobs.py:3477` `Jobs.handed: self.do("tab", tab=area, then="Close")` |  | 28 |
+| `Work.keep_journal` | The journal comes into the folder where the toolset has the module unpacked, and the next save packs it | `jobs.py:3630` `Jobs.keep_journal: self.do("menu", command="module properties")` |  | 2 |
+| `Work.slipped_in` | Scripts come into the folder where the toolset has the module unpacked | `jobs.py:3464` `Jobs.slipped_in: handover.put(folder, files)` |  | 12 |
+| `Work.renewed` | The module is closed, its file is changed, and it is opened again | `jobs.py:2123` `Jobs.renewed: self.drv.anew(between)` |  | 7 |
+| `Work.haks_by_window` | Haks come into the list of the module | `jobs.py:3174` `Jobs.haks_by_window: self.do("menu", command="module properties")` |  | 1 |
+| `Work.start_at` | Players begin there | `jobs.py:2152` `Jobs.start_at: self.do("button", text="Paint Start Location")` |  | 1 |
+| `Work.choose_blueprint` | A blueprint is chosen in the palette, and the window for it or for a copy of it is opened | `jobs.py:432` `Jobs.blueprint: self.choose_blueprint(kind, copy_of or name` |  | 5 |
+| `Work.renew` | All copies become like their blueprint | `jobs.py:807` `Jobs.renew: self.choose_blueprint(kind, code, then="Update Instances")` |  | 3 |
+| `Work.trained` | People get their levels and templates, and what follows from these: hit points, skills, spells, how hard they are | `jobs.py:554` `Jobs.trained: self.choose_blueprint("creature", code, then="Edit")` |  | 7 |
+| `Work.put_down` | A thing is clicked into an area | `jobs.py:1427` `Jobs.put_down: self.click(area, lambda: self.choose_blueprint(kind, what)` |  | 3 |
+| `Work.window_of` | The window for the settings of the module, or of an area, is opened | `jobs.py:2723` `Jobs.window_of: self.do("menu", command=f"{what} properties")` |  | 1 |
+| `Work.find_object` | A thing that stands in an area is looked for in the toolset's list | `jobs.py:2869` `Jobs.find_object: self.desk.branch_rows(self.tree(True), path)` |  | 1 |
+| `Work.edit` | The window for the settings of a thing is opened | `jobs.py:2898` `Jobs.edit: self.do("choose", path=path, then="Properties"` |  | 1 |
+| `Work.fill` | Settings are filled into the boxes of a window by their names, on whatever page they are, and OK is pressed | `jobs.py:3012` `Jobs.fill: ` |  | 6 |
+| `Work.effects` | An item gets its magic from two lists | `jobs.py:1173` `Jobs.effects: self.do("button", text="bAdd")` |  | 1 |
+| `Work.while_closed` | Quests and factions come into their files while the module is closed | `jobs.py:2725` `Jobs.while_closed: ` |  | 6 |
 | `Open.edits` | Scripts are written and compiled in the script editor. Here the game's own compiler does it | `aurora_mcp.py:2766` `open_script: work.do("menu", command="script editor")` |  | 5 |
-| `Open.save` | The module is saved | `driver.py:414` `Driver.save: self.act("save", {})` |  | 19 |
+| `Open.save` | The module is saved | `driver.py:417` `Driver.save: self.act("save", {})` |  | 19 |
 
 ## Other programs, and the internet
 
@@ -249,7 +249,7 @@ All lines that start a program or ask the internet. They are read and not measur
 | engine | `wavebox.py:145` `by_ffmpeg: outside.run([ffmpeg, "-v", "error", "-y", "-i", outside.name_of(path), "-vn", "-c:a", "pcm_s16le", "-t", "1200", out ...` |
 | nwnx | `libraries/nwnx/nwnx.py:624` `native: outside.begin([bash, script, "--told", *words])` |
 | sounds | `libraries/sounds/freesounds.py:17` `asked: online.fetch(f"{place}?{urllib.parse.urlencode(words)}", what="sounds", told=told)` |
-| sounds | `libraries/sounds/soundbook.py:430` `fetched: online.fetch(hit["url"], what="sounds")` |
+| sounds | `libraries/sounds/soundbook.py:435` `fetched: online.fetch(hit["url"], what="sounds")` |
 | speech | `libraries/speech/speaker.py:104` `powershell: turns.run([shutil.which("powershell") or "powershell", "-NoProfile", "-NonInteractive", "-Command", script], who, ti ...` |
 | speech | `libraries/speech/speaker.py:124` `by_espeak: outside.run([program, "-v", voice, "-p", str(max(0, min(99, round(50 * high ** 2)))), "-s", str(max(80, min(400, rou ...` |
 | tilesets | `libraries/tilesets/tilesets.py:45` `run: turns.run_there([node, outside.name_of(program), *args], "tile maker", timeout, HOME)` |
