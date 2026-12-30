@@ -6,6 +6,7 @@ shows: life jobs.FINISHES, rooms jobs.MORE, rooms shelf.PLANNERS
 accepted: after update 616, 2026-12-29, 0d1f28ae: the first one
 accepted: after update 621, 2026-12-29, 3c5d9203: the wheel, the bow and the stern are places now, for whoever sails
 accepted: after update 647, 2026-12-30, fc8d0778: The 2 m of floor behind the door of the lower deck are no part of the room, so its furniture is spread anew
+accepted: after update 647, 2026-12-30, c6c4e340: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
 ---
 said 1
   - Made and saved: themerrygull (The Merry Gull), Sea Ships, 6 x 8 tiles
@@ -58,10 +59,10 @@ module
     placeable plc_box4: at 46.4 34.6, 274°
     placeable plc_chair: at 11.5 3.2, 0°
     placeable plc_chest1: at 14.1 5.9, 270°
-    placeable plc_chest1: at 32.0 33.1, 90°
     placeable plc_chest1: at 35.2 36.0, 0°
-    placeable plc_chstdrwrs: at 4.2 5.2, 90°
-    placeable plc_chstdrwrs: at 47.9 31.5, 270°
+    placeable plc_chest1: at 42.9 38.0, 0°
+    placeable plc_chstdrwrs: at 2.4 8.1, 180°
+    placeable plc_chstdrwrs: at 44.1 37.9, 0°
     placeable plc_desk: at 11.5 2.3, 180°
     placeable plc_keg: at 37.2 22.6, 169°
     placeable plc_keg: at 38.8 22.2, 169°
@@ -82,7 +83,7 @@ module
     placeable x0_beddouble: at 17.1 5.8, 270°
     placeable x0_painting: at 3.6 4.7, 90°
     placeable x0_painting2: at 9.0 18.5, 0°
-    placeable x0_wheelbarrow: at 43.2 37.5, 0°
+    placeable x0_wheelbarrow: at 40.2 36.8, 0°
     placeable x2_easy_crate2: at 46.0 35.8, 270°
     placeable x2_easy_crate2: at 46.4 36.8, 259°
     placeable x2_easy_crate2: at 48.0 26.9, 270°
@@ -95,12 +96,12 @@ module
     placeable x3_plc_jars001: at 34.4 27.3, 83°
     placeable x3_plc_jars001: at 36.0 27.4, 93°
     placeable x3_plc_jars001: at 45.5 26.9, 262°
-    placeable x3_plc_torch003: at 2.1 7.9, 180°
-    placeable x3_plc_torch003: at 6.4 16.1, 270°
-    placeable x3_plc_torch003: at 12.1 2.4, 270°
-    placeable x3_plc_torch003: at 32.4 30.2, 90°
-    placeable x3_plc_torch003: at 34.8 36.1, 0°
-    placeable x3_plc_torch003: at 36.8 22.6, 180°
+    placeable x3_plc_torch003: at 1.9 11.4, 90°
+    placeable x3_plc_torch003: at 6.1 1.9, 180°
+    placeable x3_plc_torch003: at 11.9 18.1, 0°
+    placeable x3_plc_torch003: at 31.9 33.1, 90°
+    placeable x3_plc_torch003: at 38.4 21.9, 180°
+    placeable x3_plc_torch003: at 40.2 37.6, 0°
     placeable x3_plc_torch003: at 45.2 23.9, 180°
   module.ifo: Mod_Entry_Area themerrygull, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 28.00, Mod_Entry_Y 40.00, Mod_Entry_Z 1.37
   themerrygull.are: "The Merry Gull", tileset tss13, 6 x 8 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SkyBox 1, SunAmbientColor x643232, SunDiffuseColor xffffff

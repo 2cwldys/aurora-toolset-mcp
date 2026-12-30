@@ -39,6 +39,8 @@ room is, the plan knows the rest: beds with their heads to the wall, chairs at t
 - "no rugs", "without statues" leaves something out. "another throne" puts one beside the first: king and queen.
 - A better piece takes the place of a plain one: a throne that of the chair at the head of the table. The answer says "Made way for it".
 
+- **The same words twice bring nothing twice.** The answer then says where it stands since the first time, and what is gone since comes again. For one more say so: "another cage", "two more chairs". Other words always bring something.
+
 ## Where things are
 - The answer ends with **Spots**: "throne 35.7, 35; bar 12, 8; open floor 8 x 24 m around 27.5, 34.8". Those are meters for `place` and `make_person`: the king to the throne, dancers to the open floor.
 - **What hangs behind a throne** or above a desk belongs into the call that makes the room, `rooms="a throne room with a portrait of the old king behind the throne"`: there the banners make way. Later the wall may be full, and the answer says "NOT as said: .. 2 m to the side".

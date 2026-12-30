@@ -4,6 +4,7 @@ import collections
 import io
 import itertools
 import math
+import os
 import random
 import re
 import sys
@@ -1086,6 +1087,31 @@ class Furnishing(unittest.TestCase):
         done, go = job([area], {**whole.area_files(plan.drv.check.kept, area), f"{area}.git": plan.drv.check.kept[f"{area}.are"]})
         self.assertEqual((go(), done), ([], [("folder", names)]))
 
+    def test_what_a_room_brings_by_itself_leaves_a_way_too(self):
+        """In one room of six the recipe shut a corner off: the bench of a judge from wall to wall, a row of chests"""
+        ground = SimpleNamespace(ground=SimpleNamespace(haks=()), tile=lambda col, row: ("hall", 0, 0.0) if (col, row) == (0, 0) else None, walls=lambda *_: [])
+        with mock.patch.object(space, "floor", lambda *_: [0.0] * space.CELLS ** 2):
+            seen = []
+            def recipe(a):
+                a.stand("bookcase", 3, 6)
+                seen.append((a.guards, a.stand("long table", 5, 5) is None, a.surely(lambda: a.stand("long table", 5, 5)), a.guards))
+            with mock.patch.object(arrange.Layout, "closes", lambda self, those, seat=None: setattr(self, "refused", True) or True), mock.patch.object(space, "Space", lambda ground: ground):  # nothing leaves a way
+                layout = interiors.furnish(ground, {(0, 0)}, [(5.0, 0.0)], "a study", recipe=recipe, store=furniture.Store())
+        guarded, refused, table, still = seen[0]
+        self.assertEqual((guarded, refused, still, layout.guards), (True, True, True, False))
+        self.assertEqual([thing.role for thing in layout.new], ["long table"])  # what the room is about comes all the same
+        self.assertIs(layout.new[0], table)
+        for words in ("a tavern", "a treasury", "a courtroom", "a classroom", "a prison"):
+            _, _, layout, _ = self.hall(words)
+            before, after = arrange.Walked(layout.room), arrange.Walked(layout.room)
+            before.follow([])
+            after.follow(layout.things)
+            starts = [(x + 2 * way[0], y + 2 * way[1]) for x, y, way in layout.room.doors]
+            near = lambda walked: {number for cell, number in walked.of.items() if any(math.dist(layout.room.spot(cell), start) < 1.3 for start in starts)}
+            was, now = near(before), {-1, *near(after)}
+            lost = collections.Counter(after.of[cell] for cell, number in before.of.items() if number in was and after.of.get(cell, -1) not in now)
+            self.assertLess(max(lost.values(), default=0), arrange.PART, words)
+
 
 class Tools(unittest.TestCase):
     """The server's own tools with the shelf as it is: only the module and what the game would give are made up"""
@@ -1206,9 +1232,10 @@ class Tools(unittest.TestCase):
     def test_above_the_fireplace(self):
         """It hung at the other end of the hall, and a second fireplace was built"""
         self.court(rooms="a study")
-        said, new = self.added("a portrait of the late master Corwin hangs above the fireplace")
-        fires, (picture,) = [one for one in self.stands() if one[0] == "fireplace"], [one for one in new if one[0] == "painting"]
+        said, _ = self.added("a portrait of the late master Corwin hangs above the fireplace")
+        fires = [one for one in self.stands() if one[0] == "fireplace"]
         self.assertEqual(len(fires), 1, said)
+        picture = min((one for one in self.stands() if one[0] == "painting"), key=lambda one: math.dist(one[1:3], fires[0][1:3]))  # one that hangs there already is it, too
         self.assertLess(math.dist(picture[1:3], fires[0][1:3]), 1.5)
         self.assertNotIn("NOT as said", said)
 
@@ -1272,6 +1299,108 @@ class Tools(unittest.TestCase):
             self.assertEqual(ends((9.9, 5.0), (-1, 0)), (0, 10))
             self.assertEqual(ends((8.8, 5.0), (-1, 0)), (0, 10))  # a doorstep, on which nothing is put
             self.assertEqual(ends((2.0, 5.0), (-1, 0)), (0, 10))  # 8 m of floor are a room
+
+    def test_nothing_that_is_asked_for_cuts_off_a_part_of_the_room(self):
+        """A desk between the globe and the wall closed the way to a pupil in the corner behind it"""
+        ground = SimpleNamespace(ground=SimpleNamespace(haks=()), tile=lambda col, row: ("hall", 0, 0.0) if (col, row) == (0, 0) else None, walls=lambda *_: [])
+        with mock.patch.object(space, "floor", lambda *_: [0.0] * space.CELLS ** 2):
+            layout = arrange.Layout(space.Room(ground, {(0, 0)}, [(5.0, 0.0)]), "plain", random.Random(1), furniture.Store())
+        thing = lambda role, x, y, wide, deep: SimpleNamespace(role=role, x=x, y=y, turn=0, low=0, piece=SimpleNamespace(wide=wide, deep=deep, flat=False))
+        chair, gap = thing("chair", 5, 9, 0.6, 0.6), arrange.cells(8, 6, 3.6, 0.5)
+        layout.things = [thing("bookcase", 3, 6, 6, 0.5), chair]
+        self.assertFalse(layout.closes(arrange.cells(8, 3, 1, 1)))
+        self.assertFalse(layout.closes(arrange.cells(1, 6.6, 1, 0.6)))
+        self.assertEqual((layout.cut_off([chair]), layout.refused), ([], False))
+        self.assertTrue(layout.closes(gap))
+        self.assertTrue(layout.refused)
+        layout.guards = True
+        self.assertFalse(layout.free(gap))
+        layout.guards = False
+        self.assertTrue(layout.free(gap))
+        layout.things.append(thing("desk", 8, 6, 3.6, 0.5))
+        self.assertEqual(layout.cut_off([chair]), [chair])
+        self.assertTrue(layout.closes(arrange.cells(8, 9, 1, 0.6), (8, 8)))  # who sits there would be behind it, too
+        self.assertFalse(layout.closes(arrange.cells(8, 3, 1, 0.6), (8, 2)))
+
+    def test_the_quick_look_finds_what_a_walk_through_the_room_finds(self):
+        """A walk through a hall for each spot of a desk took 15 seconds. What is kept in mind instead has to say the same after each piece that comes or goes"""
+        deal, room = random.Random(4), SimpleNamespace(spot=lambda cell: ((cell[0] + 0.5) * space.STEP, (cell[1] + 0.5) * space.STEP))
+        room.away = space.Room.distances({(x, y): 0.0 for x in range(60) for y in range(48)})
+        walked, things, seen = arrange.Walked(room), [], collections.Counter()
+
+        def walk_through(solid):
+            """The parts of the floor, each looked for from its first cell"""
+            shut, out = {(x + dx, y + dy) for x, y in solid for dx in range(-2, 3) for dy in range(-2, 3)}, []
+            left = {cell for cell, far in room.away.items() if far >= 0.5} - shut
+            while left:
+                todo = [left.pop()]
+                for x, y in todo:
+                    near = {(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)} & left
+                    left -= near
+                    todo += near
+                out.append(frozenset(todo))
+            return out
+        under = lambda thing: arrange.cells(thing.x, thing.y, thing.piece.wide, thing.piece.deep, thing.turn)
+        for n in range(90):
+            if n % 9 == 8:
+                del things[deal.randrange(len(things))]
+            else:
+                things.append(SimpleNamespace(x=deal.uniform(0, 15), y=deal.uniform(0, 12), turn=deal.choice((0, 90, 0, 90, 30)), low=0, piece=SimpleNamespace(wide=deal.uniform(0.5, 5), deep=deal.uniform(0.4, 1), flat=False)))
+            things = things[-14:]
+            walked.follow(things)
+            solid, parts = set().union(*map(under, things)), collections.defaultdict(set)
+            for cell, number in walked.of.items():
+                parts[number].add(cell)
+            self.assertEqual({frozenset(part) for part in parts.values()}, {*walk_through(solid)}, n)
+            self.assertEqual({number: len(part) for number, part in parts.items()}, {number: many for number, many in walked.size.items() if many}, n)
+            new = arrange.cells(deal.uniform(1, 14), deal.uniform(1, 11), deal.uniform(0.5, 4), 0.8, deal.choice((0, 90, 45)))
+            its = walked.parts(new)
+            whole, after = its.whole(), walk_through(solid | new)
+            for part, start in zip(whole, [run for _, run in its.starts] if len(whole) == len(its.starts) else ()):
+                real = next(one for one in after if start[0] in one)
+                self.assertEqual((its.size(part), its.near(part, room.spot(start[0]), 0.1)), (len(real), True), n)
+                seen[len(whole)] += 1
+            self.assertEqual(len(whole), len({one for one in after for _, run in its.starts if run[0] in one}), n)
+        self.assertGreater(seen[2] + seen[3], 9, seen)
+        self.assertEqual(walked.parts(set()).whole(), [])  # something so small that it covers nothing
+
+    def test_the_same_words_twice_bring_nothing_twice(self):
+        """An agent that wasn't sure sent its call again, and there were two of everything"""
+        self.court(rooms="a storage room, a bedroom")
+        self.added("a cage")
+        with self.assertRaisesRegex(ValueError, "No room is left"):  # "has that already", it said of another one
+            for _ in range(9):
+                aurora_mcp.furnish("thecourt", "another cage")
+        self.court(rooms="an empty cave with one chamber")
+        before = dict(self.there)
+        said, first = self.added("a cage and two chests")
+        self.assertEqual(collections.Counter(one[0] for one in first), {"cage": 1, "chest": 2}, said)
+        for words in ("a cage and two chests", "A cage  and two chests"):
+            said, new = self.added(words)
+            self.assertEqual(new, [], said)
+            self.assertIn("nothing to do", said)
+            self.assertIn(f"cage at {first[0][1]:.1f}, {first[0][2]:.1f}" if first[0][0] == "cage" else "cage at ", said)
+        for words, many in (("another cage", 1), ("another cage", 1), ("two more chests", 2), ("a cage", 1)):  # and other words are another wish
+            said, new = self.added(words)
+            self.assertEqual(len(new), many, (words, said))
+        self.there["thecourt.git"] = before["thecourt.git"]  # it was undone, or only shown
+        self.assertEqual(len(self.added("a cage and two chests")[1]), 3)
+        root, kind = load_gff(self.there["thecourt.git"])
+        root["Placeable List"].remove(next(one for one in root["Placeable List"] if furniture.ROLE_OF.get(str(one["TemplateResRef"])) == "chest"))
+        self.there["thecourt.git"] = packed(root, kind)
+        said, new = self.added("a cage and two chests")
+        self.assertEqual([one[0] for one in new], ["chest"], said)  # only what is gone
+        self.assertEqual(self.added("a cage and two chests")[1], [])
+        with mock.patch.dict(os.environ, {"AURORA_HAND": "1"}):
+            self.assertEqual(len(self.added("a cage and two chests")[1]), 3)
+
+    def test_a_full_room_says_what_is_wrong(self):
+        self.assertEqual(housing.barred(SimpleNamespace(cut=[], tight=[])), [])
+        self.assertIn("past the desk and the table:", housing.barred(SimpleNamespace(cut=[], tight=["desk", "table", "desk"]))[0])
+        self.assertIn("to the chair at 1.0, 2.0.", housing.barred(SimpleNamespace(cut=[SimpleNamespace(role="chair", x=1, y=2)], tight=["desk"]))[0])
+        self.court(rooms="a study")
+        with mock.patch.object(arrange.Layout, "round", lambda *_, **more: None), self.assertRaisesRegex(ValueError, "No room is left"):  # it said that the chairs of the study were the table
+            aurora_mcp.furnish("thecourt", "a round table with four chairs")
 
     def pictures(self):
         return [(str(one["LocName"]), str(one["Description"]), float(one["X"]), float(one["Y"]), [int(one.get(key, 0)) for key in ("Static", "Useable")]) for one in load_gff(self.there["thecourt.git"])[0]["Placeable List"]

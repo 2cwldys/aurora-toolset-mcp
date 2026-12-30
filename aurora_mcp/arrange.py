@@ -1,5 +1,6 @@
 """Puts furniture into a room so that it makes sense: backs to the wall, chairs to their table, plates on it, banners at the wall above what is low, and the doorways and the
 ways between them stay free. Each piece knows its size, each spot how far the wall is and what is there already."""
+import collections
 import heapq
 import math
 from typing import NamedTuple
@@ -8,6 +9,7 @@ import furniture
 from space import STEP, WAYS, degrees
 
 DOOR_WIDE, DOOR_DEEP = 1.5, 2.6  # meters to each side of the middle of a doorway, and before it, that stay free
+HALF_WAY, PART = 2, 24  # cells to each side of a way of 1 m, and so many of those in its middle are a part of a room where somebody can be
 WAY_WIDE = 0.8  # to each side of the way from door to door
 SEATED = 0.45  # from the edge of a table to the middle of a seat at it
 ELBOWS = 0.9  # from who sits at one table to who sits at the next one
@@ -79,6 +81,154 @@ def cells(x, y, wide, deep, turn=0.0):
     return out
 
 
+class Walked:
+    """Where one can walk in a room between its furniture. It follows what is put there, for to look at the whole floor again for each spot took seconds. half: so many cells to each side of whoever walks are free,
+    away: and so many meters to the wall"""
+    def __init__(self, room, half=HALF_WAY, away=HALF_WAY * STEP):
+        self.half, self.floor, self.things = half, [cell for cell, far in room.away.items() if far >= away], None
+        self.of, self.size, self.spot = {}, {}, room.spot  # {cell: the number of its part of the room}, {that number: its cells}
+
+    def broader(self, those):
+        """These cells with those around them where the middle of nobody can be"""
+        way = range(-self.half, self.half + 1)
+        return {(x + dx, y + dy) for x, y in those for dx in way for dy in way}
+
+    def follow(self, things):
+        """Takes in what was put there since, or all of it anew if something is gone"""
+        solid = [thing for thing in things if thing.low < 1.2 and not thing.piece.flat]  # without the free ring around it that .taken has
+        if self.things is not None and solid[:len(self.things)] == self.things:
+            for thing in solid[len(self.things):]:
+                self.take(cells(thing.x, thing.y, thing.piece.wide, thing.piece.deep, thing.turn))
+        else:
+            shut = self.broader(set().union(*(cells(thing.x, thing.y, thing.piece.wide, thing.piece.deep, thing.turn) for thing in solid)))
+            left, self.of, self.size = {cell for cell in self.floor if cell not in shut}, {}, {}
+            while left:
+                start = left.pop()
+                todo, number = [start], len(self.size)
+                for x, y in todo:  # it grows meanwhile
+                    for one in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                        if one in left:
+                            left.discard(one)
+                            todo.append(one)
+                self.size[number] = len(todo)
+                self.of.update(dict.fromkeys(todo, number))
+        self.things = solid
+
+    def take(self, those):
+        """Something stands on these cells from now on"""
+        parts = self.parts(those)
+        for number, own in parts.whole():
+            if own is not None:
+                self.size[number] -= len(own)
+                new = max(self.size) + 1
+                self.size[new] = len(own)
+                self.of.update(dict.fromkeys(own, new))
+        for cell in parts.shut:
+            if (number := self.of.pop(cell, None)) is not None:
+                self.size[number] -= 1
+
+    def parts(self, those):
+        return Parts(self, those)
+
+
+class Parts:
+    """What the floor falls into if something stands on these cells. .starts: [(the number of a part of the room, [cells])] of what hangs together right around it"""
+    def __init__(self, walked, those):
+        self.walked, of, half = walked, walked.of, walked.half + 1
+        if not those:  # a coin or a ring covers nothing
+            self.starts, self.shut = [], set()
+            return
+        x1, x2 = min(x for x, _ in those) - half, max(x for x, _ in those) + half
+        y1, y2 = min(y for _, y in those) - half, max(y for _, y in those) + half
+        self.starts = []
+        if len(those) == (x2 - x1 + 1 - 2 * half) * (y2 - y1 + 1 - 2 * half):  # it stands straight: once around it
+            self.shut = None
+            self.box = x1 + 1, y1 + 1, x2 - 1, y2 - 1
+            ring = [*((x, y1) for x in range(x1, x2)), *((x2, y) for y in range(y1, y2)), *((x, y2) for x in range(x2, x1, -1)), *((x1, y) for y in range(y2, y1, -1))]
+            run = None
+            for cell in ring:
+                if cell not in of:
+                    run = None
+                elif run is None:
+                    run = [cell]
+                    self.starts.append((of[cell], run))
+                else:
+                    run.append(cell)
+            if len(self.starts) > 1 and ring[0] in of and ring[-1] in of:
+                self.starts[0] = self.starts[0][0], self.starts.pop()[1] + self.starts[0][1]
+        else:
+            self.shut = walked.broader(those)
+            left = {one for x, y in self.shut for dx in (-1, 0, 1) for dy in (-1, 0, 1) if (one := (x + dx, y + dy)) in of and one not in self.shut}
+            while left:
+                run = [left.pop()]
+                for x, y in run:  # it grows meanwhile
+                    for one in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                        if one in left:
+                            left.discard(one)
+                            run.append(one)
+                self.starts.append((of[run[0]], run))
+
+    def whole(self):
+        """[(the number of the part it was, its cells, or None for all the rest of that part)]. Looked for from all sides at once, so a small corner is known soon, and the hall is never walked"""
+        if self.shut is None:
+            x1, y1, x2, y2 = self.box
+            self.shut = {(x, y) for x in range(x1, x2 + 1) for y in range(y1, y2 + 1)}
+        of, shut, out = self.walked.of, self.shut, {}
+        for number in dict.fromkeys(number for number, _ in self.starts):
+            those = [n for n, (one, _) in enumerate(self.starts) if one == number]
+            up, todo = {n: n for n in those}, {n: collections.deque(self.starts[n][1]) for n in those}
+            owner = {cell: n for n in those for cell in self.starts[n][1]}
+
+            def first(n, up=up):
+                while up[n] != n:
+                    n = up[n]
+                return n
+            going = set(those)
+            while len(going) > 1:
+                for n in sorted(going):
+                    if n not in going or len(going) < 2:
+                        continue
+                    for _ in range(40):
+                        if not todo[n]:
+                            going.discard(n)
+                            break
+                        x, y = todo[n].popleft()
+                        for one in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                            if one in owner:
+                                if (other := first(owner[one])) != n:  # they meet: one of them goes on for both
+                                    up[other] = n
+                                    todo[n] += todo.pop(other)
+                                    going.discard(other)
+                            elif of.get(one) == number and one not in shut:
+                                owner[one] = n
+                                todo[n].append(one)
+            done = collections.defaultdict(set)
+            for cell, n in owner.items():
+                done[first(n)].add(cell)
+            for root, own in done.items():
+                out[min(n for n in those if first(n) == root)] = number, None if root in going else own
+        self.found = [out[n] for n in sorted(out)]
+        return self.found
+
+    def rest(self, number):
+        return [own for one, own in self.found if one == number and own is not None]
+
+    def size(self, part):
+        number, own = part
+        return len(own) if own is not None else self.walked.size[number] - sum(self.walked.of.get(cell) == number for cell in self.shut) - sum(map(len, self.rest(number)))
+
+    def near(self, part, spot, far):
+        """Whether one of its cells is nearer to a spot than so many meters"""
+        (number, own), many = part, math.ceil(far / STEP) + 1
+        col, row, others = int(spot[0] // STEP), int(spot[1] // STEP), self.rest(number) if own is None else ()
+        for x in range(col - many, col + many + 1):
+            for y in range(row - many, row + many + 1):
+                one = x, y
+                if (one in own if own is not None else self.walked.of.get(one) == number and one not in self.shut and not any(one in other for other in others)) and math.dist(self.walked.spot(one), spot) < far:
+                    return True
+        return False
+
+
 class Layout:
     """One room that is being furnished. there: the Things that stand in it already, busy: [(x, y, meters)] that stay free, too, such as where somebody stands"""
     def __init__(self, room, style, deal, store, there=(), busy=()):
@@ -87,6 +237,8 @@ class Layout:
         self.things, self.taken, self.rugs, self.aisle, self.tables, self.rounds, self.most = [], set(), set(), set(), [], [], len(there) + min(MOST, 40 + EACH * len(room.tiles))
         self.frame, self.ways, self.walls, self.old, self.gone = room.frame(), self.free_ways(), self.bays(), len(there), []  # gone: those of there that made way
         self.reach = set()  # the cells before what is opened
+        self.walked = Walked(room)
+        self.guards, self.refused = False, False  # guards: nothing new may cut off a part of the room, see closes. refused: that kept something from its spot
         self.in_rows, self.rowed = {}, {}  # {role: (how many, how many rows)} that shall stand so, and {role: how many} the room has set already
         self.had, self.only, self.own = [], [], 0  # had: those of there that are what was asked for, only: [({role}, how many)], the numbers that were said, own: so many tables of the tileset have seats now
         for x, y, wide in busy:
@@ -212,10 +364,42 @@ class Layout:
         return (far, along, degrees(bay.way)) if bay.way[0] else (along, far, degrees(bay.way))
 
     # ---- floor -------------------------------------------------------------------------------------
-    def free(self, those, at_wall=False):
+    def free(self, those, at_wall=False, guarded=True):
         """Whether nothing stands on these cells and nobody has to pass there. at_wall: some of them may be beyond the floor"""
         inside = those & self.room.high.keys()
-        return bool(inside) and (at_wall or len(inside) == len(those)) and not inside & self.ways and not those & self.taken and not those & self.reach and not inside & self.aisle and self.level(inside)
+        return bool(inside) and (at_wall or len(inside) == len(those)) and not inside & self.ways and not those & self.taken and not those & self.reach and not inside & self.aisle and self.level(inside) and not (guarded and self.guards and self.closes(those))
+
+    def closes(self, those, seat=None):
+        """Whether something on these cells cuts off a part of the room to which one could walk before, on a way of 1 m: one where somebody can be, or where a seat stands. seat: (x, y) where somebody will
+        sit at it, and nobody gets to them if that is cut off already"""
+        self.walked.follow(self.things)
+        parts = self.walked.parts(those)
+        if len(parts.starts) < 2 and not seat:
+            return False
+        whole = parts.whole()
+        starts = [(x + 2 * way[0], y + 2 * way[1]) for x, y, way in self.room.doors]
+        by_size = sorted(whole, key=parts.size, reverse=True)
+        main = next((part for part in by_size if any(parts.near(part, start, 1) for start in starts)), None) if starts else next(iter(by_size), None)
+        closed = seat and not (main and parts.near(main, seat, 1.6))
+        if not closed and len(whole) > 1:
+            label, seats = (main or by_size[0])[0], [(thing.x, thing.y) for thing in self.things if thing.role in furniture.SEATS]
+            closed = any(part is not main and part[0] == label and (parts.size(part) >= PART or any(parts.near(part, spot, 1.2) for spot in seats)) for part in whole)
+        self.refused = self.refused or bool(closed)
+        return bool(closed)
+
+    def cut_off(self, things):
+        """Those of these seats to which nobody gets from a door, not even on a way of 0.75 m"""
+        self.walked.follow(self.things)
+        of, doors = self.walked.of, [(x + 1.5 * way[0], y + 1.5 * way[1]) for x, y, way in self.room.doors]
+        near = lambda spot, far: [(col + dx, row + dy) for col, row in [self.room.cell(*spot)] for dx in range(-far, far + 1) for dy in range(-far, far + 1)]
+        from_door = {of[cell] for spot in doors for cell in near(spot, 4) if cell in of}
+        doubtful = [thing for thing in things if doors and not any(of.get(cell) in from_door for cell in near((thing.x, thing.y), 8))]
+        if not doubtful:  # whoever gets there on a way of 1 m needs no other
+            return []
+        narrow = Walked(self.room, 1, 1.5 * STEP)
+        narrow.follow(self.things)
+        from_door = {narrow.of[cell] for spot in doors for cell in near(spot, 4) if cell in narrow.of}
+        return [thing for thing in doubtful if not any(narrow.of.get(cell) in from_door for cell in near((thing.x, thing.y), 8))]
 
     @staticmethod
     def before(piece, role, x, y, turn):
@@ -295,7 +479,7 @@ class Layout:
                         continue
                     for along, off in self.along(bay, piece.wide):
                         x, y, turn = self.at_bay(bay, piece, along)
-                        if not self.free(cells(x, y, piece.wide, piece.deep, turn), at_wall=True):
+                        if not self.free(its := cells(x, y, piece.wide, piece.deep, turn), at_wall=True, guarded=False):
                             continue
                         ahead = (piece.deep + before) / 2
                         strip = cells(x - bay.way[0] * ahead, y - bay.way[1] * ahead, piece.wide * 0.8, before, turn)
@@ -303,6 +487,8 @@ class Layout:
                             continue
                         worth = self.worth(self.frame.of(x, y), [self.frame.of(thing.x, thing.y) for thing in out], near, apart)
                         if worth is not None and (best is None or worth - 0.8 * off + 0.2 * min(bay.end - bay.start, 5) > best[0]):
+                            if self.guards and (self.closes(its) or role == "desk" and self.closes(cells(x - bay.way[0] * 0.5, y - bay.way[1] * 0.5, piece.wide, piece.deep + 1.0, turn), (x - bay.way[0] * 1.2, y - bay.way[1] * 1.2))):
+                                continue  # a desk with its chair. Asked for each spot of a wall, and not only for the best one, it took as long as all the rest
                             best = worth - 0.8 * off + 0.2 * min(bay.end - bay.start, 5), x, y, turn
             best = best or not self.walls and self.at_edge(piece, near)
             if not best:
@@ -546,7 +732,18 @@ class Layout:
 
     def key(self, role, u, v, turn=None, more=0.0):
         """What a room is about: as near to this spot of the frame as there is room -> it or None"""
-        return next(iter(self.near(role, u, v, 1, turn, more=more)), None)
+        return next(iter(self.surely(lambda: self.near(role, u, v, 1, turn, more=more))), None)
+
+    def surely(self, some):
+        """What a room is about comes also where it leaves only a narrow way, if there is no better spot: no council without its table. some: puts it there -> what that gives"""
+        self.refused, guards = False, self.guards
+        if (made := some()) or not guards or not self.refused:
+            return made
+        self.guards = False
+        try:
+            return some()
+        finally:
+            self.guards = guards
 
     def own_tables(self, chair="stool"):
         """The tables that the tileset has put into the room get two to four seats each and something to drink -> how many"""

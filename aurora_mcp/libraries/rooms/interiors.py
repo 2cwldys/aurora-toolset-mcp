@@ -82,15 +82,14 @@ def courtroom(a):
     long, deep = max(table.wide, table.deep), min(table.wide, table.deep)
     turn, u, v = a.facing("back"), f.long - 2.2 - deep / 2, 0.0
     behind = deep / 2 + 0.3 + chair.deep / 2
-    for at_u, at_v in a.around(u, v, far=5):
-        if a.free(cells(*f.at(at_u + behind, at_v), chair.wide, chair.deep, turn)) and (high := a.stand("long table", *f.at(at_u, at_v), turn + 90 * (table.deep > table.wide), number=number)):
-            u, v = at_u, at_v
-            for aside in (0, -1.3, 1.3) if long > 3.4 else (0,):
-                a.stand(seat, *f.at(u + behind, v + aside), turn, number=0)
-            for along in (-0.8, 0.8):
-                a.on(high, "candle", along)
-            a.on(high, "open book")
-            break
+    those = lambda at_u, at_v: a.free(cells(*f.at(at_u + behind, at_v), chair.wide, chair.deep, turn)) and a.stand("long table", *f.at(at_u, at_v), turn + 90 * (table.deep > table.wide), number=number)
+    if high := a.surely(lambda: next(filter(None, (those(*spot) for spot in a.around(u, v, far=5))), None)):
+        u, v = f.of(high.x, high.y)
+        for aside in (0, -1.3, 1.3) if long > 3.4 else (0,):
+            a.surely(lambda: a.stand(seat, *f.at(u + behind, v + aside), turn, number=0))
+        for along in (-0.8, 0.8):
+            a.on(high, "candle", along)
+        a.on(high, "open book")
     for side in (-1, 1):
         a.stand("standing light", *f.at(u, v + side * (long / 2 + 0.9)))
     if f.broad > 7 and (desk := a.key("desk", u - 2.6, v + long / 2, a.facing("right"))):  # of the scribe
@@ -214,7 +213,7 @@ def barracks(a):
     for bunk in a.at_wall("bunk", ("left", "right"), 10, before=0.9, apart=2.2):
         sin, cos = math.sin(math.radians(bunk.turn)), math.cos(math.radians(bunk.turn))
         a.stand("chest", bunk.x + (bunk.piece.deep / 2 + 0.45) * sin, bunk.y - (bunk.piece.deep / 2 + 0.45) * cos, bunk.turn)
-    a.table(f.long * 0.5, 0, role="long table", chair="bench")
+    a.surely(lambda: a.table(f.long * 0.5, 0, role="long table", chair="bench"))
     a.at_wall("weapon rack", ("head", "entry", "left", "right"), 2)
     a.at_wall("shield rack", ("head", "entry", "left", "right"))
     a.corner("barrel", 2)
@@ -244,7 +243,7 @@ def smithy(a):
     for forge in a.at_wall("forge", ("head", "left", "right"), before=2.2, near=(f.long, 0)):
         sin, cos = math.sin(math.radians(forge.turn)), math.cos(math.radians(forge.turn))
         far = forge.piece.deep / 2
-        a.stand("anvil", forge.x + (far + 1.5) * sin, forge.y - (far + 1.5) * cos, forge.turn)
+        a.surely(lambda: a.stand("anvil", forge.x + (far + 1.5) * sin, forge.y - (far + 1.5) * cos, forge.turn))
         a.stand("trough", forge.x + (far + 0.6) * sin + 1.7 * cos, forge.y - (far + 0.6) * cos + 1.7 * sin, forge.turn)
     a.at_wall("firewood", near=(f.long, 2))
     a.at_wall("weapon rack", many=2)
@@ -481,7 +480,7 @@ def council(a):
     row = max(a.piece("long table", 0)[1][3:5])
     many = 2 if f.long > 2 * row + 6 else 1
     for n in range(many):
-        a.table(f.long / 2 + (n - (many - 1) / 2) * row, 0, ends=(1,) if n == many - 1 else (), rug="rug")
+        a.surely(lambda: a.table(f.long / 2 + (n - (many - 1) / 2) * row, 0, ends=(1,) if n == many - 1 else (), rug="rug"))
     a.hang("wall map", ("head",), 1, near=(f.long, 0))
     a.at_wall("bookcase", ("left", "right"), 2)
     a.at_wall("fireplace", ("left", "right"), before=1.2)
@@ -763,24 +762,27 @@ def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=Non
         layout = Layout(room, seen if style == "plain" and seen else style, random.Random(zlib.crc32(f"{words}|{name}|{seed}|{min(tiles)}".encode())), store or furniture.Store(ground.haks), there, busy)
         layout.ways_to(("altar", "throne"))
         layout.in_rows = {role: (many, int(where.split()[1])) for role, many, where in asks if where.startswith("rows ") and many}
-        layout.guests, layout.only, layout.at, layout.him, layout.strayed = guests, [*said.values()], at and layout.frame.of(*at), him, []
+        layout.guests, layout.only, layout.at, layout.him, layout.strayed, layout.tight, layout.cut = guests, [*said.values()], at and layout.frame.of(*at), him, [], [], []
         layout.doors, layout.asked = doors, {role for role, many, _ in asks if many}
         layout.sky = None if names is None else openair.Scene(layout, names)
         for role, many, where in ahead:  # what found no place, or not enough of them, comes first in the second try
             if not tableless(layout, role, where):
-                extra(layout, role, many, where)
+                asked_for(layout, role, many, where)
         if recipe:  # it brings no more than was said, and leaves those that have a place of their own to the words
             late = lambda role: sum(many for other, many, where in asks if other == role and (where or role in own)) - sum(many for other, many, where in ahead if other == role and (where or role in own))
             layout.only = [*((those, many - late(role)) for role, (those, many) in said.items()), *((furniture.same(role), 0) for role in (*none, *(other for role in layout.in_rows if role != "desk" for other in (("bench", "pew") if role in ("bench", "pew") else (role,)))))]  # rows that were asked for stand where its own ones would
+            layout.guards = layout.sky is None  # what a room brings by itself leaves a way, too: one in six had a corner where nobody got to
             recipe(layout)
+            layout.guards, layout.refused = False, False
             layout.only = [*said.values()]
         layout.missing, layout.kind = [], recipe.__name__.replace("_", " ") if recipe else "room"
         for role, many, where in asks:
             have = sum(thing.role in (said[role][0] if role in said else (role, *furniture.ALIKE.get(role, ()))) for thing in layout.new) + layout.own * (role == "table")
             if many and (have < many or where and not ahead) and not tableless(layout, role, where):
-                have += extra(layout, role, max(many - have, many if where else 0), where)
+                have += asked_for(layout, role, max(many - have, many if where else 0), where)
             if have < many:
                 layout.missing.append((role, many - have, where))
+        layout.cut = layout.cut_off([thing for thing in layout.new if thing.role in furniture.SEATS]) if asks and layout.sky is None else []
         if not layout.missing or ahead:
             break
         ahead = [ask for ask in layout.missing if ask[0] not in ON_TOP]
@@ -922,6 +924,17 @@ def at_his(a, role, him):
     return next((a.put(piece, *spot, turn, role) for spot in spots if a.takes(role) and a.on_its_way(piece, *spot, turn)), None)
 
 
+def asked_for(a, role, many, where=""):
+    """The same as extra, but where it cuts off no part of the room, if there is such a spot. a.tight: the roles for which there was none"""
+    a.guards, a.refused = a.sky is None, False
+    done = extra(a, role, many, where)
+    a.guards = False
+    if done < many and a.refused and (more := extra(a, role, many - done, where)) > 0:
+        a.tight.append(role)
+        done += more
+    return done
+
+
 def extra(a, role, many, where=""):
     """Furniture that was named. where: as in furniture.Ask -> how many of it found a place"""
     if (done := under_the_sky(a, role, many, where)) is not None:
@@ -961,7 +974,7 @@ def extra(a, role, many, where=""):
         return len(a.things) - before
     if role in HANGING and beside and relation in ("behind", "above"):
         back = a.behind(beside)
-        a_thing = other != furniture.SOMEBODY and relation == "behind"
+        a_thing = other != furniture.SOMEBODY
         far_off = lambda thing: aside((thing.x, thing.y), beside) if a_thing else min(math.dist(f.of(thing.x, thing.y), spot) for spot in (back, f.of(beside.x, beside.y)))
         most = in_line(beside.piece) + (many // 2) * max(1.5, a.piece(role, 0).wide + 0.1) if a_thing else ASTRAY  # several hang to both sides
         close = [thing for thing in a.things[:a.old] if thing.role == role and (far_off(thing) <= 2 * ASTRAY if a_thing else math.dist(f.of(thing.x, thing.y), back) <= ASTRAY)]

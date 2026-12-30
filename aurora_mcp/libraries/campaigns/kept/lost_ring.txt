@@ -14,6 +14,7 @@ accepted: after update 358, 2026-12-26, ed04a4b4: the first one
 accepted: after update 359, 2026-12-27, a5c3d6cd: the bar of the tavern is called Bar in the game since f2025fb2
 accepted: after update 453, 2026-12-27, 1ba57f13: a dress is called a dress, and no longer Conjurer's Robe
 accepted: after update 566, 2026-12-28, e04f3716: the look over an area also says when nothing at all is heard in it
+accepted: after update 647, 2026-12-30, b1569a94: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
 ---
 said 1
   - Made and saved: oldcrypt (Old Crypt), Keep, 6 x 6 tiles
@@ -37,7 +38,7 @@ said 2
   - Exit 1 at tile (1, 0)
   - Doors: in 1 doorways
   - Room 2 is furnished as a tavern, plain: 1 bar, 36 stools, 5 kegs, 1 sideboard, 1 fireplace, 8 round tables, 3 barrels, 5 trophies, 1 dartboard, 6 torches. Spots: bar 52.4, 15; fireplace 45, 4.8; open floor 4 x 19 m around 37, 15.2
-  - Room 3 is furnished as an entrance, plain: 3 runners, 4 statues, 2 benches, 1 side table, 4 plants, 4 banners, 4 paintings, 6 torches. Spots: open floor 18 x 8 m around 15.5, 50
+  - Room 3 is furnished as an entrance, plain: 3 runners, 4 statues, 2 benches, 1 side table, 3 plants, 4 banners, 4 paintings, 6 torches. Spots: open floor 18 x 8 m around 15.5, 50
   - Every room can be reached on foot.
   - 1 door in Millbrook leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (15.0, 1.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
   - LEFT OVER: 'a quest: Marta has lost her ring in the Old Crypt, for 200 gold'. make_quest(what="a quest: Marta has lost her ring in the Old Crypt, for 200 gold") would do it, but: nobody is called 'Marta'. There are: nobody. Somebody new needs a few words, and then this quest again: make_person(who="Marta: a guard in chainmail", area="millbrook"). Nothing was changed.
@@ -76,7 +77,7 @@ said 8
   - Tiles with buildings and features 3%, roads, streams and walls 22%, bare ground 47%, trees 0%, water 0%, rocks 0%.
   - Nothing at all is heard in it: no music, no background, no sound.
   picture: 1100 x 918
-    | #978471 #796d61 #34353b #20242f
+    | #978470 #796d61 #34353b #20242f
     | #20242f #20242f #36353a #20242f
     | #272a33 #38393f #72675e #8e7e6d
     | #353439 #323238 #665c54 #887766
@@ -150,20 +151,17 @@ module
     creature marta: at 38.0 22.0, 45°
     door nw_door_normal: at 15.0 1.0, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-    placeable dd_pl_paint1: at 26.2 44.3, 180°
+    placeable dd_pl_paint1: at 24.6 50.0, 270°
     placeable plc_barrel: at 54.4 24.5, 0°
-    placeable plc_bench: at 15.8 45.3, 180°
-    placeable plc_bench: at 16.2 54.7, 0°
+    placeable plc_bench: at 16.8 54.7, 0°
+    placeable plc_bench: at 25.2 44.3, 180°
     placeable plc_cabinet: at 54.5 15.2, 270°
-    placeable plc_keg: at 49.2 6.3, 172°
-    placeable plc_keg: at 49.9 5.6, 189°
-    placeable plc_keg: at 54.3 11.8, 270°
+    placeable plc_keg: at 50.2 6.3, 172°
+    placeable plc_keg: at 50.9 5.6, 189°
+    placeable plc_keg: at 54.3 10.5, 270°
     placeable plc_keg: at 54.3 18.2, 270°
     placeable plc_keg: at 54.3 19.2, 270°
-    placeable plc_pottedplant: at 5.5 45.4, 0°, 0.70 times as large
-    placeable plc_pottedplant: at 24.5 45.6, 0°, 0.70 times as large
-    placeable plc_statue1: at 14.0 45.6, 180°
-    placeable plc_statue1: at 19.0 54.4, 0°
+    placeable plc_statue1: at 17.8 45.6, 180°
     placeable plc_stool: at 39.8 7.1, 92°
     placeable plc_stool: at 40.4 11.4, 156°
     placeable plc_stool: at 40.0 13.3, 50°
@@ -250,32 +248,34 @@ module
     placeable tm_pl_trophydeer: at 32.5 14.4, 0°
     placeable tm_pl_trophydeer: at 35.4 9.5, 270°
     placeable tm_pl_trophydeer: at 45.0 5.4, 0°
+    placeable tm_pl_vasefrngrn: at 5.4 45.3, 0°, 0.55 times as large
     placeable tm_pl_vasefrngrn: at 5.4 54.7, 0°, 0.55 times as large
-    placeable tm_pl_vasefrngrn: at 24.4 44.3, 0°, 0.55 times as large
-    placeable x0_painting: at 16.2 45.3, 180°
-    placeable x0_painting: at 24.6 50.8, 270°
-    placeable x0_painting2: at 5.3 49.5, 90°
+    placeable tm_pl_vasefrngrn: at 24.6 54.7, 0°, 0.55 times as large
+    placeable x0_painting: at 5.3 50.0, 90°
+    placeable x0_painting: at 24.4 44.5, 90°
+    placeable x0_painting2: at 27.5 44.3, 180°
     placeable x2_plc_tablernd: at 40.9 12.5, 270°
     placeable x2_plc_tablernd: at 46.8 7.3, 270°
     placeable x2_plc_tablernd: at 47.0 17.7, 270°
     placeable x2_plc_tablernd: at 47.2 22.5, 270°
-    placeable x3_plc_barrel1: at 49.0 5.4, 180°
+    placeable x3_plc_barrel1: at 50.0 5.4, 180°
     placeable x3_plc_barrel2: at 54.4 5.5, 0°
     placeable x3_plc_dartbrd: at 34.4 27.0, 90°
-    placeable x3_plc_flgrav06: at 11.5 54.6, 0°
-    placeable x3_plc_flgrav06: at 15.2 45.4, 180°
-    placeable x3_plc_flgrav06: at 16.2 54.6, 0°
-    placeable x3_plc_flgrav06: at 27.5 44.4, 180°
+    placeable x3_plc_flgrav06: at 10.2 45.4, 180°
+    placeable x3_plc_flgrav06: at 15.0 45.4, 180°
+    placeable x3_plc_flgrav06: at 15.8 54.6, 0°
+    placeable x3_plc_flgrav06: at 27.2 45.6, 0°
+    placeable x3_plc_statuec: at 13.5 45.6, 180°
     placeable x3_plc_statuec: at 14.5 54.4, 0°
-    placeable x3_plc_statuec: at 26.8 45.4, 0°
+    placeable x3_plc_statuec: at 18.5 54.4, 0°
     placeable x3_plc_table002: at 52.4 15.0, 270°, LocName "Bar"
       VarTable: AU_GOES_FOR bar
-    placeable x3_plc_torch003: at 5.4 51.5, 90°
-    placeable x3_plc_torch003: at 12.2 45.4, 180°
-    placeable x3_plc_torch003: at 13.0 54.6, 0°
-    placeable x3_plc_torch003: at 17.5 54.6, 0°
-    placeable x3_plc_torch003: at 24.4 44.5, 90°
-    placeable x3_plc_torch003: at 24.6 49.5, 270°
+    placeable x3_plc_torch003: at 5.4 51.0, 90°
+    placeable x3_plc_torch003: at 11.5 45.4, 180°
+    placeable x3_plc_torch003: at 16.0 45.4, 180°
+    placeable x3_plc_torch003: at 16.8 54.6, 0°
+    placeable x3_plc_torch003: at 24.6 51.5, 270°
+    placeable x3_plc_torch003: at 26.5 44.4, 180°
     placeable x3_plc_torch003: at 33.0 15.6, 0°
     placeable x3_plc_torch003: at 35.4 8.2, 90°
     placeable x3_plc_torch003: at 35.6 27.2, 270°

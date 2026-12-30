@@ -4,11 +4,11 @@ call: new_area(name="Millbrook", tileset="Rural", width=12, height=12, rooms="a 
 call: new_area(name="The Golden Goose", inside_of="Millbrook > tavern")
 call: make_person(who="Old Marta: a fat innkeeper in a brown dress who stands behind the bar and says 'A bed?'", area="The Golden Goose")
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, villages jobs.ALIKE, villages jobs.MORE
-accepted: after update 321, 2026-12-26, 528aaf45: two changes came together: the sky of its ground, and a village with one green
-accepted: after update 321, 2026-12-26, 2b513378: the tables that belong to the floor of a tileset's inn have seats of their own, and these count: the tavern gets fewer tables and stools besides
 accepted: after update 359, 2026-12-27, a7da9864: the bar and the counter of a room have the name that people call them by
 accepted: after update 453, 2026-12-27, 99364222: a dress is called a dress, and no longer Conjurer's Robe
 accepted: after update 598, 2026-12-29, 3f139408: a bedroom that is a ready-made parlour gets the bed that it is named for
+accepted: after update 647, 2026-12-30, f7c60833: What is asked for takes no spot that cuts off a part of the room, so some of it stands elsewhere
+accepted: after update 647, 2026-12-30, 001fd16a: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Rural, 12 x 12 tiles
@@ -39,7 +39,7 @@ said 2
   - Kitchen Room at tile (3, 2), turned 2x
   - Doors: in 7 doorways
   - Lights of 30 tiles, 19 of them lit
-  - Room 1 is furnished as a tavern, plain: 1 bar, 30 stools, 4 kegs, 1 sideboard, 1 fireplace, 4 round tables, 3 barrels, 1 crate, 5 trophies, 1 dartboard, 6 torches, with seats at 4 tables of the tileset. Spots: bar 55.1, 11.1; fireplace 39.8, 18.6; open floor 8 x 12 m around 37.5, 11.5
+  - Room 1 is furnished as a tavern, plain: 1 bar, 25 stools, 4 kegs, 1 sideboard, 1 fireplace, 3 round tables, 3 barrels, 5 trophies, 1 dartboard, 6 torches, with seats at 4 tables of the tileset. Spots: bar 53.6, 9.6; fireplace 39.8, 18.6; open floor 18 x 5 m around 42.9, 9.9
   - Room 3 has what was named for it: 1 bed. Spots: open floor 3 x 4 m around 16.9, 14.9
   - Room 4 has what was named for it: 1 bed. Spots: open floor 3 x 13 m around 24.2, 28.4
   - Room 5 has what was named for it: 1 bed. Spots: open floor 4 x 9 m around 4, 9.9
@@ -48,7 +48,7 @@ said 2
 said 3
   - Made 'Old Marta', blueprint old_marta: Human woman, Commoner 1, True Neutral. Chosen or said: head 16; skin normal; hair gray; faction Commoner; portrait hu_f_20_; sound set Human, Female, Older, Strange Hermit. Wears: Brown Dress. Spoken to, in the conversation old_marta, it says 'A bed?'.
   - In thegoldengoose and saved, nothing more to do:
-  - Old Marta: stand behind the bar, (56.6, 11.1)
+  - Old Marta: stand behind the bar, (55.1, 9.6)
   - new item brown_dress (Brown Dress): Leather 1, Cloth 1: 3 (brown), Leather 2, Cloth 2: 174 (dark brown)
 module
   au_barred.nss: as in libraries/life/scripts
@@ -121,7 +121,7 @@ module
       | j c j j j g
   thegoldengoose.git
     sounds and music: AmbientSndDay 107, AmbientSndNight 107, MusicBattle 40, MusicDay 22, MusicNight 23
-    creature old_marta: at 56.6 11.1, 90°, ScriptHeartbeat au_life
+    creature old_marta: at 55.1 9.6, 90°, ScriptHeartbeat au_life
       VarTable: AU_DO stand, AU_EVERY 30, AU_SAYS 4, AU_SAY_1 "*wipes a mug*", AU_SAY_2 "Rooms are upstairs, trouble is outside.", AU_SAY_3 "What will it be?", AU_SAY_4 "The stew is fresh. Fresh enough."
     door nw_door_normal: at 10.0 5.0, 270°
     door nw_door_normal: at 20.0 5.0, 270°
@@ -130,95 +130,83 @@ module
     door nw_door_normal: at 35.0 3.3, 180°, LinkedTo millbrook_to_thegoldengoose, LinkedToFlags 1, Tag thegoldengoose_to_millbrook
     door nw_door_normal: at 45.0 20.0, 0°
     door nw_door_strong: at 35.0 20.0, 0°
-    placeable plc_barrel: at 41.5 18.3, 0°
     placeable plc_bed: at 7.3 9.6, 270°
     placeable plc_bed: at 14.8 13.6, 180°
     placeable plc_bed: at 27.3 27.4, 270°
-    placeable plc_box3: at 42.9 17.3, 11°
     placeable plc_cabinet: at 31.8 2.8, 270°
-    placeable plc_keg: at 42.7 18.6, 4°
-    placeable plc_keg: at 57.5 4.1, 270°
-    placeable plc_keg: at 57.6 6.1, 270°
-    placeable plc_keg: at 57.6 16.9, 270°
-    placeable plc_stool: at 29.8 15.9, 77°
-    placeable plc_stool: at 30.6 9.2, 129°
-    placeable plc_stool: at 31.0 11.4, 31°
-    placeable plc_stool: at 30.9 14.2, 169°
-    placeable plc_stool: at 32.5 8.9, 210°
-    placeable plc_stool: at 31.6 17.0, 343°
-    placeable plc_stool: at 32.9 11.1, 307°
-    placeable plc_stool: at 32.6 15.6, 272°
-    placeable plc_stool: at 47.6 10.1, 90°
-    placeable plc_stool: at 48.0 14.6, 114°
-    placeable plc_stool: at 49.0 8.6, 177°
-    placeable plc_stool: at 49.2 16.6, 6°
-    placeable plc_stool: at 49.5 11.5, 342°
-    placeable plc_stool: at 49.9 13.9, 202°
-    placeable plc_stool: at 50.6 10.1, 268°
-    placeable plc_stool: at 50.7 15.8, 293°
-    placeable plc_stool: at 51.9 6.5, 102°
+    placeable plc_keg: at 46.6 1.4, 180°
+    placeable plc_keg: at 57.6 9.2, 270°
+    placeable plc_keg: at 57.6 10.7, 270°
+    placeable plc_keg: at 57.6 13.4, 270°
+    placeable plc_stool: at 30.4 9.4, 115°
+    placeable plc_stool: at 30.1 14.6, 110°
+    placeable plc_stool: at 31.5 11.5, 8°
+    placeable plc_stool: at 31.1 16.6, 14°
+    placeable plc_stool: at 32.3 8.7, 203°
+    placeable plc_stool: at 32.1 13.8, 202°
+    placeable plc_stool: at 33.1 10.5, 289°
+    placeable plc_stool: at 33.0 15.5, 283°
+    placeable plc_stool: at 39.2 14.4, 140°
+    placeable plc_stool: at 38.9 16.3, 57°
+    placeable plc_stool: at 40.9 16.8, 330°
+    placeable plc_stool: at 41.5 14.9, 247°
+    placeable plc_stool: at 51.9 6.5, 101°
+    placeable plc_stool: at 52.3 8.4, 90°
+    placeable plc_stool: at 52.3 9.2, 90°
+    placeable plc_stool: at 52.3 10.0, 90°
+    placeable plc_stool: at 52.3 10.9, 90°
     placeable plc_stool: at 52.4 12.9, 100°
-    placeable plc_stool: at 51.6 16.6, 102°
-    placeable plc_stool: at 52.9 7.6, 8°
-    placeable plc_stool: at 53.4 13.9, 11°
-    placeable plc_stool: at 53.9 6.6, 264°
-    placeable plc_stool: at 53.8 9.0, 90°
-    placeable plc_stool: at 53.8 9.9, 90°
-    placeable plc_stool: at 53.8 10.7, 90°
-    placeable plc_stool: at 53.8 11.5, 90°
-    placeable plc_stool: at 53.8 16.7, 270°
-    placeable plc_stool: at 55.7 7.3, 89°
+    placeable plc_stool: at 51.6 16.6, 95°
+    placeable plc_stool: at 53.9 6.6, 275°
+    placeable plc_stool: at 53.8 16.7, 273°
+    placeable plc_stool: at 54.6 12.9, 259°
+    placeable plc_stool: at 56.7 6.2, 174°
     placeable plc_stool: at 58.3 2.8, 0°
-    placeable plc_stool: at 57.7 7.3, 259°
-    placeable tm_pl_btlclear: at 49.1 10.1, 0.8 up, 16°
-    placeable tm_pl_btlclear: at 53.3 13.0, 0.8 up, 282°
-    placeable tm_pl_btlgreen: at 52.5 16.8, 0.8 up, 240°
-    placeable tm_pl_btlgreen: at 52.7 6.7, 0.8 up, 68°
-    placeable tm_pl_btlgreen: at 55.3 11.6, 0.9 up, 75°
-    placeable tm_pl_btlgreen: at 56.5 7.5, 0.8 up, 267°
-    placeable tm_pl_candle05: at 31.2 15.6, 0.8 up, 31°
-    placeable tm_pl_candle05: at 31.7 10.1, 0.8 up, 11°
-    placeable tm_pl_candle05: at 49.3 15.2, 0.8 up, 188°
-    placeable tm_pl_candle05: at 52.9 6.5, 0.8 up, 43°
-    placeable tm_pl_candle05: at 53.4 12.8, 0.8 up, 324°
-    placeable tm_pl_candle05: at 52.7 16.6, 0.8 up, 79°
-    placeable tm_pl_candle05: at 55.4 9.6, 0.9 up, 86°
-    placeable tm_pl_candle05: at 56.6 7.3, 0.8 up, 317°
+    placeable plc_stool: at 57.7 7.3, 271°
+    placeable tm_pl_btlgreen: at 31.5 15.2, 0.8 up, 197°
+    placeable tm_pl_btlgreen: at 52.5 16.8, 0.8 up, 300°
+    placeable tm_pl_btlgreen: at 52.7 6.7, 0.8 up, 280°
+    placeable tm_pl_btlgreen: at 53.3 13.0, 0.8 up, 329°
+    placeable tm_pl_btlgreen: at 53.8 10.1, 0.9 up, 18°
+    placeable tm_pl_btlgreen: at 56.5 7.5, 0.8 up, 92°
+    placeable tm_pl_candle05: at 31.7 10.0, 0.8 up, 137°
+    placeable tm_pl_candle05: at 40.1 15.5, 0.8 up, 268°
+    placeable tm_pl_candle05: at 52.9 6.5, 0.8 up, 97°
+    placeable tm_pl_candle05: at 53.5 12.8, 0.8 up, 43°
+    placeable tm_pl_candle05: at 52.7 16.6, 0.8 up, 346°
+    placeable tm_pl_candle05: at 53.9 8.2, 0.9 up, 181°
+    placeable tm_pl_candle05: at 56.6 7.3, 0.8 up, 282°
     placeable tm_pl_fireplace2: at 39.8 17.7, 0°, 0.62 times as large
-    placeable tm_pl_mugbrnfl: at 31.4 10.8, 0.8 up, 13°
-    placeable tm_pl_mugbrnfl: at 30.5 15.7, 0.8 up, 295°
-    placeable tm_pl_mugbrnfl: at 32.1 9.6, 0.8 up, 231°
-    placeable tm_pl_mugbrnfl: at 31.8 15.5, 0.8 up, 317°
-    placeable tm_pl_mugbrnfl: at 49.5 14.6, 0.8 up, 252°
-    placeable tm_pl_mugbrnfl: at 49.1 15.8, 0.8 up, 289°
-    placeable tm_pl_mugbrnfl: at 49.8 10.0, 0.8 up, 175°
-    placeable tm_pl_mugbrnfl: at 53.1 6.6, 0.8 up, 344°
-    placeable tm_pl_mugbrnfl: at 55.4 10.6, 0.9 up, 84°
-    placeable tm_pl_mugbrnfl: at 55.4 12.6, 0.9 up, 143°
-    placeable tm_pl_mugbrnfl: at 56.9 7.5, 0.8 up, 181°
-    placeable tm_pl_tablepoor: at 31.7 10.2, 270°
-    placeable tm_pl_tablepoor: at 49.1 10.1, 270°
-    placeable tm_pl_tnkrdpwtfl: at 31.1 9.8, 0.8 up, 269°
-    placeable tm_pl_tnkrdpwtfl: at 31.3 16.2, 0.8 up, 329°
-    placeable tm_pl_tnkrdpwtfl: at 32.3 10.5, 0.8 up, 319°
-    placeable tm_pl_tnkrdpwtfl: at 49.0 9.4, 0.8 up, 98°
-    placeable tm_pl_tnkrdpwtfl: at 52.9 16.8, 0.8 up, 279°
-    placeable tm_pl_tnkrdpwtfl: at 53.7 13.0, 0.8 up, 154°
-    placeable tm_pl_trophybear: at 21.4 10.0, 270°
-    placeable tm_pl_trophybear: at 21.8 2.4, 0°
-    placeable tm_pl_trophybear: at 58.2 17.6, 180°
-    placeable tm_pl_trophydeer: at 37.6 2.7, 270°
-    placeable tm_pl_trophydeer: at 55.9 1.4, 0°
-    placeable x2_plc_tablernd: at 31.2 15.6, 270°
-    placeable x2_plc_tablernd: at 49.4 15.2, 270°
-    placeable x3_plc_barrel2: at 58.0 1.8, 0°
+    placeable tm_pl_mugbrnfl: at 31.9 9.4, 0.8 up, 225°
+    placeable tm_pl_mugbrnfl: at 31.7 14.5, 0.8 up, 188°
+    placeable tm_pl_mugbrnfl: at 39.5 15.9, 0.8 up, 284°
+    placeable tm_pl_mugbrnfl: at 40.8 15.2, 0.8 up, 127°
+    placeable tm_pl_mugbrnfl: at 53.1 6.7, 0.8 up, 63°
+    placeable tm_pl_mugbrnfl: at 53.8 9.1, 0.9 up, 317°
+    placeable tm_pl_mugbrnfl: at 53.9 11.1, 0.9 up, 125°
+    placeable tm_pl_mugbrnfl: at 53.7 13.0, 0.8 up, 295°
+    placeable tm_pl_tablepoor: at 31.5 15.2, 270°
+    placeable tm_pl_tablepoor: at 40.1 15.5, 270°
+    placeable tm_pl_tnkrdpwtfl: at 31.1 9.8, 0.8 up, 312°
+    placeable tm_pl_tnkrdpwtfl: at 30.8 15.0, 0.8 up, 281°
+    placeable tm_pl_tnkrdpwtfl: at 32.1 15.4, 0.8 up, 289°
+    placeable tm_pl_tnkrdpwtfl: at 52.9 16.8, 0.8 up, 323°
+    placeable tm_pl_tnkrdpwtfl: at 56.9 7.4, 0.8 up, 293°
+    placeable tm_pl_trophybear: at 23.0 18.6, 180°
+    placeable tm_pl_trophyboar: at 58.6 14.4, 90°
+    placeable tm_pl_trophydeer: at 58.6 10.0, 90°
+    placeable x0_hangshield: at 25.4 1.4, 180°
+    placeable x0_hangshield: at 58.6 3.6, 270°
+    placeable x2_plc_tablernd: at 31.8 10.0, 270°
+    placeable x3_plc_barrel1: at 47.6 1.8, 180°
+    placeable x3_plc_barrel2: at 58.0 17.1, 0°
     placeable x3_plc_barrel2: at 58.0 18.2, 0°
-    placeable x3_plc_dartbrd: at 58.5 15.9, 270°
-    placeable x3_plc_table002: at 55.2 11.1, 270°, LocName "Bar"
+    placeable x3_plc_dartbrd: at 58.5 6.4, 270°
+    placeable x3_plc_table002: at 53.7 9.6, 270°, LocName "Bar"
       VarTable: AU_GOES_FOR bar
+    placeable x3_plc_torch003: at 23.8 1.6, 180°
+    placeable x3_plc_torch003: at 29.9 1.6, 180°
     placeable x3_plc_torch003: at 30.0 18.4, 0°
-    placeable x3_plc_torch003: at 47.3 15.6, 90°
-    placeable x3_plc_torch003: at 47.6 1.6, 180°
-    placeable x3_plc_torch003: at 54.9 18.5, 0°
-    placeable x3_plc_torch003: at 57.3 1.8, 270°
-    placeable x3_plc_torch003: at 58.4 10.2, 270°
+    placeable x3_plc_torch003: at 49.8 18.4, 0°
+    placeable x3_plc_torch003: at 54.4 1.6, 180°
+    placeable x3_plc_torch003: at 57.3 18.2, 270°

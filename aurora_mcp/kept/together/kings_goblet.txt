@@ -5,11 +5,11 @@ call: make_person(who="King Aldric: an old king with a white beard in a crimson 
 call: make_thing(what="a golden goblet with a red gem", name="Goblet of Aldric", area="Royal Hall", next_to="King Aldric")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, things shelf.MAKERS
-accepted: after update 230, 2026-12-25, 4ec95b2c: how large a thing is stands in words now, nothing else is different
 accepted: after update 287, 2026-12-26, 6adb50f7: its blueprint goes into the module itself now, where the toolset can open and change it
 accepted: after update 383, 2026-12-27, b62fa874: The king was said to have a white beard, and his portrait had a gray moustache. Now it has a white beard
 accepted: after update 520, 2026-12-28, ffe69884: White hair is row 17 of the game's palette now: it is white and still has shadows, row 16 is one white blot
 accepted: after update 647, 2026-12-30, d46a5e65: The 2 m of floor behind the gate of the throne room are no part of it, so its furniture is spread anew
+accepted: after update 647, 2026-12-30, 1312272c: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Castle Interior, 4 x 4 tiles
@@ -19,7 +19,7 @@ said 1
   - Mood: light as in InteriorTorchLit; orange light; background sound al_cv_castleamb1; music mus_castle
   - Door Rich 2 at tile (0, 1), turned 2x
   - Lights of 16 tiles, 10 of them lit
-  - Room 1 is furnished as a dining hall, royal: 1 great banner, 10 banners, 2 fireplaces, 1 rug, 9 long tables, 1 throne, 6 chairs, 1 round rug, 32 benches, 3 runners, 2 standing lights, 8 statues, 4 plants, 4 sideboards, 12 torches. Spots: throne 35.8, 15; fireplace 20, 28.3 and 20, 1.7; open floor 8 x 24 m around 27.5, 14.8
+  - Room 1 is furnished as a dining hall, royal: 1 great banner, 10 banners, 2 fireplaces, 1 rug, 9 long tables, 1 throne, 6 chairs, 1 round rug, 32 benches, 3 runners, 2 standing lights, 8 statues, 4 plants, 4 sideboards, 12 torches. Spots: throne 35.8, 15; fireplace 20, 28.3 and 20, 1.7; open floor 8 x 25 m around 27.5, 14.6
   - Every room can be reached on foot.
   - Players begin in Royal Hall at 6.7, 15.0, looking east
   - 1 door in Royal Hall leads nowhere yet, so it is locked and says "Barred from the other side.": RichExit at (3.7, 15.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
@@ -79,7 +79,7 @@ module
     door nw_door_ttr_30: at 3.7 15.0, 90°, Appearance 67, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
     placeable goblet_aldric: at 35.0 14.6, 0.9 up, 0°
-    placeable plc_cabinet: at 10.9 2.2, 180°
+    placeable plc_cabinet: at 3.6 2.2, 180°
     placeable plc_cabinet: at 29.1 27.8, 0°
     placeable plc_candelabra: at 34.3 10.3, 0°
     placeable plc_candelabra: at 34.3 19.8, 0°
@@ -89,8 +89,8 @@ module
     placeable plc_chair: at 35.6 16.2, 270°
     placeable plc_chair: at 35.6 17.2, 270°
     placeable plc_chair: at 35.6 18.1, 270°
-    placeable plc_chstdrwrs: at 28.6 2.1, 180°
-    placeable plc_chstdrwrs: at 33.6 2.1, 180°
+    placeable plc_chstdrwrs: at 16.2 2.1, 180°
+    placeable plc_chstdrwrs: at 16.2 27.9, 0°
     placeable plc_thronegood: at 35.6 15.0, 270°, OnUsed x2_plc_used_sit, Tag au_seat_1, Useable 1
     placeable tm_pl_basket01: at 9.1 5.8, 0.9 up, 117°
     placeable tm_pl_basket01: at 9.1 10.7, 0.9 up, 217°
@@ -288,35 +288,35 @@ module
     placeable x3_plc_bench003: at 21.4 20.8, 0°, 0.80 times as large
     placeable x3_plc_bench003: at 21.4 22.8, 180°, 0.80 times as large
     placeable x3_plc_bench003: at 21.4 25.6, 0°, 0.80 times as large
-    placeable x3_plc_statuec: at 17.5 2.4, 180°
-    placeable x3_plc_statuec: at 17.5 27.6, 0°
+    placeable x3_plc_statuec: at 15.0 2.0, 180°
+    placeable x3_plc_statuec: at 15.0 28.0, 0°
     placeable x3_plc_statuec: at 22.5 2.4, 180°
     placeable x3_plc_statuec: at 22.5 27.6, 0°
     placeable x3_plc_statuec: at 38.0 3.1, 270°
     placeable x3_plc_statuec: at 37.6 12.5, 270°
     placeable x3_plc_statuec: at 38.0 20.4, 270°
     placeable x3_plc_statuec: at 38.0 26.9, 270°
-    placeable x3_plc_torch003: at 8.6 28.1, 0°
-    placeable x3_plc_torch003: at 9.7 1.9, 90°
-    placeable x3_plc_torch003: at 16.2 1.9, 180°
-    placeable x3_plc_torch003: at 16.2 28.1, 0°
+    placeable x3_plc_torch003: at 6.6 28.1, 0°
+    placeable x3_plc_torch003: at 7.8 2.6, 0.1 up, 180°
+    placeable x3_plc_torch003: at 12.5 2.3, 180°
+    placeable x3_plc_torch003: at 12.5 27.7, 0°
     placeable x3_plc_torch003: at 21.5 1.9, 180°
     placeable x3_plc_torch003: at 21.5 28.1, 0°
     placeable x3_plc_torch003: at 27.5 2.3, 180°
     placeable x3_plc_torch003: at 27.5 27.7, 0°
-    placeable x3_plc_torch003: at 33.0 27.4, 0.1 up, 0°
-    placeable x3_plc_torch003: at 34.8 2.3, 180°
+    placeable x3_plc_torch003: at 33.2 27.4, 0.1 up, 0°
+    placeable x3_plc_torch003: at 33.6 1.9, 180°
     placeable x3_plc_torch003: at 37.4 7.8, 0.1 up, 270°
     placeable x3_plc_torch003: at 37.7 17.5, 270°
     placeable x3_plc_wbanner2: at 37.0 15.0, 270°
-    placeable x3_plc_wbanner3: at 8.2 2.4, 0.1 up, 180°
-    placeable x3_plc_wbanner3: at 9.9 28.4, 0°
-    placeable x3_plc_wbanner3: at 15.0 1.6, 180°
-    placeable x3_plc_wbanner3: at 15.0 28.4, 0°
+    placeable x3_plc_wbanner3: at 10.6 1.6, 180°
+    placeable x3_plc_wbanner3: at 10.6 28.4, 0°
     placeable x3_plc_wbanner3: at 25.0 1.6, 180°
     placeable x3_plc_wbanner3: at 25.0 28.4, 0°
     placeable x3_plc_wbanner3: at 30.1 1.6, 180°
     placeable x3_plc_wbanner3: at 31.8 27.6, 0.1 up, 0°
+    placeable x3_plc_wbanner3: at 36.6 1.6, 180°
+    placeable x3_plc_wbanner3: at 36.7 28.4, 0°
     placeable x3_plc_wbanner3: at 38.3 11.1, 270°
     placeable x3_plc_wbanner3: at 38.3 18.9, 270°
 hak my_things

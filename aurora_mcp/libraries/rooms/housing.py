@@ -2,7 +2,10 @@
 import collections
 import contextlib
 import math
+import os
 import re
+import weakref
+from typing import NamedTuple
 
 import demands
 import fixed
@@ -164,7 +167,7 @@ def furnished(plan, area, goal):
             what = f"is furnished as {placed.article(made.kind)}, {made.style}" if recipe else "has what was named for it"
             own = f", with seats at {placed.counted('table', made.own)} of the tileset" if made.own else ""
             out.append(f"Room {n} {what}: {placed.in_words(made.new) or 'nothing'}{own}" + (f". NO ROOM was left for {left}" if left else "") + f". Spots: {placed.spots(made)}")
-            out += [f"In room {n}, {astray(role, its, far)}" for role, its, far in made.strayed]
+            out += [f"In room {n}, {astray(role, its, far)}" for role, its, far in made.strayed] + [f"In room {n}, {line}" for line in barred(made)]
     return out
 
 
@@ -401,6 +404,44 @@ def astray(role, its, far, who=""):
     return f"NOT as said: the wall has no room right {relation} {who if other == furniture.SOMEBODY else f'the {other}'}, so the {role} hangs {max(far, 1):.0f} m {'to the side' if far < 9 and relation == 'behind' and other != furniture.SOMEBODY else 'from there'}"
 
 
+def barred(made):
+    """Where nobody gets to any more in a room that is so full -> [a line]"""
+    if made.cut:
+        return [f"NO WAY that is broad enough is left to {' and '.join(f'the {thing.role} at {thing.x:.1f}, {thing.y:.1f}' for thing in made.cut[:3])}{f' and {len(made.cut) - 3} more' if len(made.cut) > 3 else ''}. Fewer things, or another room, leave one"]
+    return [f"NO WAY of 1 m is left past the {' and the '.join(dict.fromkeys(made.tight))}: a part of the room is cut off. Fewer of them, or another room, leave one"] if made.tight else []
+
+
+BROUGHT = {}  # {(area, the words, where, who): Brought} of what an agent has asked for while this server runs. In the module itself nothing is noted
+MANY = 400  # of them are kept
+ONE_MORE = re.compile(r"\b(?:another|more|again|additional|extra|further|second|third|fourth|fifth)\b", re.I)
+
+
+class Brought(NamedTuple):
+    """What the same words have brought before"""
+    n: int  # the number of the room
+    tiles: frozenset
+    things: list  # the Things that came
+    after: collections.Counter  # {blueprint: how many of it stood in the room then}
+    plan: weakref.ref  # by which call: two chairs that are asked for in one are two
+
+
+def said_before(plan, key, there, asks):
+    """Whether these words came before, from an agent that says them twice -> (Brought, [(role, how many, where)] that are gone since), or None if nothing of it stands there: it was only shown, or undone"""
+    before = BROUGHT.get(key)
+    if not before or before.plan() is plan or ONE_MORE.search(f"{key[1]} {key[2]}") or os.environ.get("AURORA_HAND") == "1":  # who presses twice with their own hand wants two
+        return None
+    now = collections.Counter(thing.piece.code for thing in there if (int(thing.x // TILE), int(thing.y // TILE)) in before.tiles)
+    came = collections.Counter(thing.piece.code for thing in before.things)
+    gone = {code: min(many, before.after[code] - now[code]) for code, many in came.items() if now[code] < before.after[code]}
+    if sum(gone.values()) >= sum(came.values()):
+        return None
+    role_of, lost = {thing.piece.code: thing.role for thing in before.things}, collections.Counter()
+    for code, many in gone.items():
+        lost[role_of[code]] += many
+    left = [thing for n, thing in enumerate(before.things) if sum(one.piece.code == thing.piece.code for one in before.things[:n]) < came[thing.piece.code] - gone.get(thing.piece.code, 0)]
+    return before._replace(things=left), [(role, many, next((its for one, _, its in asks if one == role), "")) for role, many in lost.items()]
+
+
 def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=""):
     """One room of those above. It gets the name in these words if it has none, or if all in it is new"""
     kept = plan.drv.check.kept
@@ -408,6 +449,14 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=
     n, tiles, near = plan.room_called(area, where, recipe, anew, () if where or recipe or him else interiors.rooms_for(asks)[1])
     there = placed.standing(kept[f"{area}.git"], walk.Walk(kept[f"{area}.are"], goal.set, plan.haks()), store)[0]
     inside = lambda x, y, tiles: (int(x // TILE), int(y // TILE)) in tiles
+    key = area, " ".join(words.lower().split()), " ".join(str(where).lower().split()), who
+    known = None if anew or any(role in interiors.HANGING and " " in its for role, _, its in asks) else said_before(plan, key, there, asks)  # what hangs behind something is looked for there anyway
+    if known:
+        (n, tiles, had, *_), asks = known
+        if not asks:
+            return [f"OK, nothing to do: these words brought {placed.in_words(had)} to {f'room {n} of ' if n else ''}{name} before, {', '.join(f'{thing.role} at {thing.x:.1f}, {thing.y:.1f}' for thing in had[:4])}. "
+                    f"Nothing was changed. Once more? Say \"another\" or \"two more\""]
+        recipe = None  # only what is gone comes again
     if not goal.set.interior:  # nobody puts vases on a lawn
         asks = [("flower bed" if role == "flowers" and not its else role, many, its) for role, many, its in asks]
         # nor does a torch hang in the air: out here it has a post of its own
@@ -456,12 +505,18 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=
     if not made.new:
         if there_already:
             return [f"OK, saved: what was in {name} already has its name now: {', '.join(there_already.values())}"]
-        if have := made.had or not him and ([thing for thing in there if made.room.cell(thing.x, thing.y) in made.room.high and thing.role in {role for role, *_ in made.missing}]):
+        its = [thing for thing in there if made.room.cell(thing.x, thing.y) in made.room.high and thing.role in {role for role, *_ in made.missing}]
+        if have := made.had or not him and not ONE_MORE.search(words) and {role for role, *_ in made.missing} <= {thing.role for thing in its} and its:  # four chairs are no table
             return [f"OK, nothing to do: room {n} of {name} has that already, {', '.join(f'{thing.role} at {thing.x:.1f}, {thing.y:.1f}' for thing in have[:4])}. Nothing was changed; anew=true furnishes it afresh.",
                     *(astray(role, its, far, who) for role, its, far in made.strayed)]
         raise ValueError(f"No room is left in room {n} of {name} for {', '.join(f"{role.partition('=')[0]} {its.replace(furniture.SOMEBODY, who) if him else ''}".strip() for role, _, its in made.missing) or words}, for the ways to the doors, an altar and a throne stay free. Take another room, or anew=true: it takes away ALL that stands there. Nothing was changed.")
     plan.layouts[area, n] = made
     kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], told, store, made.gone)
+    after = placed.standing(kept[f"{area}.git"], ground, store)[0]
+    BROUGHT.pop(key, None)
+    BROUGHT[key] = Brought(n, frozenset(tiles), (had if known else []) + made.new, collections.Counter(thing.piece.code for thing in after if inside(thing.x, thing.y, tiles)), weakref.ref(plan))
+    for old in list(BROUGHT)[:-MANY]:
+        del BROUGHT[old]
     if recipe and n and (called := roomsense.name_in(words)) and (anew or n not in getattr(plan.as_told(area), "names", {})):
         plan.name_room(area, n, called)
     middle = tuple((sum(v) / len(tiles) + 0.5) * TILE for v in zip(*tiles))
@@ -474,6 +529,7 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=
             out.append(f"NOT as said: no {other} is there, so {placed.counted(role, many)} {relation} it was not possible. It stands where there was room")
     for role, its, far in made.strayed:
         out.append(astray(role, its, far, who))
+    out += barred(made)
     if made.gone:
         out.append(f"Made way for it: {placed.in_words(made.gone)}")
     if made.missing:
