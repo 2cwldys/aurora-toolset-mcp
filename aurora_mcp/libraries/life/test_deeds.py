@@ -188,7 +188,14 @@ class Deeds(unittest.TestCase):
         for wish, who in (("A bard sits by the fire. He plays the lute.", "A bard"), ("Two guards stand at the gate. They play dice.", "Two guards"), ("A king and a queen sit there. She reads a book.", "a queen")):
             self.assertEqual(self.heard(wish)[-1][1:], ("doing", who), wish)  # these were unheard
 
+    def test_so_many_of_them(self):
+        """The number was left over as something that nobody can check"""
+        those = [one for one in demands.heard("Seven children sit at the desks, and three of them stand at the wall.") if one.kind == "doing" or not one.kind]
+        self.assertEqual([(one.words, one.kind) for one in those], [("sit at the desks", "doing"), ("three of them stand at the wall", "doing")])
+
     def test_him_is_who_was_spoken_of(self):
+        with_name = [one.how for one in demands.heard("The shepherd is Tobin, a pale young man. A pilgrim sits next to him.") if one.kind == "doing"]
+        self.assertEqual(["next to Tobin" in how for how in with_name], [True], with_name)  # it was "next to the shepherd is Tobin"
         how = [one.how for one in demands.heard("A king. The queen sits beside him") if one.kind == "doing"]
         self.assertEqual(how, ['make_person(area="AREA", who="The queen sits beside the king")'])
         for x, state in ((3, THERE), (30, WRONG)):
@@ -218,6 +225,18 @@ class Deeds(unittest.TestCase):
             self.assertEqual(self.states("A guard stands on the right, and a priest prays on the left", two), [WRONG, WRONG])
         with mock.patch.object(deeds.leftright, "lies", lambda *_: None):  # outdoors nobody can tell
             self.assertEqual(self.states("A guard stands on the left", two), [OPEN])
+
+    def test_whether_they_stand_at_the_wall(self):
+        """No file lists a wall, but the room has some: "in a row at the wall" was left to the user, however well they stood"""
+        two = {**area(*[somebody("Guard", 5, y, "stand") for y in (1, 2)]), "yard.are": b""}
+        name = next(name for name in two if name.endswith(".git"))[:-4]
+        two[f"{name}.are"] = b""
+        for inside, there, state in ((True, True, THERE), (True, False, WRONG), (True, None, OPEN), (False, True, OPEN)):
+            plan = mock.Mock(tileset=lambda _: mock.Mock(interior=inside))
+            with mock.patch.object(deeds.plans, "Plan", lambda *_: plan), mock.patch.object(deeds.leftright, "in_part", lambda *_: there):
+                self.assertEqual(self.states("Two guards stand at the wall", two), [state], (inside, there))
+        with mock.patch.object(deeds.plans, "Plan", lambda *_: mock.Mock(tileset=lambda _: mock.Mock(interior=True))), mock.patch.object(deeds.leftright, "in_part", lambda *_: False):
+            self.assertEqual(self.states("Two guards stand in the corner", two), [OPEN])  # who is to say how large a corner is
 
     def test_whether_they_do_it_and_there(self):
         wish, table = "two guests sit at the long table", thing("Long Table", 5, 5)

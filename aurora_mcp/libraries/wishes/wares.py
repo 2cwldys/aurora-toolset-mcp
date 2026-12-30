@@ -34,6 +34,7 @@ A_STALL = r"(?:market )?(?:stalls?|(?<!s )stands?|booths?)"
 STALL_SELLS = re.compile(rf"\b(?P<who>(?:an?|the|one|each|every|{demands.NUMBER.pattern})\s+(?:[\w-]+\s+)??{A_STALL}|(?:the\s+)?(?:another|other|first|second|third|fourth|next|last)(?:\s+(?:one|{A_STALL}))?|one)\s+(?:of\s+(?:them|the\s+stalls)\s+)?"
                          rf"(?:(?:that|which)\s+)?(?:sells?|offers?)\s+(?P<goods>[^.;:!?\n]+?)(?=\s*(?:[.;:!?\n]|$)|\s*,?\s*\b(?:and\s+)?(?:another|one|the\s+(?:other|second|third|fourth|next|last)|each|both|all|with|where|while|behind)\b)", re.I)
 LOOKS = "a woman in a brown dress", "a man in a green outfit", "an old woman in a gray dress", "a young man in a blue outfit"  # of those who sell what GOODS doesn't know, one after the other
+LAID = re.compile(r'place\(area="AREA", things=\[\{"kind": "placeable", "what": "(?P<code>\w+)"')
 MIDDLE = re.compile(r"\b(?:fountain|well)\b", re.I)
 SCRIPT = "open_shop"
 CODE = 'void main()\n{\n    // Opens the shop that stands nearest to whoever is spoken to\n    object oShop = GetNearestObject(OBJECT_TYPE_STORE);\n    if (GetIsObjectValid(oShop)) OpenStore(oShop, GetPCSpeaker());\n}\n'
@@ -203,6 +204,8 @@ def checks(demand, files, areas):
         first = maker.understood(demand.words).called
         have = sum(first in called(entry).lower() for area in areas if f"{area}.git" in files for entry in demands.opened(files[f"{area}.git"]).get("Placeable List", ()))
         return (THERE, "") if have >= demand.many else None
+    if demand.kind == "thing" and not demand.about and (laid := LAID.match(demand.how or "")) and laid["code"] in {row[4] for row in GOODS}:  # what lies there for "wool" is called "Bolt of Cloth"
+        return (THERE, "") if any(str(entry.get("TemplateResRef", "")).lower() == laid["code"] for area in areas if f"{area}.git" in files for entry in demands.opened(files[f"{area}.git"]).get("Placeable List", ())) else None
     if demand.kind != "talk" or demand.about or not re.search(r"\bsells?\b|\bpraises their goods\b", demand.words, re.I):
         return None
     shops = sum(len(demands.opened(files[f"{area}.git"]).get("StoreList", ())) for area in areas if f"{area}.git" in files)

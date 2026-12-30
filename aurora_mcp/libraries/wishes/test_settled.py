@@ -49,6 +49,21 @@ class Settled(unittest.TestCase):
     def calls(self, wish, kind):
         return [call for one in self.of(wish, kind) for call in ready.calls(one.how.split("\n")[0])]
 
+    def test_the_cloth_that_lies_there_for_the_wool_is_seen(self):
+        """It is called "Bolt of Cloth", and nobody found any wool: three of them were laid down, one after the other"""
+        wool = self.of("A merchant sells wool, cheese and lucky charms.", "thing")[0]
+        self.assertEqual(wool.words, "wool")
+        lies = lambda code: {"yard.git": {"Placeable List": [{"TemplateResRef": code}]}}
+        with mock.patch.object(demands, "opened", lambda one: one):
+            self.assertEqual((wares.checks(wool, lies("plc_bltofcloth"), ("yard",)), wares.checks(wool, lies("plc_chest1"), ("yard",))), ((demands.THERE, ""), None))
+
+    def test_a_name_said_again_is_nothing_new(self):
+        """ "Pip has lost her slate" left "Pip" over, which no library can check. What Borin hates still is left over"""
+        left = lambda wish: [one.words for one in demands.heard(wish) if not one.kind]
+        with mock.patch.object(asked, "rows", lambda: ROWS):
+            self.assertEqual(left("A tiny girl called Pip sits there. Pip has lost her slate and gives you 20 gold if you find it."), [])
+            self.assertEqual(left("A smith called Borin works there. Borin hates mornings."), ["Borin hates mornings"])
+
     # ---- cast.py: who comes, in whole lines
     def test_each_of_a_group_gets_what_is_said_of_them(self):
         self.assertEqual(self.lines("Six robbers live there. Three play dice at a round table, one sleeps on a bedroll, one works at an anvil."),

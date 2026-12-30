@@ -563,9 +563,13 @@ ONE_MORE = re.compile(rf",\s*(?:and\s+|while\s+)?(?:(?P<more>an?\s+(?:second|thi
 
 def there_too(line, rest, noun, name, many):
     """"Three guards stand at the gate. One of them wears a red cloak": "a guard wears a red cloak" stands at the gate, too. rest: what all of them do, "guards stand at the gate" """
-    has = re.match(rf"(?P<who>\S+\s+(?:{re.escape(noun)}|{re.escape(name)}))\s+(?:(?P<wears>wears?|(?:is|are)\s+(?:dressed|clad)\s+in)|carr(?:ies|y)|holds?|has|have)\s+(?P<what>[^,;:]+)$", line, re.I)
-    does = re.match(rf"{re.escape(name)}(\s+(?:{DOES}|at|by|near|before|beside|behind|on|under|in front of)\b.*)$", rest, re.I | re.S)
-    return f"{has['who']} {'in' if has['wears'] else 'with'} {has['what']}{groups.of_one(does[1]) if many == 1 else does[1]}" if has and does else line
+    look = rf"\s+(?:in(?!\s+front\b)|with)\s+(?:(?!\b{DOES}\b|\bwears?\b|\bha(?:s|ve)\b)[^:,.;])+?"
+    has = re.match(rf"(?P<who>\S+\s+(?:{re.escape(noun)}|{re.escape(name)}))(?P<looks>{look})?\s+(?:(?P<wears>wears?|(?:is|are)\s+(?:dressed|clad)\s+in)|carr(?:ies|y)|holds?|has|have)\s+(?P<what>[^,;:]+)$", line, re.I)
+    does = re.match(rf"{re.escape(name)}(?P<looks>{look})?(?P<does>\s+(?:{DOES}|at|by|near|before|beside|behind|on|under|in front of)\b.*)$", rest, re.I | re.S)
+    if not has or not does:
+        return line
+    looks = has["looks"] or does["looks"] or ""  # "three monks in brown robes": the one with a book wears one, too
+    return f"{has['who']}{looks} {'and' if has['wears'] and re.match(r'[ ]+in ', looks, re.I) else 'in' if has['wears'] else 'with'} {has['what']}{groups.of_one(does['does']) if many == 1 else does['does']}"
 
 
 def parts(wish, spots, n, many, text, stop, out):
@@ -628,7 +632,8 @@ def parts(wish, spots, n, many, text, stop, out):
     if used < many:
         rest = re.sub(rf"^(?:{demands.FIRST}\s+)+", "", LIVES.sub("", trimmed(text.partition(":")[0])), flags=re.I)
         lines = [there_too(lines[0], rest, noun, name, used)] if len(lines) == 1 else lines
-        lines.insert(0, f"{'a' if many - used == 1 else spelled(many - used)} {noun if many - used == 1 else rest}")
+        alone = re.fullmatch(rf"{re.escape(name)}(?P<does>\s.+)", rest, re.I | re.S)  # "three monks kneel in the hall. Two of them hold books": the third one kneels as well
+        lines.insert(0, f"a {noun}{groups.of_one(alone['does']) if alone else ''}" if many - used == 1 else f"{spelled(many - used)} {rest}")
     looks = re.match(rf"\s+((?:in(?!\s+front\b)|with)\s+(?:(?!\b{DOES}\b)[^:,.;])+)", after)
     here = rf"\S+\s+(?:{re.escape(name)}|{re.escape(noun)})(?![\w'’-])"  # what they wear stands with who they are: "three monks in brown work at the desks"
     return many, [f"{who[0]} {looks[1].strip()}{line[who.end():]}" if looks and used >= many and (who := re.match(here, line, re.I)) else line for line in lines], stop

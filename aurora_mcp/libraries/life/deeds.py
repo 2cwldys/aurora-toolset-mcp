@@ -31,7 +31,7 @@ BESIDE = re.compile(r"\s+(?:in front of|beside|next to|behind|near|around|before
 OBJECT = re.compile(r"\s+hide[- ]and[- ]seek\b|\s+(?:(?:the|an?|his|her|its|their|some)\s+)?(?!(?:and|or|who|that|which|with|to|for|from|while|then|quietly|together|there|here)\b)(?!(?:" + doing.WHERE + r")\b)[\w'’-]+", re.I)
 SOME = re.compile(rf"(?P<many>{demands.NUMBER.pattern})(?:\s+of\s+them)?(?=\s+(?:{doing.WHERE})\s)", re.I)
 PART = re.compile(rf"(?<![\w'’-])(?P<many>one|{demands.NUMBER.pattern})\s+", re.I)
-JUST_BEFORE = re.compile(PART.pattern + "$", re.I)
+JUST_BEFORE = re.compile(PART.pattern + r"(?:of\s+(?:them|these|those)\s+)?$", re.I)
 TURNED = re.compile(rf"(?:^|(?<=[.;,:!?\n])|\b(?:and|while|but)\b)\s*(?P<all>(?P<place>(?:{doing.WHERE}|among|between|{furniture.TO_A_SIDE})\s+(?:(?!\b(?:and|who|that|which)\b)[^.;,:!?\n]){{2,40}}?)\s+(?P<does>{DEED.pattern}))\s*$", re.I)  # "In the corner sits an old man"
 LED = re.compile(rf"(?:^|(?<=[.;,:!?\n])|\b(?:and|while|but)\b)\s*(?P<all>(?P<place>(?:{furniture.NEXT_TO}|on|at|under|near|beside|behind|around|before|by|{furniture.TO_A_SIDE}|in\s+front\s+of|in(?=\s+the\s+(?:corner|middle|cent(?:er|re))\b))\s+the\s+(?:[\w'’-]+\s+)?[\w'’-]+)(?:{furniture.OF_ITS_ROOM})?)\s*,?\s*$", re.I)  # "On the bridge two trolls wait"
 TELLS = re.compile(r"\b(?:tells?|telling|speaks? of|talks? (?:of|about)|says? that|warns?|asks?(?: (?:(?:the |every )?(?:players?|visitors?|strangers?|guests?|travell?ers?)|(?:every|any)(?:body|one)))? for(?= (?:the|an?|their|his|her) " + demands.LET_IN + r"\b)|asks? for|(?:wants?|demands?)(?: to see| to hear)? (?:the|an?|their|his|her) " + demands.LET_IN + r"\b|complains?|explains?|confess(?:es)?|admits?|reveals?|whispers?(?= (?:to|that|of|about)\b)|suspects?|knows?(?= (?:of|about|that|what|which|when|where|how|who|why)\b)|(?:wants?|demands?)(?= [\w-]+ (?:gold|coins)\b))\b[^.;:!?\n]*", re.I)
@@ -185,8 +185,8 @@ def hears(wish, so_far=()):
             if place := PLACE.match(wish, hit.end(), till):
                 add(hit.start(), place.end(), "doing", one.words, demands.number(hit["many"], "x"), with_place(f'make_person(area="AREA", who="{hit["many"]} of {who} stand{place[0]}")', place[0]))
         for hit in furniture.books_held(wish, one.end, till):
-            some = OF_THEM.match(wish, one.start)
-            add(begin(hit.start()), hit.end(), "doing", about, demands.number(some["many"], "x") if some else getattr(one, "many", 1), whole or getattr(one, "how", "") or f'make_person(area="AREA", who="{who} {hit[0]}")')
+            some = JUST_BEFORE.search(wish, one.end, hit.start()) or OF_THEM.match(wish, one.start)  # ".. kneel there, and one of them holds a book"
+            add(begin(some.start("many") if some else hit.start()), hit.end(), "doing", about, demands.number(some["many"], "x") if some else getattr(one, "many", 1), whole or getattr(one, "how", "") or f'make_person(area="AREA", who="{who} {hit[0]}")')
         for hit in DEED.finditer(wish, one.end, till):
             if any(other.start <= hit.start() < other.end for other in so_far if other.kind == "quest"):
                 continue  # "begs the player to find her son" is the quest, and nothing that she does besides
@@ -213,7 +213,7 @@ def hears(wish, so_far=()):
             what, end = wish[hit.start():end] + before, mate.end if before else end
             what, begins = (f"{what}{(said := when(wish, hit.start()))[1]}", said[0])
             if (him := HIM.search(what)) and (other := next((other.words for other, _ in reversed(folk) if other.start < one.start and other.words != one.words and (other.many if isinstance(other, Demand) else 1) == 1), None)):
-                what = what[:him.start()] + re.sub(rf"^{demands.FIRST}\s+", "the ", other, flags=re.I)
+                what = what[:him.start()] + demands.the_one(other)  # "next to Tobin", and not "next to the shepherd is Tobin"
             some = JUST_BEFORE.search(wish, one.end, hit.start())  # "four guard the entrance" of the twelve: so many do it, and no more
             add(some.start("many") if some else begins if begins >= 0 and isinstance(one, Again) and free(begins, one.start) else begin(hit.start()), end, "doing", about, 1, whole or with_place(f'make_person(area="AREA", who="{who} {what}")', what))
         for hit in THEN_DOES.finditer(wish, one.end, till):
@@ -332,11 +332,14 @@ def is_near(place, entry, area, files, areas, told):
         return None
     if within(what, entry, area, files):
         return True
-    if (side := leftright.side_named(what)) and names_nothing(what):
-        lies = leftright.lies(plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()), area, *demands.spot(entry)[:2])
-        return lies and lies == side
-    if (side := leftright.corner_named(what)) and names_nothing(what):
-        return leftright.in_corner(plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()), area, *demands.spot(entry)[:2], side)
+    part = furniture.part_of(what) if names_nothing(what) else ""
+    at_wall, sided = None, part in ("left", "right") or part.startswith("corner ")
+    if sided or part in ("wall", "corner", "middle") and f"{area}.are" in files:  # the room tells it
+        plan = plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
+        there = leftright.in_part(plan, area, *demands.spot(entry)[:2], part) if sided or plan.tileset(area).interior else None
+        if there or sided:
+            return there
+        at_wall = there if part == "wall" else None  # nobody says how large a corner is, or the middle: whoever stands beside it is left to the eyes
     those = [one for where, one in demands.meant(what, files, areas) if where == area and one is not entry]
     if re.search(r"(?:^|\s)(?:walls?|corners?)$", what, re.I) and names_nothing(what):
         those = [one for one in those if re.fullmatch(r"(?:\w+ )?(?:walls?|corners?)", creatures.called(one), re.I)]  # a wall map is no wall
@@ -345,7 +348,7 @@ def is_near(place, entry, area, files, areas, told):
         return any(math.dist((x, y), spot) < NEAR + 3 for spot in edge)
     if not those:
         told.append("" if names_nothing(what) else f"no {re.sub(rf'^{demands.FIRST} ', '', what)} is there")
-        return None if names_nothing(what) else False
+        return at_wall if names_nothing(what) else False
     return min(math.dist((x, y), demands.spot(one)[:2]) for one in those) <= REACH.get(how, NEAR)
 
 

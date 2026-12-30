@@ -1301,6 +1301,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Three monks in brown kneel beside the king, and one of them holds a book": that one went off to read at a statue** (`wishes/cast.py: there_too`). What one of a group has or wears is added to what
+  all of them do, but the words for their clothes stood between "monks" and "kneel", and then nothing was added. Try such a sentence with clothes, too, and with the part in the same sentence and in
+  the next.
+- **"Look yourself: 'Pip'"** (`demands.py: unheard`): a name that is said again before what somebody wants ("Pip has lost her slate") was left over and told as something that no library can check, and
+  so was the "three" of "three of them stand in a row". The user then looks for a mistake where there is none. A name that was asked for already and stands right before what was heard is no demand of
+  its own (`is_named`), and the number of a part belongs to what that part does (`life/deeds.py: JUST_BEFORE`).
+- **Cloth was laid down for "wool" three times, and each time the check said "nothing there is one"** (`wishes/wares.py: checks`): the thing is called "Bolt of Cloth", and a check that looks for the
+  user's word doesn't find it. Whoever puts one thing there for the name of another has to say in the check which one it is.
+- **The last thing that a merchant sells was lost, and the merchant got it as clothes:** of "sells wool, cheese and charms" the shop kept two, and make_person was told "A merchant and charms". A word
+  with an s at the end of a row may also be what somebody does ("sells ale and bread and sings"), so it was left out. The commas decide: a row with one "and" ends with its last word
+  (`shops/trading.py: listed`), unless that word is something that people do. "Dried frogs" are goods, too, though "dried" looks like a deed.
 - **Whoever is named first got the place that the next sentence begins with** (`cast.py`): in "two monks kneel, in the corner of the chapel an old woman prays" the monks went to the corner, and she
   prayed anywhere. "In the middle a jester dances" was taken for the name of a room, "dances in the middle" lost its place because these words often begin the next thing, and in "At the end of the
   hall sits a king, and two guards wait at the door" he waited there with them. A place between two people belongs to the second one if it begins the clause, and stands right behind what they do,
@@ -2514,6 +2525,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"In the left corner" was any corner** (`furniture.part_of`, `leftright.corners`): the word before it was heard by nobody. It is "corner left" now, for furniture, for people and for whoever checks, and all of them ask `leftright.py` which
   side that is. Where no corner is free, it stands at the wall as near to it as it can. Test: `test_a_corner_has_a_side`, `test_the_corners_of_a_side`, 
   `test_in_the_left_corner_and_in_the_right_one`, `test_the_side_of_a_corner_is_heard`.
+- **Six guards stood at the wall in a row, and the check left them to the user** (`life/deeds.py: is_near`): no file lists a wall, so "at the wall" was open for people, while for things it was
+  measured long ago. How far the open floor reaches says it for both (`leftright.py: in_part`). What a check of things can tell, one of people can, too: look there before you write "nobody can tell".
 - **"Between two of the bigger boys sits a small girl" was heard as a girl, and no more** (`deeds.is_between`): "between" was no place. She sits between two if one is on each side of her, within 5 m. And "between two guards sits a girl" called for
   who="two" (`asked.py`): of whom nothing else is said, the call has the whole name. Test: `test_somebody_sits_between_two_others`, `test_who_is_only_named_is_named_in_the_call`.
 - **A boy with one eye had two, and nobody said so** (`people.py`, `heads.NOUNS`, `proof.looks_so`): the game's own children are one whole model. For a patch or a scar they get the body of a halfling as for hair and clothes, and women get

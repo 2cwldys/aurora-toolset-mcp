@@ -227,6 +227,13 @@ def heard_by(hears, text, before, wish, so_far):
         yield one._replace(start=start)
 
 
+def is_named(words, end, some):
+    """Whether these words are only the name of somebody who was asked for already, and what they say or do begins right behind it: "Pip" of "Pip has lost her slate" """
+    said = [word for word in words.split() if not re.fullmatch(OF_RANK, word)]
+    return bool(said) and all(word[:1].isupper() for word in said) and any(0 < one.start - end < 3 and one.kind in ("talk", "quest", "doing", "shop") for one in some) and any(
+        one.kind == "person" and one.many == 1 and set(said) <= set(re.findall(r"[^\W_][\w'’-]*", one.words)) for one in some)
+
+
 def unheard(wish, some):
     """What is left of the wish: a demand for each piece of a sentence that says something and that no library heard"""
     left = list(wish)
@@ -242,6 +249,7 @@ def unheard(wish, some):
         if says:
             first, last = start + says[0].start(), start + says[-1].end()
             if not (len(says) == 1 and re.search(r"\bthe\s+$", wish[:first], re.I) and any(one.kind in ("area", "room", "thing") and re.search(rf"\b{re.escape(furniture.one_of(wish[first:last].lower()))}\b", one.words.lower()) for one in some)
+                    or is_named(wish[first:last], last, some)
                     or wish[first:last].lower() in {one.place.lower() for one in some if one.kind == "area"}  # "on the green of Applewick": the area is called so
                     or re.fullmatch(rf"{NUMBER.pattern} of (?:them|these|those) \w+", wish[first:last], re.I) and any(one.kind == "person" and 0 < one.start - last < 3 for one in some)):  # "in six of them lie sick people"
                 out.append(Demand(wish[first:last], start=first, why=UNHEARD))  # but "In the forest a hermit sleeps", after "a forest in the north", says only where he is
