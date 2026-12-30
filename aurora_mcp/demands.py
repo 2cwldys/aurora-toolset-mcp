@@ -25,7 +25,7 @@ ASKED = "What was asked for:"  # so begins the count in the answer of a preview
 TASTE = re.compile(r"\b(?:(?:very|really|quite|so|as) )?(?:nice(?:ly)?|pretty|beautiful(?:ly)?|scary|creepy|spooky|eerie|cool|awesome|amazing|epic|lovely|cozy|cosy|interesting|exciting|impressive|gorgeous|stunning"
                    r"|realistic|believable|lively|fun|funny|atmospheric|magnificent|majestic)\b", re.I)
 # Words that ask for nothing by themselves: how somebody speaks to an agent, and what holds a sentence together
-SMALL = set("""a about above all also am an and any are as at be been below but by can could did do does each every for from get give gives go had has have having he her here hers him his how i i'd i'll i'm in into is it
+SMALL = set("""stand stands standing lie lies lying hang hangs hanging lean leans leaning a about above all also am an and any are as at be been below but by can could did do does each every for from get give gives go had has have having he her here hers him his how i i'd i'll i'm in into is it
     its just let like make makes me my need now of on one or our out please put set she should so some than that the their them then there these they this those to too up us want wants was we were what when where which while who
     around filled full live lives will with wear wears wearing hold holds holding carry carries carrying dressed clad armed would you your add build create place bring called named""".split())
 LEAVE_OUT = re.compile(r'\bleave out:\s*"([^"]+)"[.\s]*', re.I)  # how the page says that the user crossed one out, and how they may type it
@@ -75,7 +75,7 @@ def number(words, noun):
 
 ACTS = r"(?:roll|stir|carry|shovel|push|pull|drag|haul|load|pour|throw|chase|grind|peel|count|taste|shout|scrub|wash|dig|sew|weave|knit|lift|bake|brew|argue|laugh|weep|whisper|sing|dance|pray|kneel|drink|eat|sleep|sit|write|paint|polish|sharpen|unload|stack|throw|catch|mend|repair|sweep)"  # what several of them do, and never a noun: "two roll barrels"
 
-STANDS = r"(?:sits?|stands?|lies?|lie|sleeps?|waits?|lives?|kneels?|hangs?|crouch(?:es)?|lurks?|rests?|squats?|lounges?|dwells?|works?|sings?|dances?|walks?|paces)"  # what comes before whoever does it: "in the corner sits an old man"
+STANDS = r"(?:sits?|stands?|lies?|lie|sleeps?|waits?|lives?|kneels?|hangs?|crouch(?:es)?|lurks?|rests?|squats?|lounges?|dwells?|works?|sings?|dances?|walks?|paces|plays?|drinks?|eats?|prays?|grazes?|leans?)"  # what comes before whoever does it: "in the corner sits an old man"
 
 
 def whole(wish, start):
@@ -134,6 +134,9 @@ def known_as(one):
     return [noun, *(name or words[:1])]
 
 
+NOTHING = Demand("", start=0)  # what the second round is told if nobody heard anything in the first: some libraries only then say what they know
+
+
 def only_asks(wish):
     """Whether somebody only asks or tells about what is there, and wishes for nothing"""
     return all(OF_WHAT_IS.match(one.strip()) for one in re.split(r"(?<=[.!?\n])\s+", wish.strip()) if one.strip())
@@ -143,8 +146,8 @@ def heard(wish):
     """[Demand] of a wish, in the order in which they stand in it. Each library is asked three times, each time with what all of them heard before: only when somebody has heard the guard, another one hears what he tells of, and a third that the ship in it is none to build"""
     wish = LEAVE_OUT.sub(lambda hit: " " * len(hit[0]), str(wish))  # every other word keeps its place
     out = ()
-    for _ in range(3):
-        out = each_heard(wish, tuple(out))
+    for n in range(3):
+        out = each_heard(wish, tuple(out) or (NOTHING,) * (n > 0))
     for settles in PLACED:
         try:
             out = [*settles(wish, tuple(out))]
@@ -239,6 +242,7 @@ def unheard(wish, some):
         if says:
             first, last = start + says[0].start(), start + says[-1].end()
             if not (len(says) == 1 and re.search(r"\bthe\s+$", wish[:first], re.I) and any(one.kind in ("area", "room", "thing") and re.search(rf"\b{re.escape(furniture.one_of(wish[first:last].lower()))}\b", one.words.lower()) for one in some)
+                    or wish[first:last].lower() in {one.place.lower() for one in some if one.kind == "area"}  # "on the green of Applewick": the area is called so
                     or re.fullmatch(rf"{NUMBER.pattern} of (?:them|these|those) \w+", wish[first:last], re.I) and any(one.kind == "person" and 0 < one.start - last < 3 for one in some)):  # "in six of them lie sick people"
                 out.append(Demand(wish[first:last], start=first, why=UNHEARD))  # but "In the forest a hermit sleeps", after "a forest in the north", says only where he is
         start = end[1]

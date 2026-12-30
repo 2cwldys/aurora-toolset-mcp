@@ -43,7 +43,7 @@ AT_IT = re.compile(r"\b(?P<how>around|round|beside|behind|near|before|under|on|a
 
 def what_it_is(some):
     """ "A tall pole, and six villagers dance around it": make_person hears only the second half, so "it" becomes the thing that was named last"""
-    things = sorted((one for one in some if one.kind == "thing" and one.many), key=lambda one: one.start)
+    things = sorted((one for one in some if one.kind == "thing" and one.many and not one.about), key=lambda one: one.start)  # "with red ribbons" says how it looks, and is no "it"
     for n, one in enumerate(some):
         if one.kind not in ("person", "doing") or not (hit := AT_IT.search(one.how)) or re.search(r"\b(?:an?|the|\d+)\s+(?:[\w-]+\s+)?[\w-]+\b.*\b(?:and|which|that)\b", one.how[one.how.index('who="') + 5:hit.start()] if 'who="' in one.how else ""):
             continue

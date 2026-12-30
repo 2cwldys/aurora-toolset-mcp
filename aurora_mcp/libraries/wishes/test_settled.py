@@ -273,7 +273,11 @@ class Settled(unittest.TestCase):
         """"In the corner sits an old man" was an old man who did nothing, and "behind the bar stands Berta" somebody called Bar Stands Berta"""
         for wish, lines in (("In the corner sits an old man.", ["an old man sits in the corner"]), ("Behind the bar stands Berta, a dwarf.", ["Berta: a dwarf stands behind the bar"]), ("At the gate stand two guards with spears.", ["two guards with spears stand at the gate"]),
                             ("In the corner sit an old man in a red coat and a priest.", ["an old man in a red coat sits in the corner", "a priest sits in the corner"]), ("There sits Vivienne, a pale young woman in a torn dress.", ["Vivienne: a pale young woman in a torn dress sits"]),
-                            ("On benches sit eight guests, among them a fat uncle, who snores.", ["seven guests sit on benches", "a fat uncle, who snores on benches"]), ("Beside it stands a guard.", ["a guard stands"])):
+                            ("On benches sit eight guests, among them a fat uncle, who snores.", ["seven guests sit on benches", "a fat uncle, who snores on benches"]), ("Beside it stands a guard.", ["a guard stands"]),
+                            ("Behind the bar stands a barmaid, and at the table sit four guards.", ["a barmaid stands behind the bar", "four guards sit at the table"]),  # she ended behind "the table sits"
+                            ("In the corner sit an old man and a priest, and at the door waits a guard.", ["an old man sits in the corner", "a priest sits in the corner", "a guard waits at the door"]),
+                            ("On the bridge two guards wait.", ["two guards wait on the bridge"]), ("On the bridge two guards sit at a fire.", ["two guards sit at the fire"]),
+                            ("Behind the altar kneels a priest who prays.", ["a priest kneels behind the altar and prays"]), ("A king sleeps, and beside him stand two guards.", ["A king sleeps", "two guards stand beside the king"])):
             self.assertEqual(self.lines(wish), lines, wish)
 
     def test_one_verb_for_two(self):

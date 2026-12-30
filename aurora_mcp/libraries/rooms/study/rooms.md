@@ -18,6 +18,8 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 | *"A cave with five chambers, one large, a lake with a bridge"* | A cave with rock, water and a bridge over it |
 | *"A mine with four chambers, a chest in each, three in the last"* | One chest in each and three in the last. A number that you say holds, also where a room brings many by itself: *"a treasury with three chests"*, *"a guest room with two beds"*, *"a tavern with ten stools"* |
 | *"Two statues beside the thrones, a gong in the corner"* | More in a room that is there, without moving the rest |
+| *"In the middle of the hall stands a statue"*, *"a barrel and a chest in the corner"*, *"hammocks along the wall"* | They stand there. If no room is left in the middle, they stand elsewhere in that hall, and the count says so |
+| *"Above the fireplace hangs a portrait"*, *"on the table lies a book"* | The place may come first or last in your sentence |
 | *"Beds in the guest rooms, a locked chest and a barrel in the storeroom"* | Each thing in the room you named for it, and the barrel doesn't block the chest |
 | *"A poor bedroom, clear it first"* | The plain furniture goes and new comes |
 | *"A garden with an arch of roses, two benches and a long table"* | A place under the open sky with a middle: the arch at its far end, the benches before it, the table aside |

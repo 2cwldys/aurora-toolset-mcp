@@ -78,7 +78,7 @@ class Fittings(unittest.TestCase):
         self.assertEqual(self.heard("Smoke rises from the chimney")[0][:2], ("Smoke", "thing"))
         self.assertNotIn("smoke", [words for words, *_ in self.heard("two guests smoke")])
         self.assertEqual(self.heard("Four kobolds guard the entrance with spears"), [])  # they hold them
-        self.assertEqual([words for words, kind, *_ in self.heard("a hall where eight chairs stand in the middle") if kind == "thing"], ["eight chairs"])
+        self.assertEqual([words for words, kind, *_ in self.heard("a hall where eight chairs stand in the middle") if kind == "thing"], ["eight chairs", "in the middle"])
 
     def test_a_fire_is_a_fire_whatever_it_is_called(self):
         fire = demands.Demand("a great fire", "thing")
@@ -124,6 +124,32 @@ class Fittings(unittest.TestCase):
         """No file has a thing called wall, so "spears on the walls" was asked for again and again, and there were twelve racks"""
         self.assertEqual(self.states("banners on the walls", area(thing("banner", 5, 5), thing("banner", 9, 5)))[-1], ("on the walls", THERE))
         self.assertEqual(self.states("banners on the walls", area())[-1], ("on the walls", MISSING))
+
+    def test_where_in_a_room_it_stands_goes_along(self):
+        """"In the middle stands a statue" asked for a statue, and nobody told where. Furnish knows these places"""
+        said = lambda wish: [(one.words, one.about, one.how.split("\n")[0].partition('what="')[2][:-2]) for one in sorted(fittings.hears(wish), key=lambda one: one.start) if one.kind == "thing"]
+        for wish, those in (("In the middle of the great hall stands a large statue.", [("In the middle of the great hall", "a large statue", ""), ("a large statue", "", "a large statue in the middle of the great hall")]),
+                            ("A throne stands at the wall.", [("A throne", "", "A throne at the wall"), ("at the wall", "A throne", "")]),
+                            ("an anvil in the middle", [("an anvil", "", "an anvil in the middle"), ("in the middle", "an anvil", "")]),
+                            ("In the corner stand a barrel and a chest.", [("In the corner", "a barrel", ""), ("a barrel", "", "a barrel in the corner"), ("a chest", "", "a chest in the corner")]),
+                            ("In the middle stands a statue, and two chests in the corners.", [("In the middle", "a statue", ""), ("a statue", "", "a statue in the middle"), ("two chests", "", "two chests in the corners"), ("in the corners", "two chests", "")]),
+                            ("A long table with eight chairs stands in the middle.", [("A long table", "", "A long table in the middle"), ("eight chairs", "", "eight chairs"), ("in the middle", "A long table", "")]),
+                            ("In the middle of the room lies a red rug.", [("In the middle of the room", "a red rug", ""), ("a red rug", "", "a red rug in the middle of the room")]),
+                            ("On the table lies a book.", [("On the table", "a book", "a book on the table"), ("a book", "", "a book on the table")]),
+                            ("Above the fireplace hangs a painting.", [("Above the fireplace", "a painting", "a painting above the fireplace"), ("a painting", "", "a painting above the fireplace")])):
+            self.assertEqual(said(wish), those, wish)
+        ways = next(one.how for one in fittings.hears("A throne stands at the wall.") if not one.about).split("\n")
+        self.assertEqual(ways[1], 'furnish(area="AREA", what="A throne")')  # for when no wall has room for it
+
+    def test_whether_it_stands_there(self):
+        """In a hall of 20 by 12 m"""
+        def open_for(x, y, way, most):
+            a, b = {0: (0, 1), 90: (-1, 0), 180: (0, -1), 270: (1, 0)}[way]
+            return next(far for far in range(1, most) if not (0 <= x + far * a <= 20 and 0 <= y + far * b <= 12))
+        plan = SimpleNamespace(drv=SimpleNamespace(check=SimpleNamespace(files=lambda: {"hall.are": b""})), tileset=lambda area: None, haks=lambda: ())
+        with mock.patch.object(fittings.walk, "Walk", lambda *_: SimpleNamespace(open_for=open_for)):
+            there = {part: [fittings.lies_in(SimpleNamespace(at=spot), part, plan, "hall") for spot in ((10, 6), (12, 7), (1, 6), (1, 1), (17, 10))] for part in ("middle", "wall", "corner", "head")}
+        self.assertEqual(there, {"middle": [True, True, False, False, False], "wall": [False, False, True, True, True], "corner": [False, False, False, True, True], "head": [None] * 5})
 
     def test_what_hangs_above_or_behind_somebody(self):
         """"Of a queen" stood between the painting and its place, "above" was no place, and neither was a person"""
@@ -198,7 +224,7 @@ class Fittings(unittest.TestCase):
     def test_a_ring_around_something_and_an_event(self):
         """Benches in a circle around the maypole stood anywhere, and a pie contest brought a pie"""
         said = {one.words: one.how for one in fittings.hears("Benches stand in a circle around the maypole")}
-        self.assertEqual([*said], ["Benches", "around the maypole"])
+        self.assertEqual([*said], ["Benches", "in a circle around the maypole"])
         self.assertIn('what="Benches stand around the maypole"', said["Benches"])
         self.assertEqual([one.words for one in fittings.hears("The baker judges a pie contest at a table with six pies")], ["six pies"])
 

@@ -28,6 +28,8 @@ OBJECT = re.compile(r"\s+hide[- ]and[- ]seek\b|\s+(?:(?:the|an?|his|her|its|thei
 SOME = re.compile(rf"(?P<many>{demands.NUMBER.pattern})(?:\s+of\s+them)?(?=\s+(?:{doing.WHERE})\s)", re.I)
 PART = re.compile(rf"(?<![\w'’-])(?P<many>one|{demands.NUMBER.pattern})\s+", re.I)
 JUST_BEFORE = re.compile(PART.pattern + "$", re.I)
+TURNED = re.compile(rf"(?:^|(?<=[.;,:!?\n])|\b(?:and|while|but)\b)\s*(?P<all>(?P<place>(?:{doing.WHERE}|among)\s+(?:(?!\b(?:and|who|that|which)\b)[^.;,:!?\n]){{2,40}}?)\s+(?P<does>{DEED.pattern}))\s*$", re.I)  # "In the corner sits an old man"
+LED = re.compile(r"(?:^|(?<=[.;,:!?\n])|\b(?:and|while|but)\b)\s*(?P<all>(?P<place>(?:on|at|under|near|beside|behind|around|before|by|in\s+front\s+of|in(?=\s+the\s+(?:corner|middle|cent(?:er|re))\b))\s+the\s+(?:[\w'’-]+\s+)?[\w'’-]+))\s*,?\s*$", re.I)  # "On the bridge two trolls wait"
 TELLS = re.compile(r"\b(?:tells?|telling|speaks? of|talks? (?:of|about)|says? that|warns?|asks?(?: (?:(?:the |every )?(?:players?|visitors?|strangers?|guests?|travell?ers?)|(?:every|any)(?:body|one)))? for(?= (?:the|an?|their|his|her) " + demands.LET_IN + r"\b)|asks? for|(?:wants?|demands?)(?: to see| to hear)? (?:the|an?|their|his|her) " + demands.LET_IN + r"\b|complains?|explains?|confess(?:es)?|admits?|reveals?|whispers?(?= (?:to|that|of|about)\b)|suspects?|knows?(?= (?:of|about|that|what|which|when|where|how|who|why)\b)|(?:wants?|demands?)(?= [\w-]+ (?:gold|coins)\b))\b[^.;:!?\n]*", re.I)
 ALL_TALK = re.compile(r"\b(?:(?:every ?(?:body|one)|all(?: of them)?|they(?: all)?|each(?: of them)?) (?:has|have|shall have|should have) (?:something|a line|lines) to say|(?:do |write |with |and |has |have )?(?:(?:their|some|his|her|the) )?(?:own )?dialogues?|conversations?)\b", re.I)
 SHE = re.compile(r"(?:ess|woman|wife|mother|lady|queen|girl|sister|daughter|widow|maid|aunt|witch|bride)$", re.I)
@@ -87,11 +89,12 @@ def spoken_of(wish, so_far):
     for hit in HE.finditer(wish):  # "A bard sits by the fire. He plays the lute"
         if (one := who_is(hit[0].lower(), wish, folk, hit.start())) and all(hit.end() <= a or hit.start() >= b for a, b in taken):
             folk.append(Again(one.words, hit.end(), hit.start()))
-    folk.sort(key=lambda one: one.start)
+    turned = {one.start: hit.start("all") for one in folk if isinstance(one, Demand) and (hit := TURNED.search(wish[:one.start]))}  # "Beside the king stand two guards": they stand, and not the king
+    folk = sorted((one for one in folk if isinstance(one, Demand) or not any(begins <= one.start < start for start, begins in turned.items())), key=lambda one: one.start)
     ends = dialogs.sentence_ends(wish)
     for one in folk:
         till = min((start for start, _ in ends if start >= one.end), default=len(wish))  # "Four guards: two at the door" goes on
-        if later := [other.start for other in folk if one.end <= other.start < till and not TOWARDS.search(wish[one.end:other.start])]:
+        if later := [turned.get(other.start, other.start) for other in folk if one.end <= other.start < till and not TOWARDS.search(wish[one.end:other.start])]:
             till = min(later)
         out.append((one, till))
     return out
@@ -159,6 +162,8 @@ def hears(wish, so_far=()):
         if re.fullmatch(r"the (?:more|others)", who) and (said := re.search(r'who="[\w\'’-]+ ([\w\'’-]+)', getattr(one, "how", ""))):
             who, about, whole = f"the {said[1]}", f"{one.words.split()[0]} {said[1]}", one.how  # "Ten more" are ten more villagers, and nobody is called More
         begin = lambda at: one.start if isinstance(one, Again) and not wish[one.end:at].strip() else at  # with their name, which nobody else hears a second time
+        if isinstance(one, Demand) and (hit := TURNED.search(wish[:one.start]) or LED.search(wish[:one.start])) and (hit["place"].lower() in one.how.lower() or re.search(r"\s(?:him|her)$", hit["place"], re.I)) and not any(hit.start("all") < other.end and other.start < one.start for other in so_far if other.kind in ("person", "talk", "quest")):
+            add(*hit.span("all"), "doing", about, 1, one.how)
         for hit in HAPPENED.finditer(wish, one.end, till):
             add(hit.start(), hit.end(), "talk", one.words, 1, WRITE.format(who=who, more=f", where they say that they {re.sub(r'^who ', '', hit[0], flags=re.I)}"))
         for hit in TELLS.finditer(wish, one.end, till):
@@ -249,6 +254,13 @@ def does(entry, points):
     return own | ({"patrol"} if many > 1 else set()) | ({"guard"} if f"POST_{tag}" in points else set()) or {"stand"}, has
 
 
+def in_order(words):
+    """ "In the corner sits" as "sits in the corner", and "On the bridge" with a space before it, as behind a verb"""
+    if hit := TURNED.match(words):
+        return f"{hit['does']} {hit['place'][0].lower()}{hit['place'][1:]}"
+    return f" {words[0].lower()}{words[1:]}" if LED.match(words) else words
+
+
 def names_nothing(what):
     """Whether these words can mean something that no file lists, such as a gate or a quay that is a part of the ground"""
     low = re.sub(rf"^(?:{demands.FIRST}|each|every)\s+", "", doing.with_its_edge(what.lower()))
@@ -297,7 +309,7 @@ def is_near(place, entry, area, files, areas, told):
 
 
 def deed(demand, files, areas):
-    told, words = [], demand.words
+    told, words = [], in_order(demand.words)
     those = demands.meant(demand.about, files, areas)
     if not those:
         return MISSING, "nobody is there who could do it"

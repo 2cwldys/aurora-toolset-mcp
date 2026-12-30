@@ -33,6 +33,8 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"chase each other around the fountain", "runs around"* | They walk about there, on their way all the time |
 | *"weeps", "coughs", "yawns", "whistles", "scratches his head", "smokes a pipe"* | One reads it above their head now and then |
 | *"at the bar", "in the corner", "next to the well"* | Where |
+| *"In the corner sits an old man"*, *"on the bridge two guards wait"* | The place may come first |
+| *"A bard plays the lute"* | With free hands. A bard who only sits there has a rapier |
 | *"on the bridge", "next to the smithy", "on the green"* | Where in a village: the bridge is where the road crosses the stream, the smithy the place with the anvil, and the green the open middle between the houses |
 | *"by day ... at night sleeps in the inn"*, *"in the Old Mill"* | A day and a night place. The night may be in another area by its name, and if doors lead there, they walk |
 | *"Tobin sleeps in the hut at night"* | Only the night is said, so his day stays as it is. If the hut has no inside yet, it gets one, with a bed |

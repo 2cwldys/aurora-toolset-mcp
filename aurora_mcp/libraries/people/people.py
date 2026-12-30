@@ -93,7 +93,8 @@ JOBS = [
     Job(r"rangers?|hunters?|huntsm[ae]n|huntress(?:es)?|trackers?|trappers?|woodsm[ae]n|foresters?|gamekeepers?", "Ranger", "leather armor", ("longbow",), "", "ranger"),
     Job(r"barbarians?|savages?|tribes(?:m[ae]n|wom[ae]n)|berserkers?|warchiefs?", "Barbarian", "barbarian's outfit", ("greataxe",), "", "barbarian"),
     Job(r"monks?|martial artists?|senseis?", "Monk", "monk's outfit", (), "", "monk"), Job(r"ninjas?", "Monk", "assassin's garb", ("kama",), "", "assassin monk"),
-    Job(rf"bards?|minstrels?|musicians?|singers?|troubadours?|storytellers?|poets?|fiddlers?|drummers?|pipers?|flutists?|lutists?|harpists?|violinists?|{PLAYERS}", "Bard", "bard's tunic", ("rapier",), "", "bard"),
+    Job(r"bards?|troubadours?", "Bard", "bard's tunic", ("rapier",), "", "bard"),
+    Job(rf"minstrels?|musicians?|singers?|storytellers?|poets?|fiddlers?|drummers?|pipers?|flutists?|lutists?|harpists?|violinists?|{PLAYERS}", "Bard", "bard's tunic", (), "", "bard"),  # nobody fiddles with a rapier in the hand
     Job(r"performers?|entertainers?|dancers?|acrobats?", "Bard", "performer's outfit", (), "", "bard"), Job(r"jesters?|fools?|clowns?", "Bard", "jester's outfit", (), "", "jester bard"),
     Job(r"kings?|queens?|emperors?|empress(?:es)?|monarchs?", "Commoner", f"{crowds.ROYAL}|noble outfit", (), "", "noble"),
     Job(r"nobles?(?:m[ae]n|wom[ae]n)?|lords?|lad(?:y|ies)|barons?|baroness(?:es)?|dukes?|duchess(?:es)?|counts?|countess(?:es)?|princes?|princess(?:es)?|aristocrats?|mayors?|governors?|diplomats?|envoys?|"

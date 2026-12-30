@@ -910,14 +910,23 @@ def heard(lines, name, files, home, others, together=None):
         before += together.names_of(line) if together else []  # "a jester dances before the king", of whom the same text tells
         usual = doing.usual(doing.trade_of(rest) or doing.trade_of(name))
         if does.day and (does.day.do or usual or does.day.what and does.day.how in ("behind", "in front of", "before")) or does.night or does.also or does.says or reacts:
-            lives[len(out)], line = Wish(line), rest
+            lives[len(out)], line = Wish(line), free_hands(rest, does)
         elif usual or any(re.search(rf"\b(?:{doing.WHERE})\s+(?:the\s+)?{re.escape(word)}\b", other, re.I) for word in spoken_of(line) for other in split if other is not line):  # what they do was not said. If no place is said either, they get the one that belongs to them
             lives[len(out)] = Wish(line, title=USUAL)
         out.append(line)
     return out, lives, known
 
 
+def free_hands(who, does):
+    """Who somebody is, and that they have no weapon if they make music: the rapier of a bard was in the hand that plays the lute"""
+    plays = does.day and does.day.do in ("play", "dance") and re.search(r"\b(?:bards?|troubadours?)\b", who, re.I)
+    return f"{who.rstrip(' .,')} without a weapon" if plays and not re.search(rf"\b(?:{doing.ARMS})\b|\bweapons?\b|\barmed\b", who, re.I) else who
+
+
 def without(line):
     """The sentence without what somebody does, or None if it makes nobody: "when it rains they go inside" """
     text, reacts = reacting.opened(line)
-    return None if reacts and (not text or re.fullmatch(rf"{reacting.EVERY}|whoever keeps the shop", text.strip(" .,"), re.I)) else doing.understood(text)[0] or text
+    if reacts and (not text or re.fullmatch(rf"{reacting.EVERY}|whoever keeps the shop", text.strip(" .,"), re.I)):
+        return None
+    rest, does = doing.understood(text)
+    return free_hands(rest, does) or text

@@ -65,6 +65,15 @@ class OnTop(unittest.TestCase):
         self.assertIsNone(ontop.table_of(HALL, (10, 13), GOBLET))
         self.assertIsNone(ontop.table_of(HALL, (20, 11), GOBLET))  # nobody puts it into the fire
 
+    def test_a_stage_is_no_table(self):
+        """It is as high as one, and the bread of a baker beside it lay on its boards"""
+        store, entry = furniture.Store(), {"TemplateResRef": "none"}
+        store.models = {"a throne": "throne"}
+        with mock.patch.object(furniture.walk, "model_of", lambda *_: "boards"), mock.patch.object(furniture.walk, "stage", lambda name, haks=(): (0, 0, 1, 1)), mock.patch.object(store, "of_model", lambda *_: "its piece"), \
+                mock.patch("jobs.names_of", lambda entry: ["Boards"]):
+            self.assertEqual(store.standing(entry), ("its piece", "stage"))
+        self.assertIn("stage", ontop.NO_TABLE)
+
     def on(self, said, what="goblet", **more):
         """-> (where it stands, what is said) in a hall with the king at 12.35, 10 and a maid far away from any table"""
         work = Pretend({"hall.git": an_area(("King Aldric", "KING", "king", 12.35, 10), ("Berta", "BERTA", "berta", 30, 30))})

@@ -1299,6 +1299,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"An anchor lies in the corner" was heard by nobody.** Some libraries wait for what the others say, and know the second round by `so_far`. If nobody had heard anything in the first, it was empty
+  once more, and they waited forever. The second round now brings `demands.NOTHING` (test_wished.py, `test_a_wish_for_nothing_else_is_heard_too`).
+- **Three children danced "around the ribbons".** "It" is the thing that was named last, and since the ribbons of a maypole are a demand of their own, they were the last one. A demand with `about`
+  says how or where something else is. Whoever looks for a thing takes only those without it (`props.what_it_is`, `asked.hears`).
+- **"Behind the bar stands a barmaid, and at the table sit four sailors" made a barmaid who stands "behind the bar, and at the table sits".** Whoever was named first kept all words up to the next
+  person, and in a turned sentence the place and the verb of the next one stand before their name. The words of somebody now end where such a clause begins: `cast.figures` (`front`) and
+  `deeds.spoken_of` (`turned`) (test_settled.py, `test_what_stands_before_the_name_is_done_too`; test_deeds.py, `test_the_place_may_be_said_first`).
+- **"In the middle stands a statue" asked for a statue, and nobody told where.** `furnish` knows the middle, corners, walls and doors of a room, and the call that a wish turned into had none of it.
+  "In the corner stand a barrel and a chest", "above the fireplace hangs a portrait" and "on the shelf stands an owl" were lost in the same way, because the place was only looked for behind the thing.
+  `furniture.laid` finds it before and behind the name, `fittings.TURNED` and `wished.SET_FIRST` find a neighbor that is named first, and `fittings.lies_in` looks whether it stands there. The second
+  call is without the place, for the middle may be full (test_fittings.py, `test_where_in_a_room_it_stands_goes_along`, `test_whether_it_stands_there`).
 - **"He shouts 'Halt! Who goes there?'" was cut at the exclamation mark, and behind "'Halt!'" no new sentence began** (`dialogs.sentence_ends`, `dialogs.quiet`): three places looked for the end of a
   sentence, each with its own signs. They all ask these two now. (`test_deeds.py`: `test_nothing_that_is_said_ends_a_sentence`)
 - **"The guard greets dwarves with 'Hail!'" had no guard** (`demands.apart`): what a library hears as a whole is taken out of the wish for all others, and "The guard" with nothing behind him is only
@@ -2049,6 +2060,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **A fiddler played with a rapier in his hand.** Every bard got one, and the game always shows what is in a hand. Musicians and storytellers get none now, and neither does a bard who plays, sings or
+  dances: `living.free_hands` adds "without a weapon", for whoever dresses them never hears what they do (test_responding.py, `test_who_makes_music_has_free_hands`).
 - **"Two travelers who sleep in their beds at night" slept in an inn with five beds, and one of them lay on the ground** (`living.where`, `living.a_bed_each`): everybody of one sentence went into the
   same room, and in an inn each room has a single bed. Whoever sleeps goes to a free bed now, first in the room that suits them, then in the others, and only those for whom no bed is left anywhere lie
   beside one. Test: `test_five_guests_take_the_beds_of_all_rooms`.
@@ -2464,6 +2477,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   one of our own now. Two words need care: "a farmer sows wheat" has no sow in it, and "a roast pig" lies on the table. Tests: `test_who_is_meant`, `test_pigs_in_a_farmyard_are_alive`.
 
 ## A place, and who and what is in it
+- **The bread of a baker beside the stage lay on its boards.** A stage is as high as a table, and `ontop.table_of` looks for a top of that height. `furniture.Store.standing` now gives it the role
+  "stage", if it has no other, and `ontop.NO_TABLE` has that role (test_ontop.py, `test_a_stage_is_no_table`).
 - **"Two guards stand beside the judge" sent them to the door, for the judge was called Judge Harrow** (`living.by_name`): both came with one call, and people knew each other only by the whole name or
   the last word of it. A title before the name and what was said of somebody count now, too, if it fits exactly one of them. Test: `test_beside_the_judge_is_beside_judge_harrow`.
 - **"No way leads to the helmsman", though stairs lead up to the wheel.** They are 1.15 m wide, and the search for a way wanted 60 cm on each side of somebody. In the game a person takes up 30 cm

@@ -12,6 +12,7 @@ import plans
 import roomsense
 import rooms
 import ships
+import walk
 from creatures import called
 from demands import MISSING, THERE, WRONG, Demand
 from shelf import bench
@@ -26,6 +27,7 @@ HALLS = re.compile(rf"(?<![\w'’-])(?P<words>(?:the|an?|his|her|its|their|{dema
                    rf"(?:\s+of\s+(?:the|his|her|their|an?)\s+[a-z'’-]+(?:\s+(?:chief|king|queen|lord|lady|master|priest|captain|leader|mother|witch))?)?)(?![\w'’-])", re.I)
 REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over|above|around|facing|to|through|from)\s+(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:[\w-]+\s+)?$", re.I)  # "sits at the table" asks for sitting
 SITS_BEHIND = re.compile(r"\bbehind\s+(?P<thing>an?\s+(?:(?!(?:and|of|with|or)\b)[a-z-]+\s+){0,2}(?:tables?|desks?))\b", re.I)
+TURNED = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)\s*(?P<at>(?:on|upon|beside|next to|near|close to|around|behind|in front of|before|under|above|over)\s+(?:the|an?|his|her|its|their)\s+(?P<what>(?:[a-z'’-]+\s+)?[\w'’-]+))\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "Above the fireplace hangs a portrait"
 APART = {"on": 1.8, "upon": 1.8, "under": 2.5, "above": 2.5, "over": 2.5}  # meters. All else is near when it is
 NEAR = 5
 EATEN = r"stew|steak|soup|chicken|turkey|vegetables|sausages?|ham|fish"  # a plate with stew is called a plate, but there is food on it
@@ -44,13 +46,14 @@ def rows():
 
 
 IN_HAND = re.compile(r"\b(?:guards?|stands?|sits?|waits?|patrols?|walks?|watch(?:es)?|attacks?|fights?)\b[^,.;:!?\n]*\bwith\s+(?:(?:an?|their|his|her|two)\s+)?(?:[\w-]+\s+)?$", re.I)  # "four guard the entrance with spears": these are in their hands, and no rack of them
+A_RUG = re.compile(rf"\b(?:an?|{demands.NUMBER.pattern})\s+(?:[a-z-]+\s+){{0,2}}?(?:rugs?|carpets?)$")  # "the carpet of the hall" may be what its floor shows
 RISES = re.compile(r"(?:^|[.;,!?\n]\s*|\b(?:and|full of|thick|black|of)\s+)$", re.I)  # "Smoke rises from the chimney", but "two guests smoke"
 
 
 def named(text):
     """[(start, end)] of the things that these words ask for, by the words for furniture and the names in the palette"""
     low = text.lower()
-    found = [(start, end) for start, end, role in furniture.spans(low) if furniture.one_of(low[start:end]) not in furniture.VAGUE or low[start:end] == "bar" or low[start:end] == "smoke" and RISES.search(low[:start])]
+    found = [(start, end) for start, end, role in furniture.spans(low) if furniture.one_of(low[start:end]) not in furniture.VAGUE or low[start:end] == "bar" or A_RUG.search(low[:end]) or low[start:end] == "smoke" and RISES.search(low[:start])]
     found = [(start, end) for start, end in found if not (re.fullmatch(furniture.CALLED["lances"], low[start:end]) and IN_HAND.search(low[:start]))]
     names = "|".join(sorted((re.escape(name) for name in furniture.names_in(rows()) if name.split()[0] not in furniture.VAGUE and name not in naming.MORE and name not in NO_THING), key=lambda one: (len(one), one), reverse=True)) or "(?!)"
     for hit in re.finditer(rf"(?<![\w-])(?:{names})s?(?![\w'’-])", low):
@@ -116,10 +119,22 @@ def hears(wish, so_far=()):
         place = AT.match(wish, end)
         place = None if place and HIM.match(place[2]) else place  # who "him" is, a sentence before said
         what = words if not place else re.sub(r"\s+in\s+an?\s+(?:wide\s+|half\s+)?(?:circle|ring)(?=\s)", "", wish[begin:place.end()], flags=re.I)
-        out.append(Demand(words, "thing", 0 if no else demands.number(words, wish[start:end].lower()), start=begin, how="" if no else f'furnish(area="AREA", what="{what}")\nmake_thing(what="{what}", area="AREA")'))
+        at = None if place or no else furniture.laid(wish, begin, end)
+        turned = None if place or no or at else TURNED.search(wish[:begin])
+        turned = turned if turned and (items_like(turned["what"]) or whose(turned["what"], so_far)) else None
+        what = f"{words} {turned['at'][0].lower()}{turned['at'][1:]}" if turned else what
+        both = f"{words} {at[0][0].lower()}{at[0][1:]}" if at else what
+        ways = [f'furnish(area="AREA", what="{both}")', *([f'furnish(area="AREA", what="{what}")'] if at else []), f'make_thing(what="{both}", area="AREA")']  # in the middle there may be no room left
+        out.append(Demand(words, "thing", 0 if no else demands.number(words, wish[start:end].lower()), start=begin, how="" if no else "\n".join(ways)))
+        if turned:
+            out.append(Demand(turned["at"], "thing", about=words, start=turned.start("at"), how=f'furnish(area="AREA", what="{what}")'))
+        if at and at[1] not in {one.start for one in out if one.about}:
+            out.append(Demand(at[0], "thing", about=words, start=at[1]))
         if place and not no and (items_like(place[2]) or whose(place[2], so_far)):
             till = place.end() if items_like(place[2].split()[-1]) or " " not in place[2] else place.start(2) + len(place[2].split()[0])
-            out.append(Demand(wish[place.start(1):till], "thing", about=words, start=place.start(1), how=f'furnish(area="AREA", what="{wish[begin:till]}")'))
+            ring = re.search(r"\bin\s+an?\s+(?:wide\s+|half\s+)?(?:circle|ring)\s+$", wish[end:place.start(1)], re.I)
+            begins = end + ring.start() if ring else place.start(1)
+            out.append(Demand(wish[begins:till], "thing", about=words, start=begins, how=f'furnish(area="AREA", what="{wish[begin:till]}")'))
     for hit in SITS_BEHIND.finditer(wish):  # "a judge sits between two guards behind a high table": nobody asks for the table in any other way
         his = next((one for one in reversed(so_far) if one.kind == "doing" and one.start < hit.start() and one.about and not re.search(r"[.;!?\n]", wish[one.start:hit.start()])), None)
         noun = furniture.one_of(hit["thing"].lower().split()[-1])
@@ -253,6 +268,10 @@ def thing_checked(demand, plan, files, areas):
     if demand.about:
         place = AT.match(f" {demand.words}")
         its = items_like(demand.about)
+        if its and not place:  # "in the middle", "along the walls"
+            part = furniture.part_of(demand.words)
+            those = [there for area, item in items if part and its(item) and (there := lies_in(item, part, plan, area)) is not None]
+            return (THERE, "") if any(those) else (WRONG, "it stands somewhere else") if those else None
         if not its or not place:
             return None
         if re.search(r"\b(?:walls?|floors?|ground|ceilings?)$", place[2], re.I):  # nothing in the files is called so, and that is where furnish puts it
@@ -274,6 +293,18 @@ def thing_checked(demand, plan, files, areas):
     if any(plan.tileset(area).interior and any(its_name(roomsense.ready(plan.land(area), tiles), wanted) for tiles in roomsense.found(plan.land(area)).values()) for area in areas):
         return None  # a ready-made room may hold it: that is a part of its tile, and no file lists it
     return MISSING, f"only {have} of {demand.many}" if have else "nothing there is one"
+
+
+def lies_in(item, part, plan, area):
+    """Whether something stands in this part of its room, or None if nobody can tell. The room is as wide as the open floor around it: whatever else stands there doesn't count"""
+    ground, (x, y) = walk.Walk(plan.drv.check.files()[f"{area}.are"], plan.tileset(area), plan.haks()), item.at
+    far = lambda way: sorted(ground.open_for(x + a * math.cos(math.radians(way)), y + a * math.sin(math.radians(way)), way, 40) for a in (-1.5, 0, 1.5))[1]  # a door is no end of the wall
+    north, west, south, east = map(far, (0, 90, 180, 270))
+    if part == "middle":
+        return all(abs(a - b) <= 0.5 * (a + b) + 2 for a, b in ((north, south), (west, east)))
+    if part == "wall":
+        return min(north, west, south, east) <= 3
+    return max(min(north, south), min(west, east)) <= 5 if part == "corner" else None
 
 
 def at_the_back(item, one, plan, area):

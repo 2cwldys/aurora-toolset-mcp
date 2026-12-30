@@ -313,6 +313,11 @@ class People(test_life.Calls):
         self.assertEqual(scenes.told_of(shown), [["Greets elves", "Hm."], ["From 12:00 to 14:00", "sit at the table"], ["Shop open", "from 8:00 to 18:00"]])
         self.assertIsNone(life.without(life.first("When it rains they go inside")))
 
+    def test_who_makes_music_has_free_hands(self):
+        """A bard had the rapier in the hand that plays the lute"""
+        for line, who in (("a bard who plays the lute at the fire", "a bard without a weapon"), ("a bard who sits at the table", "a bard"), ("a bard with a dagger who sings", "a bard with a dagger"), ("a guard who plays the flute", "a guard")):
+            self.assertEqual(living.without(line), who)
+
 
 for name in [name for name in dir(test_life.Calls) if name.startswith("test_")]:  # those run in test_life.py
     setattr(People, name, None)

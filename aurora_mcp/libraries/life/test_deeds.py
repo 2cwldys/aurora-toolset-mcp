@@ -268,6 +268,15 @@ class Reactions(unittest.TestCase):
             self.assertEqual([one[0] for one in self.heard(wish)], [words])
         self.assertEqual(self.heard("A hunter sells pelts and hides at a stall."), [])
 
+    def test_the_place_may_be_said_first(self):
+        """The call had "sits in the corner", and the count said that nobody knows "corner sits" """
+        for wish, those in (("In the corner sits a monk.", [("In the corner sits", "a monk")]), ("On the bridge two guards wait.", [("On the bridge", "two guards"), ("wait", "two guards")]),
+                            ("On the throne sits a king. Beside the king stand two guards.", [("On the throne sits", "a king"), ("Beside the king stand", "two guards")]),
+                            ("A king sleeps, and beside him stand two guards.", [("sleeps", "A king"), ("beside him stand", "two guards")]),
+                            ("Behind the bar stands a barmaid, and at the table sit four guards.", [("Behind the bar stands", "a barmaid"), ("at the table sit", "four guards")])):
+            self.assertEqual([(one.words, one.about) for one in demands.heard(wish) if one.kind == "doing"], those, wish)
+        self.assertEqual([deeds.in_order(words) for words in ("In the corner sits", "On the bridge", "sits there")], ["sits in the corner", " on the bridge", "sits there"])
+
     def test_the_call_says_who(self):
         how = lambda wish: [one.how for one in demands.heard(wish) if one.kind == "doing"]
         self.assertEqual(how("A baker. She runs away when she is attacked."), ['make_person(area="AREA", who="the baker runs away when she is attacked")'])

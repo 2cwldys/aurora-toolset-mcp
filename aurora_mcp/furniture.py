@@ -138,7 +138,8 @@ class Store:
             if code not in ROLE_OF:  # one of the user's own may look like one of these
                 self.models = self.models or {walk.model_of(self.fields(one), self.haks): one for one in reversed(ROLE_OF)}
                 code = self.models.get(model, code)
-            return self.of_model(code, model, scale), goes_for or ROLE_OF.get(code) or next((ask.role for ask in asked(" ".join(names_of(entry)))), "")
+            role = goes_for or ROLE_OF.get(code) or next((ask.role for ask in asked(" ".join(names_of(entry)))), "")
+            return self.of_model(code, model, scale), role or ("stage" if walk.stage(model, tuple(self.haks)) else "")  # as high as a table, and people stand on it
         except (ValueError, KeyError, IndexError, TypeError):  # a row that no table has, a model that shows nothing
             return None
 
@@ -279,6 +280,22 @@ WHERE = (("corner", r"corners?"), ("door", r"(?:doors?|doorways?|entrances?|ways
 
 LIES = (r"\b(?:all )?(?:along|against|at|by|near|beside|next to|close to|(?:on|at) (?:both|either|each) sides? of|in|around|before)\s+(?:(?:the|its|all|each|every|both|an?|one|two|four|far|back|side|long|opposite|other)\s+)*(?:walls?|corners?|middle|cent(?:er|re)|doors?|doorways?|entrances?|way in|head|end)"
         r"(?![\w'’-])")  # how something shall lie in a room, whichever room that is
+
+
+AT_REST = r"(?:stands?|lies?|lay|hangs?|leans?|rests?|burns?|is|are)"
+OF_ROOM = r"(?:\s+of\s+(?:the|this|that|its|his|her|their)\s+(?:(?!(?:and|with|where|while|that|which|who)\b)[\w'’-]+\s+)?[\w'’-]+)?"  # "in the middle of the great hall"
+LISTED = (r"(?:(?:an?|some|several|many|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(?:(?!(?:and|with)\b)[\w'’-]+\s+){0,2}?(?!(?:and|with)\b)[\w'’-]+(?:\s*,\s*(?:and\s+)?|\s+and\s+))*$")  # "in the corner stand a barrel and a chest"
+BEFORE_IT = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)\s*(?P<at>(?:(?:up)?on\s+(?:(?:the|its|all|each|every|both|one|far|back|side|long|opposite|other|four)\s+)*(?:walls?|floors?|ground)(?![\w'’-])|{LIES}){OF_ROOM})\s*,?\s+(?:there\s+)?{AT_REST}\s+{LISTED}", re.I)
+AFTER_IT = re.compile(rf"(?:\s+with\s+(?:(?!\b{AT_REST}\b)[^.;,:!?\n])+?\s+(?={AT_REST}\b)|\s+)(?:(?:who|that|which)\s+)?(?:{AT_REST}\s+)?(?P<at>{LIES}(?:{OF_ROOM}(?=\s*(?:$|[.;,:!?\n]|\b(?:and|with|where|while|that|which|who|but)\b)))?)", re.I)
+
+
+def laid(text, start, end):
+    """Where in the room something is said to be, whose name stands there in the text: (the words, where they begin), or None. "In the middle stands a statue" and "a barrel stands in the corner" """
+    after, before = AFTER_IT.match(text, end), BEFORE_IT.search(text[:start])
+    if after and re.search(r"\bwith\s+$", text[:start], re.I) and re.match(rf"\s+{AT_REST}\b", text[end:], re.I):  # "a table with eight chairs stands in the middle": the table does
+        return None
+    hit = after or before
+    return hit and (hit["at"], hit.start("at"))
 
 
 def part_of(words):

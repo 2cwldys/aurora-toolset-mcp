@@ -34,21 +34,37 @@ TRIMMED = re.compile(rf"\s+(?P<with>with\s+(?:(?:{demands.SHADES})(?:\s*,\s*|\s+
 SET_ON = re.compile(rf"\s+(?:{AT_REST}\s+|(?:is|are)\s+)?(?P<at>(?:on|upon|on top of)\s+(?:the|an?|his|her|their)\s+{whereto.TOPS})\b", re.I)
 
 
+SET_FIRST = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)\s*(?P<at>(?:on|upon|on top of)\s+(?:the|an?|his|her|their)\s+{whereto.TOPS})\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "On the shelf stands an owl"
+
+
+def on_top(wish, start, end):
+    """The match for what something stands on whose name is there in the wish, or None"""
+    return SET_ON.match(wish, end) or SET_FIRST.search(wish[:start])
+
+
 def set_on(words, wish, start):
     """"On the shelf" as a wish of its own, for what stands there: [Demand]. start: where these words begin in the wish"""
     end = start + len(words)
-    at = SET_ON.match(wish, end)
-    return [Demand(at["at"], "thing", about=words, start=at.start("at"), how=made(words, wish, end))] if at else []
+    at = on_top(wish, start, end)
+    laid = None if at else furniture.laid(wish, start, end)
+    return [Demand(at["at"], "thing", about=words, start=at.start("at"), how=made(words, wish, end))] if at else [Demand(laid[0], "thing", about=words, start=laid[1])] if laid else []
+
+
+def trimmings(words, wish, end):
+    """"With red and white ribbons" in one piece, for whoever looks at it: the call has these words, and no file tells their colors"""
+    return [Demand(hit["with"], "thing", about=words, start=hit.start("with"))] if (hit := TRIMMED.match(wish, end)) else []
 
 
 def made(words, wish, end):
     """The call that makes what these words name, with their number and with its trimmings, which stand behind them. end: where the words end in the wish"""
-    trimmed, noun = TRIMMED.match(wish, end), words.split()[-1]
+    trimmed, noun, said = TRIMMED.match(wish, end), words.split()[-1], words
     if not re.match(rf"{demands.FIRST}\s", words, re.I) and furniture.one_of(noun.lower()) != noun.lower():
         words = f"{demands.number(words, noun.lower())} {words}"  # "scarecrows" are two at least
-    at = SET_ON.match(wish, end)
+    at = on_top(wish, end - len(said), end)
+    laid = None if at else furniture.laid(wish, end - len(said), end)
     words = re.sub(r"\b(clocks?)$", r"mantel \1", words, flags=re.I) if at else words  # the other one is as tall as a man
-    return f'make_thing(what="{words}{" " + trimmed["with"] if trimmed else ""}{" " + at["at"] if at else ""}", area="AREA")'
+    where = f' {at["at"][0].lower()}{at["at"][1:]}' if at else f" {laid[0][0].lower()}{laid[0][1:]}" if laid else ""
+    return f'make_thing(what="{words}{" " + trimmed["with"] if trimmed else ""}{where}", area="AREA")'
 
 
 def hears(wish, so_far=()):
@@ -62,7 +78,10 @@ def hears(wish, so_far=()):
             taken.append((start, hit.end()))
             if not any(one.start == start and one.kind == "thing" and one.words == words for one in so_far if "furnish" in one.how):  # that one was heard by somebody who can furnish with it
                 out.append(Demand(words, "thing", 1 if hit[0].lower() in ("ore", "firewood", "lumber") else demands.number(words, hit[0].lower()), start=start, how=made(words, wish, hit.end())))
-                out += set_on(words, wish, start)
+                out += [*set_on(words, wish, start), *trimmings(words, wish, hit.end())]
+    for one in so_far:
+        if one.kind == "thing" and not one.about and one.many and one.start not in {other.start for other in out}:
+            out += trimmings(one.words, wish, one.end)  # of what others heard
     if so_far:  # in the second round all other libraries have said what they know
         out += listed(wish, [*taken, *((one.start, one.end) for one in out)], so_far)
     for hit in GLOWING.finditer(wish):
@@ -103,7 +122,7 @@ def listed(wish, taken, so_far):
             if (many or re.search(r"[^s]s$", words)) and len(words.split()) > bool(many) and not NO_THING.search(words) and not DOES.search(words) and not no_thing(words, plain) and not re.match(r"(?:the|his|her|their|its|my|our|both|another|one)\b", words, re.I) and all(a + len(words) <= x or a >= y for x, y in taken):
                 taken = [*taken, (a, a + len(words))]
                 out.append(Demand(words, "thing", demands.number(words, words.split()[-1].lower()), start=a, how=made(words, wish, a + len(words))))
-                out += set_on(words, wish, a)
+                out += [*set_on(words, wish, a), *trimmings(words, wish, a + len(words))]
     return out
 
 

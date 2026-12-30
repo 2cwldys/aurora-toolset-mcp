@@ -9,7 +9,7 @@ SMALL, LOW = 0.45, 0.95  # m: "next to the king" means the floor for whatever is
 REACH, SEAT = 1.6, 1.3  # m from somebody to a table that is theirs, and to a seat: who is about to sit down stands behind the chair
 SEATS = ("chair", "stool", "armchair", "bench", "throne", "pew", "couch", "footstool")
 EDGE, GAP, STEP = 0.1, 0.06, 0.08
-NO_TABLE = (*SEATS, "bed", "large bed", "bunk", "fireplace", "stove", "forge", "brazier", "campfire", "cauldron", "fountain", "bookcase")  # high enough, but nobody puts a goblet there
+NO_TABLE = (*SEATS, "bed", "large bed", "bunk", "fireplace", "stove", "forge", "brazier", "campfire", "cauldron", "fountain", "bookcase", "stage")  # high enough, but nobody puts a goblet there
 
 
 def middle(box):

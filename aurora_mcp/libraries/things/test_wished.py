@@ -82,9 +82,10 @@ class Wished(unittest.TestCase):
 
 
     def test_places_measures_and_people_in_a_list_are_no_things(self):
-        for wish in ("a hall: two breweries", "a hall: pillars twenty meters apart", "Ten nuns live there: three write, two brew beer"):
-            self.assertFalse([one.words for one in demands.heard(wish) if one.kind == "thing" and "pillar" not in one.words], wish)
-
+        nuns = lambda wish, so_far=(): [demands.Demand("Ten nuns", "person", 10, start=0)] if wish.startswith("Ten nuns") else []  # as those who know people hear them
+        with mock.patch.object(demands, "HEARS", [nuns, wished.hears]):
+            for wish in ("a hall: two breweries", "a hall: pillars twenty meters apart", "Ten nuns live there: three write, two brew beer"):
+                self.assertFalse([one.words for one in demands.heard(wish) if one.kind == "thing" and "pillar" not in one.words], wish)
 
     def test_where_it_stands_goes_along(self):
         """The owl of "a stuffed owl stands on the shelf" was made, and nobody was told where it belongs"""
@@ -92,7 +93,18 @@ class Wished(unittest.TestCase):
             said = [(one.words, one.about, one.how) for one in wished.hears(wish, (demands.Demand("x", "mood"),)) if one.kind == "thing"][-2:]
             self.assertEqual([one[2] for one in said], [f'make_thing(what="{what}", area="AREA")'] * 2)
             self.assertEqual((said[1][0], said[1][1]), (at, said[0][0]))
-        self.assertIn('what="An old clock"', wished.hears("An old clock stands in the corner.", (demands.Demand("x", "mood"),))[0].how)
+        self.assertIn('what="An old clock in the corner"', wished.hears("An old clock stands in the corner.", (demands.Demand("x", "mood"),))[0].how)
+
+    def test_the_shelf_may_be_said_first(self):
+        for wish, what, at in (("On the shelf stands a stuffed owl.", "a stuffed owl on the shelf", "On the shelf"), ("In the corner lies an anchor.", "an anchor in the corner", "In the corner")):
+            said = {one.words: one for one in wished.hears(wish, (demands.Demand("x", "mood"),)) if one.kind == "thing"}
+            (thing, its), = [(words, one) for words, one in said.items() if not one.about]
+            self.assertEqual((its.how, said[at].about), (f'make_thing(what="{what}", area="AREA")', thing), wish)
+
+    def test_a_wish_for_nothing_else_is_heard_too(self):
+        """An anchor is told of in the second round only, and that came with nothing to go by if nobody had heard anything in the first"""
+        with mock.patch.object(demands, "HEARS", [wished.hears]), mock.patch.object(demands, "WHOLE", []), mock.patch.object(demands, "PLACED", []):
+            self.assertEqual([one.words for one in demands.heard("An anchor lies there.") if one.kind == "thing"], ["An anchor"])
 
     def test_what_stands_or_lies_somewhere_is_a_thing_without_a_list_too(self):
         for wish, things in (("On three pedestals stand a jeweled crown and a ledger.", ["three pedestals", "a jeweled crown", "a ledger"]), ("A broken staff lies there.", ["A broken staff"]), ("An army lies before the gate.", []), ("a room with a stage", ["a stage"])):
@@ -101,7 +113,7 @@ class Wished(unittest.TestCase):
     def test_ribbons_belong_to_the_maypole(self):
         """White ribbons were made as a thing of their own, beside the maypole"""
         with mock.patch.object(demands, "HEARS", [lambda wish, so_far=(): [demands.Demand("A maypole", "thing", start=wish.index("A maypole"))], wished.hears]):
-            self.assertEqual([one.words for one in demands.heard("Fine. A maypole with red and white ribbons stands on the meadow.") if one.kind], ["A maypole"])
+            self.assertEqual([one.words for one in demands.heard("Fine. A maypole with red and white ribbons stands on the meadow.") if one.kind], ["A maypole", "with red and white ribbons"])
 
 
 if __name__ == "__main__":
