@@ -37,6 +37,16 @@ The libraries add what they know. One hears who is asked for, one things that so
 
 **3. Places become areas.** A building with a name, *a tavern called The Salt Lantern*, and one below which something lies, is a place of its own. What lies behind a door is an area of its own, linked both ways: `new_area(inside_of="Harbor Village > Slum Inn 1 1x2")` gives the inside of that inn, and `inside_of="The Salt Lantern > Stairs Down"` the cellar under it. A cave or a crypt is made the same way behind its mouth or door. See [ways and doors](ways.md).
 
+Each floor of a house is an area, too, with its own rooms, things and people, and stairs lead from one to the next:
+
+<div align="center">
+<img src="../../docs/images/long_tower.webp" alt="Three pictures above each other: a woman in a purple robe asleep on a large bed with a chest before it, a laboratory with a smoking cauldron and a glowing orb where a gnome in green stands at a table, and a library in candlelight where an old man with a white beard stands behind a desk" width="80%">
+</div>
+
+*"A wizard's tower with three floors. On the ground floor is a library with four bookcases, and an old scholar with a white beard reads there. The second floor is a laboratory: a cauldron, a star chart and a workbench. A gnome in a green robe works there. On the top floor is a bedroom with a chest, and Archmage Sela sleeps there. The marsh behind the tower has two dead trees and three frogs."* That became four areas: the marsh with the tower's door, and one for each floor. Of its 29 demands the tools found 27 in the file. Whether the trees stand *behind the tower* no program can tell yet, and the game has no frogs.
+
+A place needs no name for that. *"A feast on the village green"*, *"a caravan rests in the desert"* and *"the ruins of a temple"* begin with what happens there, or with what is left of it. A room may also come in a sentence of its own, further down: *"In the third cell sits an old thief."*
+
 **4. People** come by their name or by what they are. *"Three smugglers in black"* are three, all in black. What is said of a group is said of each of them. It doesn't matter how you say who somebody is: *"The teacher, Miss Adela Finch, is a strict old woman"*, *"a nervous man called Olda"*, *"The shepherd is Tobin"*, *"Old Benno the caretaker"* and *"She has one eye and wears a yellow scarf"* two sentences later are all brought into one form first, and each person stands there once, with all that was said. Who only hangs on the wall (*"a portrait of the late headmaster"*) or is only told of stays away.
 
 <div align="center">
