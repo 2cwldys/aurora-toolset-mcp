@@ -93,19 +93,20 @@ def item_checked(hit, files, roots):
 
 
 def who_fights(demand, files, roots, low, high):
-    """What is wrong with those who fight there, for a wish that names a level, or "". Somebody who asks for no previews gets their monsters as the palette has them: nobody can tell then who is new, so the call has to name them"""
+    """What is wrong with those who fight there, for a wish that names a level, or "", or None if nobody fights there. Somebody who asks for no previews gets their monsters as the palette has them: nobody can tell then who is new, so the call has to name them"""
     try:
         yard = yardstick.Yard(tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
         party = grading.understood(said[1]).party if (said := re.search(r'what="(.*)"', demand.how, re.S)) else yardstick.PARTY
-        for root in roots:
-            its = yardstick.level_there(root, files, party, yard)
-            if its and not low - NEAR <= its <= high + NEAR:
+        there = [(its, yardstick.fights(root, files, yard)) for root in roots if (its := yardstick.level_there(root, files, party, yard))]
+        for its, heaps in there:
+            only = len(heaps) == 1 and heaps[0].hard - yard.fair(high, party) <= yardstick.STRONG  # the only fight of a place may be a hard one: grade leaves it, too
+            if not low - NEAR <= its <= high + NEAR and not (its > high and only):
                 goal = yard.fair(low if its < low else high, party)
-                names = dict.fromkeys(name for one in yardstick.fights(root, files, yard) if not one.calls and abs(one.hard - goal) > NEAR for name, _ in one.foes)
+                names = dict.fromkeys(name for one in heaps if not one.calls and abs(one.hard - goal) > NEAR for name, _ in one.foes)
                 return f"its fights suit level {its}" + (f". To make them fit, too, say so in what: \"also {' and '.join(f'the {name}' for name in [*names][:4])}\". Leave out whoever is the user's own work" if names else "")
+        return "" if there else None
     except ValueError:  # a table of the game is gone, or no such level is there
-        pass
-    return ""
+        return None
 
 
 def checks(demand, files, areas):
@@ -130,9 +131,12 @@ def checks(demand, files, areas):
     if hit := LEVEL.fullmatch(demand.words):
         low, high = int(hit["low"]), int(hit["high"] or hit["low"])
         made = {int(hoard.variable(one, name)) for one in of("Placeable List", "TriggerList", "Door List", "Encounter List", "Creature List") for name in (yardstick.OURS, snares.MARK) if hoard.variable(one, name).isdigit()}
-        off = "nothing there was made for a level" if not made else "" if all(low <= one <= high for one in made) else f"made for level {', '.join(map(str, sorted(made)))}"
-        why = "; ".join(filter(None, (off, who_fights(demand, files, roots, low, high))))
-        return MISSING if not made else WRONG if why else THERE, why
+        fight = who_fights(demand, files, roots, low, high)
+        off = "" if not made or all(low - NEAR <= one <= high + NEAR for one in made) and any(low <= one <= high for one in made) else f"made for level {', '.join(map(str, sorted(made)))}"
+        if not made and fight != "":  # whoever fits by themselves needs no mark
+            off = "nothing there was made for a level"
+        why = "; ".join(filter(None, (off, fight)))
+        return MISSING if not made and why else WRONG if why else THERE, why
     if not chests:
         return MISSING, "there is nothing that a player can open"
     if BEST.fullmatch(demand.words):

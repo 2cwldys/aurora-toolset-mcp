@@ -13,6 +13,11 @@ const claude = agent('claude-code'), local = agent('local agent', { AURORA_PAGE_
 drive(async ({ call, run, shot }) => {
   const its = atHand({ call, run, shot }, 'with_tells'), { until, begin, opens, press, calm, screen } = its, { measured, pages } = withFingers({ call, run, shot }, its, 'with_tells');
   const line = () => run("return $('toldso').textContent");
+  /** Waits for a line and reads it in the same moment: "has heard it" stays for nine seconds, and a slow computer needs longer to come back and read it */
+  const shown = async (when) => {
+    await until(`(window.lineThen = $('toldso').textContent) && ${when}`);
+    return run('return window.lineThen');
+  };
   const chips = () => run("return [...$('towhom').querySelectorAll('button')].map((one) => one.textContent)");
   const chosen = () => run("return [...$('towhom').querySelectorAll('[aria-pressed=true]')].map((one) => one.textContent)");
   const says = async (words) => { // with the keys: T goes there, and Enter sends it
@@ -44,17 +49,16 @@ drive(async ({ call, run, shot }) => {
 
   await claude.call('open_module', { module: join(readFileSync(join(data, 'where.txt'), 'utf8'), 'yard.mod') });
   await until("$('towhom').textContent === 'Claude'");
-  await until("$('toldso').className === 'works'");
+  const works = await shown("$('toldso').className === 'works'");
   await run("document.querySelector('#tree [data-key=\"in:hall/creature\"]').click()");
   await opens('thing:hall/creature/0');
-  out.claude = { line: await line(), chips: await chips(), chosen: await chosen() };
+  out.claude = { line: works, chips: await chips(), chosen: await chosen() };
   await says('give this one a green hat');
   await until("$('toldso').className === 'waits'");
   out.claude.waits = await line();
   await shot('tells_claude');
   out.claude.hears = await hears(claude);
-  await until("$('toldso').className === 'heard'");
-  out.claude.line2 = await line();
+  out.claude.line2 = await shown("$('toldso').className === 'heard'");
 
   await local.start();
   await until("$('towhom').children.length === 3");
@@ -68,8 +72,7 @@ drive(async ({ call, run, shot }) => {
   await shot('tells_both');
   out.both.local = await hears(local);
   out.both.claude = await hears(claude);
-  await until("$('toldso').textContent.startsWith('Claude has heard it and leads')");
-  out.both.line = await line();
+  out.both.line = await shown("$('toldso').textContent.startsWith('Claude has heard it and leads')");
   await screen(true); // on a phone the three buttons have a row of their own
   await until('innerWidth === 390');
   await measured('both');

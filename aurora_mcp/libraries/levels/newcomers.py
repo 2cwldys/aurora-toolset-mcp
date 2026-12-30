@@ -24,6 +24,7 @@ MADE_FROM = re.compile(r"\bmake_\w+: (.*)")  # in the comment of somebody made h
 BETTER = re.compile(r"elite|warrior|fighter|berserker|dire|veteran|brute|soldier", re.I)  # who is called so besides is the same sort, only stronger. A shaman does something else
 ALL = r"every(?:body|one)|all of them|who(?:ever)? stands? there|monsters?|enem(?:y|ies)|foes?|creatures?"
 LOOKS = "FirstName", "LastName", "Appearance_Type", "FactionID"
+MANY = (("f", "ves"), ("fe", "ves"), ("y", "ies"), ("man", "men"))  # the wolves are the Wolf, the harpies the Harpy
 BESIDE = r"(?:for|of|with|fit|in|at|on|by|to|from|near|beside|behind|before|around|under|without|but|not|no|leave|keep)"  # "also a chest beside the goblins" is about a chest
 GOES_ON = r"(?=\s*(?:$|[,;.!?]|\b(?:who|that|there|here|too|also|as|and|or|but|fit|suit\w*|for|level|in|at|on|by|stronger|weaker|harder|easier|tougher|be|is|are)\b))"  # "the goblin cave" is no goblin
 DONE, BEFORE = "done", "stood there before"  # why somebody isn't changed
@@ -79,7 +80,8 @@ def blueprint(entry):
 def asked(what, name):
     """Whether a wish speaks of somebody who stands there: "the goblins, too", "also the chief", "make the ogres stronger", "all the monsters" """
     words = [word for word in re.findall(r"[^\W\d_]{3,}", name.lower()) if word not in ("the", "and", "old", "with")]
-    those = "|".join((ALL, *(f"{re.escape(word)}(?:e?s)?" for word in words)))
+    many = lambda word: "|".join((f"{re.escape(word)}(?:e?s)?", *(f"{re.escape(word.removesuffix(one))}{more}" for one, more in MANY if word.endswith(one))))
+    those = "|".join((ALL, *map(many, words)))
     return bool(re.search(rf"\b(?:also|even|make|fit|adapt|adjust|scale|change|balance)\s+(?:(?!{BESIDE}\b)\w+\s+){{0,5}}?(?:{those})\b(?!['’]){GOES_ON}|\b(?:{those})(?:\s+(?:who stands? )?(?:there|in there|in it))?,?\s+(?:too|as well|also)\b", what, re.I))
 
 

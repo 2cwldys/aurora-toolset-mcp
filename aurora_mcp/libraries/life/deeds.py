@@ -16,6 +16,7 @@ import leftright
 import plans
 import reacted
 import speaking
+import terrain
 import tilebook
 import tilesense
 from demands import MISSING, THERE, WRONG, Demand
@@ -114,7 +115,7 @@ def with_their_kind(folk):
     """ "Three wolves and a bigger one": it is a bigger wolf, whoever asks who does something or who "he" is"""
     out = []
     for one in folk:
-        kind = re.search(r"[\w'’-]+$", out[-1].words) if out and re.search(r"\sone$", one.words, re.I) else None
+        kind = re.search(r"[\w'’-]+$", out[-1].words) if out and re.search(r"(?<!^another)\sone$", one.words, re.I) else None  # "another one" is "another", and the call for them says who that is
         out.append(one._replace(words=f"{one.words[:-3]}{furniture.one_of(kind[0].lower())}") if kind else one)
     return out
 
@@ -181,6 +182,8 @@ def hears(wish, so_far=()):
         who, about, whole = demands.the_one(one.words), one.words, ""  # they stand there already when this is asked for
         if re.fullmatch(r"the (?:more|others)", who) and (said := re.search(r'who="[\w\'’-]+ ([\w\'’-]+)', getattr(one, "how", ""))):
             who, about, whole = f"the {said[1]}", f"{one.words.split()[0]} {said[1]}", one.how  # "Ten more" are ten more villagers, and nobody is called More
+        if one.words.lower() == "another one":  # and "the one" would be nobody
+            whole = getattr(one, "how", "")
         if isinstance(one, Again) and OF_THEM.match(wish, one.start):  # the call for all of them says what each part does
             whole = next((other.how for other in so_far if other.kind == "person" and other.words == one.words), "")
         begin = lambda at: one.start if isinstance(one, Again) and not wish[one.end:at].strip() else at  # with their name, which nobody else hears a second time
@@ -353,15 +356,24 @@ def is_near(place, entry, area, files, areas, told):
             return there
         at_wall = there if part == "wall" else None  # nobody says how large a corner is, or the middle: whoever stands beside it is left to the eyes
     those = [one for where, one in demands.meant(what, files, areas) if where == area and one is not entry]
+    x, y, _ = demands.spot(entry)
+    if f"{area}.are" in files and doing.shore(re.sub(rf"^{demands.FIRST} ", "", what.lower()), [(creatures.called(one), 0, 0) for one in those]):  # and not the smith's water trough
+        if edge := plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()).shore(area):
+            return any(math.dist((x, y), spot) < NEAR + 5 for spot in edge)  # one spot for each corner of a tile, ten meters apart
     if re.search(r"(?:^|\s)(?:walls?|corners?)$", what, re.I) and names_nothing(what):
         those = [one for one in those if re.fullmatch(r"(?:\w+ )?(?:walls?|corners?)", creatures.called(one), re.I)]  # a wall map is no wall
-    x, y, _ = demands.spot(entry)
     if not those and re.search(rf"^the {doing.WOODS}$", f"the {re.sub(rf'^{demands.FIRST} ', '', doing.with_its_edge(what.lower()))}") and (edge := tree_line(bytes(files[f"{area}.are"]))) is not None:
         return any(math.dist((x, y), spot) < NEAR + 3 for spot in edge)
     if not those:
         told.append("" if names_nothing(what) else f"no {re.sub(rf'^{demands.FIRST} ', '', what)} is there")
         return at_wall if names_nothing(what) else False
-    return min(math.dist((x, y), demands.spot(one)[:2]) for one in those) <= REACH.get(how, NEAR)
+    return min(away(one, x, y) for one in those) <= REACH.get(how, NEAR)
+
+
+def away(one, x, y):
+    """How far somebody is from a thing, or from the nearest wall of a house: an inn is eighteen meters deep, and nobody sits in its middle"""
+    walls = [(a * terrain.TILE, b * terrain.TILE) for a, b in one.get("Covers", ())]
+    return min(math.hypot(max(a - x, 0, x - a - terrain.TILE), max(b - y, 0, y - b - terrain.TILE)) for a, b in walls) if walls else math.dist((x, y), demands.spot(one)[:2])
 
 
 def is_row(spots, many):
@@ -378,7 +390,14 @@ def is_row(spots, many):
     return False
 
 
+def in_full(demand):
+    """The same, with what "another" is: "a pupil reads, another sleeps". The call that brings them says it"""
+    kind = re.search(r'who="(?:[^":]*:\s*)?another\s+([^"\\]*?[\w-]+)', demand.how) if demand.about.lower() in ("another", "another one") else None
+    return demand._replace(about=f"a {kind[1]}") if kind else demand
+
+
 def deed(demand, files, areas):
+    demand = in_full(demand)
     told, words = [], in_order(doing.sided(demand.words))
     row = doing.IN_A_ROW.search(words)
     words = f"{words[:row.start()]}{words[row.end():]}" if row else words
@@ -393,7 +412,8 @@ def deed(demand, files, areas):
         wanted = "*growls*" if doing.GROWLS.search(demand.about) else "talk"
     place = PLACE.search(f"{words[:over.start()]}{words[over.end():]}" if over else words) if not FAR_FROM.search(words) else None
     if place and (HIM.match(place["what"]) or re.fullmatch(r"it|them", place["what"].strip())):  # the call that brings it says who "him" is, and what "it" is
-        place = PLACE.search(demand.how.partition('who="')[2], len(demand.about)) or place
+        call = demand.how.partition('who="')[2]
+        place = PLACE.search(call, max(len(demand.about), call.find(verb[0]) if verb else 0)) or place  # "in a blue dress sits beside the king": where somebody sits is told after the verb
     amid = BETWEEN.search(words)
     noun = re.sub(r"\W+$", "", demand.about).split()[-1].lower()
     part = PART.match(words)
@@ -446,16 +466,21 @@ def every_npc(lines):
             yield from every_npc(answer["replies"])
 
 
+GREETS = re.compile(r"(?:(?:and|who)\s+)?(?:greets?|welcomes?|invites?)\s+(?:in\s+)?(?:the\s+|every\s+|all\s+)?(?:players?|visitors?|guests?|everybody|everyone)(?:\s+in)?", re.I)
+GREETING = re.compile(r"\b(?:welcome|greetings?|hello|hail|well met|good (?:day|morning|evening|night)|come in|be greeted)\b", re.I)
+
+
 def talk(demand, files, areas):
     if demand.about == "everybody":
         there = [area for area in areas if f"{area}.git" in files]
         mute = [creatures.called(demands.opened(files[f"{area}.git"])["Creature List"][n]) for area in there for n in speaking.silent(files, area)]
         many = sum(len(demands.opened(files[f"{area}.git"]).get("Creature List", ())) for area in there)
         return (MISSING, "nobody is there who could speak") if not many else (THERE, "") if not mute else (MISSING, f"silent: {', '.join(mute[:5])}")
+    demand = in_full(demand)
     those = demands.meant(demand.about, files, areas)
     if not those:
         return MISSING, "nobody is there who could say it"
-    past = next((others for said, others in PAST.items() if HAPPENED.fullmatch(demand.words) and re.search(rf"\b(?:{said})$", demand.words, re.I)), None)
+    past = next((others for said, others in PAST.items() if HAPPENED.fullmatch(demand.words) and re.search(rf"\b(?:{said})$", demand.words, re.I)), None) or (GREETING.pattern if GREETS.fullmatch(demand.words) else None)
     said = reacted.HELLO.search(demand.words)
     wanted, best, spoken, most = stems(said["said"]) if said else stems(demand.words) - stems(demand.about), 0, False, 0
     for _, entry in those:
