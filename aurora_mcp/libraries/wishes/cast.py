@@ -605,7 +605,7 @@ def called(text, last, out):
     return WHO.sub(who, text)
 
 
-ONE_MORE = re.compile(rf",\s*(?:and\s+|while\s+)?(?:(?P<more>an?\s+(?:second|third|fourth|fifth|sixth)(?:\s+one)?)|(?P<many>one|{NUMBER.pattern})(?:\s+of\s+them)?|(?P<rest>the\s+(?:others?|rest)))\s+(?={DOES}\b|[a-z]+s?\s+(?:the|an?|his|her|their|at|in|on|beside)\b)", re.I)
+ONE_MORE = re.compile(rf"(?:,\s*(?:and\s+|while\s+)?|\s+(?:and|while)\s+(?=an?\s+(?:second|third|fourth|fifth|sixth)\b))(?:(?P<more>an?\s+(?:second|third|fourth|fifth|sixth)(?:\s+one)?)|(?P<many>one|{NUMBER.pattern})(?:\s+of\s+them)?|(?P<rest>the\s+(?:others?|rest)))\s+(?={DOES}\b|[a-z]+s?\s+(?:the|an?|his|her|their|at|in|on|beside)\b)", re.I)
 
 
 def there_too(line, rest, noun, name, many):

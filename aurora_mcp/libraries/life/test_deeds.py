@@ -58,6 +58,17 @@ class Deeds(unittest.TestCase):
     def states(self, wish, files):
         return [one.state for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind in ("doing", "talk")]
 
+    def test_one_more_than_those_who_were_counted(self):
+        """"And a fourth keeps watch" was the line of all three, and "fourth keeps" was left over"""
+        for wish, last, does in (("Three bandits sit at the fire and a fourth keeps watch.", "a fourth keeps watch", "guard"), ("Three bandits sit at the fire, and a fourth one sleeps.", "a fourth one sleeps", "sleep")):
+            those = [one for one in demands.heard(wish) if one.kind == "doing" or not one.kind]
+            self.assertEqual([(one.words, one.kind) for one in those], [("sit at the fire", "doing"), (last, "doing")])
+            self.assertRegex(those[1].how, r'who="three bandits sit at the fire\\na bandit (?:keeps watch|sleeps)"')
+            three = [somebody("Bandit", n, 1, "sit") for n in range(3)]
+            for fourth, state in ((does, THERE), ("sit", WRONG)):
+                there = area(*three, somebody("Bandit", 3, 1, fourth))
+                self.assertEqual([one.state for one in demands.checked(demands.heard(wish), there, ("hall",)) if one.words == last], [state], (wish, fourth))
+
     def test_what_happened_to_them_is_told(self):
         """"Who fled" shows nowhere but in what they say, in whatever words"""
         wish = "Three miners who fled and tell what happened"

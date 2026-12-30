@@ -1330,6 +1330,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Three bandits play dice and a fourth keeps watch" made three who did both.** One more than those who were counted was only heard after a comma, and what the fourth one does was asked of all
+  three. "A second" to "a sixth", with or without "one", is now one more of them after *and* and *while*, too, and only one of them has to do it. *Keeps watch* is one deed: only *watch* was heard
+  before, and *keeps* was left over. Test: test_deeds.Deeds.test_one_more_than_those_who_were_counted.
 - **"A priest tells the children a story" made a priest called after a story.** Verbs such as *tell* and *read* have two objects, and each library stopped at the first one: *tells* was a talk about
   nothing, *the children* were new people beside the three who sat there, and *a story* stayed with the priest. `whereto.TOLD_TO` knows who listens and what is told, in both orders. The priest goes to
   the children, and whoever is called *the* children is one of those that the wish counts elsewhere. What the story is about stays a talk, for a player can hear it. Tests:
