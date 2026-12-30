@@ -4595,6 +4595,10 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
         return shown("\n".join(life.voiced(jobs(), home, speak, None)))
     if not lines:
         raise ToolError("Who shall it be? Say it in a sentence, such as 'an old dwarf smith with a white beard'.")
+    if not name and (missing := [one for bring in nearest.BRINGS for one in bring("\n".join(lines), {row["path"][-1] for row in palette.rows("creature", own, haks)})]):  # sheep: the game has none
+        for code, title in missing:
+            shelf.called("make_monster").do(hak=hak, code=code, name=title)
+        own, haks = own_files(), tuple(module_haks())
     name, lines = called_in(lines, name, own)
     lines, those, does = (lines, [], []) if name else of_them(lines, area, own)
     if not lines and not does:

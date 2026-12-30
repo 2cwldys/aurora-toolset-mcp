@@ -35,6 +35,10 @@ class Words(unittest.TestCase):
         """A coat that is named makes another one, and who is there already isn't made again"""
         self.assertEqual(farmyard.wanted("two black goats and a goat beside three sheep and a sheep dog"), [("black_goat", "Black Goat"), ("goat", "Goat"), ("sheep", "Sheep")])
         self.assertEqual(farmyard.wanted("three sheep and a lamb", {"Sheep", "Deer"}), [("lamb", "Lamb")])
+        for wish in ("a farmer who sells goats", "a cook who roasts a lamb", "a merchant trades in fine black sheep"):  # on the counter or on the plate
+            self.assertEqual(farmyard.wanted(wish), [], wish)
+        for wish in ("a trader with a goat", "a farmer sells cheese next to a goat", "a cook roasts a boar and a goat watches"):
+            self.assertEqual(farmyard.wanted(wish), [("goat", "Goat")], wish)
         self.assertIn(farmyard.wanted, nearest.BRINGS)
 
     def test_the_refusal_names_the_way(self):
@@ -100,8 +104,7 @@ class Made(unittest.TestCase):
         """The words that were refused before mean them once they are there: animals, without clothes, trade or talk"""
         with paper.opened(test_smallgame.world()) as module:
             module.call("new_area", name="Hall", tileset="tkeep", width=6, height=6, rooms="an empty hall")
-            with self.assertRaisesRegex(Exception, r'The game has no sheep.*make_monster\(hak="my_things", code="sheep", name="Sheep"\)'):
-                module.call("make_person", who="six sheep", area="Hall")
+            self.assertRegex(str(nearest.gap_of("sheep", gaps=nearest.ANIMALS)), r'The game has no sheep.*make_monster\(hak="my_things", code="sheep", name="Sheep"\)')
             for code, name in (("sheep", "Sheep"), ("lamb", "Black Lamb")):
                 said = str(module.call("make_monster", hak="my_things", code=code, name=name)[0])
                 self.assertIn("one of our own", said)
@@ -118,6 +121,17 @@ class Made(unittest.TestCase):
             tall = [max(math.dist((0, 0, 0), bone.here) for bone in bones) for bones in (large, small)]
             self.assertAlmostEqual(tall[1] / tall[0], 0.6, 2)
             self.assertEqual(sorted(moves.found_in("sheep", None, hak)), sorted(ASKED))
+
+    def test_whoever_herds_goats_brings_them_along(self):
+        """Nobody has made a goat yet: it comes with the boy, in one preview and with one yes"""
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=6, height=6, rooms="an empty hall")
+            module.yes()
+            self.assertRegex(str(module.call("make_person", who="a boy herds two goats", area="Hall")[0]), r"SHOWN ONLY[\s\S]*'Goat'")
+            self.assertFalse(module.haks())
+            module.yes()
+            self.assertEqual([creatures.called(one) for one in load_gff(module.files()["hall.git"])[0]["Creature List"]], ["Child", "Goat", "Goat"])
+            self.assertIn("goat.mdl", all_files("my_things"))
 
     def test_whoever_names_a_donor_gets_its_bones(self):
         """The way of before stays: a sheep of somebody's own, on the bones of a deer"""

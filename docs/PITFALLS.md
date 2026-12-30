@@ -1995,6 +1995,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **"A boy herds two goats" was a boy alone, and the goats went to "Not used"** (`libraries/people/groups.py: HERDS`): what somebody herds, tends, feeds, milks or leads was read as a deed without
+  anybody in it. Animals with a number or in a flock come with whoever looks after them. "The goats" and "a wolf watches the sheep" stay deeds: those are there already. In the first try "a guard
+  watches two horses" lost its guard, for "guard" is a verb, too: a verb behind one person ends in s.
 - **The wolf "at the edge of the wood" stood in the middle of the meadow** (`tilesense.where_trees_begin`): no thing is called wood, so the place was dropped in silence. Tiles know what they show. Of
   trees only four tiles or more that lie together are a wood: the first try put the wolf beside the single tree at the campfire. And as long as the check said "nobody can tell" (None) for it, the tool
   was never called: what a check can't tell is taken for done.

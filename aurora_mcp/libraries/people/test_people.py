@@ -776,13 +776,20 @@ class SomeOfThem(unittest.TestCase):
         return sorted(creatures.called(one) for one in module_check.load_gff(self.module.files()["hall.git"])[0]["Creature List"])
 
     def test_the_others_are_made_and_who_is_not_is_named(self):
-        told, *_ = self.module.call("make_person", who="Ada: a cook with red hair\ntwo goats next to her\nBen: a smith next to Ada\nCid: a guard next to him", area="Hall")
+        told, *_ = self.module.call("make_person", who="Ada: a cook with red hair\ntwo cats next to her\nBen: a smith next to Ada\nCid: a guard next to him", area="Hall")
         self.module.yes()
         self.assertEqual(self.titles(), ["Ada", "Ben", "Cid"])
-        self.assertRegex(told, r"NOT MADE: 'two goats[^']*'\. The game has no")
+        self.assertRegex(told, r"NOT MADE: 'two cats[^']*'\. The game has no")
         self.assertNotIn("Nothing was made", told)
         with self.assertRaisesRegex(Exception, "The game has no.*Nothing was made"):
-            self.module.call("make_person", who="two goats", area="Hall")
+            self.module.call("make_person", who="two cats", area="Hall")
+
+    def test_who_herds_and_what_they_do_besides(self):
+        for line, those in {"a boy herds two goats by the well": ["a boy with two goats by the well"], "an old shepherd tends a flock of sheep": ["an old shepherd with five sheep"], "a farmer's wife feeds chickens": ["a farmer's wife with three chickens"],
+                            "a guard watches two horses at the gate": ["a guard with two horses at the gate"], "a boy who herds two black goats and hums": ["a boy who hums with two black goats"]}.items():
+            self.assertEqual(people.lines_of(line), those, line)
+        for line in ("the boy herds the goats", "a stable boy brushes a horse", "a wolf watches the sheep", "a nurse who tends the wounded", "two girls feed the pigs"):  # these are there already, or it is one alone
+            self.assertEqual(people.lines_of(line), [line], line)
 
     def test_two_lines_about_one_name_become_one(self):
         told, *_ = self.module.call("make_person", who="Ada: a cook\nBen: a smith\nAda: red hair and a blue dress\nZoe: a cook\nZoe: a monk", area="Hall")
