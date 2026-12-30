@@ -11,6 +11,11 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 652 | 2026-12-30 | [What an agent has made always appears in the window](0652-what-an-agent-has-made-always-appears-in-the-windo.md) |
+| 651 | 2026-12-30 | [An eye patch sits on the eye, and a child has a young face](0651-an-eye-patch-sits-on-the-eye-and-a-child-has-a-you.md) |
+| 650 | 2026-12-30 | [Corners with a side, portraits with a name, and a cage goes to the prison](0650-corners-with-a-side-portraits-with-a-name-and-a-ca.md) |
+| 649 | 2026-12-30 | [Prisoners sit behind bars, beggars say what for, and a tale stays a tale](0649-prisoners-sit-behind-bars-beggars-say-what-for-and.md) |
+| 648 | 2026-12-30 | [A house cat of our own, and animals behave like animals](0648-a-house-cat-of-our-own-and-animals-behave-like-ani.md) |
 | 647 | 2026-12-30 | [A check that is stopped keeps what was green](0647-a-check-that-is-stopped-keeps-what-was-green.md) |
 | 646 | 2026-12-30 | [Small things that were overheard: a clock, one eye, a scarf](0646-small-things-that-were-overheard-a-clock-one-eye-a.md) |
 | 645 | 2026-12-30 | ["Barred doors" are all doors of the house](0645-barred-doors-are-all-doors-of-the-house.md) |
