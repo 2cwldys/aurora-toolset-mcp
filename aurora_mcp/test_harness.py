@@ -1087,6 +1087,19 @@ class Tests(WithToolset):
         self.assertEqual((len(front), left(house)), (2, []))
         self.assertRegex(" ".join(left(house.like(house.spots, house.normals, house.laid, [f for n, f in enumerate(house.faces) if n not in front]))), "^From the front .*as if a wall were missing")
 
+        def without(low, high, *drop):  # what is said of a box of single sheets without some of its sides
+            box = self.solid(low, high)
+            line = " ".join(left(box.like(box.spots, box.normals, box.laid, [f for f in box.faces if not any(all(box.spots[c][axis] == at for c in f) for axis, at in drop)])))
+            return line.split(" one looks")[0]
+        cube = (-1, -1, 0), (1, 1, 2)  # through its corners one looks in from the left and the right, too, and of three open sides nothing is said
+        self.assertEqual([without(*cube, side) for side in ((1, -1), (1, 1), (0, -1), (0, 1))], ["From the front", "From behind", "From the left", "From the right"])
+        self.assertEqual(without((-3, -4, 0), (3, 4, 4), (1, -4)), "From the front")
+        self.assertEqual(without(*cube, (1, -1), (0, 1)), "From the front and from the right")
+        self.assertEqual([without(*cube, (2, 2)), without(*cube, (2, 0)), without(*cube)], ["", "", ""])  # a tub, a box on the ground, a closed one
+        self.assertEqual(without((-0.6, -0.2, 0), (0.6, 0.2, 2), (1, -0.2)), "")  # a cabinet: its front is open because somebody wanted it
+        boards = [((-0.6, -0.5, 0), (-0.57, 0.5, 2)), ((0.57, -0.5, 0), (0.6, 0.5, 2)), ((-0.6, 0.47, 0), (0.6, 0.5, 2)), *(((-0.6, -0.5, z), (0.6, 0.5, z + 0.03)) for z in (0, 0.6, 1.2, 1.97))]
+        self.assertEqual(left(*(self.solid(*board, name=f"board{n}") for n, board in enumerate(boards))), [])  # a deep one of boards has its walls inside
+
         large = lambda dots: self.solid((-1.5, -1.5, 0), (1.5, 1.5, 3), self.stuff("skin", self.page(dots)), laid=1 / 3)
         self.assertEqual(left(large(128)), [])
         self.assertRegex(" ".join(left(large(64))), "^skin: only 21 dots for a meter, so it looks blurred")

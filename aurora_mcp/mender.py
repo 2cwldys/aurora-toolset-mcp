@@ -231,12 +231,14 @@ def facing(body, others=(), below=False):
         behind = {n: dots for n, _ in sheet if (dots := seen[n][0 if n in away else 1]) > 2}
         if (much := sum(behind.values())) > 8:
             both |= {n for n, _ in sheet} if much > 0.3 * (front + back) else set(behind)
-    sides = []
+    open_, spots = {}, [body.spots[c] for n in hollow for c in body.faces[n][2]] or [(0, 0, 0)]
+    wide, deep, high = (max(p[i] for p in spots) - min(p[i] for p in spots) for i in range(3))
     for word, turn in (("the front", 0), ("the left", 90), ("behind", 180), ("the right", 270)):
         row = [sum(many for n, many in backs.items() if n in hollow) / max(1, dots) for (at, tilt), (backs, dots) in shares.items()
                if abs((at - turn + 180) % 360 - 180) < 50 and 0 < tilt < 60]
-        if sum(row) > 0.1 * len(row):
-            sides.append(word)
+        open_[word] = sum(row) / len(row)
+    flat = {word for word in open_ for far, near in [(deep, wide) if word in ("the front", "behind") else (wide, deep)] if far < 0.5 * min(near, high)}  # a cabinet or a niche: meant so
+    sides = [word for word, much in open_.items() if much > max(0.1, 0.5 * max(open_.values())) and word not in flat]  # beside an open side one looks in at its corners, too
     return wrong, both, sides if len(sides) < 3 else [], seen
 
 

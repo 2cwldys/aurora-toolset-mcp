@@ -1173,6 +1173,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   library says `needs=("things",)`. A program of your own that opens all of them first doesn't show it, a test in a module does: `test_a_flock_stands_in_the_module`.
 
 ## Models from Blender
+- **A house without its front, and the repair says nothing of it** (`mender.py`: `facing`): at its corners one looks in from the left and the right, too. That made three open sides, and of three nothing
+  is said, since then it is a tub or a tent. A side counts now if it is at least half as open as the most open one. What is not half as deep as it is wide and high, such as a cabinet or a niche, is open
+  because somebody wanted it. Test: `test_what_only_you_can_mend_is_told`.
 - **The ball on a throne hovers over its arm, and the prop of a cart stands alone** (`libraries/things/recipes.py`): no repair looks for that, for each piece by itself is whole. `test_loose.py` measures for
   every ready-made shape whether all its pieces hang together, over their whole surfaces and not from corner to corner. The roofs of the well and of the plain roof lay
   on nothing, too, and nine more shapes had a gap. What is meant to lie by itself, such as coins or the stones around a fire, stands there in `MEANT` with its reason. Tests: `test_no_shape_has_a_piece_that_touches_nothing`,
