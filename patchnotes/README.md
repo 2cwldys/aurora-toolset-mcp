@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 622 | 2026-12-29 | [No throne, cart or well has a piece in the air any more](0622-no-throne-cart-or-well-has-a-piece-in-the-air-any.md) |
 | 621 | 2026-12-29 | [A rowing boat, a cannon, a clock and twenty more things from a few words](0621-a-rowing-boat-a-cannon-a-clock-and-twenty-more-thi.md) |
 | 620 | 2026-12-29 | [Nights that take nobody's day, and the edge of the wood](0620-nights-that-take-nobody-s-day-and-the-edge-of-the.md) |
 | 619 | 2026-12-29 | [Sheep, goats and pigeons come when somebody names them](0619-sheep-goats-and-pigeons-come-when-somebody-names-t.md) |

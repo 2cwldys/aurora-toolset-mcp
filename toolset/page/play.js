@@ -530,6 +530,7 @@ export class Play {
     this.comrades.shows(said.along);
     const from = this.area, hears = (here) => { for (const [seconds, key, place, area] of said.sounds ?? []) if ((!area || area === from) === here) at(seconds, () => { if (!area || area === this.area) this.heard(key, place); }); }; // whoever has gone on by then hears nothing of it
     hears(true);
+    this.travels = typeof said.went === 'number' && said.area !== from;
     this.passing.shows(said.veils);
     const first = said.fight && (said.fight.won === false || said.talk) ? (said.fight.won === false ? said.fight.over : said.fight.at) : Math.min(said.went ?? 0, SLOW);
     if (first > 0.05) { // they lie there before they stand somewhere else, whoever gives up talks when the last blow has fallen, and it gets dark before a ship sails
@@ -538,11 +539,12 @@ export class Play {
       if (!this.on || id !== this.id) return;
       this.unseen = false;
     }
-    await this.arrive(said);
+    try { await this.arrive(said); } finally { this.travels = false; }
     hears(false); // what is in the area to which they have come
     for (const one of said.came ?? []) if (!this.came.has(one.key)) at(said.anew ? 0 : one.since, () => this.comes(one).catch(this.wrong));
     if (said.talk) this.faces(said.talk.key); else this.faces('');
     this.draw();
+    this.passing.arrived();
     if (this.front && !front) this.held.clear(); // whoever ran into it stands still now
     this.passing.goesOn(said);
   }

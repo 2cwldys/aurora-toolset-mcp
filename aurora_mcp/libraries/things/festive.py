@@ -61,6 +61,8 @@ def maypole(b, w, d, h):
     for z, r in ((0.93 * h, 0.3), (0.82 * h, 0.2)):
         with b.rough(0.03, 0.14, 2):
             b.ring(r, 0.1, leaves, (0, 0, z), many=18, sides=6)
+        for way in ((r, 0), (0, r)):  # two sticks through the pole hold the wreath
+            b.rod([(-way[0], -way[1], z), (way[0], way[1], z)], 0.03, b.main, sides=5)
         for n in range(8):
             a = 2 * math.pi * (n + 0.5) / 8
             b.ball(0.035, colors[n % len(colors)], (r * 1.12 * math.cos(a), r * 1.12 * math.sin(a), z + 0.03), sides=6)
@@ -68,7 +70,7 @@ def maypole(b, w, d, h):
     for n in range(many):  # each hangs in a bow from the wreath to where a dancer would hold it
         a, look = 2 * math.pi * n / many, colors[n % len(colors)]
         out, side = (math.cos(a), math.sin(a)), (-math.sin(a) * wide / 2, math.cos(a) * wide / 2)
-        path = [(0.3 + (w / 2 - 0.3) * t, 0.92 * h + (1.15 - 0.92 * h) * t - 0.42 * math.sin(math.pi * t)) for t in (k / 7 for k in range(8))]
+        path = [(0.3 + (w / 2 - 0.3) * t, 0.925 * h + (1.15 - 0.925 * h) * t - 0.42 * math.sin(math.pi * t)) for t in (k / 7 for k in range(8))]
         for (r1, z1), (r2, z2) in zip(path, path[1:]):
             long, low = math.dist((r1, z1), (r2, z2)), ((r1, z1), (r2, z2))
             across = (z1 - z2) / long, (r2 - r1) / long  # the way its upper side looks: outwards and up
@@ -231,7 +233,7 @@ def winch(b, w, d, h):
         x = s * w * 0.34
         b.block(0.12, d, 0.11, wood, (x, 0, 0), without=("bottom",))
         for y in (-1, 1):
-            b.beam((x, y * d * 0.42, 0.08), (x, y * 0.05, high + 0.14), 0.1, look=wood)
+            b.beam((x, y * d * 0.42, 0.08), (x, y * 0.035, high + 0.14), 0.1, look=wood)
     b.rod([(-w * 0.5, 0, high), (w * 0.5, 0, high)], 0.07, b.look("black metal"), sides=8)
     with b.put((0, 0, high), axes=((0, 1, 0), (0, 0, 1), (1, 0, 0))):  # the drum with its rope
         b.turned([(0.16, -w * 0.28), (0.24, -w * 0.28), (0.24, -w * 0.25), (0.14, -w * 0.25), (0.14, w * 0.25), (0.24, w * 0.25), (0.24, w * 0.28), (0.16, w * 0.28)], b.main, sides=14, low=wood, high=wood)

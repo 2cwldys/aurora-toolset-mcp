@@ -54,6 +54,12 @@ def words(text):
     return re.sub(r"\s+", " ", re.sub(r"(?<=[a-z])[-/](?=[a-z])", " ", text)).strip()
 
 
+def only_scenery(text):
+    """Whether this word says what a thing is for: "a rock, just scenery". "Painted scenery" is a thing itself, and so is "scenery for a play" and one beside which nothing else is named"""
+    return bool(re.search(r"\bscenery\b", text) and not re.search(r"\b(?:painted|stage|wooden) scenery\b|^(?:an? |some |the )?scenery (?:for|of|with)\b", text)
+                and shapes_in(re.sub(r"\bscenery\b", " ", text)))
+
+
 def shapes_in(text, inside=()):
     """[(end, length, name)] of all shapes that a text names, and not only as a material or a pattern"""
     out = []
@@ -119,14 +125,14 @@ def understood(text, material="", pattern="", trim="", says=""):
     solid = False if re.search(r"\b(walk through|walks through|not solid|no collision)\b", whole) else None
     use = "container" if re.search(r"\b(containers?|holds? (items|loot|things)|with loot|lootable|loot|for loot|store items|has items)\b", whole) else \
           "usable" if re.search(r"\b(usable|useable|clickable|interactive|can be used|to click)\b", whole) else \
-          "static" if re.search(r"\b(static|decoration only|scenery|just decoration)\b", whole) else None
+          "static" if re.search(r"\b(static|decoration only|just decoration)\b", whole) or only_scenery(whole) else None
     gone = {m[1] for m in re.finditer(r"\b(?:without|no) (?:an? |any )?(\w+)", whole)}
     rest = re.sub(r"\b(?:without|no) (?:an? |any )?\w+", " ", whole)
     if (its_place := PLACED.search(rest)) and rest[:its_place.start()].strip() and shapes_in(rest[its_place.end():]):
         rest = rest[:its_place.start()]
         if not shapes_in(rest):
             raise ValueError(unknown(rest.strip()))
-    rest = re.sub(r"\b(walks? through|not solid|containers?|usable|useable|clickable|interactive|static|scenery|lootable|loot)\b", " ", rest)
+    rest = re.sub(rf"\b(walks? through|not solid|containers?|usable|useable|clickable|interactive|static|lootable|loot{'|scenery' * only_scenery(whole)})\b", " ", rest)
     rest = re.sub(rf"\b((?:dark |light |pale )?(?:{'|'.join(paintbox.known().colors)}|gold|silver)) and ((?:dark |light |pale )?(?:{'|'.join(paintbox.known().colors)}|gold|silver)) (?=stripe|check|diamond|lattice|tile|x )", r"\1 & \2 ", rest)
     given, all_, larger, longer, rest = sizes_in(rest) if re.search(r"\d", rest) else ({}, None, 1.0, {}, rest)
     clauses, other = [c.strip() for c in CUT.split(rest) if c and c.strip()], ""

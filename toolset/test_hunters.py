@@ -50,6 +50,11 @@ class Frozen(Alone):
     def test_the_click_stops_them_and_not_the_picture_after_it(self):
         self.assertEqual(self.of("at_once"), {"moves": False})
 
+    def test_it_stays_dark_until_the_other_place_is_there(self):
+        """On a slow computer it was bright again while the old area still stood around them"""
+        self.assertEqual(self.of("a_slow_crossing"), [[0, True, "hall"], [6, False, "cellar"]])
+        self.assertEqual(self.of("a_quick_crossing"), [[0, True, "hall"], [3, False, "cellar"]])
+
     def test_what_scripts_have_put_off_waits_too(self):
         """A voyage that has six more seconds to go has them after twenty seconds of ice as well"""
         got = self.of("what_was_put_off")

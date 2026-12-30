@@ -1170,6 +1170,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   library says `needs=("things",)`. A program of your own that opens all of them first doesn't show it, a test in a module does: `test_a_flock_stands_in_the_module`.
 
 ## Models from Blender
+- **The ball on a throne hovers over its arm, and the prop of a cart stands alone** (`libraries/things/recipes.py`): no repair looks for that, for each piece by itself is whole. `test_loose.py` measures for
+  every ready-made shape whether all its pieces hang together, over their whole surfaces and not from corner to corner. The roofs of the well and of the plain roof lay
+  on nothing, too, and nine more shapes had a gap. What is meant to lie by itself, such as coins or the stones around a fire, stands there in `MEANT` with its reason. Tests: `test_no_shape_has_a_piece_that_touches_nothing`,
+  `test_a_piece_in_the_air_is_found`, `test_strips_that_cross_touch_in_their_middles`.
+- **"No shape is known in 'painted scenery'. Do you mean painted scenery?"** (`libraries/things/maker.py`: `only_scenery`): the word also says what a thing is for, as in "a barrel, scenery only", and was
+  taken away before anybody looked for a shape. It is a use only if something else is named beside it. Test: `test_scenery_is_a_thing_and_a_use`.
 - **Blender "doesn't start", although the computer has room** (`turns.beside`): it was started at low priority and with a limit. Windows puts what has a low priority on the small cores of a processor
   alone. A virus scanner had filled those, and the large ones stood idle: its bridge needed 42 seconds for a hello that takes a tenth of one. What has a limit gets no low priority any more.
 - **"A guard with boots from Ranger Boots.glb" are two people** (`filenames.py`: `as_one`): the words of a file name were read like all others, and "Ranger" is a trade. A name of a file with spaces
@@ -3004,6 +3010,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A test that starts the user's game** (`aurora_mcp/realgame.py: command`): whatever can start a program that comes up in front of somebody has to refuse by itself in a trial, and not only when each
   test remembers to stop it. Here it does so with `AURORA_TRIAL` or `AURORA_PREVIEW=address`, and `AURORA_GAME` names a stand-in that writes down how it was called. The question to the user belongs
   into the tool, too: one yes is for one start. Tests: `test_the_game_starts_only_after_a_yes_and_each_time_anew`, `test_what_stands_in_the_way_is_said_and_nothing_starts`.
+- **Bright again before the other place is there** (`toolset/page/passing.js: turns`): a script makes the screen dark, sends somebody away and makes it bright after four seconds. A slow computer still
+  draws the new area then, and for a moment one sees where one comes from. So "bright" waits until they have arrived. GitHub's computer found it. Test:
+  `test_it_stays_dark_until_the_other_place_is_there`.
 - **Frozen, and everybody moved on for one more picture** (`toolset/page/play.js: goesOn`): the click only noted that the world is to stand still, and the next picture did it, after it had moved
   everybody. On a fast computer nobody sees that. The test found it in a browser that was slowed down six times (`AURORA_SLOW_BROWSER=6`). What a click stops is stopped in the click.
 - **A voyage of two minutes never arrived while somebody played without the game.** All that scripts put off was played for 60 seconds at once, and what came later was named and thrown away. Now it

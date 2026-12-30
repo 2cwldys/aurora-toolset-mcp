@@ -276,7 +276,7 @@ def throne(b, w, d, h):
         for s in (-1, 1):
             b.block(w * 0.16, d * 0.92, arm - 0.05 * h, at=(s * w * 0.42, 0, 0), without=("bottom",))
             b.block(w * 0.2, d * 0.98, 0.05, b.trim, (s * w * 0.42, -0.02 * d, arm - 0.05 * h))
-            b.ball(0.06 * w, b.trim, (s * w * 0.42, -0.45 * d, arm + 0.02 * h))
+            b.ball(0.06 * w, b.trim, (s * w * 0.42, -0.45 * d, arm - 0.05 * h + 0.05 + 0.05 * w))  # it stands on the arm, a little in it
     back = [(-w / 2, 0), (w / 2, 0), (w / 2, 0.76 * h), (w * 0.3, 0.84 * h), (0, h), (-w * 0.3, 0.84 * h), (-w / 2, 0.76 * h)]
     b.plate(back, d * 0.13, at=(0, d * 0.43, 0))
     b.plate([(x * 1.08, z * 1.015 + 0.012 * h) for x, z in back], d * 0.07, b.trim, (0, d * 0.43, 0))
@@ -295,7 +295,7 @@ def bed(b, w, d, h):
     b.block(w - 2 * post, 0.05, 0.36 * h, at=(0, -d / 2 + post / 2, 0.24 * h), edge=0.008, without=("left", "right"))
     for s in (-1, 1):
         b.block(0.045, d - 2 * post, 0.16 * h, b.plain, (s * (w - post) / 2, 0, low - 0.1 * h), edge=0, without=("front", "back"))
-    b.block(w * 0.86, d - 2 * post - 0.02, 0.2 * h, b.look("linen"), (0, 0, low), edge=0.05)
+    b.block(w * 0.88, d - 2 * post - 0.02, 0.2 * h, b.look("linen"), (0, 0, low), edge=0.05)
     b.block(w * 0.9, d * 0.62, 0.17 * h, b.look("dark red wool"), (0, -d * 0.152, low + 0.05 * h), edge=0.045)
     with b.put((0, d * 0.34, low + 0.2 * h), (12, 0, 0)):
         b.block(w * 0.62, d * 0.17, 0.1 * h, b.look("white linen"), edge=0.045)
@@ -523,7 +523,7 @@ def signpost(b, w, d, h):
 @shape("noticeboard", "notice ?boards?|bulletin ?boards?|quest ?boards?|job ?boards?|bounty ?boards?", (1.8, 0.35, 2.2), "oak", "", "planks", "signs", use="usable", top=None, free=True)
 def noticeboard(b, w, d, h):
     for s in (-1, 1):
-        b.block(0.12, 0.12, h * 0.9, b.plain, (s * (w / 2 - 0.06), 0, 0), without=("bottom",))
+        b.block(0.12, 0.12, h * 0.945, b.plain, (s * (w / 2 - 0.06), 0, 0), without=("bottom",))
     says, board = b.main.text, b.main._replace(patterns=tuple(p for p in b.main.patterns if p != "text"))
     b.block(w - 0.24, 0.05, h * 0.44, board, (0, 0, h * 0.4), without=("left", "right"), edge=0.004)
     b.block(w - 0.24, 0.09, 0.07, b.plain, (0, 0, h * 0.84), without=("left", "right"))
@@ -737,7 +737,7 @@ def well(b, w, d, h):
     b.rod([(-r * 1.0, 0, h * 0.58), (r * 1.12, 0, h * 0.58)], 0.12, wood, sides=8)
     b.rod([(r * 1.12, 0, h * 0.58), (r * 1.12, 0, h * 0.5), (r * 1.3, 0, h * 0.5)], 0.035, b.look("iron"), sides=6)
     b.rod([(0, -0.05, h * 0.57), (0, -0.05, h * 0.42)], 0.03, b.look("canvas"), sides=5)
-    with b.put((0, -0.05, h * 0.42 - 0.34)):
+    with b.put((0, -0.006, h * 0.42 - 0.33)):  # so that its handle, which leans, hangs on the rope
         main, b.main, plain, b.plain, trim, b.trim = b.main, wood.with_("planks", unit=0.12), b.plain, wood, b.trim, b.look("iron")
         bucket(b, 0.3, 0.3, 0.26)
         b.main, b.plain, b.trim = main, plain, trim
@@ -751,7 +751,7 @@ def gable(b, w, d, tall, z, look, wood, thick=0.05):
         with b.put((0, s * d / 4, z + tall / 2), (-s * slope, 0, 0)):
             b.block(w, long + thick, thick, look, looks={k: wood for k in ("front", "back", "left", "right", "bottom")}, edge=0.008)
     for s in (-1, 1):
-        b.plate([(-d / 2 * 0.86, 0), (d / 2 * 0.86, 0), (0, tall * 0.88)], 0.04, wood.with_("planks", grain="h"), (s * w * 0.4, 0, z + 0.01), (0, 0, 90))
+        b.plate([(-d / 2, 0), (d / 2, 0), (0, tall)], 0.04, wood.with_("planks", grain="h"), (s * w * 0.4, 0, z + 0.01), (0, 0, 90))
 
 
 @shape("fountain", "fountains?", (3.2, 3.2, 2.4), "stone", "", "blocks", "structures", top=None)
@@ -826,7 +826,7 @@ def cart(b, w, d, h):
         wheel(b, 0, 0.11, 2 * axle, (s * w * 0.45, d * 0.17, 0), (0, 0, 90))
         b.beam((s * w * 0.27, d * 0.4, bed - 0.05), (s * w * 0.22, -d * 0.5, bed - 0.02), 0.075, look=b.plain, without=())
     b.block(w * 0.56, 0.07, 0.07, b.plain, (0, -d * 0.46, bed - 0.055))
-    b.block(0.06, 0.06, bed - 0.05, b.plain, (0, -d * 0.2, 0), without=("bottom", "top"))
+    b.block(0.06, 0.06, bed - 0.05, b.plain, (0, -d * 0.46, 0), without=("bottom", "top"))  # under the bar between the shafts
 
 
 @shape("tent", "tents?|pavilions?|yurts?", (3.0, 3.4, 2.3), "canvas", "", "", "structures", top=None, unit=1.4, free=True)
@@ -841,9 +841,9 @@ def tent(b, w, d, h):
             b.rod([(s * w * 0.32, y * d * 0.3, h * 0.36), (s * w * 0.7, y * d * 0.3, 0.05)], 0.02, b.look("burlap"), sides=4)
             b.rod([(s * w * 0.72, y * d * 0.3, 0.12), (s * w * 0.67, y * d * 0.3, -0.04)], 0.035, wood, sides=5)
     b.rod([(0, -d * 0.55, h * 1.0), (0, d * 0.55, h * 1.0)], 0.06, wood, sides=6)
-    b.plate([(-w / 2 * 0.97, 0), (w / 2 * 0.97, 0), (0, h * 0.97)], 0.02, b.plain, (0, d / 2 - 0.05, 0))
+    b.plate([(-w / 2 * 0.99, 0), (w / 2 * 0.99, 0), (0, h * 0.99)], 0.02, b.plain, (0, d / 2 - 0.05, 0))
     for s in (-1, 1):  # the front is open like a curtain
-        b.plate([(p, q) for p, q in ([(0.45 * w, 0), (0.485 * w, 0), (0, h * 0.97), (0.1 * w, h * 0.45)] if s > 0 else [(-0.485 * w, 0), (-0.45 * w, 0), (-0.1 * w, h * 0.45), (0, h * 0.97)])],
+        b.plate([(p, q) for p, q in ([(0.45 * w, 0), (0.495 * w, 0), (0, h * 0.99), (0.1 * w, h * 0.45)] if s > 0 else [(-0.495 * w, 0), (-0.45 * w, 0), (-0.1 * w, h * 0.45), (0, h * 0.99)])],
                 0.02, b.plain, (0, -d / 2 + 0.05, 0))
 
 
@@ -1011,7 +1011,7 @@ def heap(b, w, d, h):
     if b.main.stuff.kind == "metal":  # coins
         for _ in range(26):
             a, t = chance.uniform(0, 2 * math.pi), chance.uniform(0.12, 0.95)
-            z = max(0.0, h * (1 - t ** 1.5)) + 0.012
+            z = max(0.0, h * (1 - t ** 1.5)) - 0.01
             with b.put((math.cos(a) * t * w * 0.47, math.sin(a) * t * d * 0.47, z), (chance.uniform(-40, 40), chance.uniform(-40, 40), 0)):
                 b.turned([(0.045, -0.006), (0.045, 0.006)], b.trim, low=b.trim, high=b.trim, sides=8)
     else:
@@ -1026,7 +1026,7 @@ def heap(b, w, d, h):
        moves=lambda w, d, h: {"idle": {"seconds": 8, "parts": {"swirl": [[0, 0, 0, 0], [8, 0, 360, 0]]}}},
        hinges=lambda w, d, h: {"swirl": [0, 0, 0.18 + min(w * 0.44, (h - 0.3) * 0.46) * 1.08]}, unit=0.9, has=("swirl",))
 def portal(b, w, d, h):
-    r, z = min(w * 0.44, (h - 0.3) * 0.46), 0.18 + min(w * 0.44, (h - 0.3) * 0.46) * 1.08
+    r, z = min(w * 0.44, (h - 0.3) * 0.46), 0.165 + min(w * 0.44, (h - 0.3) * 0.46) * 1.08
     stack(b, (w * 1.0, d * 2.2, 0.1), (w * 0.78, d * 1.6, 0.1))
     with b.put((0, 0, z), (90, 0, 0)):
         t = 0.2 * r
@@ -1119,7 +1119,7 @@ def blackboard(b, w, d, h):
     lean = lambda z: -0.5 * d + 0.28 * d * z / h  # how far back the front legs are, up there
     for s in (-1, 1):
         b.beam((s * w * 0.44, -0.48 * d, 0), (s * w * 0.44, lean(h) + 0.03, h), 0.065, look=b.plain)
-        b.beam((s * w * 0.4, 0.48 * d, 0), (s * w * 0.4, lean(h * 0.9) + 0.07, h * 0.92), 0.055, look=b.plain)
+        b.beam((s * w * 0.4, 0.48 * d, 0), (s * w * 0.41, lean(h * 0.9) + 0.05, h * 0.92), 0.055, look=b.plain)
     b.beam((-w * 0.4, 0.3 * d, 0.2 * h), (w * 0.4, 0.3 * d, 0.2 * h), 0.045, look=b.plain)
     with b.put((0, lean(low) - 0.045, low), (-math.degrees(math.atan2(0.28 * d, h)), 0, 0)):
         b.block(wide, 0.03, high, b.look("black leather"), edge=0, looks={"back": b.plain})
