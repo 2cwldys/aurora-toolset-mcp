@@ -3283,6 +3283,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **"Both" meant that the quicker one did all of it, and that was nearly always the local agent** (`agents.mjs`): it listens all the time, and Claude only between two steps. Now an agent at work leads
+  and gives parts away with `helper`. The local agent hears it only if that one rests, is gone, or doesn't come within a minute. Tests: `test_of_both_claude_leads_and_the_local_agent_helps`,
+  `test_nobody_leads_who_rests`.
 - **"It waits for the graphics card. It hears you at once."** (`toolset/page/agentbar.js`): two sentences about the same agent came from two places, and each was right alone. Whoever puts a new state
   in front of   an old sentence plays every pair of them once and reads the whole line. Test: test_the_line_says_whether_the_local_agent_waits_for_the_painter
 - **A folder of one's own was gone after the toolset had saved** (`folders.py: template_of`): it stood only in the module's list, `placeablepalcus.itp`. The Aurora toolset makes that list anew from

@@ -1225,11 +1225,12 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["claude"]["waits"], '"give this one a green hat": Claude hears it with its next step.Take it back')
             self.assertRegex(saw["claude"]["hears"], r"THE USER SAYS, WHILE YOU WORK: give this one a green hat\n\(Said in our own toolset\. Open there: the module yard, the area Hall\. Chosen there: Ada \(hall > creature/0\)\. That is \"this\"")
             self.assertEqual(saw["claude"]["line2"], 'Claude has heard it: "give this one a green hat"')
-        with self.subTest("a local agent, and both at once: whoever is first does it"):
+        with self.subTest("a local agent, and both at once: Claude leads"):
             self.assertEqual((saw["both"]["chips"], saw["both"]["chosen"]), (["Claude", "Local agent", "Both"], ["Both"]))
-            self.assertRegex(saw["both"]["local"], r"a hearth in the hall\n[^\n]*You have no module open: open_module\(\"yard\"\) first\.\)\n\(Claude hears this, too, and leaves the work to you, for you were the first\.\)")
-            self.assertRegex(saw["both"]["line"], '^"a hearth in the hall": Local agent does it, and Claude will hear of it')
-            self.assertRegex(saw["both"]["claude"], r"a hearth in the hall\n[^\n]*\n\(Local agent has heard this before you and does it\. Don't make it a second time")
+            self.assertEqual(saw["both"]["waits"], '"a hearth in the hall": Claude hears it with its next step, and leads.Take it back')
+            self.assertNotIn("a hearth", saw["both"]["local"])  # it hears from Claude what its part is
+            self.assertRegex(saw["both"]["claude"], r"a hearth in the hall\n[^\n]*\n\(They have chosen both of you, the local agent, too, and you lead\.")
+            self.assertEqual(saw["both"]["line"], 'Claude has heard it and leads: "a hearth in the hall"')
         with self.subTest("a finger meets each button on a phone, too"):
             self.assertEqual(saw["both"]["phone"], [])
         with self.subTest("one says it while one plays, and doesn't walk by typing"):

@@ -2,7 +2,7 @@
 # The local model as a helper
 Who builds with a bigger model can give small jobs to the local one: helper(task, area). It works beside you, on this computer, and costs no credits. think_tank(about) asks it for ideas.
 
-**Only if the user wants it.** Off from the start. The first call says how to ask. "Yes, let it help": user_said="yes, let it help", for this talk. "Always": prefer("helper", "on"). Tell them that it is on now, and at the
+**Only if the user wants it.** Off from the start. The first call says how to ask. "Yes, let it help": user_said="yes, let it help", for this talk. "Always": prefer("helper", "on"). In our own toolset they choose "Both" below the picture: their words say so then, you lead, and that is their yes. Tell them that it is on now, and at the
 end what came from it. Never beside a running game: it needs the graphics card.
 
 ## Give a job away

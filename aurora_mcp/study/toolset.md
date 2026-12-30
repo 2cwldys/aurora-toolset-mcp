@@ -1529,7 +1529,15 @@ Below the picture is a line that is always there: **What would you like changed?
 
 **Your agent knows what "this" and "here" are.** With your words it gets the area that you see, what is chosen there, and where you stand while you play. So *"a bit larger"*, *"turn these around"* and *"a barrel here"* are enough.
 
-**You choose who hears you:** Claude, the local agent, or both. With *Both* everybody hears it, and whoever is first does it. The others are told so, and nothing is made twice.
+**You choose who hears you:**
+
+| Chosen | What happens |
+|---|---|
+| **Claude** | Claude does it |
+| **Local agent** | It does it alone, on your computer and without credits |
+| **Both** | Claude leads. It does the difficult parts, gives the small, clear ones to your local model, and looks at what comes of them. If Claude rests, or doesn't come within a minute, the local agent does all of it alone |
+
+With two of a kind, such as two Claudes, whoever is first does it. The other one is told so, and nothing is made twice.
 
 **You see when it was heard.** Above the box stands who is there and what they do just now, then *"Claude hears it with its next step"*, and at last *"Claude has heard it"*. Until then **Take it back** puts your words into the box again.
 

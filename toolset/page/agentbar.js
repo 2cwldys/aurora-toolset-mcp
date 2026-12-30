@@ -7,6 +7,10 @@ const STAYS = 9000; // milliseconds that "has heard" stays before it says again 
 const short = (words, most = 46) => { const line = words.replace(/\s+/g, ' '); return line.length > most ? `${line.slice(0, most - 3).trimEnd()}...` : line; };
 const inRow = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 
+/** Of several, the one who leads: agents.mjs, leader */
+const leader = (those) => (those.some(({ wakes }) => wakes) ? those.find(({ wakes, busy }) => !wakes && busy) ?? null : null);
+const mixed = (those) => those.some(({ wakes }) => wakes) && those.some(({ wakes }) => !wakes);
+
 /** When an agent hears it: a local one listens all the time, and another one only while it works */
 export const hears = ({ wakes, busy, does }) => (does ? 'with its next step' : wakes ? 'at once' : busy ? 'with its next step' : 'as soon as you write to it in its own window');
 
@@ -69,10 +73,11 @@ export class AgentBar {
       if (!one.id) return [`"${short(last.text)}": ${one.gone ? `${one.gone} ended before it heard this. ` : ''}Whoever of your agents comes first hears it, within an hour.${more}`, last.number, 'waits'];
       if (last.to.length > open.length) return [`"${short(last.text)}": ${last.first || inRow(last.to.filter(({ heard }) => heard).map(({ name }) => name))} does it, and ${inRow(open.map(({ name }) => name))} will hear of it.${more}`, 0, 'heard'];
       if (open.length > 1) return [`"${short(last.text)}": ${inRow(open.map(({ name }) => name))} hear it. Whoever is first does it.${more}`, last.number, 'waits'];
+      if (last.lead) return [`"${short(last.text)}": ${one.name} hears it ${agent ? hears(agent) : 'with its next step'}, and leads.${more}`, last.number, 'waits'];
       return [`"${short(last.text)}": ${one.name} hears it ${agent ? hears(agent) : 'with its next step'}.${more}`, last.number, 'waits'];
     }
     const now = [...this.said].reverse().find(({ number }) => Date.now() - (this.heard.get(number) ?? 0) < STAYS);
-    if (now) return [`${now.first || inRow(now.to.filter(({ heard }) => heard).map(({ name }) => name || 'Your agent'))} has heard it: "${short(now.text)}"`, 0, 'heard'];
+    if (now) return [`${now.first || inRow(now.to.filter(({ heard }) => heard).map(({ name }) => name || 'Your agent'))} has heard it${now.lead ? ' and leads' : ''}: "${short(now.text)}"`, 0, 'heard'];
     if (this.card) return [this.onCard(40), 0, 'works', this.onCard(160)];
     return this.rests();
   }
@@ -88,6 +93,9 @@ export class AgentBar {
   rests() {
     const { to } = this, [one] = to;
     if (!one) return ['No agent is here yet. What you say waits an hour for whoever comes first.', 0, 'none'];
+    const lead = to.length > 1 ? leader(to) : null, rest = to.length > 1 && !lead && mixed(to) ? to.find(({ wakes }) => !wakes) : null;
+    if (lead) return [`${lead.name} leads, and gives parts of it to the local agent.`, 0, ''];
+    if (rest) return [`${rest.name} rests, so the local agent does it alone. Write to ${rest.name} in its own window, and it leads.`, 0, ''];
     if (to.length > 1) return ['All of them hear it, and whoever is first does it. So nothing is made twice.', 0, ''];
     const elsewhere = one.here ? '' : one.module ? `, in ${one.module}` : '';
     if (one.does) return [`${one.name} is at work${elsewhere}: ${one.does}`, 0, 'works'];
@@ -96,7 +104,7 @@ export class AgentBar {
 
   draw() {
     const { to } = this, chips = $('towhom'), names = this.there.map(({ id, name, does, busy, wakes, module, model }) => ({ id, name, on: Boolean(does) || busy || wakes, title: [model, module && `has ${module} open`, does].filter(Boolean).join(', ') }));
-    const all = names.length > 1 ? [...names, { id: 'all', name: names.length === 2 ? 'Both' : 'All', on: true, title: 'All of them hear it, and whoever is first does it' }] : names;
+    const all = names.length > 1 ? [...names, { id: 'all', name: names.length === 2 ? 'Both' : 'All', on: true, title: mixed(this.there) ? `${this.there.find(({ wakes }) => !wakes).name} leads, and gives parts of it to the local agent` : 'All of them hear it, and whoever is first does it' }] : names;
     const now = JSON.stringify([all, to.map(({ id }) => id), this.starts]);
     if (now !== this.drawn) {
       this.drawn = now;

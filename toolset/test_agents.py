@@ -79,6 +79,43 @@ class Agents(unittest.TestCase):
         self.assertTrue(first.endswith("(Claude hears this, too, and leaves the work to you, for you were the first.)"), first)
         self.assertTrue(later.endswith("(Local agent has heard this before you and does it. Don't make it a second time: only keep in mind what of it concerns your own work.)"), later)
 
+    def test_of_both_claude_leads_and_the_local_agent_helps(self):
+        """Both were told the same, and the quicker one did all of it: mostly the local agent, for it listens all the time"""
+        self.here(1, "Claude", module="yard", does="Makes a shop")
+        self.here(2, "Local agent", module="yard", wakes=True)
+        boxes = [self.data / "inbox" / f"agent-{n}" for n in (1, 2)]
+        glob = json.dumps(boxes[0].as_posix() + "/*.json")
+        [waits] = self.does(f"await its.says({{ text: 'a tavern with ten guests', to: ['2', '1'], about: {json.dumps(YARD)} }});", "out.push((await its.state()).said[0]);")
+        self.assertEqual(waits, {"number": 1, "text": "a tavern with ten guests", "first": "", "lead": "Claude", "to": [{"id": "1", "name": "Claude", "heard": False}]})
+        self.assertFalse(inbox.waiting(boxes[1]))  # it hears of its part from the one who leads
+        [said] = inbox.take(boxes[0])
+        self.assertRegex(said, r"(?s)^a tavern with ten guests\n\(Said in our own toolset\..*\n\(They have chosen both of you, the local agent, too, and you lead\..*helper\(task=.*user_said=")
+        with self.subTest("it doesn't come: after a minute the local agent does it alone"):
+            alive = f"const {{ utimes }} = await import('node:fs/promises'), after = async (late) => {{ globalThis.later = late; for (const n of [1, 2]) await utimes({json.dumps((self.data / 'agents').as_posix())} + `/${{n}}.json`, new Date(Date.now() + late), new Date(Date.now() + late)); await its.looks(); return (await its.state()).said[0]; }};"
+            [before, after] = self.does(alive, "await its.says({ text: 'a well', to: ['1', '2'] });", "out.push((await after(50000)).to.length, await after(61000));")
+            self.assertEqual((before, [one["name"] for one in after["to"]], after.get("lead")), (1, ["Claude", "Local agent"], None))
+            [alone], [late] = inbox.take(boxes[1]), inbox.take(boxes[0])
+            self.assertTrue(alone.endswith("(Claude would lead here and hasn't heard this yet. So all of it is yours alone.)"), alone)
+            self.assertIn("the local agent has begun with this alone", late)
+        with self.subTest("it is taken back from both"):
+            self.assertEqual(self.does("const one = await its.says({ text: 'a wall', to: ['1', '2'] }); out.push(await its.back(one), (await its.state()).said.length);"), [True, 0])
+            self.assertFalse(any(map(inbox.waiting, boxes)))
+        with self.subTest("it ends before it has heard it"):
+            file = json.dumps(str(self.data / "agents" / "1.json"))
+            [to] = self.does("await its.says({ text: 'a gate', to: ['1', '2'] });", f"await rm({file});", "await its.looks(); out.push((await its.state()).said[0].to);")
+            self.assertEqual(([one["name"] for one in to], inbox.waiting(boxes[0])), (["Local agent"], False))
+            self.assertIn("a gate", inbox.take(boxes[1])[0])
+
+    def test_nobody_leads_who_rests(self):
+        """Nothing from outside wakes Claude. So the local agent begins at once, and Claude reads later that it is done"""
+        self.here(1, "Claude", module="yard", old=20)
+        file = self.data / "agents" / "1.json"
+        file.write_text(json.dumps(json.loads(file.read_text("utf-8")) | {"at": time.time() - 600}), "utf-8")
+        self.here(2, "Local agent", module="yard", wakes=True)
+        [said] = self.does("await its.says({ text: 'a well', to: ['1', '2'] });", "out.push((await its.state()).said[0]);")
+        self.assertEqual((said.get("lead"), sorted(one["name"] for one in said["to"])), (None, ["Claude", "Local agent"]))
+        self.assertTrue(inbox.take(self.data / "inbox" / "agent-2")[0].endswith("(Claude hears this, too, and leaves the work to you, for you were the first.)"))
+
     def test_it_can_be_taken_back_until_somebody_has_heard_it(self):
         self.here(1, "Claude")
         self.assertEqual(self.does("const one = await its.says({ text: 'a', to: ['1'] }); out.push(await its.back(one), await its.back(one), (await its.state()).said.length);"), [True, False, 0])
@@ -129,6 +166,10 @@ class Agents(unittest.TestCase):
                  ({"card": painter, "there": [claude, waits]}, "The painter: Paints 3 pictures: a sword. The local agent waits for the card. Claude is at work: Makes a shop"),
                  ({"card": painter | {"beside": True}, "there": [there]}, "The painter: Paints 3 pictures: a sword. The local agent goes on beside it and hears you at once."),
                  ({"card": painter | {"beside": True}, "there": [there | {"does": "Makes a well"}]}, "The painter: Paints 3 pictures: a sword. The local agent goes on beside it. Local agent is at work: Makes a well"),
+                 ({"card": None, "who": "all", "there": [claude, there]}, "Claude leads, and gives parts of it to the local agent."),
+                 ({"card": None, "who": "all", "there": [claude | {"does": "", "busy": False}, there]}, "Claude rests, so the local agent does it alone. Write to Claude in its own window, and it leads."),
+                 ({"card": None, "who": "all", "there": [claude, claude | {"id": "3", "name": "Claude 2"}]}, "All of them hear it, and whoever is first does it. So nothing is made twice."),
+                 ({"card": None, "there": [claude, there], "said": [{"number": 1, "text": "a tavern", "first": "", "lead": "Claude", "to": [{"id": "2", "name": "Claude", "heard": False}]}]}, '"a tavern": Claude hears it with its next step, and leads.'),
                  ({"card": painter | {"does": "Paints a picture: a longsword with a blue gem in its hilt"}, "there": [there]}, "The painter: Paints a picture: a longsword with a... The local agent waits for the card and hears you then.")]
         code = f"""import {{ registerHooks }} from 'node:module';
             registerHooks({{ resolve: (name, about, next) => (name.startsWith('.') && about.parentURL?.endsWith('/agentbar.js') ? {{ url: 'data:text/javascript,export const $=0,element=0,notice=0,send=0,show=0', shortCircuit: true }} : next(name, about)) }});

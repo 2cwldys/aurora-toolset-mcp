@@ -58,15 +58,18 @@ drive(async ({ call, run, shot }) => {
 
   await local.start();
   await until("$('towhom').children.length === 3");
+  await hears(claude); // it is at work
   await run("$('towhom').lastElementChild.click()");
+  await until("$('toldso').textContent.startsWith('Claude leads')");
   out.both = { chips: await chips(), chosen: await chosen() };
   await says('a hearth in the hall');
   await until("$('toldso').className === 'waits'");
+  out.both.waits = await line();
   await shot('tells_both');
   out.both.local = await hears(local);
-  await until("$('toldso').textContent.includes('will hear of it')");
-  out.both.line = await line();
   out.both.claude = await hears(claude);
+  await until("$('toldso').textContent.startsWith('Claude has heard it and leads')");
+  out.both.line = await line();
   await screen(true); // on a phone the three buttons have a row of their own
   await until('innerWidth === 390');
   await measured('both');

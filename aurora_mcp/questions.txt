@@ -520,6 +520,7 @@ lesson toolset ~ Read the wiki, and try it at once: read the wiki inside the too
 lesson asking ~ The page and the call, in one look: which wiki page and which call; index of the wiki for other programs; find.json; can another agent read the wiki's index; search the wiki by a program
 lesson toolset ~ On your own phone, at home: open the toolset on my phone; use the toolset from the sofa; scan the code with my phone; build on my tablet; the phone doesn't find the toolset; same module on the computer and on the phone; is it safe to open it for my phone
 lesson toolset ~ Play it while it is still being built: play the module without starting the game; walk around in my module; test my quest inside the toolset; talk to my people while I am still building; does the change appear while I play; walk through a door into the next area
+lesson toolset ~ Say it to your agent from here: claude tells the local agent what to do; both agents work together on one wish; who leads when both are chosen; let only the local agent do it
 lesson toolset ~ Test it for me: let the toolset test my module in the real game; button that tests the module for me; the game walks through my module and closes again
 lesson toolset ~ All of it without a mouse: work without a mouse; put things down with the keyboard only; I can't use a mouse; move a chest with the arrow keys; the white cross on the floor
 lesson toolset ~ Give a quest: quest from a form in our toolset; plot wizard; make a quest by hand without an agent
