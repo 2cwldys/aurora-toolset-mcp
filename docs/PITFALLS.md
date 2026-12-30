@@ -3001,6 +3001,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **Frozen, and everybody moved on for one more picture** (`toolset/page/play.js: goesOn`): the click only noted that the world is to stand still, and the next picture did it, after it had moved
+  everybody. On a fast computer nobody sees that. The test found it in a browser that was slowed down six times (`AURORA_SLOW_BROWSER=6`). What a click stops is stopped in the click.
 - **A voyage of two minutes never arrived while somebody played without the game.** All that scripts put off was played for 60 seconds at once, and what came later was named and thrown away. Now it
   stays, and time goes on with what the player does, with `["waits", seconds]`, and by itself in the window (toolset/page/passing.js), which asks when the next thing is due. Whoever comes into another
   area on the way finds first what is there: `rest()` stops at that moment. A new field or method of `World` gets a name that no part of it has yet: `keeps` and `kept` were taken, and the scripts

@@ -47,6 +47,9 @@ class Frozen(Alone):
     def test_what_they_step_on_counts_once_and_afterwards(self):
         self.assertEqual(self.of("onto_a_trigger"), {"ice": [], "then": ["steps"]})
 
+    def test_the_click_stops_them_and_not_the_picture_after_it(self):
+        self.assertEqual(self.of("at_once"), {"moves": False})
+
     def test_what_scripts_have_put_off_waits_too(self):
         """A voyage that has six more seconds to go has them after twenty seconds of ice as well"""
         got = self.of("what_was_put_off")

@@ -147,6 +147,7 @@ const cases = {
   },
   async in_a_fight() { const { game, plays, body, world } = await hall([6.5]); game.uses(A); await plays(1); game.freezes(); const during = game.busy; await plays(4); return { during, dead: Boolean(body(A).dead), busy: game.busy, moves: world.moving }; },
   async while_they_lie_there() { const { game, plays, world } = await hall([6.5], { more: { ends: { [A]: 'wins' } } }); game.uses(A); await plays(4); const { down } = game; game.freezes(); await plays(4); return { down, up: !game.down && !game.busy, moves: world.moving }; },
+  async at_once() { const { game, plays, world } = await hall([15]); await plays(1); game.freezes(); return { moves: world.moving }; },
   async what_was_put_off() {
     const { game, plays, said } = await hall([AWAY]), waits = () => engine.sent.map((deeds) => deeds.filter(([what]) => what === 'waits').map(([, long]) => long)).filter((some) => some.length);
     engine.next = [{ lines: [[0, 'cast off']], more: 6 }, { lines: [[6, 'land ahead']] }];

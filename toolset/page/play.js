@@ -240,6 +240,7 @@ export class Play {
     if (how === 'calm') this.hunters.anew();
     if (how === 'frozen') Object.assign(this, { was: this.how, froze: this.at });
     this.how = how;
+    if (how === 'frozen' && this.here && !this.busy && !this.still) this.stills(true); // at once: until the next picture was through everybody had moved on by it, on a slow computer a tenth of a second
     if (ice && Math.hypot(this.at[0] - this.froze[0], this.at[1] - this.froze[1]) > REACH * 2) this.leaves(); // nobody talks across the whole hall
     this.draw();
     if (this.front) this.held.clear();
