@@ -1330,6 +1330,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A priest tells the children a story" made a priest called after a story.** Verbs such as *tell* and *read* have two objects, and each library stopped at the first one: *tells* was a talk about
+  nothing, *the children* were new people beside the three who sat there, and *a story* stayed with the priest. `whereto.TOLD_TO` knows who listens and what is told, in both orders. The priest goes to
+  the children, and whoever is called *the* children is one of those that the wish counts elsewhere. What the story is about stays a talk, for a player can hear it. Tests:
+  test_life.Words.test_who_tells_somebody_a_story_goes_to_them, test_settled.Settled.test_who_listens_to_a_story_is_no_new_person.
 - **"Six farmers sit at two long tables" asked for "tables".** The place of a deed was two words long at most, so *two long* was the place, and what was left of it was one table more or less, without
   its chairs. A number stands before what something is like, so it is counted apart, as *the* and *a* are. Test: test_settled.Settled.test_a_number_and_what_it_is_like_belong_to_the_table.
 - **What a wish begins with is its place, though no list of rooms knows the word.** "Winter festival on the village green" was an area with the name Winter, "I want a caravan stop at the edge of the

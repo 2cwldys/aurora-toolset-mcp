@@ -19,6 +19,7 @@ import speaking
 import terrain
 import tilebook
 import tilesense
+import whereto
 from demands import MISSING, THERE, WRONG, Demand
 from shelf import bench
 
@@ -39,7 +40,7 @@ LED = re.compile(rf"(?:^|(?<=[.;,:!?\n])|\b(?:and|while|but)\b)\s*(?P<all>(?P<pl
 TELLS = re.compile(r"\b(?:tells?|telling|speaks? of|talks? (?:of|about)|says? that|warns?|asks?(?: (?:(?:the |every )?(?:players?|visitors?|strangers?|guests?|travell?ers?)|(?:every|any)(?:body|one)))? for(?= (?:the|an?|their|his|her) " + demands.LET_IN + r"\b)|asks? for|(?:wants?|demands?)(?: to see| to hear)? (?:the|an?|their|his|her) " + demands.LET_IN + r"\b|complains?|explains?|confess(?:es)?|admits?|reveals?|whispers?(?= (?:to|that|of|about)\b)|suspects?|knows?(?= (?:of|about|that|what|which|when|where|how|who|why)\b)|(?:wants?|demands?)(?= [\w-]+ (?:gold|coins)\b))\b[^.;:!?\n]*", re.I)
 ALL_TALK = re.compile(r"\b(?:(?:every ?(?:body|one)|all(?: of them)?|they(?: all)?|each(?: of them)?) (?:has|have|shall have|should have) (?:something|a line|lines) to say|(?:do |write |with |and |has |have )?(?:(?:their|some|his|her|the) )?(?:own )?dialogues?|conversations?)\b", re.I)
 SHE = re.compile(r"(?:ess|woman|wife|mother|lady|queen|girl|sister|daughter|widow|maid|aunt|witch|bride)$", re.I)
-TO_THEM = re.compile(r"(?:tells?|telling|warns?|asks?)\s+(?:[\w'’-]+\s+){1,3}?(?:who|what|how|why|when|where|of|about|that)\b", re.I)  # "tells the children how the king lost his crown"
+TO_THEM = re.compile(r"(?:tells?|telling|warns?|asks?)\s+(?:(?!and\b)[\w'’-]+\s+){1,6}?(?:who|what|how|why|when|where|of|about|that)\b", re.I)  # "tells the children how the king lost his crown"
 HIM = re.compile(r"\b(?:him|her)$", re.I)
 TOWARDS = re.compile(rf"\b(?:{doing.WHERE}|with|to|for|of|from|over|after|serves?|guards?|watch(?:es)?)\s*$", re.I)  # before "the king" of "kneels before the king", who is not the next one to be spoken of
 # what somebody may do in the files when the wish says this. A child that plays cheers, a guard who watches patrols
@@ -191,6 +192,9 @@ def hears(wish, so_far=()):
             add(*hit.span("all"), "doing", about, 1, one.how)
         for hit in HAPPENED.finditer(wish, one.end, till):
             add(hit.start(), hit.end(), "talk", one.words, 1, WRITE.format(who=who, more=f", where they say that they {re.sub(r'^who ', '', hit[0], flags=re.I)}"))
+        for hit in whereto.TOLD_TO.finditer(wish, one.end):  # "tells the children a story": the children are the next to be spoken of, and still a part of what this one does
+            if hit.start() < till and not re.match(r"\s+(?:of|about|how|why|when|where|who|that)\b", wish[hit.end():], re.I):  # "a story of the sea" is one that a player can hear, too
+                add(begin(hit.start()), hit.end(), "doing", about, getattr(one, "many", 1), f'make_person(area="AREA", who="{who} {hit[0]}")', sure=True)
         for hit in TELLS.finditer(wish, one.end, till):
             end = hit.end()
             if end == till and (re.search(r"\b(?:who|what|how|why|when|where|of|about|that|the (?:way|day|night|time))\s*$", hit[0], re.I) or TO_THEM.match(wish, hit.start())):  # "knows who the murderer was": he is part of what is known

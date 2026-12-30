@@ -89,6 +89,15 @@ class World(unittest.TestCase):
 
 
 class Words(unittest.TestCase):
+    def test_who_tells_somebody_a_story_goes_to_them(self):
+        for sentence, whom, says in (("A priest greets the guard and tells the children a story", "children", "Once upon a time..."), ("An old man reads the girls a tale", "girls", "*turns a page*"), ("An old man reads a fairy tale to the girls", "girls", "*turns a page*"), ("A mother tells her son a story", "son", "Once upon a time...")):
+            rest, does = doing.understood(sentence)
+            self.assertEqual((does.day.do, does.day.to), ("talk", whom), sentence)
+            self.assertIn(says, does.says)
+            self.assertNotRegex(rest, r"story|tale|children|girls|son\b")
+        for sentence in ("An old soldier tells how he lost his leg", "He tells a story of the sea"):  # to nobody in particular
+            self.assertIsNone(doing.understood(sentence)[1].day, sentence)
+
     def test_hand_in_hand_is_no_place(self):
         """ "No hand is there" was the answer to dancers hand in hand, and "no half circle" to those who kneel in one"""
         for sentence, do, what in (("eight villagers dance hand in hand", "dance", ""), ("eight villagers dance hand in hand around the well", "dance", "well"), ("two lovers dance arm in arm", "dance", ""), ("cultists kneel in a half circle before the altar", "pray", "altar")):

@@ -216,6 +216,9 @@ def meant_by(said, named):
 
 HOW = "old|young|fat|thin|tall|small|poor|rich|wounded|bald|ugly|handsome|beautiful|pretty|drunk|loyal|brave|angry|sad|happy|wise|proud"  # what somebody may be called besides
 GOES_ON = ((r"wears?|dressed(?=\s+in\b)", "in"), (r"has|have|had|gets?|needs?|carr(?:y|ies)|holds?", "with"), (r"is|are|was|were|should|shall|must|becomes?|looks?|now|also|both|all|in(?=\s+in\b)", ""), (r"says?|dressed|armed", None))  # what is said about them next, and in which words it is a part of a description
+STORIES = r"(?:stor(?:y|ies)|(?:fairy ?)?tales?|legends?|jokes?|riddles?|secrets?|fables?|poems?|adventures?|dreams?)"
+LISTENERS = r"(?:the|his|her|its|their|some|an?|two|three|four|five|six|seven|eight|nine|ten)\s+(?:(?!(?:of|about|to|how|why|and|that|what)\b)[\w'’-]+\s+)?(?!(?:of|about|to|how|why|and|that|what|an?|the)\b)[\w'’-]+"
+TOLD_TO = re.compile(rf"\b(?P<does>tells?|telling|reads?|reading)\s+(?:(?P<whom>{LISTENERS})\s+(?P<what>(?:an?|the|his|her|their|some|old|many)\s+(?:[\w'’-]+\s+){{0,2}}?{STORIES})|(?P<what2>(?:an?|the|his|her|their|some|old|many)\s+(?:[\w'’-]+\s+){{0,2}}?{STORIES})\s+to\s+(?P<whom2>{LISTENERS}))(?![\w'’-])", re.I)  # "tells the children a story": somebody stands before them and tells it
 THESE = re.compile(rf"\s*(?:(?:now|also)\s+)?(?:(?:all\s+(?:of\s+)?|(?P<both>both)\s+(?:of\s+)?)?(?:the|his|her|its|their)|(?P<two>both))\s+(?:(?P<many>{COUNTS})\s+)?(?P<how>(?:(?:{HOW})\s+)*)(?P<rest>\S.*)$", re.I)
 
 def those_said(line, named):

@@ -223,6 +223,10 @@ def understood(sentence, names=(), speech=True, here=()):
         what, many = over["what"], furniture.one_of(over["what"]) != over["what"] and " of " not in over["what"]
         says += ["*growls*"] if beast else [f"The {what} {'are' if many else 'is'} mine!", "I saw it first!" if not many else "I saw them first!", "Let go!"] if not says else []
         text = f"{text[:over.start()].rstrip(' ,') if beast else text[:over.start()] + ('argues' if over['ending'] in ('s', 'es') else 'arguing' if over['ending'] == 'ing' else 'argue')} {text[over.end():].lstrip()}"
+    if told := whereto.TOLD_TO.search(covered(text)):  # one talks to them, whichever of the two comes first
+        whom, ends = told["whom"] or told["whom2"], "ing" if told["does"].lower().endswith("ing") else "s" if told["does"].lower().endswith("s") else ""
+        says += [] if says else ["*turns a page*"] if told["does"].lower().startswith("read") else ["Once upon a time..."] if re.search(r"stor|tale|legend|fable", told["what"] or told["what2"], re.I) else []
+        text = f"{text[:told.start()]}talk{ends} to {whom}{text[told.end():]}"
     if asks := BEGS.search(covered(text)):  # "sits in the cage and begs for water": the game's beggars only hold out a hand
         what = re.sub(r"^(?:his|her|their|its)\b", "my", asks["what"], flags=re.I)
         says += [] if says else ["*whimpers*"] if GROWLS.search(text[:asks.start()]) else ["Please, spare my life!", "I beg you, let me live!"] if re.fullmatch(r"my li(?:fe|ves)", what, re.I) else [f"Please... {what}!", f"I beg you: {what}!"]
