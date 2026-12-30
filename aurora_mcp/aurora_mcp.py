@@ -119,6 +119,7 @@ import present
 import preview as pictures_of
 import progress
 import reading
+import realgame
 import reference
 import rehearsal
 import roomsense
@@ -347,6 +348,7 @@ def told_along(call):
         return "", ""
 
 
+their_word = None  # what they answered in their program to the question of this call: "Yes", "No", "" if they closed it, or None if nobody asked
 themselves = ""  # what the user has just done in the window of our own toolset, in its words. There is nobody else who would have to see it first or to agree
 
 
@@ -555,6 +557,8 @@ def click_for(name, given, words=None, anew=False):
     """What the user is asked before this, if only their own click counts: "" if nothing has to be asked, or if it is shown first and gets its click there. words: see still_by_hand. anew: they have not
     been asked yet, for a client is asked in two rounds, and this is called in both"""
     own = library_tool(name)
+    if name == "show_in_game" and given.get("how") in realgame.WAYS:
+        return may_play(saved_one("").stem, given["how"]) if session and not hold.on and not realgame.why_not(saved_one("").stem, module_haks()) else ""
     if not held.only_click() or hold.on or isinstance(session, rehearsal.OnStage) or changes_nothing(name, given, own):
         return ""
     if name == "make_it":
@@ -580,7 +584,7 @@ def asks_to(name, given):
 def clicked_first(name, given, own, word):
     """With "yes: button" in settings.txt nothing changes before the user's own click. What can be shown gets it on its preview. For all else they are asked here -> None, or a ToolError. word: what
     they answered in their program"""
-    global by_hand, clicked_for
+    global by_hand, clicked_for, their_word
     if themselves or not held.only_click() or isinstance(session, rehearsal.OnStage) or changes_nothing(name, given, own) or any(rehearsal.same(step, name, given) for step in left_over()):
         return
     answer = None if (theirs := answer_of(word)) is None else theirs == "Yes"
@@ -607,6 +611,7 @@ def clicked_first(name, given, own, word):
     if not answer:
         raise ToolError("NOTHING WAS DONE. " + (said_no() if answer is False else "The user has to press a button for this, and nobody has yet. End your turn now: tell them what you want to do and why, and "
                                                 f"that a question waits for them {f'on the page{its_address()}' if page.runs else 'in their program'}. After their next message call this again."))
+    their_word = "Yes"
     if name not in held.EACH:
         by_hand, clicked_for = time.monotonic() + pause, (time.monotonic(), calling[0])
 
@@ -845,7 +850,7 @@ def tool(fn, library=None):
 
     @functools.wraps(fn)
     def run(*args, permission=None, word=None, call=None, **kwargs):
-        global fast_until, calling, vouched, doing, at_work
+        global fast_until, calling, vouched, doing, at_work, their_word
         given, in_color = colortext.named({name: value if name in CODE else colortext.within(value) for name, value in {**dict(zip(names, args)), **kwargs}.items()})
         given |= {key: filenames.as_one(given[key]) for key in ("who", "what") if isinstance(given.get(key), str) and ".glb" in given[key]}
         at_work = time.monotonic()
@@ -906,6 +911,7 @@ def tool(fn, library=None):
                 if why := wants_windows(fn.__name__):
                     raise ToolError(why)
                 allowed_now(fn.__name__, given, permission)
+                their_word = answer_of(word)
                 try:
                     answer = drafted(helper, fn.__name__, given, do) if helper else (only_shown := shown_first(fn.__name__, given, do)) or clicked_first(fn.__name__, given, own, word) or \
                         in_whole(lambda: in_one_trip(fn.__name__, given) or done_and_handed_on(fn.__name__, given, do))
@@ -3867,13 +3873,40 @@ def after_hak(path):
     return more + f"\nThe module doesn't use it yet: add_haks([{path.stem!r}]). With on_top=True it wins over the haks the module has." + (" Its new blueprints go into the module itself then." if new else "")
 
 
-@tool
-def show_in_game(how: Literal["", "now", "every module", "off"] = "", haks: list[str] | None = None) -> str:
-    """Haks for the user's own game. "now": loose in its folder development, so a running game shows them, and later changes, at once. "every module": always, also on servers (only looks and
-    sounds). "off": takes all of it away. "": what is there. Without haks: those of the open module that were made here.
+asked_to_play = {}  # {module: when the user was asked whether the game may start with it}
 
+
+def may_play(name, how):
+    return f"Shall Neverwinter Nights start on your screen with {name}? {'It takes the first one of your characters.' if how == 'play' else 'There you choose a character.'}"
+
+
+def plays(how):
+    """An agent asks before each start, and a yes counts for one: a window comes up in front of all that they do"""
+    name = saved_one("").stem
+    if why := realgame.why_not(name, module_haks()):
+        raise ToolError(why)
+    asked = asked_to_play.pop(name, -1e9)
+    if themselves or their_word == "Yes":
+        return realgame.starts(name, how)
+    if their_word is not None:
+        raise ToolError(f"NOTHING WAS STARTED. {said_no()}")
+    if held.SOON["yes"] <= time.monotonic() - asked < 1800:
+        return realgame.starts(name, how)
+    asked_to_play[name] = time.monotonic()
+    beside = f" {turns.game()} runs just now, so say that, too." if turns.game() else ""
+    return f'NOTHING WAS STARTED YET. Ask the user this and end your turn: "{may_play(name, how)}"{beside} After their yes call it once more.'
+
+
+@tool
+def show_in_game(how: Literal["", "now", "every module", "off", "play", "choose"] = "", haks: list[str] | None = None) -> str:
+    """The user's own game. "play" starts it with the open module, "choose" with a character that they pick. Haks: "now": loose in its folder development, so a running game shows each
+    change. "every module": also on servers, only looks and sounds. "off": away again. "": what is there. Without haks: those of the open module made here.
+
+    play: it asks the user before each start, and says what it asks. Save first: the game reads the module as it is in its file. It never closes the game.
     What is on the screen already changes when the area loads anew: go out and come back. Tables (.2da) count when the module is loaded anew. What lies in development wins over every module,
     every server and the toolset, so use "off" when the user is done. prefer("development", "on") does it with every hak from then on."""
+    if how in realgame.WAYS:
+        return plays(how)
     if how == "off":
         taken, stay = ingame.away()
         lines = ingame.nowhere()
@@ -4793,9 +4826,9 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
 def make_placeable(hak: str, code: str, name: str, model: str, height: float | None = None, use: Literal["static", "usable", "container"] = "static",
                    solid: bool = True, cells: dict[str, str | int | float | None] | None = None, movements: dict[str, dict[str, Any]] | None = None,
                    sounds: str | dict[str, str] | None = None, repair: bool = True):
-    """Make a new placeable from a 3D model of your own (.glb, made in Blender), in a hak of your own, with walk map, table row and blueprint; read
+    """A new placeable from a 3D model of your own (.glb), in a hak of your own, with walk map, table row and blueprint; read
     guide('models') and guide('make_placeable') first. Simple things: make_thing makes them from a sentence. code: its short file name, such as "my_well". use:
-    static is scenery, usable reacts to clicks, container holds items. height in meters, else as modeled. Then
+    static is scenery, usable reacts to clicks, container holds items. height in meters. Then
     add_haks([hak], on_top=True), and place(kind placeable, what = name).
 
     solid false: people walk through. cells: other columns of placeables.2da.
@@ -7114,7 +7147,7 @@ def its_first_steps(key: str) -> str:
 def its_ways_out() -> str:
     """Where it lies, how the user's own module is beside it, and which toolsets of others are here that could open it"""
     here = {one.name: one.title for one in editors.EDITORS if one.windows and not one.lacking()} | ({"moonglow": "Moonglow"} if whatswrong.second.it.installed() else {})
-    return in_json(lambda module: {**Original(module.module, DATA, OPT_OUT).state(), "name": module.module.stem, "others": here})
+    return in_json(lambda module: {**Original(module.module, DATA, OPT_OUT).state(), "name": module.module.stem, "others": here, "game": realgame.about()})
 
 
 def self_check():

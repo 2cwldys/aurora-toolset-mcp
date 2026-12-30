@@ -53,7 +53,7 @@ The first thing you see is **your modules**, the one that you changed last at th
 
 - **Undo**, or say it: *"take the last step back"*.
 - **Ctrl+Alt+End** stops the agent at once, from any program.
-- **Play it.** By hand: **Hand over** says where the module lies and what opens it. With words: say when you are happy, and only then your own module is replaced, with a backup beside it.
+- **Play it.** By hand: **Hand over**, then **Play it in the game**. Neverwinter Nights starts with your module. With words: say when you are happy, and only then your own module is replaced, with a backup beside it.
 
 ## What you can ask for next
 

@@ -297,7 +297,7 @@ guide module ~ Commoners attacked: guards come to help; guards protect villagers
 guide module ~ makes a quest: quest log; quest entries; quest diary; xp for a quest; finish a quest; how do I make a quest
 guide module ~ Of an area, or of something in it: set a variable on an object; what are variables; plot; number or text on a chest
 guide module ~ Of the module itself: variable of the module; global variable; a value that all areas know; setting for all scripts; remember something for every area; remember that it was destroyed
-guide module ~ Testing: play the module; start the game; try it out; test my area quickly; how do I see it in the game
+guide module ~ Testing: play the module; start the game; open the game with my module; test module button; try it out; test my area quickly; how do I see it in the game
 guide module ~ show_in_game("now"): change is not visible in the game; without restarting the game; reload while playing; live changes
 guide module ~ development` wins: old files in the development folder; turn off the override
 guide module ~ on every server: use my sword in every module; override folder; for my whole game
@@ -660,7 +660,7 @@ about shape_terrain: add rooms to the dungeon; river from north to south; waterf
 about shape_terrain: road from the gate to the bridge; crossroads; more trees; fewer trees; cut down the forest; frozen lake; swamp; moat around the castle; city wall; remove the wall
 about shape_terrain: path through the forest; steps up the hill; everything is flat and boring; make room for a house; ground is uneven; grass instead of sand; lava; island in the lake
 about shape_terrain: edge of the map looks ugly; make it foggy and dark; the area needs more space
-about show_in_game: see changes in the running game; without a restart; use it in every module; override
+about show_in_game: start neverwinter nights with my module; see changes in the running game; without a restart; use it in every module; override
 about start_recording: film it; make a video; record what you do; screen recording; gif of the work
 about stop_recording: stop filming; end of the video
 about store: copy an area from another module; take a monster from another module; how do other modules do it; look into someone else's module; take the inn of chapter one; learn from other modules

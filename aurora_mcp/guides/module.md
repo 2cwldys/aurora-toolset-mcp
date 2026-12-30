@@ -67,9 +67,9 @@ Local variables on players don't survive a server restart; campaign database fun
 Conversations test state in "Text Appears When". The Plot Wizard generates quest scripts and dialogue (Wizards menu).
 
 ## Testing
-Ask the user before starting the game: it opens on their screen and may already be running.
-Save first. Build > Test Module or F9 loads the module with a test character. F9 is unreliable for combat and AI timing: for a
-real test start the game normally (or `nwnmain.exe +TestNewModule "<mod file name>"`). Don't save from the F9 prompt.
+`save_module`, then `show_in_game("play")`: the user's own game starts with the open module and takes the first one of their characters; with `"choose"` they pick one. It opens on their screen, so it
+gives you the question for them each time, and starts only after their yes. It says so if the game is open already, or if a hak is missing. Never start it another way.
+In the Aurora toolset Build > Test Module or F9 does the same. F9 is unreliable for combat and AI timing. Don't save from the F9 prompt.
 Build > Build Module compiles all scripts and palettes, recalculates creature CR and reports missing or unused resources.
 Run it before handing over (it can take over a minute); read every error. "Missing blueprint" means a placed or encounter creature has no source.
 The user has the game open while you change a hak: next part.

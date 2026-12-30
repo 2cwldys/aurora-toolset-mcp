@@ -1357,7 +1357,9 @@ class Handed(Window):
         return called("update_original", by_hand("yard.mod gets all of it"), module="yard", **said)
 
     def test_after_a_yes_and_the_one_of_before_stays_beside_it(self):
-        self.assertEqual({name: value for name, value in reads(aurora_mcp.its_ways_out).items() if name not in ("folder", "others")}, {"own": "yard.mod", "copy": "yard_agent.mod", "new": 0, "changed": False, "name": "yard_agent"})
+        self.assertEqual({name: value for name, value in reads(aurora_mcp.its_ways_out).items() if name not in ("folder", "others", "game")}, {"own": "yard.mod", "copy": "yard_agent.mod", "new": 0, "changed": False, "name": "yard_agent"})
+        with mock.patch.object(turns, "programs", lambda: [("nwmain.exe", "")]):  # the button "Play it in the game" says so instead of starting a second one
+            self.assertEqual(reads(aurora_mcp.its_ways_out)["game"]["runs"], True)
         self.change("thing:hall/placeable/0", {"Name": "The old chest"})
         self.assertGreater(reads(aurora_mcp.its_ways_out)["new"], 0)
         self.assertIn("NOTHING WAS CHANGED YET", self.put())

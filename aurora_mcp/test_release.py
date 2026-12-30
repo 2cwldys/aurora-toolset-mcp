@@ -1,6 +1,9 @@
 """Tests of what comes after the building: a module made ready for others, haks in the user's own game, and finding the game's folders. Without the game, a toolset or a window"""
 import asyncio
+import contextlib
+import json
 import os
+import sys
 import tempfile
 import unittest
 import zipfile
@@ -15,10 +18,14 @@ import allowed
 import aurora_mcp
 import find_game
 import hakbox
+import held
 import ingame
+import outside
+import realgame
 import release
 import settings
 import tilebook
+import turns
 
 HOME = base.HOME
 TABLE = "2DA V2.0\r\n\r\n"
@@ -364,6 +371,70 @@ class InGame(Game):
         self.assertFalse(ini.exists())  # it was made here, and nothing else is in it
         (HOME / "patch" / "looks.hak").write_bytes(b"another one")
         self.assertIn("is there already", self.call("show_in_game", how="every module", haks=["looks"]))
+
+    @contextlib.contextmanager
+    def playing(self, programs=()):
+        """The game is a stand-in, and nothing is really started -> what would have been"""
+        begun = []
+        with mock.patch.object(turns, "programs", lambda: [(name, "") for name in programs]), mock.patch.object(turns, "game", lambda: ""), \
+                mock.patch.object(realgame, "program", lambda: self.dir / "bin" / "nwmain.exe"), mock.patch.object(realgame.subprocess, "Popen", lambda call, **more: begun.append(call)), \
+                mock.patch.object(realgame.outside, "here", lambda: False), mock.patch.dict(os.environ, {"AURORA_TRIAL": "", "AURORA_PREVIEW": "", "AURORA_GAME": ""}):
+            yield begun
+
+    def test_the_game_starts_only_after_a_yes_and_each_time_anew(self):
+        with self.playing() as begun, mock.patch.dict(held.SOON, {"yes": 0.0}):
+            said = self.call("show_in_game", how="play")
+            self.assertIn('NOTHING WAS STARTED YET. Ask the user this and end your turn: "Shall Neverwinter Nights start on your screen with m_agent?', said)
+            self.assertEqual(begun, [])
+            self.assertEqual(self.call("show_in_game", how="play").split("\n")[0], "The game starts with m_agent. It takes the first one of your characters.")
+            self.assertEqual(begun[0][1:3], ["+TestNewModule", "m_agent"])
+            self.assertIn("NOTHING WAS STARTED YET", self.call("show_in_game", how="choose"))  # one yes is for one start
+            self.assertIn("There you choose a character", self.call("show_in_game", how="choose"))
+            self.assertEqual([call[1] for call in begun], ["+TestNewModule", "+LoadNewModule"])
+        with self.playing() as begun, mock.patch.dict(held.SOON, {"yes": 60.0}):  # nobody can have read the question yet
+            self.assertEqual(["NOTHING WAS STARTED YET" in self.call("show_in_game", how="play") for _ in range(3)], [True] * 3)
+            self.assertEqual(begun, [])
+
+    def test_who_presses_the_button_is_not_asked_again_and_a_no_is_a_no(self):
+        with self.playing() as begun:
+            with mock.patch.object(aurora_mcp, "themselves", "Neverwinter Nights with m_agent"):
+                self.assertIn("The game starts with m_agent", aurora_mcp.plays("play"))
+            with mock.patch.object(aurora_mcp, "their_word", "Yes"):
+                self.assertIn("The game starts with m_agent", aurora_mcp.plays("choose"))
+            for word in ("No", ""):
+                with mock.patch.object(aurora_mcp, "their_word", word), self.assertRaisesRegex(Exception, "NOTHING WAS STARTED. The user said no"):
+                    aurora_mcp.plays("play")
+            self.assertEqual(len(begun), 2)
+            self.assertIn("Shall Neverwinter Nights start on your screen with m_agent?", aurora_mcp.click_for("show_in_game", {"how": "play"}))
+            self.assertEqual(aurora_mcp.click_for("show_in_game", {"how": "now"}), "")
+
+    def test_what_stands_in_the_way_is_said_and_nothing_starts(self):
+        with self.playing(["explorer.exe", "nwmain.exe"]) as begun:
+            self.assertIn("The game is open already. There: New Game > Other Modules > m_agent.", self.call("show_in_game", how="play"))
+            self.assertEqual(aurora_mcp.click_for("show_in_game", {"how": "play"}), "")  # a question for nothing
+        with self.playing() as begun:
+            (HOME / "hak" / "low.hak").unlink()
+            with self.assertRaisesRegex(Exception, "because these haks of m_agent aren't there: low\\."):
+                aurora_mcp.plays("play")
+            with mock.patch.dict(os.environ, {"AURORA_TRIAL": "zz_lead"}), self.assertRaisesRegex(ValueError, "In a trial no game is started"):
+                realgame.starts("m_agent", "play")
+            with mock.patch.object(realgame, "program", lambda: None), self.assertRaisesRegex(ValueError, "The game isn't here"):
+                realgame.starts("m_agent", "play")
+        self.assertEqual(begun, [])
+
+    def test_each_computer_has_its_own_program_and_a_folder_elsewhere_is_named(self):
+        (self.dir / "bin" / "linux-x86").mkdir(parents=True)
+        (self.dir / "bin" / "win32").mkdir()
+        (self.dir / "bin" / "win32" / "nwmain.exe").touch()
+        with mock.patch.object(realgame.environ, "get_install_directory", lambda: self.dir), mock.patch.dict(os.environ, {"AURORA_TRIAL": "", "AURORA_PREVIEW": "", "AURORA_GAME": ""}):
+            with mock.patch.object(outside, "here", lambda: True):
+                self.assertEqual(realgame.program().name, "nwmain.exe")  # a game that is only there for Windows
+                (self.dir / "bin" / "linux-x86" / "nwmain-linux").touch()
+                self.assertEqual(realgame.program().name, "nwmain-linux")
+            with mock.patch.object(outside, "here", lambda: False), mock.patch.object(sys, "platform", "win32"), mock.patch.object(realgame, "usual", lambda: self.dir):
+                self.assertEqual(realgame.command("inn", "play"), [str(self.dir / "bin" / "win32" / "nwmain.exe"), "+TestNewModule", "inn", "-userdirectory", str(HOME)])
+                with mock.patch.object(realgame, "usual", lambda: HOME):
+                    self.assertEqual(realgame.command("inn", "choose")[1:], ["+LoadNewModule", "inn"])
 
     def test_the_toolset_is_told_what_hides_the_haks(self):
         (self.loose / "wall.tga").write_bytes(b"old")

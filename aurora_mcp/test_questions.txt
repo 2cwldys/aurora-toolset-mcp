@@ -10,7 +10,7 @@ where do i set the start location | guide areas ~ Start location | about set_pro
 players appear at the wrong place when they join | guide areas ~ Start location | guide module ~ Start Area
 change the title of my module | guide module ~ Mod_Name | about set_properties ~ module
 which hour does the game begin at | guide module ~ Starting Month
-how can I try my module out | guide module ~ Testing Ask the user before starting the game
+how can I try my module out | guide module ~ Testing `save_module`, then `show_in_game
 I want to give my module to other people | about make_release | guide module ~ Ready for others | lesson release
 publish finished module as zip | about make_release | guide module ~ Ready for others | lesson release
 undo the last thing you did | about open_module ~ back_to | guide pitfalls ~ Backups | lesson control ~ back

@@ -1,5 +1,6 @@
 // Where the module lies, what opens it, and how all that was made here comes into the user's own one: only after a yes that names the file, and the one of before stays beside it
 import { $, call, during, element, notice, read } from './small.js';
+import { inTheGame } from './realgame.js';
 
 const OPENS = { aurora: (name) => `Aurora toolset: File > Open > ${name}`, moonglow: (name) => `Moonglow: File > Open Module > ${name}` };
 
@@ -28,16 +29,17 @@ export async function handOver() {
   const about = await during('Looking at both modules', read('handover'));
   const own = about.own.replace(/\.mod$/, '');
   const lies = element('p', `All that you did is saved in ${about.name}.mod already. It lies in ${about.folder}, where these find it:`);
-  if (!about.copy) return show('Your module is ready', [lies, opened(about, about.name)], [['Good', null, true]]);
+  const plays = about.game.there ? [['Play it in the game', () => inTheGame(handOver).catch((err) => notice(err.message, { bad: true, long: 12000 }))]] : [];
+  if (!about.copy) return show('Your module is ready', [lies, opened(about, about.name)], [...plays, ['Good', null, true]]);
   const mine = element('p', undefined, { className: 'word' });
-  const answers = [['Not now', null]];
+  const answers = [['Not now', null], ...plays];
   if (!about.new) mine.textContent = `${about.own} has all of it, too.`;
   else if (about.changed) mine.textContent = `${about.own} was changed after it was opened here, by you or by another program. So nothing is written over it. What you made here is whole in ${about.copy}.`;
   else {
     mine.textContent = `That is a copy to work in. Your ${about.own} is still as it was before.`;
     answers.push([`Put it into ${about.own}`, () => put(about, own).catch((err) => notice(err.message, { bad: true, long: 12000 })), true]);
   }
-  show('Hand over', [lies, opened(about, about.name), mine], answers.length > 1 ? answers : [['Good', null, true]]);
+  show('Hand over', [lies, opened(about, about.name), mine], answers.some(([, , first]) => first) ? answers : [...plays, ['Good', null, true]]);
 }
 
 /** The engine remembers how both files are now. It only does it after the yes if they are still the same then */

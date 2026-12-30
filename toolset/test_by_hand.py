@@ -396,6 +396,23 @@ class ByHand(unittest.TestCase):
         with self.subTest("a new item stays in the palette, and nothing hangs at the mouse over a place that isn't drawn"):
             self.assertEqual(saw["after"], ["", "Undo: A new item: Lantern of the Deep (Ctrl+Z)"])
 
+    def test_the_module_is_played_in_the_real_game(self):
+        def around(folder):
+            (folder / "game.py").write_text("import json, sys\nfrom pathlib import Path\nwith open(Path(__file__).with_name('begun.txt'), 'a', encoding='utf-8') as out:\n    out.write(json.dumps(sys.argv[1:]) + chr(10))\n", "utf-8")
+            return {"AURORA_GAME": json.dumps([sys.executable, "-X", "utf8", str(folder / "game.py")])}
+        saw, folder = self.seen("with_realgame.mjs", around=around)
+        self.assertEqual(saw["errors"], [])
+        self.assertRegex(saw["hand"], r"(?s)^Hand over\n.*\nPlay it in the game\nGood$")
+        self.assertRegex(saw["asks"], r"(?s)^Play it in the game\n+Neverwinter Nights starts in a window of its own, with yard_agent as it is now\..*\n+Back\nChoose a character\nPlay it$")
+        self.assertEqual((saw["first"], saw["second"]), ("The game starts with yard_agent. It takes the first one of your characters.", "The game starts with yard_agent. There you choose a character."))
+        self.assertTrue(saw["phone"])
+        for _ in range(100):  # the last one may still be on its way
+            begun = [json.loads(line)[:2] for line in (folder / "begun.txt").read_text("utf-8").splitlines()] if (folder / "begun.txt").exists() else []
+            if len(begun) == 2:
+                break
+            time.sleep(0.1)
+        self.assertEqual(begun, [["+TestNewModule", "yard_agent"], ["+LoadNewModule", "yard_agent"]])
+
     def test_a_module_is_made_ready_for_friends_and_for_a_server(self):
         saw, folder = self.seen("with_friends.mjs", before=lambda files: files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "oak")}, haks={"oak*": {"oak_chest.utp": test_haklist.chest("Oak Chest")}})
         self.assertEqual(saw["errors"], [])

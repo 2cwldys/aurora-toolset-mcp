@@ -67,7 +67,7 @@ Here you say nothing, you click. This is what is there today:
 | Find a button by what it does | **Ctrl+K**, and type a word such as "night" or "compile". Enter does it |
 | Find out how something is done | **Help** at the top, and type. The page opens in the window, with [Try it here](#read-the-wiki-and-try-it-at-once) beside its examples |
 | Tell your agent what you would like changed | The line below the picture, or **T**. [More of it](#say-it-to-your-agent-from-here) |
-| Play it in the game | **Hand over**, which says where it lies and what opens it |
+| Play it in the game | **Hand over**, then **Play it in the game**. [More of it](#play-it-in-the-real-game) |
 
 The settings have the names and the tabs of the Aurora toolset's windows, so what you know from there counts here. Names of appearances, sounds, factions and scripts come as lists with a search, and next to a color you see the color itself.
 
@@ -92,7 +92,7 @@ Many lines? Type a word into the field above the list, and only the lines that h
 <img src="../../docs/images/toolset_check_search.webp" alt="The panel Check below the tavern, with the word empty in its search field: two lines, each saying that jars are empty and no script fills them" width="60%">
 </div>
 
-7. **Hand over.** It says which file it is and how you open it, in the game, in Aurora or in Moonglow. If you want it under the module's own name, it asks once and names the file. The old one stays beside it.
+7. **Hand over.** It says which file it is and how you open it, in the game, in Aurora or in Moonglow. *Play it in the game* starts the game with it at once. If you want it under the module's own name, it asks once and names the file. The old one stays beside it.
 
 ## What it can't do yet
 
@@ -176,6 +176,7 @@ Each step in the window is saved at once, so there is no button for that. **File
 - **Bring in an .erf** shows first what is in the file. Nothing of yours is replaced: what has the same name but is something else gets a free one. *Undo* takes all of it out again.
 - **Give away as an .erf** packs what you click on, with all of your module that belongs to it: who stands in the area, what they carry, their talks and scripts. If haks are needed too, it names them.
 - **Pack it for players** makes a folder and a .zip with the module, its haks, texts and music, each where a player's game looks for it, and a text that tells players what to do. It says what is missing or broken. Take the tick away from haks that players get elsewhere, or that you may not pass on.
+- **Play it in the game** starts Neverwinter Nights with your module. [More about it](#play-it-in-the-real-game).
 - **Play it with others** gets it ready for friends on your server, or for a server of its own. [More about it](#play-it-with-others).
 - **A folder for git** makes a text file of each thing in your module, and brings back what others did there. [More about it](#work-with-git).
 - **Compile all scripts** sends every script through the compiler, as after you brought in others or changed what they share. Those that don't compile are named with the line, and a click opens them. What worked before goes on working.
@@ -246,6 +247,22 @@ One module, all in one go: play, [say what is missing](#say-it-to-your-agent-fro
 **For an agent:** ask the person to press *Play* once a quest or a talk is made, and go on building. They see each of your changes while they walk. And play it yourself first, in words: `inspect_module("play: talk to Hulda, 1, 1, go to Smugglers Cave")` walks through the same module in less than a second, and tells you what each step brought, which answers are hidden and why, whether a way leads there, and on what they step on the way. `kill all wolves`, `get the silver ring` and `lose to the wolf` are such steps, too. No window is needed for that, and no game.
 
 You want to build where somebody plays, and nobody shall run about meanwhile? `prefer("play", "frozen")` stops the world in their window at once, `"calm"` lets it go on, and with `"as in the game"` enemies come by themselves. The next game begins like that, too, so set it back when you are done.
+
+## Play it in the real game
+
+Everything is where it should be, and now you want to stand in it. One press, and Neverwinter Nights starts with your module, as *Test Module* does in the Aurora toolset.
+
+<img src="../../docs/images/toolset_realgame.webp" alt="A small window of our toolset over the picture of an area. Play it in the game: Neverwinter Nights starts in a window of its own with this module as it is now, and it takes the first one of your characters unless you choose one. Three buttons: Back, Choose a character, Play it">
+
+1. Press **Hand over**, then **Play it in the game**. It also stands behind **File**.
+2. **Play it** takes the first one of your characters, and you are in. **Choose a character** shows you all of them first.
+3. **Go on building meanwhile.** What you change is in the game once the module is loaded anew: go back to its main menu, then *New Game > Other Modules*, and take it once more.
+
+- The game is yours: it is never closed from here, and nothing in it is changed.
+- If it is open already, no second one starts. The window says where your module stands in it.
+- If a hak is missing, the game would let nobody in. So you read which one it is before anything starts.
+
+**For an agent** the same is `show_in_game("play")`, or `show_in_game("choose")` for a character that the user picks. It asks the user before each start.
 
 ## Play it with others
 
