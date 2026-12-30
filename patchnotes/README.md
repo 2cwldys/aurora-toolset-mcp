@@ -11,6 +11,14 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 673 | 2026-12-30 | [A test that was right is no longer red](0673-a-test-that-was-right-is-no-longer-red.md) |
+| 672 | 2026-12-30 | [Camels and scorpions](0672-camels-and-scorpions.md) |
+| 671 | 2026-12-30 | [A palisade, a cart full of hay, an awning, and who sits at the organ](0671-a-palisade-a-cart-full-of-hay-an-awning-and-who-si.md) |
+| 670 | 2026-12-30 | [Statues of knights, kings, queens, angels and lions](0670-statues-of-knights-kings-queens-angels-and-lions.md) |
+| 669 | 2026-12-30 | [Tied to a post, in the shade, with a turban](0669-tied-to-a-post-in-the-shade-with-a-turban.md) |
+| 668 | 2026-12-30 | [By day here and at night there, at noon, in the heat](0668-by-day-here-and-at-night-there-at-noon-in-the-heat.md) |
+| 667 | 2026-12-30 | [What the game has no movement for, one reads](0667-what-the-game-has-no-movement-for-one-reads.md) |
+| 666 | 2026-12-30 | [Who stands beside whom, as the sentence says](0666-who-stands-beside-whom-as-the-sentence-says.md) |
 | 665 | 2026-12-30 | [A hedge around the garden closes it in](0665-a-hedge-around-the-garden-closes-it-in.md) |
 | 664 | 2026-12-30 | [Trees, an organ, a grand piano and a market cross from a sentence](0664-trees-an-organ-a-grand-piano-and-a-market-cross-fr.md) |
 | 663 | 2026-12-30 | [Children look like children, of every people](0663-children-look-like-children-of-every-people.md) |
