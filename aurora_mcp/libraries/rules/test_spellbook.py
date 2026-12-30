@@ -180,6 +180,10 @@ class Sentences(Made):
             self.read("a ball of fire, 200d6 damage")
 
     def test_which_sentences_are_spells(self):
+        for text in ("a spell Ice Burst: shards of ice fly from the hand, 6d6 cold damage", "A new spell Ice Burst, 6d6 cold damage", "make a cold spell Ice Burst that deals 6d6 cold damage", "the spell: Ice Burst, a ball of ice"):
+            self.assertEqual(self.read(text).title, "Ice Burst", text)  # it became "Arcane Burst"
+        for text in ("New spell: a ball of fire, 5d6 fire damage", "a spell that Selene casts", "a spell like Fireball, but green"):
+            self.assertEqual(spellbook.name_in(text)[0], "", text)
         for text in ("a ball of fire, 5d6 fire damage", "like Fireball, but green", "a fire spell", "a curse with green smoke", "Ice Burst: heals 2d8", "Ice Shield: a shield of cold around the caster, 2d6 damage", "a spell that throws longswords, 3d6 damage"):
             self.assertTrue(spellbook.is_spell(text), text)
         for text in ("a frost mage who knows Fireball", "an old wizard, level 5", "a sword that deals 1d6 fire damage", "a table with a candle", "a cursed knight", "a potion that heals 2d8", "a guard like Marta",

@@ -1299,6 +1299,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A spell Ice Burst: shards of ice fly ..." was made as Arcane Burst** (`spellbook.name_in`): only a name at the very beginning or behind "called" was one, and most people say what it is first. "A
+  new spell Ice Burst, ..." and "make a cold spell Ice Burst that ..." have it now, too. "New spell: a ball of fire" has none, for these two words aren't a name. Test:
+  `test_a_name_is_no_part_of_what_it_does`.
 - **"A meadow with six sheep" was asked for, and the check said "look yourself"** (`libraries/wishes/asked.py: with_ours`): who is somebody was read from the palette of the game, and it has no sheep.
   What a library makes at the first mention (`nearest.BRINGS`) counts as if it stood there. As soon as it did, a lamb stood alive on the meadow whose wolf "takes a lamb every night": what somebody
   took, ate or lost is nobody (`is_gone`), and "a lost lamb" is there all the same.
@@ -2956,6 +2959,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **A file that the running game writes may be locked, or not have everything in it yet** (`gametour.rows_of`): a database of the game is opened for reading only, and if that fails, a copy of it is
+  read together with the `-wal` or `-journal` beside it. Test: `test_a_file_that_the_game_keeps_for_itself_is_read_as_a_copy`.
+- **Whoever photographs what a player sees has the player's back in the middle of each picture** (`au_tour.nss`): the camera of the game stands behind them. In the walk through the real game they
+  can't be seen (`VFX_DUR_CUTSCENE_INVISIBILITY`), stand 2.5 m before a person, and the camera is 2 m behind. The same views drawn by our own preview showed it before the game was ever started:
+  `Stage.area(stands=..., down=90 - pitch, behind=...)` is the same camera.
 - **A program that ends with a fault may only have nothing to say.** The real Hex ends with 4 and "no speech was heard" when nobody spoke, its files hold no version, and its speech model comes with a
   command of its own (`hex model install`). A stand-in written after the readme knew none of the three, so silence sent people to look for a speech model that was there. Try each stand-in once beside
   the real program, with an empty input, too, and let it answer the same way.

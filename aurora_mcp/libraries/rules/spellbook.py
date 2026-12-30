@@ -181,9 +181,14 @@ def names_of_spells(haks=()):
     return out
 
 
+A_SPELL = r"\s*(?i:(?:(?:make|add|invent|create|write)\s+(?:me\s+)?)?(?:(?:an?|the|my|our|new|own|custom)\s+)*(?:[a-z]+\s+)?(?:spell|cantrip)\b)"
+
+
 def name_in(text):
-    """The name that somebody gives to what they want -> (name or "", the rest): "Ice Burst: a ball of ice", "a ball of ice called Ice Burst" """
-    if named := re.match(r"\s*[\"“]?([A-Z][\w' -]{1,38}?)[\"”]?\s*:\s+(?=\S)", text):
+    """The name that somebody gives to what they want -> (name or "", the rest): "Ice Burst: a ball of ice", "a ball of ice called Ice Burst", "a new spell Ice Burst: a ball of ice" """
+    if named := re.match(A_SPELL + r"\s*:?\s+[\"“']?([A-Z][\w']*(?:[ -](?:of |the |and )*[A-Z][\w']*)*)[\"”']?\s*(?:[:,]|(?=\.|$|\s(?:that|which|who|for|with|does|deals|is|hits|heals)\b))", text):
+        return named[1].strip(), f"{text[:named.start(1)].strip(' :\"“')} {text[named.end():].strip()}".strip()
+    if (named := re.match(r"\s*[\"“]?([A-Z][\w' -]{1,38}?)[\"”]?\s*:\s+(?=\S)", text)) and not re.fullmatch(A_SPELL, named[1]):
         return named[1].strip(), text[named.end():]
     if named := re.search(r"(?:,?\s*(?:called|named)\s+)[\"“']?([A-Z][\w']*(?:[ -](?:of|the|and|[A-Z][\w']*))*)[\"”']?", text):
         return named[1].strip(), text[:named.start()] + " " + text[named.end():]
