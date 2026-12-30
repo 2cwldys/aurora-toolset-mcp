@@ -304,7 +304,7 @@ def taken_out(text, areas=None, names=None, area="", last=None, lost=None, lines
             found |= {"among": True} if len(those) > 1 and "+" not in hit["room"] else {}
     elif rooms and on_top and (hit := re.search(rf"[\s,]+({furniture.LIES})[\s.]*$", hidden(), re.I)) and inside():  # "a chest against the wall"
         lies = furniture.part_of(hit[1])
-        if lies in ("wall", "corner") or not re.search(r"\b(?:with|that|which|has|having)\b", text[:hit.start()], re.I) and not (lies == "door" and named(hit.start(1) + re.search(r"\w+$", hit[1]).start())[0]):  # but "a shield with a skull in the middle"
+        if lies.partition(" ")[0] in ("wall", "corner") or not re.search(r"\b(?:with|that|which|has|having)\b", text[:hit.start()], re.I) and not (lies == "door" and named(hit.start(1) + re.search(r"\w+$", hit[1]).start())[0]):  # but "a shield with a skull in the middle"
             text, found["lies"] = cut(hit.start(), len(text)), lies
     if hit := re.search(rf"{FACING}(north|south|east|west)(?:[\s-]?(east|west))?(?!\w)", hidden(), re.I):
         text, found["facing"] = cut(*hit.span()), (hit[1] + (hit[2] or "")).lower()

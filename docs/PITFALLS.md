@@ -2511,6 +2511,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"In the left corner" was any corner** (`furniture.part_of`, `leftright.corners`): the word before it was heard by nobody. It is "corner left" now, for furniture, for people and for whoever checks, and all of them ask `leftright.py` which
+  side that is. Where no corner is free, it stands at the wall as near to it as it can. Test: `test_a_corner_has_a_side`, `test_the_corners_of_a_side`, 
+  `test_in_the_left_corner_and_in_the_right_one`, `test_the_side_of_a_corner_is_heard`.
 - **"Between two of the bigger boys sits a small girl" was heard as a girl, and no more** (`deeds.is_between`): "between" was no place. She sits between two if one is on each side of her, within 5 m. And "between two guards sits a girl" called for
   who="two" (`asked.py`): of whom nothing else is said, the call has the whole name. Test: `test_somebody_sits_between_two_others`, `test_who_is_only_named_is_named_in_the_call`.
 - **A boy with one eye had two, and nobody said so** (`people.py`, `heads.NOUNS`, `proof.looks_so`): the game's own children are one whole model. For a patch or a scar they get the body of a halfling as for hair and clothes, and women get

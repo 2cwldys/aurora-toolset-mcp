@@ -208,6 +208,8 @@ def hears(wish, so_far=()):
                     end = what.end()
                 if place := PLACE.match(wish, end, till) or re.compile(r"\s+for\s+[\w'’-]+").match(wish, end, till):  # "begs for water"
                     end = place.end()
+                    if tail := CORNER_ON.match(wish, end, till):
+                        end = tail.end()
             what, end = wish[hit.start():end] + before, mate.end if before else end
             what, begins = (f"{what}{(said := when(wish, hit.start()))[1]}", said[0])
             if (him := HIM.search(what)) and (other := next((other.words for other, _ in reversed(folk) if other.start < one.start and other.words != one.words and (other.many if isinstance(other, Demand) else 1) == 1), None)):
@@ -271,6 +273,9 @@ def does(entry, points):
     return own | ({"patrol"} if many > 1 else set()) | ({"guard"} if f"POST_{tag}" in points else set()) or {"stand"}, has
 
 
+CORNER_ON = re.compile(rf"(?<=corner)\s+(?:on|to|at)\s+the\s+{furniture.UNNAMED}", re.I)
+
+
 def in_order(words):
     """ "In the corner sits" as "sits in the corner", and "On the bridge" with a space before it, as behind a verb"""
     words = doing.sided(words)
@@ -330,6 +335,8 @@ def is_near(place, entry, area, files, areas, told):
     if (side := leftright.side_named(what)) and names_nothing(what):
         lies = leftright.lies(plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()), area, *demands.spot(entry)[:2])
         return lies and lies == side
+    if (side := leftright.corner_named(what)) and names_nothing(what):
+        return leftright.in_corner(plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()), area, *demands.spot(entry)[:2], side)
     those = [one for where, one in demands.meant(what, files, areas) if where == area and one is not entry]
     if re.search(r"(?:^|\s)(?:walls?|corners?)$", what, re.I) and names_nothing(what):
         those = [one for one in those if re.fullmatch(r"(?:\w+ )?(?:walls?|corners?)", creatures.called(one), re.I)]  # a wall map is no wall
@@ -357,7 +364,7 @@ def is_row(spots, many):
 
 
 def deed(demand, files, areas):
-    told, words = [], in_order(demand.words)
+    told, words = [], in_order(doing.sided(demand.words))
     row = doing.IN_A_ROW.search(words)
     words = f"{words[:row.start()]}{words[row.end():]}" if row else words
     those = demands.meant(demand.about, files, areas)

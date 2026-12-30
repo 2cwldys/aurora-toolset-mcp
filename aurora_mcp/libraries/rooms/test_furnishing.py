@@ -217,6 +217,15 @@ class Furnishing(unittest.TestCase):
             shelf, frame = next(thing for thing in layout.things if thing.role == "bookcase"), layout.room.frame()
             self.assertGreater(abs(frame.of(shelf.x, shelf.y)[1]), frame.broad / 2 - 2, name)  # and it does stand at the wall
 
+    def test_in_the_left_corner_and_in_the_right_one(self):
+        """"In the left corner" was any corner"""
+        for name in ("Test", "Other", "Third", "Fourth"):
+            plan, area, layout, _ = self.hall("a hall with a chest in the left corner, a barrel in the right corner", name=name)
+            self.well(layout)
+            for role, side, other in (("chest", "left", "right"), ("barrel", "right", "left")):
+                thing, = [thing for thing in layout.things if thing.role == role]
+                self.assertEqual([leftright.in_corner(plan, area, thing.x, thing.y, one) for one in (side, other)], [True, False], (name, role))
+
     def test_the_hall_of_a_king(self):
         plan, area, layout, said = self.hall()
         self.well(layout)

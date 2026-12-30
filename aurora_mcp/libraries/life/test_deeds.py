@@ -118,6 +118,12 @@ class Deeds(unittest.TestCase):
         there = lambda *at: self.states(wish, area(*[somebody("Boy", *spot) for spot in ((1, 1), (3, 1), *((20 + n, 20) for n in range(4)))], somebody("Girl", *at, AU_DO="sit")))[-1]
         self.assertEqual([there(2, 1.2), there(4, 1), there(12, 12)], [THERE, WRONG, WRONG])
 
+    def test_the_side_of_a_corner_is_heard(self):
+        self.assertEqual(self.heard("A guard waits in the corner on the right."), [("waits in the corner on the right", "doing", "A guard")])
+        for right in (True, False, None):
+            with mock.patch.object(deeds.leftright, "in_corner", lambda plan, area, x, y, side, its=right: its if side == "right" else None):
+                self.assertEqual(self.states("A guard stands in the right corner.", area(somebody("Guard", 1, 1))), [{True: THERE, False: WRONG, None: "open"}[right]])
+
     def test_the_reason_is_no_place(self):
         """"At the wall because": no wall of that name was there, and three more children were made"""
         self.assertEqual(self.heard("Three guards stand in a row at the wall because they were late"), [("stand in a row at the wall", "doing", "Three guards"), ("because they were late", "talk", "Three guards")])

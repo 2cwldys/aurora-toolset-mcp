@@ -287,8 +287,9 @@ LEFT_OR_RIGHT = re.compile(rf"\b{SIDE}", re.I)
 WHERE = (("corner", r"corners?"), ("door", r"(?:doors?|doorways?|entrances?|ways? in)"), ("head", r"(?:head|end|back|far (?:end|side|wall))"), ("middle", r"(?:middle|cent(?:er|re))"), ("top", r"(?:tables?|desks?|altars?|bar|counters?)"), ("left", rf"(?=left){UNNAMED}"), ("right", rf"(?=right){UNNAMED}"), ("wall", r"walls?"))
 
 LIES = (rf"(?:\b(?:on|to|at|along|against|by)\s+(?:the|its)\s+(?:(?:far|very)\s+)?{UNNAMED}|"
-        r"\b(?:all )?(?:along|against|at|by|near|beside|next to|close to|(?:on|at) (?:both|either|each) sides? of|in|around|before)\s+(?:(?:the|its|all|each|every|both|an?|one|two|four|far|back|side|long|opposite|other)\s+)*(?:walls?|corners?|middle|cent(?:er|re)|doors?|doorways?|entrances?|way in|head|end))"
+        r"\b(?:all )?(?:along|against|at|by|near|beside|next to|close to|(?:on|at) (?:both|either|each) sides? of|in|around|before)\s+(?:(?:the|its|all|each|every|both|an?|one|two|four|far|back|side|long|opposite|other|(?:left|right)(?:[ -]hand)?(?=\s+corner))\s+)*(?:walls?|corners?" rf"(?:\s+(?:on|to|at)\s+the\s+{UNNAMED})?" r"|middle|cent(?:er|re)|doors?|doorways?|entrances?|way in|head|end))"
         r"(?![\w'’-])")  # how something shall lie in a room, whichever room that is
+CORNER_OF = re.compile(rf"\b(?P<before>left|right)(?:[ -]hand)?\s+corners?\b|\bcorners?\s+(?:on|to|at)\s+the\s+(?:far\s+)?{SIDE.replace('side>', 'after>')}", re.I)
 PLACE_AHEAD = re.compile(rf"(?:^|[,;:.]|\b(?:and|while|but)\b)\s*(?P<place>{LIES})(?:\s+(?!(?:and|or|with|both|each)\b)[\w'’-]+){{1,6}}\s+$")  # "in the middle of the room stands a large"
 
 
@@ -311,8 +312,10 @@ def laid(text, start, end):
 
 
 def part_of(words):
-    """The part of a room that these words mean, one of WHERE: "along the walls" -> "wall" """
-    return next((part for part, said in WHERE if re.search(rf"\b{said}\b", str(words), re.I)), "")
+    """The part of a room that these words mean, one of WHERE: "along the walls" -> "wall". A corner may have its side: "in the left corner" -> "corner left" """
+    part = next((part for part, said in WHERE if re.search(rf"\b{said}\b", str(words), re.I)), "")
+    side = CORNER_OF.search(str(words)) if part == "corner" else None
+    return f"corner {(side['before'] or side['after']).lower()}" if side else part
 
 
 SOMEBODY = "somebody"  # stands in a wish for whoever is named there: "behind somebody" is behind the judge, and who that is knows the one who asks
@@ -323,7 +326,7 @@ class Ask(NamedTuple):
     role: str
     before: str  # the words before it, with its number
     more: bool  # there shall be several
-    where: str  # "corner", "door", "head", "middle", "top" (of a table), "wall", "beside throne", "before altar", "behind desk", "above fireplace", "rows 3" or ""
+    where: str  # "corner", "corner left", "door", "head", "middle", "top" (of a table), "wall", "beside throne", "before altar", "behind desk", "above fireplace", "rows 3" or ""
 
 
 STABLED = re.compile(r"\b(?:stables?|barns?|byres?|horses?|pon(?:y|ies)|cows?|pigs?|cattle)\b")  # a stall in there is where an animal stands, and nothing is sold at it
@@ -376,6 +379,7 @@ def asked(words, more=None):
     for n, (start, end, role) in enumerate(kept):
         rest = (ahead[n]["place"] + ", " if ahead[n] else "") + text[end:ahead[n + 1].start() if ahead[n + 1] else kept[n + 1][0] if n + 1 < len(kept) else None]
         where = next((where for where, said in WHERE if re.search(rf"\b(?:in|at|on|by|near|along|against|beside|next to|flanking|around|each|every|to)\b[^,;]*?\b{said}\b", rest)), "")
+        where = part_of(rest) if where == "corner" else where  # with its side, if it has one
         if beside := re.search(r"\b(beside|next to|flanking|near|by|before|in front of|behind|around|above|over)\b (?:the |a |an |each )?(\w+(?: \w+)?)", rest):
             other = next((role for role, said in (*sorted(CALLED.items(), key=lambda one: -len(one[1])), (SOMEBODY, SOMEBODY)) if re.match(rf"(?:{said})\b", beside[2])), None)
             where = f"{ {'before': 'before', 'in front of': 'before', 'behind': 'behind', 'above': 'above', 'over': 'above', **({'around': 'around'} if other == SOMEBODY else {})}.get(beside[1], 'beside')} {other}" if other else where

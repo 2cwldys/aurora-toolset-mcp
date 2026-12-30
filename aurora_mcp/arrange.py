@@ -388,14 +388,14 @@ class Layout:
                 out.append(((thing.x, thing.y), far))
         return out
 
-    def corner(self, role, many=4, number=None):
-        """Stands pieces into the corners -> [things]"""
+    def corner(self, role, many=4, number=None, at=()):
+        """Stands pieces into the corners -> [things]. at: only close to these spots, for a wall with a nook has more corners than the room"""
         spots = []
         for one in self.walls:
             for other in self.walls:
                 if one.way[0] and other.way[1] and one.free and other.free:
                     x, y = one.wall, other.wall
-                    if min(abs(x - other.start), abs(x - other.end)) < 1.5 and min(abs(y - one.start), abs(y - one.end)) < 1.5:
+                    if min(abs(x - other.start), abs(x - other.end)) < 1.5 and min(abs(y - one.start), abs(y - one.end)) < 1.5 and (not at or min(math.dist((x, y), spot) for spot in at) < 4):
                         spots.append((x, y, one.way[0], other.way[1]))
         out = []
         for x, y, right, up in sorted(spots, key=lambda spot: self.frame.of(*spot[:2])[0], reverse=True):

@@ -322,6 +322,8 @@ def lies_in(item, part, plan, area):
     if part in ("left", "right"):
         side = leftright.lies(plan, area, *item.at)
         return side and side == part
+    if part.startswith("corner "):
+        return leftright.in_corner(plan, area, *item.at, part.partition(" ")[2])
     ground, (x, y) = walk.Walk(plan.drv.check.files()[f"{area}.are"], plan.tileset(area), plan.haks()), item.at
     far = lambda way: sorted(ground.open_for(x + a * math.cos(math.radians(way)), y + a * math.sin(math.radians(way)), way, 40) for a in (-1.5, 0, 1.5))[1]  # a door is no end of the wall
     north, west, south, east = map(far, (0, 90, 180, 270))
