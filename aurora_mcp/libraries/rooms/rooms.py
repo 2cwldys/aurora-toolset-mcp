@@ -1221,7 +1221,7 @@ class Draft:
                         net |= {*way}
                         break
                 else:
-                    self.left.append("a road")
+                    self.left.append("the rest of the road" if net else "a road")
                     break
             those = [way for kind, way in self.lanes if kind == "road"]
             if ways:  # two that meet in the middle are one
@@ -1650,11 +1650,11 @@ def drawn(land, words, box):
             break
     drafts.sort(key=lambda d: d[:2], reverse=True)
     crossed = wish.bridge and wish.led.get("stream") and wish.led.get("road") and not wish.crossing  # a plan whose road leads over the stream comes first, else the bridge would lie elsewhere
-    for less, (_, _, draft, corner, edges) in itertools.product(((), ("a road",), None) if wish.crossing else ("a bridge", None) if crossed else (None,), drafts):
+    for less, (_, _, draft, corner, edges) in itertools.product(((), ("a road",), None) if wish.crossing else ("a bridge and all", "a bridge", "all", None) if crossed else ("all", None) if wish.led else (None,), drafts):
         land.corner, land.edge = dict(corner), dict(edges)
         before = list(draft.left), list(draft.lanes), set(draft.laid)
         draft.lead()
-        if less == "a bridge" and not land.crossings() or wish.crossing and less is not None and {*draft.left} - {*less}:  # over a gorge another plan may have all of it, or at least each building: whoever puts one down later may take the ground of the bridge
+        if less in ("a bridge and all", "a bridge") and not land.crossings() or less in ("a bridge and all", "all") and len(draft.left) > len(before[0]) or wish.crossing and less is not None and {*draft.left} - {*less}:  # over a gorge another plan may have all of it, or at least each building: whoever puts one down later may take the ground of the bridge
             draft.left, draft.lanes, draft.laid = before
             continue
         rooms, flat, left = {number: set(draft.rooms[n].tiles) for number, n in enumerate(ordered(draft), 1)}, dict(land.corner), list(draft.left)

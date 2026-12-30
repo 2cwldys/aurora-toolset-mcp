@@ -310,6 +310,24 @@ class Insides(unittest.TestCase):
         """{(tile, side)}: where this road or stream leaves a tile of the planned area"""
         return {(tile, side) for tile in plan.shaped.tiles() for side, one in enumerate(plan.shaped.edges_of(*tile)) if one == what}
 
+    def test_the_plan_is_taken_whose_road_goes_through(self):
+        """Only the best plan was asked for its road, and if that ended in the middle, the answer was "No room for: a road\""""
+        lead, given = rooms.Draft.lead, []
+
+        def short(many):
+            def does(draft):
+                lead(draft)
+                given.append(draft)
+                draft.left += ["the rest of the road"] * (len(given) <= many)
+            given.clear()
+            rooms.LAST.clear()
+            return mock.patch.object(rooms.Draft, "lead", does)
+        for words in ("a village with a road", "a village with a road and a bridge over a stream"):
+            with mock.patch.dict(SETS, tford=ford()), short(1):
+                self.assertNotIn("No room for", "\n".join(self.planned(words, 14, 14, base="tford")[2]), words)
+            with mock.patch.dict(SETS, tford=ford()), short(1000):  # then it is told
+                self.assertIn("No room for: the rest of the road", "\n".join(self.planned(words, 14, 14, base="tford")[2]), words)
+
     def test_a_road_runs_through_the_village(self):
         """"A village with a road" had none: LEFT OVER, and an agent had to try tiles until one worked"""
         for words, wide, high, ways in (("a village with a road", 12, 12, 2), ("a village with a road", 5, 5, 2), ("a village at a crossroads", 14, 14, 4), ("a village with a road from the north to the east", 12, 12, 2), ("a forest path with two clearings", 12, 12, 2)):

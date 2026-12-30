@@ -2910,6 +2910,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   name of its town. An inn there has not (`HELD_THERE`), and "the castle of Lord Bertram" is none called Lord Bertram. Test: `test_the_town_of_somebody_is_called_so`.
 - **"Two locked iron doors" were one doorway with two leaves, and the wish counted as met** (`doors/doorwords.py: COUNT`, `doorways.which`, `doorheard.checks`): nobody read the number. Whoever makes something of
   which there can be several reads how many, and its check counts them. "A pair of doors" is still one doorway. Tests: `test_two_doors_are_two`, `test_how_many_doors`.
+- **"No room for: a road", and half of it lay there** (`rooms/rooms.py`, `Draft.lead`): roads and streams are drawn into the best plan only, and in that one the second half found no way. The next plans are
+  asked now, too, until one has all of it, and what is only half there is called "the rest of the road". Test: `test_the_plan_is_taken_whose_road_goes_through` (`rooms.LAST` remembers a plan between two calls).
 - **A stall, an event and a trimming are named after something else.** "Two bakery stalls" became bakeries, "a pie contest" a pie, and "a maypole with red and white ribbons" got a red pole and a second
   thing called white ribbons. Look at the word behind (`homes.HOUSES`, `fittings.EVENT`) and at what belongs to a thing (`wished.TRIMMED`, `maker.RIBBONS`) before you take a word for a thing. Tests:
   `test_a_stall_is_no_building`, `test_a_ring_around_something_and_an_event`, `test_ribbons_belong_to_the_maypole`, `test_the_ribbons_of_a_maypole_have_the_color_and_not_its_pole`.
