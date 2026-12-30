@@ -16,7 +16,8 @@ A village has its animals after one sentence. Before, it was told that the game 
 
 - They are animals with the abilities of a deer or a chicken. They wear nothing and say nothing.
 - They have no voice yet.
-- What somebody sells or roasts brings no animal.
+- What somebody sells or roasts brings no animal, and neither does the lamb that a wolf has eaten.
+- A long wish with a flock in it is counted with its flock.
 - **Local agents** say them in `make_person` like everybody else. `make_monster(code="sheep", name="Black Sheep")` still makes one alone
 - **Pitfalls** [A boy who herded goats alone](../docs/PITFALLS.md#people-and-their-things)
 - **Wiki** feature: [Monsters of your own](../aurora_mcp/libraries/monsters/study/monsters.md#sheep-goats-and-pigeons)
@@ -25,3 +26,4 @@ A village has its animals after one sentence. Before, it was told that the game 
 
 - Sheep, goats and pigeons come when somebody names them
 - The pages about monsters say that one sentence brings the sheep
+- Six sheep in a wish are somebody, and a lamb that a wolf has eaten isn't
