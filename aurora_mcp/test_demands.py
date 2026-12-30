@@ -23,6 +23,13 @@ class Demands(unittest.TestCase):
         with mock.patch.object(demands, "HEARS", hears):
             return heard(wish)
 
+    def test_the_second_call_is_about_the_same_one(self):
+        """"The captive is tied to a stake, without weapons" made a new captive each time that it was tried again, until four sat there"""
+        there = Demand("A captive", "person", state=demands.THERE)
+        does = Demand("is tied to a stake", "doing", about="A captive", state=demands.WRONG, how='make_person(area="AREA", who="A captive is tied to a stake, without weapons")')
+        self.assertEqual(demands.of_those_there(does, [there]).how, 'make_person(area="AREA", who="the captive is tied to a stake")')
+        self.assertEqual(demands.of_those_there(does, [there._replace(state=demands.MISSING)]).how, does.how)  # nobody is there yet
+
     def test_who_is_greeted_stands_there(self):
         """"A priest greets the guard": the greeting was heard as a whole, and nobody was there to be greeted"""
         said = "A priest greets the guard at the door."

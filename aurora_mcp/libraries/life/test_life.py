@@ -89,6 +89,13 @@ class World(unittest.TestCase):
 
 
 class Words(unittest.TestCase):
+    def test_what_is_tied_up_is_beside_it(self):
+        """"Tied to a post" was left over, and "in the shade of the sunshade" was no place"""
+        for sentence, does in (("A horse is tied to a post", ("stand", "beside", "post")), ("Three camels are tied up beside the well", ("stand", "beside", "well")), ("A captive is tied to a stake", ("rest", "beside", "stake")),
+                               ("Two travellers squat in the shade of the sunshade", ("rest", "under", "sunshade")), ("A beggar sits in the shade of the wall", ("sit", "beside", "wall")), ("A dog lies chained to the wall", ("sleep", "beside", "wall"))):
+            self.assertEqual(self.understood(sentence, "Post", "Stake", "Well", "Sunshade")[1], does, sentence)
+        self.assertEqual(doing.tied("He is bound to serve the king", False), "He is bound to serve the king")
+
     def test_beside_somebody_needs_no_verb(self):
         for sentence, rest, how, what in (("two guards beside the king", "two guards", "beside", "king"), ("a jester at the king's feet, in red", "a jester, in red", "beside", "king"), ("a priest in white beside the old man", "a priest in white", "beside", "old man"),
                                           ("a page behind her mother", "a page", "behind", "mother")):

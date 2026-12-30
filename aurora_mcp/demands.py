@@ -362,7 +362,9 @@ def of_those_there(one, some):
         return one
     who = next((each for each in some if each.kind == "person" and each.words == one.about and each.state == THERE and each.many), None)
     same = who and re.compile(rf'(who="){re.escape(who.words)}(?=[\s,"\\])')
-    return one._replace(how=same.sub(lambda hit: hit[1] + the_one(who.words), one.how)) if same else one
+    if same and same.search(one.how):  # what they have was said when they were made: with that again in the sentence it is about one more
+        one = one._replace(how=re.sub(r"(?:, (?:not hostile|without weapons))+(?=\"|\\\\n)", "", same.sub(lambda hit: hit[1] + the_one(who.words), one.how)))
+    return one
 
 
 def next_door(some, files, links, area, most=8):

@@ -69,8 +69,11 @@ def stood_at(wish, some):
             it = known[words]
             if it and it.kind == "thing" and it.many and it.words == words and (it.how.startswith("furnish(") or can_be_made(words)):
                 some.append(Demand(hit["what"], "thing", 1, start=start, place=place, how=it.how))
+        if him and (post := TIED_TO.search(wish, act.start, act.start + len(act.words))) and not any(one.kind == "thing" and one.many and furniture.one_of(post["noun"].lower()) in one.words.lower() for one in some):
+            some.append(Demand(post["what"], "thing", 1, start=post.start("what"), place=act.place or him.place, how=f'make_thing(what="{post["what"]}", area="AREA")'))
 
 
+TIED_TO = re.compile(r"\b(?:tied|tethered|hitched|roped|bound|chained|shackled)(?:\s+up)?\s+to\s+(?P<what>an?\s+(?:[a-z-]+\s+){0,2}?(?P<noun>posts?|stakes?|poles?|pillars?|trees?|anchors?|pillory|wagons?|carts?))\b", re.I)  # nothing holds the horse without it
 AT_IT = re.compile(r"\b(?P<how>around|round|beside|behind|near|before|under|on|at|in front of|next to)\s+(?P<it>it|them)\b(?!\s+[a-z]+s?\s+(?:is|are|on|in|with)\b)")
 
 

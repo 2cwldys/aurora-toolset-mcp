@@ -195,10 +195,25 @@ QUARRELS = re.compile(r"\b(?:fight|squabbl|quarrel|bicker)(?P<ending>e?s|ing|e)?
 BEGS = re.compile(r"\b(?P<begs>beg(?:s|ging)?)\s+for\s+(?!(?:coins?|money|food|alms)\b)(?P<what>(?:[\w'’-]+\s+){0,3}?[\w'’-]+(?:\s+of\s+[\w'’-]+)?)(?=\s*(?:$|[,.;:!?]|\b(?:and|who|while|with|at|in|on|by|near|next|beside|before|behind|under|from|without|sits?|rests?|lies?|kneels?|stands?|leans?|waits?)\b))", re.I)
 STILL = re.compile(r"\b(?:sit|rest|l[iy]|kneel|sleep|stand|lean|hang|wait|weep|cr[iy])(?:e?s|ing|e)?\b", re.I)  # what one does while one begs
 GROWLS = re.compile(r"\b(?:dogs?|hounds?|wol(?:f|ves)|cats?|rats?|bears?|lions?|tigers?|panthers?|boars?|foxes|fox|badgers?|beasts?|creatures?|monsters?|worgs?|hyenas?)\b", re.I)  # all others find words for it
-BEAST = re.compile(r"\b(?:dogs?|hounds?|mastiffs?|pupp(?:y|ies)|wol(?:f|ves)|cats?|tomcats?|kittens?|rats?|bears?|lions?|tigers?|panthers?|boars?|fox(?:es)?|badgers?|ferrets?|horses?|pon(?:y|ies)|ox(?:en)?|cows?|deer|sheep|lambs?|rams?|ewes?|goats?|pigs?|piglets?|sows?|"
+BEAST = re.compile(r"\b(?:camels?|dromedar(?:y|ies)|mules?|donkeys?|scorpions?|dogs?|hounds?|mastiffs?|pupp(?:y|ies)|wol(?:f|ves)|cats?|tomcats?|kittens?|rats?|bears?|lions?|tigers?|panthers?|boars?|fox(?:es)?|badgers?|ferrets?|horses?|pon(?:y|ies)|ox(?:en)?|cows?|deer|sheep|lambs?|rams?|ewes?|goats?|pigs?|piglets?|sows?|"
                    r"hens?|chickens?|roosters?|ravens?|crows?|owls?|hawks?|falcons?|eagles?|parrots?|pigeons?|doves?|geese|goose|ducks?|penguins?)(?![\w'’-])", re.I)  # no chair is for them
 AWAY = re.compile(r"\b(?:stand|wait|sit|watch|keep|linger|lurk)(?:e?s|ing)?\s+(?P<how>(?:a little |far |well )?(?:apart|aside|off to (?:the|one) side|at a distance|away)(?: from (?:the |all (?:the )?)?(?:others?|rest|crowd|guests|party))?)(?=\s*(?:$|[,.;:]|\b(?:and|with|in|who)\b))", re.I)
 SEAT = r"(?:bench|chair|armchair|stool|pew|couch|throne)(?:e?s)?"
+
+TIED = re.compile(r"\b(?P<one>(?:is|are|stands?|sits?|lies?|waits?)\s+(?:(?:there|firmly|tightly|loosely)\s+)?)(?:tied|tethered|hitched|roped|bound|chained|shackled)(?:\s+up)?(?P<to>\s+(?:to|onto)(?=\s+(?:the|an?|his|her|their|its|one)\b))?(?![\w'’-]|\s+(?:to|by|for|in)\b)", re.I)
+
+
+def tied(text, beast):
+    """ "A horse is tied to a post" as "stands beside a post", and "a captive is tied to a stake" as "is tied up beside a stake": where they are is what one sees of it"""
+    def said(hit):
+        many = re.match(r"(?:are|stand|sit|lie|wait)\s", hit["one"], re.I)
+        return ((re.match(r"(?:stands?|sits?|lies?|waits?)\b", hit["one"], re.I) or [f"stand{'' if many else 's'}"])[0] if beast else f"{'are' if many else 'is'} tied up") + (" beside" if hit["to"] else "")
+    return TIED.sub(said, text)
+
+
+def shaded(text):
+    """ "In the shade of the sunshade" is under it, and beside a wall"""
+    return re.sub(r"\bin\s+the\s+(?:shade|shadow)s?\s+of\b(?P<beside>(?=\s+(?:[\w'’-]+\s+){0,2}?(?:walls?|houses?|towers?|inns?|temples?|gates?|rocks?|cliffs?|statues?|wagons?|carts?)\b))?", lambda hit: "under" if hit["beside"] is None else "beside", text, flags=re.I)
 
 
 def sided(text):
@@ -224,7 +239,8 @@ def given_to(text, start=0):
 def understood(sentence, names=(), speech=True, here=()):
     """-> (the sentence without all that, Doing). names: of what stands in the area, which can be meant as well. speech: also take what it says, in quotes or between stars. here: words for buildings
     that do stand there: "a beggar at the inn" may mean no more than whose beggar it is"""
-    sentence = mimes.written(str(sentence), has_a_movement, covered) if speech else sentence
+    sentence = tied(shaded(str(sentence)), is_beast(TIED.split(str(sentence), maxsplit=1)[0]))
+    sentence = mimes.written(sentence, has_a_movement, covered) if speech else sentence
     text, says, huddle = HELD.sub(r"\g<arms>\g<does>", timely(with_its_edge(INTO.sub(r"\g<looks> at ", sided(str(sentence)))))), [], False  # "he stands at the fire with a crossbow": it is in his hands, and nobody he stands with
     text, dead = lying_dead(KEYS.sub(r"\1 at the \2", text))
     if speech:

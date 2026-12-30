@@ -190,7 +190,8 @@ def hears(wish, so_far=()):
     before, words, out = [], {}, []
     for one in so_far:
         if one.start >= 0 and (there := plain.here(one.start, one.start + len(one.words))):
-            before.append(one._replace(start=there[0], words=plain.text[slice(*there)]))
+            now = plain.text[slice(*there)]
+            before.append(one._replace(start=there[0], words=now if now.strip() else one.words[:len(now)].ljust(len(now))))  # what demands.apart took out of the wish is known by its own words
     for one in heard(plain.text, before):
         if not (said := plain.said(one.start, one.start + len(one.words))):
             continue
@@ -229,7 +230,7 @@ def heard(wish, so_far=()):
         folk.append((begins if not folk or begins >= folk[-1][1] else start, start + len(what), what))
     folk = cast.introduced(wish, folk)
     sites = [(one.start, one.end, one.words) for one in so_far if one.kind == "room"]
-    those = {one.start: one for one in cast.on_their_side(wish, cast.figures(wish, folk, [(one.start, one.end) for one in so_far if one.kind in ("talk", "quest")], [one.words for one in so_far if one.kind == "thing" and not one.about]), sites)}
+    those = {one.start: one for one in cast.on_their_side(wish, cast.figures(wish, folk, [(one.start, one.end) for one in so_far if one.kind in ("talk", "quest")], [one.words for one in so_far if one.kind == "thing" and not one.about], [(one.start, one.words) for one in so_far if one.kind == "thing"]), sites)}
     for n, (start, end, what) in enumerate(folk):
         crowd = [old for old in out if old.kind == "person" and old.many > 1]
         same = max(crowd, key=lambda old: old.many).words.split()[-1] if what.lower() in ("more", "others") and crowd else ""  # the most of those before: ten more villagers, and no third fiddler

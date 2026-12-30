@@ -4,6 +4,7 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
@@ -14,8 +15,10 @@ from nwn import gff
 import creatures
 import demands
 import palette
+import plans
 import ready
 import shelf
+import terrain
 
 shelf.load()
 import asked  # noqa: E402
@@ -33,6 +36,20 @@ class Sites(unittest.TestCase):
 
     def places(self, wish):
         return {one.words: one.place for one in demands.heard(wish) if one.kind in ("person", "thing", "room")}
+
+    def test_in_which_land_a_place_lies(self):
+        """"At the edge of the desert" chose the tileset, and then it was told as something that nobody can check"""
+        lands = lambda wish: [(one.words, one.place) for one in demands.heard(wish) if one.kind == "land"]
+        self.assertEqual(lands("A caravan stop at the edge of the desert. A well stands there."), [("at the edge of the desert", "Caravan Stop")])
+        self.assertEqual(lands("A camp in the deep forest."), [("in the deep forest", "Camp")])
+        for wish in ("A village at the edge of a swamp.", "A village by a lake.", "A forest with a hut.", "An inn. A guard tells of a camp in the desert."):  # of a swamp no tileset tells anything, and the lake was heard already
+            self.assertEqual(lands(wish), [], wish)
+        ground = lambda *names, title="Rural", interior=False: mock.patch.object(plans, "Plan", lambda *_: SimpleNamespace(
+            tileset=lambda _: SimpleNamespace(own_title=title, name="X01", interior=interior), land=lambda _: SimpleNamespace(corner={n: (name, 0) for n, name in enumerate(names)}, edge={}, set=None)))
+        for words, given, state in (("in the desert", ground("Sand", title="Desert"), demands.THERE), ("in the desert", ground("Grass"), demands.MISSING), ("at the edge of the forest", ground("Grass", "Trees"), demands.THERE),
+                                    ("by the sea", ground("Grass", "Sea"), demands.THERE), ("in the desert", ground("Floor", title="Desert House", interior=True), demands.MISSING)):
+            with given, mock.patch.object(terrain, "wet", lambda _: {"Sea"}):
+                self.assertEqual(sites.checks(demands.Demand(words, "land", place="Camp"), {"camp.are": b"", "camp.git": b""}, ("camp",))[0], state, words)
 
     def test_a_caravan_that_rests_is_a_place_and_a_dragon_is_not(self):
         for wish, call in (("A caravan rests in the desert. Two merchants sit at a fire.", ("Caravan", "ttd01", "a caravan")), ("A circus has stopped on the meadow. Two dwarves juggle.", ("Circus", "ttr01", "a circus")),

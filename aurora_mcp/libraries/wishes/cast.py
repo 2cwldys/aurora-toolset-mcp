@@ -236,8 +236,8 @@ ALSO_THERE = re.compile(rf",\s+(?:and\s+)?(?=(?:an?|the|{NUMBER.pattern})\s)", r
 SOUGHT = re.compile(r"\b(?:find|finds|rescue|save|free|seek|bring back|miss(?:es)?|look(?:s|ing)? for|search(?:es|ing)? for)\s+$", re.I)
 
 
-def figures(wish, folk, talks=(), things=()):
-    """[Figure] for [(start, end, noun)]. talks: [(start, end)] of what they say, for that is no part of how they look"""
+def figures(wish, folk, talks=(), things=(), played=()):
+    """[Figure] for [(start, end, noun)]. talks: [(start, end)] of what they say, for that is no part of how they look. played: [(start, words)] of instruments that somebody else heard, whose words are gone from the wish"""
     painted = furniture.on_pictures(wish)  # "a portrait of the king and his queen": neither is there
     out, spots, last, crowd = [], [one for one in folk if not any(a <= one[0] < b for a, b in painted)], {}, {}
     kind = lambda n: bool(OBJECT.search(before := wish[sentence(wish, spots[n][0])[0]:spots[n][0]]) or AMONG.search(before)) and bool(re.search(r"\w", before)) and any(sentence(wish, spots[n][0])[0] <= one[0] < spots[n][0] for one in spots[:n])
@@ -418,7 +418,7 @@ def figures(wish, folk, talks=(), things=()):
         feet = AT_HIS_FEET.search(wish, end, stop)
         theirs_is_it = feet and any(end < one[0] < feet.start() for one in spots)  # "a knight stands there with a squire at his side": the squire is there, not the knight
         lines = [called(AT_HIS_FEET.sub("" if theirs_is_it else " beside him", line), last, out) for line in lines]
-        if of_it := [hit[0].lower() for hit in INSTRUMENT.finditer(wish, begin, start)] if start > begin else []:  # "an organ, and a bard plays it"
+        if of_it := [hit[0].lower() for hit in INSTRUMENT.finditer(wish, begin, start)] + [hit[0].lower() for at, words in played if begin <= at < start for hit in INSTRUMENT.finditer(words)] if start > begin else []:  # "an organ, and a bard plays it"
             lines = [re.sub(r"\b(play(?:s|ing)?)\s+it\b", rf"\1 the {of_it[-1]}", line, flags=re.I) for line in lines]
         if "him" in last and TO_BRING.search(wish[begin:start]):  # "asks you to bring his daughter a ring": nobody has to bring anything to who stands beside him
             lines = [f"{line.removesuffix(beside)} stands at the entrance" if line.endswith(beside := f" stands beside {known_as(last['him'])}") else line for line in lines]

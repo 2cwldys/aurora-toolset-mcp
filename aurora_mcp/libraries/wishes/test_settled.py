@@ -39,6 +39,13 @@ def every(line):
 
 
 class Settled(unittest.TestCase):
+    def test_nothing_holds_the_horse_without_a_post(self):
+        """make_person said that nothing there is called post, and no horse was placed at all"""
+        for wish, words, what in (("A yard. A dog is tied to a post.", ["is tied to a post"], "a post"), ("A camp. A captive is tied to an old stake.", ["is tied to an old stake"], "an old stake")):
+            self.assertEqual([one.words for one in self.of(wish, "doing")], words, wish)
+            self.assertEqual([(one.words, one.how) for one in self.of(wish, "thing")], [(what, f'make_thing(what="{what}", area="AREA")')], wish)
+        self.assertEqual([one.words for one in self.of("A yard with a post. A dog is tied to a post.", "thing")].count("a post"), 1)
+
     def test_a_task_is_nothing_that_its_giver_does(self):
         """"The knight asks you to bring his daughter a ring": the knight brought it himself, his daughter stood beside him, and "nothing" and "thanks" were left over"""
         wish = "A prison. An old knight sits in the first cell. The knight asks you to bring his daughter a ring and gives you nothing but his thanks."

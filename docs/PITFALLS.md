@@ -1333,6 +1333,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **Each new try to seat a captive made one more, until four sat there.** The call was sent again with "the captive ..", but it still ended in ", without weapons", and with a look in the sentence
+  make_person takes it for somebody else. What was given to somebody when they were made stays out of the next call (`demands.of_those_there`;
+  test_demands.Demands.test_the_second_call_is_about_the_same_one).
+- **A horse that "is tied to a post" stood nowhere, and "two travellers in the shade of the sunshade" sat eleven meters away.** Words that nobody knew hid a place that everybody knows. `doing.tied`
+  and `doing.shaded` say it with those: beside the post, under the sunshade. The post itself is asked for as well (`props.TIED_TO`), for nobody names it a second time
+  (test_life.Words.test_what_is_tied_up_is_beside_it, test_settled.Settled.test_nothing_holds_the_horse_without_a_post).
 - **"It is noon and very hot" and "it is getting dark" were left over, though `moods.mood` knew them.** What a tool understands helps nobody as long as no library asks it: whoever finds a word left
   over tries it on the tool first. Hot is only the air (`air.of_the_air`): not the soup, not the iron, and not "in the heat of the battle" (test_air.Air.test_noon_heat_and_nightfall,
   test_air.Air.test_what_else_is_hot).
@@ -2713,6 +2719,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"At the edge of the desert" chose the right tileset, and was left over all the same.** A word that decides something is heard, so it needs a Demand and a check of its own (`sites.in_which_land`,
+  `sites.lies_there`: by the name of the tileset or what is painted on its ground). A swamp and mountains stay open: no tileset of the game says that of itself
+  (test_sites.Sites.test_in_which_land_a_place_lies).
 - **An old woman who "sits by the fire" sat eleven meters away from it.** `Company.seat_for` takes the free seats near the goal, "or free": any other seat of the room. That is right for "sits in the
   hall", and wrong for a thing or a person that was named. `Company.sits_far` asks how far that seat is, and beyond four meters they sit down on the ground right there. Tables, desks and bars keep
   their old way, for nobody sits on the ground at a table (test_life.Places.test_nobody_goes_far_away_for_a_seat).
