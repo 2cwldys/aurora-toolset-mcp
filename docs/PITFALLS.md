@@ -537,6 +537,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A click test was right, and red all the same: "Access is denied: … browser1\lockfile".** The browser's helpers hold its lock file for a moment after it has ended, and
+  `TemporaryDirectory(ignore_cleanup_errors=True)` of Python 3.13 still raises when it can't set the rights of such a file. `phone_browser.mjs` waits until its browser has ended and removes that
+  folder itself. Test: test_by_hand.ByHand.test_a_browser_that_got_stuck_gets_a_second_try_with_everything_new.
 - **A new test took the place of an old one** (`test_settled.py`): two methods of one name in a class, and Python keeps the second. All were green, and one never ran again. Look whether the number of
   tests has grown by as many as were written. `workflow_harness/tests_stay.py check` names such a pair before a push. Test: `test_two_tests_of_one_name_are_one_that_never_runs`.
 - **What a test makes after its made-up game is closed is made with the real one** (`test_farmyard.py`): two pigs were made one line below the `with paper.opened(...)`. Here that was green, for the
