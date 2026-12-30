@@ -1273,6 +1273,36 @@ class Tools(unittest.TestCase):
             self.assertEqual(ends((8.8, 5.0), (-1, 0)), (0, 10))  # a doorstep, on which nothing is put
             self.assertEqual(ends((2.0, 5.0), (-1, 0)), (0, 10))  # 8 m of floor are a room
 
+    def test_nothing_that_is_asked_for_cuts_off_a_part_of_the_room(self):
+        """A desk between the globe and the wall closed the way to a pupil in the corner behind it"""
+        ground = SimpleNamespace(ground=SimpleNamespace(haks=()), tile=lambda col, row: ("hall", 0, 0.0) if (col, row) == (0, 0) else None, walls=lambda *_: [])
+        with mock.patch.object(space, "floor", lambda *_: [0.0] * space.CELLS ** 2):
+            layout = arrange.Layout(space.Room(ground, {(0, 0)}, [(5.0, 0.0)]), "plain", random.Random(1), furniture.Store())
+        thing = lambda role, x, y, wide, deep: SimpleNamespace(role=role, x=x, y=y, turn=0, low=0, piece=SimpleNamespace(wide=wide, deep=deep, flat=False))
+        chair, gap = thing("chair", 5, 9, 0.6, 0.6), arrange.cells(8, 6, 3.6, 0.5)
+        layout.things = [thing("bookcase", 3, 6, 6, 0.5), chair]
+        self.assertFalse(layout.closes(arrange.cells(8, 3, 1, 1)))
+        self.assertFalse(layout.closes(arrange.cells(1, 6.6, 1, 0.6)))
+        self.assertEqual((layout.cut_off([chair]), layout.refused), ([], False))
+        self.assertTrue(layout.closes(gap))
+        self.assertTrue(layout.refused)
+        layout.guards = True
+        self.assertFalse(layout.free(gap))
+        layout.guards = False
+        self.assertTrue(layout.free(gap))
+        layout.things.append(thing("desk", 8, 6, 3.6, 0.5))
+        self.assertEqual(layout.cut_off([chair]), [chair])
+        self.assertTrue(layout.closes(arrange.cells(8, 9, 1, 0.6), (8, 8)))  # who sits there would be behind it, too
+        self.assertFalse(layout.closes(arrange.cells(8, 3, 1, 0.6), (8, 2)))
+
+    def test_a_full_room_says_what_is_wrong(self):
+        self.assertEqual(housing.barred(SimpleNamespace(cut=[], tight=[])), [])
+        self.assertIn("past the desk and the table:", housing.barred(SimpleNamespace(cut=[], tight=["desk", "table", "desk"]))[0])
+        self.assertIn("to the chair at 1.0, 2.0.", housing.barred(SimpleNamespace(cut=[SimpleNamespace(role="chair", x=1, y=2)], tight=["desk"]))[0])
+        self.court(rooms="a study")
+        with mock.patch.object(arrange.Layout, "round", lambda *_, **more: None), self.assertRaisesRegex(ValueError, "No room is left"):  # it said that the chairs of the study were the table
+            aurora_mcp.furnish("thecourt", "a round table with four chairs")
+
     def pictures(self):
         return [(str(one["LocName"]), str(one["Description"]), float(one["X"]), float(one["Y"]), [int(one.get(key, 0)) for key in ("Static", "Useable")]) for one in load_gff(self.there["thecourt.git"])[0]["Placeable List"]
                 if furniture.ROLE_OF.get(str(one["TemplateResRef"])) in furniture.IMAGES]

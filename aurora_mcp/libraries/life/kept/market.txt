@@ -8,11 +8,11 @@ call: make_person(who="The guard greets tall plumbers with 'Leaky?'")
 call: preview(area="Market Hall")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life scenes.POSERS, life scenes.TELLS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 348, 2026-12-26, ddda8a33: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 accepted: after update 359, 2026-12-27, 0bbb28e1: a trader is called "Trader" again, and the counter of the stall is called Counter
 accepted: after update 383, 2026-12-27, e77c1672: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 accepted: after update 453, 2026-12-27, 887ded45: a dress is called a dress, and no longer Conjurer's Robe
 accepted: after update 453, 2026-12-27, ddae9caf: The floor before a chest, a wardrobe and a chest of drawers stays free, so other things stand elsewhere
+accepted: after update 647, 2026-12-30, 0a98951c: What is asked for takes no spot that cuts off a part of the room, so some of it stands elsewhere
 ---
 said 1
   - Made and saved: markethall (Market Hall), Keep, 6 x 6 tiles
@@ -134,39 +134,39 @@ module
     placeable plc_weaponrack: at 5.4 24.0, 90°
     placeable tm_pl_btlclear: at 27.2 29.0, 0.9 up, 205°
     placeable tm_pl_btlgreen: at 12.8 29.0, 0.9 up, 125°
-    placeable tm_pl_btlgreen: at 20.1 22.8, 0.9 up, 104°
-    placeable tm_pl_btlgreen: at 19.9 27.2, 0.9 up, 75°
+    placeable tm_pl_btlgreen: at 19.9 22.8, 0.9 up, 343°
+    placeable tm_pl_btlgreen: at 20.1 27.2, 0.9 up, 67°
     placeable tm_pl_candle05: at 19.2 7.7, 0.9 up, 41°
-    placeable tm_pl_candle05: at 20.0 25.0, 0.9 up, 253°
-    placeable tm_pl_chswhelyel: at 20.0 23.9, 0.9 up, 27°
-    placeable tm_pl_chswhelyel: at 20.1 26.1, 0.9 up, 121°
+    placeable tm_pl_candle05: at 20.0 25.0, 0.9 up, 152°
+    placeable tm_pl_chswhelyel: at 20.0 23.9, 0.9 up, 200°
+    placeable tm_pl_chswhelyel: at 19.9 26.1, 0.9 up, 312°
     placeable tm_pl_fireplace2: at 18.2 45.2, 0°, 0.62 times as large
     placeable tm_pl_mugbrnfl: at 14.1 29.0, 0.9 up, 33°
-    placeable tm_pl_mugbrnfl: at 20.4 22.6, 0.9 up, 21°
-    placeable tm_pl_mugbrnfl: at 19.6 23.7, 0.9 up, 156°
-    placeable tm_pl_mugbrnfl: at 20.4 24.7, 0.9 up, 116°
-    placeable tm_pl_mugbrnfl: at 19.6 25.8, 0.9 up, 305°
-    placeable tm_pl_mugbrnfl: at 20.4 26.8, 0.9 up, 333°
-    placeable tm_pl_platesteak: at 20.5 22.9, 0.9 up, 173°
-    placeable tm_pl_platesteak: at 19.5 25.0, 0.9 up, 350°
-    placeable tm_pl_platesteak: at 20.5 26.0, 0.9 up, 71°
-    placeable tm_pl_platestew: at 19.5 22.9, 0.9 up, 79°
-    placeable tm_pl_platestew: at 20.5 24.0, 0.9 up, 34°
-    placeable tm_pl_platestew: at 19.5 26.0, 0.9 up, 326°
-    placeable tm_pl_platestew: at 20.5 27.1, 0.9 up, 306°
-    placeable tm_pl_tnkrdpwtfl: at 19.6 22.6, 0.9 up, 256°
-    placeable tm_pl_tnkrdpwtfl: at 20.4 23.7, 0.9 up, 121°
-    placeable tm_pl_tnkrdpwtfl: at 19.6 24.7, 0.9 up, 49°
-    placeable tm_pl_tnkrdpwtfl: at 20.4 25.8, 0.9 up, 168°
-    placeable tm_pl_tnkrdpwtfl: at 19.6 26.8, 0.9 up, 282°
+    placeable tm_pl_mugbrnfl: at 20.4 22.6, 0.9 up, 173°
+    placeable tm_pl_mugbrnfl: at 19.6 23.7, 0.9 up, 327°
+    placeable tm_pl_mugbrnfl: at 20.4 24.7, 0.9 up, 281°
+    placeable tm_pl_mugbrnfl: at 19.6 25.8, 0.9 up, 326°
+    placeable tm_pl_mugbrnfl: at 20.4 26.8, 0.9 up, 306°
+    placeable tm_pl_platesteak: at 20.5 22.9, 0.9 up, 121°
+    placeable tm_pl_platesteak: at 19.5 25.0, 0.9 up, 305°
+    placeable tm_pl_platesteak: at 20.5 26.0, 0.9 up, 333°
+    placeable tm_pl_platestew: at 19.5 22.9, 0.9 up, 156°
+    placeable tm_pl_platestew: at 20.5 24.0, 0.9 up, 116°
+    placeable tm_pl_platestew: at 19.5 26.0, 0.9 up, 282°
+    placeable tm_pl_platestew: at 20.5 27.1, 0.9 up, 104°
+    placeable tm_pl_tnkrdpwtfl: at 19.6 22.6, 0.9 up, 79°
+    placeable tm_pl_tnkrdpwtfl: at 20.4 23.7, 0.9 up, 34°
+    placeable tm_pl_tnkrdpwtfl: at 19.6 24.7, 0.9 up, 350°
+    placeable tm_pl_tnkrdpwtfl: at 20.4 25.8, 0.9 up, 71°
+    placeable tm_pl_tnkrdpwtfl: at 19.6 26.8, 0.9 up, 318°
     placeable x0_bread: at 13.4 29.0, 0.9 up, 114°
     placeable x0_bread: at 26.0 29.0, 0.9 up, 16°
     placeable x0_hangshield: at 19.8 44.7, 0°
     placeable x0_hangshield: at 34.7 24.8, 270°
     placeable x0_hangshield: at 35.7 47.0, 270°
-    placeable x0_plate: at 19.5 24.0, 0.9 up, 327°
-    placeable x0_plate: at 20.5 25.0, 0.9 up, 281°
-    placeable x0_plate: at 19.5 27.1, 0.9 up, 318°
+    placeable x0_plate: at 19.5 24.0, 0.9 up, 49°
+    placeable x0_plate: at 20.5 25.0, 0.9 up, 168°
+    placeable x0_plate: at 19.5 27.1, 0.9 up, 21°
     placeable x0_ruglarge: at 20.0 29.0, 270°
     placeable x0_scales: at 20.6 7.7, 0.9 up, 279°, 0.60 times as large
     placeable x0_tomepile: at 26.6 29.0, 0.9 up, 31°, 0.60 times as large

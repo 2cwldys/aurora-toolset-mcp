@@ -763,12 +763,12 @@ def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=Non
         layout = Layout(room, seen if style == "plain" and seen else style, random.Random(zlib.crc32(f"{words}|{name}|{seed}|{min(tiles)}".encode())), store or furniture.Store(ground.haks), there, busy)
         layout.ways_to(("altar", "throne"))
         layout.in_rows = {role: (many, int(where.split()[1])) for role, many, where in asks if where.startswith("rows ") and many}
-        layout.guests, layout.only, layout.at, layout.him, layout.strayed = guests, [*said.values()], at and layout.frame.of(*at), him, []
+        layout.guests, layout.only, layout.at, layout.him, layout.strayed, layout.tight, layout.cut = guests, [*said.values()], at and layout.frame.of(*at), him, [], [], []
         layout.doors, layout.asked = doors, {role for role, many, _ in asks if many}
         layout.sky = None if names is None else openair.Scene(layout, names)
         for role, many, where in ahead:  # what found no place, or not enough of them, comes first in the second try
             if not tableless(layout, role, where):
-                extra(layout, role, many, where)
+                asked_for(layout, role, many, where)
         if recipe:  # it brings no more than was said, and leaves those that have a place of their own to the words
             late = lambda role: sum(many for other, many, where in asks if other == role and (where or role in own)) - sum(many for other, many, where in ahead if other == role and (where or role in own))
             layout.only = [*((those, many - late(role)) for role, (those, many) in said.items()), *((furniture.same(role), 0) for role in (*none, *(other for role in layout.in_rows if role != "desk" for other in (("bench", "pew") if role in ("bench", "pew") else (role,)))))]  # rows that were asked for stand where its own ones would
@@ -778,9 +778,10 @@ def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=Non
         for role, many, where in asks:
             have = sum(thing.role in (said[role][0] if role in said else (role, *furniture.ALIKE.get(role, ()))) for thing in layout.new) + layout.own * (role == "table")
             if many and (have < many or where and not ahead) and not tableless(layout, role, where):
-                have += extra(layout, role, max(many - have, many if where else 0), where)
+                have += asked_for(layout, role, max(many - have, many if where else 0), where)
             if have < many:
                 layout.missing.append((role, many - have, where))
+        layout.cut = layout.cut_off([thing for thing in layout.new if thing.role in furniture.SEATS]) if asks and layout.sky is None else []
         if not layout.missing or ahead:
             break
         ahead = [ask for ask in layout.missing if ask[0] not in ON_TOP]
@@ -922,6 +923,17 @@ def at_his(a, role, him):
     return next((a.put(piece, *spot, turn, role) for spot in spots if a.takes(role) and a.on_its_way(piece, *spot, turn)), None)
 
 
+def asked_for(a, role, many, where=""):
+    """The same as extra, but where it cuts off no part of the room, if there is such a spot. a.tight: the roles for which there was none"""
+    a.guards, a.refused = a.sky is None, False
+    done = extra(a, role, many, where)
+    a.guards = False
+    if done < many and a.refused and (more := extra(a, role, many - done, where)) > 0:
+        a.tight.append(role)
+        done += more
+    return done
+
+
 def extra(a, role, many, where=""):
     """Furniture that was named. where: as in furniture.Ask -> how many of it found a place"""
     if (done := under_the_sky(a, role, many, where)) is not None:
@@ -961,7 +973,7 @@ def extra(a, role, many, where=""):
         return len(a.things) - before
     if role in HANGING and beside and relation in ("behind", "above"):
         back = a.behind(beside)
-        a_thing = other != furniture.SOMEBODY and relation == "behind"
+        a_thing = other != furniture.SOMEBODY
         far_off = lambda thing: aside((thing.x, thing.y), beside) if a_thing else min(math.dist(f.of(thing.x, thing.y), spot) for spot in (back, f.of(beside.x, beside.y)))
         most = in_line(beside.piece) + (many // 2) * max(1.5, a.piece(role, 0).wide + 0.1) if a_thing else ASTRAY  # several hang to both sides
         close = [thing for thing in a.things[:a.old] if thing.role == role and (far_off(thing) <= 2 * ASTRAY if a_thing else math.dist(f.of(thing.x, thing.y), back) <= ASTRAY)]

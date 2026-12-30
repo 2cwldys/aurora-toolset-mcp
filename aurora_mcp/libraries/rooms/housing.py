@@ -162,7 +162,7 @@ def furnished(plan, area, goal):
             what = f"is furnished as {placed.article(made.kind)}, {made.style}" if recipe else "has what was named for it"
             own = f", with seats at {placed.counted('table', made.own)} of the tileset" if made.own else ""
             out.append(f"Room {n} {what}: {placed.in_words(made.new) or 'nothing'}{own}" + (f". NO ROOM was left for {left}" if left else "") + f". Spots: {placed.spots(made)}")
-            out += [f"In room {n}, {astray(role, its, far)}" for role, its, far in made.strayed]
+            out += [f"In room {n}, {astray(role, its, far)}" for role, its, far in made.strayed] + [f"In room {n}, {line}" for line in barred(made)]
     return out
 
 
@@ -399,6 +399,13 @@ def astray(role, its, far, who=""):
     return f"NOT as said: the wall has no room right {relation} {who if other == furniture.SOMEBODY else f'the {other}'}, so the {role} hangs {max(far, 1):.0f} m {'to the side' if far < 9 and relation == 'behind' and other != furniture.SOMEBODY else 'from there'}"
 
 
+def barred(made):
+    """Where nobody gets to any more in a room that is so full -> [a line]"""
+    if made.cut:
+        return [f"NO WAY that is broad enough is left to {' and '.join(f'the {thing.role} at {thing.x:.1f}, {thing.y:.1f}' for thing in made.cut[:3])}{f' and {len(made.cut) - 3} more' if len(made.cut) > 3 else ''}. Fewer things, or another room, leave one"]
+    return [f"NO WAY of 1 m is left past the {' and the '.join(dict.fromkeys(made.tight))}: a part of the room is cut off. Fewer of them, or another room, leave one"] if made.tight else []
+
+
 def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=""):
     """One room of those above. It gets the name in these words if it has none, or if all in it is new"""
     kept = plan.drv.check.kept
@@ -454,7 +461,8 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=
     if not made.new:
         if there_already:
             return [f"OK, saved: what was in {name} already has its name now: {', '.join(there_already.values())}"]
-        if have := made.had or not him and ([thing for thing in there if made.room.cell(thing.x, thing.y) in made.room.high and thing.role in {role for role, *_ in made.missing}]):
+        its = [thing for thing in there if made.room.cell(thing.x, thing.y) in made.room.high and thing.role in {role for role, *_ in made.missing}]
+        if have := made.had or not him and {role for role, *_ in made.missing} <= {thing.role for thing in its} and its:  # four chairs are no table
             return [f"OK, nothing to do: room {n} of {name} has that already, {', '.join(f'{thing.role} at {thing.x:.1f}, {thing.y:.1f}' for thing in have[:4])}. Nothing was changed; anew=true furnishes it afresh.",
                     *(astray(role, its, far, who) for role, its, far in made.strayed)]
         raise ValueError(f"No room is left in room {n} of {name} for {', '.join(f"{role.partition('=')[0]} {its.replace(furniture.SOMEBODY, who) if him else ''}".strip() for role, _, its in made.missing) or words}, for the ways to the doors, an altar and a throne stay free. Take another room, or anew=true: it takes away ALL that stands there. Nothing was changed.")
@@ -472,6 +480,7 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=
             out.append(f"NOT as said: no {other} is there, so {placed.counted(role, many)} {relation} it was not possible. It stands where there was room")
     for role, its, far in made.strayed:
         out.append(astray(role, its, far, who))
+    out += barred(made)
     if made.gone:
         out.append(f"Made way for it: {placed.in_words(made.gone)}")
     if made.missing:

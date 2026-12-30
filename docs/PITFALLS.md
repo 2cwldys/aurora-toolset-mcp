@@ -2560,6 +2560,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   measured long ago. How far the open floor reaches says it for both (`leftright.py: in_part`). What a check of things can tell, one of people can, too: look there before you write "nobody can tell".
 - **"Between two of the bigger boys sits a small girl" was heard as a girl, and no more** (`deeds.is_between`): "between" was no place. She sits between two if one is on each side of her, within 5 m. And "between two guards sits a girl" called for
   who="two" (`asked.py`): of whom nothing else is said, the call has the whole name. Test: `test_somebody_sits_between_two_others`, `test_who_is_only_named_is_named_in_the_call`.
+- **A pupil whom nobody could reach** (`arrange.closes`, `interiors.asked_for`): six desks were put where there was floor, and one of them closed the gap between the globe and the wall. A piece that is asked for takes no spot now that
+  cuts off a part of the room, on a way of 1 m, and a desk none where its chair is cut off. If there is no other spot it comes all the same, and the answer names the chairs that nobody gets to. Measure with what stands there
+  (`solid`): `.taken` has the free ring around a round table, too. Tests: `test_nothing_that_is_asked_for_cuts_off_a_part_of_the_room`, `test_a_full_room_says_what_is_wrong`.
 - **A girl with feelers** (`heads.is_stick`): head 8 of the halflings has the youngest face, and two sticks in its bun that are as long as the head. They are loose pieces of its mesh, long and thin, and stayed when braids grew on it.
   They go with the old hair, and from a head of that body that is made anew they always go. They were in the measures of the skull, too: braids sit closer without them. The game's own head keeps them. Test:
   `test_the_sticks_in_a_bun_go_with_it_and_from_a_girl_always`.

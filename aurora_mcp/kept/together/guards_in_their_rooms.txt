@@ -5,11 +5,11 @@ call: make_person(who="an orc guard in each chamber\ntwo knights in the last cha
 call: furnish(area="Old Keep", what="two chests", where="along the walls of the last chamber")
 call: make_person(who="a troll in the ninth chamber", area="Old Keep")
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 279, 2026-12-26, a0678ff2: people wear plain and royal clothes now that are put together from the game's own pieces: a vest over a shirt instead of the palette's outfit for everybody
 accepted: after update 321, 2026-12-26, 5cc36531: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 348, 2026-12-26, f1bd2992: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 accepted: after update 359, 2026-12-27, 4697d7ec: a room with a table at the door is an entrance hall, and is told by that name
 accepted: after update 453, 2026-12-27, 7f931ea4: the name keeps the word that stood before the trade: Orc Guard
+accepted: after update 647, 2026-12-30, f56ad296: What is asked for takes no spot that cuts off a part of the room, so some of it stands elsewhere
 ---
 said 1
   - Made and saved: oldkeep (Old Keep), Keep, 12 x 12 tiles
@@ -128,8 +128,8 @@ module
     placeable plc_chest1: at 25.6 104.5, 270°
     placeable plc_chest1: at 84.6 15.5, 270°
     placeable plc_chest1: at 84.6 16.5, 270°
-    placeable plc_chest1: at 109.0 5.4, 180°
-    placeable plc_chest1: at 114.6 13.2, 270°
+    placeable plc_chest1: at 105.6 4.5, 270°
+    placeable plc_chest1: at 114.6 13.0, 270°
     placeable plc_chstdrwrs: at 84.5 13.2, 270°
     placeable plc_cmbtdummy: at 13.0 108.2, 90°
     placeable plc_cmbtdummy: at 13.0 111.8, 90°

@@ -1,5 +1,6 @@
 """Puts furniture into a room so that it makes sense: backs to the wall, chairs to their table, plates on it, banners at the wall above what is low, and the doorways and the
 ways between them stay free. Each piece knows its size, each spot how far the wall is and what is there already."""
+import functools
 import heapq
 import math
 from typing import NamedTuple
@@ -8,6 +9,7 @@ import furniture
 from space import STEP, WAYS, degrees
 
 DOOR_WIDE, DOOR_DEEP = 1.5, 2.6  # meters to each side of the middle of a doorway, and before it, that stay free
+HALF_WAY, PART = 2, 24  # cells to each side of a way of 1 m, and so many of those in its middle are a part of a room where somebody can be
 WAY_WIDE = 0.8  # to each side of the way from door to door
 SEATED = 0.45  # from the edge of a table to the middle of a seat at it
 ELBOWS = 0.9  # from who sits at one table to who sits at the next one
@@ -87,6 +89,7 @@ class Layout:
         self.things, self.taken, self.rugs, self.aisle, self.tables, self.rounds, self.most = [], set(), set(), set(), [], [], len(there) + min(MOST, 40 + EACH * len(room.tiles))
         self.frame, self.ways, self.walls, self.old, self.gone = room.frame(), self.free_ways(), self.bays(), len(there), []  # gone: those of there that made way
         self.reach = set()  # the cells before what is opened
+        self.guards, self.refused = False, False  # guards: nothing new may cut off a part of the room, see closes. refused: that kept something from its spot
         self.in_rows, self.rowed = {}, {}  # {role: (how many, how many rows)} that shall stand so, and {role: how many} the room has set already
         self.had, self.only, self.own = [], [], 0  # had: those of there that are what was asked for, only: [({role}, how many)], the numbers that were said, own: so many tables of the tileset have seats now
         for x, y, wide in busy:
@@ -215,7 +218,67 @@ class Layout:
     def free(self, those, at_wall=False):
         """Whether nothing stands on these cells and nobody has to pass there. at_wall: some of them may be beyond the floor"""
         inside = those & self.room.high.keys()
-        return bool(inside) and (at_wall or len(inside) == len(those)) and not inside & self.ways and not those & self.taken and not those & self.reach and not inside & self.aisle and self.level(inside)
+        return bool(inside) and (at_wall or len(inside) == len(those)) and not inside & self.ways and not those & self.taken and not those & self.reach and not inside & self.aisle and self.level(inside) and not (self.guards and self.closes(those))
+
+    def solid(self):
+        """The cells that a piece of furniture stands on, without what stays free around it, as .taken has it"""
+        return set().union(*(cells(thing.x, thing.y, thing.piece.wide, thing.piece.deep, thing.turn) for thing in self.things if thing.low < 1.2 and not thing.piece.flat))
+
+    def closes(self, those, seat=None):
+        """Whether something on these cells cuts off a part of the room to which one could walk before, on a way of 1 m: one where somebody can be, or where a seat stands. seat: (x, y) where somebody will
+        sit at it, and nobody gets to them if that is cut off already"""
+        broad = [(dx, dy) for dx in range(-HALF_WAY, HALF_WAY + 1) for dy in range(-HALF_WAY, HALF_WAY + 1)]
+        solid = self.solid()
+        open_ = functools.cache(lambda cell: self.room.away.get(cell, 0) >= HALF_WAY * STEP and not any((cell[0] + dx, cell[1] + dy) in solid for dx, dy in broad))
+        shut = {(x + dx, y + dy) for x, y in those for dx, dy in broad}
+        around = {(x + dx, y + dy) for x, y in shut for dx in (-1, 0, 1) for dy in (-1, 0, 1)} - shut
+        parts, left = [], {cell for cell in around if open_(cell)}  # what hangs together of the floor right around it, now that it stands there
+        while left:
+            parts.append(self.spread(left.pop(), open_, shut, around))
+            left -= parts[-1]
+        if len(parts) < 2 and not seat:
+            return False
+        whole = []
+        for part in parts:
+            if not any(min(part) in other for other in whole):
+                whole.append(self.spread(min(part), open_, shut))
+        starts = [(x + 2 * way[0], y + 2 * way[1]) for x, y, way in self.room.doors]
+        from_door = lambda part: any(math.dist(self.room.spot(cell), start) < 1 for start in starts for cell in part)
+        main = next(filter(from_door, sorted(whole, key=len, reverse=True)), None) if starts else max(whole, key=len, default=None)
+        near = lambda part, spot, far: any(math.dist(self.room.spot(cell), spot) < far for cell in part)
+        if seat and not (main and near(main, seat, 1.6)):
+            self.refused = True
+            return True
+        if len(whole) < 2:
+            return False
+        before = self.spread(min(main or max(whole, key=len)), open_, set())
+        seats = [(thing.x, thing.y) for thing in self.things if thing.role in furniture.SEATS]
+        if any(part is not main and min(part) in before and (len(part) >= PART or any(near(part, spot, 1.2) for spot in seats)) for part in whole):
+            self.refused = True
+            return True
+        return False
+
+    def cut_off(self, things):
+        """Those of these seats to which nobody gets from a door, not even on a way of 0.75 m"""
+        solid = self.solid()
+        open_ = functools.cache(lambda cell: self.room.away.get(cell, 0) >= 1.5 * STEP and not any((cell[0] + dx, cell[1] + dy) in solid for dx in (-1, 0, 1) for dy in (-1, 0, 1)))
+        near = lambda spot, far: {(col + dx, row + dy) for col, row in [self.room.cell(*spot)] for dx in range(-far, far + 1) for dy in range(-far, far + 1) if open_((col + dx, row + dy))}
+        reached = set()
+        for x, y, way in self.room.doors:
+            for cell in near((x + 1.5 * way[0], y + 1.5 * way[1]), 4):
+                reached |= self.spread(cell, open_, set()) if cell not in reached else set()
+        return [thing for thing in things if self.room.doors and not near((thing.x, thing.y), 8) & reached]
+
+    @staticmethod
+    def spread(start, open_, shut, within=None):
+        """The cells that one reaches from this one. shut: but not across these, within: and only over those"""
+        seen, todo = {start}, [start]
+        for x, y in todo:  # it grows meanwhile
+            for one in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if one not in seen and one not in shut and (within is None or one in within) and open_(one):
+                    seen.add(one)
+                    todo.append(one)
+        return seen
 
     @staticmethod
     def before(piece, role, x, y, turn):
@@ -303,6 +366,8 @@ class Layout:
                             continue
                         worth = self.worth(self.frame.of(x, y), [self.frame.of(thing.x, thing.y) for thing in out], near, apart)
                         if worth is not None and (best is None or worth - 0.8 * off + 0.2 * min(bay.end - bay.start, 5) > best[0]):
+                            if self.guards and role == "desk" and self.closes(cells(x - bay.way[0] * 0.5, y - bay.way[1] * 0.5, piece.wide, piece.deep + 1.0, turn), (x - bay.way[0] * 1.2, y - bay.way[1] * 1.2)):  # with its chair
+                                continue
                             best = worth - 0.8 * off + 0.2 * min(bay.end - bay.start, 5), x, y, turn
             best = best or not self.walls and self.at_edge(piece, near)
             if not best:

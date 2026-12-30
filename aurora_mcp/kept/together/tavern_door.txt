@@ -4,11 +4,11 @@ call: new_area(name="Millbrook", tileset="Rural", width=12, height=12, rooms="a 
 call: new_area(name="The Golden Goose", inside_of="Millbrook > tavern")
 call: make_person(who="Old Marta: a fat innkeeper in a brown dress who stands behind the bar and says 'A bed?'", area="The Golden Goose")
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, villages jobs.ALIKE, villages jobs.MORE
-accepted: after update 321, 2026-12-26, 528aaf45: two changes came together: the sky of its ground, and a village with one green
 accepted: after update 321, 2026-12-26, 2b513378: the tables that belong to the floor of a tileset's inn have seats of their own, and these count: the tavern gets fewer tables and stools besides
 accepted: after update 359, 2026-12-27, a7da9864: the bar and the counter of a room have the name that people call them by
 accepted: after update 453, 2026-12-27, 99364222: a dress is called a dress, and no longer Conjurer's Robe
 accepted: after update 598, 2026-12-29, 3f139408: a bedroom that is a ready-made parlour gets the bed that it is named for
+accepted: after update 647, 2026-12-30, f7c60833: What is asked for takes no spot that cuts off a part of the room, so some of it stands elsewhere
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Rural, 12 x 12 tiles
@@ -42,7 +42,7 @@ said 2
   - Room 1 is furnished as a tavern, plain: 1 bar, 30 stools, 4 kegs, 1 sideboard, 1 fireplace, 4 round tables, 3 barrels, 1 crate, 5 trophies, 1 dartboard, 6 torches, with seats at 4 tables of the tileset. Spots: bar 55.1, 11.1; fireplace 39.8, 18.6; open floor 8 x 12 m around 37.5, 11.5
   - Room 3 has what was named for it: 1 bed. Spots: open floor 3 x 4 m around 16.9, 14.9
   - Room 4 has what was named for it: 1 bed. Spots: open floor 3 x 13 m around 24.2, 28.4
-  - Room 5 has what was named for it: 1 bed. Spots: open floor 4 x 9 m around 4, 9.9
+  - Room 5 has what was named for it: 1 bed. Spots: open floor 6 x 9 m around 4.5, 9.9
   - Every room can be reached on foot.
   - Unlocked again, for it leads somewhere now: millbrook_to_thegoldengoose at (64.0, 82.3)
 said 3
@@ -131,7 +131,7 @@ module
     door nw_door_normal: at 45.0 20.0, 0°
     door nw_door_strong: at 35.0 20.0, 0°
     placeable plc_barrel: at 41.5 18.3, 0°
-    placeable plc_bed: at 7.3 9.6, 270°
+    placeable plc_bed: at 2.7 3.3, 90°
     placeable plc_bed: at 14.8 13.6, 180°
     placeable plc_bed: at 27.3 27.4, 270°
     placeable plc_box3: at 42.9 17.3, 11°
