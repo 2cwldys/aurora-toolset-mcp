@@ -2534,6 +2534,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   measured long ago. How far the open floor reaches says it for both (`leftright.py: in_part`). What a check of things can tell, one of people can, too: look there before you write "nobody can tell".
 - **"Between two of the bigger boys sits a small girl" was heard as a girl, and no more** (`deeds.is_between`): "between" was no place. She sits between two if one is on each side of her, within 5 m. And "between two guards sits a girl" called for
   who="two" (`asked.py`): of whom nothing else is said, the call has the whole name. Test: `test_somebody_sits_between_two_others`, `test_who_is_only_named_is_named_in_the_call`.
+- **A cage behind the locked door** (`jobs.room_called`, `space.Room.without_outside`): with no room named, a thing for a jail came into its Corridor Exit, for all rooms of a castle are ready-made and the way out was the first. It
+  is no room to choose now. Its door stands 4 m before the end of the tile, and the floor behind it counted: what lies between a way out and the end of its tile is left out, from 1.5 to 6 m. A pirate ship had a barrel there, too, and its kept result was green. Tests:
+  `test_a_thing_for_no_room_comes_into_one_and_not_into_the_way_out`, `test_nothing_stands_behind_the_way_out`.
 - **A portrait of nobody** (`furniture.shown`, `placed.shows`): "a portrait of the late headmaster Corwin" hung there as "Painting" with the game's words about an exotic place, and nobody could point at it, for the pictures of the
   game are fixed. Whom a picture or a statue shows is its name and its text now, and it can be looked at. "Of white marble" is what a statue is made of. What is painted is no furniture: "a picture of an old table" brought a table.
   Tests: `test_a_picture_has_the_name_of_whom_it_shows`, `test_each_picture_of_a_new_place_is_in_its_room`, `test_whom_it_shows_is_no_furniture`, `test_a_picture_says_whom_it_shows`.

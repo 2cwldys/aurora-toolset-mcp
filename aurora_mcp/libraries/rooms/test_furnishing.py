@@ -1205,6 +1205,33 @@ class Tools(unittest.TestCase):
         self.assertLess(math.dist(picture[1:3], fires[0][1:3]), 1.5)
         self.assertNotIn("NOT as said", said)
 
+    def test_a_thing_for_no_room_comes_into_one_and_not_into_the_way_out(self):
+        """A cage for a jail stood in its Corridor Exit, for all the rooms of a castle are ready-made ones and that was the first"""
+        self.court()
+        plan, names = self.plan(self.there), {(0, 0): "Corridor Exit", (2, 2): "Stone Room", (4, 4): "Jail Room"}
+        land = SimpleNamespace(fixed=names, set=SimpleNamespace(interior=True))
+        every = {n: ({tile}, name.lower()) for n, (tile, name) in enumerate(names.items(), 1)}
+        with mock.patch.object(plan, "land", lambda area: land), mock.patch.object(plan, "rooms_in", lambda area, things=None: every):
+            self.assertEqual(plan.room_called("thecourt", "")[0], 2)
+            self.assertEqual(plan.room_called("thecourt", "1")[0], 1)
+            every = {1: every[1]}  # nothing but the way out is there
+            self.assertEqual(plan.room_called("thecourt", "")[0], 1)
+
+    def test_nothing_stands_behind_the_way_out(self):
+        """The door of a Corridor Exit stands 4 m before the end of its tile, and a barrel was put behind it"""
+        flat = [0.0 if 12 <= n // space.CELLS < 28 else None for n in range(space.CELLS ** 2)]  # 4 m wide, from one side of the tile to the other
+        def ends(door, *beyond):
+            """From where to where the floor of the room goes, in meters. beyond: the tiles where the corridor goes on"""
+            ground = SimpleNamespace(ground=SimpleNamespace(haks=()), tile=lambda col, row: ("corridor", 0, 0.0) if (col, row) in {(0, 0), *beyond} else None, walls=lambda *_: [])
+            columns = [x for x, _ in space.Room(ground, {(0, 0)}, [door]).high]
+            return min(columns) * space.STEP, (max(columns) + 1) * space.STEP
+        with mock.patch.object(space, "floor", lambda *_: flat):
+            self.assertEqual(ends((5.8, 5.0), (-1, 0)), (0, 6))
+            self.assertEqual(ends((5.8, 5.0), (-1, 0), (1, 0)), (0, 10))  # a door between two rooms
+            self.assertEqual(ends((9.9, 5.0), (-1, 0)), (0, 10))
+            self.assertEqual(ends((8.8, 5.0), (-1, 0)), (0, 10))  # a doorstep, on which nothing is put
+            self.assertEqual(ends((2.0, 5.0), (-1, 0)), (0, 10))  # 8 m of floor are a room
+
     def pictures(self):
         return [(str(one["LocName"]), str(one["Description"]), float(one["X"]), float(one["Y"]), [int(one.get(key, 0)) for key in ("Static", "Useable")]) for one in load_gff(self.there["thecourt.git"])[0]["Placeable List"]
                 if furniture.ROLE_OF.get(str(one["TemplateResRef"])) in furniture.IMAGES]

@@ -2014,7 +2014,7 @@ class Jobs:
             return 0, {(x, y) for x, y in goal.tiles() if abs((x + 0.5) * TILE - spot[0]) <= 1.5 * TILE and abs((y + 0.5) * TILE - spot[1]) <= 1.5 * TILE}, spot
         if not every:
             return 0, set(goal.tiles()), None
-        own = {n: one for n, one in every.items() if not one[0] <= goal.fixed.keys()} or every  # stairs and the like are rooms of one piece
+        own = {n: one for n, one in every.items() if not one[0] <= goal.fixed.keys()} or {n: every[n] for n in self.in_order(area, every, False)}  # stairs and the way out are rooms of one piece
         suits = [n for n, (_, kind) in own.items() if recipe and shelf.planner().like(kind) is recipe] or not anew and [n for n, (_, kind) in own.items() if not kind] or list(own)
         if not recipe and not anew and (names := getattr(every, "names", {})):  # chairs for the Abandoned Theater stand in its theater, and not in a dressing room that is larger
             title = f" {self.shown(area).lower()} "
