@@ -8,6 +8,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
 import find_game  # noqa: E402, F401  must come before nwn.environ is used
 
+import demands
 import shelf
 
 shelf.load()
@@ -90,6 +91,14 @@ class WhosWho(unittest.TestCase):
         """"A young guard stands at the gate" was made from "a young guards stands at the gate" """
         for wish, who in (("A young guard stands at the gate.", "A young guard stands at the gate"), ("Two dogs sleep and an old man guards the door.", "an old man guards the door")):
             self.assertIn(who, " ".join(one.how for one in self.heard(wish) if one.kind == "person"), wish)
+
+    def test_one_of_them_stays_with_the_others(self):
+        """The monk with the book went away to read at a statue, and of "two of them hold books" the third one stood about"""
+        line = lambda wish: next(one.how for one in demands.heard(wish) if one.kind == "person").partition('who="')[2].rstrip('")').split("\\n")
+        for wish in ("Three monks in brown robes kneel beside the king, and one of them holds a book.", "Three monks in brown robes kneel beside the king. One of them holds a book."):
+            self.assertEqual(line(wish), ["two monks in brown robes kneel beside the king", "a monk in brown robes with a book kneels beside the king"])
+        self.assertEqual(line("Three monks kneel in the hall. Two of them hold books."), ["a monk kneels in the hall", "two monks with books kneel in the hall"])
+        self.assertEqual(line("Four women in blue dresses sit there, and one of them wears a red hat.")[1], "a woman in blue dresses and a red hat sits there")
 
     def test_nobody_gets_clothes_if_it_is_not_clear_whose_they_are(self):
         """Two people were named, and "she" could be either of them: it stays as it was said"""

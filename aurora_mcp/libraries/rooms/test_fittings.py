@@ -14,6 +14,7 @@ from nwn import gff
 import creatures
 import demands
 import furniture
+import leftright
 import shelf
 
 shelf.load()
@@ -151,7 +152,7 @@ class Fittings(unittest.TestCase):
             a, b = {0: (0, 1), 90: (-1, 0), 180: (0, -1), 270: (1, 0)}[way]
             return next(far for far in range(1, most) if not (0 <= x + far * a <= 20 and 0 <= y + far * b <= 12))
         plan = SimpleNamespace(drv=SimpleNamespace(check=SimpleNamespace(files=lambda: {"hall.are": b""})), tileset=lambda area: None, haks=lambda: ())
-        with mock.patch.object(fittings.walk, "Walk", lambda *_: SimpleNamespace(open_for=open_for)):
+        with mock.patch.object(leftright.walk, "Walk", lambda *_: SimpleNamespace(open_for=open_for)):
             there = {part: [fittings.lies_in(SimpleNamespace(at=spot), part, plan, "hall") for spot in ((10, 6), (12, 7), (1, 6), (1, 1), (17, 10))] for part in ("middle", "wall", "corner", "head")}
         self.assertEqual(there, {"middle": [True, True, False, False, False], "wall": [False, False, True, True, True], "corner": [False, False, False, True, True], "head": [None] * 5})
 

@@ -185,8 +185,8 @@ def hears(wish, so_far=()):
             if place := PLACE.match(wish, hit.end(), till):
                 add(hit.start(), place.end(), "doing", one.words, demands.number(hit["many"], "x"), with_place(f'make_person(area="AREA", who="{hit["many"]} of {who} stand{place[0]}")', place[0]))
         for hit in furniture.books_held(wish, one.end, till):
-            some = OF_THEM.match(wish, one.start)
-            add(begin(hit.start()), hit.end(), "doing", about, demands.number(some["many"], "x") if some else getattr(one, "many", 1), whole or getattr(one, "how", "") or f'make_person(area="AREA", who="{who} {hit[0]}")')
+            some = JUST_BEFORE.search(wish, one.end, hit.start()) or OF_THEM.match(wish, one.start)  # ".. kneel there, and one of them holds a book"
+            add(begin(some.start("many") if some else hit.start()), hit.end(), "doing", about, demands.number(some["many"], "x") if some else getattr(one, "many", 1), whole or getattr(one, "how", "") or f'make_person(area="AREA", who="{who} {hit[0]}")')
         for hit in DEED.finditer(wish, one.end, till):
             if any(other.start <= hit.start() < other.end for other in so_far if other.kind == "quest"):
                 continue  # "begs the player to find her son" is the quest, and nothing that she does besides
@@ -327,9 +327,14 @@ def is_near(place, entry, area, files, areas, told):
         return None
     if within(what, entry, area, files):
         return True
-    if (side := leftright.side_named(what)) and names_nothing(what):
-        lies = leftright.lies(plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()), area, *demands.spot(entry)[:2])
-        return lies and lies == side
+    part = furniture.part_of(what) if names_nothing(what) else ""
+    at_wall = None
+    if part in ("left", "right") or part in ("wall", "corner", "middle") and f"{area}.are" in files:  # the room tells it
+        plan = plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
+        there = leftright.in_part(plan, area, *demands.spot(entry)[:2], part) if part in ("left", "right") or plan.tileset(area).interior else None
+        if there or part in ("left", "right"):
+            return there
+        at_wall = there if part == "wall" else None  # nobody says how large a corner is, or the middle: whoever stands beside it is left to the eyes
     those = [one for where, one in demands.meant(what, files, areas) if where == area and one is not entry]
     if re.search(r"(?:^|\s)(?:walls?|corners?)$", what, re.I) and names_nothing(what):
         those = [one for one in those if re.fullmatch(r"(?:\w+ )?(?:walls?|corners?)", creatures.called(one), re.I)]  # a wall map is no wall
@@ -338,7 +343,7 @@ def is_near(place, entry, area, files, areas, told):
         return any(math.dist((x, y), spot) < NEAR + 3 for spot in edge)
     if not those:
         told.append("" if names_nothing(what) else f"no {re.sub(rf'^{demands.FIRST} ', '', what)} is there")
-        return None if names_nothing(what) else False
+        return at_wall if names_nothing(what) else False
     return min(math.dist((x, y), demands.spot(one)[:2]) for one in those) <= REACH.get(how, NEAR)
 
 

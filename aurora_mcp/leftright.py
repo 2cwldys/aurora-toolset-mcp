@@ -35,6 +35,21 @@ def side_named(words):
     return hit["side"].lower() if hit else ""
 
 
+def in_part(plan, area, x, y, part):
+    """Whether a spot is in this part of its room: "left", "right", "middle", "wall", "corner". None if nobody can tell. The room is as wide as the open floor around it: whatever stands there doesn't count"""
+    if part in ("left", "right"):
+        side = lies(plan, area, x, y)
+        return side and side == part
+    ground = walk.Walk(plan.drv.check.files()[f"{area}.are"], plan.tileset(area), plan.haks())
+    far = lambda way: sorted(ground.open_for(x + a * math.cos(math.radians(way)), y + a * math.sin(math.radians(way)), way, 40) for a in (-1.5, 0, 1.5))[1]  # a door is no end of the wall
+    north, west, south, east = map(far, (0, 90, 180, 270))
+    if part == "middle":
+        return all(abs(a - b) <= 0.5 * (a + b) + 2 for a, b in ((north, south), (west, east)))
+    if part == "wall":
+        return min(north, west, south, east) <= 3
+    return max(min(north, south), min(west, east)) <= 5 if part == "corner" else None
+
+
 def lies(plan, area, x, y):
     """On which side of its room a spot is: "left", "right" or "middle". None outside, and where no room is"""
     files, tileset = plan.drv.check.files(), plan.tileset(area)

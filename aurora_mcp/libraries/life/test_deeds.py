@@ -220,6 +220,18 @@ class Deeds(unittest.TestCase):
         with mock.patch.object(deeds.leftright, "lies", lambda *_: None):  # outdoors nobody can tell
             self.assertEqual(self.states("A guard stands on the left", two), [OPEN])
 
+    def test_whether_they_stand_at_the_wall(self):
+        """No file lists a wall, but the room has some: "in a row at the wall" was left to the user, however well they stood"""
+        two = {**area(*[somebody("Guard", 5, y, "stand") for y in (1, 2)]), "yard.are": b""}
+        name = next(name for name in two if name.endswith(".git"))[:-4]
+        two[f"{name}.are"] = b""
+        for inside, there, state in ((True, True, THERE), (True, False, WRONG), (True, None, OPEN), (False, True, OPEN)):
+            plan = mock.Mock(tileset=lambda _: mock.Mock(interior=inside))
+            with mock.patch.object(deeds.plans, "Plan", lambda *_: plan), mock.patch.object(deeds.leftright, "in_part", lambda *_: there):
+                self.assertEqual(self.states("Two guards stand at the wall", two), [state], (inside, there))
+        with mock.patch.object(deeds.plans, "Plan", lambda *_: mock.Mock(tileset=lambda _: mock.Mock(interior=True))), mock.patch.object(deeds.leftright, "in_part", lambda *_: False):
+            self.assertEqual(self.states("Two guards stand in the corner", two), [OPEN])  # who is to say how large a corner is
+
     def test_whether_they_do_it_and_there(self):
         wish, table = "two guests sit at the long table", thing("Long Table", 5, 5)
         self.assertEqual(self.states(wish, area(table, *[somebody("Guest", 5 + n, 6, "sit") for n in range(2)])), [THERE])
