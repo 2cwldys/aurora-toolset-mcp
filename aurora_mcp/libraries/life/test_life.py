@@ -89,6 +89,14 @@ class World(unittest.TestCase):
 
 
 class Words(unittest.TestCase):
+    def test_a_long_pattern_is_only_built_if_it_is_asked(self):
+        """The patterns for where somebody walks have thirty thousand letters, and with the name of each new person they are others: a quarter of a second for "a priest who prays", who walks nowhere"""
+        for sentence, many in (("A priest called Obo", 0), ("Obo stands at the Obo", 1), ("Obo walks from the Obo to the well", 1)):
+            built, usual = [], doing.re.compile
+            with mock.patch.object(doing.re, "compile", lambda pattern, flags=0: built.append(len(pattern)) or usual(pattern, flags)):
+                doing.understood(sentence, ("Obo",))
+            self.assertEqual(sum(long > 20000 for long in built), many, (sentence, built))
+
     def test_what_somebody_does_with_voice_or_hand_is_shown(self):
         for sentence, place, line in (("six townspeople murmur", None, "*murmurs*"), ("a pilgrim hums", None, "*hums*"), ("a crier calls out the news", None, "*shouts*"), ("a dog fights over a bone", None, "*growls*"), ("a wolf howls at the moon", None, "*howls*"),
                                       ("a baker points at the thief", None, "*points at the thief*")):

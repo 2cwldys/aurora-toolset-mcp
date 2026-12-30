@@ -256,11 +256,11 @@ def understood(sentence, names=(), speech=True, here=()):
     several = SEVERAL if ARE_SEVERAL.match(text) else {}
     verb = re.compile(rf"(?:(?P<first>{DAY}|{NIGHT})[\s,]*)?{LINK}(?:(?P<early>{DAY}|{NIGHT})[\s,]*)?\b(?:(?:{OFTEN})\s+)?"
                       rf"(?:{'|'.join(f'(?P<{do}>{said}{chr(124) + several[do] if do in several else str()})' for do, said in VERBS.items())})(?!\w)", re.I)
-    more, roams = (re.compile(rf"\s*,?\s*(?:(?P<time>{DAY}|{NIGHT})|(?P<route>(?:between|from)\s+(?P<a>{stop})(?P<rest>(?:\s*(?:,|and|to|via|then)\s*)+{stop}(?:(?:\s*(?:,|and|to|via|then)\s*)+{then})*))|(?P<often>{OFTEN})(?!\s+(?:{place})\b)"
-                              rf"|(?P<how>{WHERE}|through|across)\s+{OF_THE_BODY}(?P<what>{there})|(?:with|to)\s+(?P<to>{whom})|about\s+(?P<topic>(?:the |his |her |their |an? )?[\w'-]+))(?![\w'-])", re.I)
+    more, roams = (functools.cache(lambda stop=stop, then=then, there=there: re.compile(rf"\s*,?\s*(?:(?P<time>{DAY}|{NIGHT})|(?P<route>(?:between|from)\s+(?P<a>{stop})(?P<rest>(?:\s*(?:,|and|to|via|then)\s*)+{stop}(?:(?:\s*(?:,|and|to|via|then)\s*)+{then})*))|(?P<often>{OFTEN})(?!\s+(?:{place})\b)"
+                              rf"|(?P<how>{WHERE}|through|across)\s+{OF_THE_BODY}(?P<what>{there})|(?:with|to)\s+(?P<to>{whom})|about\s+(?P<topic>(?:the |his |her |their |an? )?[\w'-]+))(?![\w'-])", re.I))  # only made if it is asked: with thirty thousand letters each takes a while
                    for stop, then, there in ((noun, noun, noun), (any_, further, rf"(?:{noun}|{SMALL}{VILLAGE})")))  # the second one for whoever walks
-    direct = re.compile(rf"\s+(?P<what>{noun})(?!\w)|\s+(?P<to>(?:the|his|her|their)\s+[\w'-]+)(?!\w)", re.I)
-    round_ = re.compile(rf"\s+(?P<what>{noun}|{SMALL}{VILLAGE})(?!\w)", re.I)
+    direct = lambda: re.compile(rf"\s+(?P<what>{noun})(?!\w)|\s+(?P<to>(?:the|his|her|their)\s+[\w'-]+)(?!\w)", re.I)
+    round_ = lambda: re.compile(rf"\s+(?P<what>{noun}|{SMALL}{VILLAGE})(?!\w)", re.I)
     start = 0
     while hit := verb.search(covered(text), start):
         do, end, how, what, to, stations = hit.lastgroup, hit.end(), "", "", "", ()
@@ -278,10 +278,10 @@ def understood(sentence, names=(), speech=True, here=()):
         time = "night" if re.fullmatch(NIGHT, hit["first"] or hit["early"] or "", re.I) else "day" if hit["first"] or hit["early"] else ""
         if do == "read" and (goal := re.compile(rf"\s+{SMALL}(?:(?!in\b|at\b)[\w'-]+\s+){{0,2}}?(?:books?|scrolls?|letters?|maps?|tomes?|poems?)\b", re.I).match(covered(text), end)):
             end = goal.end()
-        if do in ("guard", "patrol", "sweep", "work", "drink", "read", "play") and (goal := (round_ if do == "patrol" else direct).match(covered(text), end)) and not (do in ("drink", "read", "play") and not goal["what"]):
+        if do in ("guard", "patrol", "sweep", "work", "drink", "read", "play") and (goal := (round_ if do == "patrol" else direct)().match(covered(text), end)) and not (do in ("drink", "read", "play") and not goal["what"]):
             what, to, end = shorter(goal["what"]), "" if do == "patrol" else shorter(goal["to"]), goal.end()
             how = "at" if what else ""
-        while tail := (roams if do == "patrol" else more).match(covered(text), end):
+        while tail := (roams if do == "patrol" else more)().match(covered(text), end):
             if tail["to"] and do not in (*BESIDES, "dance", "guard", "patrol", "sit", "stand", "play") or tail["topic"] and do != "talk":
                 break
             if tail["time"]:

@@ -2130,6 +2130,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **A priest who walks nowhere waited for the pattern of a walk.** What somebody does is found with patterns that hold the names of all who are there, so with each new person they are other ones, and
+  with thirty thousand letters each takes 40 ms to build. Four were built for each sentence, and most of them nobody asked. They are only built when a sentence comes to them now.
+  (`test_life.Words.test_a_long_pattern_is_only_built_if_it_is_asked`)
 - **The baker's bread lay on the cobbles** (`wishes/wares.py`): the market of a city's tileset counted as his stall, so none was made, and nothing can lie on a piece of the ground. Goods need a stall
   that stands there as a thing. The first mend changed nothing: this check said "missing", another library had seen the tile and said "there", and the good answer wins. Who knows better than all others
   gives three values, see `demands.checked`. Test: `test_settled.Settled.test_goods_lie_on_a_stall_and_not_on_the_ground`.
