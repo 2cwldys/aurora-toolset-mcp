@@ -3218,6 +3218,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **What an agent had made never appeared in the window** (`toolset/page/desk.js`): the page asks every few seconds what is new, and the engine tells it once. When the reading right after that failed,
+  for the file was just being written on a busy computer, the page had crossed it off and went on showing the old tree until the next change. A renewal that fails is tried again with the next turn, up
+  to five times. Whoever asks for something that is told only once keeps in mind that it is still to be shown. Test: `test_what_an_agent_shows_and_makes_appears_there`, where one answer fails.
 - **A door that shuts itself after 0.3 seconds was shut before the test had knocked** (`toolset/test_home.py`), once on GitHub and never here: one door had to do for both questions, whether the code
   of before is refused and whether the door shuts itself, and the first `fetch` of a Node that has just begun took longer than the door stayed open. What has to stay open gets its real time, and what
   has to end is another door with a short one, for which the test waits until it is over, not for a fixed time (`test_a_code_grows_old_and_a_door_through_which_nobody_came_shuts_itself`).
