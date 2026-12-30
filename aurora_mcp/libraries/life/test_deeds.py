@@ -104,6 +104,13 @@ class Deeds(unittest.TestCase):
             self.assertTrue([one for one in demands.heard(wish) if one.kind == "thing" and "books" in one.words], wish)
             self.assertFalse([words for words, *_ in self.heard(wish) if "books" in words], wish)
 
+    def test_a_row_is_looked_for(self):
+        """Nobody looked whether they stand in a row, and "no lin is there" was the answer to "in a line\""""
+        three = lambda *spots: area(*[somebody("Maid", *spot) for spot in spots])
+        for wish in ("Three maids stand in a line.", "Three maids stand in a neat row."):
+            self.assertEqual(self.heard(wish), [(wish[12:-1], "doing", "Three maids")])
+            self.assertEqual([self.states(wish, three(*spots)) for spots in (((1, 1), (2, 2), (3, 3)), ((1, 1), (2, 1), (1.5, 2.5)), ((1, 1), (2, 1), (9, 1)))], [[THERE], [WRONG], [WRONG]])
+
     def test_the_reason_is_no_place(self):
         """"At the wall because": no wall of that name was there, and three more children were made"""
         self.assertEqual(self.heard("Three guards stand in a row at the wall because they were late"), [("stand in a row at the wall", "doing", "Three guards"), ("because they were late", "talk", "Three guards")])

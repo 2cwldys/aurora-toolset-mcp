@@ -17,6 +17,7 @@ from nwn.types import FileMagic
 import arrange
 import aurora_mcp
 import company
+import deeds
 import dialogs
 import doing
 import evenings
@@ -670,6 +671,23 @@ class Places(World):
                 self.assertFalse(room.behind(*room.far_off()[:2]), turn)
         self.assertLess(math.dist(at(first), at(second)), 4)  # they play together
         self.assertTrue(room.aside(*at(first)) and room.aside(*at(second)))
+
+    def test_who_stands_in_a_row_stands_on_one_line(self):
+        """"In a row at the wall" were eight children in a loose crowd"""
+        plan, area, layout, _ = self.hall("a dining hall", wide=14, high=14)
+        git_data = whole.written(load_gff(plan.drv.check.kept[f"{area}.git"])[0], b"GIT ")
+        def placed(many, what):
+            one = company.Someone("child", doing.Act("stand", "at" if what else "", what), many, "Child", True, row=True)
+            found, notes = company.places(layout.room.space.ground, git_data, furniture.Store(), [one], layout.room.tiles, [door[:2] for door in layout.room.doors], inside=True)
+            return [(place.x, place.y) for place in found[0] if place], {place.turn for place in found[0] if place}, "\n".join(notes)
+        for many, what in ((8, "wall"), (4, "")):
+            spots, looks, told = placed(many, what)
+            self.assertTrue(deeds.is_row(spots, many), spots)
+            self.assertEqual((len(spots), len(looks), "in one row" in told), (many, 1, False), told)  # and all look the same way
+            self.assertGreater(min(math.dist(a, b) for n, a in enumerate(spots) for b in spots[:n]), 0.75)
+        spots, _, told = placed(60, "wall")
+        self.assertRegex(told, r"only \d+ of 60 Child have room in one row")
+        self.assertFalse(doing.understood("three children stand at the wall")[1].row)
 
     def test_two_places_outdoors_are_two_however_near_they_are(self):
         """The trolls of a bridge stood in the camp behind it: what lay close together was one place for all of them"""

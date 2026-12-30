@@ -33,6 +33,7 @@ class Doing(NamedTuple):
     says: tuple = ()  # its lines, "*...*" is shown
     also: tuple = ()  # what it does besides: "talk", "laugh", "drink", "cheer"
     huddle: bool = False  # close together was wanted
+    row: bool = False  # and side by side in one line
 
     @property
     def busy(self):
@@ -123,6 +124,7 @@ ANY_STOP = (rf"(?:the|an?|his|her|its|their)\s+(?:(?!(?:{WHERE}|through|across|b
 LINK = r"(?:[\s,;]*\b(?:and|who|that|which|while|then|they|he|she|it|is|are|was|were|also|both|all|always|just|shall|should|will|must|to|busy|(?:have|let|make|makes) (?:him|her|them|it)|busy)\b)*[\s,;]*"
 A_NOUN = r"\b(?:an?|the|his|her|its|their|with|for|of)\s+$"  # before "a sleeping cat", "a drinking horn"
 SO_MANY = rf"\W*(?:[^:]*:)?\W*(?:(?!some\b)(?:{whereto.COUNTS})|many|these|those|all(?: the)?)\s+(?:(?!(?:who|that|which|and|of)\b)[\w'-]+\s+){{0,2}}$"  # before "four old cooks in the kitchen": of several nobody says "cooks"
+IN_A_ROW = re.compile(rf"\s+in (?:an?|the|their) (?:(?:long|straight|single|neat|tidy) )?(?:row|line|queue)(?=\s*(?:$|[,.;:!?]|(?:{WHERE}|and|who)\b))", re.I)
 TOGETHER = r"\b(?:in a (?:tight |small |dense |close )?(?:crowd|huddle|group|circle|bunch|heap|cluster)|huddled(?: together)?|crowded(?: together)?|close together|shoulder to shoulder|side by side|tightly packed)\b"
 QUOTE = r"(?:\"[^\"]*\"|“[^”]*”)"
 
@@ -214,7 +216,8 @@ def understood(sentence, names=(), speech=True, here=()):
     if hit := next(furniture.books_held(covered(text)), None):  # a hand of the game holds no book, but who reads turns a page
         says.append("*turns a page*")
         text = f"{text[:hit.start()]}{'reads' if hit['holds'] else ''}{text[hit.end():]}"
-    if hit := re.search(rf"\s+in (?:an?|the|their) (?:(?:long|straight|single|neat|tidy) )?(?:row|line|queue)(?=\s*(?:$|[,.;]|(?:{WHERE}|and|who)\b))", covered(text), re.I):  # side by side at one place, and not each at another wall
+    if row := IN_A_ROW.search(covered(text)):  # side by side at one place, and not each at another wall
+        hit = row
         huddle, text = True, text[:hit.start()] + text[hit.end():]
     if hit := re.search(TOGETHER, covered(text), re.I):
         huddle, text = True, text[:hit.start()].rstrip(" ,") + " " + text[hit.end():]
@@ -296,7 +299,7 @@ def understood(sentence, names=(), speech=True, here=()):
                 text = before + " " + text[hit.end():]
     text = re.sub(r"\s+([,.;:])", r"\1", " ".join(text.split()))
     text = re.sub(r"(?:[\s,;]+(?:and|who|that|which|while|then|also|he|she|they|is|are))+[\s,;.]*$|[\s,;]+$", "", re.sub(r"^[\s,;]+", "", re.sub(r",\s*(?=[,.])", "", text)))
-    does = settled(acts, says, huddle)
+    does = settled(acts, says, huddle)._replace(row=bool(row))
     if dead:
         return text, does._replace(day=(does.day or Act("sleep"))._replace(do="sleep", dead=True), night=None, says=(), also=())
     if away and does.day and not does.day.what and not does.day.stations:

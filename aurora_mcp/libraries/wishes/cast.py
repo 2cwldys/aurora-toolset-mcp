@@ -137,7 +137,7 @@ def plainer(line):
     line = re.sub(r"(\b(?:in|at|into)\s+the\s+[\w-]+)\s+(?:beside|next to|near|behind|above|below)\s+the\s+[\w-]+", r"\1", line)  # "in the kitchen beside the hall" says where the kitchen is
     line = re.sub(r"(\b(?:beside|behind|at)\s+the\s+[\w-]+)\s+(?:in front of|before|behind|near|beside|next to)\s+(?:the|an?)\s+[\w-]+", r"\1", line)  # one place is enough: "beside the cauldron in front of the hut"
     line = re.sub(r"\bsit(s?)\s+at\s+desks?\b", r"sit\1 at the desks", line)
-    line = re.sub(r"\b(sits?|stands?|lies?|works?|kneels?|sleeps?)\s+(at|in|on|beside|near|behind|before)\s+an?\s+", r"\1 \2 the ", line, flags=re.I)
+    line = re.sub(r"\b(sits?|stands?|lies?|works?|kneels?|sleeps?)\s+(at|in|on|beside|near|behind|before)\s+an?\s+(?!(?:[\w-]+\s+)?(?:row|line|queue|circle|ring|group|crowd|huddle|bunch)\b)", r"\1 \2 the ", line, flags=re.I)
     return trimmed(re.sub(r"\s+(?:live|dwell)s?$", "", trimmed(line), flags=re.I))  # "where a smith and a baker live" says nothing of what they do
 
 

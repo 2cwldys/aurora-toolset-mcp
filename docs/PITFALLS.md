@@ -2503,6 +2503,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"In a row at the wall" was a loose crowd at the wall** (`company.in_row`, `deeds.is_row`): each looked for a spot of their own near the others. The first of them takes the line for all now, along the wall or across the way they look, and
+  who has no room on it is told. The check measured nothing, and asked for a place called "lin". Test: `test_who_stands_in_a_row_stands_on_one_line`, `test_a_row_is_looked_for`, `test_a_row_is_no_place_that_is_known`.
 - **"Two of them hold books" was a thing, and "One of them sleeps" nothing** (`deeds.OF_THEM`, `furniture.books_held`): a sentence that begins with a part of a group tells of those who were named before it, and the check counts only
   so many. No hand in the game holds a book: who has one shows "*turns a page*" now and then, and reads if nothing else is said. "A shelf with books" holds them for nobody. Test: `test_a_part_of_them_holds_books_or_sleeps`,
   `test_who_holds_a_book_reads`.

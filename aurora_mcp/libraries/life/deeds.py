@@ -1,6 +1,7 @@
 """What people do in a wish, where they do it and what they have to say, and whether that is so: for demands.HEARS and demands.CHECKS. It reads what living.py and the conversations left in the files of the
 module or of a preview. Whom and what the words mean, the other libraries tell (demands.MEANT)"""
 import functools
+import itertools
 import math
 import re
 from typing import NamedTuple
@@ -198,7 +199,9 @@ def hears(wish, so_far=()):
             elif way := FAR_FROM.match(wish, end, till):
                 end = way.end()
             else:
-                if not PLACE.match(wish, end, till) and (what := OBJECT.match(wish, end, till)):
+                if row := doing.IN_A_ROW.match(wish, end, till):
+                    end = row.end()
+                elif not PLACE.match(wish, end, till) and (what := OBJECT.match(wish, end, till)):
                     end = what.end()
                 if place := PLACE.match(wish, end, till) or re.compile(r"\s+for\s+[\w'’-]+").match(wish, end, till):  # "begs for water"
                     end = place.end()
@@ -319,8 +322,24 @@ def is_near(place, entry, area, files, areas, told):
     return min(math.dist((x, y), demands.spot(one)[:2]) for one in those) <= REACH.get(how, NEAR)
 
 
+def is_row(spots, many):
+    """Whether so many of these spots lie on one line, each at most 2 m from the next"""
+    for (x, y), (a, b) in itertools.combinations(spots, 2):
+        far = math.dist((x, y), (a, b)) or 1
+        line = sorted(((p - x) * (a - x) + (q - y) * (b - y)) / far for p, q in spots if abs((p - x) * (b - y) - (q - y) * (a - x)) / far < 0.4)
+        run = most = 1
+        for one, other in itertools.pairwise(line):
+            run = run + 1 if other - one < 2.1 else 1
+            most = max(most, run)
+        if most >= many:
+            return True
+    return False
+
+
 def deed(demand, files, areas):
     told, words = [], in_order(demand.words)
+    row = doing.IN_A_ROW.search(words)
+    words = f"{words[:row.start()]}{words[row.end():]}" if row else words
     those = demands.meant(demand.about, files, areas)
     if not those:
         return MISSING, "nobody is there who could do it"
@@ -341,7 +360,7 @@ def deed(demand, files, areas):
     lines = demand.how.partition('who="')[2].partition('"')[0].split("\\n")
     if verb and not part and len(lines) > 1 and (its := next((line for line in lines if re.match(demands.NUMBER.pattern, line, re.I) and re.search(rf"\b{re.escape(verb[0])}\b", line, re.I)), None)):
         many = min(many, demands.number(its, noun))  # "seven children sit at the desks, and three of them stand": four sit
-    good, open_, wrong = 0, 0, []
+    good, open_, wrong, spots = 0, 0, [], []
     for area, entry in those:
         points = {str(one.get("Tag", "")) for one in demands.opened(files[f"{area}.git"]).get("WaypointList", ())}
         its, has = does(entry, points)
@@ -355,8 +374,11 @@ def deed(demand, files, areas):
             continue
         near = is_near(place, entry, area, files, areas, told) if place and not wanted.startswith("*points") else True  # one points at what is far away
         good, open_ = good + (near is True), open_ + (near is None)
+        spots += [demands.spot(entry)[:2]] * (near is not False)
         if near is False:
             wrong.append(f"{name} is not {place[0].strip()}")
+    if row and many > 1 and good + open_ >= many and not is_row(spots, many):
+        return WRONG, "they don't stand in one row"
     if good >= many:
         return THERE, ""
     if good + open_ >= many:
