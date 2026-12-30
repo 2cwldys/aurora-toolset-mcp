@@ -114,7 +114,7 @@ BEFORE_NOUN = r"sleeping|sitting|seated|patrolling|dancing|juggling|praying|knee
 WHERE = furniture.NEXT_TO + r"|in front of|on both sides of|all around|next to|close to|inside|at|on|in|by|near|beside|before|behind|around|round|along|against|outside|over|underneath|under|beneath"  # those of several words first
 OF_THE_BODY = r"(?!(?:his|her|their|its|both|each)\s+(?:(?:left|right|own|bare)\s+)?(?:heads?|necks?|hands?|shoulders?|fac(?:e|es)|foot|feet|belts?|backs?|collars?|waists?|hips?|sides?|arms?|legs?|fingers?|chests?|brows?|ears?|nos(?:e|es)|laps?|hair)\b)"  # "a wreath on her head" is worn there, and nobody goes to the head of the table for it
 ROOMS = ("doors?|doorways?|gates?|gateways?|entrances?|exits?|walls?|corners?|(?:open )?(?:middle|cent(?:er|re))|head|end|thrones?|seats?|tables?|beds?|fires?|hearths?|forges?|anvils?|altars?|bars?|counters?|stoves?|wells?|fountains?|stalls?|statues?|"
-         "stages?|cells?|cages?|dance floor|floor|ground|crowd|" + furniture.UNNAMED)  # what is there without being furniture, or has a shorter name
+         "stages?|platforms?|podiums?|dais|cells?|cages?|dance floor|floor|ground|crowd|" + furniture.UNNAMED)  # what is there without being furniture, or has a shorter name
 FAR = r"rooms? \d+(?:[+&]\d+)*|inns?|taverns?|houses?|homes?|barracks|temples?|church(?:es)?|castles?|kitchens?|bedrooms?|library|libraries|shops?|market(?:place)?|squares?|gardens?|courtyards?|halls?|rooms?|towers?|bridges?|docks?|streets?|fields?|stables?|mines?|smithy|camps?|cellars?|huts?|cottages?|cabins?|farmhouses?|barns?|(?:wind|water)?mills?|shacks?|school(?:house)?s?|manors?|palaces?|lighthouses?|shrines?|monaster(?:y|ies)"
 SMALL = r"(?:(?:the|an?|his|her|its|their|each|every|both|some|this|that|either)\s+)*"
 DAY, NIGHT = r"(?:by day|(?:during|in) the day(?:time)?|at daytime|in daylight|all day(?: long)?|until dusk)", r"(?:at night|by night|(?:during|in) the night|at nighttime|after dark|all night(?: long)?|when it is dark)"
@@ -126,7 +126,7 @@ LINK = r"(?:[\s,;]*\b(?:and|who|that|which|while|then|they|he|she|it|is|are|was|
 A_NOUN = r"\b(?:an?|the|his|her|its|their|with|for|of)\s+$"  # before "a sleeping cat", "a drinking horn"
 SO_MANY = rf"\W*(?:[^:]*:)?\W*(?:(?!some\b)(?:{whereto.COUNTS})|many|these|those|all(?: the)?)\s+(?:(?!(?:who|that|which|and|of)\b)[\w'-]+\s+){{0,2}}$"  # before "four old cooks in the kitchen": of several nobody says "cooks"
 IN_A_ROW = re.compile(rf"\s+in (?:an?|the|their) (?:(?:long|straight|single|neat|tidy) )?(?:row|line|queue)(?=\s*(?:$|[,.;:!?]|(?:{WHERE}|and|who)\b))", re.I)
-TOGETHER = r"\b(?:in a (?:tight |small |dense |close )?(?:crowd|huddle|group|circle|bunch|heap|cluster)|huddled(?: together)?|crowded(?: together)?|close together|shoulder to shoulder|side by side|tightly packed)\b"
+TOGETHER = r"\b(?:hand in hand|arm in arm|in a (?:tight |small |dense |close |half[- ]?|semi-?)?(?:crowd|huddle|group|circle|bunch|heap|cluster)|huddled(?: together)?|crowded(?: together)?|close together|shoulder to shoulder|side by side|tightly packed)\b"
 QUOTE = r"(?:\"[^\"]*\"|“[^”]*”)"
 
 

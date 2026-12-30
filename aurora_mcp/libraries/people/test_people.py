@@ -291,6 +291,13 @@ class People(base.WithToolset):
             one = who(words)
             self.assertEqual((one.wears, one.unused, one.values["Faction"]), (["dagger"], [], "Commoner"), words)
 
+    def test_who_raises_a_dagger_has_one(self):
+        """High Priestess Nerissa became a dagger with the name "High Priestess Raises a Crooked Dagger\""""
+        who = self.society()
+        for words in ("a goblin raises a dagger", "a goblin brandishes a dagger", "a goblin who lifts his dagger", "a goblin raises a crooked dagger"):
+            one = who(words)
+            self.assertEqual((one.wears, one.called.lower() if hasattr(one, "called") else "goblin"), (["dagger"], "goblin"), words)
+
     def test_a_weapon_that_nobody_sees_is_told(self):
         """A troll is a single model without hands for a weapon. The answer said that it wears a club, and none was to be seen"""
         rules = mock.Mock(haks=(), rows=lambda name: [{"MODELTYPE": "P"}, {"MODELTYPE": "S"}, {"MODELTYPE": "L"}])

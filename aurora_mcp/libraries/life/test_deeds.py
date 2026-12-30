@@ -151,6 +151,16 @@ class Deeds(unittest.TestCase):
             self.assertEqual(self.heard(wish), [(wish[12:-1], "doing", "Three maids")])
             self.assertEqual([self.states(wish, three(*spots)) for spots in (((1, 1), (2, 2), (3, 3)), ((1, 1), (2, 1), (1.5, 2.5)), ((1, 1), (2, 1), (9, 1)))], [[THERE], [WRONG], [WRONG]])
 
+    def test_how_they_stand_is_no_place(self):
+        """Eight villagers danced hand in hand, and the check said that no hand is there"""
+        ring = lambda does, *spots, **things: area(*[somebody("Villager", *spot, does) for spot in spots], *things.values())
+        spots = ((9, 10), (11, 10), (10, 11.2))
+        self.assertEqual(self.states("Three villagers dance hand in hand.", ring("dance", *spots)), [THERE])
+        kneel = "Three villagers kneel in a half circle before the altar."
+        self.assertEqual([self.states(kneel, ring("pray", *spots, altar=thing("Altar", *at))) for at in ((10, 13), (30, 30))], [[THERE], [WRONG]])
+        plays = "Three villagers play on a small wooden platform."
+        self.assertEqual([self.states(plays, ring("play", *spots, stage=thing("Platform", *at)))[0] for at in ((10, 10), (30, 30))], [THERE, WRONG])
+
     def test_somebody_sits_between_two_others(self):
         """"Between two of the bigger boys sits a small girl": the place and the verb were heard by nobody"""
         wish = "Six boys stand there. Between two of the bigger boys sits a girl."

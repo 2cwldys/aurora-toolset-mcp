@@ -800,6 +800,11 @@ class Insides(unittest.TestCase):
         with mock.patch.dict(SETS, ttr01=MEADOW):  # nothing was asked for in it, so it isn't taken for a cave
             self.assertRegex("\n".join(Pretend().begin("Millbrook")[1]), "nearest one that is known: open country")
 
+    def test_a_snowman_is_no_winter_land(self):
+        """ "There is a snowman" made an area of that name"""
+        for words, sky in (("a snowman", False), ("two snow men", False), ("a snowball", False), ("a snowy pass", True), ("snow", True), ("a snowfield", True)):
+            self.assertEqual(bool(insides.SKY.search(words)), sky, words)
+
     def test_another_word_for_a_place_is_that_place(self):
         """A gym, a hallway and a prison cell were twelve by twelve tiles of open country"""
         self.assertEqual([insides.plainer(words) for words in ("a gym", "Old Gym", "a small gym with a bench", "a wood", "a wood carving", "a cellar with a secret passage", "a hut", "a cell phone", "a hotel", "an igloo")],

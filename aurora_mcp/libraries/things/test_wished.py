@@ -42,6 +42,9 @@ class Wished(unittest.TestCase):
         self.assertEqual([(one.words, one.kind, one.many, one.about) for one in demands.heard("glowing mushrooms, picks and two shovels, some ore. A smith at the anvil") if one.kind],
                          [("glowing", "looks", 1, "mushrooms"), ("mushrooms", "thing", 2, ""), ("picks", "thing", 2, ""), ("two shovels", "thing", 2, ""), ("some ore", "thing", 1, "")])
 
+    def test_a_snowman_is_a_thing(self):
+        self.assertEqual([(one.words, one.kind, one.how) for one in demands.heard("There is a snowman.")], [("a snowman", "thing", 'make_thing(what="a snowman", area="AREA")')])
+
     def test_the_call_that_brings_it_is_understood(self):
         for one in demands.heard("glowing mushrooms, picks and shovels, gold ore"):
             if one.kind:

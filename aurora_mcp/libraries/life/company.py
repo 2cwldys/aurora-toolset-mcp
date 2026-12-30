@@ -309,7 +309,7 @@ class Company:
             return [goal._replace(name=f"the {side} corner") for goal in out if leftright.on_side(self.room, (), side)(*goal[:2])] if side else out
         if side := leftright.side_named(said):  # the doors of the room are in the order in which one comes in
             return [Target(*leftright.spot(self.room, (), side), None, name=f"the {side}", kind="side")]
-        if re.search(r"\bstage$", one) and (found := self.by_name(said) or self.by_name("stage")):  # one that was made stands somewhere, any other is just the open middle
+        if re.search(r"\b(?:stage|platform|podium|dais)$", one) and (found := self.by_name(said) or self.by_name(one.split()[-1]) or self.by_name("stage")):  # one that was made stands somewhere, any other is just the open middle
             return [goal._replace(kind="stage") for goal in found]
         if re.search(r"middle|cent(?:er|re)|floor|ground|dance|hall$|room$|stage|courtyard|square", said) and not self.thing_targets(SAME.get(one, ())):
             return [Target(*self.open_spot(), None, name="the middle", kind="middle")]
@@ -349,7 +349,7 @@ class Company:
     def without_its_first_word(self, said, titles):
         """The main throne is a throne, "the other throne" is the second one, and "the king's throne" the one next to him -> [Target], see named_target"""
         first, _, rest = said.partition(" ")
-        found = self.named_target(rest, titles) if rest else []
+        found = self.named_target(rest, titles) if rest else []  # and an "old broken cart" is the cart
         if first in ("other", "second") and len(found) > 1:
             return [*found[1:], found[0]]
         whose = re.sub(r"['’]s?$", "", first)

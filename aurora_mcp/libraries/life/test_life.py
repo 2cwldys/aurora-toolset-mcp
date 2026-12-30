@@ -89,6 +89,13 @@ class World(unittest.TestCase):
 
 
 class Words(unittest.TestCase):
+    def test_hand_in_hand_is_no_place(self):
+        """ "No hand is there" was the answer to dancers hand in hand, and "no half circle" to those who kneel in one"""
+        for sentence, do, what in (("eight villagers dance hand in hand", "dance", ""), ("eight villagers dance hand in hand around the well", "dance", "well"), ("two lovers dance arm in arm", "dance", ""), ("cultists kneel in a half circle before the altar", "pray", "altar")):
+            day = self.understood(sentence)[2].day
+            self.assertEqual((day.do, day.what), (do, what), sentence)
+            self.assertTrue(self.understood(sentence)[2].huddle, sentence)
+
     def test_who_squats_sits_on_the_ground(self):
         for sentence in ("two guards squat in the shade", "a guard squats in the shade", "a guard who is squatting in the shade"):
             self.assertEqual(self.understood(sentence)[2].day.do, "rest", sentence)
@@ -694,6 +701,12 @@ class Places(World):
         self.settle(self.plan, self.area, Wish("stands at the door", entries=(0,), title="Noble"))
         noble, values = self.people()[0]
         self.assertEqual((scenes.adjusted(noble).get("off"), values.get("AU_HIGH")), (None, None))  # down again
+
+    def test_a_small_wooden_platform_is_a_stage(self):
+        """ "No small wooden platform is there", though one had just been made: its name is only Platform"""
+        told = self.on_a_stage(("a fiddler plays on a small wooden platform", "noble"))
+        self.assertNotIn("NOT", told)
+        self.assertLess(next(iter(self.raised().values()))[0], 0.8)
 
     def test_who_stands_in_the_air_is_named_once_the_stage_is_gone(self):
         self.on_a_stage(("a noble stands on the stage", "noble"))

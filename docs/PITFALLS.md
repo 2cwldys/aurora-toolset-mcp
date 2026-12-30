@@ -1325,6 +1325,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A pattern that ends in `\w*` takes more words than meant.** `snow\w*` was a winter land, and so "There is a snowman" made an area with that name. Say what must not follow, and try the pattern on
+  words that only begin alike. Test: test_insides.Insides.test_a_snowman_is_no_winter_land.
 - **"A cave full of bats" was one bat with a long name.** The words of somebody began at the last "a" before them, and "full of" didn't end what stood before. So there was no cave. Now it does, and
   "full of", "crawling with" and "infested with" mean five at least. (`test_settled.Settled.test_a_cave_full_of_bats_is_a_place`)
 - **What was told of a door was told of the knight before it.** In "an old knight in chains, the third is empty and its door stands open" all of it went to the knight, and the deed "stands open" to
@@ -2631,6 +2633,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **How people stand together is no place.** For eight villagers who dance hand in hand the check looked for a hand, and for "in a half circle before the altar" for a half circle: both were called
+  wrong and asked for again. Such words stand in `doing.TOGETHER`, and the check takes them out before it looks for the place. A thing is found by its last word, too: the "small wooden platform" on
+  which somebody plays is called Platform. Tests: test_life.Words.test_hand_in_hand_is_no_place, test_deeds.Deeds.test_how_they_stand_is_no_place,
+  test_life.Places.test_a_small_wooden_platform_is_a_stage.
+- **What somebody does must go to whoever the sentence turns to.** "Eleven cultists kneel before the altar, on which lies a bound sailor" asked the cultists to lie there: a verb right before the next
+  person is that person's, and "on which" is the thing that was named last. "Two watchtowers with archers on them, a big fire with a boar on a spit" gave the archers a fire: a sentence in which nobody
+  does anything is a list, and its next comma begins the next thing. "A fiddler and a drummer play" becomes a line for each, so each of them "plays". The same wish had a live boar (whatever is on a
+  spit is food) and a man called Snowman. Tests: test_settled.Settled.test_a_deed_belongs_to_who_does_it, test_settled.Settled.test_groups_that_do_different_things,
+  test_asked.Asked.test_a_roast_and_a_snowman_are_nobody.
 - **There was no marsh behind the tower.** What lies outside was only heard after "Outside" or "In front of the tower lies". A sentence that begins with "The marsh behind the tower" makes that land
   too, and one comes into the tower from there. (`test_sites.Sites.test_the_land_beside_a_house_is_a_place`)
 - **All three floors of a tower had their rooms on the first one.** "The second floor is a laboratory" was read as one more room of the tower, and what stands in the bedroom on the top floor stood

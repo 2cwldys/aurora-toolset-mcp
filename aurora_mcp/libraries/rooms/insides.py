@@ -102,7 +102,7 @@ ROOF = re.compile(r"\b(?:interiors?|inside|indoors|rooms?|halls?|chambers?|cella
 FORT = r"(?:forts?|fortress(?:es)?|strongholds?|citadels?)"
 IN_THE_LAND = r"\s+(?:in|on|among|above|by|near)\s+(?:the\s+|an?\s+)?(?:[a-z]+\s+)?(?:hills?|mountains?|woods?|forests?|plains?|coast|cliffs?|border|frontier|river|pass|desert)"
 OUTSIDE = rf"(?:border|frontier|hill|mountain|coastal|forest|desert|river) {FORT}|{FORT}{IN_THE_LAND}"  # with walls and a gate: whoever sees the land around it is no longer inside
-OPEN = ((r"court ?yards?|ramparts?|battlements?|moats?|drawbridges?|(?:castle|palace|keep|fortress)(?:'s)? (?:exterior|grounds|gates?|walls?|yard)", "tno01"), (r"deserts?|dunes?|oasis", "ttd01"), (r"frozen|glacier|arctic|tundra", "tti01"), (r"snow\w*|winter\w*|icy", "tts01"), (r"tropic\w*|jungle|islands?|beach\w*|palms?", "ttz01"),
+OPEN = ((r"court ?yards?|ramparts?|battlements?|moats?|drawbridges?|(?:castle|palace|keep|fortress)(?:'s)? (?:exterior|grounds|gates?|walls?|yard)", "tno01"), (r"deserts?|dunes?|oasis", "ttd01"), (r"frozen|glacier|arctic|tundra", "tti01"), (r"snow(?! ?(?:m[ae]n|wom[ae]n|balls?|flakes?|shoes?|shovels?)\b)\w*|winter\w*|icy", "tts01"), (r"tropic\w*|jungle|islands?|beach\w*|palms?", "ttz01"),
         (r"forests?|woods|woodlands?|grove|glade", "ttf01"), (r"city|town|streets?|alleys?|harbou?r|docks?|plaza|(?<!village )market ?(?:squares?|places?)", "tcn01"),
         (r"village|hamlet|farms?|fields?|meadows?|hills?|roads?|paths?|rivers?|lakes?|ponds?|countryside|rural|plains?|camp|swamps?|marsh\w*|garden|graveyard|cemetery|valley|clearing|outside|outdoors", "ttr01"))
 SKY = re.compile(rf"\b(?:{'|'.join(words for words, _ in OPEN)})\b", re.I)

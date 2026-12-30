@@ -64,6 +64,30 @@ class Settled(unittest.TestCase):
         self.assertEqual(self.lines("In the first room two guards sleep, in the second a bard plays the lute and in the last sits a maid."), ["two guards sleep, in the first room", "a bard plays the lute in the second room", "a maid sits in the last room"])
         self.assertEqual(self.lines("A guard sleeps in the hall, and the gate stands open."), ["A guard sleeps in the hall"])
 
+    def test_a_deed_belongs_to_who_does_it(self):
+        """The cultists were asked to lie on the altar, the archers stood on "a big fire on a spit", the drummer "play", and High Priestess Nerissa was a dagger"""
+        for wish, lines in (("Eleven cultists kneel before the altar, on which lies a bound sailor. High priestess Nerissa raises a crooked dagger.",
+                             ["Eleven cultists kneel before the altar", "a bound sailor lies on the altar", "Nerissa: a high priestess raises a crooked dagger"]),
+                            ("In the yard stands a cart, beside it sits a farmer.", ["a farmer sits beside the cart"]),
+                            ("Two watchtowers with archers on them, a big fire with a boar on a spit.", ["two archers stand beside the watchtower"]),
+                            ("A fiddler and a drummer play on the stage.", ["A fiddler plays on the stage", "a drummer plays on the stage"]),
+                            ("A knight and a maid dance, and two boys watch.", ["A knight dances", "a maid dances", "two boys watch"]),
+                            ("The sailor's brother Tom waits outside in a rowboat, he gives you 300 gold.", ["Tom: the brother waits outside in a rowboat, he gives you 300 gold"])):
+            self.assertEqual(self.lines(wish), lines, wish)
+        self.assertEqual([one.words for one in self.of("Eleven cultists kneel before the altar, on which lies a bound sailor.", "doing")], ["kneel before the altar"])
+
+    def test_the_platform_they_play_on_is_made(self):
+        """They played on no platform, and nobody said that there was none"""
+        things = lambda wish: [(one.words, one.how) for one in self.of(wish, "thing")]
+        self.assertEqual(things("A fiddler plays on a small wooden platform."), [("a small wooden platform", 'make_thing(what="a small wooden platform", area="AREA")')])
+        self.assertEqual(things("A boy cries beside the snowman."), [("the snowman", 'make_thing(what="a snowman", area="AREA")')])
+        self.assertEqual(things("A mayor stands on the platform."), [])  # that one is there already
+
+    def test_groups_that_do_different_things(self):
+        """ "In three groups" went into each line, and those who sharpen their axes were a part of those who sleep"""
+        wish = "Ten orcs in three groups: four sleep around the fire, three sharpen their axes, three fight each other for fun."
+        self.assertEqual(self.lines(wish), ["four orcs sleep around the fire", "three orcs sharpen their axes", "three orcs fight each other for fun"])
+
     def test_a_cave_full_of_bats_is_a_place(self):
         """All of it was one person, "a cave full of bats", and there was neither a cave nor more than one bat"""
         for wish, place, folk in (("A secret door leads to an old drain full of trolls.", "an old drain", "five trolls"), ("A cellar full of drunken guards.", "A cellar", "five drunken guards"),

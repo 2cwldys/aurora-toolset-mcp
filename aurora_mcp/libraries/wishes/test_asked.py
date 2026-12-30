@@ -186,6 +186,12 @@ class Asked(unittest.TestCase):
         """"Between two guards sits a girl" made the call who="two\""""
         self.assertEqual([one.how for one in demands.heard("Between two guards sits a small girl.") if one.words == "two guards"], ['make_person(area="AREA", who="two guards")'])
 
+    def test_a_roast_and_a_snowman_are_nobody(self):
+        """A live boar stood beside the fire on which it was roasted, and the snowman was a man"""
+        for wish in ("A big fire with a wolf on a spit.", "A dog turning on a spit.", "A wolf is roasted over a spit.", "The snowman has a hat.", "A strawman stands in the field."):
+            self.assertEqual(self.heard(wish), [], wish)
+        self.assertEqual([one[0] for one in self.heard("A wolf on a hill.")], ["A wolf"])
+
     def test_who_counts_money_is_no_count(self):
         self.assertEqual([one[0] for one in self.heard("Five thieves drink and count money")], ["Five thieves"])
         self.assertEqual([one[0] for one in self.heard("A count drinks there")], ["A count"])
