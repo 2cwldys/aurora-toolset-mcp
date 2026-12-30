@@ -7,6 +7,7 @@ import demands
 import dialogs
 import furniture
 import groups
+import mimes
 import naming
 import openair
 import whereto
@@ -25,7 +26,7 @@ WHO = re.compile(r"\b(?P<him>him|her|them|(?<=beside )it|(?<=behind )it|(?<=near
 ITEM = r"(?:(?!(?:and|each|with|who)\b)[\w'-]+\s?){1,3}"
 EACH = re.compile(rf",?\s*\b(?:one\s+)?(?:each\s+)?(?:for|of|from)\s+(?P<list>{ITEM}(?:,\s*{ITEM})+,?\s*\band\s+{ITEM})", re.I)
 DOES = (r"(?:sits?|stands?|plays?|sleeps?|guards?|walks?|works?|patrols?|lies?|lie|kneels?|drinks?|eats?|dances?|sings?|waits?|reads?|prays?|cooks?|talks?|rests?|keeps?|watch(?:es)?|leans?|begs?|wanders?|paces?|sweeps?|serves?|carr(?:y|ies)|holds?|"
-        r"wears?|cleans?|hides?|plays?|fish(?:es)?|mends?|repairs?|argues?|laughs?|snores?|coughs?|sneezes?|yawns?|growls?|barks?|howls?|purrs?|bleats?|moos?|neighs?|clucks?|meows?|squabbles?|quarrels?|bickers?|writes?|brews?|rings?|tends?|digs?|chops?|saws?|trains?|lifts?|hands?|stirs?|sharpens?|whets?|fights?(?=\s+(?:with|each|against|over|for))|bakes?|sews?|knits?|weaves?|cheers?|gambles?|juggles?|weeps?|mourns?|whispers?|studies|study|rolls?|shovels?|peels?|counts?|tastes?|shouts?|waves?|hammers?|polish(?:es)?|grinds?|kneads?|pours?|hauls?|loads?|stacks?|drags?|throws?|paints?|pulls?|push(?:es)?|howls?|barks?|crawls?|chases?|boasts?|moans?|groans?|screams?|runs?|rows?|shovels?|scrubs?|wash(?:es)?|feeds?|builds?|loads?|gossips?|quarrels?|fights?|swims?|jumps?|climbs?|flies|fly|flutters?|grazes?|hums?|murmurs?|mutters?|points?(?= (?:at|to))|calls? out|announces?|warms?(?= (?:his|her|their)))")
+        r"wears?|cleans?|hides?|plays?|fish(?:es)?|mends?|repairs?|argues?|laughs?|snores?|coughs?|sneezes?|yawns?|growls?|barks?|howls?|purrs?|bleats?|moos?|neighs?|clucks?|meows?|squabbles?|quarrels?|bickers?|writes?|brews?|rings?|tends?|digs?|chops?|saws?|trains?|lifts?|hands?|stirs?|sharpens?|whets?|fights?(?=\s+(?:with|each|against|over|for))|bakes?|sews?|knits?|weaves?|cheers?|gambles?|juggles?|weeps?|mourns?|whispers?|studies|study|rolls?|shovels?|peels?|counts?|tastes?|shouts?|waves?|hammers?|polish(?:es)?|grinds?|kneads?|pours?|hauls?|loads?|stacks?|drags?|throws?|paints?|pulls?|push(?:es)?|howls?|barks?|crawls?|chases?|boasts?|moans?|groans?|screams?|runs?|rows?|shovels?|scrubs?|wash(?:es)?|feeds?|builds?|loads?|gossips?|quarrels?|fights?|swims?|jumps?|climbs?|flies|fly|flutters?|grazes?|hums?|murmurs?|mutters?|points?(?= (?:at|to))|calls? out|announces?|warms?(?= (?:his|her|their))|" + mimes.DOES + ")")
 ASKS = re.compile(r"\s*(?:,\s*)?\b(?:(?:and\s+)?(?:who\s+)?(?:alone\s+)?knows?\s+(?:who|what|where|how|why|when|that|about|of|which)|asks? (?:for|the|about)|tells?|warns?|says?|complains?|praises?|explains?|speaks? of|gives? the quest)\b.*$", re.I | re.S)
 AWAY = re.compile(r"\b(?:never (?:arrived|came(?: back| home)?|returned)|(?:is|are|was|were) (?:gone|missing|lost)|(?:has|have) (?:been (?:gone|missing|lost|stolen|kidnapped|abducted|taken|dead)|run away|gone missing)|ran away|disappeared|vanished|died|fell(?! (?:asleep|in love|in with|ill|to)\b)|drowned|(?:is|are|was|were) (?:dead|killed|buried|kidnapped|abducted|taken))\b", re.I)
 HE_IS = re.compile(r"(?:^|[;,.]|\band\b)\s*(?:he|she|they)\s+(?:is|are)\s+(?P<how>[^.;,!?\n]+)", re.I)
@@ -41,10 +42,9 @@ PLAINER = ((r"\b(?:who\s+|that\s+)?lie(?P<s>s?)\s+(?:(?:dead|wounded|sick|injure
            (r"\s+(?:at|on|near)\s+the\s+(?:edge|border|end|rim|outskirts)\s+of\s+the\s+[\w-]+(?=\s+(?:next to|beside|near|at|by|behind)\s)", ""),
            (r"\bnext to\s+(?:two|three|four|five|six|seven|eight|nine|ten|twelve|some|several|many)\s+(?:[\w-]+\s+)?(?=[\w-]+(?:\s*(?:$|[,.;])))", "beside the "),
            # What nobody can do there, in the words for the nearest thing that somebody can: they are at the right place and look busy
-           (r"\b(?:chop|saw|split)(?P<s>s?)\s+(?:the\s+|some\s+)?(?P<at>wood|logs?|trees?|firewood)\b(?!\s+(?:at|beside|near)\b)", r"work\g<s>"), (r"(?<!the )(?<!his )(?<!her )(?<!an )(?<!a )(?<!to )\b(?:chop|saw|dig|brew|write|draw|paint|sew|weave|knit|train|spar|practi[sc]e|polish|forge)(?P<s>s?)\b(?:\s+(?!(?:at|in|on|by|beside|next|near|behind|before|under|outside|inside|while|with|and|who|around)\b)[\w'-]+){0,6}", r"work\g<s>"),
+           (r"\b(?:chop|saw|split)(?P<s>s?)\s+(?:the\s+|some\s+)?(?P<at>wood|logs?|trees?|firewood)\b(?!\s+(?:at|beside|near)\b)", r"work\g<s>"), (r"(?<!the )(?<!his )(?<!her )(?<!an )(?<!a )(?<!to )\b(?:train|spar|practi[sc]e)(?P<s>s?)\b(?:\s+(?!(?:at|in|on|by|beside|next|near|behind|before|under|outside|inside|while|with|and|who|around)\b)[\w'-]+){0,6}", r"work\g<s>"),
            (r"\b(?:shovel|throw|put|load|pour|toss)(?P<s>s?)\s+[\w-]+(?:\s+[\w-]+)?\s+(?:in|into|onto|on)\s+(?:an?|the|his|her|their)\s+(?=(?:[\w-]+\s+)?(?:furnace|stove|oven|forge|fire|cauldron|kettle|pot)\b)", r"work\g<s> at the "),
            (r"\bchase(?P<s>s?)\s+(?:each other|one another)\b", r"wander\g<s> around"), (r"\beat(?P<s>s?)\s+(?!(?:at|in|on|with|and|beside|together|from)\b)(?:[\w-]+\s+){0,2}?[\w-]+(?=\s*(?:$|[,.;]|\b(?:at|in|on|with|and|beside|together|from)\b))", r"eat\g<s>"),
-           (r"(?<!the )(?<!his )(?<!her )(?<!an )(?<!a )(?<!to )\b(?:roll|shovel|haul|drag|stack|peel|pluck|scrub|load|unload|knead|grind|churn|spin|repair|mend|fix)(?P<s>s?)\b(?:\s+(?!(?:at|in|on|by|beside|next|near|behind|before|under|outside|inside|while|with|and|who|around|into|from)\b)[\w'-]+){1,5}(?:\s+(?:into|onto|from)\s+(?:an?|the|his|her)\s+[\w-]+)?", r"work\g<s>"),
            (r"\b(?:lift|push|pull|roll|heave|carve|examine|inspect|search|ring|strike|pet|stroke|brush|groom)(?P<s>s?)\s+(?:an?|the|his|her|their)\s+(?=[a-z])", r"stand\g<s> beside the "), (r"\bstrikes\s+(?:an?|the)\s+(?=[a-z])", "stands beside the "),
            (r"\b(?:hand|give|share|deal|pass)(?P<s>s?)\s+out\s+(?:[\w-]+\s+){1,3}from\s+(?:an?|the|his|her)\s+", r"stand\g<s> beside the "), (r"\b(?:hand|give|share|deal|pass)(?P<s>s?)\s+out\s+[\w-]+(?:\s+[\w-]+)?", r"stand\g<s>"),
            (r"\bplay(?P<s>s?)\s+(?:hide[- ]and[- ]seek|tag|catch|ball|leapfrog)\b|\bromp(?P<r>s?)\b", r"run\g<s> around"), (r"\b(?:hide|cower|crouch)(?P<s>s?)\b", r"stand\g<s>"), (r"\b(?:lurk|loiter|linger)(?P<s>s?)\b", r"wait\g<s>"), (r"\btake(?P<s>s?)\s+(?:bets|money|coins|names|notes|tickets|orders)\b", r"stand\g<s>"), (r"\bbet(?P<s>s?)\b(?=\s+(?:at|on)\b)", r"stand\g<s>"),
@@ -71,6 +71,7 @@ NOWHERE = -2  # they are only told of
 ANOTHER = r"\b(?:whose|tells?|telling|speaks?|talks?|says?|warns?|asks?|looks? for|(?:of|for|about|with) (?:the|an?|his|her|their|its))\b"  # after these it is something else that is gone: "a captain tells of a ship that never came back"
 
 
+TO_BRING = re.compile(r"\bto\s+(?:bring|take|give|deliver|hand|carry|send|show|tell)\s+(?:[\w'’-]+\s+){0,4}?(?:to\s+)?$", re.I)
 AT_HIS_FEET = re.compile(r"\s+at\s+(?:his|her)\s+(?:feet|side)\b", re.I)
 THERE_AT_HIS_FEET = re.compile(r"(?:dog|hound|mastiff|pupp|wol[fv]|cat|kitten|bear|lion|tiger|panther|lamb|falcon|raven|servant|child)(?:s|y|ies|es|ren)?|(?:sit|lie|sleep|kneel|stand|rest|play|crouch|wait|doze|snore|curl)(?:e?s|ing)?|lying|dozing|up", re.I)  # what stands before "at his feet" when somebody is there, and not "a sword at his side"
 INSTRUMENT = re.compile(r"\b(?:organs?|(?:grand\s+)?pianos?|harpsichords?|spinets?|clavichords?|harps?|lutes?|lyres?|drums?|fiddles?|violins?|flutes?|pipes?|horns?|bagpipes?|bells?)\b", re.I)
@@ -338,8 +339,9 @@ def figures(wish, folk, talks=(), things=()):
             inside = lead and ROOMS.search(lead[1]) and not re.match(r"(?:corner|middle|cent(?:er|re))\b", lead[1], re.I)
             text += f" in the {lead[1]}" if inside else ""
             its = re.split(rf"(?=,?\s+and\s+(?:an?|the|{NUMBER.pattern})\s)", trimmed(text)[len(said):], maxsplit=1, flags=re.I)[0]  # "... a woman prays, and a banner hangs at the wall": the wall isn't hers
-            if lead and not inside and not AT_HIS_FEET.match(wish, end) and (at := re.search(rf"\b(?:{furniture.NEXT_TO}|on|at|under|near|by(?=\s+the\s+(?!(?:way|time|hour|light|hand|name|order|thousands?|dozens?)\b))|beside|behind|around|before|{furniture.TO_A_SIDE}|in(?=\s+the\s+(?:corner|middle|cent(?:er|re))\b))\s+the\s+(?!(?:first|second|third|next|last|same|other|morning|evening|night|day|afternoon|weekend|moment|end(?!\s+of\s+the))\b)[^,]+", lead[0], re.I)) and re.match(rf"(?:\s*,\s+(?:whose|who|that)\s[^,.;:]*,)?\s+{DOES}\b", its, re.I) \
-                    and not re.search(r"\s(?:in|on|at|under|near|beside|behind|around|before|by|to|into|over|along|through)\s", re.sub(r"\bpoints?\s+at\b", "", its, flags=re.I), re.I):
+            bare = re.sub(rf"^\s+(?:in|with|wearing)\s+(?:an?|his|her)\s+(?:(?!{DOES}\b)[\w-]+\s+){{1,4}}(?={DOES}\b)", " ", its, flags=re.I)  # "behind the stalls a thief in a gray hood waits": what they wear is no other place
+            if lead and not inside and not AT_HIS_FEET.match(wish, end) and (at := re.search(rf"\b(?:{furniture.NEXT_TO}|on|at|under|near|by(?=\s+the\s+(?!(?:way|time|hour|light|hand|name|order|thousands?|dozens?)\b))|beside|behind|around|before|{furniture.TO_A_SIDE}|in(?=\s+the\s+(?:corner|middle|cent(?:er|re))\b))\s+the\s+(?!(?:first|second|third|next|last|same|other|morning|evening|night|day|afternoon|weekend|moment|end(?!\s+of\s+the))\b)[^,]+", lead[0], re.I)) and re.match(rf"(?:\s*,\s+(?:whose|who|that)\s[^,.;:]*,)?\s+{DOES}\b", bare, re.I) \
+                    and not re.search(r"\s(?:in|on|at|under|near|beside|behind|around|before|by|to|into|over|along|through)\s", re.sub(r"\bpoints?\s+at\b", "", bare, flags=re.I), re.I):
                 text = f"{trimmed(said + its)} {at[0].strip().lower()}{text[len(said + its):]}"  # "On the bridge two trolls wait"
         if many == 1 and not title and not objects[n] and text.startswith(said):  # "a fiddler and a drummer play": each of them plays
             text = said + re.sub(rf"^(\s+)((?!\w+s\b)(?={DOES}\b)[a-z]+)\b", lambda hit: f"{hit[1]}{hit[2]}{'es' if re.search('(?:ch|sh|x|o)$', hit[2]) else 's'}", text[len(said):])
@@ -418,6 +420,8 @@ def figures(wish, folk, talks=(), things=()):
         lines = [called(AT_HIS_FEET.sub("" if theirs_is_it else " beside him", line), last, out) for line in lines]
         if of_it := [hit[0].lower() for hit in INSTRUMENT.finditer(wish, begin, start)] if start > begin else []:  # "an organ, and a bard plays it"
             lines = [re.sub(r"\b(play(?:s|ing)?)\s+it\b", rf"\1 the {of_it[-1]}", line, flags=re.I) for line in lines]
+        if "him" in last and TO_BRING.search(wish[begin:start]):  # "asks you to bring his daughter a ring": nobody has to bring anything to who stands beside him
+            lines = [f"{line.removesuffix(beside)} stands at the entrance" if line.endswith(beside := f" stands beside {known_as(last['him'])}") else line for line in lines]
         if objects[n] and "him" in last and SOUGHT.search(wish[begin:start]):  # nobody has to look for a son who stands beside her
             lines = [line.removesuffix(f" stands beside {known_as(last['him'])}") for line in lines]
         if whose:

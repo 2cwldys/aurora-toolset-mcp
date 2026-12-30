@@ -1333,6 +1333,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"The knight asks you to bring his daughter a ring" made the knight bring it, and put his daughter beside him.** What stands behind "to" is the player's task (`whereto.GIVEN_TO`), and whoever shall
+  get something waits at the entrance, not beside the one who sends it (`cast.TO_BRING`). "And gives you nothing but his thanks" is heard as no reward (`favors.NO_PAY`;
+  test_settled.Settled.test_a_task_is_nothing_that_its_giver_does).
+- **A maid who "peels potatoes" only worked.** `cast.PLAINER` turned verbs that nobody knew into "works", and what they do was lost before make_person could read it. Whoever adds a rule there that
+  takes words away asks first whether the tool could show them (test_settled.Settled.test_the_words_of_what_they_do_are_kept).
+- **Of "a thief cuts purses" the verb was left over, and the thief only stood there.** No list of movements can hold every verb. `mimes.py` (engine) knows the common ones that no movement shows: such
+  people get the nearest movement and a line above the head, "*cuts purses*", and who "swears he is innocent" says "I am innocent, I swear it!". A verb that has a movement is asked for first
+  (`doing.has_a_movement`). Many of these words are nouns as well ("a room with planks and nails", "cuts on his face"): what stands before and behind them decides (`mimes.NO_VERB`, `NOUNS`, `OWN`),
+  and after *in a mortar* nobody looks for a place called mortar (test_mimes.Mimes, test_deeds.Deeds.test_a_verb_without_a_movement_is_a_line_above_the_head).
 - **"A jester at his feet" stood anywhere in the hall.** whoswho.told() takes away what is worn ("a sword at his side"), and took "at his feet" away from people and dogs, too. Now the words stay when
   somebody stands before them (`cast.THERE_AT_HIS_FEET`), and the line says whom: "a jester beside the king". Whoever lies at somebody's feet is never the next "he": of "a jester at his feet. A dog
   sleeps at his feet" both are the king's. Each `at his feet` belongs to the nearest person before it, so "with a squire at his side" is no place of the knight's own. The first try counted 20 of 20

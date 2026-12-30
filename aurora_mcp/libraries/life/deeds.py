@@ -13,6 +13,7 @@ import dialogs
 import doing
 import furniture
 import leftright
+import mimes
 import plans
 import reacted
 import speaking
@@ -162,6 +163,9 @@ ONLY_THERE = re.compile(r"\s+(?P<how>at|on|by|beside|behind|before|near|under|ne
 AT_HIS_FEET = re.compile(r"\s*,?\s+(?P<at>at\s+(?:his|her)\s+(?:feet|side))\b", re.I)  # "a king on the throne, a jester at his feet"
 
 
+SO_MANY_GROUPS = re.compile(rf"in\s+(?P<many>{demands.NUMBER.pattern})\s+(?:groups|bands|parts|halves|teams)", re.I)  # "ten orcs in three groups: four sleep, three ..."
+
+
 def with_place(call, words):
     """The call, and as another way what it needs: nobody can stand beside a throne that isn't there"""
     place = PLACE.search(words)
@@ -213,6 +217,8 @@ def hears(wish, so_far=()):
             add(begin(hit.start()), end, "talk", one.words, 1, WRITE.format(who=who, more=""))
         if isinstance(one, Demand) and not demands.TOLD_OF.search(wish[:one.start]) and ONLY_THERE.match(wish, one.end, till) and (place := PLACE.match(wish, one.end, till)):
             add(place.start("how"), place.end(), "doing", about, one.many, with_place(f'make_person(area="AREA", who="{who} {"sit" if place["how"].lower() == "on" and SEATED.search(place["what"]) else "stand"}{"s" * (one.many == 1)}{place[0]}")', place[0]))
+        if groups := re.compile(rf"\s+(?P<all>{SO_MANY_GROUPS.pattern})", re.I).match(wish, one.end, till):
+            add(*groups.span("all"), "doing", about, getattr(one, "many", 1), getattr(one, "how", ""))
         lord = next((other.words for other, ends in reversed(folk) if other.start < one.start and other.words != one.words and (other.many if isinstance(other, Demand) else 1) == 1 and not ((at := AT_HIS_FEET.search(wish, other.end, ends)) and not any(other.end < third.start < at.start() for third, _ in folk))), None)  # "a jester at his feet. A dog sleeps at his feet": both lie at the king's
         if (at := AT_HIS_FEET.match(wish, one.end, till)) and (other := lord):
             add(at.start("at"), at.end(), "doing", about, getattr(one, "many", 1), f'make_person(area="AREA", who="{who} beside {demands.the_one(other)}")')
@@ -222,6 +228,11 @@ def hears(wish, so_far=()):
         for hit in furniture.books_held(wish, one.end, till):
             some = JUST_BEFORE.search(wish, one.end, hit.start()) or OF_THEM.match(wish, one.start)  # ".. kneel there, and one of them holds a book"
             add(begin(some.start(some.lastgroup if some.lastgroup else "many") if some else hit.start()), hit.end(), "doing", about, (1 if some.lastgroup == "next" else demands.number(some["many"], "x")) if some else getattr(one, "many", 1), whole or getattr(one, "how", "") or f'make_person(area="AREA", who="{who} {hit[0]}")')
+        for hit in mimes.found(wish, one.end, till):  # "cuts purses", "pours hot cider": no movement shows it, but a line above the head
+            if not DEED.match(wish, hit.start) and not any(other.start <= hit.start < other.end for other in so_far if other.kind in ("quest", "person", "talk")):
+                end = place.end() if (place := PLACE.match(wish, hit.end, till)) else hit.end
+                some = JUST_BEFORE.search(wish, one.end, hit.start)
+                add(some.start(some.lastgroup) if some else begin(hit.start), end, "doing", about, (1 if some.lastgroup == "next" else demands.number(some["many"], "x")) if some else getattr(one, "many", 1), whole or with_place(f'make_person(area="AREA", who="{who} {wish[hit.start:end]}")', wish[hit.end:end]))
         for hit in DEED.finditer(wish, one.end, till):
             if any(other.start <= hit.start() < other.end for other in so_far if other.kind == "quest"):
                 continue  # "begs the player to find her son" is the quest, and nothing that she does besides
@@ -243,6 +254,8 @@ def hears(wish, so_far=()):
                     end = row.end()
                 elif not PLACE.match(wish, end, till) and (what := OBJECT.match(wish, end, till)):
                     end = what.end()
+                    if onto := re.compile(r"\s+(?:onto|into)\s+(?:the|an?|his|her|its|their)\s+(?:[\w'’-]+\s+)?[\w'’-]+(?=\s*(?:$|[,.;:!?\n]|(?:and|while|at|in|on|beside|near)\b))", re.I).match(wish, end, till):  # "haul sacks onto a cart"
+                        end = onto.end()
                 if place := PLACE.match(wish, end, till) or re.compile(r"\s+for\s+[\w'’-]+").match(wish, end, till):  # "begs for water"
                     end = place.end()
                     if tail := CORNER_ON.match(wish, end, till):
@@ -434,16 +447,27 @@ def deed(demand, files, areas):
     those = demands.meant(demand.about, files, areas)
     if not those:
         return MISSING, "nobody is there who could do it"
-    verb = DEED.search(words) if not SOME.match(words) else None
+    if hit := SO_MANY_GROUPS.fullmatch(words.strip()):
+        apart = {(tuple(sorted(does(entry, set())[0])), area, *(round(one / 8) for one in demands.spot(entry)[:2])) for area, entry in those}
+        many = demands.number(hit["many"], "x")
+        return (THERE, "") if len({one[0] for one in apart}) >= many or len(apart) >= many else (WRONG, "they all do the same at one place")
+    told_so = f"{'they' if demand.many > 1 else 'who'} {words}"
+    mime = next((one for one in mimes.found(told_so) if not DEED.match(told_so, one.start)), None)
+    shown = doing.has_a_movement(told_so, mime) if mime else ""
+    behind = told_so[mime.end:] if mime else ""  # where they do it: the herbs "in a mortar" are no place
+    verb = DEED.search(words) if not SOME.match(words) and not mime else None
     wanted = act_of(verb[0]) if verb else as_made(its[0]) if not SOME.match(words) and (its := re.search(rf"\b{re.escape(words.split()[-1])}\b[^\"]*", demand.how.partition('who="')[2].partition('"')[0]) if len(words.split()) < 2 else re.search(re.escape(words) + r"[^\"]*", demand.how) or [words]) else ""
     if gets := next((words[start:end] for start, end in whereto.those_who_get(words)), ""):  # "serves cake to the guests": beside them, as doing.understood says it
         wanted, verb, words = "talk", None, f" beside {gets}"
+    if mime:
+        wanted, mime = shown if shown in doing.VERBS else "", mime if not shown else None
     if not verb and furniture.HOLDS_A_BOOK.search(words):
         wanted = "*turns a page*"
     if over := doing.QUARRELS.search(words):  # over a bone is no place, and only animals growl
         wanted = "*growls*" if doing.GROWLS.search(demand.about) else "talk"
     where = CLOSE.sub("", f"{words[:over.start()]}{words[over.end():]}" if over else words)  # "hand in hand", "in a half circle before the altar": how they stand, and no place
-    place = PLACE.search(where) if not FAR_FROM.search(words) else None
+    where = re.sub(rf"\s+{mimes.VESSEL}", "", where, flags=re.I)
+    place = PLACE.search(behind if mime or shown else where) if not FAR_FROM.search(words) else None
     if place and (HIM.match(place["what"]) or re.fullmatch(r"it|them", place["what"].strip())):  # the call that brings it says who "him" is, and what "it" is
         call = demand.how.partition('who="')[2]
         place = PLACE.search(call, max(len(demand.about), call.find(verb[0]) if verb else 0)) or place  # "in a blue dress sits beside the king": where somebody sits is told after the verb
@@ -469,6 +493,9 @@ def deed(demand, files, areas):
             its = {*its, "sit"}
         if wanted == "sit" and "rest" in its and not (place and SEATED.search(place["what"].strip())):  # around a fire, in a cage
             its = {*its, "sit"}
+        if mime and not any(name.startswith("AU_SAY_") and str(value) == mime.line for name, value in has.items()):
+            wrong.append(f"nothing above {name} says that they do it")
+            continue
         if wanted.startswith("*"):
             if not any(name.startswith("AU_SAY_") and wanted.strip("*").split()[0] in str(value) for name, value in has.items()):
                 wrong.append(f"{name} never {wanted.strip('*').split()[0]}" if wanted != "*turns a page*" else f"{name} holds no book")

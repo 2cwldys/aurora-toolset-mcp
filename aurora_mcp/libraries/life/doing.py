@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import furniture
+import mimes
 import roomsense
 import whereto
 
@@ -223,6 +224,7 @@ def given_to(text, start=0):
 def understood(sentence, names=(), speech=True, here=()):
     """-> (the sentence without all that, Doing). names: of what stands in the area, which can be meant as well. speech: also take what it says, in quotes or between stars. here: words for buildings
     that do stand there: "a beggar at the inn" may mean no more than whose beggar it is"""
+    sentence = mimes.written(str(sentence), has_a_movement, covered) if speech else sentence
     text, says, huddle = HELD.sub(r"\g<arms>\g<does>", timely(with_its_edge(INTO.sub(r"\g<looks> at ", sided(str(sentence)))))), [], False  # "he stands at the fire with a crossbow": it is in his hands, and nobody he stands with
     text, dead = lying_dead(KEYS.sub(r"\1 at the \2", text))
     if speech:
@@ -359,6 +361,19 @@ def understood(sentence, names=(), speech=True, here=()):
     if does.day and does.day.do == "sleep" and re.fullmatch(SEAT, does.day.what):  # who falls asleep on a bench sits there: lying down they would be on the ground beside it
         does = does._replace(day=does.day._replace(do="sit"), says=(*does.says, "*snores*"))
     return text, does
+
+
+@functools.cache
+def _movements():
+    either = lambda those: re.compile(rf"(?:{'|'.join(f'(?P<{do}>{said})' for do, said in those)})(?![\w'-])", re.I)
+    return either([*VERBS.items(), *((f"line{n}", said) for n, said in enumerate(GESTURES.values()))]), either(SEVERAL.items())
+
+
+def has_a_movement(text, one):
+    """The word of the movement by which the game shows what these words of mimes.py say: "work" for "pours wine", and "" for "pours hot cider from a kettle". A line of GESTURES is "line3" """
+    single, several = _movements()
+    hit = single.match(text, one.start) or one.many and several.match(text, one.start)
+    return next((name for name, said in hit.groupdict().items() if said), "") if hit else ""
 
 
 def lying_dead(text):

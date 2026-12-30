@@ -58,6 +58,28 @@ class Deeds(unittest.TestCase):
     def states(self, wish, files):
         return [one.state for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind in ("doing", "talk")]
 
+    def test_a_verb_without_a_movement_is_a_line_above_the_head(self):
+        """Of "a thief cuts purses" the verb was left over as something that nobody can check, and nobody saw what the thief does there"""
+        for wish, words, line in (("A thief cuts purses at the well.", "cuts purses at the well", "*cuts purses*"), ("A knight swears he is innocent.", "swears he is innocent", "I am innocent, I swear it!"), ("A cook who turns a spit.", "turns a spit", "*turns a spit*")):
+            self.assertIn((words, "doing"), [each[:2] for each in self.heard(wish)], wish)
+            name = wish.split()[1].title()
+            for says, state in ((line, THERE), ("*yawns*", WRONG)):
+                there = area(somebody(name, 1, 1, "work", AU_SAY_1=says), thing("Well", 2, 1))
+                self.assertEqual([one.state for one in demands.checked(demands.heard(wish), there, ("hall",)) if one.words == words], [state], (wish, says))
+
+    def test_what_has_a_movement_is_heard_without_its_line(self):
+        """Three orcs who sharpen their axes work, and that was on no list of what can be checked"""
+        for does, state in (("work", THERE), ("sleep", WRONG)):
+            there = area(*[somebody("Guard", 1, n, does) for n in range(3)])
+            self.assertEqual([one.state for one in demands.checked(demands.heard("Three guards sharpen their axes."), there, ("hall",)) if one.kind == "doing"], [state])
+
+    def test_people_in_three_groups(self):
+        wish = "Nine guards in three groups: three sleep, three sharpen their axes, three polish their helmets."
+        self.assertEqual([one.words for one in demands.heard(wish) if not one.kind], [])
+        for does, state in ((("sleep", "work", "talk"), THERE), (("sleep", "sleep", "sleep"), WRONG)):
+            there = area(*[somebody("Guard", 1 + n % 3, 1, does[n // 3]) for n in range(9)])
+            self.assertEqual(next(one.state for one in demands.checked(demands.heard(wish), there, ("hall",)) if one.words == "in three groups"), state)
+
     def test_whose_feet_they_are_at(self):
         """The beggar of "a jester at his feet. A beggar sleeps at his feet" lay down beside the jester, and the squire of a knight went to the king"""
         wish = "A king sits on the throne, a jester at his feet. A beggar sleeps at his feet. A knight stands at the door with a squire at his side."

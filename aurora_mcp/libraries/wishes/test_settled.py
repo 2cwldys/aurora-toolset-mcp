@@ -39,6 +39,17 @@ def every(line):
 
 
 class Settled(unittest.TestCase):
+    def test_a_task_is_nothing_that_its_giver_does(self):
+        """"The knight asks you to bring his daughter a ring": the knight brought it himself, his daughter stood beside him, and "nothing" and "thanks" were left over"""
+        wish = "A prison. An old knight sits in the first cell. The knight asks you to bring his daughter a ring and gives you nothing but his thanks."
+        self.assertEqual(self.lines(wish), ["An old knight sits in the first cell", "a daughter stands at the entrance"])
+        self.assertEqual([one.words for one in demands.heard(wish) if one.kind in ("doing", "quest", "")], ["sits in the first cell", "asks you to bring his daughter a ring and gives you nothing but his thanks"])
+
+    def test_the_words_of_what_they_do_are_kept(self):
+        """A maid who peels potatoes only "works" in the call, so that nobody could see what she does"""
+        self.assertEqual(self.lines("A kitchen. A maid peels potatoes, a cook plucks a goose and a boy scrubs the floor."), ["A maid peels potatoes", "a cook plucks a goose", "a boy scrubs the floor"])
+        self.assertEqual(self.lines("A market. Behind the stalls a thief in a gray hood cuts purses."), ["a thief in a gray hood cuts purses behind the stalls"])
+
     def test_who_is_at_somebodys_feet(self):
         """"A jester at his feet" stood anywhere in the hall: these words were taken for something that is worn, as "a sword at his side" is"""
         for wish, lines in (("A king on the throne, a jester at his feet.", ["A king on the throne", "a jester beside the king"]),
@@ -212,7 +223,7 @@ class Settled(unittest.TestCase):
         for wish, lines in (("A king with a crown, a jester, a knight in silver armor", ["A king with a crown", "a jester", "a knight in silver armor"]), ("Two knights and a princess in a blue gown wait", ["Two knights wait", "a princess in a blue gown waits"]),
                             ("A mother with a child in front of her door begs for bread", ["A mother in front of her door begs for bread", "a child stands beside the mother"]), ("Two nuns in white pray, and herbs and bottles stand on a table", ["Two nuns in white pray"]),
                             ("The ghosts of three singers sing: a king with a crown, a queen and a jester", ["a ghost king with a crown sings", "a ghost queen sings", "a ghost jester sings"]), ("The ghost of a conductor waits", ["a ghost conductor waits"]),
-                            ("Six kobolds in red serve him: two carry gold, four pray", ["two kobolds in red carry gold", "four kobolds in red pray"]), ("Six dwarves work: two stir the vats, two roll barrels, one shovels coal, and one sleeps", ["two dwarves stir the vats", "two dwarves work", "a dwarf works", "a dwarf sleeps"])):
+                            ("Six kobolds in red serve him: two carry gold, four pray", ["two kobolds in red carry gold", "four kobolds in red pray"]), ("Six dwarves work: two stir the vats, two roll barrels, one shovels coal, and one sleeps", ["two dwarves stir the vats", "two dwarves roll barrels", "a dwarf shovels coal", "a dwarf sleeps"])):
             self.assertEqual(self.lines(wish), lines, wish)
 
     def test_how_one_lies_sits_and_grows_so_that_somebody_can_do_it(self):
