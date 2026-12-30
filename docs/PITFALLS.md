@@ -4324,3 +4324,5 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_things_in_rows`.
 - **"A bronze horse" was any statue** (`beasts.py`): the game has no horse, no unicorn and no dolphin of stone, so `furnish` put up what it calls a statue. They have shapes of their own now. A body goes up from its lower end in there,
   since the picture on it is darkest where it begins: legs built from the haunch down left a dark patch in the middle of the horse. Tests: `test_beasts_of_stone_have_a_shape`, `test_a_horse_stands_on_three_legs_and_looks_ahead`.
+- **An awning threw no shadow, and from below one looked through it** (`mender.facing`): a cloth has two sides close to each other. The repair looks from where players look, and from there only the edge of the lower side shows, which is
+  its back, so it turned that side around. A sheet that faces down is looked at from below now before it is turned. Test: `test_the_lower_side_of_an_awning_stays_down`.
