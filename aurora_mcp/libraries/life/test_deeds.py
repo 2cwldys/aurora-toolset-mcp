@@ -16,6 +16,7 @@ import shelf
 
 shelf.load()
 import asked  # noqa: E402  the shelf knows where it stands
+import tilesense  # noqa: E402
 import deeds  # noqa: E402
 import reacting  # noqa: E402
 import wiring  # noqa: E402
@@ -188,6 +189,43 @@ class Reactions(unittest.TestCase):
             with self.subTest(wish):
                 self.assertEqual(self.heard(wish), [(words, "doing", about)])
                 self.assertEqual([one.words for one in demands.heard(wish) if one.kind == "person"], [wish.split(" leads")[0].split(".")[0].removesuffix(" at the door")])  # no dwarves, no guards who come when they are called
+
+    def test_who_sleeps_in_the_hut_sleeps_behind_its_door(self):
+        """A hut of a meadow has a door and nothing behind it, so "Tobin sleeps in the hut" was said three times and never done"""
+        wish = "A shepherd called Tobin. In the evening Tobin sleeps in the hut."
+        one, = [one for one in demands.heard(wish) if one.kind == "doing"]
+        self.assertEqual(one.how.split("\n"), ['make_person(area="AREA", who="Tobin sleeps in the hut at night")', 'new_area(name="Tobin\'s Hut", inside_of="AREA > hut"), then make_person(area="AREA", who="Tobin sleeps in the hut at night")'])
+        tobin = somebody("Tobin", 1, 1, "stand", AU_DO_N="sleep", AU_AT_N="au_spot_1")
+        inside, are = area(points=("au_spot_1",)), io.BytesIO()
+        gff.write(are, gff.Struct(0xFFFFFFFF, Name=creatures.text("Tobin's Hut")), b"ARE ")
+        files = area(tobin) | {"hut.git": inside["hall.git"], "hut.are": are.getvalue()}
+        state = lambda files: next(one.state for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind == "doing")
+        self.assertEqual(state(files), THERE)
+        self.assertNotEqual(state(area(tobin)), THERE)
+        self.assertNotEqual(state(files | {"hut.git": area()["hall.git"]}), THERE)  # his bed stands somewhere else
+
+    def test_who_lurks_at_the_edge_of_the_wood(self):
+        wish = "A spy lurks at the edge of the wood."
+        one, = [one for one in demands.heard(wish) if one.kind == "doing"]
+        self.assertEqual((one.words, one.about), ("lurks at the edge of the wood", "A spy"))
+        with mock.patch.object(deeds, "tree_line", lambda _: [(20.0, 5.0)]):
+            state = lambda x: demands.checked([one], area(somebody("Spy", x, 5, "stand")) | {"hall.are": b""}, ("hall",))[0].state
+            self.assertEqual((state(19), state(2)), (THERE, WRONG))
+
+    def test_where_the_trees_begin(self):
+        """Four tiles of trees are a wood, and a single one beside the hut is none. Nobody lurks in the pond before it"""
+        looks = ["....T", "T....", "TT..~", "TT..~"]  # the north above
+        tiles = [(x, 3 - y, look, 0, 0) for y, row in enumerate(looks) for x, look in enumerate(row)]
+        with mock.patch.object(tilesense, "tiles_of", lambda *_: (tiles, 5, 4)), mock.patch.object(tilesense, "shows", lambda _, look: {"T": {"trees": {}}, "~": {"water": {}}}.get(look, {})):
+            self.assertEqual(tilesense.where_trees_begin(b"", None), sorted([(5.0, 32.0), (12.0, 25.0), (22.0, 5.0), (22.0, 15.0), (15.0, 22.0)]))
+            tiles[:] = [one for one in tiles if one[2] != "T"] + [(4, 3, "T", 0, 0)]
+            self.assertEqual(len(tilesense.where_trees_begin(b"", None)), 2)  # no wood anywhere: then the tree
+
+    def test_boys_who_hide_are_no_furs(self):
+        """"Two boys hide near the well" were the hides of two boys, as those of an ox"""
+        for wish, words in (("Two boys hide near the well.", "hide near the well"), ("Two boys hide among the trees.", "hide among the trees"), ("Two spies hide on the roof.", "hide on the roof"), ("Two boys gather around the fire.", "gather around the fire")):
+            self.assertEqual([one[0] for one in self.heard(wish)], [words])
+        self.assertEqual(self.heard("A hunter sells pelts and hides at a stall."), [])
 
     def test_the_call_says_who(self):
         how = lambda wish: [one.how for one in demands.heard(wish) if one.kind == "doing"]

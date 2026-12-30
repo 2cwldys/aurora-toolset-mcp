@@ -118,18 +118,28 @@ def hidden(reacts):
 
 def opened(line):
     """-> (the sentence without such signs, Reacts)"""
-    found = Reacts()
-    for one in re.findall(SIGN, str(line)):
+    found, line = Reacts(), to_bed(str(line))
+    for one in re.findall(SIGN, line):
         for part in re.findall(r"\[.*?\](?=\[|$)", "".join(chr(ord(c) - HIDES) for c in one)):
             tuples = lambda value: tuple(map(tuples, value)) if isinstance(value, list) else value
             found += Reacts(*tuples(json.loads(part)))
-    return (cleaned(re.sub(WITH_VERB, " ", str(line))), found) if found else (str(line), found)
+    return (cleaned(re.sub(WITH_VERB, " ", line)), found) if found else (line, found)
+
+
+def to_bed(text):
+    """Who goes to sleep in the evening is not up again at ten: that is their night, and no hour"""
+    for said in TO_BED:
+        text = said.sub(lambda hit: f"{hit['before']}at night", text)
+    return text
 
 
 def cleaned(text):
     text = re.sub(r"\s+([,.;:!?])", r"\1", " ".join(text.split()))
     text = re.sub(r"(?:[\s,;]*\b(?:and|but|who|that|which|then|also|he|she|it|they|is|are)\b)+(?=\s*(?:[,.;:]|$))", "", text)
     return re.sub(r"^[\s,.;]+|[\s,;]+$", "", re.sub(r"([,.;:])(?:\s*[,.;])+", r"\1", text)).strip()
+
+
+TO_BED = tuple(re.compile(said, re.I) for said in (r"\b(?P<before>)(?:in the evenings?|every evening)\b(?=[^.,;!?\n]*\bsleeps?\b)", r"(?P<before>\bsleeps?\b[^.,;!?\n]*?)\b(?:in the evenings?|every evening)\b"))
 
 
 def read(line, names=(), here=()):
@@ -356,7 +366,7 @@ def begins(text, till, at=0):
 def one_more(text, at):
     """"and the queen" behind "bows to the king": -> (the words, where they end) or None. The queen is there already, and "and sweep" is what they do next"""
     hit = re.compile(rf"\s*(?:,|\band\b|\bor\b)\s*(?:and |or )?(?P<the>(?:the|his|her|its|their)\s+)?(?P<who>[\w'-]+)(?=\s*(?:[,.;!?]|$|{SIGN}|\band\b))", re.I).match(text, at)
-    if not hit or not hit["the"] and (hit["who"].endswith("s") or doing.understood(f"they {hit['who']}")[1].day or any(re.match(rf"(?:{said})\b", f"{hit['who']}{to}", re.I) for said in (*SHOWN, *MEETS) for to in (" to", " at"))):
+    if not hit or not hit["the"] and (hit["who"].endswith("s") or doing.understood(f"they {hit['who']}")[1].busy or any(re.match(rf"(?:{said})\b", f"{hit['who']}{to}", re.I) for said in (*SHOWN, *MEETS) for to in (" to", " at"))):
         return None
     return hit["who"], hit.end()
 
@@ -473,7 +483,7 @@ class Reader:
     """Takes everything out of one line that is a reaction. What is left keeps its order, with signs where something was"""
     def __init__(self, line):
         self.masked, self.taken = Masked(line), []  # taken: [(the words, what they mean)]
-        self.masked.text = befallen(self.masked.text)
+        self.masked.text = befallen(to_bed(self.masked.text))
         self.masked.text = re.sub(rf"\b(greet[^.;!?\n]*?\s)(?:with|by) an? (?:\w+ )?({'|'.join(GESTURES)})\b", lambda hit: f"{hit[1]}with {self.masked.mask([GESTURES[hit[2].lower()]])}", self.masked.text, flags=re.I)
         self.masked.text = COMERS.sub(r"\1everybody", self.masked.text)
         self.masked.text = WHO_DOES.sub(lambda hit: f"{re.sub(' from$', ' away' * ('away' not in hit[1]), hit[1])} when somebody ", self.masked.text)
@@ -741,9 +751,9 @@ def in_place(text):
     def shown(hit):
         so_far = re.split(r"[.!?;\n]\s+", Masked(re.sub(WITH_VERB, "", text[:hit.start()])).text)[-1].strip(" ,")
         own = ONE_MORE.split(so_far)[-1].strip(" ,")
-        if not own or not re.search(r"\w$", own) or doing.understood(own)[1].day:
+        if not own or not re.search(r"\w$", own) or doing.understood(own)[1].busy:
             return hit[0]
-        among = so_far if not doing.understood(so_far)[1].day else own  # "the king and the queen bow"
+        among = so_far if not doing.understood(so_far)[1].busy else own  # "the king and the queen bow"
         many = SEVERAL.search(among) or furniture.one_of(among.split()[-1].lower()) != among.split()[-1].lower()
         return f" {'bow' if many else 'bows'}{hit[0].strip()}"
     return re.sub(rf"\s*{SIGN}", shown, text)

@@ -1270,6 +1270,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Two boys hide near the well" were the furs of two boys** (`libraries/wishes/asked.py`): "hides" is a word for skins, and the list of what may stand behind the verb had only five of the words for
+  a place. Whoever tells a noun from a verb by the word behind it takes `doing.WHERE`, which has all of them.
 - **"They travel on the Merchant Ship" became a ship that they meet now and then** (`libraries/seafaring/seawords.py`): the words for what is met at sea were looked for in the whole sentence, and
   "merchant ship" stood in the name of the ship. What is a name takes no part in it: whoever looks for a verb or a kind takes the sentence without the titles of the areas in it. It was seen when the
   kept result was read, for all tests had ships with other names.
@@ -1986,6 +1988,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **The wolf "at the edge of the wood" stood in the middle of the meadow** (`tilesense.where_trees_begin`): no thing is called wood, so the place was dropped in silence. Tiles know what they show. Of
+  trees only four tiles or more that lie together are a wood: the first try put the wolf beside the single tree at the campfire. And as long as the check said "nobody can tell" (None) for it, the tool
+  was never called: what a check can't tell is taken for done.
+- **"Tobin is not in the hut", three times, although he lay in his bed there** (`libraries/life/deeds.py: within`): a check gets the areas of one place and not all of the module, and the hut is an
+  area of its own. The mark of the bed is looked for in all files.
+- **"Tobin sleeps in the hut at night", and he slept all day long** (`libraries/life/doing.py: settled`): the night was the only deed that was said, so it was taken for the day. A night alone leaves
+  the day empty now: whoever is new gets what their trade does, and whoever stands there already keeps deed, chair and lines (`shelf.Wish.keeps`). With the time in front, "At night Tobin sleeps", it
+  was lost altogether: `doing.timely` puts it beside its verb. And "in the evening" was from six to ten: who goes to sleep then stays in bed (`reacting.to_bed`).
 - **`AssignCommand(oPC, JumpToObject(GetLocalObject(OBJECT_SELF, "AU_TO")))` jumps nowhere.** What stands in the brackets is worked out only when the player carries it out, and `OBJECT_SELF` is the
   player by then. Read it into a variable first. The rope between two ships had this fault, and nobody noticed before two players crossed it in a test. The same way an owner was put ashore right after
   they had come aboard: a ship that is a ferry AND can be bought is entered by two kinds of people, and the script asked only for the ticket.

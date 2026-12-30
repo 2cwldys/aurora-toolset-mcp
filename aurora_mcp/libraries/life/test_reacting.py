@@ -211,5 +211,13 @@ class Rows(unittest.TestCase):
             self.assertEqual(reacting.in_words(row), words)
 
 
+class ToBed(unittest.TestCase):
+    def test_who_goes_to_sleep_in_the_evening_is_not_up_again_at_ten(self):
+        for said, meant in (("In the evening Tobin sleeps in the hut", "at night Tobin sleeps in the hut"), ("he sleeps in the hut in the evening", "he sleeps in the hut at night"), ("In the evening Tobin drinks in the inn", None),
+                            ("every evening the baker closes, and the dog sleeps", None)):
+            self.assertEqual(reacting.to_bed(said), meant or said)
+        self.assertEqual([reacts.times for _, reacts in reacting.Reader("In the evening Tobin sleeps in the inn").taken if reacts.times], [])
+
+
 if __name__ == "__main__":
     unittest.main()
