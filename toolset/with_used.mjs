@@ -15,7 +15,7 @@ drive(async ({ call, run, shot }) => {
   await shot('with_used');
   await click('finds');
   await until("$('right').dataset.of === 'script:finds.nss'");
-  await until("document.querySelector('#read textarea')?.selectionStart > 0");
+  await until("(() => { const box = document.querySelector('#read textarea'); return box && box.selectionEnd > box.selectionStart; })()"); // a text that was just put in has its caret at the end, and nothing is marked yet
   out.line = await run("const box = document.querySelector('#read textarea'); return box.value.slice(box.selectionStart, box.selectionEnd).trim()");
   for (const one of ['talks', 'quests']) await run(`document.querySelector('#tree [data-key="${one}"]').click()`);
   await opens('talk:talk.dlg', 'Used');

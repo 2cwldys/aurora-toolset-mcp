@@ -528,6 +528,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A text field whose text was just put in has its caret at the end** (`with_used.mjs`): a click test waited for `selectionStart > 0`, took that for the line that should be marked, and read an empty
+  text. It was green for days and red on a busy computer. Whoever waits for a marked line waits for `selectionEnd > selectionStart`. Test: `test_where_it_is_used_and_a_click_goes_there`.
 - **A test asked that the very same browser goes on drawing, and GitHub's computer was too slow for it** (`test_page.py`): one that waits for the next picture and doesn't say within five seconds that it
   has heard is replaced. That is right, for else a picture is waited for in vain. But the test compared what an old browser and a fresh one draw, so a replaced one was a failure there. Whoever tests
   what a part does over some time gives its clocks a time of their own (`mock.patch.multiple(browser, HEARS=300, IDLE=900, roomy=...)`), and tests the replacing in a test for just that.
