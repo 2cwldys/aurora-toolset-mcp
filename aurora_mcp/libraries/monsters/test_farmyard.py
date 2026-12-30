@@ -1,4 +1,4 @@
-"""Tests of the animals of our own: sheep, goats, pigs and pigeons with bones, bodies and movements that are made here"""
+"""Tests of the animals of our own: sheep, goats, pigs, cats and pigeons with bones, bodies and movements that are made here"""
 import io
 import math
 import sys
@@ -30,6 +30,8 @@ class Words(unittest.TestCase):
         for words, name in (("six sheep graze on the hill", "Sheep"), ("a boy herds two goats", "Goat"), ("a flock of white doves", "Pigeon"), ("a ram with curled horns", "Sheep"), ("a goat among sheep", "Sheep"),
                             ("pigs", "Pig"), ("a fat sow", "Pig"), ("three sows", "Pig"), ("a black piglet", "Pig"), ("Sow", "Pig"), ("a herd of swine", "Pig"), ("a farmer sows wheat", None), ("a farmer sows", None), ("the farmers sow barley", None),
                             ("a roast pig", None), ("a pig on a spit", None), ("a pig farmer", None), ("a pigsty", None), ("a pig sty", None), ("a guinea pig", None), ("a swineherd", None),
+                            ("a stray cat", "Cat"), ("the innkeeper's cat", "Cat"), ("two kittens", "Cat"), ("a house cat", "Cat"), ("Black Tomcat", "Cat"), ("cats and dogs", "Cat"), ("a crag cat", None), ("a big cat", None), ("a wildcat", None), ("a wild cat", None),
+                            ("a cat burglar", None), ("a polecat", None), ("The Black Cat Inn", None), ("a statue with cat eyes", None), ("a cat o' nine tails", None), ("a cattle herd", None), ("a werecat", None),
                             ("a sheep dog", None), ("goat cheese", None), ("a sheep's skin", None), ("a shepherd", None), ("a man with a goatee", None), ("a kid", None), ("a roast lamb stew", None), ("", None)):
             self.assertEqual(getattr(farmyard.kind_of(words), "name", None), name, words)
 
@@ -38,6 +40,7 @@ class Words(unittest.TestCase):
         self.assertEqual(farmyard.wanted("two black goats and a goat beside three sheep and a sheep dog"), [("black_goat", "Black Goat"), ("goat", "Goat"), ("sheep", "Sheep")])
         self.assertEqual(farmyard.wanted("three sheep and a lamb", {"Sheep", "Deer"}), [("lamb", "Lamb")])
         self.assertEqual(farmyard.wanted("a sow with four piglets, and two black pigs"), [("sow", "Sow"), ("piglet", "Piglet"), ("black_pig", "Black Pig")])
+        self.assertEqual(farmyard.wanted("a black cat and two kittens by the fire"), [("black_cat", "Black Cat"), ("kitten", "Kitten")])
         for wish in ("a farmer who sells goats", "a cook who roasts a lamb", "a merchant trades in fine black sheep", "the wolf that takes a lamb every night", "a farmer lost three sheep"):  # on the counter, on the plate, or gone
             self.assertEqual(farmyard.wanted(wish), [], wish)
         for wish in ("a trader with a goat", "a farmer sells cheese next to a goat", "a cook roasts a boar and a goat watches", "a lost goat"):
@@ -45,7 +48,7 @@ class Words(unittest.TestCase):
         self.assertIn(farmyard.wanted, nearest.BRINGS)
 
     def test_the_refusal_names_the_way(self):
-        for word, code in (("sheep", "sheep"), ("goats", "goat"), ("pigeon", "pigeon"), ("pigs", "pig"), ("piglets", "pig")):
+        for word, code in (("sheep", "sheep"), ("goats", "goat"), ("pigeon", "pigeon"), ("pigs", "pig"), ("piglets", "pig"), ("cats", "cat"), ("kittens", "cat")):
             said = nearest.in_words(nearest.gap_of(word, gaps=nearest.ANIMALS))
             self.assertIn(f'code="{code}"', said)
             self.assertEqual(farmyard.kind_of(code), farmyard.kind_of(word))
@@ -97,9 +100,24 @@ class Movements(unittest.TestCase):
     def test_it_eats_from_the_ground_and_lies_when_it_is_dead(self):
         for kind, bones, every in self.ready:
             idle = every["cpause1"]
+            if kind.sits:
+                continue
             heads = [self.at(bones, idle, idle.long * n / 40)["head"][2] for n in range(41)]
             self.assertLess(min(heads), 0.62 * max(heads), kind.name)
             self.assertLess(self.at(bones, every["cdead"], 0.5)["head"][2], 0.45 * kind.head[2], kind.name)
+
+    def test_a_cat_sits_and_washes(self):
+        """Its hocks were six centimeters below the ground: whoever sits has the knees behind up before it. All four paws stand, and one of them comes up to its mouth"""
+        kind, bones, every = next(one for one in self.ready if one[0].sits)
+        rest, idle = {name: leg.hip[2] - leg.upper - leg.lower for name, leg in kind.legs.items()}, every["cpause1"]
+        sits, licks, walks = self.at(bones, idle, 0), self.at(bones, idle, 1.8), self.at(bones, every["cwalk"], 0)
+        for leg in rest:
+            self.assertAlmostEqual(sits[f"{leg}_foot"][2], rest[leg], delta=0.004, msg=leg)
+            self.assertGreater(sits[f"{leg}_lower"][2], sits[f"{leg}_foot"][2] + 0.02, leg)
+        self.assertGreater(sits["bl_lower"][1], sits["bl_upper"][1])  # the knee is before the hip
+        self.assertGreater(sits["head"][2] - sits["bl_upper"][2], 1.4 * (walks["head"][2] - walks["bl_upper"][2]))
+        self.assertLess(sits["tail_end"][2], 0.4 * walks["tail_end"][2])  # it lies, and stands up when it walks
+        self.assertLess(math.dist(licks["fr_foot"], licks["head"]), 0.6 * math.dist(sits["fr_foot"], sits["head"]))
 
 
 class Made(unittest.TestCase):
@@ -145,6 +163,16 @@ class Made(unittest.TestCase):
             self.assertEqual([(creatures.called(one), int(one["Race"])) for one in load_gff(module.files()["hall.git"])[0]["Creature List"]], [("Pink Pig", farmyard.ANIMAL)] * 3)
             tall = [farmyard.animal(farmyard.KINDS["Pig"], words).size for words in ("a sow", "a piglet")]  # as long as the made-up game is open: its skin is a picture of the game
         self.assertEqual(tall, [1.0, 0.42])
+
+    def test_a_cat_is_there_and_looks_as_it_is_called(self):
+        """It was refused, with a cougar as the nearest"""
+        with paper.opened(test_smallgame.world()) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=6, height=6, rooms="an empty hall")
+            module.call("make_person", who="a black cat and two kittens", area="Hall")
+            self.assertEqual(sorted((creatures.called(one), int(one["Race"])) for one in load_gff(module.files()["hall.git"])[0]["Creature List"]), [("Black Cat", farmyard.ANIMAL)] + [("Kitten", farmyard.ANIMAL)] * 2)
+            tabby, black, small = (farmyard.animal(farmyard.KINDS["Cat"], words) for words in ("a stray cat", "a black cat", "a kitten"))
+        self.assertEqual([tabby.size, small.size], [1.0, 0.55])
+        self.assertGreater(sum(len(part.faces) for part in tabby.parts), sum(len(part.faces) for part in black.parts))  # the stripes
 
     def test_whoever_names_a_donor_gets_its_bones(self):
         """The way of before stays: a sheep of somebody's own, on the bones of a deer"""

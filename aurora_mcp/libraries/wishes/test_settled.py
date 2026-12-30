@@ -49,6 +49,28 @@ class Settled(unittest.TestCase):
     def calls(self, wish, kind):
         return [call for one in self.of(wish, kind) for call in ready.calls(one.how.split("\n")[0])]
 
+    def test_a_bigger_one_is_of_their_kind(self):
+        """Of two bears and a bigger one, who guard a trader, "he tells" was the bigger bear, and "nobody is there who could" guard him"""
+        wish = "Two bears and a bigger one guard the trader. He tells how he was attacked."
+        self.assertEqual([(one.words, one.about) for one in self.of(wish) if one.kind in ("doing", "talk")], [("guard the trader", "a bigger bear"), ("He tells how he was attacked", "the trader")])
+
+    def test_whoever_is_painted_is_not_there(self):
+        """"A portrait of the king and his queen" asked for a queen who "hangs behind the throne" """
+        people = lambda wish: [one.words for one in self.of(wish, "person")]
+        self.assertEqual(people("A throne hall. A portrait of the king and his queen hangs behind the throne."), [])
+        self.assertEqual(people("A hall with a portrait of a queen and her daughter above the fireplace, and a guard at the door"), ["a guard"])
+        self.assertEqual(people("A statue of the king stands in the middle. The king sits on the throne."), ["The king"])
+
+    def test_what_happened_to_them_in_their_own_words(self):
+        """"Tells the way he was attacked" was a talk about the way, and "tells how he lost his leg" said: I was lost on the road"""
+        for wish, asks, says in (("The hunter tells the way he was attacked by a bear.", "How were you attacked?", "I was attacked by a bear."), ("A captain tells how he lost his leg.", "What happened to you?", "I lost my leg."),
+                                 ("A widow tells the guests how she was robbed.", "How were you robbed?", "I was robbed on the road."), ("A sailor tells of the storm that sank his ship.", "Tell me about the storm.", "the storm that sank my ship"),
+                                 ("The hag tells her daughter why the king never laughs.", "Do you know why the king never laughs?", "I know why the king never laughs")):
+            with self.subTest(wish):
+                talk = json.dumps(self.calls(f"A tavern. {wish}", "talk"))
+                self.assertIn(asks, talk)
+                self.assertIn(says, talk)
+
     def test_the_cloth_that_lies_there_for_the_wool_is_seen(self):
         """It is called "Bolt of Cloth", and nobody found any wool: three of them were laid down, one after the other"""
         wool = self.of("A merchant sells wool, cheese and lucky charms.", "thing")[0]

@@ -220,7 +220,8 @@ SOUGHT = re.compile(r"\b(?:find|finds|rescue|save|free|seek|bring back|miss(?:es
 
 def figures(wish, folk, talks=(), things=()):
     """[Figure] for [(start, end, noun)]. talks: [(start, end)] of what they say, for that is no part of how they look"""
-    out, spots, last, crowd = [], [*folk], {}, {}
+    painted = [hit.span() for _, end, role in furniture.spans(wish.lower().replace("-", " ")) if role in furniture.IMAGES and (hit := furniture.of_whom(wish, end))]  # "a portrait of the king and his queen": neither is there
+    out, spots, last, crowd = [], [one for one in folk if not any(a <= one[0] < b for a, b in painted)], {}, {}
     kind = lambda n: bool(OBJECT.search(before := wish[sentence(wish, spots[n][0])[0]:spots[n][0]]) or AMONG.search(before)) and bool(re.search(r"\w", before)) and any(sentence(wish, spots[n][0])[0] <= one[0] < spots[n][0] for one in spots[:n])
     objects = [kind(n) or any(a < spots[n][0] < b for a, b in talks) for n in range(len(spots))]  # and who is in a quest: "Whoever brings the priest the candle gets a potion"
     skip, names = set(), named(wish, spots)

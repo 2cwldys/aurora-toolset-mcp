@@ -26,7 +26,7 @@ BEGS = re.compile(r"\bbegs?\s+for\s+(?P<what>[\w' -]+?)(?=\s*(?:[,.;:]|\band\b|$
 AFTER = {"the way": "how it happened"}
 ASKS_FOR = re.compile(rf"\b(?:asks?|demands?|wants?)\s+(?:(?:(?:the|every)\s+)?(?:players?|visitors?|strangers?|guests?|travell?ers?)\s+|(?:every|any)(?:body|one)\s+)?(?:for\s+|to (?:hear|see)\s+)?(?:the|a|an|your|his|her|their)\s+(?P<what>{demands.LET_IN})\b", re.I)
 WORDS_KEPT = ("Black Ladder", "Silver Rat", "Cold Ashes", "Blind Moon", "Third Bell", "Empty Purse")  # passwords, one for each wish
-ABOUT = re.compile(r"\b(?:tells?|telling|speaks?|talks?|warns?|says?|explains?|complains?|confess(?:es)?|admits?|reveals?|whispers?|suspects?|knows?|wants?|demands?)\s+(?:(?:to\s+)?(?:the\s+)?(?:players?|everybody|everyone|him|her|them|visitors?)\s+)?(?:(?P<of>of|about)\s+)?(?P<topic>.+)$", re.I)
+ABOUT = re.compile(r"\b(?:tells?|telling|speaks?|talks?|warns?|says?|explains?|complains?|confess(?:es)?|admits?|reveals?|whispers?|suspects?|knows?|wants?|demands?)\s+(?:(?:to\s+)?(?:(?:the|his|her|their|all|some)\s+(?:[\w'’-]+\s+)?(?!(?:of|about|how|why|when|where|who|what|that)\b)[\w'’-]+(?=\s+(?:of|about|how|why|when|where|who|what|that)\b)|(?:the\s+)?(?:players?|everybody|everyone|him|her|them|visitors?))\s+)?(?:(?P<of>of|about)\s+)?(?P<topic>.+)$", re.I)
 SCRIPTS = {
     "quest_at": 'int StartingConditional()\n{\n    // The parameters: quest, the tag in the journal, and step, how far the player is with it. 0: not begun\n    object oPC = GetPCSpeaker();\n'
                 '    return GetLocalInt(oPC, "NW_JOURNAL_ENTRY" + GetScriptParam("quest")) == StringToInt(GetScriptParam("step"));\n}\n',
@@ -117,6 +117,10 @@ def answer(topic, wish, some, who):
         fled = re.search(r"\b(?:fled|escaped|ran away|survived)\b", wish[who.start:who.end + 60], re.I)
         return f"You want to know what happened? {capital(enemies)} came out of the dark, more than we could count. {'We fled for our lives, and not all of us got out.' if fled else 'Nobody was ready for them.'}" if enemies else \
             "You want to know what happened? It came over us in the night, and nobody was ready for it.", "What happened here?"
+    if hit := re.match(r"(?:the way|how|when|the (?:day|night|time)(?:\s+(?:when|that))?)\s+(?P<did>(?:he|she|they|it)\s+(?!was\b|were\b|got\b|is\b|are\b|can\b|has\b|have\b)\w.*)$", words, re.I):  # "how he lost his leg"
+        return f"{capital(pasts.own_words(hit['did'], who))}. I don't like to speak of it, but I will never forget that day.", "What happened to you?"
+    if hit := re.match(r"(?:the way|how)\s+(?:he|she|they|it)\s+(?:was|were|got)\s+(?P<what>\w+)\s+by\s+(?P<whom>.+)$", words, re.I):
+        return f"I was {hit['what'].lower()} by {pasts.own_words(hit['whom'], who)}. It all went so fast, and nobody was there to help me.", f"How were you {hit['what'].lower()}?"
     if hit := re.match(r"(?:the way|how)\s+(?:he|she|they|it)\s+(?:was|were|got)?\s*(?P<what>\w+)?", words, re.I):
         done = (hit["what"] or "attacked").lower()
         return f"I was {done} on the road. {capital(enemies or 'they')} came at me out of nowhere, and I could not get away.", f"How were you {done}?"

@@ -80,6 +80,35 @@ class Deeds(unittest.TestCase):
         self.assertEqual(self.states("A baker points at the thief", area(somebody("Baker", 1, 1), somebody("Thief", 2, 1))), [WRONG])
         self.assertEqual([one[0] for one in self.heard("A guard murmurs")], ["murmurs"])
 
+    def test_who_sits_and_begs_does_both(self):
+        """"Prisoner does rest", said the check of whoever sat in the cage and begged for water"""
+        wish = "A prisoner sits in a cage and begs for water."
+        cage = thing("Cage", 1, 1)
+        caught = lambda **more: area(somebody("Prisoner", 1, 1, **more), cage)
+        self.assertEqual([one[0] for one in self.heard(wish)][:2], ["sits in a cage", "begs for water"])
+        self.assertEqual(self.states(wish, caught(AU_DO="rest", AU_SAY_1="Please... water!"))[:3], [THERE] * 3)
+        self.assertEqual(self.states(wish, caught(AU_DO="rest", AU_SAY_1="Fine weather."))[1], WRONG)
+        self.assertEqual(self.states("A guest sits at the table", area(somebody("Guest", 1, 1, AU_DO="rest"), thing("Table", 1, 2))), [WRONG])
+
+    def test_an_animal_sits_without_a_chair(self):
+        """"Cat does stand", said the check of a cat that sat next to the innkeeper: no script lets it do so, for it does by itself"""
+        there = area(somebody("Cat", 1, 1), somebody("Innkeeper", 2, 1))
+        self.assertEqual(self.states("A stray cat sits next to the innkeeper.", there), [THERE])
+        self.assertEqual(self.states("A stray cat sleeps next to the innkeeper.", there), [WRONG])
+        self.assertEqual(self.states("A guest sits next to the innkeeper.", area(somebody("Guest", 1, 1), somebody("Innkeeper", 2, 1))), [WRONG])
+
+    def test_what_is_told_is_not_there(self):
+        """In "tells of the storm that sank his ship" the talk was heard by nobody. The tavern had a storm, and a ship stood in it"""
+        for wish, told, others in (("A tavern. A sailor tells of the storm that sank his ship.", "tells of the storm that sank his ship", ["A tavern", "A sailor"]),
+                                   ("A tavern. A sailor tells the children how the king lost his crown.", "tells the children how the king lost his crown", ["A tavern", "A sailor", "the children"]),
+                                   ("A tavern. The hunter tells the way he was attacked by a bear.", "tells the way he was attacked by a bear", ["A tavern", "The hunter"]),
+                                   ("A tavern. A guard tells everybody that the king is dead.", "tells everybody that the king is dead", ["A tavern", "A guard"]),
+                                   ("A village. An old woman warns of the troll under the bridge.", "warns of the troll under the bridge", ["A village", "An old woman", "the troll"])):  # that one waits there
+            with self.subTest(wish):
+                some = demands.heard(wish)
+                self.assertEqual([one.words for one in some if one.kind == "talk"], [told])
+                self.assertEqual([one.words for one in some if one.kind in ("area", "room", "person", "thing", "mood", "")], others)
+
     def test_the_dead_the_quarrels_and_the_voices_of_animals_are_heard(self):
         """"Dog is not over a bone", said the check, and the bone was missing"""
         for wish, its in (("The king is dead.", "is dead"), ("Two cats fight over a bone in the yard.", "fight over a bone in the yard"), ("Two beggars quarrel over a loaf of bread.", "quarrel over a loaf of bread"), ("Two cats sit there. They purr.", "They purr")):

@@ -37,12 +37,14 @@ LED = re.compile(rf"(?:^|(?<=[.;,:!?\n])|\b(?:and|while|but)\b)\s*(?P<all>(?P<pl
 TELLS = re.compile(r"\b(?:tells?|telling|speaks? of|talks? (?:of|about)|says? that|warns?|asks?(?: (?:(?:the |every )?(?:players?|visitors?|strangers?|guests?|travell?ers?)|(?:every|any)(?:body|one)))? for(?= (?:the|an?|their|his|her) " + demands.LET_IN + r"\b)|asks? for|(?:wants?|demands?)(?: to see| to hear)? (?:the|an?|their|his|her) " + demands.LET_IN + r"\b|complains?|explains?|confess(?:es)?|admits?|reveals?|whispers?(?= (?:to|that|of|about)\b)|suspects?|knows?(?= (?:of|about|that|what|which|when|where|how|who|why)\b)|(?:wants?|demands?)(?= [\w-]+ (?:gold|coins)\b))\b[^.;:!?\n]*", re.I)
 ALL_TALK = re.compile(r"\b(?:(?:every ?(?:body|one)|all(?: of them)?|they(?: all)?|each(?: of them)?) (?:has|have|shall have|should have) (?:something|a line|lines) to say|(?:do |write |with |and |has |have )?(?:(?:their|some|his|her|the) )?(?:own )?dialogues?|conversations?)\b", re.I)
 SHE = re.compile(r"(?:ess|woman|wife|mother|lady|queen|girl|sister|daughter|widow|maid|aunt|witch|bride)$", re.I)
+TO_THEM = re.compile(r"(?:tells?|telling|warns?|asks?)\s+(?:[\w'’-]+\s+){1,3}?(?:who|what|how|why|when|where|of|about|that)\b", re.I)  # "tells the children how the king lost his crown"
 HIM = re.compile(r"\b(?:him|her)$", re.I)
 TOWARDS = re.compile(rf"\b(?:{doing.WHERE}|with|to|for|of|from|over|after|serves?|guards?|watch(?:es)?)\s*$", re.I)  # before "the king" of "kneels before the king", who is not the next one to be spoken of
 # what somebody may do in the files when the wish says this. A child that plays cheers, a guard who watches patrols
 FITS = {"pray": ("pray", "worship"), "worship": ("pray", "worship"), "play": ("play", "cheer", "dance", "laugh"), "guard": ("guard", "patrol", "stand"), "stand": ("stand", "guard", "talk", "work", "drink", "cheer", "laugh", "beg", "play"),
         "talk": ("talk", "sit", "drink"), "drink": ("drink", "sit"), "work": ("work", "sweep"), "rest": ("rest", "sit", "sleep"), "beg": ("beg",), "patrol": ("patrol",)}
 OTHERS = {"watch": "guard", "kneel": "pray", "sell": "stand", "lean": "stand", "hid": "stand", "lurk": "stand", "linger": "stand", "loiter": "stand", "gather": "stand", "crouch": "stand", "fish": "stand", "lie": "sleep", "serv": "work", "walk": "patrol", "march": "patrol", "stroll": "patrol", "chas": "patrol", "run": "patrol", "eat": "drink", "feast": "drink"}
+SEATED = re.compile(r"\b(?:tables?|desks?|bars?|counters?|bench(?:es)?|chairs?|armchairs?|stools?|thrones?|pews?|couch(?:es)?|sofas?|beds?|saddles?)$", re.I)  # there one sits on something, and anywhere else on the ground
 REACH = {"near": 9, "around": 7, "round": 7, "in": 5, "by": 6, "before": 7}  # meters. For all else NEAR
 NEAR = 5
 WRITE = "Write that talk yourself, with write_conversation and speaker=\"{who}\"{more}"
@@ -80,7 +82,7 @@ class Again(NamedTuple):
 # ---- hearing ------------------------------------------------------------------------------------------------------
 def spoken_of(wish, so_far):
     """[(a person's demand, where the words about them end)]: up to the next one, or to the end of the sentence"""
-    folk = [one for one in so_far if one.kind == "person" and one.many]
+    folk = with_their_kind([one for one in so_far if one.kind == "person" and one.many])
     taken, out = [(one.start, one.end) for one in so_far if one.kind == "person"], []
     for one in folk[:]:  # "The harbor master tells of a ship", three sentences later. And of "the smith Borin" both, "the smith" and "Borin"
         noun, *name = demands.known_as(one)
@@ -104,6 +106,15 @@ def spoken_of(wish, so_far):
         if later := [turned.get(other.start, other.start) for other in folk if one.end <= other.start < till and not TOWARDS.search(wish[one.end:other.start])]:
             till = min(later)
         out.append((one, till))
+    return out
+
+
+def with_their_kind(folk):
+    """ "Three wolves and a bigger one": it is a bigger wolf, whoever asks who does something or who "he" is"""
+    out = []
+    for one in folk:
+        kind = re.search(r"[\w'’-]+$", out[-1].words) if out and re.search(r"\sone$", one.words, re.I) else None
+        out.append(one._replace(words=f"{one.words[:-3]}{furniture.one_of(kind[0].lower())}") if kind else one)
     return out
 
 
@@ -156,7 +167,7 @@ def with_a(what):
 
 def hears(wish, so_far=()):
     out, folk = [], spoken_of(wish, so_far)
-    taken = [(one.start, one.end) for one in so_far if one.kind in ("looks", "mood")]
+    taken = [(one.start, one.end) for one in so_far if one.kind == "looks" or one.kind == "mood" and not demands.TOLD_OF.search(wish[:one.start])]  # "tells of the storm": there is none
     free = lambda start, end: all(end <= a or start >= b for a, b in taken)
 
     def add(start, end, kind, about, many=1, how="", sure=False):
@@ -178,7 +189,7 @@ def hears(wish, so_far=()):
             add(hit.start(), hit.end(), "talk", one.words, 1, WRITE.format(who=who, more=f", where they say that they {re.sub(r'^who ', '', hit[0], flags=re.I)}"))
         for hit in TELLS.finditer(wish, one.end, till):
             end = hit.end()
-            if end == till and re.search(r"\b(?:who|what|how|why|where|of|about|that)\s*$", hit[0], re.I):  # "knows who the murderer was": he is part of what is known
+            if end == till and (re.search(r"\b(?:who|what|how|why|when|where|of|about|that|the (?:way|day|night|time))\s*$", hit[0], re.I) or TO_THEM.match(wish, hit.start())):  # "knows who the murderer was": he is part of what is known
                 end = till + len(re.match(r"[^,.;:!?\n]*", wish[till:])[0])
             add(begin(hit.start()), end, "talk", one.words, 1, WRITE.format(who=who, more=""))
         for hit in SOME.finditer(wish, one.end, till):
@@ -396,6 +407,12 @@ def deed(demand, files, areas):
         points = {str(one.get("Tag", "")) for one in demands.opened(files[f"{area}.git"]).get("WaypointList", ())}
         its, has = does(entry, points)
         name = creatures.called(entry) or str(entry.get("Tag", ""))
+        if wanted == "beg" and (asks := doing.BEGS.search(words)) and any(name.startswith("AU_SAY_") and stems(asks["what"]) & stems(str(value)) for name, value in has.items()):
+            its = {*its, "beg"}  # sits in the cage, and it can be read what is begged for
+        if wanted == "sit" and doing.is_beast(name):  # it sits by itself, and no chair is for it
+            its = {*its, "sit"}
+        if wanted == "sit" and "rest" in its and not (place and SEATED.search(place["what"].strip())):  # around a fire, in a cage
+            its = {*its, "sit"}
         if wanted.startswith("*"):
             if not any(name.startswith("AU_SAY_") and wanted.strip("*").split()[0] in str(value) for name, value in has.items()):
                 wrong.append(f"{name} never {wanted.strip('*').split()[0]}" if wanted != "*turns a page*" else f"{name} holds no book")

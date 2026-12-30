@@ -16,6 +16,7 @@ from nwn.types import FileMagic
 
 import arrange
 import aurora_mcp
+import cages
 import company
 import deeds
 import dialogs
@@ -178,6 +179,18 @@ class Words(unittest.TestCase):
             with self.subTest(sentence):
                 got, day, does = self.understood(sentence)
                 self.assertEqual((got, (day or ("",))[0], does.huddle, does.says), (rest, do, True, says))
+
+    def test_who_begs_for_something_says_so(self):
+        """"Begs for water" was begging, and nobody learned for what. In a cage it was sitting, and no word of it"""
+        for sentence, rest, day, says in (("a prisoner sits in the cage and begs for water, without weapons", "a prisoner without weapons", ("sit", "in", "cage"), ("Please... water!", "I beg you: water!")),
+                                          ("a sailor begging for a crust of bread sits at the well", "a sailor", ("sit", "at", "well"), ("Please... a crust of bread!", "I beg you: a crust of bread!")),
+                                          ("a monk begs for forgiveness and kneels before the altar", "a monk", ("pray", "before", "altar"), ("Please... forgiveness!", "I beg you: forgiveness!")),
+                                          ("two thieves beg for their lives", "two thieves", ("beg", "", ""), ("Please, spare my life!", "I beg you, let me live!")),
+                                          ("a dog begs for a bone", "a dog", ("beg", "", ""), ("*whimpers*",)), ("three beggars beg at the gate", "three beggars", ("beg", "at", "gate"), ()),
+                                          ("a beggar begs for coins", "a beggar", ("beg", "", ""), ())):
+            with self.subTest(sentence):
+                got, does, all_ = self.understood(sentence)
+                self.assertEqual((got, does, all_.says), (rest, does and day, says))
 
     def test_animals_have_voices(self):
         for sentence, line in (("six sheep bleat", "*bleats*"), ("a cow moos", "*moos*"), ("two horses neigh", "*neighs*"), ("a hen clucks", "*clucks*"), ("a cat purrs", "*purrs*"), ("a dog barks", "*barks*")):
@@ -611,6 +624,49 @@ class Places(World):
         """{tag: (meters from the middle of the stage, how high they are drawn)}"""
         middle = spot_of(self.table)
         return {str(one["Tag"]): (round(math.dist(spot_of(one), middle), 1), scenes.adjusted(one).get("off", [0, 0, 0])[2]) for one, _ in self.people()}
+
+    def caged(self, *wishes, many=1):
+        """A hall with so many closed cages, and these people in it -> what is told"""
+        plan, area, *_ = self.hall("a great hall with a long table")
+        ground, store = walk.Walk(plan.drv.check.kept[f"{area}.are"], plan.tileset(area), plan.haks()), furniture.Store(plan.haks(), plan.drv.check.kept)
+        spots = [spot for spot in ((x / 2, y / 2) for x in range(200) for y in range(200)) if all(ground.free(spot[0] + a, spot[1] + b, 0.4) for a in (-3, 0, 3) for b in (-3, 0, 3))]
+        root = load_gff(plan.drv.check.kept[f"{area}.git"])[0]
+        root["Placeable List"] = gff.List([gff.Struct(9, **store.fields("plc_humancage"), X=gff.Float(spots[n * len(spots) // many][0]), Y=gff.Float(spots[n * len(spots) // many][1]), Z=gff.Float(0), Bearing=gff.Float(math.radians(30))) for n in range(many)])
+        plan.drv.check.kept[f"{area}.git"] = whole.written(root, b"GIT ")
+        self.enterContext(mock.patch.object(cages, "found_file", rooms_there.blueprint))
+        self.plan, self.area = plan, area
+        return self.settle(plan, area, *wishes)
+
+    def bars(self):
+        return {code: [one for one in self.root["Placeable List"] if str(one["TemplateResRef"]) == code] for code in ("plc_humancage", "x0_cagetop", "x0_cagewall")}
+
+    def test_who_is_in_a_cage_is_behind_its_bars(self):
+        """They stood beside it, for a closed one is a block. The game's own campaigns build one of four sides and a lid around whoever is caught"""
+        told = self.caged(("a noble sits in the cage", "noble"))
+        self.assertIn("in the cage", told)
+        self.assertNotIn("NOT", told)
+        there = self.bars()
+        self.assertEqual({code: len(those) for code, those in there.items()}, {"plc_humancage": 0, "x0_cagetop": 1, "x0_cagewall": 4})
+        lid, (noble, values) = spot_of(there["x0_cagetop"][0]), self.people()[0]
+        self.assertEqual(values["AU_DO"], "rest")
+        self.assertLess(math.dist(spot_of(noble), lid), 0.1)
+        for side in there["x0_cagewall"]:  # each stands across the way from the middle to it
+            (x, y), way = spot_of(side), math.radians(math.degrees(float(side["Bearing"])))
+            self.assertAlmostEqual(math.dist((x, y), lid), 0.92, delta=0.03)
+            self.assertAlmostEqual(abs((x - lid[0]) * math.cos(way) + (y - lid[1]) * math.sin(way)), 0, delta=0.06)
+        told = self.settle(self.plan, self.area, ("two guards sit in the cage", "guard", 2))  # it is open already
+        self.assertNotIn("NOT", told)
+        self.assertEqual({code: len(those) for code, those in self.bars().items()}, {"plc_humancage": 0, "x0_cagetop": 1, "x0_cagewall": 4})
+        spots = [spot_of(one) for one, _ in self.people()]
+        self.assertTrue(all(math.dist(one, lid) < 0.7 for one in spots), spots)
+        self.assertTrue(all(math.dist(one, other) > 0.55 for n, one in enumerate(spots) for other in spots[:n]), spots)
+
+    def test_a_cage_that_is_full_is_said(self):
+        told = self.caged(("twelve guards sit in the cage", "guard", 12))
+        self.assertIn("NOT as said: no room is left in the cage", told)
+        lid = spot_of(self.bars()["x0_cagetop"][0])
+        self.assertIn(sum(math.dist(spot_of(one), lid) < 0.7 for one, _ in self.people()), range(3, 10))
+        self.assertFalse([one for one, _ in self.people() if 0.7 < math.dist(spot_of(one), lid) < 1.1])  # and nobody stands in the bars
 
     def test_who_is_on_the_stage_stands_on_its_boards(self):
         """They stood before it, for nobody walks onto a thing. Now its walk map is only the edge, and they are drawn as high as it is"""
@@ -1061,6 +1117,17 @@ class Places(World):
         there.things = [(0, SimpleNamespace(role="bar", x=15, y=5, turn=0, piece=SimpleNamespace(wide=3, deep=1)))]
         self.assertEqual(tables(), [(5, 5)])
 
+    def test_an_animal_takes_no_chair(self):
+        """A stray cat "sits next to the innkeeper", and was given a stool at the bar"""
+        plan, area, *_ = self.hall("a tavern")
+        said = self.settle(plan, area, ("a stray cat sits at a table", "commoner", 1, "Stray Cat"), ("a guest who sits at a table", "commoner", 1, "Guest"))
+        (_, cat), (_, guest) = self.people()
+        self.assertEqual((str(cat.get("AU_DO", "stand")), "AU_AT" in cat, str(guest["AU_DO"]), "AU_AT" in guest), ("stand", False, "sit", True))
+        self.assertNotIn("no free seat", said)
+        for who, beast in {"a stray cat sits next to the innkeeper": True, "Rag: a dog": True, "two black kittens": True, "an old wolf that limps": True, "three ravens on the roof": True, "Odo Fox: a guard": False, "a man with a dog": False, "a cat burglar": False,
+                           "a horse trader": False, "the ruler": False, "a king and his dog": False, "": False}.items():
+            self.assertEqual(doing.is_beast(who), beast, who)
+
     def test_each_sleeper_has_a_bed_of_their_own(self):
         """Who came with the next call lay down in the first bed again, inside of somebody. And those for whom no bed was left stood where the first ones had stood"""
         plan, area, layout, _ = self.hall("a bedroom")
@@ -1505,6 +1572,7 @@ class Pictures(unittest.TestCase):
         self.assertEqual(living.pose_of(entry(AU_DO="sit", AU_AT="au_seat_1"), [chair]), ("sit", chair))
         self.assertEqual(living.pose_of(entry(AU_DO="sit", AU_AT="gone"), [chair]), ("", None))
         self.assertEqual((living.pose_of(entry(AU_DO="sleep")), living.pose_of(gff.Struct(4))), (("deadbck", None), ("", None)))
+        self.assertEqual((scenes.alike("deadbck"), scenes.alike("getmid"), scenes.alike("")), (("deadbck", "cdeadbck", "cdead"), ("getmid", "cgetmid"), ()))  # an animal lies there in a movement of its own
 
 
 if __name__ == "__main__":

@@ -40,6 +40,8 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"Four guards in plate stand at the gate. One of them wears a red cloak"* | He stands at the gate, too. *"One of them sleeps"* is one of the four as well |
 | *"The king is dead"*, *"a dead man lies in the street"* | He lies on his back, day and night, and says nothing. For the game he is alive, so a player can still attack him |
 | *"Two nobles quarrel over the crown"*, *"two dogs fight over a bone"* | They stand close together. People argue about it in words of their own |
+| *"Three prisoners sit in a cage and beg for water"* | They sit behind the bars, and say what they beg for. A closed cage of the game is one block, so it makes way for four sides of bars and a lid. Up to nine have room in it |
+| *"A sailor tells of the storm that sank his ship"*, *"an old soldier tells how he lost his leg"* | A talk about it. What is only told is not there: no storm in the tavern, and no ship |
 | *"The sheep bleat"*, *"the cows moo"*, *"a horse neighs"* | One reads it above them now and then, and hears it where the game has such a sound |
 | *"Mira sits at the bar, Jorin at the table"* | Both sit. The second one does what the first one does, somewhere else |
 | *"The mayor stands on the stage"* | On the boards of a stage of your own, and players talk to them from below. Whoever goes away at night stands before it, for nobody gets down from there |
@@ -76,6 +78,12 @@ One sentence is enough for all of them, and for the one who is different: *"The 
 </div>
 
 Whether it came out as you said is measured afterwards: whether they stand on one line, whether that is at the wall, and whether one of them has the book. What can't be measured is left to your eyes, and the answer says what that is.
+
+*"A cage stands in the prison, and three prisoners in rags sit in it"* puts them behind bars that one can look through:
+
+<div align="center">
+<img src="../../../../docs/images/life_cage.webp" alt="A vault of gray stone from two sides: three prisoners sit on the floor behind the iron bars of a tall cage with a lid, straw and a grate beside it" width="100%">
+</div>
 
 ### 4. Change somebody who is there
 *"The king sits on the throne"* moves the king you have. What an earlier call made for them is cleared away.

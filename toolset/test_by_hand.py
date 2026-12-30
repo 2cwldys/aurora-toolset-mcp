@@ -294,6 +294,7 @@ class ByHand(unittest.TestCase):
             self.assertTrue({"Make it", "Send"} <= {word for one in saw["framed"] for word in ("Make it", "Send") if word in one})
         with self.subTest("after the yes in there the area shows it, and one Undo of the user takes it back"):
             self.assertEqual(said("made"), [False, True, "area:hall", chests, [*people, "Mirna"]])
+            self.assertEqual(saw["fell"], ["read/module"], "one reading failed on the way, and it came nevertheless")
             self.assertRegex(saw["made"]["undo"], r"^Undo: .*Mirna.* \(Ctrl\+Z\)$")
             self.assertEqual(said("undone"), [False, True, "area:hall", chests, people])
         with self.subTest("what an agent puts there at once is seen at once, and nobody is led away from what they look at"):

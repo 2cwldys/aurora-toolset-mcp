@@ -1,4 +1,4 @@
-"""Animals of our own that the game doesn't have: sheep, goats, pigs and pigeons. Each has bones, a body and movements of its own, all of them made here from numbers: nothing of a model of the game is in it.
+"""Animals of our own that the game doesn't have: sheep, goats, pigs, cats and pigeons. Each has bones, a body and movements of its own, all of them made here from numbers: nothing of a model of the game is in it.
 Only the names of the movements are the game's, for it calls them by these. A leg is two bones that reach for a spot on the ground, so the hooves stay where they stand while the body moves above them."""
 import math
 import random
@@ -54,6 +54,9 @@ class Kind(NamedTuple):
     wings: tuple = ()
     small: float = 0.6  # how large a young one is
     eats: str = "grazes"
+    ear: tuple = (0.055, -0.005, 0.045)  # where its right one begins, from the head
+    tip: tuple = ()  # where the end of a long tail begins, which moves by itself
+    sits: tuple = ()  # how it sits while nothing happens, as (sinks, body, neck, head, how far the feet behind come forward): a cat does
 
 
 def four_legs(x, front, behind, high, foot):
@@ -65,16 +68,19 @@ def four_legs(x, front, behind, high, foot):
 GRAZER = {"BLOODCOLR": "R", "MODELTYPE": "S", "WING_TAIL_SCALE": 1, "HELMET_SCALE_M": 1, "HELMET_SCALE_F": 1, "ABORTONPARRY": 0, "RACIALTYPE": 2, "HASLEGS": 1, "HASARMS": 1, "PERCEPTIONDIST": 9, "FOOTSTEPTYPE": 4, "SOUNDAPPTYPE": 2, "TARGETABLE": 1,
           "MOVERATE": "SLOW", "PERSPACE": 0.35, "CREPERSPACE": 0.5, "HEIGHT": 1, "HITDIST": 0.5, "PREFATCKDIST": 1.6, "TARGETHEIGHT": "L", "SIZECATEGORY": 2, "HEADTRACK": 1, "HEAD_ARC_H": 60, "HEAD_ARC_V": 30, "HEAD_NAME": "head", "BODY_BAG": 0}
 SOW = r"(?<!to )(?<!they )(?<!and )(?<!s )sow(?!\s+(?:the|his|her|their|seeds?|wheat|corn|barley|grain|rye|oats|fields?|crops?)\b)|(?:(?<=two )|(?<=three )|(?<=four )|(?<=some )|(?<=fat )|(?<=old ))sows"  # "a farmer sows wheat" has no pig in it
+WILD = r"(?<!crag )(?<!wild )(?<!wild)(?<!big )(?<!great )(?<!giant )(?<!dire )(?<!hunting )(?<!were)(?<!pole)(?<!pole )"  # the game has those
 KINDS = {one.name: one for one in (
     Kind("Sheep", r"sheep|ewes?|rams?|lambs?", "Deer", (0, 0, 0.56), (0, 0.33, 0.62), (0, 0.55, 0.83), (0, -0.43, 0.66), four_legs(0.125, 0.27, -0.27, 0.5, 0.06), (0.03, -9, -98, 58), 0.8, 1.5, 0.275, r"lambs?", GRAZER, "white wool"),
     Kind("Goat", r"(?:billy |nanny )?goats?|kids? of a goat", "Deer", (0, 0, 0.62), (0, 0.33, 0.7), (0, 0.55, 0.97), (0, -0.4, 0.74), four_legs(0.11, 0.27, -0.27, 0.58, 0.06), (0.04, -10, -108, 66), 0.86, 1.7, 0.18, r"kids?", GRAZER, "brown wax"),
     Kind("Pig", rf"(?<!guinea )pigs?|piglets?|hogs?|swine|{SOW}", "Boar", (0, 0, 0.43), (0, 0.3, 0.47), (0, 0.5, 0.52), (0, -0.5, 0.53), four_legs(0.13, 0.27, -0.3, 0.36, 0.05), (0.03, -8, -58, 40), 0.62, 1.3, 0.21, r"piglets?", GRAZER, "light pink wax", (), 0.42, "roots in the earth"),
+    Kind("Cat", rf"{WILD}(?:(?:house|tom|barn|alley|farm|ship's|kitchen)[ -]?)?cats?|kittens?", "Chicken", (0, 0, 0.205), (0, 0.13, 0.235), (0, 0.2, 0.298), (0, -0.165, 0.242), four_legs(0.04, 0.115, -0.125, 0.182, 0.024), (0.03, -12, -74, 38), 0.34, 0.8, 0.062, r"kittens?",
+         {**GRAZER, "MOVERATE": "NORM", "PERSPACE": 0.15, "CREPERSPACE": 0.2, "HEIGHT": 0.4, "HITDIST": 0.2, "PREFATCKDIST": 1.2, "SIZECATEGORY": 1, "FOOTSTEPTYPE": -1}, "tabby wax", (), 0.55, "sits and washes", (0.03, -0.008, 0.034), (0, -0.29, 0.29), (0.067, 34, -8, -24, 0.08)),
     Kind("Pigeon", r"pigeons?|doves?", "Chicken", (0, -0.01, 0.15), (0, 0.06, 0.18), (0, 0.085, 0.245), (0, -0.1, 0.14),
          {"l": Leg((-0.028, 0.0, 0.095), 0.043, 0.04, -1, 0.0, 0.0), "r": Leg((0.028, 0.0, 0.095), 0.043, 0.04, -1, 0.5, 0.5)}, (0.012, -38, -62, 12), 0.16, 0.9, 0.075, r"squabs?",
          {**GRAZER, "MOVERATE": "VSLOW", "WALKDIST": 0.3, "PERSPACE": 0.13, "CREPERSPACE": 0.13, "HEIGHT": 0.3, "HITDIST": 0.13, "PREFATCKDIST": 1.2, "SIZECATEGORY": 1, "FOOTSTEPTYPE": -1, "SOUNDAPPTYPE": 5}, "gray wax", ((-0.045, 0.05, 0.185), (0.045, 0.05, 0.185))))}
 
 
-NO_ANIMAL = r"(?![\w'’-])(?!\s+(?:dogs?|herds?|herders?|pens?|sheds?|folds?|stables?|barns?|skins?|hides?|horns?|bells?|cheese|milk|meat|stew|pies?|roast|wool|hounds?|boys?|girls?|lofts?|cotes?|farms?|farmers?|st(?:y|ies)|troughs?|heads?|tails?|feed|iron)\b|\s+on\s+(?:a|the|its)\s+(?:spit|platter)\b)"
+NO_ANIMAL = r"(?![\w'’-])(?!\s+(?:dogs?|herds?|herders?|pens?|sheds?|folds?|stables?|barns?|skins?|hides?|horns?|bells?|cheese|milk|meat|stew|pies?|roast|wool|hounds?|boys?|girls?|lofts?|cotes?|farms?|farmers?|st(?:y|ies)|troughs?|heads?|tails?|feed|iron|burglars?|nip|inn|tavern|people|folk|eyes?|statues?|figurines?|masks?)\b|\s+o['’]|\s+on\s+(?:a|the|its)\s+(?:spit|platter)\b)"
 COOKED = r"(?<!roast )(?<!roasted )(?<!suckling )(?<!stuffed )(?<!smoked )"  # "a roast pig" lies on the table
 
 
@@ -88,7 +94,7 @@ def kind_of(words):
     return hits[-1][0] if (hits := named(words)) else None
 
 
-ONE_OF = {"ewes": "ewe", "rams": "ram", "lambs": "lamb", "goats": "goat", "kids": "kid", "pigeons": "pigeon", "doves": "dove", "pigs": "pig", "piglets": "piglet", "hogs": "hog", "sows": "sow", "swine": "pig"}
+ONE_OF = {"ewes": "ewe", "rams": "ram", "lambs": "lamb", "goats": "goat", "kids": "kid", "pigeons": "pigeon", "doves": "dove", "pigs": "pig", "piglets": "piglet", "hogs": "hog", "sows": "sow", "swine": "pig", "cats": "cat", "kittens": "kitten"}
 
 
 def wanted(words, there=()):
@@ -121,10 +127,12 @@ def skeleton(kind):
     bone("head", "neck", kind.head)
     bone("jaw", "head", tuple(a + b for a, b in zip(kind.head, (0, 0.03, -0.02))))
     for side, x in (("l", -1), ("r", 1)):
-        bone(f"ear_{side}", "head", (kind.head[0] + x * 0.055, kind.head[1] - 0.005, kind.head[2] + 0.045))
+        bone(f"ear_{side}", "head", (kind.head[0] + x * kind.ear[0], kind.head[1] + kind.ear[1], kind.head[2] + kind.ear[2]))
         if kind.wings:
             bone(f"wing_{side}", "body", kind.wings[x > 0])
     bone("tail", "body", kind.tail)
+    if kind.tip:
+        bone("tail_end", "tail", kind.tip)
     for name, leg in kind.legs.items():
         x, y, z = leg.hip
         bone(f"{name}_upper", "body", leg.hip)
@@ -152,7 +160,7 @@ def bodies(kind, coat, face, horns, seed=3):
     """The Builder with all that one sees, each piece named after its bone"""
     wool, skin = shapebox.Look(paintbox.stuff(coat), unit=0.12), shapebox.Look(paintbox.stuff(face), unit=0.1)
     b, chance = shapebox.Builder(wool, skin, seed), random.Random(seed)
-    {"Sheep": sheep, "Goat": goat, "Pig": pig, "Pigeon": pigeon}[kind.name](b, kind, wool, skin, horns, chance)
+    {"Sheep": sheep, "Goat": goat, "Pig": pig, "Cat": cat, "Pigeon": pigeon}[kind.name](b, kind, wool, skin, horns, chance)
     return b
 
 
@@ -312,6 +320,84 @@ def pig(b, kind, wool, skin, horns, chance):
     legs_of(b, kind, skin, b.look("dark gray leather"), 0.043)
 
 
+def cat(b, kind, wool, skin, horns, chance):
+    """horns: the dark stripes of a tabby, or None. The skin is what is white on it: breast, paws and muzzle"""
+    _, _, z = kind.body
+    fur, white, pink = wool._replace(unit=0.3), skin._replace(unit=0.3), b.look("light pink wax")
+    dark = horns and b.look(horns)
+    slim = [(0.0, -0.186), (0.022, -0.184), (0.04, -0.172), (0.054, -0.142), (0.06, -0.09), (0.059, -0.02), (0.057, 0.05), (0.056, 0.105), (0.046, 0.142), (0.027, 0.165), (0.0, 0.172)]
+    wide = lambda y: next(a[0] + (c[0] - a[0]) * (y - a[1]) / (c[1] - a[1]) for a, c in zip(slim, slim[1:]) if a[1] <= y <= c[1])
+    with b.put(name="body"):
+        along(b, (0, 0, z + 0.012), slim, fur, 1.16, 16)
+        along(b, (0, 0.05, z - 0.018), round_ends(0.047, -0.12, 0.112, 8), white, 1.1, 14)  # its breast and belly
+        for s in (-1, 1):
+            b.ball(0.05, fur, (s * 0.027, -0.112, z - 0.016), tall=1.25, sides=16)
+            b.ball(0.036, fur, (s * 0.031, 0.1, z - 0.012), tall=1.4, sides=14)
+        for n in range(7) if dark else ():
+            y, less = -0.14 + 0.04 * n, 0.97 if n % 2 else 1.0  # (every other one is short: it lies only on its back)
+            along(b, (0, y, z + (0.0165 if n % 2 else 0.0135)), [(0.8 * wide(y), -0.0075), (wide(y) * 1.008 * less, -0.004), (wide(y) * 1.008 * less, 0.004), (0.8 * wide(y), 0.0075)], dark, 1.16, 16)
+    y, z = kind.neck[1:]
+    up, long = math.degrees(math.atan2(kind.head[2] - z, kind.head[1] - y)), math.dist(kind.head, kind.neck)
+    with b.put(name="neck"):
+        along(b, (0, y, z), [(0.0, -0.05), (0.044, -0.03), (0.047, 0.0), (0.042, 0.35 * long), (0.035, 0.8 * long), (0.03, 1.05 * long), (0.0, 1.2 * long)], fur, 1.05, 12, up)
+        b.ball(0.036, white, (0, y + 0.034, z - 0.006), tall=1.35, sides=12)
+    x, y, z = kind.head
+    lean = -14
+    c, s_ = math.cos(math.radians(lean)), math.sin(math.radians(lean))
+    spot = lambda front, up: (y + front * c - up * s_, z + front * s_ + up * c)
+    with b.put(name="head"):
+        along(b, (x, y, z), [(0.0, -0.047), (0.022, -0.043), (0.036, -0.03), (0.045, -0.01), (0.0465, 0.008), (0.042, 0.024), (0.032, 0.038), (0.018, 0.048), (0.0, 0.052)], fur, 0.92, 16, lean)
+        along(b, (x, *spot(0.024, -0.012)), [(0.0, 0.0), (0.0225, 0.004), (0.0225, 0.019), (0.015, 0.031), (0.0, 0.035)], white, 0.74, 12, lean)
+        ny, nz = spot(0.0595, -0.005)
+        b.ball(0.0047, pink, (0, ny, nz), tall=0.8, sides=8)
+        for s in (-1, 1):
+            cy, cz = spot(0.046, -0.014)
+            b.ball(0.0118, white, (s * 0.01, cy, cz), tall=0.85, sides=8)
+            ey, ez = spot(0.032, 0.0095)
+            b.ball(0.0115, b.look("yellow wax" if not dark else "light green wax"), (s * 0.0212, ey + 0.0025, ez), sides=14)
+            b.ball(0.0052, b.look("jet"), (s * 0.0252, ey + 0.0108, ez + 0.0005), tall=1.7, sides=8)
+            for k in (-1, 0, 1):  # whiskers
+                wy, wz = spot(0.043, -0.011 + 0.0035 * k)
+                b.rod([(s * 0.014, wy, wz), (s * 0.052, wy - 0.006, wz + 0.006 * k)], 0.0011, b.look("white wax"), sides=4)
+        for k in (-1, 0, 1) if dark else ():  # three lines on its forehead
+            (ay, az), (oy, oz) = spot(-0.012, 0.0425), spot(0.018, 0.035)
+            b.rod([(k * 0.011, ay, az), (k * 0.008, oy, oz)], 0.0055, dark, sides=6)
+    with b.put(name="jaw"):
+        jy, jz = spot(0.02, -0.029)
+        along(b, (x, jy, jz), [(0.0, -0.022), (0.02, -0.012), (0.0175, 0.01), (0.009, 0.026), (0.0, 0.03)], white, 0.5, 10, lean + 2)
+    for side, s in (("l", -1), ("r", 1)):  # they stand up, and are pink inside
+        ex, ey, ez = s * kind.ear[0], kind.head[1] + kind.ear[1], kind.head[2] + kind.ear[2]
+        with b.put(name=f"ear_{side}"), b.put((ex - s * 0.002, ey, ez - 0.012), axes=b.towards((0.3 * s, 0.1, 1.0))):
+            b.turned([(0.022, 0.0), (0.02, 0.015), (0.012, 0.037), (0.0, 0.055)], fur, sides=10, squash=0.45)
+            b.turned([(0.0145, 0.002), (0.013, 0.015), (0.007, 0.033), (0.0, 0.044)], pink, (0, 0.0062, 0), sides=8, squash=0.4)
+    _, y, z = kind.tail
+    _, ty, tz = kind.tip
+    with b.put(name="tail"):
+        b.rod([(0, y + 0.02, z - 0.012), (0, y - 0.03, z + 0.006), (0, y - 0.08, z + 0.026), (0, ty, tz)], 0.027, fur, sides=8)
+        b.ball(0.0135, fur, (0, ty, tz), sides=8)
+        for a in (0.35, 0.75) if dark else ():
+            b.ball(0.0148, dark, (0, y + (ty - y) * a, z + (tz - z) * a), tall=0.9, sides=8)
+    with b.put(name="tail_end"):
+        ends = [(0, ty, tz), (0, ty - 0.035, tz + 0.028), (0, ty - 0.058, tz + 0.066), (0, ty - 0.058, tz + 0.11)]
+        b.rod(ends, 0.025, fur, sides=8)
+        b.ball(0.0125, dark or fur, ends[-1], tall=1.3, sides=8)
+        for at in ends[1:3] if dark else ():
+            b.ball(0.014, dark, at, tall=0.8, sides=8)
+    for name, leg in kind.legs.items():
+        x, y, z = leg.hip
+        knee, foot = z - leg.upper, z - leg.upper - leg.lower
+        thick = 1.0 if name[0] == "f" else 1.3
+        with b.put(name=f"{name}_upper"):
+            b.turned([(0.0125, knee - 0.006), (0.0145 * thick, knee + 0.03), (0.021 * thick, z - 0.012), (0.012, z + 0.02)], fur, (x, y, 0), sides=9)
+        with b.put(name=f"{name}_lower"):
+            b.ball(0.0128, fur, (x, y, knee), sides=8)
+            b.turned([(0.0098, foot), (0.0102, foot + 0.4 * leg.lower), (0.0122, knee)], fur, (x, y, 0), sides=9)
+        with b.put(name=f"{name}_foot"):
+            b.ball(0.0112, white, (x, y, foot), sides=8)
+            for ahead in (0.004, 0.012) if name[0] == "f" else (-0.004, 0.006, 0.016):
+                b.ball(0.0135, white, (x, y + ahead, 0.0095), tall=0.7, sides=10)
+
+
 def pigeon(b, kind, wool, skin, horns, chance):
     _, y, z = kind.body
     wool = wool._replace(unit=0.45)  # feathers lie smooth
@@ -384,9 +470,9 @@ def bump(t, start, end, much=1.0):
 
 
 class Pose:
-    """How it stands at a moment. body: m to its right, to the front and up, and degrees; feet: how far each is from its place; lies: 0 stands, 1 lies on its side"""
+    """How it stands at a moment. body: m to its right, to the front and up, and degrees; feet: how far each is from its place; lies: 0 stands, 1 lies on its side; knees: 1 has those behind up before it, as a cat that sits"""
     def __init__(self, **more):
-        self.at, self.body, self.neck, self.head, self.jaw, self.tail, self.ears, self.wings, self.feet, self.lies = (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), 0.0, (0.0, 0.0, 0.0), (0.0, 0.0), (0.0, 0.0), {}, 0.0
+        self.at, self.body, self.neck, self.head, self.jaw, self.tail, self.ears, self.wings, self.feet, self.lies, self.knees, self.tip = (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), 0.0, (0.0, 0.0, 0.0), (0.0, 0.0), (0.0, 0.0), {}, 0.0, 0.0, (0.0, 0.0, 0.0)
         for name, value in more.items():
             setattr(self, name, value)
 
@@ -400,13 +486,27 @@ def bent(kind, pose, much):
     return pose
 
 
+def seated(kind, pose, much=1.0):
+    """It sits as a cat does: the feet before stay, those behind come under it, and the tail lies on the ground around it"""
+    sinks, body, neck, head, under = kind.sits
+    pose.at = (pose.at[0], pose.at[1] - 0.2 * under * much, pose.at[2] - sinks * much)
+    pose.body, pose.neck, pose.head = (pose.body[0] + body * much, *pose.body[1:]), (pose.neck[0] + neck * much, *pose.neck[1:]), (pose.head[0] + head * much, *pose.head[1:])
+    pose.tail = (pose.tail[0] - (body - 30) * much, pose.tail[1], pose.tail[2] + 30 * much)
+    pose.knees = much
+    pose.tip = (pose.tip[0] + 62 * much, pose.tip[1], pose.tip[2] + 60 * much)
+    for name in kind.legs:
+        x, y, z = pose.feet.get(name, (0.0, 0.0, 0.0))
+        pose.feet[name] = (x, y + (under if name[0] == "b" else -0.35 * under) * much, z)
+    return pose
+
+
 def turns_of(kind, pose):
     """({bone: quaternion}, where the body is) for a Pose"""
     lies, high = pose.lies, kind.body[2]
     at = (pose.at[0], pose.at[1], pose.at[2] + (kind.wide - high) * lies)
     whole = turned(pose.body[0], pose.body[1] + 88 * lies, pose.body[2])
     out = {"rootdummy": whole, "neck": turned(*pose.neck), "head": turned(*pose.head), "jaw": turned(pose.jaw), "tail": turned(*pose.tail),
-           "ear_l": turned(0, pose.ears[0], 0), "ear_r": turned(0, -pose.ears[1], 0)}
+           "ear_l": turned(0, pose.ears[0], 0), "ear_r": turned(0, -pose.ears[1], 0), **({"tail_end": turned(*pose.tip)} if kind.tip else {})}
     if kind.wings:  # spread: turned flat, then out to the side. beat: up and down
         spread, beat = pose.wings
         for side, s in (("l", -1), ("r", 1)):
@@ -420,8 +520,9 @@ def turns_of(kind, pose):
         down = math.hypot(x, z)
         far = min(max(math.hypot(y, down), 0.35 * (leg.upper + leg.lower)), 0.9995 * (leg.upper + leg.lower))
         corner = lambda a, c, d: math.acos(max(-1.0, min(1.0, (a * a + c * c - d * d) / (2 * a * c))))
-        first = math.degrees(math.atan2(y, down) + leg.way * corner(leg.upper, far, leg.lower))
-        second = -leg.way * (180 - math.degrees(corner(leg.upper, leg.lower, far)))
+        way = leg.way * (1 - 2 * pose.knees) if name[0] == "b" else leg.way
+        first = math.degrees(math.atan2(y, down) + way * corner(leg.upper, far, leg.lower))
+        second = -way * (180 - math.degrees(corner(leg.upper, leg.lower, far)))
         aside = math.degrees(math.asin(max(-1.0, min(1.0, -x / (down or 1)))))
         if lies:  # it lies with its legs stretched away from it, not all alike
             still = (leg.way * -14 + 9 * math.sin(7 * leg.begins + 1), leg.way * -22 * (0.6 + leg.begins))
@@ -506,10 +607,25 @@ def movements(kind):
         look = through(t, (1.9, 0), (2.0, 42), (2.6, 42), (2.7, -38), (3.2, -38), (3.35, 0), (4.6, 0), (4.7, 30), (5.4, 30), (5.5, 0))
         pose.head = (pose.head[0], 0, look)
         return pose
-    add("cpause1", 6.0 if bird else 9.0, pecks if bird else eats, 0.5)
+
+    def washes(t):  # it sits, licks a paw, wipes its ear with it, and looks around
+        pose = stands(t, 9.0, ears=ear(t, 5.4, 6.1, 7.0, 7.7))
+        up = through(t, (0.4, 0), (0.9, 1), (3.9, 1), (4.4, 0))
+        lick = up * max(0.0, math.sin(2 * math.pi * 1.6 * t)) * (t < 2.6)
+        wipe = up * through(t, (2.6, 0), (2.9, 1), (3.2, 0.2), (3.5, 1), (3.8, 0))
+        look = through(t, (4.8, 0), (5.3, 34), (6.2, 34), (6.7, -30), (7.6, -30), (8.3, 0))
+        pose.feet = {"fr": (-0.03 * up, 0.05 * up, (0.115 + 0.02 * lick + 0.045 * wipe) * up)}
+        pose.neck = (pose.neck[0] - 26 * up, 0, 0.4 * look)
+        pose.head = (pose.head[0] - (12 + 7 * lick - 6 * wipe) * up, 14 * wipe, 0.6 * look - 6 * up)
+        pose.jaw = -9 * lick
+        pose.tip = (0, 0, 14 * math.sin(2 * math.pi * t / 3) * abs(math.sin(math.pi * t / 9)))
+        return seated(kind, pose)
+    add("cpause1", 6.0 if bird else 9.0, pecks if bird else washes if kind.sits else eats, 0.5)
+
+    calm = lambda pose: seated(kind, pose) if kind.sits else pose
 
     def looks_to(side):
-        return lambda t: Pose(at=(0, 0, -give), neck=(3, 0, side * through(t, (0, 0), (0.6, 22), (2.0, 22), (2.8, 0))), head=(0, 0, side * through(t, (0, 0), (0.5, 26), (2.1, 26), (2.8, 0))), ears=ear(t, 0.9, 1.5))
+        return lambda t: calm(Pose(at=(0, 0, -give), neck=(3, 0, side * through(t, (0, 0), (0.6, 22), (2.0, 22), (2.8, 0))), head=(0, 0, side * through(t, (0, 0), (0.5, 26), (2.1, 26), (2.8, 0))), ears=ear(t, 0.9, 1.5)))
     add("chturnl", 2.8, looks_to(1))
     add("chturnr", 2.8, looks_to(-1))
     alert = lambda t: Pose(at=(0, 0, -give + 0.003 * tall * math.sin(2 * math.pi * t / 1.2)), neck=(7, 0, 0), head=(-5, 0, 0), ears=ear(t, 0.5), wings=(0.0, 0.0))
@@ -526,7 +642,7 @@ def movements(kind):
             return Pose(at=(0.008 * math.sin(beat), 0, -give - 0.006 + 0.006 * math.cos(2 * beat)), body=(0.7 * math.sin(2 * beat), 1.3 * math.sin(beat), 1.2 * math.cos(beat)), neck=(-9 + 3.5 * math.cos(2 * beat), 0, -1.2 * math.cos(beat)),
                         head=(4 - 2 * math.cos(2 * beat), 0, 0), tail=(0, 0, 7 * math.sin(beat)), feet=feet)
         return pose
-    long = 0.5 if bird else 1.0
+    long = 0.5 if bird else 0.62 if kind.sits else 1.0
     walked = [(t, "snd_footstep") for t in steps(kind, 0, long, 1)[1]]
     add("cwalk", long, walks(long, kind.step), 0.3, walked)
     add("ccwalkf", long, walks(long, 0.6 * kind.step), 0.25, walked)
@@ -536,16 +652,16 @@ def movements(kind):
     add("ccturnr", long, walks(long, 0.15 * kind.step, (1, 0)), 0.25, walked)
 
     def runs(t):
-        long = 0.46
-        feet, _ = steps(kind, t, long, kind.stride, (0, 1), 0.34, 0.13, True)
+        long, much = 0.46, min(1.0, 1.9 * tall)  # (a cat springs less high than a sheep)
+        feet, _ = steps(kind, t, long, kind.stride, (0, 1), 0.34, 0.13 * much, True)
         beat = 2 * math.pi * t / long
-        return Pose(at=(0, 0, -give - 0.012 + 0.03 * math.sin(beat + 2.6)), body=(6.5 * math.sin(beat + 0.7), 0, 0), neck=(-14 - 7 * math.sin(beat + 0.4), 0, 0), head=(10 - 3 * math.sin(beat), 0, 0), tail=(25 + 8 * math.sin(beat), 0, 0), ears=(-25, -25), feet=feet)
+        return Pose(at=(0, 0, -give - (0.012 - 0.03 * math.sin(beat + 2.6)) * much), body=(6.5 * math.sin(beat + 0.7), 0, 0), neck=(-14 - 7 * math.sin(beat + 0.4), 0, 0), head=(10 - 3 * math.sin(beat), 0, 0), tail=(25 + 8 * math.sin(beat), 0, 0), ears=(-25, -25), feet=feet)
 
     def flutters(t):  # it flies up a little: who chases a pigeon knows that
         beat = 2 * math.pi * t / 0.23
         tucked = {name: (0, -0.03, 0.45 + 0.055) for name in kind.legs}
         return Pose(at=(0, 0, 0.45 + 0.022 * math.sin(beat + 1.6)), body=(14, 0, 0), neck=(-10, 0, 0), head=(-4, 0, 0), tail=(-8, 0, 0), wings=(1.0, 8 + 48 * math.sin(beat)), feet=tucked)
-    add("crun", 0.46, flutters if bird else runs, 0.2, [] if bird else [(0.02, "snd_footstep"), (0.24, "snd_footstep")], FRAMES if bird else 2 * FRAMES)  # a swift leg between two far moments would dip into the ground
+    add("crun", 0.46, flutters if bird else runs, 0.2, [] if bird else [(0.02, "snd_footstep"), (0.24, "snd_footstep")], FRAMES if bird else (4 if kind.sits else 2) * FRAMES)  # a swift leg between two far moments would dip into the ground
 
     def butts(t):  # back, head down, and forward. A bird pecks and beats its wings
         back = through(t, (0, 0), (0.32, -1), (0.5, 1), (0.62, 0.8), (1.0, 0))
@@ -632,6 +748,7 @@ class Animal(NamedTuple):
 def colored(kind, words):
     """(its coat, its face, whether it has large horns or shines), from words such as "a black sheep" """
     colors = sorted(paintbox.known().colors, key=len, reverse=True)
+    words = re.sub(r"\b(?:ginger|marmalade|red)(?=[\w\s,-]*\b(?:cats?|kittens?)\b)", "orange", words, flags=re.I)  # no cat is red
     said = next((hit[1].lower() for hit in [re.search(rf"\b((?:(?:dark|light|pale) )?(?:{'|'.join(map(re.escape, colors))}))\b(?=[\w\s,-]*\b(?:{kind.words})\b)", words, re.I)] if hit), "")
     dove = kind.name == "Pigeon" and re.search(r"\bdoves?\b", words, re.I)
     stuff = kind.coat.split()[-1]  # what is called wax has a fine even grain, as short hair and feathers have from some way off
@@ -639,6 +756,10 @@ def colored(kind, words):
     face = {"Sheep": "beige wax" if "white" in coat else "dark brown wax", "Goat": f"dark {said or 'brown'} wax" if said in ("", "brown", "gray", "red") else coat}.get(kind.name, coat)
     if kind.name == "Sheep" and re.search(r"\bblack[- ]?(?:faced|heads?|faces?)\b", words, re.I):
         coat, face = "white wool", "black wax"
+    if kind.name == "Cat":  # (its fur, what is white on it, its stripes)
+        striped = not said or said == "orange" or re.search(r"\b(?:tabby|striped|stripy|tiger)\b", words, re.I)
+        fur = {"": "dark tan wax", "orange": "orange wax"}.get(said, coat)
+        return fur, "white wax" if striped or re.search(r"\bwhite (?:paws|feet|breast|chest|socks)\b", words, re.I) else fur, ("dark orange wax" if said == "orange" else f"dark {said or 'brown'} wax" if said not in ("black", "white") else "gray wax") if striped else None
     if kind.name == "Pigeon":
         return coat, face, None if "gray" in coat else False
     return coat, face, bool(re.search(r"\brams?\b|\bbilly\b|\b(?:big|large|long|curled|mighty) horns?\b", words, re.I))

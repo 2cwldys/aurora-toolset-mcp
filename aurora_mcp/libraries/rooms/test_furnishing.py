@@ -48,10 +48,11 @@ from module_check import load_gff, packed, read_module
 from terrain import TILE
 
 HIGH = 3.4  # of the pretend walls
-CODES = sorted(furniture.ROLE_OF) + ["my_seat", "plc_gong"]
+BARS = {"x0_cagetop": (-1, -1, 3.6, 1, 1, 3.7), "x0_cagewall": (-1, -0.05, 0, 1, 0.05, 3.5)}  # what an open cage is made of
+CODES = sorted(furniture.ROLE_OF) + ["my_seat", "plc_gong", *BARS]
 WIDE = {"long table": (5.2, 1.5, 0.9), "table": (2.2, 1.2, 0.9), "round table": (1.6, 1.6, 0.9), "side table": (1.4, 0.7, 0.9), "bench": (2.4, 0.5, 0.5), "pew": (2.6, 0.7, 1), "throne": (1.3, 1.1, 2.3), "chair": (0.6, 0.6, 1.1), "stool": (0.5, 0.5, 0.5),
         "rug": (3, 2, 0.02), "round rug": (5, 5, 0.02), "runner": (2, 5.6, 0.02), "fireplace": (2.6, 1, 2.6), "bed": (1.2, 2.2, 0.8), "large bed": (2, 2.4, 1.6), "desk": (1.8, 0.9, 0.9), "bar": (4.4, 1, 1.1), "statue": (1, 1, 2.6),
-        "plate": (0.3, 0.3, 0.05), "cup": (0.1, 0.1, 0.15), "candle": (0.1, 0.1, 0.3), "chest": (1, 0.6, 0.7), "bookcase": (1.5, 0.5, 2.2)}
+        "plate": (0.3, 0.3, 0.05), "cup": (0.1, 0.1, 0.15), "candle": (0.1, 0.1, 0.3), "chest": (1, 0.6, 0.7), "cage": (1.3, 1.3, 2.4), "bookcase": (1.5, 0.5, 2.2)}
 TABLES = ("long table", "table", "round table", "side table", "desk", "bar", "counter", "altar")
 
 
@@ -81,6 +82,8 @@ def walls(model, haks=()):
 
 def box_of(model, haks=()):
     """The shape of a pretend piece: those of a role are of one size"""
+    if model in BARS:
+        return BARS[model], ()
     role = {"my_seat": "throne", "plc_gong": "gong"}.get(model) or furniture.ROLE_OF[model]
     wide, deep, high = WIDE.get(role, (0.9, 0.7, 1.0))
     low = 1.7 if role in interiors.HANGING else 0

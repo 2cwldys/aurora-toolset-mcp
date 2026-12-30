@@ -9,6 +9,7 @@ from typing import NamedTuple
 
 from nwn import gff
 
+import cages
 import company
 import demands
 import doing
@@ -292,7 +293,7 @@ def located(plan, area, parts, acts, apart=(), taken=()):
             part, act = parts[n], acts[n]
             talks = part.does.talks or act is not None and act.do == "talk"
             for spot in part.wish.spots or (None,):
-                crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else many, part.title, part.does.huddle, talks, spot, sits_low(part, land.set.interior), "" if act is None else errand(part), row=part.does.row))
+                crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else many, part.title, part.does.huddle, talks, spot, sits_low(part, land.set.interior), "" if act is None else errand(part), row=part.does.row, beast=doing.is_beast(part.wish.who)))
         found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, land.set.interior, plan.shore(area), gate, known, halls, plan.woods(area) if any(re.search(doing.WOODS, f"the {words}") for act in acts if act for words in (act.what, *act.stations)) else ())
         notes += said
         for n, _ in those:
@@ -678,6 +679,9 @@ class Writer:
 
     def live(self, entry, part, place, night, says, group, every):
         """All that one of them needs. night: (area, Place) or None. How they react stays as it is"""
+        for area, its in ((self.area, place), *([night] if night else ())):
+            if its.cage:
+                self.git(area)["Placeable List"] = cages.opened(self.git(area)["Placeable List"], its.cage, self.plan.haks())
         held = wiring.off(entry)
         self.does(entry, part, place, night, says, group, every)
         if held:

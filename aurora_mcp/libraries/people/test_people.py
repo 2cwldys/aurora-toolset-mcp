@@ -812,13 +812,13 @@ class SomeOfThem(unittest.TestCase):
         return sorted(creatures.called(one) for one in module_check.load_gff(self.module.files()["hall.git"])[0]["Creature List"])
 
     def test_the_others_are_made_and_who_is_not_is_named(self):
-        told, *_ = self.module.call("make_person", who="Ada: a cook with red hair\ntwo cats next to her\nBen: a smith next to Ada\nCid: a guard next to him", area="Hall")
+        told, *_ = self.module.call("make_person", who="Ada: a cook with red hair\ntwo donkeys next to her\nBen: a smith next to Ada\nCid: a guard next to him", area="Hall")
         self.module.yes()
         self.assertEqual(self.titles(), ["Ada", "Ben", "Cid"])
-        self.assertRegex(told, r"NOT MADE: 'two cats[^']*'\. The game has no")
+        self.assertRegex(told, r"NOT MADE: 'two donkeys[^']*'\. The game has no")
         self.assertNotIn("Nothing was made", told)
         with self.assertRaisesRegex(Exception, "The game has no.*Nothing was made"):
-            self.module.call("make_person", who="two cats", area="Hall")
+            self.module.call("make_person", who="two donkeys", area="Hall")
 
     def test_who_herds_and_what_they_do_besides(self):
         for line, those in {"a boy herds two goats by the well": ["a boy with two goats by the well"], "an old shepherd tends a flock of sheep": ["an old shepherd with five sheep"], "a farmer's wife feeds chickens": ["a farmer's wife with three chickens"],

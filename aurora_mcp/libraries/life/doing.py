@@ -104,6 +104,7 @@ SEVERAL = {  # the same of more than one: "servants bring wine", "two guards who
     "drink": r"(?:drink|eat) " + rf"{ITS}{FOOD}(?: and {ITS}{FOOD})?" + r"|drink|eat|dine|feast",
     "play": r"play (?:(?:the|an?|their|some|sad|old|merry) ?)*(?:music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?)|sing|make music",
     "read": r"study",
+    "beg": r"beg",
     "stand": r"(?:lean|hide|lurk|fish|crouch)(?= (?:in|on|at|by|behind|beside|next to|near|against|under|among|over|around|between|from|there)\b)",
 }
 THOSE = r"(?:[^\W\d_]*[^\W\d_s]s|\w*men|women|children|\w*people|\w*folk)"
@@ -186,7 +187,11 @@ LIES_DEAD = re.compile(rf"\b(?:(?P<one>is|lies|lying)|are|lie)\s+(?:there\s+)?{D
 A_DEAD = re.compile(rf"^(?P<before>\W*(?:[^:]*:)?\W*(?:(?:an?|the|some|old|young|poor|{whereto.COUNTS})\s+){{0,3}}){DEAD}\s+(?!(?:tired|drunk|end|weight|wood|trees?|leaves)\b)(?!(?:[\w-]+\s+){{0,2}}[\w-]+['’])(?=[\w])", re.I)
 UNDEAD = re.compile(r"\b(?:ghosts?|spirits?|undead|skeletons?|zombies?|phantoms?|wraiths?|specters?|spectres?|ghouls?)\b", re.I)  # these are dead and walk
 QUARRELS = re.compile(r"\b(?:fight|squabbl|quarrel|bicker)(?P<ending>e?s|ing|e)?\s+over\s+(?:(?:an?|the|some|this|that|their|his|her)\s+)+(?P<what>(?:[\w'-]+\s+){0,2}?[\w'-]+(?:\s+of\s+[\w'-]+)?)(?=\s*(?:$|[,.;:!?]|\b(?:and|who|while|with|at|in|on|by|near|next|beside|before|behind|under)\b))", re.I)
+BEGS = re.compile(r"\b(?P<begs>beg(?:s|ging)?)\s+for\s+(?!(?:coins?|money|food|alms)\b)(?P<what>(?:[\w'’-]+\s+){0,3}?[\w'’-]+(?:\s+of\s+[\w'’-]+)?)(?=\s*(?:$|[,.;:!?]|\b(?:and|who|while|with|at|in|on|by|near|next|beside|before|behind|under|from|without|sits?|rests?|lies?|kneels?|stands?|leans?|waits?)\b))", re.I)
+STILL = re.compile(r"\b(?:sit|rest|l[iy]|kneel|sleep|stand|lean|hang|wait|weep|cr[iy])(?:e?s|ing|e)?\b", re.I)  # what one does while one begs
 GROWLS = re.compile(r"\b(?:dogs?|hounds?|wol(?:f|ves)|cats?|rats?|bears?|lions?|tigers?|panthers?|boars?|foxes|fox|badgers?|beasts?|creatures?|monsters?|worgs?|hyenas?)\b", re.I)  # all others find words for it
+BEAST = re.compile(r"\b(?:dogs?|hounds?|mastiffs?|pupp(?:y|ies)|wol(?:f|ves)|cats?|tomcats?|kittens?|rats?|bears?|lions?|tigers?|panthers?|boars?|fox(?:es)?|badgers?|ferrets?|horses?|pon(?:y|ies)|ox(?:en)?|cows?|deer|sheep|lambs?|rams?|ewes?|goats?|pigs?|piglets?|sows?|"
+                   r"hens?|chickens?|roosters?|ravens?|crows?|owls?|hawks?|falcons?|eagles?|parrots?|pigeons?|doves?|geese|goose|ducks?|penguins?)(?![\w'’-])", re.I)  # no chair is for them
 AWAY = re.compile(r"\b(?:stand|wait|sit|watch|keep|linger|lurk)(?:e?s|ing)?\s+(?P<how>(?:a little |far |well )?(?:apart|aside|off to (?:the|one) side|at a distance|away)(?: from (?:the |all (?:the )?)?(?:others?|rest|crowd|guests|party))?)(?=\s*(?:$|[,.;:]|\b(?:and|with|in|who)\b))", re.I)
 SEAT = r"(?:bench|chair|armchair|stool|pew|couch|throne)(?:e?s)?"
 
@@ -215,6 +220,12 @@ def understood(sentence, names=(), speech=True, here=()):
         what, many = over["what"], furniture.one_of(over["what"]) != over["what"] and " of " not in over["what"]
         says += ["*growls*"] if beast else [f"The {what} {'are' if many else 'is'} mine!", "I saw it first!" if not many else "I saw them first!", "Let go!"] if not says else []
         text = f"{text[:over.start()].rstrip(' ,') if beast else text[:over.start()] + ('argues' if over['ending'] in ('s', 'es') else 'arguing' if over['ending'] == 'ing' else 'argue')} {text[over.end():].lstrip()}"
+    if asks := BEGS.search(covered(text)):  # "sits in the cage and begs for water": the game's beggars only hold out a hand
+        what = re.sub(r"^(?:his|her|their|its)\b", "my", asks["what"], flags=re.I)
+        says += [] if says else ["*whimpers*"] if GROWLS.search(text[:asks.start()]) else ["Please, spare my life!", "I beg you, let me live!"] if re.fullmatch(r"my li(?:fe|ves)", what, re.I) else [f"Please... {what}!", f"I beg you: {what}!"]
+        front, rest = text[:asks.start()], text[asks.end():]
+        other = STILL.search(front) or STILL.match(re.sub(r"^\W*(?:and\s+)?", "", rest))
+        text = f"{re.sub(r'(?:[ ,]|[ ,]and)+$', '', front, flags=re.I)}{rest}" if other and STILL.search(front) else f"{front}{re.sub(rf'^{LINK}', '', rest, flags=re.I)}" if other else f"{front}{'begging' if asks['begs'].lower() == 'beg' else asks['begs']}{rest}"
     for line, said in GESTURES.items():
         hit = re.search(rf"{LINK}(?<![\w'-])(?P<it>{said})(?![\w'-])", covered(text), re.I)
         if hit and not re.search(A_NOUN, text[:hit.start("it")], re.I):  # "she watches the waves"
@@ -403,6 +414,13 @@ TRADES = {
              r"travell?ers?|aristocrats?|merrymakers?|villagers?|commoners?|townsfolk|townspeople|citizens?|locals?|friends?|adventurers?|"
              r"(?:some |many |young |old |poor |rich |ordinary |simple )?(?:people|folks?)|inhabitants?|residents?|dwellers?|bystanders?|onlookers?|passers-?by|neighbou?rs?|refugees?|visitors?|spectators?|settlers?|strangers?",
 }
+
+
+def is_beast(sentence):
+    """Whether it is an animal: "a stray cat sits next to the innkeeper", "Rag: a dog". "Odo Fox: a guard" is none, nor is "a man with a dog\""""
+    said = re.sub(r"^[^:\"“]{0,40}:\s*", "", str(sentence))
+    head = re.split(rf"[.;,]|\b(?:with|in|on|at|by|near|next|who|that|from|around|behind|beside|before|sits?|sitting|sleeps?|sleeping|lies|lying|stands?|and|of)\b", said, flags=re.I)[0].split()
+    return bool(head and BEAST.fullmatch(head[-1]))
 
 
 def trade_of(sentence, ruled=False):

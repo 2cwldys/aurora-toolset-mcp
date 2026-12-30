@@ -73,7 +73,7 @@ export class Rounds {
     const does = on ? 'walk' : one.there?.does || 'pause1';
     if (one.does === does) return;
     one.does = does;
-    const name = one.went ? [does, `c${does}`, 'pause1', 'cpause1'].find((its) => model.moves.some((move) => move.name === its)) : model.about?.start; // whoever has got up doesn't sit in the air
+    const name = one.went ? [does, `c${does}`, ...(does === 'deadbck' ? ['cdead'] : []), 'pause1', 'cpause1'].find((its) => model.moves.some((move) => move.name === its)) : model.about?.start; // whoever has got up doesn't sit in the air
     if (name) model.play(name);
   }
 

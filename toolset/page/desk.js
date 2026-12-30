@@ -303,8 +303,16 @@ async function known() {
 
 /** After a change: the tree, the picture and the settings show what is in the module now. Until all three do, it stands above that something is at work */
 const renew = () => during('Showing what is new', renewed());
+let misses = 0; // how often one after the other it couldn't be read
 async function renewed(says = true) {
-  await renewal();
+  try {
+    await renewal();
+    misses = 0;
+  } catch (err) { // the engine has told what is new, and won't again: the next turn of comesIn tries it once more
+    misses += 1;
+    stale = misses < 5;
+    throw err;
+  }
   if (says) tell({ changed: true });
 }
 async function renewal() {
@@ -612,7 +620,7 @@ async function taken(words) {
   const had = new Set(tree.keys());
   const seen = preview.seen;
   await during('Reading what your agent has made', call('open_module', { module: module.name }));
-  await renew();
+  await renew().catch(() => new Promise((goes) => { setTimeout(goes, 700); }).then(renew)); // it may just be being written
   preview.front(false);
   await light(had, seen);
   notice(`Your agent: ${words.join('; ')}`, { long: 9000 });

@@ -848,6 +848,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **An animal that sleeps stood in the preview** (`scenes.py`): "deadbck" is a movement of people. A creature that is one whole model has its own, "cdead", and `scenes.alike` names them all. Whoever
+  shows what somebody does asks it for the names. Test: `test_how_somebody_is_seen`.
 - **The deck of the small ship lay under water.** A ship of the game has its origin where it likes: one at its keel, another on the line of the water. How deep each of them sinks was measured from its
   model (how high the deck lies above the origin) and stands beside its row in `seaports.AFLOAT`. How high the water of an area lies tells `walk.Walk.surface(x, y)`: it is the water that one sees, not
   the ground below it.
@@ -1306,6 +1308,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Three wolves and a bigger one guard him .. he tells how he was attacked": the wolf was asked how it had been attacked** (`life/deeds.py`): "a bigger one" had no kind there, so nothing said that
+  it is an animal, and the check found nobody who guards him. It is a bigger wolf now for whoever asks who does something or who "he" is (`deeds.with_their_kind`). Test:
+  `test_settled.Settled.test_a_bigger_one_is_of_their_kind`.
+- **"A portrait of the king and his queen" asked for a queen who hangs behind the throne** (`wishes/cast.py`): the first one of the two was known as painted, and the second one was somebody. Nobody
+  whom a picture or a statue shows is there (`furniture.of_whom`), unless another sentence speaks of them. Test: `test_whoever_is_painted_is_not_there`.
+- **"Tells the way he was attacked" was a talk about the way, and "tells how he lost his leg" said "I was lost on the road".** Who tells what happened to them says it in the user's own words: "I was
+  attacked by a bear", "I lost my leg". Whoever listens ("tells the children how ..") belongs to the place and not to the tale. Test:
+  `test_settled.Settled.test_what_happened_to_them_in_their_own_words`.
+- **"A sailor tells of the storm that sank his ship": the tavern had a storm, a ship stood in it, and the sailor was silent.** The word "storm" was taken for the mood of the place, so nobody else
+  heard the talk around it. What is told is no part of the place: a mood in a tale never is (`demands.tales`), and people, rooms and things aren't either when it was long ago ("was", "sank", "is
+  dead", "that killed his sheep"). "Warns of the troll under the bridge" is about one who waits there, so that troll is still made. Test: `test_deeds.Deeds.test_what_is_told_is_not_there`.
 - **"Three monks in brown kneel beside the king, and one of them holds a book": that one went off to read at a statue** (`wishes/cast.py: there_too`). What one of a group has or wears is added to what
   all of them do, but the words for their clothes stood between "monks" and "kneel", and then nothing was added. Try such a sentence with clothes, too, and with the part in the same sentence and in
   the next.
@@ -2089,6 +2102,16 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **"Begs for water": they begged, and nobody learned for what.** What is begged for shows nowhere but in words. They say them now, and may sit, kneel or lie meanwhile. Coins, food and alms stay as
+  they were: there a hand that is held out says enough. An animal whimpers. The check takes the words for the begging, whatever else they do. Tests:
+  `test_life.Words.test_who_begs_for_something_says_so`, `test_deeds.Deeds.test_who_sits_and_begs_does_both`.
+- **"A prisoner sits in a cage" stood beside the cage, or sat at the next table.** A closed cage of the game is one block, and nobody can be put into a block. The game's own campaigns build one of
+  four sides of bars (`x0_cagewall`) and a lid (`x0_cagetop`) around whoever is caught. `make_person` does the same: as soon as somebody shall be *in* a cage, the closed one makes way for these five
+  pieces, half a meter away from the wall, for they are wider. Up to nine fit in. If the cage is full or has no room to be opened, the answer says so. Test:
+  `test_life.Places.test_who_is_in_a_cage_is_behind_its_bars`.
+- **"A stray cat" was refused, with a cougar as the nearest** (`monsters/farmyard.py`): the game has only wild cats. The house cat is one of our own now, as the pig is: it sits, licks a paw and wipes
+  its ear. Whoever makes an animal that sits: the knees behind go up before it (`Pose.knees`). With the hocks of a walking animal they were 6 cm below the ground, and no test of feet sees that. Tests:
+  `test_a_cat_sits_and_washes`, `test_a_cat_is_there_and_looks_as_it_is_called`.
 - **A fiddler played with a rapier in his hand.** Every bard got one, and the game always shows what is in a hand. Musicians and storytellers get none now, and neither does a bard who plays, sings or
   dances: `living.free_hands` adds "without a weapon", for whoever dresses them never hears what they do (test_responding.py, `test_who_makes_music_has_free_hands`).
 - **"Two travelers who sleep in their beds at night" slept in an inn with five beds, and one of them lay on the ground** (`living.where`, `living.a_bed_each`): everybody of one sentence went into the
@@ -2527,6 +2550,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **A cat was given a bar stool, and it snored like a man** (`life/company.py`, `life/scripts/au_life.nss`): what holds for a guest was done for whoever "sits" or "sleeps". An animal sits where it is
+  (`doing.is_beast`, by the last word of who is meant: "Odo Fox: a guard" is a man), takes no seat from anybody, and only people snore. Tests: `test_an_animal_takes_no_chair`,
+  `test_an_animal_does_not_snore_like_a_man`.
 - **"In the left corner" was any corner** (`furniture.part_of`, `leftright.corners`): the word before it was heard by nobody. It is "corner left" now, for furniture, for people and for whoever checks, and all of them ask `leftright.py` which
   side that is. Where no corner is free, it stands at the wall as near to it as it can. Test: `test_a_corner_has_a_side`, `test_the_corners_of_a_side`, 
   `test_in_the_left_corner_and_in_the_right_one`, `test_the_side_of_a_corner_is_heard`.
@@ -3241,6 +3267,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **What an agent had made never appeared in the window** (`toolset/page/desk.js`): the page asks every few seconds what is new, and the engine tells it once. When the reading right after that failed,
+  for the file was just being written on a busy computer, the page had crossed it off and went on showing the old tree until the next change. A renewal that fails is tried again with the next turn, up
+  to five times. Whoever asks for something that is told only once keeps in mind that it is still to be shown. Test: `test_what_an_agent_shows_and_makes_appears_there`, where one answer fails.
 - **A door that shuts itself after 0.3 seconds was shut before the test had knocked** (`toolset/test_home.py`), once on GitHub and never here: one door had to do for both questions, whether the code
   of before is refused and whether the door shuts itself, and the first `fetch` of a Node that has just begun took longer than the door stayed open. What has to stay open gets its real time, and what
   has to end is another door with a short one, for which the test waits until it is over, not for a fixed time (`test_a_code_grows_old_and_a_door_through_which_nobody_came_shuts_itself`).
