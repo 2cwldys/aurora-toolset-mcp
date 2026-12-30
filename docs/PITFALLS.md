@@ -2241,6 +2241,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **"A merchant and three pack camels" brought three animals called Camel Guard, who stood guard at the door.** His pack are his men, and nobody had looked whether an animal stands behind that word. A
+  word with two meanings is looked at together with the next one (`groups.MEN`; test_people, test_the_men_of_a_goblin_chief_are_goblins). In the same way the size of "a huge black scorpion" was lost,
+  for only its color stood right before it (`farmyard.wanted`; test_farmyard, test_who_is_still_missing).
 - **"A turban" was left over, "a red turban" lay on the ground as a thing, and a veil was there as soon as somebody wore any clothes.** The game has no such things to put on: they belong to heads.
   `proof.OF_THE_HEAD` asks the head that somebody has, says "wrong" only if their people have such a head at all, and leaves its color open (test_proof.Proof.test_a_turban_is_part_of_the_head).
 - **"A shepherd with a staff counts his goats" became a shepherd without a staff, and a stranger who had it and counted.** There are counts, cooks and guards, so "a staff counts" looked like somebody.

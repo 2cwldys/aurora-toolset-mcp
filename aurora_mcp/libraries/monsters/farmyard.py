@@ -120,9 +120,9 @@ def wanted(words, there=()):
     for kind, at, word in named(words):
         if re.search(r"\b(?<!\ba )(?<!\bthe )(?:(?:sell|trade|deal|buy|cook|roast|eat|serve|take|steal|kill|devour|slaughter|lose)(?:s|ing)?|sold|bought|ate|took|stole|stolen|taken|killed|lost)\s+(?:in\s+)?(?:(?!and\b|with\b|beside\b|near\b|next\b|to\b)[\w-]+,?\s+){0,3}$", words[:at], re.I):
             continue  # "a farmer who sells goats", "the wolf that takes a lamb every night": what lies on the counter or was eaten stands nowhere
-        before = re.search(rf"(?<![\w-])((?:(?:dark|light|pale) )?(?:{known}))\s+$", words[:at], re.I)
+        before = re.search(rf"(?<![\w-])((?:(?:giant|huge|monstrous),? )?(?:(?:dark|light|pale) )?(?:{known}))\s+$" if kind.crawls else rf"(?<![\w-])((?:(?:dark|light|pale) )?(?:{known}))\s+$", words[:at], re.I)
         noun = " ".join(ONE_OF.get(one, one) for one in word.lower().split())
-        name = " ".join(filter(None, (before and before[1].lower(), noun)))
+        name = " ".join(filter(None, (before and before[1].lower().replace(",", ""), noun)))
         if name not in there:
             out[re.sub(r"\W+", "_", name)[:11].strip("_")] = name.title()
     return [*out.items()]

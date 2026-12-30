@@ -42,6 +42,7 @@ class Words(unittest.TestCase):
         self.assertEqual(farmyard.wanted("three sheep and a lamb", {"Sheep", "Deer"}), [("lamb", "Lamb")])
         self.assertEqual(farmyard.wanted("a sow with four piglets, and two black pigs"), [("sow", "Sow"), ("piglet", "Piglet"), ("black_pig", "Black Pig")])
         self.assertEqual(farmyard.wanted("two pack camels, a camel and a giant scorpion"), [("pack_camel", "Pack Camel"), ("camel", "Camel"), ("giant_scorp", "Giant Scorpion")])
+        self.assertEqual(farmyard.wanted("a huge black scorpion and a huge black sheep"), [("huge_black", "Huge Black Scorpion"), ("black_sheep", "Black Sheep")])  # "huge" was lost behind the color
         self.assertEqual(farmyard.wanted("a black cat and two kittens by the fire"), [("black_cat", "Black Cat"), ("kitten", "Kitten")])
         for wish in ("a farmer who sells goats", "a cook who roasts a lamb", "a merchant trades in fine black sheep", "the wolf that takes a lamb every night", "a farmer lost three sheep"):  # on the counter, on the plate, or gone
             self.assertEqual(farmyard.wanted(wish), [], wish)

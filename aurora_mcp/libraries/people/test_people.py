@@ -1183,7 +1183,8 @@ class Together(unittest.TestCase):
 
     def test_the_men_of_a_goblin_chief_are_goblins(self):
         for line, those in (("a goblin chief and five of his men", ["a goblin chief and five goblins"]), ("an orc warlord and four of his men", ["an orc warlord and four orcs"]), ("a pirate captain, his first mate and the crew", ["a pirate captain, his first mate and five sailors"]),
-                            ("a merchant and his men", ["a merchant and guards"]), ("a priest with his men", ["a priest with pilgrims"])):
+                            ("a merchant and his men", ["a merchant and guards"]), ("a priest with his men", ["a priest with pilgrims"]),
+                            ("a merchant and three pack camels", ["a merchant and three pack camels"]), ("a goblin chief and his pack", ["a goblin chief and goblins"])):  # the camels had been "three guards camels"
             self.assertEqual(groups.told_apart(line, people.beings(), people.WOMAN, people.MAN, people.plain), those, line)
 
     def test_who_somebody_is_ends_before_what_they_do(self):
