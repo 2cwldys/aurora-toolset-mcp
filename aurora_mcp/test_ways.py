@@ -23,6 +23,28 @@ class Ground:
         return 0 < x < 30 and 0 < y < 30 and not self.wall(x, y)
 
 
+class Walled(Ground):
+    """The same with walls: [(left, low, right, high)]. How near one comes to them depends on how much room one needs"""
+    def __init__(self, *walls, turned=False):
+        self.walls, self.turned = walls, turned
+
+    def stands(self, x, y, room=walk.ROOM):
+        a, b = ((x + y) / math.sqrt(2), (y - x) / math.sqrt(2)) if self.turned else (x, y)
+        return 0 < x < 30 and 0 < y < 30 and all(math.hypot(max(left - a, 0, a - right), max(low - b, 0, b - high)) >= room for left, low, right, high in self.walls)
+
+    def slips(self, x, y):
+        return self.stands(x, y, walk.SLIM)
+
+    def up(self, x, y, free=False):
+        return 0.0
+
+
+def gap(*those, wide=1.1, left=14.0, right=16.5):
+    """A wall across the whole area with narrow stairs through it, each so many meters wide"""
+    ends = [0.0, *(end for at in those for end in (at - wide / 2, at + wide / 2)), 30.0]
+    return Walled(*((left, low, right, high) for low, high in zip(ends[::2], ends[1::2])))
+
+
 def strips(*some):
     """The walk map of a tile in strips that lie side by side: (left, right, how high, its kind of ground)"""
     spots = [(x, y, up) for left, right, up, _ in some for x, y in ((left, -5), (right, -5), (right, 5), (left, 5))]
@@ -75,8 +97,13 @@ class Water(unittest.TestCase):
                     walk.forget()
                     ground = walk.Walk.__new__(walk.Walk)
                     ground.width, ground.height, ground.set, ground.haks, ground.things, ground.people, ground.small = 3, 3, mock.Mock(models={0: model, 1: "field"}), (), [], [], []
+                    ground.levels = [0] * 8 + [5.0]  # meters. The last one lies up on a hill
                     ground.tiles = [(0, 0)] * 9 if not dry else [(0, 0)] * 4 + [(0, 1)] + [(1, 0)] * 4  # the one in the middle is turned
                     self.assertEqual([ground.wet(*spot) for spot in ((5, 5), (7.5, 5), (9, 5), (15, 12.5), (-3, 5))], [True, True, not dry, True, False])
+                    over, below = ground.surface(5, 5)
+                    self.assertEqual((round(over, 2), round(below, 2)), (-1, -1.3))  # what one sees, and what one stands on
+                    self.assertEqual(ground.surface(25, 25)[0], None if dry else 4)
+                    self.assertEqual(ground.surface(-3, 5), (None, None))
                     spots = ground.beside((5, 5, 0, (-0.5, -0.5, 0.5, 0.5)), many=2)
                     self.assertEqual(([ground.wet(*spot) for spot in spots], len(set(spots))), ([not dry] * 2, 2))
 
@@ -99,10 +126,43 @@ class Ways(unittest.TestCase):
             aslant = ways.Ways(Ground(lambda x, y, at=at: abs(x - y - at + 10) <= fence / 2 * math.sqrt(2)), [(25.0, 5.0)])
             self.assertIsNone(aslant.near(5, 25), f"fence aslant at {at}")
 
+    def test_a_slim_person_gets_up_narrow_stairs(self):
+        """The stairs to the wheel of a ship are 1.15 m wide. With 60 cm to each side nobody came up there, and a helmsman stood where no way led. In the game a person needs 30 cm"""
+        for at in (14.0, 14.1, 14.25, 14.4, 14.6, 14.75, 14.9):
+            ground = gap(at)
+            those = ways.Ways(ground, [(5.0, 5.0)])
+            self.assertLess(those.meters(25, 25), 60, f"stairs at {at}")
+            self.assertFalse(those.map()["cut"])
+            there = those.map()["there"]
+            on = [there[n:n + 2] for n in range(0, len(there), 3) if 14.2 < there[n] < 16.3]
+            self.assertTrue(on and all(abs(y - at) <= 0.3 for _, y in on), on)  # in the gap itself, not in the middle of a step beside it
+            for start, goal in (((5, 5), (25, 25)), ((25, 25), (5, 5))):
+                way = ways.between(ground, start, goal)
+                self.assertEqual((way[0], way[-1]), (start, goal))
+                for a, b in zip(way, way[1:]):
+                    self.assertTrue(all(ground.stands(a[0] + (b[0] - a[0]) * n / 90, a[1] + (b[1] - a[1]) * n / 90, walk.SLIM - 0.05) for n in range(91)), way)
+                self.assertLess(len(way), 9)
+        self.assertIsNone(ways.Ways(gap(14.5, wide=0.55), [(5.0, 5.0)]).near(25, 25))
+        self.assertEqual(ways.between(gap(14.5, wide=0.55), (5, 5), (25, 25)), [])
+
+    def test_both_stairs_can_be_used(self):
+        """Behind the second ones there is nothing new, for one has come there by the first. But they save the way around"""
+        those = ways.Ways(gap(3.0, 26.0), [(5.0, 5.0)])
+        self.assertEqual({round(y / 10) for x, y in those.thin.values() if 14.5 < x < 16}, {0, 3})
+        self.assertFalse(ways.Ways(Walled((14, 10, 15, 13.9), (14, 15, 15, 20)), [(5.0, 5.0)]).thin)  # around it is hardly longer
+
+    def test_a_slim_person_steps_over_no_fence_either(self):
+        for at in (10.0, 10.3, 14.9, 15.0, 15.2, 15.36):
+            for turned in (False, True):
+                fence = Walled((at, -40, at + 0.02, 40), turned=turned)
+                self.assertIsNone(ways.Ways(fence, [(2.0, 2.0)]).near(27, 27), f"fence at {at}")
+                self.assertEqual(ways.between(fence, (2, 2), (27, 27)), [])
+
     def test_a_tile_holds_whole_steps(self):
         """So equal tiles are looked at in the same spots, and walk.stands knows them already"""
         self.assertAlmostEqual(ways.TILE / ways.STEP, round(ways.TILE / ways.STEP))
         self.assertLess(ways.STEP * math.sqrt(2), 2 * walk.ROOM)
+        self.assertLess(ways.STEP / 2, 2 * walk.SLIM)
 
     def test_how_wide_it_is_is_told_in_meters(self):
         those = ways.Ways(Ground(lambda x, y: 10 < x < 20 and not 13 < y < 16), [(5.0, 5.0)])

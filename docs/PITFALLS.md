@@ -2371,6 +2371,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"No way leads to the helmsman", though stairs lead up to the wheel.** They are 1.15 m wide, and the search for a way wanted 60 cm on each side of somebody. In the game a person takes up 30 cm
+  (`PERSPACE` in appearance.2da). So `ways.between` and `ways.Ways` go on through what is narrow where nothing wide leads on, in half steps and with `walk.SLIM`. To put somebody or something down,
+  `walk.ROOM` stays the measure: on such stairs nobody shall stand. And whoever gives a spot in such a cell takes `Ways.thin`, for the middle of the cell may lie beside the stairs.
 - **A sentence that ends somewhere else doesn't take the next one along.** "A ship with a deck, and below it a cabin. A captain waits": he waits on deck. Only a sentence that begins with a place moves
   what follows there.
 - **A tileset may name its grounds for what one sees in the distance.** In the game's Sea Ships "Castle", "City", "Rural" and "Tropical" are all open sea with another coast behind it, and people were

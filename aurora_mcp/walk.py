@@ -12,6 +12,7 @@ from module_check import load_gff
 from terrain import TILE, found_file
 
 ROOM = 0.6  # meters a creature needs around it
+SLIM = 0.3  # meters that a person takes up in the game itself (PERSPACE in appearance.2da). So much is enough on narrow stairs
 GAP = 0.4  # and what is left free between two of them at least
 CAMERA = 9  # meters behind a player over which the camera looks at them
 
@@ -217,12 +218,12 @@ def floor_of(model, haks=()):
     return round(found[len(found) // 2], 1) if found else None
 
 
-@functools.lru_cache(maxsize=40000)  # the same tile comes many times in an area, and a way looks at the same spots of it
-def stands(model, haks, x, y, turns=0):
+@functools.lru_cache(maxsize=80000)  # the same tile comes many times in an area, and a way looks at the same spots of it
+def stands(model, haks, x, y, turns=0, room=ROOM):
     """Whether a creature fits at x, y meters from the middle of a tile that was turned counterclockwise. None: not known."""
     if (ground := paths(model, haks)) is None:
         return None
-    around = [(0, 0), (ROOM, 0), (-ROOM, 0), (0, ROOM), (0, -ROOM)]
+    around = [(0, 0), (room, 0), (-room, 0), (0, room), (0, -room)]
     for dx, dy in around:
         a, b = x + dx, y + dy
         for _ in range(turns % 4):
@@ -250,12 +251,16 @@ class Walk:
                 elif kind == "placeable":
                     self.small.append((float(entry.get("X", 0)), float(entry.get("Y", 0))))
 
-    def stands(self, x, y):
+    def stands(self, x, y, room=ROOM):
         col, row = int(x // TILE), int(y // TILE)
         if not (0 <= col < self.width and 0 <= row < self.height):
             return False
         number, turns = self.tiles[row * self.width + col]
-        return stands(self.set.models.get(number, ""), self.haks, round(x - (col + 0.5) * TILE, 3), round(y - (row + 0.5) * TILE, 3), turns)
+        return stands(self.set.models.get(number, ""), self.haks, round(x - (col + 0.5) * TILE, 3), round(y - (row + 0.5) * TILE, 3), turns, room)
+
+    def slips(self, x, y):
+        """Whether a person gets through there, though it is too narrow to stand about: on the stairs to the wheel of a ship"""
+        return bool(self.stands(x, y, SLIM))
 
     def stuck(self, x, y):
         """Whether somebody there stands in a wall or a tree for certain. The toolset never saves such an area"""
@@ -274,19 +279,24 @@ class Walk:
         here = height(sheet(self.set.models.get(number, ""), self.haks, bool(free)).get((math.floor(a), math.floor(b)), ()), a, b)
         return None if here is None else here + self.levels[row * self.width + col]
 
-    def wet(self, x, y):
-        """Whether somebody would stand in water there: it lies above the ground they walk on"""
+    def surface(self, x, y):
+        """(how high the water is that one sees at a spot, how high the ground that one walks on is there), in meters. Each None where there is none"""
         col, row = int(x // TILE), int(y // TILE)
         if not (0 <= col < self.width and 0 <= row < self.height):
-            return False
+            return None, None
         number, turns = self.tiles[row * self.width + col]
-        model, a, b = self.set.models.get(number, ""), x - (col + 0.5) * TILE, y - (row + 0.5) * TILE
+        model, a, b, level = self.set.models.get(number, ""), x - (col + 0.5) * TILE, y - (row + 0.5) * TILE, self.levels[row * self.width + col]
         for _ in range(turns):
             a, b = b, -a
         if (over := height(pools(model, self.haks), a, b)) is None:
-            return False
+            return None, None
         ground = height([one for one in floor(model, self.haks) or () if one[1]], a, b)
-        return ground is not None and over > ground
+        return over + level, None if ground is None else ground + level
+
+    def wet(self, x, y):
+        """Whether somebody would stand in water there: it lies above the ground they walk on"""
+        over, ground = self.surface(x, y)
+        return over is not None and ground is not None and over > ground
 
     def free(self, x, y, room=ROOM):
         """Whether something that needs so much room can go there: on ground for walking, inside of the area, and not on another thing"""

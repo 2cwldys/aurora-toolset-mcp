@@ -1,4 +1,5 @@
 """How people walk through an area: how far something is from where they come in, and which way leads there. Engine."""
+import collections
 import heapq
 import math
 
@@ -8,6 +9,9 @@ from terrain import TILE
 
 WALKERS = Hook("ways.WALKERS", tools=False)  # libraries that know who walks about once the game runs, see strolling: walkers({name: bytes} of the module, area, haks) -> {"creature/3": {"day": [station], "night": .., "pace": meters a second}}
 
+FOUR = ((1, 0), (-1, 0), (0, 1), (0, -1))
+SEARCHED = 60000  # spots at most, for one narrow way
+ROUND = 3.0  # meters. A narrow way that saves less than that is none
 STEP = TILE / 14  # meters. Shorter than the room that somebody needs (twice walk.ROOM), so no step goes over a fence, and short enough for a doorway. It fits into a tile, so equal tiles are looked at once
 
 
@@ -50,7 +54,7 @@ def course(way, at, reach=2.0):
 
 def between(ground, start, goal, known=None, reach=2.5, leaves=0.0):
     """The spots at which somebody turns who walks from one place to another, both with it: as straight as the walls let them. [] if no way leads there. ground: a walk.Walk, known: {} that several such questions
-    share, so each spot of the ground is looked at once. reach: whoever is sent to a spot in a wall goes as near to it as that. leaves: and whoever stands in one gets out of it so far, for a door hangs deep in its wall"""
+    share, so each spot of the ground is looked at once. Where no way is wide enough for everybody, a narrow one counts that a person gets through. reach: whoever is sent to a spot in a wall goes as near to it as that. leaves: and whoever stands in one gets out of it so far, for a door hangs deep in its wall"""
     known, cell, spot = {} if known is None else known, lambda at: (int(at[0] // STEP), int(at[1] // STEP)), lambda one: ((one[0] + 0.5) * STEP, (one[1] + 0.5) * STEP)
 
     def open_(one):
@@ -65,7 +69,8 @@ def between(ground, start, goal, known=None, reach=2.5, leaves=0.0):
 
     def clear(a, b):
         steps = math.ceil(math.dist(a, b) / STEP * 2) or 1
-        return all(open_(cell((a[0] + (b[0] - a[0]) * n / steps, a[1] + (b[1] - a[1]) * n / steps))) for n in range(1, steps))
+        return all(through(a[0] + (b[0] - a[0]) * n / steps, a[1] + (b[1] - a[1]) * n / steps) for n in range(1, steps))
+    through = lambda x, y: open_(cell((x, y)))
     begin, end = beside(start, max(reach, leaves)), beside(goal)
     if not begin or not end:
         return []
@@ -84,9 +89,13 @@ def between(ground, start, goal, known=None, reach=2.5, leaves=0.0):
             if so_far < far.get(there, math.inf) and open_(there):
                 far[there], back[there] = so_far, here
                 heapq.heappush(todo, (so_far + left(there), there))
-    else:
-        return []
-    steps = []
+    steps, slips = [], getattr(ground, "slips", None)
+    if here != end:
+        thin = narrow(slips, [end], lambda one: one in done) if slips else []
+        if not thin:
+            return []
+        steps, end = [((a + 0.5) * STEP / 2, (b + 0.5) * STEP / 2) for a, b in thin], (thin[-1][0] // 2, thin[-1][1] // 2)
+        through = slips
     while end:
         steps.append(spot(end))
         end = back[end]
@@ -95,6 +104,26 @@ def between(ground, start, goal, known=None, reach=2.5, leaves=0.0):
         if not clear(out[-1], after) and before != out[-1]:
             out.append(before)
     return [*out, steps[-1]] if steps[-1] != out[-1] else out
+
+
+def narrow(slips, begins, arrived):
+    """The spots of a way on which only a slim person gets from one of these cells to one for which arrived(cell) says so, in half steps: [(col, row)]. [] if there is none. Never aslant, so whoever
+    knows only whole cells comes from each to the next"""
+    todo = collections.deque((2 * col + a, 2 * row + b) for col, row in begins for a in (0, 1) for b in (0, 1))
+    came = {one: None for one in todo}
+    while todo and len(came) < SEARCHED:
+        here = todo.popleft()
+        if arrived((here[0] // 2, here[1] // 2)):
+            out = [here]
+            while came[out[-1]]:
+                out.append(came[out[-1]])
+            return out[::-1]
+        for a, b in FOUR:
+            there = here[0] + a, here[1] + b
+            if there not in came and slips((there[0] + 0.5) * STEP / 2, (there[1] + 0.5) * STEP / 2):
+                came[there] = here
+                todo.append(there)
+    return []
 
 
 def before(files):
@@ -117,6 +146,7 @@ class Ways:
     """ground: a walk.Walk, or None if nobody knows the ground: then a way is straight"""
     def __init__(self, ground, starts):
         self.ground, self.starts, self.far, self.back = ground, list(starts), {}, {}
+        self.thin = {}  # {cell: the spot in it where a slim person gets through}, for its middle may lie beside the stairs
         self.guessed = not self.starts  # whether nobody knows where they come in
         if not ground:
             return
@@ -147,12 +177,20 @@ class Ways:
                 for b in around:
                     if self.ground.stands(*self.spot((col + a, row + b))):
                         todo.append((math.hypot(a, b) * self.step, (col + a, row + b), ()))
+        self.spreads(todo, free)
+        if slips := getattr(self.ground, "slips", None):
+            self.squeezes(slips, free)
+
+    def spreads(self, todo, free):
+        """Over all the ground that is wide enough, from what is to do -> the cells that are new"""
+        new = []
         heapq.heapify(todo)
         while todo:
             far, here, before = heapq.heappop(todo)
             if here in self.far:
                 continue
             self.far[here], self.back[here] = far, before  # (): it begins there
+            new.append(here)
             for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
                 there = here[0] + a, here[1] + b
                 if there in self.far:
@@ -161,6 +199,52 @@ class Ways:
                     free[there] = self.ground.stands(*self.spot(there)) is not False
                 if free[there]:
                     heapq.heappush(todo, (far + math.hypot(a, b) * self.step, there, here))
+        return new
+
+    def squeezes(self, slips, free):
+        """And on through what is narrow, such as the stairs of a ship: along all walls in half steps, and what leads to more ground or is much shorter than the way around belongs to the ways from now on"""
+        half, came, todo, new = self.step / 2, {}, collections.deque(), [*self.far]
+        cell, spot = lambda one: (one[0] // 2, one[1] // 2), lambda one: ((one[0] + 0.5) * half, (one[1] + 0.5) * half)
+        while new:
+            for col, row in new:
+                if any((col + a, row + b) not in self.far for a, b in FOUR):
+                    for one in ((2 * col + a, 2 * row + b) for a in (0, 1) for b in (0, 1)):
+                        came[one] = None, (col, row), 0
+                        todo.append(one)
+            new = []
+            while todo and not new:
+                here = todo.popleft()
+                for a, b in FOUR:
+                    there = here[0] + a, here[1] + b
+                    if there in came or (over := cell(there)) in self.far or not slips(*spot(there)):
+                        continue
+                    came[there] = here, came[here][1], came[here][2] + 1
+                    if over not in free:
+                        free[over] = self.ground.stands(*self.spot(over)) is not False
+                    if free[over]:  # wide ground to which nobody came so far
+                        last = self.joins(here, came, cell, spot)
+                        new = self.spreads([(self.far[last] + self.step, over, last)], free)
+                        todo.appendleft(here)
+                        break
+                    todo.append(there)
+        for here, (_, root, deep) in came.items():
+            for a, b in FOUR[::2]:
+                there = here[0] + a, here[1] + b
+                if there in came and abs(self.far[root] - self.far[came[there][1]]) > (deep + came[there][2] + 1) * half + ROUND:
+                    self.joins(here, came, cell, spot)
+                    self.joins(there, came, cell, spot)
+
+    def joins(self, one, came, cell, spot):
+        """A narrow way belongs to the ways, from the wide ground up to here -> its last cell"""
+        way = [one]
+        while cell(way[-1]) not in self.far:
+            way.append(came[way[-1]][0])
+        last = cell(way.pop())
+        for one in reversed(way):
+            if (over := cell(one)) != last:
+                self.thin[over], self.far[over], self.back[over] = spot(one), self.far[last] + self.step, last
+                last = over
+        return last
 
     def map(self, most=60000):
         """{"step": meters between two spots, "there": [x, y, z, ...] of the ground that is reached on foot from where one comes in, "cut": the same of ground where somebody can stand and no way leads}. What stands
@@ -169,7 +253,7 @@ class Ways:
         each, out = math.ceil(math.sqrt(cols * rows / most)), {"there": [], "cut": []}
         for row in range(0, rows, each):
             for col in range(0, cols, each):
-                spot = self.spot((col, row))
+                spot = self.thin.get((col, row)) or self.spot((col, row))
                 if (col, row) in self.far or self.ground.stands(*spot):
                     out["there" if (col, row) in self.far else "cut"] += [round(value, 1) for value in (*spot, self.ground.up(*spot) or 0)]
         return {"step": round(self.step * each, 3), **out}
