@@ -1205,6 +1205,44 @@ class Tools(unittest.TestCase):
         self.assertLess(math.dist(picture[1:3], fires[0][1:3]), 1.5)
         self.assertNotIn("NOT as said", said)
 
+    def pictures(self):
+        return [(str(one["LocName"]), str(one["Description"]), float(one["X"]), float(one["Y"]), [int(one.get(key, 0)) for key in ("Static", "Useable")]) for one in load_gff(self.there["thecourt.git"])[0]["Placeable List"]
+                if furniture.ROLE_OF.get(str(one["TemplateResRef"])) in furniture.IMAGES]
+
+    def test_a_picture_has_the_name_of_whom_it_shows(self):
+        """It hung there as "Painting", with the game's words about an exotic place, and nobody could point at it"""
+        self.court(rooms="a study")
+        self.added("a portrait of the late master Corwin hangs above the fireplace")
+        fire = next(one for one in self.stands() if one[0] == "fireplace")
+        named = [one for one in self.pictures() if " of " in one[0]]
+        self.assertEqual([(name, text, can) for name, text, _, _, can in named], [("Portrait of the late master Corwin", "Portrait of the late master Corwin.", [0, 1])])
+        self.assertLess(math.dist(named[0][2:4], fire[1:3]), 1.5)
+        before = len(self.pictures())
+        said, _ = self.added("a portrait of the young queen above the fireplace")  # one hangs there already
+        self.assertIn("already has its name now: Portrait of the young queen", said)
+        self.assertEqual((len(self.pictures()), [one[0] for one in self.pictures() if " of " in one[0]]), (before, ["Portrait of the young queen"]))
+        self.added("three statues of dead kings along the walls")
+        self.assertEqual([one[0] for one in self.pictures()].count("Statue of dead kings"), 3)
+
+    def test_each_picture_of_a_new_place_is_in_its_room(self):
+        self.court(rooms="an empty cave with a painting of a fish, a study with a portrait of Magda Vell above the desk and a statue of a lion")
+        named = [one[0] for one in self.pictures() if " of " in one[0]]
+        self.assertEqual(sorted(named), ["Painting of a fish", "Portrait of Magda Vell", "Statue of a lion"])
+
+    def test_whom_it_shows_is_no_furniture(self):
+        for words, names, roles in (("a picture of an old table, a bed", ["Picture of an old table"], ["painting", "bed"]), ("a statue of white marble and a suit of armour", [], ["statue", "statue"]),
+                                    ("a portrait of the king and his queen and a chest", ["Portrait of the king and his queen"], ["painting", "chest"]), ("two paintings and a chair", [], ["painting", "chair"]),
+                                    ("a great statue of Saint Aldric, the healer", ["Statue of Saint Aldric"], ["great statue"])):
+            self.assertEqual(([name for _, name in furniture.shown(words)], [ask.role for ask in furniture.asked(words)]), (names, roles), words)
+        self.assertEqual(interiors.wished("a portrait of the king and his queen")[2], [])
+
+    def test_what_hangs_on_a_chimney_is_right_above_it(self):
+        """The way was measured to the wall behind the chimney, and the answer said that it hangs 8 m from there"""
+        self.court(rooms="a study")
+        chimney = lambda layout, role, thing: layout.put(layout.piece(role, 0), thing.x, thing.y, thing.turn, role, 1.5)
+        with mock.patch.object(arrange.Layout, "behind", lambda layout, thing: (50.0, 50.0)), mock.patch.object(arrange.Layout, "over", chimney):
+            self.assertNotIn("NOT as said", self.added("a painting hangs above the fireplace")[0])
+
     def test_without_the_library_the_tool_says_so(self):
         with mock.patch.object(shelf, "PLANNERS", []), self.assertRaisesRegex(ValueError, "No library that is here plans rooms"):
             aurora_mcp.new_area("The Mine", "tcave", 10, 10, rooms="a cave")

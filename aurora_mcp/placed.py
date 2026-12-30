@@ -29,8 +29,26 @@ def written(git_data, things, store, gone=()):
         if thing.get("role") in SERVED:
             entry["VarTable"] = gff.List([*entry.get("VarTable", ()), gff.Struct(0, Name=gff.CExoString(furniture.GOES_FOR), Type=gff.Dword(3), Value=gff.CExoString(thing["role"]))])
             entry["LocName"] = localized(thing["role"].capitalize())  # who points at it reads what it is there, and not "Table"
+        if thing.get("called"):
+            shows(entry, thing["called"])
         placed.append(entry)
     root["Placeable List"] = gff.List(placed)
+    out = io.BytesIO()
+    gfftree.write(out, root, kind)
+    return out.getvalue()
+
+
+def shows(entry, name):
+    """A picture or a statue gets the name of whom it shows. Those of the game are fixed, and nobody can point at them: who comes near can read this one"""
+    entry["LocName"], entry["Description"] = localized(name), localized(f"{name}.")
+    entry["Static"], entry["Useable"], entry["Plot"] = gff.Byte(0), gff.Byte(1), gff.Byte(1)
+
+
+def renamed(git_data, names):
+    """The same for those that stand there already. names: {which one of the placed objects: its name}"""
+    root, kind = load_gff(git_data)
+    for n, name in names.items():
+        shows(root["Placeable List"][n], name)
     out = io.BytesIO()
     gfftree.write(out, root, kind)
     return out.getvalue()

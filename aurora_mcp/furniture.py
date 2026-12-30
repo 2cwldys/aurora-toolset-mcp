@@ -344,6 +344,26 @@ def books_held(text, begin=0, end=None):
             yield hit
 
 
+IMAGES = ("painting", "statue", "great statue")  # they show somebody
+STUFF = r"(?:white|black|red|green|blue|grey|gray|pure|solid|polished|old|carved|cold|dark|pale|rough|fine)|marble|stone|granite|gold|silver|bronze|copper|brass|iron|steel|lead|wood|oak|ice|clay|jade|crystal|glass|ivory|bones?|obsidian|salt|sand|snow|armou?r"
+OF_WHOM = re.compile(r"\s+(?:of|showing|depicting)\s+(?P<whom>(?:(?!(?:hang|stand|show)(?:s|ing)?\b|(?:is|are|was|were|lies|above|over|behind|before|beside|between|near|next|by|in|on|at|to|with|that|which|who|and|or|from|under|along|against|around)\b)[\w'’-]+(?:\s+|(?![\w'’-]))){1,7}"
+                     r"(?:and\s+(?:(?:his|her|the)\s+)?(?:queen|king|wife|husband|lady|lord|sons?|daughters?|brothers?|sisters?|child(?:ren)?|family|horse|hound|dog)\b)?)", re.I)
+
+
+def of_whom(text, end):
+    """Whom a picture or a statue shows whose word ends there: a match of " of the late headmaster Corwin", or None. "A statue of white marble" shows nobody"""
+    hit = OF_WHOM.match(text, end)
+    return hit if hit and not re.fullmatch(rf"(?:(?:{STUFF})\s*)+", hit["whom"].strip(), re.I) else None
+
+
+def shown(words):
+    """The pictures and statues of somebody in these words -> [(Ask, "Portrait of the late headmaster Corwin")]"""
+    text = str(words).replace("_", " ")
+    asks, there = [ask for ask in asked(text) if ask.role in IMAGES], [(start, end) for start, end, role in spans(text.lower().replace("-", " ")) if role in IMAGES]
+    names = [(hit := of_whom(text, end)) and f"{one_of(text[start:end].split()[-1]).capitalize()} of {' '.join(hit['whom'].split())}" for start, end in there]
+    return [(ask, name) for ask, name in zip(asks, names) if name] if len(asks) == len(names) else []
+
+
 def spans(text, more=None):
     """Where these words name furniture: [(start, end, role)]"""
     found = []
@@ -355,7 +375,8 @@ def spans(text, more=None):
     for _, start, end, role in sorted(found, key=lambda one: (-one[0], one[1])):  # "a long table" isn't a table, too, and "a pair of barrels" are barrels
         if all(end <= a or start >= b for a, b, _ in kept) and not re.search(r"\b(?:before|behind|beside|near|by|at|on|under|over|above|around|facing|to|(?<!pair )(?<!couple )(?<!plenty )(?<!lots )(?<!lot )(?<!row )(?<!rows )(?<!line )(?<!lines )of) (?:the |a |an |each |every )?(?:\w+ )?$", text[:start]):
             kept.append((start, end, role))
-    return sorted(kept)
+    seen = [hit.span() for _, end, role in kept if role in IMAGES and (hit := of_whom(text, end))]  # "a painting of an old table" is no table
+    return sorted(one for one in kept if not any(start <= one[0] < end for start, end in seen))
 
 
 COUNTED = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}

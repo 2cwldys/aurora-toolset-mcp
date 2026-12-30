@@ -153,16 +153,37 @@ def furnished(plan, area, goal):
         return []
     doors = [spot_of(door)[:2] for door in load_gff(kept[f"{area}.git"])[0].get("Door List", [])]
     first = goal.way_in and tuple((sum(v) / len(goal.way_in) + 0.5) * TILE for v in zip(*goal.way_in))
-    ground, out = walk.Walk(kept[f"{area}.are"], goal.set, plan.haks()), []
+    ground, out, shown = walk.Walk(kept[f"{area}.are"], goal.set, plan.haks()), [], furniture.shown(goal.said)
     for n, recipe in sorted(recipes.items(), key=lambda one: one[0]):
         if made := interiors.furnish(ground, goal.rooms[n], doors, goal.kinds[n].said, name, f"{interiors.of_all(goal)} {mood}", store, first or None, asks=asks[n], recipe=recipe, none=none.get(n, ())):
             plan.layouts[area, n] = made
-            kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], [thing.told() for thing in made.new], store)
+            kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], with_names(own_names(shown, asks, n), made)[0], store)
             left = ", ".join(placed.counted(role, many) for role, many, _ in made.missing)
             what = f"is furnished as {placed.article(made.kind)}, {made.style}" if recipe else "has what was named for it"
             own = f", with seats at {placed.counted('table', made.own)} of the tileset" if made.own else ""
             out.append(f"Room {n} {what}: {placed.in_words(made.new) or 'nothing'}{own}" + (f". NO ROOM was left for {left}" if left else "") + f". Spots: {placed.spots(made)}")
     return out
+
+
+def own_names(shown, asks, n):
+    """Those of furniture.shown that belong into room n, which are taken out of the list: each picture was said of one room, and the rooms come in the order of the words"""
+    own = [one for role, _, where in asks.get(n, ()) if (one := next((one for one in shown if (one[0].role, one[0].where) == (role, where)), None)) and not shown.remove(one)]
+    here, later = {role for role, *_ in asks.get(n, ())}, {role for k, those in asks.items() if k > n for role, *_ in those}
+    own += [one for one in shown if one[0].role in here - later]  # several of a kind were counted together
+    shown[:] = [one for one in shown if one not in own]
+    return own
+
+
+def with_names(shown, made):
+    """What came into a room, as placed.written takes it, and the names of what hung there before: ([thing.told()], {its number in the area: name}). shown: of furniture.shown. "A portrait of a queen above the fireplace" is the one that hangs there"""
+    names = {}
+    for ask, name in shown:
+        other = ask.where.partition(" ")[2] if ask.where.startswith(("beside", "before", "behind", "above")) else ""
+        near = [thing for thing in made.things if other and thing.role == other]
+        those = [thing for thing in (*made.new, *made.had) if thing.role in (ask.role, *furniture.ALIKE.get(ask.role, ())) and id(thing) not in names and (thing in made.new or thing.entry is not None)]
+        those = sorted(those, key=lambda thing: min((math.dist((thing.x, thing.y), (one.x, one.y)) for one in near), default=0))
+        names |= {id(thing): name for thing in those[:rooms.wanted(ask)]}
+    return [thing.told() | ({"called": names[id(thing)]} if id(thing) in names else {}) for thing in made.new], {thing.entry: names[id(thing)] for thing in made.had if id(thing) in names}
 
 
 def part_of_room(where):
@@ -418,12 +439,17 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=
     made = interiors.furnish(ground, tiles, doors, words, name, "", store, near, asks=asks, recipe=recipe or False, there=there, busy=busy, at=None if recipe else near, names=names, him=him)
     if not made:
         raise ValueError(f"There is too little open floor {f'in room {n}' if n else 'around that spot'} of {name}. Nothing was changed.")
+    told, there_already = with_names(furniture.shown(words), made)
+    if there_already:
+        kept[f"{area}.git"] = placed.renamed(kept[f"{area}.git"], there_already)
     if not made.new:
+        if there_already:
+            return [f"OK, saved: what was in {name} already has its name now: {', '.join(there_already.values())}"]
         if have := made.had or not him and ([thing for thing in there if made.room.cell(thing.x, thing.y) in made.room.high and thing.role in {role for role, *_ in made.missing}]):
             return [f"OK, nothing to do: room {n} of {name} has that already, {', '.join(f'{thing.role} at {thing.x:.1f}, {thing.y:.1f}' for thing in have[:4])}. Nothing was changed; anew=true furnishes it afresh."]
         raise ValueError(f"No room is left in room {n} of {name} for {', '.join(f"{role.partition('=')[0]} {its.replace(furniture.SOMEBODY, who) if him else ''}".strip() for role, _, its in made.missing) or words}, for the ways to the doors, an altar and a throne stay free. Take another room, or anew=true: it takes away ALL that stands there. Nothing was changed.")
     plan.layouts[area, n] = made
-    kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], [thing.told() for thing in made.new], store, made.gone)
+    kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], told, store, made.gone)
     if recipe and n and (called := roomsense.name_in(words)) and (anew or n not in getattr(plan.as_told(area), "names", {})):
         plan.name_room(area, n, called)
     middle = tuple((sum(v) / len(tiles) + 0.5) * TILE for v in zip(*tiles))

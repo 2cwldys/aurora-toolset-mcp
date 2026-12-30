@@ -726,7 +726,7 @@ def wished(words, rows=()):
     for role in dict.fromkeys(role for role, *_ in asks if role not in (*furniture.SEATS, *ON_TOP)):  # "two bakery stalls and a stall with bread" are three
         if len(its := [ask for ask in asks if ask[0] == role and ask[1] and not ask[2]]) > 1:
             asks = [(role, type(its[0][1])(sum(many for _, many, _ in its)), "") if ask is its[0] else ask for ask in asks if ask is its[0] or not any(ask is one for one in its)]
-    return recipe, asks, lost
+    return recipe, asks, [one for one in lost if not any(one in name.lower() for _, name in furniture.shown(words))]  # "a portrait of the king and his queen"
 
 
 CEREMONY = ("altar", "lectern", "throne")  # people come to see what happens there
@@ -957,7 +957,7 @@ def extra(a, role, many, where=""):
         if relation == "above" and other != furniture.SOMEBODY:
             a.over(role, beside)
         a.hang(role, SIDES, many - (len(a.things) - before), apart=1.5, near=back)
-        a.strayed += [(role, where, far) for thing in a.things[before:] if thing.role == role and (far := math.dist(f.of(thing.x, thing.y), back)) > ASTRAY]
+        a.strayed += [(role, where, far) for thing in a.things[before:] if thing.role == role and (far := min(math.dist(f.of(thing.x, thing.y), spot) for spot in (back, f.of(beside.x, beside.y)))) > ASTRAY]
     elif role in HANGING:
         a.hang(role, ("head",) if where == "head" else ("entry",) if where == "door" else walls, many, apart=1.5, near=spots.get(where))
     elif role in ("rug", "round rug", "runner"):
