@@ -2896,6 +2896,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_feast_on_the_green_makes_the_village`.
 - **"A winter market in the small town of Hollenfels" was called Winter Market** (`rooms/sites.py: TOWN_OF, IN_TOWN`): whoever looked for Hollenfels in the module found nothing. What is held in the open has the
   name of its town. An inn there has not (`HELD_THERE`), and "the castle of Lord Bertram" is none called Lord Bertram. Test: `test_the_town_of_somebody_is_called_so`.
+- **"Two locked iron doors" were one doorway with two leaves, and the wish counted as met** (`doors/doorwords.py: COUNT`, `doorways.which`, `doorheard.checks`): nobody read the number. Whoever makes something of
+  which there can be several reads how many, and its check counts them. "A pair of doors" is still one doorway. Tests: `test_two_doors_are_two`, `test_how_many_doors`.
 - **A stall, an event and a trimming are named after something else.** "Two bakery stalls" became bakeries, "a pie contest" a pie, and "a maypole with red and white ribbons" got a red pole and a second
   thing called white ribbons. Look at the word behind (`homes.HOUSES`, `fittings.EVENT`) and at what belongs to a thing (`wished.TRIMMED`, `maker.RIBBONS`) before you take a word for a thing. Tests:
   `test_a_stall_is_no_building`, `test_a_ring_around_something_and_an_event`, `test_ribbons_belong_to_the_maypole`, `test_the_ribbons_of_a_maypole_have_the_color_and_not_its_pole`.

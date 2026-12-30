@@ -153,6 +153,12 @@ class Words(unittest.TestCase):
         self.assertIn("banana", read("an oak door with a banana").unused)
         self.assertEqual(read("a heavy oak door with iron bands").unused, "")
 
+    def test_how_many_doors(self):
+        for text, many, leaves_ in (("two locked iron doors", 2, 0), ("the three iron doors are locked", 3, None), ("all three doors are locked", 3, None), ("heavy oak doors", 1, 2), ("a pair of iron doors", 1, 2), ("an iron door with two leaves", 1, 2),
+                                    ("two double iron doors", 2, 2), ("the door between the two halls is locked", 1, None), ("a locked door with two traps", 1, None)):
+            wish = read(text)
+            self.assertEqual((wish.many, wish.plan and wish.plan.leaves, wish.unused), (many, leaves_, ""), text)
+
     def test_several_doors_in_one_sentence(self):
         self.assertEqual(doorwords.apart("the front door is a red curtain, and the door to the cellar is locked"), ["the front door is a red curtain", "the door to the cellar is locked"])
         self.assertEqual(len(doorwords.apart("The front door is round. The cellar door is locked. The innkeeper has its key.")), 2)
@@ -342,6 +348,29 @@ class Whole(unittest.TestCase):
         self.assertIn("a curtain, red cloth", text)
         self.assertEqual(len(load_gff(self.M.files()["oldkeep.git"])[0]["Door List"]), 2)
 
+    def test_two_doors_are_two(self):
+        """ "Two locked iron doors" was one doorway with two leaves, and the wish counted as met"""
+        self.keep()
+        work = making.bench.jobs()
+        rooms = work.rooms_in("oldkeep")
+        at = [[(sum(v) / len(tiles) + 0.5) * 10 for v in zip(*tiles)] for tiles, _ in rooms.values() if len(tiles) > 1][:2]
+        self.assertEqual(len(at), 2)
+        slots = [{"x": x, "y": y, "z": 0.0, "facing": 0, "type": 0, "tile": (int(x // 10), int(y // 10)), "door": None} for x, y in at]
+        real, sides = doorways.door_slots, doorways.sides
+        with mock.patch.object(doorways, "door_slots", lambda *given: [*real(*given), *slots]), mock.patch.object(doorways, "sides", lambda spot: set() if [spot.x, spot.y] in at else sides(spot)):
+            which = lambda words: doorways.which(work, "oldkeep", read(words))
+            for words in ("two locked iron doors", "two oak doors with iron bands"):
+                self.assertEqual(len({(spot.x, spot.y) for spot in which(words)[0]}), 2, words)
+            some, said = which("five iron doors")
+            self.assertEqual(len(some), 3)
+            self.assertIn("ONLY 3 OF 5", said[-1])
+            self.assertEqual(len(which("an iron door")[0]), 1)
+            text = self.ask("make_door", what="two iron doors, locked", area="Old Keep")
+            self.ask("make_it", number=2, user_said="yes")
+        self.assertEqual(text.count("Locked, difficulty"), 2, text)
+        self.assertEqual(sum(int(door["Locked"]) for door in load_gff(self.M.files()["oldkeep.git"])[0]["Door List"]), 2)
+        self.assertEqual([one.state for one in demands.checked([one for many in ("two", "three") for one in demands.heard(f"a keep with {many} locked iron doors") if one.how.startswith("make_door")], self.M.files(), ("oldkeep",))], [demands.THERE, demands.MISSING])
+
     def test_of_several_doors_the_first_one_on_foot_is_meant(self):
         """In a straight line another one may be nearer. While a place is only shown and isn't the first of its module, nobody knows yet where players come in: then it counts from its way out"""
         self.keep()
@@ -384,6 +413,7 @@ class Heard(unittest.TestCase):
         for wish in ("The treasury lies behind a locked iron door with two traps.", "Behind a locked iron door with two traps lies the treasury."):
             self.assertEqual(how(wish), ['make_door(what="a locked iron door with a trap to the treasury", area="AREA"), then grade(area="AREA", what="a trap on the way to the treasury, for level 3")'], wish)
         self.assertEqual(how("A crypt for level 7. The hoard is behind a locked iron door with three fire traps."), ['make_door(what="a locked iron door with a fire trap to the hoard", area="AREA"), then grade(area="AREA", what="2 fire traps on the way to the hoard, for level 7")'])
+        self.assertEqual(how("A hall with two locked iron doors with three traps."), ['make_door(what="two locked iron doors with a trap", area="AREA"), then grade(area="AREA", what="a trap on the way to the last room, for level 3")'])  # each has one
         self.assertEqual(how("A hall with a locked iron door."), ['make_door(what="a locked iron door", area="AREA")'])
 
     def test_whether_it_hangs_there(self):
