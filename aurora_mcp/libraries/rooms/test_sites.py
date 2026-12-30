@@ -123,6 +123,42 @@ class Sites(unittest.TestCase):
         light = [given["steps"][0]["what"] for one in demands.heard(wish) if one.kind == "mood" for _, given in ready.calls(one.how)]
         self.assertEqual(light, ["dim", "pitch black"])
 
+    @mock.patch.object(palette, "rows", lambda *_: [])
+    def test_each_floor_has_what_is_told_of_it(self):
+        """A tower with three floors had all its rooms on the first one, and all furniture too"""
+        wish = "A tower with three floors. On the ground floor are two bookcases. The second floor is a laboratory: a cauldron and shelves. A stool stands there. On the top floor is a bedroom with a chest. It is evening."
+        made = self.calls(wish)
+        self.assertEqual({name: one["rooms"] for name, one in made.items()}, {"Tower": "a tower, stairs up", "Tower, Level 2": "a tower, a laboratory, stairs up", "Tower, Level 3": "a tower, a bedroom with a chest"})
+        self.assertEqual({one["mood"] for one in made.values()}, {"evening"})  # and not only where it was said last
+        there = self.places(wish)
+        self.assertEqual([there[what] for what in ("two bookcases", "a cauldron", "A stool", "a chest")], ["Tower", "Tower, Level 2", "Tower, Level 2", "Tower, Level 3"])
+        self.assertEqual([one.place for one in demands.heard(wish) if one.kind == "area" and "floor" in one.words], ["Tower", "Tower, Level 2", "Tower, Level 3"])
+        # without a number, with the floor at the end of a sentence, and as they count them in England
+        for wish, floors in (("A manor. A chest stands on the second floor. A stool stands in the hall.", {"A chest": "Manor, Level 2", "A stool": ""}),
+                             ("A manor. The ground floor has a chest. On the first floor is a stool, and on the second floor a cauldron.", {"a chest": "Manor", "a stool": "Manor, Level 2", "a cauldron": "Manor, Level 3"}),
+                             ("A crypt. On the lowest level is a chest. On the first level is a stool.", {"a chest": "Crypt, Level 2", "a stool": "Crypt"})):
+            there = self.places(wish)
+            self.assertEqual({what: there[what] for what in floors}, floors, wish)
+        self.assertEqual([*self.calls("An inn. A chest stands there. A ladder leads to the second floor.")], ["Inn"])  # of that floor nothing is told
+
+    @mock.patch.object(palette, "rows", lambda kind, *_: [GHOUL] if kind == "creature" else [])
+    def test_who_sleeps_on_the_second_floor_is_asked_for_there(self):
+        """The bed was looked for beside "the second floor", in the area that is this floor"""
+        wish = "A manor with two floors. A cook sleeps on the second floor. On the ground floor a maid sweeps."
+        those = {one.words: (one.place, one.how) for one in demands.heard(wish) if one.kind == "person"}
+        self.assertEqual(those, {"A cook": ("Manor, Level 2", 'make_person(area="AREA", who="A cook sleeps")'), "a maid": ("Manor", 'make_person(area="AREA", who="a maid sweeps")')})
+
+    @mock.patch.object(palette, "rows", lambda kind, *_: [GHOUL] if kind == "creature" else [])
+    def test_the_land_beside_a_house_is_a_place(self):
+        """ "The marsh behind the tower has a boardwalk": there was no marsh, and what lives in it stood in the bedroom"""
+        for wish, land, house in (("A tower. A chest stands there. The marsh behind the tower has a well and two ghouls.", "Marsh", "Tower"), ("A tower with two floors. A chest stands there. The marsh behind the tower has a well and two ghouls.", "Marsh", "Tower"),
+                                  ("A lighthouse. A chest stands there. The beach below it has a well and two ghouls.", "Beach", "Lighthouse")):
+            made = self.calls(wish)
+            self.assertEqual([*made][:2], [land, house], wish)
+            self.assertTrue(made[house]["inside_of"].startswith(f"{land} > "), made)
+            self.assertEqual({what: at for what, at in self.places(wish).items() if what in ("two ghouls", "a well")}, {"two ghouls": land, "a well": land}, wish)
+        self.assertEqual([*self.calls("A tower. The forest behind the castle has a well.")], ["Tower"])  # that is another house
+
     def test_ways_out(self):
         wish = "A bandit hideout with two ways out: to the forest, and a hidden one behind barrels. A strongbox with a note that says that the bridge burns tonight."
         made = self.calls(wish)

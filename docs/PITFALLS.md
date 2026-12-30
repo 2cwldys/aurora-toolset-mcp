@@ -2624,6 +2624,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **There was no marsh behind the tower.** What lies outside was only heard after "Outside" or "In front of the tower lies". A sentence that begins with "The marsh behind the tower" makes that land
+  too, and one comes into the tower from there. (`test_sites.Sites.test_the_land_beside_a_house_is_a_place`)
+- **All three floors of a tower had their rooms on the first one.** "The second floor is a laboratory" was read as one more room of the tower, and what stands in the bedroom on the top floor stood
+  there, too. `sites.named_floors` gives each floor its own area, with all that is told until the next floor is named. (`test_sites.Sites.test_each_floor_has_what_is_told_of_it`)
 - **The third floor of a tower took the place of the second.** An area's file name has sixteen letters, and "Wizard's Tower, Level 2" and "Wizard's Tower, Level 3" begin with the same ones. The
   preview took the third floor for the second one made otherwise, and without a preview it was refused as "there already". Names are compared as a whole now, and a file name that is taken gets the
   number at the end of the name. (`test_rehearsal.News.test_the_third_floor_is_no_other_way_to_make_the_second`, `test_preview.Plans.test_a_new_area_is_planned_by_the_rules_of_the_toolset`)
