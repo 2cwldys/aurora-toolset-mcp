@@ -2175,6 +2175,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **Nobody could play the new organ.** A lute is in the hands of whoever plays it, and to an organ or a piano one has to go. "Plays the church organ" was "not used", and with the word added alone it
+  had the sound of a lute. Whoever makes a new thing that somebody uses tries a sentence in which somebody uses it. Test: test_life.Words.test_who_plays_the_organ_goes_to_it.
 - **"A girl with two dark braids" was blond.** "Dark" only says how much there is of a color, so it was dropped, and the hair got any color. Of hair it is a color by itself, as light, fair and sandy
   are. Nobody was told, either: whoever drops a word names it among those that were not used. Test: test_people.People.test_dark_is_a_color_of_hair.
 - **A halfling boy had the head of a man.** Whoever has the body of a halfling and is none was a child, and that was asked wherever a child's head is chosen. For a halfling's child it is always no: he

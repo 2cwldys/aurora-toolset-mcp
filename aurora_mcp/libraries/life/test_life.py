@@ -96,6 +96,15 @@ class Words(unittest.TestCase):
             self.assertEqual((day.do, day.what), (do, what), sentence)
             self.assertTrue(self.understood(sentence)[2].huddle, sentence)
 
+    def test_who_plays_the_organ_goes_to_it(self):
+        """ "Plays the church organ" was "not used", and "plays the piano" made music wherever somebody stood"""
+        for sentence, rest, what in (("an old man plays the church organ", "an old man", "church organ"), ("Mira: a bard in a red dress plays the grand piano", "Mira: a bard in a red dress", "grand piano"), ("two bards play the piano", "two bards", "piano"),
+                                     ("a girl playing on an old piano", "a girl", "old piano"), ("a bard plays the lute", "a bard", ""), ("a bard plays the harp", "a bard", "")):
+            left, does = doing.understood(sentence)
+            self.assertEqual((left, does.day.do, does.day.what), (rest, "play", what), sentence)
+        self.assertEqual(doing.understood("the organ player sleeps")[1].day.do, "sleep")
+        self.assertEqual([doing.applied("Mira", "play", trade="bard", goal=goal)[0].get("AU_SOUND") for goal in ("", "old harp", "church organ", "piano")], ["as_cv_lute1", "as_cv_lute1", None, None])  # an organ that sounds like a lute
+
     def test_who_sits_on_a_rug_needs_no_chair(self):
         """The storyteller of a caravan sat on a chair somewhere, and the rug lay there by itself"""
         for sentence, do, what in (("an old storyteller sits on a rug", "rest", "rug"), ("three children sit on the old carpet", "rest", "old carpet"), ("a queen sits on the throne", "sit", "throne"), ("a guest sits at the table", "sit", "table")):

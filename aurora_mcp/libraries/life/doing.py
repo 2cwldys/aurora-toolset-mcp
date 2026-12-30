@@ -52,7 +52,9 @@ class Life(NamedTuple):
     needs: list  # scripts of scripts/ that the module has to have
 
 
-MUSIC = r"music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?|sing(?:s|ing)"
+KEYED = r"organs?|pianos?|harpsichords?|spinets?|clavichords?"  # one goes to such an instrument, and carries none
+KEYS = re.compile(rf"\b(play(?:s|ing)?)\s+(?:on\s+)?(?:the|an?|his|her|its|their)\s+((?:(?!of\b|for\b)[\w'-]+\s+){{0,2}}?(?:{KEYED}))(?![\w'-])", re.I)
+MUSIC = rf"{KEYED}|music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?|sing(?:s|ing)"
 ORDER = ("sleep", "sit", "guard", "patrol", "dance", "work", "sweep", "pray", "worship", "read", "play", "beg", "rest", "talk", "drink", "cheer", "laugh", "sway", "stand")  # what counts most if several are said
 BESIDES = ("talk", "drink", "cheer", "laugh")  # what one does while sitting, too
 ITS = r"(?:(?:the|an?|some|more|hot|fresh|cold|red|white|roast(?:ed)?|his|her|its|their|old|big|little|small|heavy)\s+)*"
@@ -102,7 +104,7 @@ VERBS = {
 SEVERAL = {  # the same of more than one: "servants bring wine", "two guards who sit there and drink"
     "work": rf"(?:{HANDS.replace(' ', '|')})(?: up| down)? {ITS}{OBJECT}(?: and {ITS}{OBJECT})?|" + r"(?:serve|pour|bring|offer|carry|fetch|prepare|cook|bake|stir) " + rf"{ITS}{FOOD}(?: and {ITS}{FOOD})?" + r"(?: (?:to|for|from) (?:(?:the|all|his|her|their) )*[\w'-]+)?|feed (?:(?:the|their|some) )?[\w'-]+|write (?:[\w']+ ){1,3}down|take (?:the )?(?:minutes|notes)|(?:cook|hammer|forge|bake|stir|clean|tend|chop|wash|knit|sew|weave|dig|spin|paint|train)(?= |$)",
     "drink": r"(?:drink|eat) " + rf"{ITS}{FOOD}(?: and {ITS}{FOOD})?" + r"|drink|eat|dine|feast",
-    "play": r"play (?:(?:the|an?|their|some|sad|old|merry) ?)*(?:music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?)|sing|make music",
+    "play": rf"play(?= at the (?:[\w'-]+ ){{0,2}}?(?:{KEYED})\b)|" + r"play (?:(?:the|an?|their|some|sad|old|merry) ?)*(?:music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?)|sing|make music",
     "read": r"study",
     "beg": r"beg",
     "stand": r"(?:lean|hide|lurk|fish|crouch)(?= (?:in|on|at|by|behind|beside|next to|near|against|under|among|over|around|between|from|there)\b)",
@@ -150,7 +152,7 @@ EDGE = re.compile(r"\bthe (?:very )?(?:edge|fringe|border|rim)s? of (?:the|an?) 
 def places():
     """The words for places and furniture, the long ones first"""
     known = "|".join(said for role, said in furniture.CALLED.items() if role not in ("plate", "cup", "food", "roast", "bottle", "books", "meat", "sacks", "maps", "fish", "scroll", "cloth", "glass"))
-    return rf"(?:{known}|{WATER}|{WOODS}|{whereto.GREEN}|{ROOMS}|{FAR})(?:\s+(?:door|gate|wall)s?)?"
+    return rf"(?:(?:church |temple |grand )?(?:{KEYED})|{known}|{WATER}|{WOODS}|{whereto.GREEN}|{ROOMS}|{FAR})(?:\s+(?:door|gate|wall)s?)?"
 
 
 INTO = re.compile(r"\b(?P<looks>(?:gaz|star)(?:es?|ing)(?: \w+ly)?) into (?=(?:the|his|her|an?) (?:fire|flames|hearth|fireplace|well)\b)", re.I)  # who stares into the fire stands at it
@@ -208,7 +210,7 @@ def understood(sentence, names=(), speech=True, here=()):
     """-> (the sentence without all that, Doing). names: of what stands in the area, which can be meant as well. speech: also take what it says, in quotes or between stars. here: words for buildings
     that do stand there: "a beggar at the inn" may mean no more than whose beggar it is"""
     text, says, huddle = HELD.sub(r"\g<arms>\g<does>", timely(with_its_edge(INTO.sub(r"\g<looks> at ", sided(str(sentence)))))), [], False  # "he stands at the fire with a crossbow": it is in his hands, and nobody he stands with
-    text, dead = lying_dead(text)
+    text, dead = lying_dead(KEYS.sub(r"\1 at the \2", text))
     if speech:
         says += [hit.strip() for hit in re.findall(r"\*[^*]+\*", text) if hit.strip("* ")]
         text = re.sub(rf"{LINK}\*[^*]+\*", " ", text)
@@ -486,8 +488,8 @@ def lines_for(trade, many, seed="", used=None, common=False):
 OURS = re.compile(r"AU_(?:(?:DO|AT)(?:_N)?|SAYS|SAY_\d+|EVERY|GROUP|UP|SOUNDS?|NEXT|TALK_NEXT)")  # what applied() may write. Others keep theirs on the same people: a quest, a text for when they die, the script before one of theirs
 
 
-def applied(tag, day, night=None, at="", at_night="", post=None, post_night=None, route=(), route_night=(), says=(), group="", trade="", every=15, before=None, up=0.0):
-    """-> Life. tag: of the creature; it must be its own, for the game finds its waypoints by it. day, night: what it does, a word of ORDER each. at, at_night: the tag of the seat, thing or
+def applied(tag, day, night=None, at="", at_night="", post=None, post_night=None, route=(), route_night=(), says=(), group="", trade="", every=15, before=None, up=0.0, goal=""):
+    """-> Life. goal: the words for what it does that at, if they were said. tag: of the creature; it must be its own, for the game finds its waypoints by it. day, night: what it does, a word of ORDER each. at, at_night: the tag of the seat, thing or
     waypoint for it, "" for where it stands. post, route: {"x", "y", "z", "turn"} of its post or of the stations of its patrol. before: its fields now, whose own scripts still run"""
     before, variables, waypoints = before or {}, {"AU_DO": day}, []
     own = {str(one.get("Name")): one.get("Value") for one in before.get("VarTable") or ()}
@@ -509,7 +511,7 @@ def applied(tag, day, night=None, at="", at_night="", post=None, post_night=None
     if says:
         variables |= {"AU_SAYS": len(says), "AU_EVERY": every, **{f"AU_SAY_{n}": line for n, line in enumerate(says, 1)}}
     sound, many = SOUNDS.get("bard" if "play" in (day, night) else trade, ("", 0))
-    if sound and {"work", "play"} & {day, night}:
+    if sound and {"work", "play"} & {day, night} and not re.search(rf"\b(?:{KEYED})$", goal, re.I):  # the game has the sound of a lute, and none of an organ
         variables |= {"AU_SOUND": sound} | ({"AU_SOUNDS": many} if many else {})
     scripts, sits = {}, "sit" in (day, night)
     if set(filter(None, (day, night))) <= set(WALKS) and not says and day == (night or day) or night and {day, night} <= set(WALKS) and not says:
