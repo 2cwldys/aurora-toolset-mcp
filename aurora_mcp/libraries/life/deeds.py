@@ -378,7 +378,14 @@ def is_row(spots, many):
     return False
 
 
+def in_full(demand):
+    """The same, with what "another" is: "a pupil reads, another sleeps". The call that brings them says it"""
+    kind = re.search(r'who="(?:[^":]*:\s*)?another\s+([^"\\]*?[\w-]+)', demand.how) if demand.about.lower() == "another" else None
+    return demand._replace(about=f"a {kind[1]}") if kind else demand
+
+
 def deed(demand, files, areas):
+    demand = in_full(demand)
     told, words = [], in_order(doing.sided(demand.words))
     row = doing.IN_A_ROW.search(words)
     words = f"{words[:row.start()]}{words[row.end():]}" if row else words
@@ -446,16 +453,21 @@ def every_npc(lines):
             yield from every_npc(answer["replies"])
 
 
+GREETS = re.compile(r"(?:(?:and|who)\s+)?(?:greets?|welcomes?|invites?)\s+(?:in\s+)?(?:the\s+|every\s+|all\s+)?(?:players?|visitors?|guests?|everybody|everyone)(?:\s+in)?", re.I)
+GREETING = re.compile(r"\b(?:welcome|greetings?|hello|hail|well met|good (?:day|morning|evening|night)|come in|be greeted)\b", re.I)
+
+
 def talk(demand, files, areas):
     if demand.about == "everybody":
         there = [area for area in areas if f"{area}.git" in files]
         mute = [creatures.called(demands.opened(files[f"{area}.git"])["Creature List"][n]) for area in there for n in speaking.silent(files, area)]
         many = sum(len(demands.opened(files[f"{area}.git"]).get("Creature List", ())) for area in there)
         return (MISSING, "nobody is there who could speak") if not many else (THERE, "") if not mute else (MISSING, f"silent: {', '.join(mute[:5])}")
+    demand = in_full(demand)
     those = demands.meant(demand.about, files, areas)
     if not those:
         return MISSING, "nobody is there who could say it"
-    past = next((others for said, others in PAST.items() if HAPPENED.fullmatch(demand.words) and re.search(rf"\b(?:{said})$", demand.words, re.I)), None)
+    past = next((others for said, others in PAST.items() if HAPPENED.fullmatch(demand.words) and re.search(rf"\b(?:{said})$", demand.words, re.I)), None) or (GREETING.pattern if GREETS.fullmatch(demand.words) else None)
     said = reacted.HELLO.search(demand.words)
     wanted, best, spoken, most = stems(said["said"]) if said else stems(demand.words) - stems(demand.about), 0, False, 0
     for _, entry in those:

@@ -326,6 +326,25 @@ class Deeds(unittest.TestCase):
         self.assertEqual(self.states(wish, told({"text": "Shall he hang?", "replies": ["Yes.", "No."]})), [OPEN])  # whether it is this choice, only a reader can tell
         self.assertEqual(self.states("a captain. The captain lets him go or not", told({"text": "Not one of us can swim.", "replies": ["Yes.", "No."]})), [OPEN])  # "not" is no sign of it
 
+    def test_who_another_is_the_call_says(self):
+        """The list said "nobody is there who could do it" of the second pupil, and so three more were laid into the beds"""
+        wish = "A pupil reads in the library and another sleeps in the dormitory."
+        self.assertEqual(self.heard(wish), [("reads in the library", "doing", "A pupil"), ("sleeps in the dormitory", "doing", "another")])
+        both = area(somebody("Pupil", 1, 1, "read"), somebody("Pupil", 2, 1, "sleep"))
+        self.assertNotIn(MISSING, self.states(wish, both))
+        self.assertEqual(self.states("A pupil reads and another sleeps.", both), [THERE, THERE])
+        self.assertEqual(self.states("A pupil reads and another sleeps.", area(somebody("Pupil", 1, 1, "read")))[1], WRONG)
+
+    def test_who_greets_the_player_says_welcome(self):
+        """"Welcome!" was "speaks, but not of that", for neither "greets" nor "player" was in it"""
+        def told(*lines):
+            return area(somebody("Headmistress", 1, 1, talk="head")) | {"head.dlg": dialogs.written(dialogs.understood([*lines])[0])}
+        for wish in ("The headmistress greets the player.", "The headmistress stands in the hall and greets the player."):
+            self.assertEqual([one for one in self.heard(wish) if "greets" in one[0]], [("greets the player", "talk", "The headmistress")], wish)  # once, and as what is said
+            self.assertEqual(self.states(wish, told("Welcome! Look around."))[-1], THERE)
+            self.assertEqual(self.states(wish, told("Good morning, traveller."))[-1], THERE)
+            self.assertEqual(self.states(wish, told("What do you want?"))[-1], WRONG)
+
     def test_who_is_silent(self):
         wish = "two maids. Everybody has something to say"
         self.assertEqual(self.states(wish, area(somebody("Maid", 1, 1, talk="maid"), somebody("Maid", 2, 1))), [MISSING])

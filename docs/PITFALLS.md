@@ -1312,6 +1312,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Welcome!" was no greeting** (`life/deeds.py: talk`): of "greets the player" the check looked for the words "greets" and "player" in what somebody says. What a deed of the mouth sounds like has to
+  be known: whoever greets says Welcome, Greetings or Good morning. The same words were heard twice as well, as a deed and as a talk, though only the talk can do it (`wishes/telling.py: settles`).
+  Test: `test_deeds.Deeds.test_who_greets_the_player_says_welcome`.
+- **"Another sleeps in the dormitory" laid four pupils into the beds** (`people.py: ONE_OF_THEM`, `life/deeds.py: in_full`): the second pupil was called Another Pupil, and the check looked for
+  somebody called "another", so it said "nobody is there who could do it" and the same call was made three times more. "Another", "a second" and "the other" are said like "a" and stand in no name, and
+  who "another" is stands in the call that brings them. Whoever sees a call being made again and again looks at the check first. Tests: `test_people.People.test_another_is_one_more_and_nobodys_name`,
+  `test_deeds.Deeds.test_who_another_is_the_call_says`.
 - **The well stood in the baker's sentence** (`wishes/cast.py: PLACED_FIRST`): in "a baker sells bread, and by the well an old man sleeps" the words of the baker ended only where the old man began. A
   place between a comma or "and" and somebody new belongs to who comes next. Test: `test_asked.Asked.test_the_place_of_the_next_one_is_not_his`.
 - **"A street lamp" laid out a street, and "a tavern cat" opened a tavern** (`demands.NAMES_A_THING`): the last word says what something is. Whoever hears places asks this pattern about the word
@@ -2580,6 +2587,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **The gnome worked eight meters from his apparatus** (`life/company.py: WORKPLACES`): only those whose trade is known had a place to work at, everybody else stood in the open. Somebody without a
+  trade who works inside works at what the room is for: the apparatus of a laboratory, the anvil of a smithy, a desk. Test:
+  `test_life.Places.test_who_works_without_a_trade_works_at_what_the_room_is_for`.
 - **A rack that should stand beside the stall came before the stall** (`demands.in_order`): the calls of one kind are made in the order of the sentence, and in "sells swords at another stall" the
   swords are said first. What has `next_to` a thing that another call of the wish makes waits for it, as it did for people already. Test: `test_settled.Settled.test_a_stall_shows_what_is_sold_there`.
 - **The baker went to somebody else's stall** (`life/company.py: named_target`): "the stall" was looked for by what a stall is like, and a counter on the market tile came before the "Bread Stall" that

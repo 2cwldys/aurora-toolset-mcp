@@ -264,6 +264,7 @@ CALLED = re.compile(rf",?\s*\b(?:(?:who|that|which) (?:is|are) |(?:whose|his|her
                     rf"(?:[\"“']([^\"“”]+?)[\"”']|((?:[A-ZÀ-Þ][\w'’-]*|{SMALL})(?:\s+(?:[A-ZÀ-Þ][\w'’-]*|{SMALL}))*)|([a-z][\w'’-]*(?: the [a-z]+)?))")
 
 
+ONE_OF_THEM = re.compile(r"^\s*(?:another|(?:(?:an?|the)\s+)?(?:other|second|third|fourth|fifth|further|additional))\s+(?=[a-z])")  # "another pupil" was called Another Pupil
 HOW_MANY = set("the a an some two three four five six seven eight nine ten several many both all another".split())
 NO_NAMES = set("""old young elderly ancient aged big large huge small little tiny tall short fat thin slim ugly pretty beautiful
     handsome dead undead evil good holy brave poor rich drunk drunken blind lame wounded armed tired weary sleepy hungry thirsty
@@ -779,6 +780,7 @@ class Sentence:
             name, text = begins[1], begins[2]  # "Lia in a green dress" is the Lia who is there, and no second one
         self.text, self.guess = lowered(text), ""
         self.many, self.text = number_in(re.sub(ASKED, "", self.text))
+        self.text = ONE_OF_THEM.sub("a ", self.text) if self.many == 1 else self.text
         if not given and not name and self.many == 1 and is_several(self.text):  # "his loyal servants" were a single one
             self.many = SOME
             self.guess = f"no number was said, so they are {SOME}: 'two' or 'six' before the word makes as many"
