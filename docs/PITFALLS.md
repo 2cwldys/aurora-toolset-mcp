@@ -2550,6 +2550,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"A painting of a ship" put a ship into the castle** (`rooms/sites.py`): whom a picture shows was known to those who hear people, and not to those who hear places. All of them ask
+  `furniture.on_pictures` now. Test: `test_sites.Sites.test_what_is_painted_is_no_place`.
+- **The portrait behind the throne hung beside it, for the banners were there first** (`rooms/sites.py`): a wish made the throne room with one call and hung the portrait with the next, and a new room
+  fills its walls. What hangs behind or above a thing stands in the words of its room now, `rooms="a throne room with a portrait .. behind the throne"`: there it goes before the room's own banners.
+  Whoever builds by hand does the same. Test: `test_sites.Sites.test_what_hangs_behind_the_throne_comes_with_its_room`.
 - **A cat was given a bar stool, and it snored like a man** (`life/company.py`, `life/scripts/au_life.nss`): what holds for a guest was done for whoever "sits" or "sleeps". An animal sits where it is
   (`doing.is_beast`, by the last word of who is meant: "Odo Fox: a guard" is a man), takes no seat from anybody, and only people snore. Tests: `test_an_animal_takes_no_chair`,
   `test_an_animal_does_not_snore_like_a_man`.

@@ -356,6 +356,11 @@ def of_whom(text, end):
     return hit if hit and not re.fullmatch(rf"(?:(?:{STUFF})\s*)+", hit["whom"].strip(), re.I) else None
 
 
+def on_pictures(text):
+    """Where a text says what a picture or a statue shows -> [(start, end)]: nothing in there stands in the room"""
+    return [hit.span() for _, end, role in spans(text.lower().replace("-", " ")) if role in IMAGES and (hit := of_whom(text, end))]
+
+
 def shown(words):
     """The pictures and statues of somebody in these words -> [(Ask, "Portrait of the late headmaster Corwin")]"""
     text = str(words).replace("_", " ")

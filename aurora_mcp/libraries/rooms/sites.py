@@ -7,7 +7,9 @@ from typing import NamedTuple
 
 import colortext
 import demands
+import furniture
 import insides
+import interiors
 import moods
 import naming
 import rooms
@@ -555,6 +557,8 @@ def settles(wish, some):
     """demands.PLACED"""
     some = [one for one in some if not (one.kind in ("area", "room") and WRITTEN.search(wish[:one.start]))]
     some = [one for one in some if not (one.kind == "area" and re.search(r"\b(?:sea|water|ocean|waves)$", one.words, re.I) and (FETCHED.search(wish[:one.start]) or re.match(r"\s+(?:is|are|can be) heard", wish[one.end:], re.I)))]
+    painted = furniture.on_pictures(wish)  # "a painting of a ship" put a ship into the castle
+    some = [one for one in some if not (one.kind in ("area", "room") and any(start <= one.start < end for start, end in painted))]
     if not (those := sites(wish, some)):
         return some
     some = [one for one in some if not (one.kind == "person" and those[0].start <= one.start and one.end < those[0].end and (re.match(r"['’]s\s", wish[one.end:]) or ships.spoken_of(wish)))]  # in "a pirate ship's hold" no pirate is asked for
@@ -610,7 +614,28 @@ def settles(wish, some):
             placed = [one for one in placed if not (one.kind == "thing" and site.start <= one.start < site.end)]
             things = json.dumps([{"kind": "placeable", "what": code, "next_to": door}] * 3)
             placed.append(Demand(hides[0], "way", start=site.start + hides.start(), place=home, how=f'place(area="AREA", things={things})'))
-    return fading(by_its_name(wish, those[0], placed), those)
+    return hung_at_once(fading(by_its_name(wish, those[0], placed), those))
+
+
+def hung_at_once(placed):
+    """What hangs behind a throne is asked for in the same call as its room. In a call of its own it found the banners of the room there, and hung to the side of them"""
+    out = list(placed)
+    for one in placed:
+        call = re.match(r'furnish\(area="AREA", what="(?P<what>[^",]+)"\)', one.how) if one.kind == "thing" and not one.about else None
+        asked = furniture.asked(call["what"]) if call else ()
+        if len(asked) != 1 or asked[0].role not in interiors.HANGING or not (at := re.fullmatch(r"(?:behind|above) (.+)", asked[0].where)):
+            continue
+        before = [other.words for other in placed if other.kind in ("room", "area") and other.place == one.place and other.start < one.start]
+        its = interiors.recipe_of(interiors.kind_of([at[1]] * 9))  # behind a throne is in the throne room, whichever room was named last
+        own = [re.sub(r"^the\b", "a", words.lower()) for words in before if its and interiors.recipe_of(words) is its] or (before if len(before) == 1 else [])
+        what = re.sub(r"\s+hangs?\b", "", f"{call['what'][:1].lower()}{call['what'][1:]}")
+        for n, other in enumerate(out):
+            if other.place == one.place and (made := re.search(r'new_area\(name="[^"]*"[^)]*?rooms="([^"]*)"', other.how)):
+                parts = made[1].split(", ")
+                if (k := next((k for k, part in enumerate(parts) if part.lower() in own), 0 if own and len(parts) == 1 else None)) is not None and what not in parts[k]:
+                    parts[k] += f" with {what}"
+                    out[n] = other._replace(how=f'{other.how[:made.start(1)]}{", ".join(parts)}{other.how[made.end(1):]}')
+    return out
 
 
 def by_its_name(wish, main, placed):

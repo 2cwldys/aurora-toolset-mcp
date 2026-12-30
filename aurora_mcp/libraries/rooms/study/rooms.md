@@ -80,6 +80,18 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 
 *"To the right of the bed"* means beside the bed. Under the open sky nobody can tell where left is: name a thing that stands there, as in *"beside the well"*.
 
+**A corner has a side, too:** *"a statue of a lion stands in the left corner, a gong in the right corner"*.
+
+### A portrait behind the throne
+
+<div align="center">
+<img src="../../../../docs/images/rooms_portrait.webp" alt="A throne room seen from above the carpet: a servant in gray kneels before a tall throne, a framed picture hangs on the wall right behind it, and banners with golden eagles hang to both sides" width="90%">
+</div>
+
+*"A throne room called Hall of Maren. A portrait of the late queen Maren hangs behind the throne. A statue of a lion stands in the left corner, and a gong in the right corner. An old servant in gray kneels before the throne"*. The portrait hangs in line with the throne, and the banners of the room make way for it. It is called "Portrait of the late queen Maren", and whoever walks up to it can read that. The picture in the frame is one of the game's own: it is the name that tells whom it shows. A statue works the same way, *"a statue of a lion"*.
+
+Is the wall behind a throne full already, in a room that stood there before? Then nothing of yours is taken down. The picture hangs as near as it can, and the answer says how far to the side.
+
 ### Under the open sky
 
 A garden or a clearing has no walls that say what belongs together, so it gets a middle. What everybody looks at, such as an altar, an arch or a stage, stands at the far end of it. Benches stand in rows before that and look at it, the table with the food stands aside, and the space in between stays free for those who have to do with it.
@@ -123,6 +135,7 @@ Once the rooms stand, say the place and the number in the same breath as the thi
 | *"A chest in the last chamber"* | It stands in the last one, and the answer says which room that is |
 | *"A bed in the chief's hall"*, where you asked for *the hall of the chief* | It stands in that hall, and not in another one that looks like a hall as well |
 | *"Two barrels in the corner of room 3"* | Two of them, each in a corner of that room |
+| *"A cage"*, *"an anvil"*, *"an altar"*, and no word about the room | It comes to where it belongs: the prison or the guard room, the smithy, the chapel. What belongs nowhere in particular comes into a room that is still empty, or else into the largest one |
 | *"A torch in every chamber but the first"* | One on a wall of each other chamber |
 | *"Three skeletons in the chapel"* | Three who walk and fight, and not a heap of bones |
 | *"A rat in each of the last two chambers"* | One in each of these two, and nowhere else |
@@ -172,6 +185,7 @@ new_area(name="The Sunken Crypt", tileset="tdc01", width=9, height=9, rooms="a c
 - The user's words go into `rooms` unchanged, but **leave people out**: they are `make_person`'s job.
 - Keep what the answer says: room numbers, middles, spots. `make_person` and `place` take them.
 - A line with `LEFT OVER` is something that did not happen. Tell the user.
+- What hangs behind or above a thing goes into the words of its room: `rooms="a throne room with a portrait of the old king behind the throne, a kitchen"`. In a later `furnish` the wall may be full: read `NOT as said`.
 - `furnish` keeps what has a script, a conversation or something in it, also with `anew=True`.
 - Outdoors, `furnish` needs a place: a spot or a thing to stand beside.
 - Check with `preview(area="NAME > the last chamber")` and `review_area`: an empty room, or rock before the eye, shows there.

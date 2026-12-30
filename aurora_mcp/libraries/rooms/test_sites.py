@@ -39,6 +39,19 @@ class Sites(unittest.TestCase):
         self.assertEqual((made["Frozen Valley"]["rooms"], made["Mill"]["inside_of"]), ("a mill", "Frozen Valley > mill"))
         self.assertEqual({one.words: one.place for one in demands.heard(wish) if one.kind == "person"}, {"A shepherd": "Frozen Valley", "a miller": "Mill"})
 
+    def test_what_hangs_behind_the_throne_comes_with_its_room(self):
+        """In a call of its own it found the room's banners there, and the portrait of the queen hung 2 m to the side"""
+        rooms = lambda wish: [one["rooms"] for one in self.calls(wish).values()]
+        self.assertEqual(rooms("A throne room. A portrait of the old queen hangs behind the throne."), ["a throne room with a portrait of the old queen behind the throne"])
+        self.assertEqual(rooms("A castle with a throne room, a kitchen and a guard room. A wall map hangs behind the throne."), ["a castle, a throne room with a wall map behind the throne, a kitchen, a guard room"])
+        self.assertEqual(rooms("A castle with a kitchen and a guard room. A wall map hangs behind the king."), ["a castle, a kitchen, a guard room"])  # nobody can tell in which
+
+    def test_what_is_painted_is_no_place(self):
+        """The painting of a ship put a ship into the castle"""
+        wish = "A castle. In the study a painting of a ship hangs above the desk."
+        self.assertEqual([one["rooms"] for one in self.calls(wish).values()], ["a castle, a study with a painting of a ship above the desk"])
+        self.assertEqual([one.words for one in demands.heard(wish) if one.kind == "room"], ["the study"])
+
     def test_a_tavern_with_a_name_is_a_place_of_its_own(self):
         """The cellar below it was made behind a cave in the village square, or its barrels stood in the square"""
         wish = ("A harbor village on a rainy night, with a tavern called The Salt Lantern. Under the tavern there is a cellar with four barrels and three smugglers in black. An old sailor stands behind the bar. "
