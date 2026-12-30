@@ -48,6 +48,14 @@ class Grown(base.WithToolset):
             self.assertGreater(len(pieces), 8)
             module.call("make_thing", what="a hedge around the hall", area="Keep")
             self.assertEqual(len(demands.opened(module.files()["keep.git"])["Placeable List"]), len(pieces))  # the same call again makes no second one
+            module.call("new_area", name="Yard", tileset="Keep", width=8, height=8, rooms="an empty hall")
+            for around in ("the first well", "the second well"):  # and around another place it is another hedge, although the area has some of it
+                module.call("make_thing", what=f"{around[4:]} of stone", name=around[4:].title(), area="Yard", x=14 if "first" in around else 37, y=60)
+            many = []
+            for around in ("first well", "second well", "second well"):
+                module.call("make_thing", what=f"a hedge around the {around}", area="Yard")
+                many.append(len(demands.opened(module.files()["yard.git"])["Placeable List"]))
+            self.assertTrue(10 <= many[0] < many[1] == many[2], many)
 
     def test_a_color_is_that_of_the_leaves(self):
         self.enterContext(paper.opened(test_smallgame.world()))  # with bark and leaves that are made up: GitHub has none of the game's

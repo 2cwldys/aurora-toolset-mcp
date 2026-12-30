@@ -11,6 +11,12 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 665 | 2026-12-30 | [A hedge around the garden closes it in](0665-a-hedge-around-the-garden-closes-it-in.md) |
+| 664 | 2026-12-30 | [Trees, an organ, a grand piano and a market cross from a sentence](0664-trees-an-organ-a-grand-piano-and-a-market-cross-fr.md) |
+| 663 | 2026-12-30 | [Children look like children, of every people](0663-children-look-like-children-of-every-people.md) |
+| 662 | 2026-12-30 | [A sentence goes to the one it speaks of](0662-a-sentence-goes-to-the-one-it-speaks-of.md) |
+| 661 | 2026-12-30 | [Each floor of a tower is a place of its own](0661-each-floor-of-a-tower-is-a-place-of-its-own.md) |
+| 660 | 2026-12-30 | [Things, people and faces are made faster](0660-things-people-and-faces-are-made-faster.md) |
 | 659 | 2026-12-30 | ["Another pupil" is one more pupil](0659-another-pupil-is-one-more-pupil.md) |
 | 658 | 2026-12-30 | [The goblins of a mine for level 5 are of that level](0658-the-goblins-of-a-mine-for-level-5-are-of-that-leve.md) |
 | 657 | 2026-12-30 | [Eight tents around a campfire are a camp](0657-eight-tents-around-a-campfire-are-a-camp.md) |
