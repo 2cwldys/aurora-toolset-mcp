@@ -262,10 +262,10 @@ class AtHome(test_toolset.Running):
         said = by_node(f"""
             const at = (address, internal = false) => [{{ family: 'IPv4', address, netmask: '255.255.255.0', internal }}, {{ family: 'IPv6', address: 'fe80::1', netmask: 'ffff::', internal }}];
             const finds = (all, known) => home.networks({{ env: {{}}, interfaces: () => all, asks: async () => known }}).then((got) => got.map(({{ name }}) => name), (err) => err.message);
-            const all = {{ Lo: at('127.0.0.1', true), 'Wi-Fi': at('192.168.1.20'), Cable: at('10.0.0.5'), Virtual: at('172.20.0.1'), Outside: at('203.0.113.7') }};
+            const all = {{ Lo: at('127.0.0.1', true), 'Wi-Fi': at('192.168.1.20'), Cable: at('10.20.30.40'), Virtual: at('172.20.0.1'), Outside: at('203.0.113.7') }};
             const lan = {LAN};
             console.log(JSON.stringify([await finds(all, {{ 'Wi-Fi': 1, Cable: 2 }}), await finds(all, null), await finds({{ 'Wi-Fi': all['Wi-Fi'] }}, {{ 'Wi-Fi': 0 }}), await finds({{ Outside: all.Outside }}, null),
-              ['192.168.1.99', '::ffff:192.168.1.99', '192.168.2.99', '203.0.113.7', '::1', ''].map((one) => home.neighbor(one, lan)), home.neighbor('8.8.8.8', {{ ...lan, netmask: '0.0.0.0' }}),
+              ['192.168.1.99', '::ffff:192.168.1.99', '192.168.2.99', '203.0.113.7', '::1', ''].map((one) => home.neighbor(one, lan)), home.neighbor('203.0.113.9', {{ ...lan, netmask: '0.0.0.0' }}),
               await home.networks({{ env: {{ TOOLSET_HOME: JSON.stringify([{{ name: 'x', address: '192.168.1.20', netmask: '255.255.255.0' }}]) }} }})]));""")
         self.assertEqual(said[:2], [["Wi-Fi", "Cable"], ["Wi-Fi", "Cable", "Virtual"]])
         self.assertIn('Windows calls the network "Wi-Fi" public', said[2])

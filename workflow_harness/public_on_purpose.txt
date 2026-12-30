@@ -14,3 +14,14 @@ aurora_mcp/libraries/gamescripts/test_talking.py: 2.1.1.1 | the same
 aurora_mcp/test_turns.py: C:\Users\Ann | a made-up person, whose chat program Windows takes for a game
 commits/36d8c1c0*: arelith | the same thanks, in the message of this commit
 commits/5edaccf6*: arelith | the same thanks, in the message of this commit
+toolset/home.mjs: 10.0.0.0 | nobody's address: where one of the three ranges begins that are kept for homes everywhere (RFC 1918)
+toolset/home.mjs: 172.16.0.0 | nobody's address: where one of the three ranges begins that are kept for homes everywhere (RFC 1918)
+toolset/home.mjs: 192.168.0.0 | nobody's address: where one of the three ranges begins that are kept for homes everywhere (RFC 1918)
+toolset/test_home.py: 192.168.1.20 | made up: a computer or a phone in some home, for only such addresses may open the toolset there
+toolset/test_home.py: 192.168.1.99 | made up: a computer or a phone in some home, for only such addresses may open the toolset there
+toolset/test_home.py: 192.168.2.99 | made up: a computer or a phone in some home, for only such addresses may open the toolset there
+toolset/test_home.py: 192.168.178.20 | made up: a computer or a phone in some home, for only such addresses may open the toolset there
+toolset/test_home.py: 10.20.30.40 | made up: a computer or a phone in some home, for only such addresses may open the toolset there
+toolset/test_home.py: 172.20.0.1 | made up: a computer or a phone in some home, for only such addresses may open the toolset there
+toolset/test_home.py: 10.0.0.5 | made up as well, in an older version of that test
+toolset/test_home.py: 8.8.8.8 | a public name server that everybody knows, in an older version of that test: somebody from the internet gets no answer
