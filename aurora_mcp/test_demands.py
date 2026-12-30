@@ -92,6 +92,14 @@ class Demands(unittest.TestCase):
         some = [Demand("a talk", "talk", start=0), Demand("odd", start=3), Demand("a king", "person", start=9), Demand("a throne", "thing", start=20), Demand("a table", "thing", start=12)]
         self.assertEqual([one.words for one in demands.in_order(some)], ["a table", "a throne", "a king", "a talk", "odd"])
 
+    def test_what_hangs_behind_somebody_waits_for_them(self):
+        """"A painting behind the judge" was asked for before there was a judge, and hung somewhere"""
+        fits = lambda what: f'furnish(area="AREA", what="{what}")\nmake_thing(what="{what}", area="AREA")'
+        some = [Demand("a painting", "thing", start=0, how=fits("a painting of a queen hangs behind the judge")), Demand("a chest", "thing", start=5, how=fits("a chest behind the counter")),
+                Demand("a brazier", "thing", start=8, how=fits("a brazier before the judge's bench")), Demand("Judge Harrow", "person", start=20), Demand("two guards", "person", start=30),
+                Demand("a table", "thing", start=40, how=fits("a table before Judge Harrow")), Demand("a crate", "thing", start=50, how=fits("a crate before the guard post"))]
+        self.assertEqual([one.words for one in demands.in_order(some)], ["a chest", "a brazier", "a crate", "Judge Harrow", "two guards", "a painting", "a table"])
+
     def test_goods_wait_for_their_merchant(self):
         """"A merchant sells wool" laid the wool next to a merchant who wasn't there yet, and it was refused three times"""
         cloth = 'place(area="AREA", things=[{"kind": "placeable", "what": "cloth", "next_to": "merchant"}])'

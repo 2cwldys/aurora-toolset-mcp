@@ -12,7 +12,7 @@ room is, the plan knows the rest: beds with their heads to the wall, chairs at t
 | An empty room | the word "empty" in `rooms` |
 
 ## Words
-- **Rooms:** dining hall, throne room, kitchen, bedroom, guest room, library, study, classroom, theater, dressing room, barracks, armory, smithy, temple, crypt, prison, treasury, laboratory, tavern, tasting room, brewery, shop, storage,
+- **Rooms:** dining hall, throne room, kitchen, bedroom, guest room, library, study, classroom, courtroom, theater, dressing room, barracks, armory, smithy, temple, crypt, prison, treasury, laboratory, tavern, tasting room, brewery, shop, storage,
   council room, entrance hall, music room, living room, workshop, stable, camp, lair. Whole buildings by name: school, hospital, bank, monastery, town hall, ship, brewery, tailor ...
 - **Where it lies:** "a brewery inside a mountain", "a hideout in the sewers", "a temple in a cave" get walls of rock or of the sewers, whatever such a place is made of elsewhere. "a hall with rivers of lava and an island in the middle" is
   built in the dungeon, the only tileset of the game with lava.

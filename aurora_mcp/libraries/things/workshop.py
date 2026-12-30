@@ -23,6 +23,7 @@ from naming import each_of
 from shelf import Maker, Thing, bench
 
 Made = namedtuple("Made", "code title sentence parts size use told said film file fresh many", defaults=[1])
+STAGE, HIGH = 1.4, 1.6  # m: so wide and deep is a platform at least on which somebody can be put, and not higher
 FIRE = 6, 4  # the light the game's own braziers and candles give, in lightcolor.2da
 
 
@@ -140,6 +141,7 @@ def built(what, name="", hak="my_things", haks=(), tables=None, folder=None, siz
         (folder / f"{code}.json").write_text(json.dumps({"title": title_, "what": sentence, "parts": parts, **{k: v for k, v in given.items() if v}}, ensure_ascii=False, indent=1), "utf-8")
         wish, shape = told[0][:2]
         how = use or wish.use or (shape.use if shape else "static")
+        whole = "rim" if whole and solid is None and len(told) == 1 and shape and shape.name == "platform" and min(told[0][2][:2]) >= STAGE and told[0][2][2] <= HIGH else whole
         cells = light_of(shapes, tables("lightcolor"), any(s and s.fire and not w.light for w, s, *_ in told))
         more, said, seen, film = modelbox.placeable(code, title_, path, None, whole if solid is None else solid, how, haks, tables("placeables"), cells, moves, sounds, tables, comment=sentence,
                                                  was=modelbox.made_before(hak, code, own, "utp") if code in there else None)

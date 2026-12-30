@@ -1,5 +1,6 @@
 """Tests of what a wish says of rooms, furniture and doors, and of whether that is there. The areas are made up, neither the game nor the toolset is needed"""
 import io
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -124,6 +125,43 @@ class Fittings(unittest.TestCase):
         self.assertEqual(self.states("banners on the walls", area(thing("banner", 5, 5), thing("banner", 9, 5)))[-1], ("on the walls", THERE))
         self.assertEqual(self.states("banners on the walls", area())[-1], ("on the walls", MISSING))
 
+    def test_what_hangs_above_or_behind_somebody(self):
+        """"Of a queen" stood between the painting and its place, "above" was no place, and neither was a person"""
+        calls = lambda wish: [(one.words, one.about, one.how.split("\n")[0].partition('what="')[2][:-2]) for one in demands.heard(wish) if one.kind == "thing"]
+        self.assertEqual(calls("a study with a fireplace, a painting of the late master Corwin hangs above the fireplace")[1:],
+                         [("a painting", "", "a painting of the late master Corwin hangs above the fireplace"), ("above the fireplace", "a painting", "a painting of the late master Corwin hangs above the fireplace")])
+        judge = demands.Demand("Judge Harrow", "person", start=0)
+        for who in ("the judge", "Harrow"):
+            said = [(one.words, one.about) for one in fittings.hears(f"Judge Harrow sits there. A painting of a queen hangs behind {who}.", (judge,))]
+            self.assertEqual(said, [("A painting", ""), (f"behind {who}", "A painting")])
+
+    def test_above_is_right_there(self):
+        """How high it hangs no file tells: a painting has its height in its model"""
+        for x, state in ((5, THERE), (9, WRONG)):
+            self.assertEqual(self.states("a banner above the fireplace", area(thing("fireplace", 5, 5), thing("banner", x, 5)))[-1], ("above the fireplace", state), x)
+
+    def test_behind_somebody_is_the_wall_they_turn_their_back_to(self):
+        """Far away is fine, for that is where the wall is. In the next room it is not, on whichever side of the wall between them it hangs"""
+        judge = gff.Struct(4, FirstName=creatures.text("Judge Harrow"), LastName=creatures.text(""), Tag=gff.CExoString("J"), TemplateResRef=gff.ResRef("j"), XPosition=gff.Float(17), YPosition=gff.Float(5), ZPosition=gff.Float(0), XOrientation=gff.Float(1), YOrientation=gff.Float(0))
+        for x, y, way, state in ((0.1, 5, 90, THERE), (0.1, 9.5, 90, THERE), (19.8, 5, 270, WRONG), (-0.1, 5, 270, WRONG), (0.1, 5, 270, WRONG), (0.1, 25, 90, WRONG)):
+            painting = thing("painting", x, y)
+            painting["Bearing"] = gff.Float(math.radians(way))
+            files = area(painting)
+            root = demands.opened(files["hall.git"])
+            root["Creature List"], out = gff.List([judge]), io.BytesIO()
+            gff.write(out, root, b"GIT ")
+            demand = demands.Demand("behind the judge", "thing", about="A painting", start=1)
+            self.assertEqual(fittings.checks(demand, files | {"hall.git": out.getvalue()}, ("hall",))[0], state, (x, y))
+
+    def test_the_table_that_somebody_sits_behind(self):
+        """Nothing asked for it: "behind a high table" was only how the judge sits"""
+        wish = "Judge Harrow sits between two guards behind a high table."
+        so_far = demands.Demand("Judge Harrow", "person", start=0), demands.Demand("sits between", "doing", about="Judge Harrow", start=13)
+        self.assertEqual([(one.words, one.how) for one in fittings.hears(wish, so_far)], [("a high table", 'furnish(area="AREA", what="a high table before Judge Harrow")')])
+        self.assertEqual([one.words for one in fittings.hears("Judge Harrow sits there. Behind a high table is a door.", so_far)], ["a door"])  # that is not how somebody sits
+        there = demands.Demand("two high tables", "thing", 2, start=60)
+        self.assertEqual(fittings.hears(wish, (*so_far, there)), [])  # one of those is meant
+
     def test_others_can_ask_for_its_things(self):
         self.assertEqual([demands.spot(one) for _, one in demands.meant("the throne", area(*DINING), ("hall",))], [(2, 5, 0)])
         self.assertEqual(len(demands.meant("the door", area(doors=[door(0)]), ("hall",))), 1)
@@ -131,6 +169,13 @@ class Fittings(unittest.TestCase):
     def test_doors_and_their_locks(self):
         self.assertEqual(self.states("two doors", area(doors=[door(0), door(1)])), [("two doors", THERE)])
         self.assertEqual(self.states("a locked door", area(doors=[door(0)])), [("a locked door", MISSING)])
+
+    def test_a_ring_around_something_and_an_event(self):
+        """Benches in a circle around the maypole stood anywhere, and a pie contest brought a pie"""
+        said = {one.words: one.how for one in fittings.hears("Benches stand in a circle around the maypole")}
+        self.assertEqual([*said], ["Benches", "around the maypole"])
+        self.assertIn('what="Benches stand around the maypole"', said["Benches"])
+        self.assertEqual([one.words for one in fittings.hears("The baker judges a pie contest at a table with six pies")], ["six pies"])
 
 
 if __name__ == "__main__":

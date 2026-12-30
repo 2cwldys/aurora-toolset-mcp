@@ -17,7 +17,7 @@ TILE = 10
 TOWN = r"villages?|towns?|cit(?:y|ies)|hamlets?|settlements?|ports?|harbou?rs?"
 MORE = r"smith(?:y|ies)|warehouses?|shops?|stores?|bakery|lighthouses?|guild ?halls?|boat ?houses?|boats?|ships?|town ?halls?|libraries|library|school|towers?|gatehouses?"
 FEW = r"fields?|gardens?|crops?|camps?|graves?|carts?|wagons?|caravans?|crypts?|tombs?|stalls?|wells?|fountains?|homes?"  # these can be things or rooms as well, and others hear them
-HOUSES = re.compile(rf"\b(?!(?:{FEW})\b)(?!(?:(?<=\bto )|(?<=\bcan )|(?<=\bmay )|(?<=\bcould ))store\b)(?:{'|'.join(same.pattern[5:-6].replace('|', 's?|') + 's?' for same in hamlet.SAME)}|{MORE})\b(?!['’]|\s+(?:interior|inside|door|yard|keeper|table|bell|{TOWN})\b)", re.I)
+HOUSES = re.compile(rf"\b(?!(?:{FEW})\b)(?!(?:(?<=\bto )|(?<=\bcan )|(?<=\bmay )|(?<=\bcould ))store\b)(?:{'|'.join(same.pattern[5:-6].replace('|', 's?|') + 's?' for same in hamlet.SAME)}|{MORE})\b(?!['’]|\s+(?:interior|inside|door|yard|keeper|table|bell|stalls?|stands?|booths?|{TOWN})\b)", re.I)
 SIGNED = r"warehouse|shop|store|bakery|library|school"
 OTHERS = re.compile(r"\b(?:wells?|fountains?|gardens?|fields?|graveyards?|camps?)\b(?!['’])", re.I)  # where nobody knows a thing of that name, it can still be a part of the ground
 # words for the ground: what the terrains and the crossings of a tileset are called then
@@ -27,7 +27,7 @@ GROUND = {r"rivers?|streams?|brooks?|creeks?": "stream|river|water", r"lakes?|po
 LAND = re.compile(rf"\b(?:{'|'.join(f'(?P<g{n}>{said})' for n, said in enumerate(GROUND))})\b(?!['’]|\s+of\s+(?!(?:the|an?|his|her|their|its)\b)(?-i:[a-z])|\s+as\s+(?:an?\s+|the\s+)?(?:scenery|backdrop|decoration))", re.I)  # "rivers of lava" and "a mountain of gold" are no land
 DRAWN = re.compile(r"\b(?:painted|drawn|carved|embroidered)\s+$|\b(?:painting|picture|drawing|model|map)s?\s+of\s+(?:(?:the|an?)\s+)?(?:[\w-]+\s+)?$", re.I)  # "a painted forest as scenery" has no trees
 TOWNS = re.compile(rf"\b(?:(?:harbou?r|fishing|mining|farming|mountain|market|trading|port|desert|forest)\s+)?(?:{TOWN})\b(?!['’]|\s+(?:gates?|walls?|squares?|guards?|masters?|hall|watch|folk|houses?|interior)\b)", re.I)
-KNOWN = re.compile(r"\b(?:at|to|from|by|near|on|in|over|behind|before|beside|around|of|watch(?:es)?|guards?|into|through|along|beyond)\s+(?:the|his|her|their|its)\s+(?:[\w-]+\s+)?$", re.I)  # "walks to the inn" asks for a walk
+KNOWN = re.compile(r"\b(?:between|at|to|from|by|near|on|in|over|behind|before|beside|around|of|watch(?:es)?|guards?|into|through|along|beyond)\s+(?:the|his|her|their|its)\s+(?:[\w-]+\s+)?$", re.I)  # "walks to the inn" asks for a walk
 NO = re.compile(r"\b(?:no|without(?: any)?)\s+$", re.I)
 
 
@@ -49,8 +49,11 @@ def hears(wish, so_far=()):
         out.append(Demand(wish[start:end], kind, 0 if no else demands.number(wish[start:end], hit[0].lower()), start=start, how="" if no else how(one)))
 
     for hit in TOWNS.finditer(wish):
-        add(hit, "area", lambda one: "")
+        if not (hit[0][:1].isupper() and re.match(r"(?:\s+[A-Z][\w'’-]*){1,2}\s*,\s+an?\s", wish[hit.end():])):  # "Port Elm, a harbor village" is one place
+            add(hit, "area", lambda one: "")
     for hit in HOUSES.finditer(wish):
+        if re.search(r"\b(?:stalls?|stands?|booths?)$", hit[0], re.I):  # nobody lives in one, and make_thing builds it
+            continue
         many = min(demands.number(wish[demands.whole(wish, hit.start()):hit.end()], hit[0].lower()), hamlet.LARGEST)
         add(hit, "room", lambda one: f"place(area=\"AREA\", things={json.dumps([{'kind': 'building', 'what': one}] * many)})")
     things = [(one.start, one.end) for one in so_far if one.kind == "thing"]

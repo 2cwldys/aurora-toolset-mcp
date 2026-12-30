@@ -18,7 +18,7 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
   - vessels: cauldron, pot, urn, bowl, goblet, bottle, bucket, trough
   - tools: ladder, cage, wheel, cart, anvil, lever, bell, target, pickaxe, shovel
   - a feast, a farm, a stage: maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery (a stage forest), flower arch (a rose arch), winch, wig, herbs, sledge, hammock
-  - a yard, a harbor, a house: barrier (across a road), boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock,
+  - a yard, a harbor, a house: barrier (across a road), boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock, mantel clock,
     pool, bathtub, cradle, trapdoor, parcel, pillow
   - on a table: coin stacks, playing cards, dice. "some playing cards on the round table" puts them on it
   - nature and magic: log pile, hay bale, crystal, gem, boulder, ore, stalagmite, mushroom, heap, portal, orb, book

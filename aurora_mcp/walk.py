@@ -115,6 +115,19 @@ def footprint(model, haks=()):
     return (min(p[0] for p in spots), min(p[1] for p in spots), max(p[0] for p in spots), max(p[1] for p in spots)) if spots else None
 
 
+@functools.lru_cache(maxsize=256)
+def stage(model, haks=()):
+    """(left, low, right, high): the ground within the edge of a stage, see modelbox.rim. Nobody walks onto it, and whoever was put there can stand. None for any other thing"""
+    try:
+        text = found_file(f"{model}.pwk", haks)[0].decode("latin1")
+    except ValueError:
+        return None
+    if not (mesh := re.search(r"(?ims)^\s*node\s+trimesh\s+\S+_rim\s.*?^\s*endnode", text)):
+        return None
+    x, y = (sorted({round(spot[n], 3) for corners, _ in triangles(mesh[0]) for spot in corners}) for n in (0, 1))
+    return (x[1], y[1], x[-2], y[-2]) if min(len(x), len(y)) >= 4 else None
+
+
 @functools.lru_cache(maxsize=16)
 def column(table, name, haks=()):
     """One column of a table, row by row: reading placeables.2da takes a moment, and an area asks for each of its things"""
@@ -123,7 +136,7 @@ def column(table, name, haks=()):
     return tuple(row[at] for row in found.rows)
 
 
-tilebook.forget += [floor, pools, footprint, column, sheet]
+tilebook.forget += [floor, pools, footprint, stage, column, sheet]
 
 
 def model_of(entry, haks=()):

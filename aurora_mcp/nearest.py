@@ -36,7 +36,7 @@ OURS = "make_monster(hak=\"my_things\", code=\"{}\", name=\"{}\") makes one of o
 ANIMALS = (
     Gap(r"cats?|kittens?|tomcats?", "The game has no cat", ("Crag Cat", "Panther", "Cougar")), Gap(r"sheep|lambs?|rams?|ewes?", "The game has no sheep", (), OURS.format("sheep", "Sheep", "grazes")),
     Gap(r"goats?", "The game has no goat", (), OURS.format("goat", "Goat", "grazes")), Gap(r"doves?|pigeons?", "The game has no pigeon", (), OURS.format("pigeon", "Pigeon", "pecks")),
-    Gap(r"pigs?|piglets?|sows?|hogs?", "The game has no pig", ("Boar",)), Gap(r"donkeys?|mules?|pon(?:y|ies)", "The game has none of these", ("Horse", "Ox")), Gap(r"fox(?:es)?", "The game has no fox", ("Dog", "Wolf")),
+    Gap(r"pigs?|piglets?|sows?|hogs?|swine", "The game has no pig", (), OURS.format("pig", "Pig", "roots in the earth")), Gap(r"donkeys?|mules?|pon(?:y|ies)", "The game has none of these", ("Horse", "Ox")), Gap(r"fox(?:es)?", "The game has no fox", ("Dog", "Wolf")),
     Gap(r"ducks?|gee?se|goose|swans?|hens?|roosters?|cocks?", "The game has none of these", ("Chicken", "Seagull", "Penguin")), Gap(r"rabbits?|hares?|squirrels?|hedgehogs?|mouse|mice", "The game has nothing that small", ("Rat", "Badger")),
     Gap(r"eagles?|hawks?|owls?|vultures?", "The game has none of these", ("Falcon", "Raven", "Seagull")), Gap(r"snakes?|vipers?|pythons?", "The game has none of this name", ("Great Cobra", "Black Cormyrian Cobra")),
     Gap(r"fish(?:es)?|whales?|dolphins?", "The game has no such fish", ("Mako Shark", "Hammerhead Shark")), Gap(r"monkeys?|apes?|gorillas?|elephants?|camels?|crocodiles?|alligators?|frogs?|toads?|turtles?|tortoises?", "The game has none of these"),

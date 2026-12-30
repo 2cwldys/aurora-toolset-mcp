@@ -459,6 +459,13 @@ class Moves(unittest.TestCase):
     def test_one_goes_on_all_the_time(self):
         self.assertEqual(self.plays("move63 hammer", 4, x=3.0), [("plays", 63, 36000.0)])
 
+    def test_who_is_on_a_stage_stays_as_high_as_it_is(self):
+        """After a long movement or a fight somebody was put back to the ground, in the middle of the boards"""
+        class High(self.Stage):
+            GetLocalFloat = lambda self, _, name: 0.72 if name == "AU_HIGH" else 0.0
+        world = High({"name": "Bard", "vars": {"AU_DO": "move63 lute", "AU_STILL": 1}}, player(x=3.0))
+        self.assertEqual([round(one[3], 2) for one in world.happens(BEAT, "au_life") if one[0] == "SetObjectVisualTransform"], [0.72])
+
     def test_it_goes_on_also_if_nobody_sees_it(self):
         self.assertEqual(self.plays("move63 hammer", 2, x=80.0), [("plays", 63, 36000.0)])
 

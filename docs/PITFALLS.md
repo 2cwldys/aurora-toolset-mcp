@@ -2021,6 +2021,16 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A knight "in runed steel plate" wears the plate of the game, dyed, and "a jeweled longsword" is a plain one** (`armory.py`, `smithy.py`): our own names say "Runed", "Jeweled" and "Gold Trimmed",
   and nobody had looked whether these words are understood when somebody says them back. Tests give each name back to the library that made it; `paintbox.RUNED` is the one list of such words for
   runes.
+- **"A portrait of the late headmaster hangs above the fireplace": the place was never heard** (`fittings.AT`): whom a picture shows stands between the picture and its place. The same words with
+  "a portrait hangs above" were understood, so the test with the short sentence was green. Write tests with the words that people use. Test: `test_what_hangs_above_or_behind_somebody`.
+- **"Sits behind a high table", and nobody made the table** (`fittings.SITS_BEHIND`): the words belonged to how somebody sits, and what they need for it was asked for by nobody. Test:
+  `test_the_table_that_somebody_sits_behind`.
+- **A painting is asked for before the judge is there, behind whom it hangs** (`demands.in_order`): things are made before people. What waits is what the first line of its call puts next to a
+  person, by `known_as`; "behind the counter" and "the guard post" keep their turn. Test: `test_what_hangs_behind_somebody_waits_for_them`.
+- **"Port Elm, a harbor village with a smithy" became a city with thirty barred doors, called Port** (`insides.fitting`, `sites.by_its_name`): "harbor" stands before "village" in the list of what
+  is a city, and the port in the name was taken for the place. A village stays in the country whatever it has, and a place is called as the user calls it, also in `inside_of` of what lies behind
+  its doors. Its kind goes into `rooms` then, for the name no longer says it. Tests: `test_a_place_has_the_name_that_the_user_gives_it`,
+  `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
 - **"Two travelers who sleep in their beds at night" slept in an inn with five beds, and one of them lay on the ground** (`living.where`, `living.a_bed_each`): everybody of one sentence went into the
@@ -2434,6 +2444,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 - **A flock of six sheep became six men who are called "Sheep Graze"** (`nearest.py`, `monsters/farmyard.py`): the game has no sheep, and a word that nobody knows is a name. There are sheep, goats and pigeons
   of our own now, and once one is in the module, the same words mean it. Test: `test_a_flock_stands_in_the_module`.
+- **"Pigs" in a farmyard were a thing to be modeled, "2 pigs"** (`monsters/farmyard.py`): the game has a boar and no pig, so the wish took them for no living being, and make_person refused them. The pig is
+  one of our own now. Two words need care: "a farmer sows wheat" has no sow in it, and "a roast pig" lies on the table. Tests: `test_who_is_meant`, `test_pigs_in_a_farmyard_are_alive`.
 
 ## A place, and who and what is in it
 - **"No way leads to the helmsman", though stairs lead up to the wheel.** They are 1.15 m wide, and the search for a way wanted 60 cm on each side of somebody. In the game a person takes up 30 cm
@@ -2856,6 +2868,36 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 - **What was mended in `Plan.begin` still goes wrong behind a door** (`plans.py: Plan.inside`): a new area behind a door goes other ways in the code than one of its own, so a house with more rooms than fit was
   built with fewer in the one, and refused in the other. Whatever is mended in the one has to be tried in the other. Test: `test_a_house_with_too_many_rooms_is_built_with_fewer`.
+- **furnish says OK, and the painting "behind the judge" hangs 40 m from the judge** (`housing.py`, `interiors.py`, `furniture.py`): only furniture was known as a neighbor. A person was passed
+  over in silence, and so was "above", which even built a second fireplace. `housing.somebody` finds who is meant, by the whole name or a part of it, and the words go on as "behind somebody".
+  Whatever still hangs or stands elsewhere is told: "NOT as said". A place that nobody understands is never an OK. Tests: `test_what_hangs_behind_somebody_hangs_there`,
+  `test_a_place_that_nobody_knows_is_told`, `test_above_the_fireplace`.
+- **A table "before the judge" stands lengthwise, or at the other end of the hall with chairs for fourteen** (`interiors.at_his`): the long tables of the game lie along x, those of a hak or a
+  castle along y, so the turn follows the longer side. The middle of a hall is a way between two doors as well, on which nothing may stand; there `Layout.on_its_way` looks whether people still get
+  past. Test: `test_a_table_before_somebody_stands_before_them`.
+- **A courtroom was a throne room, and behind the door of a house a living room** (`interiors.courtroom`, `sites.call`): the call had the name "Courtroom" and no rooms, and a name furnishes
+  nothing. Tests: `test_a_courtroom_has_a_high_table`, `test_a_courtroom_behind_a_door_is_one`.
+- **"A stuffed owl stands on the shelf" makes a shelf and no owl** (`whereto.furnished`, `ontop.top_of`): nothing there was called shelf, for furnish calls it a bookcase, so the place stayed in
+  the sentence and was taken for the thing. A case has its boards inside; what stands on it stands on its highest one. If there is no shelf, that is told and none is made. Tests:
+  `test_a_thing_says_itself_what_it_stands_on`, `test_a_case_carries_things_on_its_top`.
+- **The owl on the shelf looks into the wall** (`ontop.put`, `jobs.set_on`): whatever stands on something looked to the south. On a table that is all the same, on a shelf at the south wall it isn't. On a shelf,
+  a chest of drawers and a chimney it looks the way they do now, unless another way was said, and north is 0 there, which is no "nothing said". Tests: `test_on_a_shelf_it_looks_the_way_the_shelf_does`,
+  `test_the_way_of_the_shelf_goes_along_unless_another_is_said`.
+- **A painting in the next room counts as "behind the judge"** (`rooms/fittings.py: at_the_back`): it was near, and the wall between was not looked at. Both have to be in one room now, and what hangs on the line
+  between two belongs to the room that it looks into. Test: `test_behind_somebody_is_the_wall_they_turn_their_back_to`.
+- **A harvest festival had no village** (`rooms/sites.py: GREEN, BY_NAME, BY_WATER`): "a harvest festival on the village green of Applewick" sounded as if that green was there already, "in the village Lower Marsh"
+  made an area that is called Village, and "by the river" in front of it was lost. If a wish names no place before, such a green is the place, and its village the name. Test:
+  `test_a_feast_on_the_green_makes_the_village`.
+- **A stall, an event and a trimming are named after something else.** "Two bakery stalls" became bakeries, "a pie contest" a pie, and "a maypole with red and white ribbons" got a red pole and a second
+  thing called white ribbons. Look at the word behind (`homes.HOUSES`, `fittings.EVENT`) and at what belongs to a thing (`wished.TRIMMED`, `maker.RIBBONS`) before you take a word for a thing. Tests:
+  `test_a_stall_is_no_building`, `test_a_ring_around_something_and_an_event`, `test_ribbons_belong_to_the_maypole`, `test_the_ribbons_of_a_maypole_have_the_color_and_not_its_pole`.
+- **Two parts of the program have to call a thing by the same word.** make_thing named it "May Pole", and `openair.CENTRAL` looked for "maypole": nobody danced around it, and no bench stood there.
+- **"Fort Kilgore, a border fort in the hills" had no place** (`sites.NOUNS`, `insides.FORT`): new_area knew the word, and whoever hears a wish did not. A word for a place belongs into both. And a fort of which
+  the land around is told is no inside: its tileset is that of a castle from outside. Test: `test_a_fort_in_the_hills_is_no_house`.
+- **The mayor on the stage stood before it** (`modelbox.rim`, `company.on_stage`, `living.lifted`): the game keeps everybody on the ground, and all the ground of a stage was closed. Its walk map is only the edge
+  now, and whoever is put inside is drawn as high as the boards are. For everybody else, for things and for patrols `walk.footprint` still closes all of it. Nobody gets down from there, so whoever has another
+  place at night, walks rounds or follows somebody is not put on it, and comes down if that is said later. Every script that sets the height of somebody back takes `AU_HIGH`, not 0. Tests:
+  `test_who_is_on_the_stage_stands_on_its_boards`, `test_nobody_is_locked_in_on_a_stage`, `test_who_follows_somebody_comes_down_from_the_stage`, `test_the_walk_map_of_a_stage_is_only_its_edge`.
 
 ## Local models and other clients
 - **Both models fit on the graphics card by the numbers, and the painter crawled until the driver cut it off** ("device lost", `aurora_mcp/graphics.py: SPARE`): 16 GB, 9.4 of them used, 5.2 needed,

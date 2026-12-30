@@ -71,6 +71,36 @@ def throne_room(a):
     lit(a)
 
 
+def courtroom(a):
+    """The high table of the judge before the wall, room for the accused, and benches for those who watch"""
+    f = a.frame
+    a.hang("great banner", ("head",), 1, near=(f.long, 0))
+    number = min(range(4), key=lambda n: max(a.piece("long table", n).wide, a.piece("long table", n).deep))
+    seat = "armchair" if furniture.ROLE_OF.get(a.piece("armchair", 0).code) == "armchair" else "chair"  # that of a rich hall is a small throne, and a judge takes no throne
+    table, chair = a.piece("long table", number), a.piece(seat, 0)
+    long, deep = max(table.wide, table.deep), min(table.wide, table.deep)
+    turn, u, v = a.facing("back"), f.long - 2.2 - deep / 2, 0.0
+    behind = deep / 2 + 0.3 + chair.deep / 2
+    for at_u, at_v in a.around(u, v, far=5):
+        if a.free(cells(*f.at(at_u + behind, at_v), chair.wide, chair.deep, turn)) and (high := a.stand("long table", *f.at(at_u, at_v), turn + 90 * (table.deep > table.wide), number=number)):
+            u, v = at_u, at_v
+            for aside in (0, -1.3, 1.3) if long > 3.4 else (0,):
+                a.stand(seat, *f.at(u + behind, v + aside), turn, number=0)
+            for along in (-0.8, 0.8):
+                a.on(high, "candle", along)
+            a.on(high, "open book")
+            break
+    for side in (-1, 1):
+        a.stand("standing light", *f.at(u, v + side * (long / 2 + 0.9)))
+    if f.broad > 7 and (desk := a.key("desk", u - 2.6, v + long / 2, a.facing("right"))):  # of the scribe
+        a.seat(desk)
+        a.on(desk, "open book")
+    a.key("lectern", u - 3.2, v - long / 2 + 0.4, a.facing("ahead"))  # where the witnesses stand
+    a.rows("bench", 1.8, u - 4.8, 1.8, aisle=1.0, front="ahead", across=1 if f.broad < 15 else 2)
+    a.hang("banner", ("left", "right"), 4, apart=4)
+    lit(a, 6)
+
+
 def grand(a):
     """What a hall of standing has at its walls"""
     great = a.style in ("royal", "rich", "holy", "dark", "drow", "dwarf", "elf")
@@ -575,8 +605,8 @@ def stable(a):
 
 # (the words for it, the recipe): the first one that fits
 ROOMS = ((r"(?:rooms?|chambers?|quarters)\b[^,.;]*\bwhere\b[^,.;]*\b(?:sleeps?|sleeping|lives?)|[\w-]+['’]s? (?:bed ?rooms?|bed ?chambers?|sleeping \w+)", bedroom),  # "the cook's bedroom" is no kitchen
-         (r"dining ?(?:halls?|rooms?)|banquet\w*|feast\w*|mess ?halls?|great halls?|mead ?halls?|refector\w+", dining_hall), (r"throne ?(?:rooms?|halls?)|audience\w*|grand halls?|court ?rooms?|(?:king|queen|lord|lady|ladie|prince|princess|duke|baron)\W?s?\W? halls?|royal halls?|halls? of (?:the )?(?:\w+ )?(?:king|queen|lord)s?", throne_room),
-         (r"class ?rooms?|lecture\w*|school ?rooms?", classroom), (r"(?:dressing|changing|costume|make ?up|powder) ?(?:rooms?|chambers?)|cloak ?rooms?|wardrobe rooms?", dressing_room), (r"theat(?:er|re)s?|auditoriums?|opera\w*|playhouse|concert\w*|stages?", theater),
+         (r"dining ?(?:halls?|rooms?)|banquet\w*|feast\w*|mess ?halls?|great halls?|mead ?halls?|refector\w+", dining_hall), (r"throne ?(?:rooms?|halls?)|audience\w*|grand halls?|(?:king|queen|lord|lady|ladie|prince|princess|duke|baron)\W?s?\W? halls?|royal halls?|halls? of (?:the )?(?:\w+ )?(?:king|queen|lord)s?", throne_room),
+         (r"court ?rooms?|court ?houses?|tribunals?|courts? of (?:law|justice)", courtroom), (r"class ?rooms?|lecture\w*|school ?rooms?", classroom), (r"(?:dressing|changing|costume|make ?up|powder) ?(?:rooms?|chambers?)|cloak ?rooms?|wardrobe rooms?", dressing_room), (r"theat(?:er|re)s?|auditoriums?|opera\w*|playhouse|concert\w*|stages?", theater),
          (r"kitchens?|cook\w*|scullery|galleys?", kitchen), (r"guest ?rooms?|dormitor\w+|infirmar\w+|sick ?rooms?|hospital\w*", guest_room), (r"bed ?(?:rooms?|chambers?)|(?<!log )(?<!hunting )cabins?|sleeping\w*|chambers? of the (?:king|queen|lord|lady)|nursery", bedroom),
          (r"librar\w+|archives?|scriptorium", library), (r"stud(?:y|ys|ies)|offices?|den of a (?:scholar|noble)", study), (r"barracks|guard ?(?:rooms?|houses?)|garrison", barracks), (r"armou?r(?:y|ies)|training\w*|arsenal", armory),
          (r"smith\w*|forges?|blacksmith\w*", smithy), (r"temples?|chapels?|church\w*|shrines?|sanctuar\w+|cathedral|altars?|sanctum", temple), (r"crypts?|tombs?|mausoleum\w*|burial\w*|catacombs?|ossuar\w+|graves?|coffins?|barrows?", crypt),
@@ -707,11 +737,11 @@ def sitting(asks):
     return out
 
 
-def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=None, seed="", asks=(), recipe=None, there=(), busy=(), none=(), at=None, names=None):
+def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=None, seed="", asks=(), recipe=None, there=(), busy=(), none=(), at=None, names=None, him=None):
     """-> the Layout of a furnished room, or None if there is no recipe for these words. ground: a Walk of the area, tiles: those of the room, doors: [(x, y)] of the area,
     first: a spot that people come from. name, mood: of the area, they tell the style where the words of the room don't. asks: [(role, how many, where)] that shall be in it, 0: not.
     recipe: another one than the words ask for, False: none. there, busy: see Layout. none: the kinds that it brings none of. at: (x, y) where
-    what is asked for shall stand, for whoever names a spot means it. names: of what stands there, for a place under the open sky, see openair.Scene. Its .missing are those that found no place, its .kind says what it is"""
+    what is asked for shall stand, for whoever names a spot means it. names: of what stands there, for a place under the open sky, see openair.Scene. him: the Thing for whoever is "somebody" in asks. Its .missing are those that found no place, its .kind says what it is"""
     recipe, room = recipe_of(words) if recipe is None else recipe, space.Room(space.Space(ground), tiles, doors, first)
     if not (recipe or asks) or len(room.high) < 100:
         return None
@@ -729,7 +759,7 @@ def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=Non
         layout = Layout(room, seen if style == "plain" and seen else style, random.Random(zlib.crc32(f"{words}|{name}|{seed}|{min(tiles)}".encode())), store or furniture.Store(ground.haks), there, busy)
         layout.ways_to(("altar", "throne"))
         layout.in_rows = {role: (many, int(where.split()[1])) for role, many, where in asks if where.startswith("rows ") and many}
-        layout.guests, layout.only, layout.at = guests, [*said.values()], at and layout.frame.of(*at)
+        layout.guests, layout.only, layout.at, layout.him, layout.strayed = guests, [*said.values()], at and layout.frame.of(*at), him, []
         layout.sky = None if names is None else openair.Scene(layout, names)
         for role, many, where in ahead:  # what found no place, or not enough of them, comes first in the second try
             if not tableless(layout, role, where):
@@ -860,6 +890,21 @@ def under_the_sky(a, role, many, where):
     return many - left
 
 
+ASTRAY = 4.0  # m: farther away nobody sees that a picture belongs to somebody
+
+
+def at_his(a, role, him):
+    """A table right before somebody, across the way they look -> it, or None"""
+    number = min(range(4), key=lambda n: max(a.piece(role, n).wide, a.piece(role, n).deep))  # nobody needs a table for fourteen
+    piece, way = a.piece(role, number), math.radians(him.turn)
+    turn, deep = him.turn + 90 * (piece.deep > piece.wide), min(piece.deep, piece.wide)
+    spots = [(him.x + math.sin(way) * (far + deep / 2), him.y - math.cos(way) * (far + deep / 2)) for far in (0.5, 0.7, 0.9, 1.2, 1.6)]
+    for spot in spots:
+        if thing := a.stand(role, *spot, turn, number=number):
+            return thing
+    return next((a.put(piece, *spot, turn, role) for spot in spots if a.takes(role) and a.on_its_way(piece, *spot, turn)), None)
+
+
 def extra(a, role, many, where=""):
     """Furniture that was named. where: as in furniture.Ask -> how many of it found a place"""
     if (done := under_the_sky(a, role, many, where)) is not None:
@@ -873,7 +918,7 @@ def extra(a, role, many, where=""):
         if not (done := a.rowed.pop(role, None) or len(set_in_rows(a, role, many, int(other)))):  # what stands there leaves no room for rows
             return extra(a, role, many)
         return done
-    beside = next((thing for thing in a.things if other and (thing.role in (other, *furniture.ALIKE.get(other, ())) or furniture.serves(thing.piece.code, other))), None)
+    beside = getattr(a, "him", None) if other == furniture.SOMEBODY else next((thing for thing in a.things if other and (thing.role in (other, *furniture.ALIKE.get(other, ())) or furniture.serves(thing.piece.code, other))), None)
     if beside:
         u, v = f.of(beside.x, beside.y)
         back = f.of(beside.x - math.sin(math.radians(beside.turn)), beside.y + math.cos(math.radians(beside.turn)))
@@ -889,7 +934,18 @@ def extra(a, role, many, where=""):
                 thing = tops[n % len(tops)]
                 a.on(thing, role, (n // len(tops) + 1) // 2 * (-1) ** (n // len(tops)) * 0.8 + 0.15)
         return len(a.things) - before
-    if role in HANGING:
+    if role in HANGING and beside and relation in ("behind", "above"):
+        back = a.behind(beside)
+        if there := [thing for thing in a.things[:a.old] if thing.role == role and math.dist(f.of(thing.x, thing.y), back) <= ASTRAY][:many]:  # it hangs there already
+            a.had += there
+            many -= len(there)
+        if many < 1:
+            return len(there)
+        if relation == "above" and other != furniture.SOMEBODY:
+            a.over(role, beside)
+        a.hang(role, SIDES, many - (len(a.things) - before), apart=1.5, near=back)
+        a.strayed += [(role, where, far) for thing in a.things[before:] if thing.role == role and (far := math.dist(f.of(thing.x, thing.y), back)) > ASTRAY]
+    elif role in HANGING:
         a.hang(role, ("head",) if where == "head" else ("entry",) if where == "door" else SIDES, many, apart=1.5, near=spots.get(where))
     elif role in ("rug", "round rug", "runner"):
         for n in range(many):
@@ -897,6 +953,8 @@ def extra(a, role, many, where=""):
             for off in (0, 1, -1, 2, -2, 3, -3):
                 if a.rug(u + off, v, role):
                     break
+    elif role in TABLES and where == f"before {furniture.SOMEBODY}" and beside:
+        at_his(a, role, beside)  # or none: one at the other end of the hall isn't theirs
     elif role in TABLES and where not in ("wall", "corner"):
         seat, guests = a.guests.get(role, ("chair", None))
         for n in range(many):

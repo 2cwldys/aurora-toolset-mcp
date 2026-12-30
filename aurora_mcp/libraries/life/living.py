@@ -17,6 +17,7 @@ import parcel
 import placed
 import reacting
 import roomsense
+import scenes
 import speaking
 import jobs
 import walk
@@ -52,6 +53,20 @@ def stood(entry, x, y, z, turn):
     for name, value in zip(("XPosition", "YPosition", "ZPosition", "XOrientation", "YOrientation"), (x, y, z, -math.sin(math.radians(turn)), math.cos(math.radians(turn)))):
         entry[name] = gff.Float(value)
     return entry
+
+
+def lifted(entry, up):
+    """Draws somebody so many meters above the ground on which the game keeps everybody: on a stage. au_life.nss and au_react.nss read AU_HIGH, too. What somebody else moved them by stays, if they were on none"""
+    had = float(variables_of(entry).get("AU_HIGH", 0) or 0)
+    if not up and not had:
+        return
+    look = scenes.adjusted(entry)
+    x, y, z = look.get("off", (0, 0, 0))
+    tilt, off, times = look.get("tilt", (0, 0, 0)), (x, y, round(z - had + up, 3)), look.get("scale", (1,))[0]
+    entry.pop("VisTransformList", None)
+    if any((*tilt, *off)) or times != 1:
+        entry["VisTransformList"] = scenes.sized(tilt, off, times)
+    with_variables(entry, {"AU_HIGH": float(up)} if up else {}, lambda name: name == "AU_HIGH")
 
 
 def looks(entry):
@@ -275,13 +290,18 @@ def located(plan, area, parts, acts, apart=(), taken=()):
             part, act = parts[n], acts[n]
             talks = part.does.talks or act is not None and act.do == "talk"
             for spot in part.wish.spots or (None,):
-                crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else many, part.title, part.does.huddle, talks, spot, sits_low(part, land.set.interior)))
+                crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else many, part.title, part.does.huddle, talks, spot, sits_low(part, land.set.interior), "" if act is None else errand(part)))
         found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, land.set.interior, plan.shore(area), gate, known, halls, plan.woods(area) if any(re.search(doing.WOODS, f"the {words}") for act in acts if act for words in (act.what, *act.stations)) else ())
         notes += said
         for n, _ in those:
             some = max(1, len(parts[n].wish.spots))
             out[n], found = [*(out[n] or ()), *(place for places in found[:some] for place in places)], found[some:]
     return out, notes
+
+
+def errand(part):
+    """Why somebody can't be put on a stage, from which nobody gets down: they have something to do elsewhere. "" if nothing speaks against it"""
+    return part.wish.leaves or ("another place is theirs at night" if part.does.night else "")
 
 
 def sits_low(part, inside):
@@ -646,6 +666,7 @@ class Writer:
         ground = self.ground(self.area)
         self.cleared(entry)
         stood(entry, place.x, place.y, ground.up(place.x, place.y) or 0.0, place.turn)
+        lifted(entry, place.up)
         if not part.does.day and not says and not night:
             return
         act = part.does.day or doing.Act("stand")

@@ -20,6 +20,7 @@ Wish = namedtuple("Wish", "shape main trim light lit other patterns fine size us
 SAYS = re.compile(r"""[,;]?\s*\b(?:(?:that |which |it )?(?:says?|reads?|saying|reading)|(?:with|has|having|bearing|carrying) (?:the |an? |some )?((?:[a-z]+ ){0,3}?)(?:words?|text|name|inscription|writing|letters?|"""
                   r"""lettering)(?: (?:on it|of|that says|saying|reading))?|inscribed(?: with)?|labell?ed|written on it|pointing to(?: the)?)\s*:?\s*(?:["“«]([^"”»]+)["”»]|'(.+)'(?!\w)|((?-i:[A-Z])(?:[^,;.]|,(?= (?:and )?(?-i:[A-Z])))*))""", re.I)
 FIRE = r"flames?|fire|light|glow|coals?|embers?"
+RIBBONS = re.compile(r"\bwith\s+(?P<first>(?:[\w-]+(?:\s*,\s*|\s+and\s+|\s+)){0,6}?)ribbons?\b(?:\s+in\s+(?P<last>[\w-]+(?:(?:\s*,\s*|\s+and\s+|\s+)[\w-]+){0,5}))?", re.I)  # of a maypole: these have the color, and not its pole
 FILL = r"\b(hey|hi|please|can|could|would|you|we|us|me|my|i|i'd|i'll|want|wants|need|like|make|makes|create|build|give|get|let|lets|let's|have|placeables?|objects?|things?|models?|textures?|" \
        r"textured|its|it's|it|is|be|will|should|gonna|going|to|the|an?|some|properly|proper|nice(ly)?|good|beautiful(ly)?|cool|really|very|just|also|then|so|new|custom|own|made|done|for|" \
        r"looks?|looking|style|styled|kind|sort|type|this|that|which|has|there|on|in|at|as|or|and|with|of|from|out|all|over|every|each|sides?|front|back|top|surface|pattern(ed|s)?|material|" \
@@ -121,6 +122,10 @@ def understood(text, material="", pattern="", trim="", says=""):
     if said := SAYS.search(str(text)):  # "with golden letters 'Inn'": the letters are as runes would be
         says = says or next(filter(None, said.groups()[1:])).strip()
         text = text[:said.start()] + (f" with {said[1]}runes " if (said[1] or "").strip() else " ") + text[said.end():]
+    if re.search(recipes.SHAPES["maypole"].words, str(text)[:(ribbons.start() if (ribbons := RIBBONS.search(str(text))) else 0)]):
+        colors = re.findall(rf"\b(?:(?:dark|light|pale)\s+)?(?:{'|'.join(paintbox.known().colors)}|gold|silver)\b", f"{ribbons['first']} {ribbons['last'] or ''}", re.I)
+        wish = understood(text[:ribbons.start()] + text[ribbons.end():], material, pattern, trim, says)
+        return wish._replace(trim=trim or f"{colors[0].lower()} cloth", other="|".join(f"{color.lower()} cloth" for color in colors[1:])) if colors else wish
     whole = paintbox.in_order(words(text))
     solid = False if re.search(r"\b(walk through|walks through|not solid|no collision)\b", whole) else None
     use = "container" if re.search(r"\b(containers?|holds? (items|loot|things)|with loot|lootable|loot|for loot|store items|has items)\b", whole) else \
@@ -293,7 +298,8 @@ def put_in(b, wish, shape, size, at, turn, number, mirror=""):
     """Builds one shape at a spot"""
     unit = 0.25 * shape.unit * wish.fine * min(1.6, max(0.22, sorted(size)[1]))
     b.main, b.trim = looks(wish, shape, unit)
-    b.plain, b.prefix, b.other, b.light = b.main.with_(), f"p{number}_" if number > 1 else "", paintbox.stuff(wish.other) if wish.other else None, wish.light
+    b.plain, b.prefix, b.others, b.light = b.main.with_(), f"p{number}_" if number > 1 else "", [paintbox.stuff(one) for one in wish.other.split("|") if one], wish.light
+    b.other = b.others[0] if b.others else None
     b.name, b.size = b.prefix + "body", max(size)
     with b.put(at, turn, mirror):
         shape.build(b, *size)
@@ -448,7 +454,7 @@ def told_of(wish, shape, size):
 def title_of(wish):
     """A name for it: Black Metal Box"""
     noun, how = wish.called or wish.shape, ""
-    noun = "may pole" if wish.shape == "maypole" else noun  # whoever dances "around the pole" finds it by that word
+    noun = "maypole" if wish.shape == "maypole" else noun  # as everybody calls it, see openair.CENTRAL: what belongs around it looks for that word
     if wish.shape in ("playing cards", "coin stacks", "dice"):  # one thing that is several
         noun = wish.shape
     if hit := re.match(r"(torn|broken) (.+)", noun):

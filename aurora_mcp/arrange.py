@@ -273,6 +273,15 @@ class Layout:
         """The turn of something whose front looks "ahead" (to the head of the room), "back" (to those who come in), "left" or "right" """
         return (self.frame.way(way) + 180) % 360
 
+    def on_its_way(self, piece, x, y, turn):
+        """Whether it may stand on one of the ways between the doors: there is floor, nothing else is there, and people get past it. For what somebody wants right there"""
+        its, round_it = cells(x, y, piece.wide, piece.deep, turn), cells(x, y, piece.wide + 1, piece.deep + 1, turn)
+        near = {self.room.cell(x + way[0] * 0.5, y + way[1] * 0.5) for x, y, way in self.room.doors}
+        if not its <= self.room.high.keys() or its & self.taken or its & near:
+            return False
+        starts = [self.room.cell(x + 2 * way[0], y + 2 * way[1]) for x, y, way in self.room.doors]
+        return all((path := self.path(starts[0], start, round_it | self.taken)) and not round_it & {*path} for start in starts[1:])
+
     # ---- along the walls ----------------------------------------------------------------------------------
     def at_wall(self, role, walls=SIDES, many=1, before=0.5, near=None, apart=0.0, number=None):
         """Stands pieces with their backs to the walls, in a formal room opposite of each other. before: so many meters in front of them are free. near: a spot (u, v) of the
@@ -327,14 +336,35 @@ class Layout:
         """Whether it would stand before something that hangs there"""
         return any(thing.low < piece.high - 0.2 and math.dist((x, y), (thing.x, thing.y)) < (piece.wide + thing.piece.wide) / 2 for thing in self.things if thing.low >= 1.2)
 
-    def hang(self, role, walls=SIDES, many=99, apart=3.0, near=None, number=None):
-        """Hangs pieces on the walls, over what is lower than they are, away from the doorways -> [things]"""
+    def behind(self, thing):
+        """Where the wall is that one sees behind a thing or somebody, in the frame: as far back as the floor goes"""
+        far, way = 0.0, math.radians(thing.turn)
+        spots = [(thing.x - math.sin(way) * n * STEP, thing.y + math.cos(way) * n * STEP) for n in range(int(60 / STEP))]
+        for n, spot in enumerate(spots):
+            if self.room.cell(*spot) in self.room.high:
+                far = n
+            elif n - far > 2 / STEP:  # a pillar, or the piece itself
+                break
+        return self.frame.of(*spots[int(far)])
+
+    def over(self, role, thing):
+        """Hangs one above a thing that stands at a wall: on its own front where that goes up as high, as a chimney does, else on the wall over it -> it or None"""
+        piece, shelf, high = self.piece(role, 0), thing.up + (thing.piece.top[0] if thing.piece.top else 0), thing.high
+        low = max(piece.box[2], shelf + 0.15)
+        tall, way = piece.high - piece.box[2], math.radians(thing.turn)
+        if high > low + 0.05 and (front := self.store.face(thing.piece, piece.wide * 0.3, low - thing.up, low + tall - thing.up)) is not None:
+            far = front + piece.deep / 2 + 0.01
+            return self.put(piece, thing.x + math.sin(way) * far, thing.y - math.cos(way) * far, thing.turn, role, low - piece.box[2]) if self.takes(role) else None
+        return next(iter(self.hang(role, SIDES, 1, 0, self.behind(thing), up=max(0.0, high + 0.1 - piece.box[2]))), None)
+
+    def hang(self, role, walls=SIDES, many=99, apart=3.0, near=None, number=None, up=0.0):
+        """Hangs pieces on the walls, over what is lower than they are, away from the doorways -> [things]. up: so much higher than the piece hangs by itself"""
         out = []
         for n in range(min(many, max(0, self.left(role)))):
             piece, best = self.piece(role, number if number is not None else n // 2 if self.formal else None), None
-            others = self.beside(piece, role, apart)
+            others = self.beside(piece._replace(box=(*piece.box[:2], piece.box[2] + up, *piece.box[3:5], piece.box[5] + up)), role, apart)
             for bay in self.walls if len(self.things) < self.most else ():
-                if self.side(bay) not in walls or bay.high < 2.8 and piece.high > 3.1:
+                if self.side(bay) not in walls or bay.high < 2.8 and piece.high + up > 3.1:
                     continue
                 for along, off in self.along(bay, piece.wide):
                     x, y, turn = self.at_bay(bay, piece, along, 0.02)
@@ -345,7 +375,7 @@ class Layout:
                         best = worth, x, y, turn
             if not best:
                 break
-            out.append(self.put(piece, *best[1:], role))
+            out.append(self.put(piece, *best[1:], role, up))
         return out
 
     def beside(self, piece, role, apart):

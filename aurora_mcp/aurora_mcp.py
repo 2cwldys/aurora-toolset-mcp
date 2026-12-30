@@ -4316,7 +4316,7 @@ def put(work, wheres, wanted):
             tops[n], where = on, where._replace(x=on[0][0], y=on[0][1], next_to="")  # a small thing on a table, see ontop.py
         wishes.append((where, want.many, want.room, want.kind == "creature", *([want.code] if want.kind == "placeable" else [])) if want and where else (None, 0, 0, False))
     for n, ((where, *_), want, spots) in enumerate(zip(wishes, wanted, work.spots_for(wishes))):
-        for a, b, facing, up in ((a, b, where.facing or None, up) for a, b, up in tops[n]) if n in tops else ((*spot, where.up) for spot in spots):
+        for a, b, facing, up in ((a, b, looks if where.facing in (None, "") else where.facing, up) for a, b, up, looks in tops[n]) if n in tops else ((*spot, where.up) for spot in spots):
             plan.setdefault(where.area, []).append({"kind": want.kind, "what": want.code, "made": True, "x": a, "y": b} | ({"facing": facing} if facing not in (None, "") else {}) | ({"tag": want.tag} if want.tag else {}) | (
                 {"z": up} if up and want.kind != "creature" else {}))
     for area, things in plan.items():

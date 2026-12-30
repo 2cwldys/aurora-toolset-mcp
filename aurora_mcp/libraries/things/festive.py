@@ -55,7 +55,7 @@ def scarecrow(b, w, d, h):
 # ---- the feast ----
 @shape("maypole", "may ?poles?|ribbon poles?|(poles?|posts?) with (\\w+ )?(\\w+ )?ribbons?|festival poles?", (3.0, 3.0, 4.6), "pine", "green leaves", "", "structures", top=None)  # the ribbons hang above every step, so only the pole is in the way
 def maypole(b, w, d, h):
-    colors = [b.look(f"{color} cloth") for color in ("red", "yellow", "blue", "green", "white", "orange")]
+    colors = [b.trim, *(b.look(one.name) for one in b.others)] if b.trim.stuff.kind == "cloth" else [b.look(f"{color} cloth") for color in ("red", "yellow", "blue", "green", "white", "orange")]
     b.turned([(0.16, 0), (0.17, 0.06), (0.09, 0.12), (0.075, 0.3 * h), (0.055, 0.97 * h), (0, 0.985 * h)], b.main, sides=10)
     leaves = b.look("green grass")
     for z, r in ((0.93 * h, 0.3), (0.82 * h, 0.2)):

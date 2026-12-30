@@ -23,6 +23,7 @@ ON_IT = r"\b(?:standing\s+|lying\s+)?(?:on\s+top\s+of|on|onto|upon|atop)\s+(?:(?
 LITTLE = r"the|an?|in|on|at|of|to|by|from|with|and|or|near|next|beside|behind|before|inside|that|which|who|is|are|for|under|over"
 OWN_PLACE = rf"\b(?:(?:at|near|by|beside|behind|before|next to|in front of)\s+(?:the|each|every|room)\b|(?:in|inside)\s+(?:room\s+\d|(?:the|each|every)\s+(?:[\w'-]+\s+){{0,3}}(?:{roomsense.ANY}|{roomsense.NAMED})\b))"
 WORN = r"(?:chest|back|head|face|neck|shoulders?|arms?|hands?|legs?|feet|front|sides?|top|lid|handle|blade|sheath|belt)\b"  # "a red skull on the chest" is a part of the armor, whatever stands in the area
+TOPS = r"(?:[\w-]+\s+){0,2}(?:tables?|desks?|altars?|shel(?:f|ves)|book ?(?:cases?|shel(?:f|ves))|sideboards?|cupboards?|cabinets?|counters?|mantel ?(?:pieces?|shel(?:f|ves))|mantels?)"  # what things are put on
 THEIRS = r"(.+?)(?:['’]s|s['’])\s+(?:(?:own|long|round|high|dining|work|side)\s+)*(?:table|desk|counter|bar|bench|altar)\b"
 EXACT = re.compile(rf"\s*(?:(?P<name>.+?)\s+at\s+)?\(?\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)?(?:\s*m\b)?(?:{UP})?\s*", re.I)
 
@@ -173,9 +174,15 @@ def fits(said, name):
     return len(said) > 2 and (said == name or name.startswith(f"{said} ") or name.endswith(f" {said}") or said.replace(" ", "") == name.replace(" ", "") or in_short(said, name))
 
 
+def furnished(said, names):
+    """What furniture of these names somebody means who calls it by another word: "the shelf" is the bookcase. Or None"""
+    role = next((ask.role for ask in furniture.asked(f"the {said}")), None) if re.fullmatch(TOPS, said, re.I) else None
+    return next((name for name in names if plain(name) == role), None)
+
+
 def in_short(said, name):
-    """"The smith" is a blacksmith, and "the keeper" keeps an inn. Not every ending says that: a viking is no king"""
-    return said in ("smith", "keeper") and name.endswith(said)
+    """"The smith" is a blacksmith, "the keeper" keeps an inn, and who dances around "the pole" dances around the maypole. Not every ending says that: a viking is no king"""
+    return said in ("smith", "keeper", "pole") and name.endswith(said)
 
 
 OWN_NAME = re.compile(r"(?:[a-z][\w'’-]*\s+){1,4}([A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*){0,3})$")  # what somebody is, and then their name
@@ -283,6 +290,9 @@ def taken_out(text, areas=None, names=None, area="", last=None, lost=None, lines
             for size in range(thing, skip, -1):
                 if meant := next((name for name in there() if fits(" ".join(word for _, word in words[skip:size]), name)), None):
                     return meant, words[size - 1][0], words
+        for size in range(thing, 0, -1):  # "the high table" is the long one, as furnish calls it
+            if meant := furnished(" ".join(word for _, word in words[:size]), there()):
+                return meant, words[size - 1][0], words
         return None, 0, words
 
     if hit := area_in(hidden(), areas):
@@ -317,8 +327,11 @@ def taken_out(text, areas=None, names=None, area="", last=None, lost=None, lines
         start = list(re.finditer(ON_IT, hidden()[:hit.end()], re.I))[-1].start()
         rest = re.match(r"[^,.;!?\0]+", hidden()[hit.end():])
         said = (theirs := re.fullmatch(THEIRS, rest[0].strip(), re.I)) and theirs[1] or (rest[0].strip() if rest else "")
-        if said and (meant := next((name for name in there() if fits(said, name)), None)):
+        if said and (meant := next((name for name in there() if fits(said, name)), None) or furnished(said, there())):
             return cut(start, hit.end() + rest.end()), found | {"next_to": f"on {said if plain(said) in plain(meant) else meant}"}
+        if said and lost is not None and re.search(r"\bthe\s*$", hidden()[:hit.end()], re.I) and re.fullmatch(TOPS, said, re.I) and not theirs:  # "an owl on the shelf", and none is there: no shelf was asked for
+            lost.append(said)
+            return cut(start, hit.end() + rest.end()), found
     for hit in re.finditer(BESIDE, hidden(), re.I):
         around = bool(re.search("round", hit[1], re.I))
         if around and not re.match(rf"\s*(?:[^:]*:\s*)?(?:{COUNTS})\b", text, re.I):

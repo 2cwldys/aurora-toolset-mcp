@@ -100,6 +100,10 @@ class Homes(unittest.TestCase):
         self.assertEqual(self.states("a river"), [(MISSING, "the ground has none")])
         self.assertEqual(self.states("no river"), [(THERE, "")])
 
+    def test_a_stall_is_no_building(self):
+        """"Two bakery stalls" became two bakeries, and lanterns "between the houses" more houses"""
+        self.assertEqual([one.words for one in homes.hears("Two bakery stalls and a bakery. Lanterns hang between the houses.")], ["a bakery"])
+
 
 if __name__ == "__main__":
     unittest.main()

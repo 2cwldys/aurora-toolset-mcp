@@ -11,6 +11,7 @@ import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import gff
 
 import furniture
+import jobs
 import ontop
 import placed
 import walk
@@ -46,6 +47,14 @@ class OnTop(unittest.TestCase):
         self.assertIsNone(ontop.free_spot(HALL[3], GOBLET, HALL))
         self.assertEqual([ontop.is_small(one) for one in (GOBLET, flat("torch stand", 0.3, 0.3, 1.6), TABLE)], [True, False, False])
 
+    def test_a_case_carries_things_on_its_top(self):
+        """A shelf has boards inside, and the highest one lies free"""
+        flats = tuple((high, (-1, -0.25, 1, 0.25)) for high in (0.6, 2.3, 1.3)) + ((5.0, (-1, -0.25, 1, 0.25)), (2.4, (-1, -0.02, 1, 0.02)))
+        case = at(furniture.Piece("case", (-1, -0.25, 0, 1, 0.25, 2.4), flats), "bookcase", 3, 3, 90)
+        (owl,) = ontop.put(case, GOBLET, [case])
+        self.assertEqual((round(owl.x, 1), round(owl.y, 1), owl.up), (3, 3, 2.3))
+        self.assertEqual(ontop.top_of(HALL[0]), TABLE.top)
+
     def test_whose_table_it_is(self):
         """Who is about to sit down stands behind the seat, and has the table before it"""
         behind = 12.35, 10
@@ -74,6 +83,25 @@ class OnTop(unittest.TestCase):
         self.assertEqual(self.on("Berta"), (None, []))  # she has none
         self.assertEqual(self.on("King Aldric", "statue"), (None, []))  # it stands beside him
         self.assertEqual(self.on("Long Table"), (None, []))  # beside it is beside it
+
+    def test_on_a_shelf_it_looks_the_way_the_shelf_does(self):
+        """The owl looked to the south from a shelf at the south wall: into the wall"""
+        case = flat("case", 1.6, 0.5, 2)._replace(tops=((1.9, (-0.7, -0.2, 0.7, 0.2)),))
+        for turn, looks in ((180, 0), (0, 180), (90, 270)):  # degrees of the model, and where people would say that its front looks to: 0 is the north
+            with mock.patch(f"{__name__}.HALL", [at(case, "bookcase", 5, 5, turn)]):
+                (_, _, up, way), = self.on("on the Statue")[0]
+            self.assertEqual((up, way), (1.9, looks))
+        self.assertEqual([one.turn for one in ontop.put(at(case, "bookcase", 5, 5, 180), GOBLET, [], many=2)], [180, 180])
+        self.assertIsNone(self.on("on the Long Table")[0][0][3])  # people sit around it
+
+    def test_the_way_of_the_shelf_goes_along_unless_another_is_said(self):
+        for said, looks in ((None, 0), ("", 0), ("east", "east"), (0, 0), (90, 90)):
+            work, did = Pretend({"hall.git": an_area()}), []
+            work.set_on, work.objects, work.right_kind, work.on_ground = lambda *_: [(5, 5, 1.9, 0)], lambda area, kind: [], lambda kind, what: kind, lambda *_: 0.0
+            work.put_down = lambda area, kind, what, spots, wishes, exact, at: did.append(exact) or what
+            work.drv = types.SimpleNamespace(check=types.SimpleNamespace(fields=lambda name, *keys: 4))
+            jobs.Jobs.place_one(work, "hall", {"kind": "placeable", "what": "Owl", "next_to": "on the shelf"} | ({} if said is None else {"facing": said}))
+            self.assertEqual(did, [{"facing": looks, "z": 1.9}], said)
 
     def test_on_the_table_means_on_it(self):
         spots, notes = self.on("on the Long Table")
@@ -114,6 +142,10 @@ class Words(unittest.TestCase):
                                ("spiked black plate with a red skull on the chest", None, None), ("a statue of a man on a horse", None, None), ("a shield with a lion on the front", None, None),
                                ("a candle on the shelf", None, None)):  # there is none
             self.assertEqual(whereto.taken_out(text, {}, names, "hall", on_top=True), (rest or text, {"next_to": on} if on else {}), text)
+        for text, on in (("a stuffed owl stands on the shelf", "on Bookcase"), ("a clock on the mantelpiece", "on Fireplace")):  # as furnish calls it
+            self.assertEqual(whereto.taken_out(text, {}, lambda area: ["Bookcase", "Fireplace"], "hall", on_top=True)[1], {"next_to": on}, text)
+        lost = []  # a shelf that isn't there was made, and no owl
+        self.assertEqual((whereto.taken_out("a stuffed owl on the shelf", {}, names, "hall", lost=lost, on_top=True), lost), (("a stuffed owl", {}), ["shelf"]))
         self.assertEqual(whereto.taken_out("an old king on the long table", {}, names, "hall"), ("an old king on the long table", {}))  # people have their own words for that
 
 

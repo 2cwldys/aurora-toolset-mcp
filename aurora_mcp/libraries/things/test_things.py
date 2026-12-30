@@ -23,6 +23,7 @@ import paper  # noqa: E402
 import recipes  # noqa: E402
 import shapebox  # noqa: E402
 import test_smallgame  # noqa: E402
+import walk  # noqa: E402
 import workshop  # noqa: E402
 import worlds  # noqa: E402
 from PIL import Image, ImageChops, ImageFilter, ImageFont, ImageStat  # noqa: E402
@@ -206,6 +207,14 @@ class Things(base.WithToolset):
                                      ("two handed greatsword", 1, None), ("a black box", 1, None), ("4 poster bed", 1, None), ("a dozen barrels", 12, "barrels"), ("fifteen old barrels", 15, "old barrels")):
             self.assertEqual(naming.how_many(sentence, maker.spread), (many, rest or sentence))
 
+    def test_the_ribbons_of_a_maypole_have_the_color_and_not_its_pole(self):
+        """With "red and white ribbons" the pole was red, and the ribbons had all colors. And nobody danced around a "May Pole" """
+        for sentence, main, trim, other in (("a maypole with red and white ribbons", "", "red cloth", "white cloth"), ("an oak maypole with ribbons in blue, green and gold", "oak", "blue cloth", "green cloth|gold cloth"),
+                                            ("a maypole with colorful ribbons", "", "", "")):
+            wish = maker.understood(sentence)
+            self.assertEqual((wish.shape, wish.main.strip(), wish.trim, wish.other), ("maypole", main, trim, other), sentence)
+        self.assertEqual(maker.title_of(maker.understood("a maypole with colorful ribbons")), "Maypole")
+
     def test_a_picture_is_only_drawn_if_somebody_sees_it(self):
         one, drawn = workshop.Made("crate", "Crate", "a crate", [], (1, 1, 1), "static", [], [], None, Path("crate.glb"), True), []
         with mock.patch.multiple(workshop, built=lambda *_, **__: ({}, [one, one]), picture_of=lambda out: drawn.append(len(out)) or "a picture"):
@@ -231,6 +240,21 @@ class Things(base.WithToolset):
 
 class InAModule(unittest.TestCase):
     """make_thing as an agent calls it, on paper. The blueprint lay in the hak. There the toolset can't open it, edit_blueprint took it for one of the game, and made once more it was as on its first day"""
+    def test_the_walk_map_of_a_stage_is_only_its_edge(self):
+        """The mayor "on the stage" stood before it: all of its ground was closed. Now nobody walks onto it, and whoever was put there can stand"""
+        with paper.opened(test_smallgame.world()) as module:
+            hall(module)
+            for what, there in (("a small stage", True), ("a table", False), ("a scaffold, 3 m high", False)):
+                code = self.make(module, what)
+                haks, files = tuple(module.haks()), module.haks()["my_things"]
+                with mock.patch.object(walk, "found_file", lambda name, _=(), files=files: (files[name], "")):
+                    walk.stage.cache_clear(), walk.footprint.cache_clear()
+                    inner, whole = walk.stage(code, haks), walk.footprint(code, haks)
+                self.assertEqual(bool(inner), there, what)
+                if there:
+                    self.assertTrue(all(0.1 < abs(a - b) < 0.15 for a, b in zip(inner, whole)), (inner, whole))  # for everybody and everything else all of it is in the way
+        walk.stage.cache_clear(), walk.footprint.cache_clear()
+
     def make(self, module, what, **more):
         said = str(module.call("make_thing", what=what, **more)[0])
         return re.search(r"blueprint (\w+)", said)[1]

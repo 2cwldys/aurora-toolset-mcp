@@ -59,6 +59,7 @@ def settle(plan, area, wishes):
     moves, targets, placed, names = [], [], {}, living.known_in(plan.drv.check.kept, area)
     for wish in sorted(wishes, key=lambda wish: wish.title == living.PLAYERS):  # living.settle counts without those
         _, does, reacts = reacting.read(wish.who, names)
+        wish = wish._replace(leaves=leaves(reacts))
         does = does if reacts and wish.entries else None
         if wish.title not in (EVERYBODY, KEEPER, NOBODY) and (not does or does.day and does.day.do or does.night or does.also or does.says):
             moves.append(wish)
@@ -66,6 +67,12 @@ def settle(plan, area, wishes):
             targets.append((wish, reacts, len(moves) - 1 if moves and moves[-1] is wish else None))
     told = living.settle(plan, area, moves, placed) if moves else []
     return told + Answers(plan, area).give([(wish, reacts, list(wish.entries) or placed.get(n, [])) for wish, reacts, n in targets]) if targets else told
+
+
+def leaves(reacts):
+    """Why somebody with such reactions has to be able to walk away, or "": see living.errand"""
+    return f"they {reacts.does[0]} somebody" if reacts.does else "there are hours in which another place is theirs" if reacts.times or reacts.shop else \
+        "they run away or follow somebody" if any(re.search(r"\| -> (?:runs|follows)\b", row) for row in reacts.rows) else ""
 
 
 # ---- one area -----------------------------------------------------------------------------------------
@@ -102,6 +109,8 @@ class Answers:
             self.times += [(numbers, *one) for one in reacts.times if numbers]
             if reacts.lost:
                 self.told.append(f"Not used: {', '.join(repr(one) for one in reacts.lost)}. How people can react: guide('life').")
+        for number, why in {number: leaves(reacts) for _, reacts, numbers in targets if leaves(reacts) for number in numbers}.items():
+            self.comes_down(number, why)
         self.at_times(self.times)
         for number, values in self.held.items():
             wiring.on(self.those[number], values)
@@ -181,6 +190,18 @@ class Answers:
             self.held[number]["AU_KEEP"] = 1
         if reacts.keeps and not re.search(r"\b(?:again|new|time\d|thief|attacker)\b", " ".join(wiring.rows_of(self.held[number]))):
             self.notes.append(f"{self.who(number)} remembers players, but nothing was said that they do then: \"the second time she says 'You again!'\"")
+
+    def comes_down(self, number, why):
+        """Whoever stands on a stage and has to walk from now on stands before it"""
+        entry = self.those[number]
+        if not living.variables_of(entry).get("AU_HIGH"):
+            return
+        act = doing.Act("stand", "before", "stage")
+        (places, *_), _ = living.located(self.plan, self.area, [self.part(Wish("", "", 1, self.name(number)), [number], act)], [act], [number])
+        if places and (place := places[0]):
+            living.stood(entry, place.x, place.y, living.walk.Walk(self.plan.drv.check.kept[f"{self.area}.are"], self.plan.tileset(self.area), self.plan.haks()).up(place.x, place.y) or 0.0, place.turn)
+            living.lifted(entry, 0)
+            self.notes.append(f"{self.who(number)} stands before the stage and no longer on it, because {why}: nobody gets down from there")
 
     def follows(self, numbers, whom):
         leaders = [n for n in living.those_called(self.root, whom, self.plan.drv.check.kept) if n not in numbers]

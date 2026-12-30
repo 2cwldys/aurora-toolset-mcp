@@ -50,6 +50,21 @@ class Sites(unittest.TestCase):
         self.assertEqual([*self.calls("A village with a tavern and a well. Two guards drink at a table.")], ["Village"])
 
     @mock.patch.object(palette, "rows", lambda kind, *_: [GHOUL] if kind == "creature" else [])
+    def test_a_place_has_the_name_that_the_user_gives_it(self):
+        """Port Elm was made as "Port", Elmwood as "Small Village" """
+        for wish, name, rooms in (("Port Elm, a harbor village by the sea with a smithy. A smith works there.", "Port Elm", ("a harbor village", "a smithy")), ("Elmwood, a small village by a river.", "Elmwood", ("a small village", "a river")),
+                                  ("A village called Birch Hill, with an inn.", "Birch Hill", ("a village", "an inn")), ("Please, a village with an inn.", "Village", ("an inn",))):
+            made = self.calls(wish)
+            self.assertEqual([*made], [name], wish)
+            for what in rooms:
+                self.assertIn(what, made[name]["rooms"], wish)
+        wish = "The Silver Stag, a tavern in a harbor town. A cat sleeps there."
+        self.assertTrue(all("Tavern >" not in given.get("inside_of", "") for given in self.calls(wish).values()), self.calls(wish))
+
+    def test_a_courtroom_behind_a_door_is_one(self):
+        """It had the name and nothing else, and became a living room"""
+        self.assertEqual(self.calls("A courtroom in a rich town. A judge sits there.")["Courtroom"]["rooms"], "a courtroom")
+
     def test_levels(self):
         wish = "A sunken crypt on two levels. Above: a chapel. Below: three groups of ghouls and a coffin. A bench stands there. It gets darker the deeper one goes."
         made = self.calls(wish)
@@ -254,6 +269,23 @@ class Sites(unittest.TestCase):
         self.assertIn("A frobnicary", [one.words for one in demands.heard("A frobnicary by the pond with two tables") if one.kind == "area"])
         for wish in ("a king sits at the table", "A man waits in the rain", "a glassblower works at the oven"):
             self.assertFalse([one.words for one in demands.heard(wish) if one.kind == "area"], wish)
+
+    def test_a_feast_on_the_green_makes_the_village(self):
+        """"The village green of Applewick" sounded as if it was there already, and "the village Lower Marsh" was called Village"""
+        for wish, name, rooms in (("Make me a harvest festival on the village green of Applewick. Two pigs stand there.", "Applewick", "a village green"),
+                                  ("I need a spring fair by the river in the village Lower Marsh. Three benches stand there.", "Lower Marsh", "a village, a river")):
+            self.assertEqual({at: one.get("rooms") for at, one in self.calls(wish).items()}, {name: rooms}, wish)
+        self.assertEqual([*self.calls("A mill stands in a valley. Later the hero dances on the village green of Applewick.")], ["Mill"])  # the wish has a place of its own
+
+    def test_a_fort_in_the_hills_is_no_house(self):
+        """Nobody knew the word, so nothing was built. And a fort alone is the inside of one, but not with the land around it"""
+        for wish, name, given in (("Fort Kilgore, a border fort in the hills. Four guards stand at the gate.", "Fort Kilgore", {"tileset": "tno01", "rooms": "a border fort"}),
+                                  ("A fort in the mountains with two towers.", "Fort", {"tileset": "tno01", "rooms": "two towers"}), ("A fort with two barracks and a kitchen.", "Fort", {})):
+            made = self.calls(wish)
+            self.assertEqual([*made], [name])
+            self.assertLessEqual(given.items(), made[name].items(), wish)
+            self.assertEqual("tileset" in made[name], bool(given))
+        self.assertEqual(self.places("Fort Kilgore, a border fort in the hills. Four guards stand at the gate.")["Four guards"], "Fort Kilgore")
 
 
 if __name__ == "__main__":

@@ -132,7 +132,7 @@ Once the rooms stand, say the place and the number in the same breath as the thi
 <details>
 <summary><b>What a room can be</b></summary>
 
-Dining hall, throne room, kitchen, bedroom, guest room, library, study, classroom, theater, dressing room, barracks, armory, smithy, temple, crypt, prison, treasury, laboratory, tavern, tasting room, brewery, shop, storage, council room, entrance hall, music room, living room, workshop, stable, camp, lair, and whole buildings by name such as school, hospital, bank or ship.
+Dining hall, throne room, kitchen, bedroom, guest room, library, study, classroom, courtroom, theater, dressing room, barracks, armory, smithy, temple, crypt, prison, treasury, laboratory, tavern, tasting room, brewery, shop, storage, council room, entrance hall, music room, living room, workshop, stable, camp, lair, and whole buildings by name such as school, hospital, bank or ship.
 
 Where it lies counts, too: *"a brewery inside a mountain"*, *"a hideout in the sewers"* and *"a temple in a cave"* get walls of rock or of the sewers. *"A hall with rivers of lava and an island in the middle"* gets real lava.
 

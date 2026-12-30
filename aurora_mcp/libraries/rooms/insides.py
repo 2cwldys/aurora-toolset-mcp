@@ -99,6 +99,9 @@ ROOF = re.compile(r"\b(?:interiors?|inside|indoors|rooms?|halls?|chambers?|cella
                   r"prisons?|jails?|lairs?|dens?|tunnels?|underdark|temples?|church|chapel|cathedral|shrine|inns?|taverns?|pubs?|taproom|house|home|cottage|hut|shop|store|smithy|forge|"
                   r"cabin|lodge|shack|hovel|villa|mansion|farm ?house|library|laboratory|kitchen|throne|castle|keep|palace|manor|towers?|barracks|guild\w*|brewery|bakery|\w+rooms?|study|offices?|armou?ry|arsenal|treasury|vaults?|archives?|observatory|"
                   r"infirmary|dormitory|museum|gallery|parlou?r|workshop|stables?|barn|warehouse|pantry|larder|foyer|lobby|refectory|sanctum|sanctuary)\b", re.I)
+FORT = r"(?:forts?|fortress(?:es)?|strongholds?|citadels?)"
+IN_THE_LAND = r"\s+(?:in|on|among|above|by|near)\s+(?:the\s+|an?\s+)?(?:[a-z]+\s+)?(?:hills?|mountains?|woods?|forests?|plains?|coast|cliffs?|border|frontier|river|pass|desert)"
+OUTSIDE = rf"(?:border|frontier|hill|mountain|coastal|forest|desert|river) {FORT}|{FORT}{IN_THE_LAND}"  # with walls and a gate: whoever sees the land around it is no longer inside
 OPEN = ((r"court ?yards?|ramparts?|battlements?|moats?|drawbridges?|(?:castle|palace|keep|fortress)(?:'s)? (?:exterior|grounds|gates?|walls?|yard)", "tno01"), (r"deserts?|dunes?|oasis", "ttd01"), (r"frozen|glacier|arctic|tundra", "tti01"), (r"snow\w*|winter\w*|icy", "tts01"), (r"tropic\w*|jungle|islands?|beach\w*|palms?", "ttz01"),
         (r"forests?|woods|woodlands?|grove|glade", "ttf01"), (r"city|town|streets?|alleys?|harbou?r|docks?|plaza|(?<!village )market ?(?:squares?|places?)", "tcn01"),
         (r"village|hamlet|farms?|fields?|meadows?|hills?|roads?|paths?|rivers?|lakes?|ponds?|countryside|rural|plains?|camp|swamps?|marsh\w*|garden|graveyard|cemetery|valley|clearing|outside|outdoors", "ttr01"))
@@ -187,6 +190,8 @@ def fitting(name, rooms="", mood=""):
     text = f"{name}, {rooms}, {mood}".lower().replace("_", " ")
     name = re.sub(r"(?<=[a-z])(?=[A-Z])|_", " ", name)
     said = lambda words, there: re.search(rf"\b(?:{words})\b", there, re.I)
+    if said(OUTSIDE, f"{name}, {rooms}") and not said(r"interiors?|inside|indoors", text):
+        return "tno01", 0, 0, "", ""
     where = [(hit[1], False) for part in (rooms, mood) for hit in WITHIN.finditer(part)]
     beside = "outside" if side_by_side(rooms) else ""
     for part, last in ((HEAD.split(name, maxsplit=1)[0].rstrip(), True), (name, False), *where, (beside, False), (one_place(rooms), True), (rooms, False), (mood, False)):
@@ -199,6 +204,8 @@ def fitting(name, rooms="", mood=""):
             return None
     if not roof:
         file = next((file for those in (OPEN, ELSE) for part in (name, rooms, mood) for words, file in those if said(words, part)), "ttr01")
+        if file == "tcn01" and said(r"villages?|hamlets?", f"{name}, {rooms}") and not said(r"city|cities|towns?|streets?|alleys?|plaza|slums|district|quarter", f"{name}, {rooms}"):
+            file = "ttr01"  # a harbor or a market makes no city of a village
         if file in ("ttr01", "tcn01"):  # what the weather and the trees are like may be said later than the village
             file = next((cold for words, cold in OPEN[1:4] if said(words, text)), file)
         if file == "ttr01" and said(r"forests?|woods|woodlands?", text) and not said(r"village|hamlet|farms?|farmland|fields?|meadows?|graveyard|cemetery", name):
