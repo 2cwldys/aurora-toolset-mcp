@@ -34,6 +34,10 @@ class Doing(NamedTuple):
     huddle: bool = False  # close together was wanted
 
     @property
+    def busy(self):
+        return self.day or self.night
+
+    @property
     def talks(self):
         return "talk" in self.also or any(act and act.do == "talk" for act in (self.day, self.night))
 
@@ -106,7 +110,7 @@ WHERE = r"in front of|on both sides of|all around|next to|close to|inside|at|on|
 OF_THE_BODY = r"(?!(?:his|her|their|its|both|each)\s+(?:(?:left|right|own|bare)\s+)?(?:heads?|necks?|hands?|shoulders?|fac(?:e|es)|foot|feet|belts?|backs?|collars?|waists?|hips?|sides?|arms?|legs?|fingers?|chests?|brows?|ears?|nos(?:e|es)|laps?|hair)\b)"  # "a wreath on her head" is worn there, and nobody goes to the head of the table for it
 ROOMS = ("doors?|doorways?|gates?|gateways?|entrances?|exits?|walls?|corners?|(?:open )?(?:middle|cent(?:er|re))|head|end|thrones?|seats?|tables?|beds?|fires?|hearths?|forges?|anvils?|altars?|bars?|counters?|stoves?|wells?|fountains?|stalls?|statues?|"
          "stages?|cells?|cages?|dance floor|floor|ground|crowd")  # what is there without being furniture, or has a shorter name
-FAR = r"rooms? \d+(?:[+&]\d+)*|inns?|taverns?|houses?|homes?|barracks|temples?|church(?:es)?|castles?|kitchens?|bedrooms?|library|libraries|shops?|market(?:place)?|squares?|gardens?|courtyards?|halls?|rooms?|towers?|bridges?|docks?|streets?|fields?|stables?|mines?|smithy|camps?|cellars?"
+FAR = r"rooms? \d+(?:[+&]\d+)*|inns?|taverns?|houses?|homes?|barracks|temples?|church(?:es)?|castles?|kitchens?|bedrooms?|library|libraries|shops?|market(?:place)?|squares?|gardens?|courtyards?|halls?|rooms?|towers?|bridges?|docks?|streets?|fields?|stables?|mines?|smithy|camps?|cellars?|huts?|cottages?|cabins?|farmhouses?|barns?|(?:wind|water)?mills?|shacks?|school(?:house)?s?|manors?|palaces?|lighthouses?|shrines?|monaster(?:y|ies)"
 SMALL = r"(?:(?:the|an?|his|her|its|their|each|every|both|some|this|that|either)\s+)*"
 DAY, NIGHT = r"(?:by day|(?:during|in) the day(?:time)?|at daytime|in daylight|all day(?: long)?|until dusk)", r"(?:at night|by night|(?:during|in) the night|at nighttime|after dark|all night(?: long)?|when it is dark)"
 OFTEN = r"happily|quietly|loudly|merrily|slowly|together|there|always|peacefully|lazily|proudly|back and forth|up and down|to and fro|wildly|for the (?:king|queen|guests|crowd|lord|lady|court)|all day|heartily|drunkenly|(?:about|around)(?=\s*(?:[,.;]|$|and\b|with\b))"
@@ -129,13 +133,20 @@ GESTURES = {"*bows*": rf"bow(?:s|ing)?(?=\s+(?:to|before|deeply|low|down)\b)(?:\
             "*howls*": r"howl(?:s|ing)?(?: at the moon)?", "*growls*": r"(?:growl|snarl)(?:s|ing)?|(?:fight|squabbl|quarrel)(?:e?s|ing|e)? over (?:an?|the|some) [\w'-]+", "*{}*": r"points?(?= (?:at|to|towards?)\b) (?:at|to|towards?) (?:(?:the|an?|his|her|their) )?[\w'-]+", "*stretches*": r"stretch(?:es|ing)(?! (?:from|along|to)\b)"}
 WATER = r"(?:piers?|docks?|quays?(?:ide)?|whar(?:f|fs|ves)|jett(?:y|ies)|shores?|harbou?r|water(?:front|side)?)(?:['’]?s edge)?"  # the edge of the water, where a tile shows them and no thing has that name
 AT_WATER = r"fisher|sailor|angler|ferrym[ae]n"  # who works there, if nobody says where
+WOODS = r"(?:(?:woods?|forests?|trees)(?:['’]?s)? edge|tree[- ]?line|(?<=the )(?:woods?|forests?|trees)|woodlands?|thickets?|undergrowth)"  # where the trees begin, which a tile shows. "Wood" alone is what somebody chops
+EDGE = re.compile(r"\bthe (?:very )?(?:edge|fringe|border|rim)s? of (?:the|an?) (?P<of>[\w'’-]+)", re.I)
 
 
 @functools.cache
 def places():
     """The words for places and furniture, the long ones first"""
     known = "|".join(said for role, said in furniture.CALLED.items() if role not in ("plate", "cup", "food", "bottle", "books", "meat", "sacks", "maps", "fish", "scroll", "cloth", "glass"))
-    return rf"(?:{known}|{WATER}|{whereto.GREEN}|{ROOMS}|{FAR})(?:\s+(?:door|gate|wall)s?)?"
+    return rf"(?:{known}|{WATER}|{WOODS}|{whereto.GREEN}|{ROOMS}|{FAR})(?:\s+(?:door|gate|wall)s?)?"
+
+
+def with_its_edge(text):
+    """ "The edge of the wood" said as "the wood's edge", which is one place and has its name in front, and "among the trees" as "in the trees" """
+    return re.sub(r"\b(?:among|amongst|between) (?=the (?:trees|bushes)\b)", "in ", EDGE.sub(lambda hit: f"the {hit['of']}'s edge", text), flags=re.I)
 
 
 def shown(words):
@@ -167,7 +178,7 @@ SEAT = r"(?:bench|chair|armchair|stool|pew|couch|throne)(?:e?s)?"
 def understood(sentence, names=(), speech=True, here=()):
     """-> (the sentence without all that, Doing). names: of what stands in the area, which can be meant as well. speech: also take what it says, in quotes or between stars. here: words for buildings
     that do stand there: "a beggar at the inn" may mean no more than whose beggar it is"""
-    text, says, huddle = HELD.sub(r"\g<arms>\g<does>", str(sentence)), [], False  # "he stands at the fire with a crossbow": it is in his hands, and nobody he stands with
+    text, says, huddle = HELD.sub(r"\g<arms>\g<does>", timely(with_its_edge(str(sentence)))), [], False  # "he stands at the fire with a crossbow": it is in his hands, and nobody he stands with
     if speech:
         says += [hit.strip() for hit in re.findall(r"\*[^*]+\*", text) if hit.strip("* ")]
         text = re.sub(rf"{LINK}\*[^*]+\*", " ", text)
@@ -253,7 +264,7 @@ def understood(sentence, names=(), speech=True, here=()):
         text, start = before.rstrip(" ,;") + joint + after.lstrip(" ,;"), len(before.rstrip(" ,;"))
     if not acts or all(act[0] in (*BESIDES, "stand") and not act[2] for act in acts):  # "two guards at the door"
         called = "".join(f"{re.escape(name)}|" for name in map(str, names) if name.lower() in low and re.search(rf"\s(?:{ROOMS})$", name, re.I))  # "a merchant behind the Toy Stall", which stands there under that name
-        if hit := re.search(rf"\s*,?\s*\b(?P<how>{WHERE})\s+{OF_THE_BODY}(?P<what>{SMALL}(?:{called}(?P<thing>{'|'.join(said for role, said in furniture.CALLED.items() if role in ('throne', 'altar', 'bar', 'fireplace', 'stove', 'forge', 'anvil', 'counter', 'campfire'))})|{ROOMS}|{WATER}|{whereto.GREEN}|bridges?{''.join(f'|{re.escape(word)}' for word in here)}))(?!\w)", covered(text), re.I):
+        if hit := re.search(rf"\s*,?\s*\b(?P<how>{WHERE})\s+{OF_THE_BODY}(?P<what>{SMALL}(?:{called}(?P<thing>{'|'.join(said for role, said in furniture.CALLED.items() if role in ('throne', 'altar', 'bar', 'fireplace', 'stove', 'forge', 'anvil', 'counter', 'campfire'))})|{ROOMS}|{WATER}|{WOODS}|{whereto.GREEN}|bridges?{''.join(f'|{re.escape(word)}' for word in here)}))(?!\w)", covered(text), re.I):
             how, before = hit["how"].lower(), text[:hit.start()]
             lies = hit["thing"] and how in ("on", "in", "inside", "along", "against") and re.search(  # "with a hammer on the anvil": it lies there. "In a red cloak on the throne", "with a sword at the door": that is where somebody is
                 r"\b(?:an?|his|her|its|their|with) [\w ]*(?:chain|sword|staff|axe|shield|hammer)s?$|\bwith (?:(?!in\b|wearing\b)[\w'-]+ )*(?:belt|robe|cloak|dress)s?$", before, re.I)
@@ -273,6 +284,20 @@ def understood(sentence, names=(), speech=True, here=()):
 def shore(words, named):
     """Whether these words mean the edge of the water: a pier that stands there as a thing is one, and "the water" is never the smith's trough of water. named: [(name, x, y)]"""
     return bool(words and re.fullmatch(WATER, words) and (words.startswith("water") or not any(whereto.fits(words, name) for name, *_ in named)))
+
+
+def timely(text):
+    """ "At night Tobin sleeps in the hut" said as "Tobin at night sleeps in the hut": the time belongs to the deed, and it is looked for beside it"""
+    if not (hit := re.match(rf"\s*(?P<time>{DAY}|{NIGHT})\s*,?\s+(?=\w)", text, re.I)):
+        return text
+    rest = text[hit.end():]
+    deed = re.search(rf"\b(?:{'|'.join(VERBS.values())})(?!\w)", rest, re.I)
+    return f"{rest[:deed.start()]}{hit['time'].lower()} {rest[deed.start():]}" if deed and re.search(r"\w", rest[:deed.start()]) else text
+
+
+def wooded(words, named):
+    """Whether these words mean the trees that the ground shows, and none that stands there as a thing. named: see shore()"""
+    return bool(words and re.search(rf"^the {WOODS}$", f"the {words}") and not any(whereto.fits(words, name) for name, *_ in named))
 
 
 def shorter(words, small=True):
@@ -297,7 +322,7 @@ def settled(acts, says=(), huddle=False):
     day = [act for act in acts if act[5] != "night"]
     if not night and (bed := next((act for act in acts if act[0] == "sleep" and act[2]), None)) and any(act[0] != "sleep" and (act[4] or act[2] not in ("", bed[2])) for act in acts):  # "sleeps in the hut and works in the mine"
         night, day = [bed], [act for act in day if act is not bed]
-    if not day:
+    if not day and all(act[0] in ("", "stand") for act in night):  # "a ghost stands at the grave at night": that is all it ever does
         day, night = night, []
     main = first(day)
     besides = tuple(dict.fromkeys(act[0] for act in acts if act[0] in BESIDES and not (main and act[0] == main.do)))

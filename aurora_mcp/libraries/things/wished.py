@@ -11,7 +11,7 @@ import walk
 from demands import MISSING, THERE, Demand
 from shelf import bench
 
-KNOWN = {name: shape for name, shape in recipes.SHAPES.items() if shape.group in ("tools", "nature") or name in ("hammock", "painted scenery")}  # words such as "ring", "market" or "steps" mean too much else
+KNOWN = {name: shape for name, shape in recipes.SHAPES.items() if shape.group in ("tools", "nature") and shape.build.__module__ != "handy" or name in ("hammock", "painted scenery")}  # words such as "ring", "market" or "steps" mean too much else, and so do those of handy.py: "she saw a boat". A list of things names them, see listed
 SAID = re.compile("|".join(shape.words.pattern for shape in KNOWN.values()), re.I)
 GLOWING = re.compile(r"\b(?:glowing|luminous|shining|gleaming|phosphorescent)\b", re.I)
 LIST = re.compile(r"(?::|\bwith|\blit by)\s+(?P<list>[^.:;!?\n]+)", re.I)

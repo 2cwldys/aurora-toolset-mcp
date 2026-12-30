@@ -32,6 +32,9 @@ PEOPLES = "goblin|hobgoblin|orc|kobold|ogre|bugbear|gnoll|lizardman|troll|giant|
 CROWNED = {"wife": "queen", "husband": "king", "daughter": "princess", "daughters": "princesses", "son": "prince", "sons": "princes"}  # of a king or a queen
 HOUSES = ((r"court", "three courtiers"), (r"retinue|entourage|suite|escort", "two guards and two servants"), (r"parents", "an old man and an old woman"), (r"household|staff", "three servants"))
 COMPANIONS = r"(?:guard |hunting |sheep)?dogs?|hounds?|wol(?:f|ves)|cats?|kittens?|pupp(?:y|ies)|horses?|pon(?:y|ies)|donkeys?|mules?|bears?|hawks?|falcons?|ravens?|crows?|parrots?|rats?|goats?|pigs?|cows?|oxen|ox|sheep|chickens?|pets?|panthers?"
+HERDING = "herd|tend|feed|milk|shear|graz|groom|lead|driv|walk|water|brush|count|watch|guard|look"
+HERDS = re.compile(rf"\s+(?:(?:who|and|that)\s+)?(?:is\s+)?(?:(?:{HERDING})(?:e?s|ing)|(?<=s )(?:{HERDING})e?)(?:\s+(?:over|after|for|to))?\s+(?:(?:an?|the|his|her|their)\s+(?P<flock>flock|herd|pack)\s+of\s+)?(?P<many>(?:{NUMBER})\s+)?"
+                   rf"(?P<how>(?:(?!(?:and|with|who|the|his|her|their|an?|{NUMBER})\b)[\w-]+\s+){{0,2}}?)(?P<them>{COMPANIONS}){END}", re.I)  # "a boy herds two goats": they come with him. "The goats" are there already
 COUPLES = ((r"royal", ("king", "queen")), (r"noble|aristocratic|wealthy|rich", ("nobleman", "noblewoman")), (r"bridal|wedding", ("bride", "groom")), (r"", ("man", "woman")))
 # who belongs to somebody and stays beside them, if nobody says where they are or what they do: family, animals and those who help one. Servants and guards have places of their own, see life
 CLOSE = (rf"wi(?:fe|ves)|husbands?|(?:grand|step)?(?:sons?|daughters?|child(?:ren)?|mothers?|fathers?)|parents|sisters?|brothers?|siblings?|twins?|uncles?|aunts?|cousins?|nephews?|nieces?|spouses?|fianc[ée]e?s?|babies|baby|kids?|boys?|girls?|{COMPANIONS}|"
@@ -541,9 +544,12 @@ def with_somebody(line, anybody):
 
 def told_apart(line, beings, women, men, plain):
     """-> [the sentences], with each of a group for itself. What somebody says and a line that begins with a name and a colon stay as they are"""
-    if re.match(r"[^:,]{1,40}:\s", line) or not re.search(rf"\s(?:and|&|with|by|while|of)\s|{HERE}(?:{'|'.join(words for words, *_ in GATHERED)}|couples?|family|both|many|half|dozens|lots|plenty|loads|numerous|various|multiple){END}|,\s+one\s", line, re.I):
+    if re.match(r"[^:,]{1,40}:\s", line) or not HERDS.search(line) and not re.search(rf"\s(?:and|&|with|by|while|of)\s|{HERE}(?:{'|'.join(words for words, *_ in GATHERED)}|couples?|family|both|many|half|dozens|lots|plenty|loads|numerous|various|multiple){END}|,\s+one\s", line, re.I):
         return [line]
     told = Told(beings, women, men, plain)
+    if (herd := HERDS.search(line)) and herd.start() and (herd["many"] or herd["flock"] or is_plural(herd["them"])):
+        first, them, rest = line[:herd.start()].rstrip(" ,"), f" with {herd['many'] or ('five ' if herd['flock'] else 'three ')}{herd['how']}{herd['them']}", line[herd.end():]
+        line = f"{first} who {rest[5:]}{them}" if re.match(r" and [a-z]+s\b[^,.;:]*$", rest) else first + them + rest  # "herds two goats and hums": it is the boy who hums
     if two := with_somebody(line, told.anybody):
         return [each for one in two for each in told_apart(one, beings, women, men, plain)]
     line = re.sub(r"\s*,?\s+while\s+(?=(\S.*))", lambda hit: " and " if told.begins(re.sub(rf"^(?:an?|the|one|his|her|its|their|{NUMBER})\s+", "", hit[1], flags=re.I)) else hit[0], line, flags=re.I)

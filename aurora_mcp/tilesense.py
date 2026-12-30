@@ -388,6 +388,23 @@ def tiles_of(are_data, tileset):
             for i, t in enumerate(root["Tile_List"])], width, height
 
 
+def where_trees_begin(are_data, tileset):
+    """[(x, y)] in meters: a spot on each open tile at a side where the next one shows trees. A tree beside the hut is no wood: where four tiles or more of them lie together, only those count"""
+    seen = {(x, y): set(shows(tileset, number)) for x, y, number, *_ in tiles_of(are_data, tileset)[0]}
+    trees = {at for at, kinds in seen.items() if kinds & {"trees", "bare trees", "palms", "big tree trunks"}}
+    beside, left, woods = lambda x, y: {(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))}, set(trees), []
+    while left:
+        wood, todo = set(), [left.pop()]
+        while todo:
+            wood.add(one := todo.pop())
+            todo += (found := beside(*one) & left)
+            left -= found
+        woods.append(wood)
+    trees = set().union(*(wood for wood in woods if len(wood) > 3)) or trees
+    bare = {at for at, kinds in seen.items() if at not in set().union(*woods) and not kinds & {"water", "lava", "a house"}}
+    return sorted({((x + 0.5 + dx * 0.3) * 10, (y + 0.5 + dy * 0.3) * 10) for x, y in bare for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (x + dx, y + dy) in trees})
+
+
 BIG = ("trees", "a house", "bare trees", "palms", "tents", "big tree trunks")
 
 

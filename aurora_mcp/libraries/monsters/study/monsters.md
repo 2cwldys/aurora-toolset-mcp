@@ -9,6 +9,20 @@ A new creature does not start from nothing. It takes the bones and the movements
 
 The blue one is a troll in a new color. The small one is the same troll at half its size. The violet drake is the red dragon at 0.6 of its size.
 
+## Sheep, goats and pigeons
+The game has none of these, so they are ready here. Each has bones, a body and 42 movements of its own: it grazes or pecks, looks around, walks, flees, falls and dies.
+
+<div align="center">
+<img src="../../../../docs/images/monsters_flock.webp" alt="A ram with curled horns, a grazing white sheep, a black sheep that walks, a lamb, a brown and a gray goat, a white dove and two pigeons, one of them in the air" width="100%">
+</div>
+
+```python
+make_monster(hak="my_things", code="sheep", name="Sheep")
+make_person("six sheep graze on the hill", area="Hill")
+```
+
+The name says how it looks: *Black Sheep*, *Ram*, *Lamb*, *Billy Goat*, *Gray Goat*, *White Dove*. They are animals with the abilities of a deer or a chicken, and wear and say nothing.
+
 ## Say it like this
 
 | You say | What you get |
@@ -16,6 +30,7 @@ The blue one is a troll in a new color. The small one is the same troll at half 
 | *"A frost troll, pale blue, that roars when it strikes"* | The troll's body repainted, with a roar made here |
 | *"A troll whelp, half as large"* | The same creature with `size` 0.5 |
 | *"An ember golem, orange like coals"* | The stone golem repainted |
+| *"A black sheep"* | An animal of its own, for the game has no sheep |
 | *"A frost wolf"* | A new wolf. No donor was named, so the nearest one is taken from the name, and the answer says which |
 | *"It should lean back and lift an arm when it taunts"* | A movement of its own for `taunt`, all others stay the donor's |
 

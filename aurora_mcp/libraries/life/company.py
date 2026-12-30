@@ -132,8 +132,8 @@ def as_used(things):
 class Company:
     """One room, or a part of the outside, and who comes there. git_data: the area as it stands, tiles: those of the room, doors: [(x, y)] of the area's doors, first: a spot people come from,
     apart: numbers in its Creature List that don't count, for they get a new place, halls: {number of a room of the area: its middle}, where somebody may walk to"""
-    def __init__(self, ground, git_data, store, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=(), gate=None, buildings=(), halls=None):
-        self.ground, self.notes, self.inside, self.shore, self.gate, self.halls = ground, [], inside, shore, gate, halls or {}  # gate: (x, y, the way in) where one walks into a place outdoors
+    def __init__(self, ground, git_data, store, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=(), gate=None, buildings=(), halls=None, woods=()):
+        self.ground, self.notes, self.inside, self.shore, self.woods, self.gate, self.halls = ground, [], inside, shore, woods, gate, halls or {}  # gate: (x, y, the way in) where one walks into a place outdoors
         self.rows, people, self.named = there(git_data, ground, store)
         self.buildings = tuple(buildings)
         self.named += [one[:3] for one in buildings]
@@ -253,6 +253,8 @@ class Company:
             return [Target(x, y, None, name=said, kind="room") for x, y in there]
         if self.shore and doing.shore(said, self.named):
             return [Target(x, y, None, name="the water", kind="water") for x, y in self.shore if self.near(x, y, 5)]
+        if self.woods and doing.wooded(said, self.named):
+            return [Target(x, y, None, name="the edge of the trees", kind="wood") for x, y in self.woods if self.near(x, y, 5)]
         if re.fullmatch(DOOR, said) or re.search(r"\b(?:door|gate)s?$", said):
             out = [] if self.gate is None or re.search("door", said) else [Target(*self.gate[:2], (degrees(self.gate[2]) + 180) % 360, 2.4, 0.3, "the way in", "door")]  # the gate of a village is no house door
             leaves = [(x, y) for word, x, y, _ in self.buildings if word == "exit"] if self.inside and one == "exit" else []
@@ -627,6 +629,9 @@ class Company:
             goal = goals[0] if goals else None
         if not goal and act.do == "work" and re.search(doing.AT_WATER, title, re.I) and (goals := self.named_target("water", titles)):
             goal = goals[0]
+        if one.spot and act.do == "sit" and (seat := min((seat for seat in self.seats if seat not in self.used and math.dist((seat.x, seat.y), one.spot[:2]) < 1.6), key=lambda seat: math.dist((seat.x, seat.y), one.spot[:2]), default=None)):
+            self.used.append(seat)  # who sits and stays there keeps that chair
+            return Place(*self.beside(seat), seat.turn, seat, "where they are")
         if one.spot and act.do != "patrol":  # a round has its own beginning
             x, y, *faces = one.spot
             turn = toward(x, y, goal.x, goal.y) if goal and goal.kind != "wall" else faces[0] if faces else toward(x, y, *self.focus())
@@ -677,6 +682,9 @@ class Company:
         elif goal and goal.kind == "water":
             spot = next((spot for other in goals if (spot := self.near(other.x, other.y, 5, CLOSE))), None)
             found, at = spot and (*spot, toward(*spot, *min(self.shore, key=lambda one: math.dist(one, spot)))), goal.name
+        elif goal and goal.kind == "wood":  # who works there turns to the trees, and all others look out from under them
+            spot = next((spot for other in goals if (spot := self.near(other.x, other.y, 5, CLOSE))), None)
+            found, at = spot and (*spot, (toward(*spot, *self.frame.middle) + 180 * (act.do == "work")) % 360), goal.name
         elif goal and goal.kind == "door" and one.trade != "guard" and act.do != "guard" and one.many == 1 and act.how in ("by", "near", "at", "beside", "next to", ""):
             found, at = self.flanking(goal, n, GAP), goal.name
         elif goal and goal.kind == "thing" and len(goals) > 1 and act.what.endswith("s") and act.how in ("beside", "next to", "by") and (both := self.as_one(goals)) != goal:
@@ -714,7 +722,7 @@ class Company:
             self.note(f"no room was left for {title}")
             return None
         # nobody can stand on a thing: the game keeps everybody on the ground, so the stage is behind them
-        how = "before" if goal and goal.kind == "stage" and act.how in ("on", "at", "in", "") else "at" if goal and goal.kind == "water" and act.how in ("on", "in") else act.how or "at"  # whoever stands on a pier that nobody has stands at the water
+        how = "before" if goal and goal.kind == "stage" and act.how in ("on", "at", "in", "") else "at" if goal and goal.kind in ("water", "wood") and act.how in ("on", "in", "under") else act.how or "at"  # whoever stands on a pier that nobody has stands at the water
         return self.settled(one, Place(*found, at=(f"{how} {at}" if goal and goal.kind != "between" and at else at) or "in the open", low=low))
 
     def on_guard(self, one, n):
@@ -794,7 +802,7 @@ def way_in(start, doors, size):
     return (x - 3 * way[0], y - 3 * way[1], way) if min(x, y, size[0] - x, size[1] - y) < 2.5 * TILE else None  # who begins in the middle came through no gate
 
 
-def places(ground, git_data, store, crowd, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=(), gate=None, buildings=(), halls=None):
+def places(ground, git_data, store, crowd, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=(), gate=None, buildings=(), halls=None, woods=()):
     """-> ([[a Place for each] for each Someone], [what couldn't be as wished]). See Company"""
-    room = Company(ground, git_data, store, tiles, doors, first, apart, taken, inside, shore, gate, buildings, halls)
+    room = Company(ground, git_data, store, tiles, doors, first, apart, taken, inside, shore, gate, buildings, halls, woods)
     return room.places(crowd), room.notes

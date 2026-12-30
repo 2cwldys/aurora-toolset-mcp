@@ -528,8 +528,8 @@ def packed(sizes, page):
     return out
 
 
-def finished(builder, name, sharp=SHARP, most=PAGE):
-    """-> [Part], one for each object, with one picture for all that doesn't shine and one for all that does"""
+def finished(builder, name, sharp=SHARP, most=PAGE, *, alive=False):
+    """-> [Part], one for each object, with one picture for all that doesn't shine and one for all that does. alive: its objects bend away from each other, so none throws its shadow on another"""
     out, dark = [], {}
     for shines in (False, True):
         faces = [row for row in builder.faces if row[1].look.stuff.glows == shines]
@@ -537,7 +537,10 @@ def finished(builder, name, sharp=SHARP, most=PAGE):
             continue
         fields = list(dict.fromkeys(field for _, field, _ in faces))
         if not shines:
-            dark = shadows(builder.faces, list(dict.fromkeys(field for _, field, _ in builder.faces)))
+            for own in ([[row for row in builder.faces if row[0] == each] for each in dict.fromkeys(row[0] for row in builder.faces)] if alive else [builder.faces]):
+                dark |= shadows(own, list(dict.fromkeys(field for _, field, _ in own)))
+            if alive:
+                dark = {field: page.point(lambda v: 110 + v * 145 // 255) for field, page in dark.items()}
         scale, (wide, high), places = fitting(fields, sharp, most)
         lights, glow = set(), Image.new("RGBA", (wide, high))
         page = Image.new("RGB", (wide, high), tuple(round(v) for v in fields[0].look.stuff.mean))

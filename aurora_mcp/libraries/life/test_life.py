@@ -229,6 +229,26 @@ class Words(unittest.TestCase):
         rest, act, does = self.understood("a drunk who sits at the table and sleeps")
         self.assertEqual((act[0], does.night), ("sleep", None))
 
+    def test_a_night_is_no_day(self):
+        """"A bear sleeps in the cave at night" slept all day long, too: the only deed that was said was taken for the day"""
+        for sentence, rest, night in (("Tobin sleeps in the hut at night", "Tobin", ("sleep", "in", "hut")), ("At night Tobin sleeps in the hut", "Tobin", ("sleep", "in", "hut")), ("a bear sleeps at the edge of the wood at night", "a bear", ("sleep", "at", "wood's edge")),
+                                      ("a smith drinks in the inn at night", "a smith", ("drink", "in", "inn"))):
+            got, does = doing.understood(sentence)
+            self.assertEqual((got, does.day, tuple(does.night)[:3], bool(does.busy)), (rest, None, night, True), sentence)
+        ghost = doing.understood("a ghost stands at the grave at night")[1]
+        self.assertEqual((ghost.day.do, ghost.night), ("stand", None))  # that is all it ever does
+
+    def test_the_edge_of_the_wood_is_a_place(self):
+        for sentence, place in (("the wolf lurks at the edge of the wood", ("at", "wood's edge")), ("a hunter waits in the forest", ("in", "forest")), ("two boys hide among the trees", ("in", "trees")), ("a woman washes clothes at the edge of the water", ("at", "water's edge")),
+                                ("a man chops wood at the fire", ("at", "fire")), ("a ranger guards the treeline", ("at", "treeline"))):
+            self.assertEqual(tuple(doing.understood(sentence)[1].day)[1:3], place, sentence)
+        self.assertEqual([doing.wooded(words, [("Pine Tree", 1, 2)]) for words in ("wood's edge", "forest", "treeline", "tree", "wood carver", "")], [True, True, True, False, False, False])
+
+    def test_who_lurks_at_the_trees_stands_there(self):
+        plan = SimpleNamespace(woods=lambda area: [(12.0, 5.0), (32.0, 5.0)])
+        for free, spots in ((lambda x, y: x > 20, [(32.0, 5.0)]), (lambda x, y: True, [(12.0, 5.0)]), (lambda x, y: False, [])):
+            self.assertEqual(living.at_trees(plan, "a", SimpleNamespace(free=free)), spots)
+
     def test_trades(self):
         for sentence, trade in (("a fat king", "ruler"), ("the queen", "ruler"), ("four noble guests", "guest"), ("Old Marta: a cook", "cook"), ("a court jester", "jester"), ("a knight of the king", "guard"), ("a woman with a cat", ""), ("two palace guards", "guard"),
                                 ("a barmaid", "servant"), ("a red dragon", "")):
@@ -506,7 +526,7 @@ class Places(World):
 
     def test_children_who_play_are_no_bards(self):
         """"Children playing at the fountain" got the animation and the sound of a lute"""
-        wish = lambda who: SimpleNamespace(who=who, title="", many=1, spots=(), rooms=())
+        wish = lambda who: Wish(who)
         for who, does in (("two children playing at the fountain", "cheer"), ("a boy who plays by the fire", "cheer"), ("a girl who plays the flute", "play"), ("a bard who plays by the fire", "play")):
             part, = living.understood([wish(who)])
             self.assertEqual(part.does.day.do, does, who)
@@ -944,6 +964,19 @@ class Places(World):
         bed = self.waypoints()[str(values["AU_AT_N"])]
         self.assertNotIn("day", its, "where a guard walks by day the patrols know")
         self.assertEqual((its["night"][0][:2], its["night"][0][3]["does"], its["night"][0][3]["on"]), ([round(float(bed["XPosition"]), 2), round(float(bed["YPosition"]), 2)], "deadbck", True))
+
+    def test_a_night_takes_nobodys_day(self):
+        """"Tobin sleeps in the hut at night" let him sleep all day long, too: the night was his only deed, so it was taken for the day"""
+        plan, area, _, _ = self.hall("a bedroom")
+        self.settle(plan, area, ("a commoner who sits on a chair and hums", "commoner", 1, "Commoner"))
+        (old, day), = self.people()
+        self.settle(plan, area, *living.there_already(plan.drv.check.kept, area, ["the commoner sleeps in a bed at night"]))
+        (now, values), = self.people()
+        self.assertEqual([str(values.get(name)) for name in ("AU_DO", "AU_DO_N", "AU_SAY_1")], ["sit", "sleep", str(day["AU_SAY_1"])])
+        self.assertLess(math.dist(living.spot_of(old), living.spot_of(now)), 0.1, "another chair")
+        self.settle(plan, area, ("a guard who sleeps in a bed at night", "guard", 1, "Guard"))
+        self.assertEqual([str(values.get("AU_DO_N")) for _, values in self.people()], ["sleep", "sleep"])
+        self.assertNotIn("sleep", [str(values["AU_DO"]) for _, values in self.people()])
 
     def test_all_of_somebody_lies_on_the_bed(self):
         """Everybody lay 0.7 m from the middle of every bed. In the usual one the feet hung in the air, and in that of the dwarves they lay on its edge"""

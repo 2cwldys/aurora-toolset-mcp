@@ -1969,7 +1969,7 @@ class Trials(unittest.TestCase):
             self.assertEqual((sum(fine for _, fine in right), len({what for what, _ in right})), (0, len(checks)), name)
             self.assertTrue(15 <= len(checks) <= 60, name)
             self.assertIn(name, self.trials.LONG_ONES)  # an hour of them runs only when they are named
-        self.assertEqual((broken, len(hard.HARD), {*hard.APART} <= {*hard.HARD}), ([], 40, True))
+        self.assertEqual((broken, len(hard.HARD), {*hard.APART} <= {*hard.HARD}), ([], 50, True))
 
     def test_who_stands_in_a_ring_or_in_a_row_is_counted_by_the_spots(self):
         """A queue may bend a little, and a ring needn't be drawn with compasses, but a heap is neither"""

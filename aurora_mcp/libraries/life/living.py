@@ -132,6 +132,11 @@ def at_shore(plan, area, ground):
     return [spot for spot in shore if ground is not None and any(ground.free(spot[0] + a, spot[1] + b) for a in range(-4, 5, 2) for b in range(-4, 5, 2))][:1] or shore[:1]
 
 
+def at_trees(plan, area, ground):
+    """[the spot at the edge of the trees nearest to the middle where somebody can stand]"""
+    return [spot for spot in plan.woods(area) if ground is None or ground.free(*spot)][:1]
+
+
 def with_others(out, parts, acts):
     """Who plays beside the soldiers is where they are, and not in a tent of their own"""
     for n, act in enumerate(acts):
@@ -182,6 +187,8 @@ def where(plan, area, ground, parts, acts, things, gate=None, known=()):
         spots = [spot for words in (*(act.stations if act else ()), act.what if act else "", act.to if act else "") if words and not doing.shore(words, named) for name, *spot in named if whereto.fits(words, name)]
         if act and any(doing.shore(words, named) for words in (*act.stations, act.what)):
             spots += at_shore(plan, area, ground)  # who mends a net at the water has no use for the smith's anvil
+        if act and any(doing.wooded(words, named) for words in (*act.stations, act.what)):
+            spots += at_trees(plan, area, ground)
         roles = dict.fromkeys(roles_for(part, act) if not spots else ())
         spots += [(thing.x, thing.y) for role in roles for thing in things if thing.role == role][:3]
         if gate is not None and not spots and any(re.fullmatch(company.DOOR, words) and "door" not in words for words in (*(act.stations if act else ()), act.what if act else "")):
@@ -249,7 +256,7 @@ def located(plan, area, parts, acts, apart=(), taken=()):
             talks = part.does.talks or act is not None and act.do == "talk"
             for spot in part.wish.spots or (None,):
                 crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else part.wish.many, part.title, part.does.huddle, talks, spot, sits_low(part, land.set.interior)))
-        found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, land.set.interior, plan.shore(area), gate, known, halls)
+        found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, land.set.interior, plan.shore(area), gate, known, halls, plan.woods(area) if any(re.search(doing.WOODS, f"the {words}") for act in acts if act for words in (act.what, *act.stations)) else ())
         notes += said
         for n in those:
             some = max(1, len(parts[n].wish.spots))
@@ -290,6 +297,8 @@ def understood(wishes, names=(), ruled=False, here=(), areas=()):
         rest, does, reacts = read(wish.who, names, areas, here)
         if reacts.does and not (does.day and does.day.do):  # until responding.py knows whom to follow or where to lead
             does = does._replace(day=doing.Act("stand", "near", reacts.does[2]) if reacts.does[0] == "follow" else doing.Act("stand"))
+        if wish.keeps:  # "Tobin sleeps in the hut at night" says nothing about his day
+            does = does._replace(day=doing.Act(wish.keeps))
         trade = doing.trade_of(rest) or doing.trade_of(wish.title)
         if trade == "child" and does.day is not None and does.day.do == "play" and not re.search(doing.MUSIC, wish.who, re.I):  # who plays is no bard then
             does = does._replace(day=does.day._replace(do="cheer"))
@@ -361,10 +370,13 @@ def there_already(files, area, sentences, home=True):
         who = rest.strip(" .:")
         room = re.search(r"[\s,]*\b(?:of|in|into)\s+(rooms?\s+\d[\d+, and]*)$", who, re.I)  # "the king stands in the middle of room 2": without this a second king stood there
         who = who[:room.start()] if room else who
-        if not (does.day or does.says or reacts) or not who or re.match(r"(?:an?|some|two|three|four|five|six|another|\d+)\b", who, re.I) or not (entries := those_called(root, who, files if home else ())):
+        if not (does.day or does.night or does.says or reacts) or not who or re.match(r"(?:an?|some|two|three|four|five|six|another|\d+)\b", who, re.I) or not (entries := those_called(root, who, files if home else ())):
             return None
-        spots = tuple((*spot_of(entry), looks(entry)) for entry in (root["Creature List"][n] for n in entries)) if stays else ()
-        out.append(Wish(sentence, "", len(entries), who, spots, tuple(entries), tuple(roomsense.numbers(room[1])) if room else ()))
+        first = root["Creature List"][entries[0]]
+        rounds = any(str(one.get("Tag", "")).startswith(f"WP_{first.get('Tag', '')}_") for one in root.get("WaypointList", ()))  # the game's own walk has no variable
+        keeps = str(variables_of(first).get("AU_DO", "patrol" if rounds else "stand")) if does.night and not does.day else ""
+        spots = tuple((*spot_of(entry), looks(entry)) for entry in (root["Creature List"][n] for n in entries)) if stays or keeps else ()
+        out.append(Wish(sentence, "", len(entries), who, spots, tuple(entries), tuple(roomsense.numbers(room[1])) if room else (), keeps))
     return out or None
 
 
@@ -458,7 +470,7 @@ def settle(plan, area, wishes, placed=None):
     sizes = collections.Counter(groups.values())
     for m, (n, k, place, entry) in enumerate(lives):
         part = parts[n]
-        says = list(part.does.says)
+        says = list(part.does.says) or ([str(value) for name, value in variables_of(entry).items() if re.fullmatch(r"AU_SAY_\d+", name)] if part.wish.keeps else [])
         together = sizes[groups[m]] > 1 if m in groups else False
         if not says and chatty(part):
             common = not ruler and not re.search(MANNERED, part.wish.who, re.I)

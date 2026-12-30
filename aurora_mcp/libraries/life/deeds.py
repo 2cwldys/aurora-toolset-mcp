@@ -1,9 +1,11 @@
 """What people do in a wish, where they do it and what they have to say, and whether that is so: for demands.HEARS and demands.CHECKS. It reads what living.py and the conversations left in the files of the
 module or of a preview. Whom and what the words mean, the other libraries tell (demands.MEANT)"""
+import functools
 import math
 import re
 from typing import NamedTuple
 
+import colortext
 import creatures
 import demands
 import dialogs
@@ -11,14 +13,16 @@ import doing
 import furniture
 import reacted
 import speaking
+import tilebook
+import tilesense
 from demands import MISSING, THERE, WRONG, Demand
 
 SHOWN = [said for line, said in doing.GESTURES.items() if line in ("*weeps*", "*murmurs*", "*hums*", "*shouts*", "*growls*", "*{}*")]  # what is shown now and then, and heard as something that they do
 DEED = re.compile(r"\b(?:sit|sleep|guard|patrol|dance|work|sweep|pray|kneel|read|play|sing|beg|rest|talk|chat|gossip|drink|eat|feast|serve|cook|walk|mend|repair|sell|watch|stand|wait|juggle|hammer|bake|tend|cheer|laugh|sway|pace"
                   r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|stir|argu|whisper|stagger|lean|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies?|lying)\b"
-                  rf"|\b(?:{doing.forms(doing.HANDS)}|{doing.HANDS.replace(' ', '|')})(?=(?: up| down)? {doing.ITS}{doing.OBJECT}\b)|\b(?:hides?|hiding|lurks?|lurking|crouch(?:es|ing)?|flutter(?:s|ing)?|scurr(?:y|ies|ying)|fish(?:es|ing)|runs?|running|chas(?:es?|ing) (?:each other|one another))(?=\s+(?:{doing.WHERE})\b)|\b(?:{'|'.join(SHOWN)})(?![\w'-])|\bgraz(?:es?|ing)\b|\bwarm(?:s|ing)? (?:his|her|their) (?:cold )?(?:hands|feet|fingers)\b|\b(?:writ(?:es?|ing) (?:[\w']+ ){{1,3}}down|tak(?:es?|ing) (?:the )?(?:minutes|notes))\b", re.I)
+                  rf"|\b(?:{doing.forms(doing.HANDS)}|{doing.HANDS.replace(' ', '|')})(?=(?: up| down)? {doing.ITS}{doing.OBJECT}\b)|\b(?:hides?|hiding|lurks?|lurking|linger(?:s|ing)?|loiter(?:s|ing)?|gather(?:s|ing)?(?=\s+(?:at|around|round|near|in|on|before|beside|by|behind)\b)|crouch(?:es|ing)?|flutter(?:s|ing)?|scurr(?:y|ies|ying)|fish(?:es|ing)|runs?|running|chas(?:es?|ing) (?:each other|one another))(?=\s+(?:{doing.WHERE}|among)\b)|\b(?:{'|'.join(SHOWN)})(?![\w'-])|\bgraz(?:es?|ing)\b|\bwarm(?:s|ing)? (?:his|her|their) (?:cold )?(?:hands|feet|fingers)\b|\b(?:writ(?:es?|ing) (?:[\w']+ ){{1,3}}down|tak(?:es?|ing) (?:the )?(?:minutes|notes))\b", re.I)
 FAR_FROM = re.compile(r"\s+from\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+[\w'-]+)?\s+to\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+and back)?|\s+(?:between)\s+(?:the )?[\w'-]+\s+and\s+(?:the )?[\w'-]+", re.I)
-PLACE = re.compile(rf"(?:\s+in\s+(?:an?|the|their)\s+(?:row|line|circle|ring|queue|group))?\s+(?P<how>{doing.WHERE})\s+(?P<what>(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:(?!(?:and|or|who|that|with|in|on|at|by|near|from|to|while|for)\b)[\w'’-]+)(?:\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are|because|since|so|as|until|when|if|but|where|whose)\b)[\w'’-]+)?)(?<!\ba row)(?<!\bthe row)(?<!\ba line)(?<!\bthe line)(?<!\ba circle)(?<!\bthe circle)", re.I)
+PLACE = re.compile(rf"(?:\s+in\s+(?:an?|the|their)\s+(?:row|line|circle|ring|queue|group))?\s+(?P<how>{doing.WHERE}|among)\s+(?P<what>{doing.EDGE.pattern.replace('?P<of>', '?:')}|(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:(?!(?:and|or|who|that|with|in|on|at|by|near|from|to|while|for)\b)[\w'’-]+)(?:\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are|because|since|so|as|until|when|if|but|where|whose)\b)[\w'’-]+)?)(?<!\ba row)(?<!\bthe row)(?<!\ba line)(?<!\bthe line)(?<!\ba circle)(?<!\bthe circle)", re.I)
 BESIDE = re.compile(r"\s+(?:in front of|beside|next to|behind|near|around|before|opposite|with)\s*(?=\s(?:an?|the|his|her|their|two|three|four)\s|\s*[A-Z]|\s*$)")
 OBJECT = re.compile(r"\s+hide[- ]and[- ]seek\b|\s+(?:(?:the|an?|his|her|its|their|some)\s+)?(?!(?:and|or|who|that|which|with|to|for|from|while|then|quietly|together|there|here)\b)(?!(?:" + doing.WHERE + r")\b)[\w'’-]+", re.I)
 SOME = re.compile(rf"(?P<many>{demands.NUMBER.pattern})(?:\s+of\s+them)?(?=\s+(?:{doing.WHERE})\s)", re.I)
@@ -32,7 +36,7 @@ TOWARDS = re.compile(rf"\b(?:{doing.WHERE}|with|to|for|of|from|over|after|serves
 # what somebody may do in the files when the wish says this. A child that plays cheers, a guard who watches patrols
 FITS = {"pray": ("pray", "worship"), "worship": ("pray", "worship"), "play": ("play", "cheer", "dance", "laugh"), "guard": ("guard", "patrol", "stand"), "stand": ("stand", "guard", "talk", "work", "drink", "cheer", "laugh", "beg", "play"),
         "talk": ("talk", "sit", "drink"), "drink": ("drink", "sit"), "work": ("work", "sweep"), "rest": ("rest", "sit", "sleep"), "beg": ("beg",), "patrol": ("patrol",)}
-OTHERS = {"watch": "guard", "kneel": "pray", "sell": "stand", "lean": "stand", "hid": "stand", "lurk": "stand", "crouch": "stand", "fish": "stand", "lie": "sleep", "serv": "work", "walk": "patrol", "march": "patrol", "stroll": "patrol", "chas": "patrol", "run": "patrol", "eat": "drink", "feast": "drink"}
+OTHERS = {"watch": "guard", "kneel": "pray", "sell": "stand", "lean": "stand", "hid": "stand", "lurk": "stand", "linger": "stand", "loiter": "stand", "gather": "stand", "crouch": "stand", "fish": "stand", "lie": "sleep", "serv": "work", "walk": "patrol", "march": "patrol", "stroll": "patrol", "chas": "patrol", "run": "patrol", "eat": "drink", "feast": "drink"}
 REACH = {"near": 9, "around": 7, "round": 7, "in": 5, "by": 6, "before": 7}  # meters. For all else NEAR
 NEAR = 5
 WRITE = "Write that talk yourself, with write_conversation and speaker=\"{who}\"{more}"
@@ -97,6 +101,7 @@ def one_of_them(again, folk):
 
 
 IT = re.compile(r"\bit\s+(?=[a-z]+s\b)", re.I)
+HOME = re.compile(r"huts?|houses?|homes?|cottages?|cabins?|farmhouses?|barns?|(?:wind|water)?mills?|shacks?|manors?|inns?|taverns?|towers?|lighthouses?|smithy", re.I)
 ANIMAL = re.compile(r"\b(?:wolf|dog|cat|horse|bear|dragon|spider|rat|raven|crow|goat|sheep|cow|pig|bird|snake|lion|tiger|panther|boar|deer|ox|hound|beast|monster|creature|troll|golem|ghost)$", re.I)
 WHEN = re.compile(r"(?:^|[.;!?\n]|,|\band)\s*(?:(?P<day>by day|during the day|in the (?:morning|afternoon)|every (?:day|morning))|(?P<night>at night|by night|in the evenings?|every (?:night|evening)|after dark|at (?:dusk|midnight)))\s*,?\s+(?:(?:the|his|her|their)\s|(?!An?\s)[A-ZÀ-Þ]|(?:he|she|they|everybody|everyone|all)\s)[^.;!?\n]*$")
 
@@ -111,6 +116,9 @@ def with_place(call, words):
     """The call, and as another way what it needs: nobody can stand beside a throne that isn't there"""
     place = PLACE.search(words)
     what = re.sub(rf"^{demands.FIRST}\s+", "", place["what"], flags=re.I) if place else ""
+    if what and place["how"].lower() in ("in", "inside") and HOME.fullmatch(what) and (who := re.search(r'who="((?:[A-ZÀ-Þ][\w-]+ )+)?', call)):  # "Tobin sleeps in the hut": the one outside has a door, and nothing behind it yet
+        name = f"{who[1].strip()}'s {what.title()}" if who[1] else what.title()
+        return f'{call}\nnew_area(name="{name}", inside_of="AREA > {what}"), then {call}'
     return f"{call}\nfurnish(area=\"AREA\", what=\"{with_a(what)}\") if it isn't there yet, then {call}" if what and furniture.spans(what.lower()) else call
 
 
@@ -216,8 +224,30 @@ def does(entry, points):
 
 def names_nothing(what):
     """Whether these words can mean something that no file lists, such as a gate or a quay that is a part of the ground"""
-    low = re.sub(rf"^(?:{demands.FIRST}|each|every)\s+", "", what.lower())
-    return bool(re.fullmatch(rf"(?:[\w'-]+\s+)?(?:{doing.FAR}|{doing.WATER}|gates?|gateways?|walls?|corners?|middle|cent(?:er|re)|head|end|floor|ground|stages?|cells?|crowd|player|bridges?|green)", low))
+    low = re.sub(rf"^(?:{demands.FIRST}|each|every)\s+", "", doing.with_its_edge(what.lower()))
+    return bool(re.fullmatch(rf"(?:[\w'-]+\s+)?(?:{doing.FAR}|{doing.WATER}|gates?|gateways?|walls?|corners?|middle|cent(?:er|re)|head|end|floor|ground|stages?|cells?|crowd|player|bridges?|green)", low) or re.search(rf"^the {doing.WOODS}$", f"the {low}"))
+
+
+@functools.lru_cache(maxsize=64)
+def tree_line(are_data):
+    """Where the trees of an area begin, by its tiles. None if its tileset isn't one of the game: a check knows of no hak"""
+    try:
+        return tilesense.where_trees_begin(are_data, tilebook.read(str(demands.opened(are_data)["Tileset"]).lower()))
+    except (ValueError, KeyError):
+        return None
+
+
+def within(what, entry, area, files):
+    """Whether somebody goes to another area at night that is called so: "Tobin sleeps in the hut" is told by the mark of his bed in Tobin's Hut"""
+    noun, night = re.sub(rf"^{demands.FIRST}\s+", "", what.lower()), {str(one["Name"]): str(one["Value"]) for one in entry.get("VarTable") or ()}.get("AU_AT_N")
+    if not night:
+        return False
+    for other in (name[:-4] for name in files if name.endswith(".are") and name[:-4] != area and f"{name[:-4]}.git" in files):  # all of them: who asks looks into one area only
+        if re.search(rf"\b{re.escape(noun)}\b", colortext.title(demands.opened(files[f"{other}.are"])["Name"]).lower()):
+            root = demands.opened(files[f"{other}.git"])
+            if any(str(one.get("Tag", "")) == night for kind in ("WaypointList", "Placeable List") for one in root.get(kind, ())):
+                return True
+    return False
 
 
 def is_near(place, entry, area, files, areas, told):
@@ -225,13 +255,17 @@ def is_near(place, entry, area, files, areas, told):
     how, what = place["how"].lower(), place["what"]
     if HIM.match(what):
         return None
+    if within(what, entry, area, files):
+        return True
     those = [one for where, one in demands.meant(what, files, areas) if where == area and one is not entry]
     if re.search(r"(?:^|\s)(?:walls?|corners?)$", what, re.I) and names_nothing(what):
         those = [one for one in those if re.fullmatch(r"(?:\w+ )?(?:walls?|corners?)", creatures.called(one), re.I)]  # a wall map is no wall
+    x, y, _ = demands.spot(entry)
+    if not those and re.search(rf"^the {doing.WOODS}$", f"the {re.sub(rf'^{demands.FIRST} ', '', doing.with_its_edge(what.lower()))}") and (edge := tree_line(bytes(files[f"{area}.are"]))) is not None:
+        return any(math.dist((x, y), spot) < NEAR + 3 for spot in edge)
     if not those:
         told.append("" if names_nothing(what) else f"no {re.sub(rf'^{demands.FIRST} ', '', what)} is there")
         return None if names_nothing(what) else False
-    x, y, _ = demands.spot(entry)
     return min(math.dist((x, y), demands.spot(one)[:2]) for one in those) <= REACH.get(how, NEAR)
 
 

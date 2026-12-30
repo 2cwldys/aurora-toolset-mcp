@@ -90,6 +90,7 @@ COUNTED = re.compile(r"\s*(\w+)/(\d+)\s*")  # "placeable/12": what stands there 
 COMPASS = {"north": 0, "northwest": 45, "west": 90, "southwest": 135, "south": 180, "southeast": 225, "east": 270, "northeast": 315}  # degrees as the toolset counts them
 SUNKEN = {"rock", "statue", "great statue", "fish", "plant", "skeleton", "bones", "skulls", "treasure", "mushrooms", "crystal", "pedestal", "fountain"}  # what may be meant to lie or stand in deep water
 WATERSIDE = re.compile(r"(?:(?:the|a|an|wooden|old|stone|fishing)\s+)*(?:piers?|docks?|quays?|whar(?:f|fs|ves)|jett(?:y|ies)|shores?|banks?|harbou?rs?|waterfront|waterside|sea|lake|river|pond|water|stream|brook|creek|canal|ford)(?:['’]?s? edge)?", re.I)
+A_TREE = re.compile(r"\b(?:trees?|oaks?|pines?|firs?|birch(?:es)?|willows?|beech(?:es)?|spruces?)\b", re.I)
 FLOWS = re.compile(r"\b(?:streams?|brooks?|creeks?|rivers?|canals?|ford)\b", re.I)  # a tileset lays them across its land, from tile to tile. A lake is land of its own kind
 CAME = "Doors came along: "
 LOOKS = {"scale": "eScale", **{f"{word} {axis}": f"e{word.capitalize()}{axis.upper()}" for word in ("rotation", "translation") for axis in "xyz"}}
@@ -1688,6 +1689,15 @@ class Jobs:
         flows = [(x + 0.5, y) if side == "h" else (x, y + 0.5) for (x, y, side), what in land.edge.items() if FLOWS.search(what) or "water" in what.lower()]
         those = flows or shore if FLOWS.search(name) else shore or flows
         return [(TILE * x, TILE * y) for x, y in sorted(sorted(set(those)), key=lambda at: math.dist(at, middle))]
+
+    def woods(self, area):
+        """Where the trees begin, in meters, what is nearest to the middle of the area first: for "at the edge of the wood". A spot lies on open ground, two steps before a tile that shows trees.
+        Where no tile does, the trees that stand there as things count"""
+        if not self.is_outside(area):
+            return []
+        land = self.land(area)
+        spots = tilesense.where_trees_begin(self.drv.check.files()[f"{area}.are"], land.set) or [(thing[0], thing[1]) for name, thing in self.all_in(area) if A_TREE.search(name)]
+        return sorted(sorted(set(spots)), key=lambda at: math.dist(at, [side * TILE / 2 for side in land.size]))
 
     def green(self, area):
         """The open middle between the houses of a village, in meters, for "on the green": the free tile nearest to all of them, with no road, no water and no furnished place on it. None inside"""
