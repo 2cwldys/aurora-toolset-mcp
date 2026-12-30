@@ -11,6 +11,11 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 621 | 2026-12-29 | [A rowing boat, a cannon, a clock and twenty more things from a few words](0621-a-rowing-boat-a-cannon-a-clock-and-twenty-more-thi.md) |
+| 620 | 2026-12-29 | [Nights that take nobody's day, and the edge of the wood](0620-nights-that-take-nobody-s-day-and-the-edge-of-the.md) |
+| 619 | 2026-12-29 | [Sheep, goats and pigeons come when somebody names them](0619-sheep-goats-and-pigeons-come-when-somebody-names-t.md) |
+| 618 | 2026-12-29 | [Time goes on while somebody plays without the game](0618-time-goes-on-while-somebody-plays-without-the-game.md) |
+| 617 | 2026-12-29 | [Ships that sail from port to port](0617-ships-that-sail-from-port-to-port.md) |
 | 616 | 2026-12-29 | [A game that no list knows still goes first](0616-a-game-that-no-list-knows-still-goes-first.md) |
 | 615 | 2026-12-29 | [A ship with a deck to walk on, and rooms below](0615-a-ship-with-a-deck-to-walk-on-and-rooms-below.md) |
 | 614 | 2026-12-29 | [A schoolhouse with a classroom, rows of desks, and a blackboard](0614-a-schoolhouse-with-a-classroom-rows-of-desks-and-a.md) |
