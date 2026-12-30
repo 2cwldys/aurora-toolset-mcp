@@ -643,6 +643,8 @@ class Reader:
                     row = next((named[name] for name in sorted(named, key=lambda name: ("adult" not in name, len(name))) if re.search(rf"[^\W_] {re.escape(singular(said))}$", name) and len(said) > 3), None)  # "Rat - Small" only says which rat: a small girl was one
                     if not row and len(said) > 3 and len(kin := [name for name in named if re.fullmatch(rf"{re.escape(singular(said))} (?:{trades})", name)]) > 1:  # a lizardfolk: the game has a warrior, a shaman and a chieftain of them
                         row, self.kin = named[next((name for name in kin if name.endswith("warrior")), kin[0])], singular(said)
+                if row and re.fullmatch(rf"{BEAST}|(?:[\w-]+ )?(?:{HERDED})", said, re.I) and re.match(rf"\s+(?:{HANDLES})(?![\w'’-])", self.text[span[1]:], re.I):
+                    continue  # a camel driver is no camel, and a horse trader no horse
                 if row:
                     return re.compile(re.escape(self.text[span[0]:span[1]])).search(self.text, span[0]), row
         return None
@@ -684,6 +686,8 @@ DRAWN = r"painted|drawn|embroidered|stitched|sewn|woven|engraved|etched|carved|p
 PICTURE = r"emblems?|crests?|sigils?|symbols?|signs?|pictures?|paintings?|images?|figures?|motifs?|patterns?|badges?|brooch(?:es)?|pendants?|amulets?|masks?|tattoos?|carvings?|statuettes?"
 WORN_THERE = r"shields?|cloaks?|capes?|tabards?|surcoats?|armou?r|breastplates?|plates?|helmets?|helms?|hoods?|hats?|robes?|gowns?|dress(?:es)?|tunics?|shirts?|coats?|belts?|buckles?|banners?|flags?|staffs?|staves|blades?|hilts?|pommels?|swords?|axes?|bows?|gloves?|boots?|rings?"
 ON_THEM = r"shoulders?|arms?|hands?|fists?|chest|back|neck|cheeks?|legs?|face|forehead|wrists?|gloves?"
+HERDED = r"camels?|dromedar(?:y|ies)|goats?|sheep|pigs?|swine|cows?|cattle|ox(?:en)?|mules?|donkeys?|pon(?:y|ies)|pigeons?|doves?|chickens?|geese|goose|ducks?"
+HANDLES = r"drivers?|herders?|herdsm[ae]n|traders?|dealers?|merchants?|sellers?|breeders?|trainers?|handlers?|keepers?|tamers?|catchers?|hunters?|slayers?|riders?|wranglers?|thie(?:f|ves)|rustlers?|doctors?|owners?|farmers?|lad(?:y|ies)|boys?|girls?|m[ae]n|wom[ae]n"
 PICTURED = tuple(re.compile(rf"(?:(?<![\w-])(?=\w)|(?=,)){pattern}(?![\w-])", re.I) for pattern in (  # what is drawn on something, or sits on somebody, is never the one who is meant. "keep" stays
     rf"(?:,|and|with|bearing|showing|has|having|carrying)\s+(?P<out>(?:an?|the|two|three|his|her|its)?\s*{BEAST}(?: (?:{DRAWN}))?(?: \w+ly)? (?:on|across|over|into|onto) (?:it|them|(?:his|her|its|their|the|each|both) (?:(?:left|right|bare|upper|lower) )?(?:{ON_THEM})))",
     rf"(?:,|and|with|bearing|showing|has|having|carrying)\s+(?P<out>(?:an?|the|two|three|his|her|its)?\s*{BEAST}(?: (?:{DRAWN}))?(?: \w+ly)? (?:on|across|over|into|onto)) (?P<keep>(?:his|her|its|their|the|an?|each|both) (?:[\w-]+ ){{0,3}}?(?:{WORN_THERE}))",

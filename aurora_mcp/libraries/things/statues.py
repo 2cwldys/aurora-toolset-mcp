@@ -3,6 +3,7 @@ around a line, each with its own width and depth, bent into folds"""
 import math
 import re
 
+import furniture
 from recipes import shape
 
 OF = re.compile(r"\b(?P<word>statue|sculpture|monument)(?P<many>s?) (?:of|to|showing|depicting) (?P<whom>(?:(?:an?|the|two|three|four|some|our|their) )?(?:(?!(?:of|with|in|on|at|and|by|from|to|for|near|next|beside|behind|before|between|around|who|that|which|is|are|stands?|standing|holding|carrying|bearing|facing|made|about)\b)[^\W\d][\w'’-]* ?){1,6})", re.I)
@@ -11,17 +12,39 @@ WHO = {"knight": "knights?|warriors?|soldiers?|guards?|guardians?|paladins?|crus
        "woman": "women|woman|maidens?|girls?|goddess(?:es)?|lad(?:y|ies)|priestess(?:es)?|nymphs?|muses?|heroines?|princess(?:es)?", "angel": "angels?|seraphs?", "lion": "lions?"}
 
 
+def of_each(whom):
+    """What one of several is called: "old king statue" for "statues of two old kings" """
+    said = re.sub(r"^(?:an?|the|two|three|four|some|our|their) ", "", whom.strip(), flags=re.I).lower()
+    return f"{furniture.one_of(said)} statue"
+
+
 def plain(text):
     """(the words with "king statue" for "statue of the old king Harald", what it is called) for whoever cuts them at each "of" and "with" """
     if not (hit := OF.search(text)):
         return text, ""
     who = next((name for name, said in WHO.items() if re.search(rf"\b(?:{said})\b", hit["whom"], re.I)), None)
-    if not who or re.search(r"\b(?:head|bust|skull|sword|horse|dragon|hand)s?\b", hit["whom"], re.I):
+    if not who or re.search(rf"\b(?:{WHO[who]})['’]", hit["whom"], re.I) or re.search(r"\b(?:head|bust|skull|sword|horse|dragon|hand)s?\b", hit["whom"], re.I):
         return text, ""
     end, jug = hit.end(), JUG.match(text, hit.end() - (hit[0][-1] == " ")) if who == "woman" else None
     if jug:
         who, end = "jug bearer", jug.end()
-    return f"{text[:hit.start()]}{who}{'' if jug else ' statue'}{hit['many']} {text[end:]}", "" if hit["many"] else " ".join(text[hit.start():end].split()).lower()
+    return f"{text[:hit.start()]}{who}{'' if jug else ' statue'}{hit['many']} {text[end:]}", of_each(hit["whom"]) if hit["many"] else " ".join(text[hit.start():end].split()).lower()
+
+
+OTHERS = re.compile(r"\b(?:dwar(?:f|ves|ven)|dwarfs|el(?:f|ves|ven|fin)|half-?\w+|halflings?|gnom\w+|orc\w*|goblins?|hobgoblins?|kobolds?|trolls?|ogres?|giants?|demons?|devils?|skeletons?|skeletal|undead|lich|vampires?|drow|centaurs?|mer\w+|lizard\w*|cats?|snakes?|child|two|three|four)\b", re.I)
+NOT_SO = re.compile(r"\s*(?:(?:on|riding|who rides) (?:an? |the |his |her )?(?:[\w-]+ )?(?:horse|horseback|steed|pony|dragon|throne|griffin|chair|wolf|boar)|and (?:his|her)|(?:with|holding|carrying|who (?:holds|carries)) (?P<what>.+))", re.I)
+
+
+def ours(text):
+    """Whether this statue is one of ours: "a statue of the old king Harald", "a knight statue". That of a dwarf king, of the king's dog, or of a knight on a horse is another one"""
+    if hit := OF.search(text):
+        who = next((name for name, said in WHO.items() if re.search(rf"\b(?i:{said})\b(?!['’])(?! [a-z])", hit["whom"])), None)
+        shape, rest = plain(text)[0], text[hit.end() - (hit[0][-1] == " "):]
+        if not who or OTHERS.search(hit["whom"]) or shape == text:
+            return False
+        no = NOT_SO.match(rest)
+        return not no or who == "woman" and bool(JUG.match(rest)) or bool(no["what"] and re.search(rf"\b(?:{HAS[f'{who} statue']})\b", no["what"], re.I))
+    return any(re.search(rf"\b(?:{said(who)})$", text.strip(), re.I) for who in WHO) and not OTHERS.search(text)
 
 
 HAS = {"knight statue": "swords?|helmets?|helm|visor|cloak|cape|armou?r|plate|closed", "king statue": "crowns?|crowned|scept(?:er|re)|orb|beard(?:ed)?|cloak|robes?", "queen statue": "crowns?|crowned|scept(?:er|re)|orb|gown|robes?|cloak",

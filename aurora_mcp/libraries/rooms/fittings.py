@@ -1,5 +1,6 @@
 """What a wish says of the place itself, its rooms, its furniture and its doors, and whether that is there: for demands.HEARS and demands.CHECKS. What a room is, one sees by what stands in it. It
 reads the files of the module or of a preview"""
+import contextlib
 import math
 import re
 
@@ -68,6 +69,27 @@ def named(text):
     return sorted(found)
 
 
+def statue_with(wish, end):
+    """What it has or sits on, right behind it: " with a child", " on a horse". Then it is another one"""
+    return (re.match(r"\s*(?:with|on|riding|holding|carrying|and|who (?:holds|rides|carries))\s+(?:(?:an?|the|his|her|two)\s+)?(?:[\w-]+\s+)?[\w-]+", wish[end:].split(".")[0]) or [""])[0].rstrip() if end else ""
+
+
+def our_statue(words):
+    """Whether make_thing has a shape for the statue that these words name: a knight, a king, a lion. The game's own statue only gets the name"""
+    with contextlib.suppress(ImportError):  # the library things may not hang on the shelf
+        import statues
+        return statues.ours(words)
+    return False
+
+
+def with_jug(wish, shows):
+    """Where "with a jug" ends behind "of a woman", or 0: it is part of the statue, and no jug that stands there"""
+    with contextlib.suppress(ImportError):
+        import statues
+        return (hit := statues.JUG.match(wish, shows.end() - (shows[0][-1:] == " "))) and our_statue(f"a statue{wish[shows.start():hit.end()]}") and hit.end() or 0
+    return 0
+
+
 def whose(words, so_far):
     """The Demand for the person that these words mean, or None: "the judge" and "Harrow" are Judge Harrow"""
     first = words.lower().split()[0]
@@ -101,9 +123,9 @@ def hears(wish, so_far=()):
             taken.append((hit.start("words"), hit.start("words") + len(words)))
     folk = [one for one in so_far if one.kind == "person" and one.many]
     held = [hit.span() for hit in furniture.books_held(wish) if hit["holds"] and folk or any(one.end <= hit.start() and not re.search(r"[.;:!?\n]", wish[one.end:hit.start()]) for one in folk)]  # they are read, see life/doing.py
-    known = set()
+    known, jugs = set(), []
     for start, end in named(wish):
-        if not free(start, end) or any(a < end and start < b for a, b in held):
+        if not free(start, end) or any(a <= start and end <= b for a, b in jugs) or any(a < end and start < b for a, b in held):
             continue
         if re.fullmatch(demands.SHADES, wish[start:end], re.I) and not re.search(r"\bof\s+$", wish[:start], re.I):  # "banners in blue and gold"
             continue
@@ -136,17 +158,23 @@ def hears(wish, so_far=()):
             out += [Demand(words, "thing", demands.number(words, wish[start:end].lower()), start=begin, how=f'{how}\nfurnish(area="AREA", what="{words}")\nmake_thing(what="{words}", area="AREA")'), Demand(where, "thing", about=words, start=begins, how=how)]
             continue
         shows = None if no or not any(role in furniture.IMAGES for _, _, role in furniture.spans(words.lower())) else furniture.of_whom(wish, end)
+        jug = with_jug(wish, shows) if shows else 0
+        if jug:
+            jugs.append((shows.end(), jug))
         if shows and not place:
-            what = wish[begin:shows.end()].rstrip()
-        at = None if place or no else furniture.laid(wish, begin, shows.end("whom") - len(shows["whom"]) + len(shows["whom"].rstrip()) if shows else end)
+            what = wish[begin:jug or shows.end()].rstrip()
+        at = None if place or no else furniture.laid(wish, begin, jug or (shows.end("whom") - len(shows["whom"]) + len(shows["whom"].rstrip()) if shows else end))
         turned = None if place or no or at else TURNED.search(wish[:begin])
         turned = turned if turned and (items_like(turned["what"]) or whose(turned["what"], so_far)) else None
         what = f"{what} {turned['at'][0].lower()}{turned['at'][1:]}" if turned else what
         both = f"{what} {at[0][0].lower()}{at[0][1:]}" if at else what
         ways = [f'furnish(area="AREA", what="{both}")', *([f'furnish(area="AREA", what="{what}")'] if at else []), f'make_thing(what="{both}", area="AREA")']  # in the middle there may be no room left
+        if any(role in ("statue", "great statue") for _, _, role in furniture.spans(words.lower())) and our_statue(wish[begin:jug or (shows.end() if shows else end)] + (statue_with(wish, shows.end() if shows else end) if not jug else "")):
+            ways = [ways[-1], *([f'make_thing(what="{what}", area="AREA")'] if at else []), *ways[:-1]]
         out.append(Demand(words, "thing", 0 if no else demands.number(words, wish[start:end].lower()), start=begin, how="" if no else "\n".join(ways)))
         if shows:
-            out.append(Demand(shows[0].strip(), "thing", about=words, start=wish.index(shows[0].strip(), shows.start()), how=ways[0]))
+            its = wish[shows.start():jug or shows.end()].strip()
+            out.append(Demand(its, "thing", about=words, start=wish.index(its, shows.start()), how=ways[0]))
         if turned:
             out.append(Demand(turned["at"], "thing", about=words, start=turned.start("at"), how=f'furnish(area="AREA", what="{what}")'))
         if at and at[1] not in {one.start for one in out if one.about}:
@@ -155,7 +183,7 @@ def hears(wish, so_far=()):
             till = place.end() if items_like(place[2].split()[-1]) or " " not in place[2] else place.start(2) + len(place[2].split()[0])
             ring = re.search(r"\bin\s+an?\s+(?:wide\s+|half\s+)?(?:circle|ring)\s+$", wish[end:place.start(1)], re.I)
             begins = end + ring.start() if ring else place.start(1)
-            out.append(Demand(wish[begins:till], "thing", about=words, start=begins, how=f'furnish(area="AREA", what="{wish[begin:till]}")'))
+            out.append(Demand(wish[begins:till], "thing", about=words, start=begins, how=f'{"make_thing" if ways[0].startswith("make_thing") else "furnish"}(area="AREA", what="{wish[begin:till]}")'))
     for hit in SITS_BEHIND.finditer(wish):  # "a judge sits between two guards behind a high table": nobody asks for the table in any other way
         his = next((one for one in reversed(so_far) if one.kind == "doing" and one.start < hit.start() and one.about and not re.search(r"[.;!?\n]", wish[one.start:hit.start()])), None)
         noun = furniture.one_of(hit["thing"].lower().split()[-1])
@@ -289,8 +317,11 @@ def thing_checked(demand, plan, files, areas):
         return (THERE, "") if len(have) >= demand.many else (MISSING, f"{len(have)} of {demand.many}")
     items = standing(files, areas)
     if demand.about and SHOWS.match(demand.words):  # who points at the picture reads it
-        those, whom = [item for _, item in items if (its := items_like(demand.about)) and its(item)], {word for word in re.findall(r"[\w'’-]+", demand.words.lower())[1:] if word not in ("the", "a", "an")}
-        return (THERE, "") if any(whom <= set(re.findall(r"[\w'’-]+", item.words)) for item in those) else (WRONG, "its name does not say so") if those else (MISSING, f"no {demand.about} there")
+        those, says = [item for _, item in items if (its := items_like(demand.about)) and its(item)], lambda words: {furniture.one_of(word) for word in re.findall(r"[\w'’-]+", words.lower())}  # "of two kings", and each is a King Statue
+        whom, _, jug = re.sub(r"^\w+\s+", "", demand.words.lower()).partition(" with ")
+        beside = items_like(jug) if jug else None  # furnish sets a pot beside the statue of a woman
+        whom, jug = ({word for word in says(some) if word not in ("the", "a", "an")} for some in (whom, jug))
+        return (THERE, "") if any(whom <= says(item.words) and (jug <= says(item.words) or beside and any(beside(other) for _, other in items)) for item in those) else (WRONG, "its name does not say so") if those else (MISSING, f"no {demand.about} there")
     if demand.about:
         place = None if furniture.part_of(demand.words) in ("left", "right") else AT.match(f" {demand.words}")  # nothing in the files is called "the right"
         its = items_like(demand.about)

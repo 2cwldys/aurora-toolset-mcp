@@ -78,7 +78,8 @@ def made(words, wish, end):
 
 
 def hears(wish, so_far=()):
-    taken, out = [(one.start, one.end) for one in so_far if one.kind and not (one.kind == "thing" and (one.how.startswith("make_thing(") or GROWN.search(one.words)) or one.kind == "thing" and SAID.fullmatch(one.words.split()[-1]) or one.kind == "looks" and GLOWING.fullmatch(one.words))], []
+    out = played(wish, so_far)
+    taken = [(one.start, one.end) for one in so_far if one.kind and not (one.kind == "thing" and not one.about and (one.how.startswith("make_thing(") or GROWN.search(one.words)) or one.kind == "thing" and SAID.fullmatch(one.words.split()[-1]) or one.kind == "looks" and GLOWING.fullmatch(one.words))]
     for hit in SAID.finditer(wish):
         if re.search(r"\b(?:one|he|she|it|who|that|and)\s+$", wish[:hit.start()], re.I) and hit[0].lower().endswith("s") and re.match(r"\s+(?:the|an?|his|her|their|some|coal|earth|sand|snow|dirt|dung|wood|grain|wheat|ore|gravel)\b", wish[hit.end():], re.I):
             continue  # "one shovels coal" has a shovel in no other way than in their hands
@@ -163,20 +164,68 @@ def grows(wish, so_far=()):
     return out
 
 
+ANYWHERE = ("grand piano", "piano", "organ", "market cross", "palisade")  # words that mean nothing else, so they are heard outside of a list, too
+ON_POSTS = r"\s+(?:on|with|between)\s+(?:[\w'’-]+\s+){0,2}(?:posts|poles)\b"
+A_SHADE = rf"\b(?:(?:palm(?:[- ](?:roofed|leaf|thatched))?|thatched|straw|reed)\s+)?(?:sun ?(?:shades?|sails?)|awnings?|(?<=roofed\s)shades?|(?<=thatched\s)shades?|shades?(?={ON_POSTS}))\b(?:{ON_POSTS})?"  # no "canopy": that one is of leaves or of stars
+NAMED = re.compile("|".join((*(recipes.SHAPES[name].words.pattern for name in ANYWHERE), A_SHADE)), re.I)
+IS_THERE = re.compile(r"(?:^|[.,;:!?\n]|\b(?:and|with|has|have|there (?:is|are|stands?)|stands?|(?<=[a-z] )between|a?round (?:it|the [\w'’-]+) (?:runs|goes)))\s*$", re.I)  # not "the heart is an organ" or "he builds an organ"
+AT_IT = re.compile(r"\b(?:play(?:s|ing)?(?: on)?|(?:sit(?:s|ting)?|waits?|stands?|sings?|practices?) (?:at|by|beside|near|behind)|leans? (?:on|against|over)|in the shade of|under|beneath|below)\s+$", re.I)  # "a bard plays the piano": then one has to be there
+
+
+def stands(wish, so_far=()):
+    """demands.WHOLE: an organ, a piano, a market cross, a palisade or an awning that stands there. Only a list of things knew them, "a market cross" was a market, and "A palisade." an area by that name"""
+    out, rings = [], closes(wish, so_far)
+    for hit in NAMED.finditer(wish):
+        start = demands.whole(wish, hit.start())
+        if two := re.search(r"\b(?:an?|the|some|two|three|four)\s+(?:[a-z]+\s+){1,2}and\s+(?:[a-z]+\s+){1,2}(?:striped?|checkered|checked)\s+$", wish[:hit.start()], re.I):
+            start = two.start()  # "a red and white striped awning" ended at its "and"
+        words = wish[start:hit.end()]
+        if any(ring.start <= start < ring.end for ring in rings):
+            continue
+        first = re.match(r"the\s", words, re.I) and not re.search(r"\w", re.split(r"[.!?\n]", wish[:start])[-1]) and not NAMED.search(wish[:start])  # "The market cross stands in the middle"
+        if (re.match(rf"{A_FEW}\s", words, re.I) or first) and IS_THERE.search(wish[:start]):
+            out += [Demand(words, "thing", demands.number(bare := re.sub(rf"{ON_POSTS}$", "", words, flags=re.I), bare.split()[-1].lower()), start=start, how=made(words, wish, hit.end())), *set_on(words, wish, start)]
+            if ring := re.match(r"\s+(?P<at>(?:all\s+)?a?round\s+(?:it|(?:the|an?)\s+[\w'’-]+))\b", wish[hit.end():], re.I):  # of a whole village: no call goes around that, and one piece is no ring
+                out.append(Demand(ring["at"], "thing", about=words, start=hit.end() + ring.start("at")))
+    return out
+
+
+def played(wish, so_far=()):
+    """The piano of "a bard plays the piano" and the palisade of "a camp behind a palisade", if the wish names it nowhere else. These words stay with who hears what the bard does"""
+    out, there = [], [one for one in so_far if one.kind == "thing" and NAMED.search(one.words)]
+    for hit in NAMED.finditer(wish):
+        start = demands.whole(wish, hit.start())
+        words = wish[start:hit.end()]
+        if (AT_IT.search(wish[:start]) or re.search(r"\b(?:behind|before|inside|within)\s+$", wish[:start], re.I) and re.match(r"an?\s", words, re.I)) and not any(furniture.one_of(words.lower().split()[-1]) in one.words.lower() for one in (*there, *out)):
+            one = re.sub(r"^(?:the|his|her|their|its)\s", "a ", words, flags=re.I)
+            one = re.sub(r"^a (?=[aeiou])", "an ", one) if re.match(r"a\s", one) else one
+            out.append(Demand(words, "thing", 1, start=start, how=f'make_thing(what="{one}", area="AREA")'))
+    return out
+
+
 RINGED = re.compile(rf"(?:an?|some|{demands.NUMBER.pattern})\s+(?:(?!(?:and|or|of|with|in|on|at|by|for|the|an?)\b)[\w'’-]+,?\s+){{0,3}}?(?:hedge(?:s|rows?)?|fences?|railings?|palisades?|walls?)(?:\s+(?:that\s+)?(?:goes|runs|stands))?(?:\s+all)?\s+a?round\s+(?P<it>it\b|(?:the|an?|his|her|their)\s+(?P<what>(?:(?!(?:and|or|of|with|in|on|at|by|for|that|which|is|where)\b)[\w'’-]+\s+){{0,2}}?[\w'’-]+)(?=\s*(?:$|[.,;:!?\n]|(?:and|or|of|with|in|on|at|by|for|that|which|is|where)\b)))", re.I)
 OF_TOWNS = re.compile(r"\b(?:villages?|towns?|cit(?:y|ies)|castles?|forts?|hamlets?|settlements?|camps?)$", re.I)  # their walls are ground, which villages knows
+
+
+A_RING = r"(?P<ring>(?:an?|some)\s+(?:(?!(?:and|or|of|with|in|on|at|by|for|the|an?)\b)[\w'’-]+,?\s+){0,3}?(?:hedge(?:s|rows?)?|fences?|railings?|palisades?))"
+ITS_PLACE = r"(?P<it>it\b|(?:the|an?|his|her|their)\s+(?P<what>(?:(?!(?:and|or|of|with|in|on|at|by|for|that|which|is|where)\b)[\w'’-]+\s+){0,2}?[\w'’-]+))"
+RINGS = [re.compile(said, re.I) for said in (  # other ways to say it
+    rf"{A_RING}\s+(?:(?:that|which)\s+)?(?:surrounds|encloses|encircles)\s+{ITS_PLACE}(?=\s*(?:$|[.,;:!?\n]|(?:and|with|in|on|at|by|that|which)\b))", rf"{A_RING}\s+(?:(?:that|which)\s+)?closes\s+{ITS_PLACE}\s+in\b",
+    rf"\b(?:all\s+)?a?round\s+{ITS_PLACE}\s+(?:runs|goes|stands|is)\s+{A_RING}\b", rf"(?:lies\s+|stands\s+)?\b(?:behind|inside|within)\s+{A_RING}\b(?P<it>)(?P<what>)")]
+BEFORE_IT = re.compile(r"\bcamp\s+$", re.I)  # "a camp behind a palisade", but "a man behind a hedge"
+CAMP = re.compile(r"\bcamps?$", re.I)  # no ground of the game has a palisade around a camp
 
 
 def closes(wish, so_far=()):
     """demands.WHOLE: a hedge, a fence or a wall that goes around something: make_thing closes it in and leaves a gap. "It" is what was named last"""
     out = []
-    for hit in RINGED.finditer(wish):
+    for hit in (*RINGED.finditer(wish), *(hit for ring in RINGS for hit in ring.finditer(wish) if hit["it"] or BEFORE_IT.search(wish[:hit.start()]))):
         its = next((one for one in reversed(so_far) if one.kind in ("area", "room", "thing") and not one.about and one.end <= hit.start()), None)
         said = [*re.finditer(r"\b(?:an?|the)\s+(?:[\w'’-]+\s+){0,2}?([\w'’-]+)(?=\s*(?:[.,;:!?\n]|(?:and|with|in|on|at|by|that|which|is|has)\b))", wish[:hit.start()], re.I)]  # who heard it before may leave it out this time
-        what = hit["what"] or (its.words.split()[-1].lower() if its else said[-1][1].lower() if said else "")
-        if not what or OF_TOWNS.search(what):
+        what = hit["what"] or "camp" * (hit["it"] == "") or (its.words.split()[-1].lower() if its else said[-1][1].lower() if said else "")
+        if not what or OF_TOWNS.search(what) and not (CAMP.search(what) and re.search(r"palisades?|fences?", hit[0], re.I)):
             continue
-        goes = f"{hit[0][:hit.start('it') - hit.start()]}the {what}"
+        goes = f"{hit[0][:hit.start('it') - hit.start()]}the {what}" if hit.re is RINGED else f"{hit['ring']} around the {what}"
         out.append(Demand(hit[0], "thing", 1, start=hit.start(), how=f'make_thing(what="{goes[0].lower()}{goes[1:]}", area="AREA")'))
     return out
 
@@ -215,7 +264,7 @@ NEXT = 4.6  # meters from the middle of one piece of a hedge to that of the next
 
 def closed_in(demand, files, areas):
     """demands.CHECKS, before those that look for one thing of that name: whether pieces of it stand all around what these words name"""
-    if demand.kind != "thing" or not demand.many or not (ring := RINGED.fullmatch(demand.words)):
+    if demand.kind != "thing" or not demand.many or not (ring := RINGED.fullmatch(demand.words) or next((hit for some in RINGS if (hit := some.fullmatch(demand.words))), None)):
         return None
     noun = re.sub(r"(?:rows?|s)$", "", re.search(r"hedge\w*|fences?|railings?|palisades?|walls?", ring[0], re.I)[0].lower())
     what = re.search(r"\baround (?:the )?([^\"]+)\"", demand.how)
@@ -240,7 +289,7 @@ def closed_in(demand, files, areas):
 
 
 def shapes_of(words):
-    return [shape for shape in KNOWN.values() if (hit := [*shape.words.finditer(words.lower())]) and hit[-1].end() == len(words)]
+    return [shape for shape in (*KNOWN.values(), *(recipes.SHAPES[name] for name in ANYWHERE)) if (hit := [*shape.words.finditer(words.lower())]) and hit[-1].end() == len(words)]
 
 
 def named(shape, files, areas):

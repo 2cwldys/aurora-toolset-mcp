@@ -128,9 +128,13 @@ def sized(shape, given=None, whole=None, larger=1.0, longer=None):
     return tuple(size)
 
 
+STANDS = re.compile(r"\s+(?:that |which )?stands?\s+(?=(?:in|on|at|by|before|behind|beside|near|next to|between|against|under|to the (?:left|right))\s)", re.I)  # "a statue stands behind the throne" is no stand
+
+
 def understood(text, material="", pattern="", trim="", says=""):
     """What somebody wants, from their words. What is given beside them counts more"""
     text, called = statues.plain(re.sub(r"\b(?:chart|map)(s?) of the (?:night )?(?:stars|sky|heavens)\b", r"star chart\1", str(text), flags=re.I))
+    text = STANDS.sub(" ", text)
     wish = heard(text, material, pattern, trim, says)
     if wish.shape in statues.HAS:
         alive = wish.main == "stone" and not material  # "a stone lion" only tells that it is no living one
@@ -149,6 +153,9 @@ HOLDS = re.compile(r"\b(?P<it>barrels?|kegs?|casks?|sacks?|crates?) (?P<what>(?:
                    r"barley|oats|corn|salt|sugar|potatoes|turnips|carrots|onions|cabbages|apples|pears|fish|herrings?|gunpowder|powder|pitch|tar|nails))\b", re.I)  # of what is in it, and not of what it is made
 HAY = re.compile(r"\b(?:(?:hay|straw) ?(?P<one>carts?|wagons?)|(?P<two>carts?|wagons?) (?:(?:full |loaded |laden )?(?:of|with)|(?:that )?carr(?:ies|ying)) (?:some )?(?:hay|straw))\b", re.I)
 
+SHADE = re.compile(r"\b(?:(?P<cloth>awnings?|canop(?:y|ies)(?! beds?\b| of\b)|sun ?sails?|cloth (?:sun ?)?shades?)|(?P<it>(?:palm[- ]?(?:roofed|leaf|thatched) |thatched |straw |reed )?(?:sun ?(?:shades?|roofs?)|shades?|(?:shade|shady) (?:roofs?|shelters?)|(?:palm(?:[- ]leaf)?|thatched|straw|reed) roofs?)"
+                   r"(?= (?:on|with|over|held (?:up )?by) (?:\w+ ){0,2}(?:posts|poles)\b)))(?: (?:that (?:hangs|is|stands) )?(?:on|with|over|between|held (?:up )?by) (?:\w+ ){0,2}(?:posts|poles)\b)?", re.I)
+
 
 def heard(text, material="", pattern="", trim="", says=""):
     """The same, by what is said alone"""
@@ -166,6 +173,12 @@ def heard(text, material="", pattern="", trim="", says=""):
         its = hit["one"] or hit["two"]
         wish = heard(f"{text[:hit.start()]}{its}{text[hit.end():]}", material, pattern, trim, says)
         return wish._replace(goods="hay", called=f"hay {furniture.one_of(its.lower())}") if wish.shape == "cart" else wish
+    if (hit := SHADE.search(str(text))) and not shapes_in(str(text)[:hit.start()].lower()):  # on four posts it was one of them, and an awning was of straw
+        wish = heard(f"{text[:hit.start()]}sunshade{text[hit.end():]}", material, pattern, trim, says)
+        if hit["cloth"] and not material and not paintbox.materials_in(str(text)[:hit.start()].lower()):
+            cloth = lambda look: re.sub(r"\b(?:wood|straw|stone|metal|cloth)$", "linen", look)  # a color alone
+            wish = wish._replace(main=cloth(wish.main) or "linen", trim=trim or cloth(wish.trim), other=cloth(wish.other))
+        return wish._replace(called=furniture.one_of((hit["cloth"] or hit["it"]).lower())) if wish.shape == "sunshade" else wish
     if (sold := next(((kind, hit) for kind, said in SOLD if (hit := said.search(str(text)))), None)):
         kind, hit = sold
         kinds = [kind, *(more for more, said in GOODS if more != kind and re.search(rf"\b(?:{said})\b", hit["goods"] or hit[0], re.I))]

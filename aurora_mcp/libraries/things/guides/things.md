@@ -12,7 +12,7 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
   - to keep things in: box, lidded box, open box, crate, chest, barrel, cabinet, sack
   - furniture: table, round table, bench, stool, chair, throne, bed, shelf, bookcase, mirror, weapon rack, blackboard, stuffed owl
   - buildings and graves: post, pillar, broken pillar, obelisk, pedestal, altar, sarcophagus, coffin, gravestone, grave cross, painted cross, fence, palisade (pointed logs, 2.8 m), gate, wall, arch, stairs, platform,
-    barricade, well, fountain, tent, market stall (with vegetables, fruit, bread, cheese, fish, cloth or flowers on it)
+    barricade, well, fountain, tent, sunshade (a palm roof on four posts, or an awning of cloth), market stall (with vegetables, fruit, bread, cheese, fish, cloth or flowers on it)
   - signs: sign, signpost, noticeboard, banner, rug
   - light: brazier, campfire, lamp post, lantern, torch, candle, candelabra
   - vessels: cauldron, pot, pan, urn, bowl, goblet, bottle, bucket, trough

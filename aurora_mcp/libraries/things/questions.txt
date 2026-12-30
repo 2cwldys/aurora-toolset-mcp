@@ -14,7 +14,7 @@ guide things ~ How many: four chairs; a dozen barrels
 guide things ~ Where:** "at 40, 30": put it next to the well
 guide things ~ I did not use these words: it did not do what I said; it looks different from what I wanted
 guide things ~ To change it: change my own thing later; other color for the altar; make it larger
-guide things ~ Larger things from parts: build something out of parts; gallows; market stall; scaffold; bridge of planks; throne of bones; combine shapes; cannon
+guide things ~ Larger things from parts: build something out of parts; gallows; market stall; sunshade; awning on posts; scaffold; bridge of planks; throne of bones; combine shapes; cannon
 
 lesson own_things: own objects; altar; statue; model from blender; sign
 guide things ~ on a table: playing cards on a table; dice and coins for gamblers

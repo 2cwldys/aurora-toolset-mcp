@@ -4303,3 +4303,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Two carts beside the inn" made an inn** (`interiors.wished`): a room was looked for before the palette was, so forty stools and a bar came. What stands before "beside" and is in the palette counts first.
   Test: the same.
 - **A hay cart was made of hay, wheels and all** (`maker.HAY`, `maker.HOLDS`): what something carries or holds is no material. It belongs to its name: "Barrel Of Beer". Test: `test_what_is_in_it_and_what_it_carries`.
+- **A statue of a knight was any statue with a knight's name** (`fittings.our_statue`, `statues.ours`): a wish went to furnish first, which has one figure for all. Where things has a shape, make_thing comes first
+  now; a dwarf king, the king's dog and a knight on a horse stay with furnish. The check takes either. Tests: test_a_statue_that_has_a_shape_is_made, test_either_statue_will_do
+- **"A statue of an angel stands behind the throne" was a marble stand** (`maker.STANDS`): "stands" is a word for a pedestal, too. Before a place it says what the thing does.
+  Test: test_what_they_do_there_is_no_word_for_them
+- **"An organ, and a bard plays it" had no organ, and "A palisade." was an area** (`wished.stands`, `wished.played`): the words of the larger shapes were only heard in a list of things. An organ, a piano, a market
+  cross and a palisade mean nothing else, so they are heard anywhere, and before the library that knows places. Whoever plays the piano needs one. "Closes it in", "surrounds it" and "a camp behind a palisade" are
+  rings as well. Around a whole village no call goes: there "around it" stays open. Tests: test_an_organ_and_a_palisade_are_heard_anywhere, test_other_words_for_a_ring
+- **"A goat herder" was a goat, and "a camel driver" a camel** (`people.HANDLES`): the first creature whose name is in the words was meant. Behind an animal, a word for who drives, sells, keeps or hunts it makes
+  it somebody. A goblin hunter stays a goblin: no animal. Test: `test_a_pack_camel_and_its_driver`.
+- **A camel's legs did not fold, and a scorpion stung the ground below itself** (`farmyard.rested`, `crawlers.py`): legs that look for the ground can't lie under a body, so lying down has angles of its own. A tail
+  that comes over the back needs its bends summed up: look at where the last joint is when it hits. An animal that sleeps plays the movement of a dead one (`cdead`): a camel that slept lay there with stiff legs. It folds its legs now and lays its neck on the ground, which is right for both. Tests: `test_a_camel_folds_its_legs_and_lies_down`, `test_a_scorpion_stings_over_its_head`.
+- **A new field in the middle of a NamedTuple moved the values behind it** (`farmyard.Kind`): the cat's way to sit became another field without any error. New fields come last, with a default.
+- **"A sunshade on four posts" was a post, and a blue awning had leaves** (`maker.SHADE`): what a thing stands on is the last word, and that one counts. A color alone takes the kind of material that the shape has, so
+  an awning says linen itself. "A canopy" in a wish may be of leaves, so only make_thing takes it for one. Tests: `test_a_shade_stands_on_its_posts`, `test_an_organ_and_a_palisade_are_heard_anywhere`.

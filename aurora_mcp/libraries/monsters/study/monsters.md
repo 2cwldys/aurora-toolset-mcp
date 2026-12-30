@@ -11,8 +11,9 @@ The blue one is a troll in a new color. The small one is the same troll at half 
 
 <a id="sheep-goats-and-pigeons"></a>
 <a id="sheep-goats-pigs-and-pigeons"></a>
+<a id="sheep-goats-pigs-cats-and-pigeons"></a>
 
-## Sheep, goats, pigs, cats and pigeons
+## Sheep, goats, pigs, cats, pigeons, camels and scorpions
 The game has none of these, so they are ready here. Each has bones, a body and 42 movements of its own: it grazes, roots in the earth, washes itself or pecks, looks around, walks, flees, falls and dies.
 
 <div align="center">
@@ -24,7 +25,7 @@ make_person("six sheep graze on the hill", area="Hill")
 make_person("a boy herds two goats at the edge of the wood", area="Hill")
 ```
 
-One sentence is enough: whoever is still missing is made along with it. The boy gets his goats, and they stand beside him. The name says how it looks: *Black Sheep*, *Ram*, *Lamb*, *Billy Goat*, *Gray Goat*, *Pig*, *Black Pig*, *Piglet*, *Black Cat*, *Ginger Cat*, *Kitten*, *White Dove*. They are animals with the abilities of a deer, a boar or a chicken, and wear and say nothing.
+One sentence is enough: whoever is still missing is made along with it. The boy gets his goats, and they stand beside him. The name says how it looks: *Black Sheep*, *Ram*, *Lamb*, *Billy Goat*, *Gray Goat*, *Pig*, *Black Pig*, *Piglet*, *Black Cat*, *Ginger Cat*, *Kitten*, *White Dove*, *Camel*, *Pack Camel*. They are animals with the abilities of a deer, a boar or a chicken, and wear and say nothing.
 
 <div align="center">
 <img src="../../../../docs/images/monsters_cats.webp" alt="A black cat sleeps on the floorboards beside a fireplace of gray bricks, and a striped cat with a white breast, white paws and green eyes sits behind a bar and looks up" width="100%">
@@ -35,6 +36,13 @@ make_person("a black cat sleeps by the fire\na stray cat sits next to the innkee
 ```
 
 A cat sits by itself: it licks a paw, wipes its ear with it and looks around. No animal takes a chair from a guest, and one that sleeps lies there without the snoring of a man.
+
+```python
+make_person("two pack camels rest beside the well", area="Desert")
+make_person("a giant scorpion guards the tomb", area="Desert")
+```
+
+A camel walks with both legs of a side together, folds its legs under itself to lie down, and chews. A pack camel carries a blanket, bags, a rolled carpet and a jug. The scorpion is the one of them that fights: 1.5 m long, brown or black, it grabs with its claws and strikes over its head with the sting. *Huge Scorpion* is nearly twice as large. A camel driver or a goat herder is a person, with or without the animals.
 
 ## Say it like this
 
