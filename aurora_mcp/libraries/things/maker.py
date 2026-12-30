@@ -82,6 +82,31 @@ def shapes_in(text, inside=()):
     return sorted(out)
 
 
+COUNTED = {word: n for n, word in enumerate("one two three four five six seven eight nine ten eleven twelve".split(), 1)} | {"fifteen": 15, "twenty": 20, "thirty": 30}
+TIMES = {"half": 0.5, "twice": 2.0, "double": 2.0, "thrice": 3.0}
+LIKE = {"child": 1.2, "dwarf": 1.3, "halfling": 1.0, "man": 1.8, "woman": 1.7, "person": 1.8, "human": 1.8, "horse": 2.2, "ogre": 3.0, "giant": 5.0, "house": 6.0, "tree": 7.0}  # m high
+UP_TO = {"knee": 0.5, "waist": 1.0, "hip": 0.95, "chest": 1.35, "shoulder": 1.5, "head": 1.8, "man": 1.8}
+UNSAID = rf"\b(?P<much>half|twice|double|thrice|(?:{'|'.join(COUNTED)}|\d+(?:\.\d+)?) times)?,? ?as (?P<way>tall|high|big|large|long|wide) as an? (?:(?:grown|full-grown|tall|living|real) )?(?P<like>{'|'.join(LIKE)})\b"
+IN_WORDS = re.compile(rf"\b(?P<n>{'|'.join(COUNTED)})(?P<half> and a half)?(?=[ -](?:meters?|metres?|cm|feet|foot|ft|inch(?:es)?)\b)", re.I)
+
+
+def in_meters(text):
+    """The same words, with each size as a number: "three meters wide" is 3 meters wide, and "twice as tall as a man" 3.6 m high"""
+    text = IN_WORDS.sub(lambda hit: f"{COUNTED[hit['n'].lower()] + 0.5 * bool(hit['half']):g}", str(text))
+    text = re.sub(r"(?<=\d)-(?=(?:meters?|metres?|feet|foot|cm|inch)\b)", " ", text, flags=re.I)
+
+    def said(hit):
+        much = (hit["much"] or "").lower().split()
+        times = 1.0 if not much else TIMES.get(much[0]) or COUNTED.get(much[0]) or float(much[0])
+        return f"{times * LIKE[hit['like'].lower()]:.4g} m {'high' if hit['way'].lower() in ('tall', 'high', 'big', 'large') else hit['way'].lower()}"
+    text = re.sub(UNSAID, said, text, flags=re.I)
+    return re.sub(rf"\b({'|'.join(UP_TO)})[ -]high\b", lambda hit: f"{UP_TO[hit[1].lower()]:g} m high", text, flags=re.I)
+
+
+AS_LONG = rf"(?:(?:\d+(?:\.\d+)?|{'|'.join(COUNTED)})(?: and a half)?[ -]?(?:meters?|metres?|m|cm|feet|foot|ft)[ -](?:in )?(?:{'|'.join(WAYS)})|{UNSAID[2:-2]}|(?:{'|'.join(UP_TO)})[ -]high)"  # a size as people say it, for whoever reads a wish
+SIZED_STATUE = re.compile(r"\b(?:statue|sculpture)s?\b(?: of (?:an? |the |some )?(?:(?:old|forgotten|unknown|ancient|nameless|dead|great) )*(?:(?P<she>goddess(?:es)?|heroine)|gods?|deity|deities|hero(?:es)?|saints?|somebody)\b|(?!(?: that| which)? (?:of|with)\b))", re.I)
+
+
 def sizes_in(text):
     """-> ({0: wide, 1: deep, 2: high} in m, a size for the largest side or None, how much larger, {axis: how much longer}, the text without them)"""
     given, whole, larger, longer = {}, None, 1.0, {}
@@ -133,7 +158,7 @@ STANDS = re.compile(r"\s+(?:that |which )?stands?\s+(?=(?:in|on|at|by|before|beh
 
 def understood(text, material="", pattern="", trim="", says=""):
     """What somebody wants, from their words. What is given beside them counts more"""
-    text, called = statues.plain(re.sub(r"\b(?:chart|map)(s?) of the (?:night )?(?:stars|sky|heavens)\b", r"star chart\1", str(text), flags=re.I))
+    text, called = statues.plain(re.sub(r"\b(?:chart|map)(s?) of the (?:night )?(?:stars|sky|heavens)\b", r"star chart\1", in_meters(text), flags=re.I))
     text = STANDS.sub(" ", text)
     wish = heard(text, material, pattern, trim, says)
     if wish.shape in statues.HAS:
@@ -153,12 +178,30 @@ HOLDS = re.compile(r"\b(?P<it>barrels?|kegs?|casks?|sacks?|crates?) (?P<what>(?:
                    r"barley|oats|corn|salt|sugar|potatoes|turnips|carrots|onions|cabbages|apples|pears|fish|herrings?|gunpowder|powder|pitch|tar|nails))\b", re.I)  # of what is in it, and not of what it is made
 HAY = re.compile(r"\b(?:(?:hay|straw) ?(?P<one>carts?|wagons?)|(?P<two>carts?|wagons?) (?:(?:full |loaded |laden )?(?:of|with)|(?:that )?carr(?:ies|ying)) (?:some )?(?:hay|straw))\b", re.I)
 
+KRAKEN = r"(?:octopus|octopod|squid|kraken|cuttlefish)"
+DROWNED = [(re.compile(rf"\b(?:{said})(?![\w'’-])", re.I), name) for said, name in (  # the longer ways to say it. None of them has the name itself in it
+    (rf"(?:idols?|statues?|gods?|effig(?:y|ies)|sculptures?) (?:(?:of an? )?(?:sea )?(?:god|being|creature|man|demon) )?(?:with|that has|which has) (?:the |an? )?(?:head of an? {KRAKEN}|{KRAKEN}(?:['’]s)?[ -]head|(?:face of |beard of )?tentacles(?: (?:for|instead of) (?:an?|its) (?:face|beard|mouth))?)", "octopus idol"),
+    (r"skulls? (?:(?:that (?:is|are) )?(?:stuck |impaled |set |placed )?(?:on|upon|atop) (?:an? |the |their )?(?:(?:tall|long|wooden|sharp|old|high) )*(?:poles?|stakes?|pikes?|spears?|posts?))|(?:poles?|stakes?|pikes?|spears?) with (?:an? )?skulls?(?: on (?:it|top|them))?", "skull pole"),
+    (r"(?:(?:fishing|fish|fisher(?:man|men)['’]?s?) )?nets?,? (?:(?:that|which) )?(?:(?:is|are) )?(?:hung|hangs?|hanging|spread|drying|dry)(?: (?:up|out))?(?: (?:to dry|in the sun|on poles|between (?:two )?poles))*", "drying nets"),
+    (r"(?:board ?walks?|plank paths?|causeways? of planks|planks|boards) (?:that (?:leads?|runs?|goes) )?over (?:the |some )?(?:wet|soft|muddy|swampy|boggy) (?:ground|earth|soil)", "boardwalk"))]
+AFLOAT = re.compile(r"\s+(?:(?:that\s+)?(?:float|swim|drift)(?:s|ing)?\s+)?(?:in|on)\s+(?:the|an?)\s+(?:[a-z]+\s+)?(?:water|pond|lake|pool|river|stream|moat)\b", re.I)  # where they are anyway, see jobs.Jobs.afloat
+LILIES = re.compile(r"\b(?P<color>(?:(?:dark|light|pale) )?(?:white|pink|yellow|red|purple|violet|blue|orange)) (?P<what>(?:water|pond) ?lil(?:y|ies)|lotus(?:es| flowers?)?)\b", re.I)
 SHADE = re.compile(r"\b(?:(?P<cloth>awnings?|canop(?:y|ies)(?! beds?\b| of\b)|sun ?sails?|cloth (?:sun ?)?shades?)|(?P<it>(?:palm[- ]?(?:roofed|leaf|thatched) |thatched |straw |reed )?(?:sun ?(?:shades?|roofs?)|shades?|(?:shade|shady) (?:roofs?|shelters?)|(?:palm(?:[- ]leaf)?|thatched|straw|reed) roofs?)"
                    r"(?= (?:on|with|over|held (?:up )?by) (?:\w+ ){0,2}(?:posts|poles)\b)))(?: (?:that (?:hangs|is|stands) )?(?:on|with|over|between|held (?:up )?by) (?:\w+ ){0,2}(?:posts|poles)\b)?", re.I)
 
 
+def is_first(before):
+    """Whether no other shape stands before these words: the stone of "a black stone idol" is what it is made of"""
+    before = before.lower()
+    return not shapes_in(before, [(a, b) for a, b, _ in paintbox.materials_in(before)])
+
+
 def heard(text, material="", pattern="", trim="", says=""):
     """The same, by what is said alone"""
+    text = in_meters(text)
+    if (hit := SIZED_STATUE.search(text)) and not shapes_in(text.lower()) and re.search(rf"{NUMBER} ?{UNIT}", text):  # the game's own have the size they have, and nobody said whom it shows
+        wish = heard(f"{text[:hit.start()]}{'queen' if hit['she'] else 'king'} statue{text[hit.end():]}", material, pattern, trim, says)
+        return wish._replace(called=furniture.one_of(hit[0].lower().split()[0]))
     if said := SAYS.search(str(text)):  # "with golden letters 'Inn'": the letters are as runes would be
         says = says or next(filter(None, said.groups()[1:])).strip()
         text = text[:said.start()] + (f" with {said[1]}runes " if (said[1] or "").strip() else " ") + text[said.end():]
@@ -173,7 +216,15 @@ def heard(text, material="", pattern="", trim="", says=""):
         its = hit["one"] or hit["two"]
         wish = heard(f"{text[:hit.start()]}{its}{text[hit.end():]}", material, pattern, trim, says)
         return wish._replace(goods="hay", called=f"hay {furniture.one_of(its.lower())}") if wish.shape == "cart" else wish
-    if (hit := SHADE.search(str(text))) and not shapes_in(str(text)[:hit.start()].lower()):  # on four posts it was one of them, and an awning was of straw
+    for said, name in DROWNED:  # "with the head of an octopus" was a trimming, and "on poles" what counts
+        if (hit := said.search(str(text))) and is_first(str(text)[:hit.start()]):
+            wish = heard(f"{text[:hit.start()]}{name}{text[hit.end():]}", material, pattern, trim, says)
+            return wish._replace(called=name)
+    if re.search(r"\b(?:lil(?:y|ies)|lotus)", str(text), re.I):
+        text = AFLOAT.sub("", str(text))
+    if (hit := LILIES.search(str(text))) and not material:  # their leaves were pink
+        return heard(f"{text[:hit.start()]}{hit['what']}{text[hit.end():]}", "", pattern, trim or f"{hit['color'].lower()} porcelain", says)
+    if (hit := SHADE.search(str(text))) and is_first(str(text)[:hit.start()]):  # on four posts it was one of them, and an awning was of straw
         wish = heard(f"{text[:hit.start()]}sunshade{text[hit.end():]}", material, pattern, trim, says)
         if hit["cloth"] and not material and not paintbox.materials_in(str(text)[:hit.start()].lower()):
             cloth = lambda look: re.sub(r"\b(?:wood|straw|stone|metal|cloth)$", "linen", look)  # a color alone
@@ -520,6 +571,7 @@ def title_of(wish):
     if hit := re.match(r"(torn|broken) (.+)", noun):
         how, noun = hit.groups()  # a torn red curtain, and no red torn one
     main = re.sub(r"\s*\bwax$", "", wish.main) if wish.shape != "candle" else wish.main  # a white wedding cake, and not a white wax one
+    main = "" if main and " " in main and noun.startswith(f"{main.split()[0]} ") else main  # a black pearl, and no Black Marble Black Pearl
     both = noun if noun.startswith(f"{main} ") else main if main.endswith(f" {noun}") else f"{main} {noun}"  # "a stone cross" of stone, "an old rock" of old rock
     return " ".join(w.capitalize() for w in f"{how} {both}".split())
 

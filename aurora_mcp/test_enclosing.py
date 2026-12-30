@@ -58,6 +58,37 @@ class Rings(unittest.TestCase):
         self.assertGreater(enclosing.best([(10, 10, 30, 30)], 3.0, 0.2, [], (20, 90), house).left_out, 0)  # and it is told how many are missing
         self.assertIsNone(enclosing.best([(10, 10, 30, 30)], 3.0, 0.2, [], (20, 90), lambda x, y: x < 12))  # that would close nothing
 
+    def test_a_road_goes_through_and_rocks_close_the_rest(self):
+        """A road ended at the palisade around a village, and in a valley no ring was closed enough"""
+        road = [(25, y, True, False) for y in range(5, 60, 10)]
+        ring = enclosing.ring((10, 10, 40, 40), 3.0, 0.2, [(25, 0), (25, 25)], (0, 0), NOTHING, road)
+        self.assertEqual((ring.side, ring.gap), ("south", (25, 10)))
+        for x, y, _ in ring.pieces:
+            self.assertFalse(y in (10, 40) and abs(x - 25) < 3.4, (x, y))  # on both sides, and 4 m wide
+        self.assertGreater(len(ring.pieces), 34)
+        valley = lambda x, y: 18 < x < 30
+        self.assertIsNone(enclosing.best([(10, 10, 40, 40)], 3.0, 0.2, [(25, 0), (25, 25)], (0, 0), valley))
+        ring = enclosing.best([(10, 10, 40, 40)], 3.0, 0.2, [(25, 0), (25, 25)], (0, 0), valley, (), lambda x, y: not valley(x, y))
+        self.assertEqual(ring.left_out, 0)
+        self.assertGreater(ring.shut, 20)
+        self.assertEqual({y for _, y, _ in ring.pieces}, {10, 40})
+        self.assertTrue(all(valley(x, y) for x, y, _ in ring.pieces))
+
+    def test_nobody_is_shut_off_behind_it(self):
+        class Paths:
+            far = {(col, row): float(row) for col in range(30) for row in range(60)}
+            cell = staticmethod(lambda x, y: (int(x), int(y)))
+        line = [(x, 30, (x, 35)) for x in (1.5, 4.5, 7.5, 10.5, 13.5, 16.5, 19.5, 22.5, 25.5, 28.5)]
+        self.assertGreater(len(enclosing.cut_off(Paths, line, 3.0, 0.2)), 800)
+        self.assertEqual(enclosing.cut_off(Paths, line[:4] + line[5:], 3.0, 0.2), set())
+
+    def test_what_belongs_together(self):
+        fire, tent, far = (10, 10, 11, 11), (14, 10, 17, 13), (60, 60, 61, 61)
+        near = enclosing.together([fire, tent, far], [fire], 7.0)
+        self.assertEqual((near, enclosing.all_of(near)), ([fire, tent], (10, 10, 17, 13)))
+        for words, meant in (("the village", True), ("the whole camp", True), ("camp", True), ("the campfire", False), ("the village inn", False), ("the garden", False)):
+            self.assertEqual(bool(enclosing.SETTLED.fullmatch(words)), meant, words)
+
     def test_what_closes_in_is_heard_as_such(self):
         names = lambda area: ["Well", "Inn 1x2"]
         for said, rest, thing in (("a hedge around the garden", "a hedge", "garden"), ("a low stone wall all around the inn", "a low stone wall", "inn"), ("an iron fence, 2 m high, around the well", "an iron fence, 2 m high", "well"),

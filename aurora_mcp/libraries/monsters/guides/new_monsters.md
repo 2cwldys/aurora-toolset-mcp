@@ -2,9 +2,9 @@
 # Monsters, animals and people of your own
 How to model in Blender, export and preview: guide `models`.
 
-## Sheep, goats, pigs, cats, pigeons, camels and scorpions are ready
+## Sheep, goats, pigs, cats, pigeons, camels, scorpions, frogs and octopuses are ready
 The game has none. `make_monster(hak, code="sheep", name="Sheep")` without model and moves_like makes one with bones, body and movements of its own. The name says how it looks:
-"Black Sheep", "Ram", "Lamb", "Billy Goat", "Black Pig", "Piglet", "Black Cat", "Ginger Cat", "Kitten", "White Dove", "Camel", "Pack Camel" with bags and a carpet, "Giant Scorpion", "Black Scorpion". A camel lies down and chews. A scorpion fights: 1.5 m long, "Huge Scorpion" nearly twice that. You need no call of your own for them: "six sheep graze on the hill" and "a black cat sits by the fire" in make_person make them along with it. With moves_like or model it is one on the bones of a donor, as below.
+"Black Sheep", "Ram", "Lamb", "Billy Goat", "Black Pig", "Piglet", "Black Cat", "Ginger Cat", "Kitten", "White Dove", "Camel", "Pack Camel" with bags and a carpet, "Giant Scorpion", "Black Scorpion", "Green Frog", "Toad", "Giant Frog", "Octopus", "Giant Octopus", "Kraken". A camel lies down and chews. A scorpion fights: 1.5 m long, "Huge Scorpion" nearly twice that. A frog hops and is as small as one, "Giant Frog" is 1.2 m long. An octopus is 2.6 m wide with its arms and lashes with two of them, a kraken three times as large: put it into shallow water, it looks out of it. You need no call of your own for them: "six sheep graze on the hill" and "a black cat sits by the fire" in make_person make them along with it. With moves_like or model it is one on the bones of a donor, as below.
 
 ## A new body
 1. Choose a creature of the game with a similar build, the donor: its bones and movements become those of the new one. Two legs and long arms: Troll, Ogre,

@@ -1,6 +1,6 @@
 # What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
 
-guide new_monsters ~ The game has none: sheep; a flock of sheep; goats; a herd of goats; pigs; a sow and her piglets; a house cat; a black cat; kittens; a pack camel; a caravan with camels; a giant scorpion; pigeon; white dove; lamb
+guide new_monsters ~ The game has none: sheep; a flock of sheep; goats; a herd of goats; pigs; a sow and her piglets; a house cat; a black cat; kittens; a pack camel; a caravan with camels; a giant scorpion; a frog; a toad; an octopus; a kraken; something with tentacles; pigeon; white dove; lamb
 guide new_monsters ~ Choose a creature of the game: new monster; own creature; monster that does not exist in the game; model of a beast; import a creature model; own body for a creature
 guide new_monsters ~ Soft bodies: slime; ooze; worm; how do I model a soft creature
 guide new_monsters ~ Hard pieces: golem; monster of stone; parts of a monster turn with the bones

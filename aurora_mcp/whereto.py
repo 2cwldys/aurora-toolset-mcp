@@ -26,7 +26,7 @@ ON_IT = r"\b(?:standing\s+|lying\s+)?(?:on\s+top\s+of|on|onto|upon|atop)\s+(?:(?
 LITTLE = r"the|an?|in|on|at|of|to|by|from|with|and|or|near|next|beside|behind|before|inside|that|which|who|is|are|for|under|over"
 OWN_PLACE = rf"\b(?:(?:at|near|by|beside|behind|before|next to|in front of)\s+(?:the|each|every|room)\b|(?:in|inside)\s+(?:room\s+\d|(?:the|each|every)\s+(?:[\w'-]+\s+){{0,3}}(?:{roomsense.ANY}|{roomsense.NAMED})\b))"
 WORN = r"(?:chest|back|head|face|neck|shoulders?|arms?|hands?|legs?|feet|front|sides?|top|lid|handle|blade|sheath|belt)\b"  # "a red skull on the chest" is a part of the armor, whatever stands in the area
-TOPS = r"(?:[\w-]+\s+){0,2}(?:tables?|desks?|altars?|shel(?:f|ves)|book ?(?:cases?|shel(?:f|ves))|sideboards?|cupboards?|cabinets?|counters?|mantel ?(?:pieces?|shel(?:f|ves))|mantels?)"  # what things are put on
+TOPS = r"(?:[\w-]+\s+){0,2}(?:tables?|desks?|altars?|shel(?:f|ves)|book ?(?:cases?|shel(?:f|ves))|sideboards?|cupboards?|cabinets?|counters?|mantel ?(?:pieces?|shel(?:f|ves))|mantels?|pedestals?|plinths?)"  # what things are put on
 THEIRS = r"(.+?)(?:['’]s|s['’])\s+(?:(?:own|long|round|high|dining|work|side)\s+)*(?:table|desk|counter|bar|bench|altar)\b"
 EXACT = re.compile(rf"\s*(?:(?P<name>.+?)\s+at\s+)?\(?\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)?(?:\s*m\b)?(?:{UP})?\s*", re.I)
 
@@ -371,7 +371,8 @@ def taken_out(text, areas=None, names=None, area="", last=None, lost=None, lines
         start = list(re.finditer(ON_IT, hidden()[:hit.end()], re.I))[-1].start()
         rest = re.match(r"[^,.;!?\0]+", hidden()[hit.end():])
         said = (theirs := re.fullmatch(THEIRS, rest[0].strip(), re.I)) and theirs[1] or (rest[0].strip() if rest else "")
-        if said and (meant := next((name for name in there() if fits(said, name)), None) or furnished(said, there())):
+        a_new_one = re.fullmatch(r"(?:[\w-]+\s+)*(?:pedestal|plinth)s?", said, re.I) and re.search(r"\ban?\s*$", hidden()[:hit.end()], re.I)  # each has its own, and it is made with it: the crown lay in the pearl
+        if said and not a_new_one and (meant := next((name for name in there() if fits(said, name)), None) or furnished(said, there())):
             return cut(start, hit.end() + rest.end()), found | {"next_to": f"on {said if plain(said) in plain(meant) else meant}"}
         if said and lost is not None and re.search(r"\bthe\s*$", hidden()[:hit.end()], re.I) and re.fullmatch(TOPS, said, re.I) and not theirs:  # "an owl on the shelf", and none is there: no shelf was asked for
             lost.append(said)

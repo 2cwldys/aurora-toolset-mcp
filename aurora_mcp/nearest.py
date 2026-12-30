@@ -38,10 +38,12 @@ ANIMALS = (
     Gap(r"cats?|kittens?|tomcats?", "The game has no cat", (), OURS.format("cat", "Cat", "sits and washes")), Gap(r"sheep|lambs?|rams?|ewes?", "The game has no sheep", (), OURS.format("sheep", "Sheep", "grazes")),
     Gap(r"goats?", "The game has no goat", (), OURS.format("goat", "Goat", "grazes")), Gap(r"doves?|pigeons?", "The game has no pigeon", (), OURS.format("pigeon", "Pigeon", "pecks")),
     Gap(r"camels?|dromedar(?:y|ies)", "The game has no camel", (), OURS.format("camel", "Camel", "chews, lies down and gets up")), Gap(r"scorpions?", "The game has no scorpion", (), 'make_monster(hak="my_things", code="scorpion", name="Giant Scorpion") makes one of our own that grabs with its claws and stings. After that these words mean it'),
+    Gap(r"frogs?|bullfrogs?|toads?", "The game has no frog", (), OURS.format("frog", "Frog", "sits and breathes, hops")),
+    Gap(r"octopus(?:es)?|octopi|squids?|krakens?|cuttlefish", "The game has none of these", (), 'make_monster(hak="my_things", code="octopus", name="Giant Octopus") makes one of our own that lashes with its arms. After that these words mean it'),
     Gap(r"pigs?|piglets?|sows?|hogs?|swine", "The game has no pig", (), OURS.format("pig", "Pig", "roots in the earth")), Gap(r"donkeys?|mules?|pon(?:y|ies)", "The game has none of these", ("Horse", "Ox")), Gap(r"fox(?:es)?", "The game has no fox", ("Dog", "Wolf")),
     Gap(r"ducks?|gee?se|goose|swans?|hens?|roosters?|cocks?", "The game has none of these", ("Chicken", "Seagull", "Penguin")), Gap(r"rabbits?|hares?|squirrels?|hedgehogs?|mouse|mice", "The game has nothing that small", ("Rat", "Badger")),
     Gap(r"eagles?|hawks?|owls?|vultures?", "The game has none of these", ("Falcon", "Raven", "Seagull")), Gap(r"snakes?|vipers?|pythons?", "The game has none of this name", ("Great Cobra", "Black Cormyrian Cobra")),
-    Gap(r"fish(?:es)?|whales?|dolphins?", "The game has no such fish", ("Mako Shark", "Hammerhead Shark")), Gap(r"monkeys?|apes?|gorillas?|elephants?|crocodiles?|alligators?|frogs?|toads?|turtles?|tortoises?", "The game has none of these"),
+    Gap(r"fish(?:es)?|whales?|dolphins?", "The game has no such fish", ("Mako Shark", "Hammerhead Shark")), Gap(r"monkeys?|apes?|gorillas?|elephants?|crocodiles?|alligators?|turtles?|tortoises?", "The game has none of these"),
 )
 UNUSED = re.compile(r"\(I did not use these words: ([^()]*)\)|No shape is known in (?:'([^'\n]*)'|\"([^\"\n]*)\")")
 

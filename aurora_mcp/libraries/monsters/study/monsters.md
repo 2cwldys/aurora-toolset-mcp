@@ -13,7 +13,7 @@ The blue one is a troll in a new color. The small one is the same troll at half 
 <a id="sheep-goats-pigs-and-pigeons"></a>
 <a id="sheep-goats-pigs-cats-and-pigeons"></a>
 
-## Sheep, goats, pigs, cats, pigeons, camels and scorpions
+## Sheep, goats, pigs, cats, pigeons, camels, scorpions, frogs and octopuses
 The game has none of these, so they are ready here. Each has bones, a body and 42 movements of its own: it grazes, roots in the earth, washes itself or pecks, looks around, walks, flees, falls and dies.
 
 <div align="center">
@@ -47,6 +47,13 @@ make_person("a giant scorpion guards the tomb", area="Desert")
 </div>
 
 A camel walks with both legs of a side together, folds its legs under itself to lie down, and chews. A pack camel carries a blanket, bags, a rolled carpet and a jug. The scorpion is the one of them that fights: 1.5 m long, brown or black, it grabs with its claws and strikes over its head with the sting. *Huge Scorpion* is nearly twice as large. A camel driver or a goat herder is a person, with or without the animals.
+
+```python
+make_person("three green frogs sit by the pond", area="Swamp")
+make_person("a giant octopus waits in the lake", area="Swamp")
+```
+
+A frog breathes with its throat, snaps at a fly and hops where others walk. *Toad* is brown and has warts, *Giant Frog* is as large as a dog. The octopus has eight arms that bend softly and end in a curl. It feels around with one, glides on the others, and lashes with the two in front. *Giant Octopus* is nearly twice as large, *Kraken* three times. Both stand on the ground of the water, so shallow water shows most of them.
 
 ## Say it like this
 

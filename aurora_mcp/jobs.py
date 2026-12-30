@@ -90,6 +90,8 @@ KINDS = {"creature": ("tbCreatures", "Creatures"), "door": ("tbDoors", "Doors"),
 COUNTED = re.compile(r"\s*(\w+)/(\d+)\s*")  # "placeable/12": what stands there by its number in its list, as a window of our own counts them (panels.py). Not everything has a tag or a name
 COMPASS = {"north": 0, "northwest": 45, "west": 90, "southwest": 135, "south": 180, "southeast": 225, "east": 270, "northeast": 315}  # degrees as the toolset counts them
 SUNKEN = {"rock", "statue", "great statue", "fish", "plant", "skeleton", "bones", "skulls", "treasure", "mushrooms", "crystal", "pedestal", "fountain"}  # what may be meant to lie or stand in deep water
+FLOATS = re.compile(r"\bwater[ _]?lil|\blotus|\blily[ _]?pads?", re.I)  # nobody wants it on dry land
+WADES = re.compile(r"\b(?:octopus|kraken|squid|cuttlefish)", re.I)  # it stands in the water if there is any where one can stand
 WATERSIDE = re.compile(r"(?:(?:the|a|an|wooden|old|stone|fishing)\s+)*(?:piers?|docks?|quays?|whar(?:f|fs|ves)|jett(?:y|ies)|shores?|banks?|harbou?rs?|waterfront|waterside|sea|lake|river|pond|water|stream|brook|creek|canal|ford)(?:['’]?s? edge)?", re.I)
 A_TREE = re.compile(r"\b(?:trees?|oaks?|pines?|firs?|birch(?:es)?|willows?|beech(?:es)?|spruces?)\b", re.I)
 FLOWS = re.compile(r"\b(?:streams?|brooks?|creeks?|rivers?|canals?|ford)\b", re.I)  # a tileset lays them across its land, from tile to tile. A lake is land of its own kind
@@ -673,11 +675,16 @@ class Jobs:
         files = self.drv.check.files()
         piece, root = furniture.Store(self.haks(), files)(code), load_gff(files[f"{area}.git"])[0]
         deep, its = piece.deep, [[n, thing] for n, thing in self.all_in(area)]
-        tiles = None if name == whereto.THERE or self.called_so(area, name, its) else self.tiles_called(area, name)
+        whole = self.settlement_box(area, name, root)
+        tiles = None if whole or name == whereto.THERE or self.called_so(area, name, its) else self.tiles_called(area, name)
         if tiles:
             left, low, right, high = min(t[0] for t in tiles) * TILE, min(t[1] for t in tiles) * TILE, (max(t[0] for t in tiles) + 1) * TILE, (max(t[1] for t in tiles) + 1) * TILE
             boxes = [(left + in_, low + in_, right - in_, high - in_) for in_ in (deep / 2 + 0.3 + n for n in range(6))]
             goal = roomsense.middle(tiles)
+        elif whole:
+            left, low, right, high = whole
+            boxes = [(left - far, low - far, right + far, high + far) for far in (deep / 2 + more for more in (3.0, 2.2, 4.0, 1.5, 5.0, 6.5, 8.0))]
+            goal = (left + right) / 2, (low + high) / 2
         else:
             at_x, at_y, turn, (a, b, c, d) = self.meant(area, name, x, y, ground)
             corners = [(at_x + p * math.cos(turn) - q * math.sin(turn), at_y + p * math.sin(turn) + q * math.cos(turn)) for p in (a, c) for q in (b, d)]
@@ -687,15 +694,52 @@ class Jobs:
         paths = self.ways(area)
         way, middle = [] if paths.guessed else [*paths.way(*goal), goal], (ground.width * TILE / 2, ground.height * TILE / 2)
         name = name if re.match(r"(?:the|an?|his|her|their|its|my|our)\s|[A-Z(]", name) else f"the {name}"
+        land = self.land(area)
+        crossed = {tile: [bool(what) and bool(enclosing.ROAD.search(f"{land.set.called.get(what, what)} {what}")) for what in land.edges_of(*tile)] for tile in land.tiles()} if whole else {}
+        roads = [((x + 0.5) * TILE, (y + 0.5) * TILE, north or south, east or west) for (x, y), (north, east, south, west) in crossed.items() if any((north, east, south, west))]
         same = [spot_of(one)[:2] for one in root.get("Placeable List", ()) if str(one.get("TemplateResRef", "")).lower() == code.lower()]
-        if any(2 * sum(any(math.dist(one[:2], spot) < 1.5 for spot in same) for one in bare.pieces) > len(bare.pieces) for bare in (enclosing.ring(enclosing.wide_enough(box, piece.wide, deep), piece.wide, deep, way, middle, lambda x, y: True) for box in boxes) if same):
+        nature = (lambda x, y: ground.stands(x, y) is False and all(walk.away(thing, x, y) >= 0.35 for thing in ground.things)) if whole else None
+        if any(2 * sum(any(math.dist(one[:2], spot) < 1.5 for spot in same) for one in bare.pieces) > len(bare.pieces)
+               or whole and len(same) > 2 and 1.3 * sum(any(math.dist(one[:2], spot) < 1.5 for one in bare.pieces) for spot in same) > len(same) for bare in (enclosing.ring(enclosing.wide_enough(box, piece.wide, deep), piece.wide, deep, way, middle, lambda x, y: True, roads) for box in boxes) if same):
             raise ValueError(f"It goes around {name} in {area} already")  # the same call again made a second one outside of the first
-        found = enclosing.best(boxes, piece.wide, deep, way, middle, lambda x, y: ground.free(x, y, 0.35))
+        found = enclosing.best(boxes, piece.wide, deep, way, middle, lambda x, y: ground.free(x, y, 0.35), roads, nature)
+        for _ in range(4 * bool(whole and found and not paths.guessed)):  # who comes through the gap has to get out of it on the other side, too
+            lost = enclosing.cut_off(paths, found.pieces, piece.wide, deep)
+            if len(lost) * paths.step ** 2 < 12:
+                break
+            steps = paths.way(*paths.spot(max(lost, key=lambda cell: paths.far[cell])))
+            shut = next(((one, spot) for spot in steps for one in found.pieces if math.dist(one[:2], spot) < 0.75 * piece.wide), None)
+            if not shut:
+                break
+            (px, py, (_, to_y)), spot = shut
+            flat = to_y != py  # it stands on the south or north side
+            roads = [*roads, (spot[0] if flat else px, py if flat else spot[1], flat, not flat)]
+            found = enclosing.best(boxes, piece.wide, deep, way, middle, lambda x, y: ground.free(x, y, 0.35), roads, nature) or found
         if not found:
             raise ValueError(f"No ring of it finds room around {name} in {area}: too much stands there")
-        self.notes.append(f"It goes all around {name}, {len(found.pieces)} pieces. One comes in through a gap of {enclosing.GAP:g} m on the {found.side} side, at ({found.gap[0]:g}, {found.gap[1]:g}) m"
-                          + (f". {found.left_out} more had no room, for something stands there" if found.left_out else ""))
+        wide = enclosing.ROAD_GAP if any(math.dist(found.gap, spot[:2]) < 5.1 for spot in roads) else enclosing.GAP
+        self.notes.append(f"It goes all around {name}, {len(found.pieces)} pieces. One comes in through a gap of {wide:g} m on the {found.side} side, at ({found.gap[0]:g}, {found.gap[1]:g}) m"
+                          + (". Rocks, trees or water close the rest of it" if found.shut else "") + (f". {found.left_out} more had no room, for something stands there" if found.left_out else ""))
         return found.pieces
+
+    def settlement_box(self, area, name, root):
+        """The box around a whole village or camp: around its houses, or around all that belongs to its fire and its tents. None if no such place is meant or nothing stands there"""
+        if not (hit := enclosing.SETTLED.fullmatch(name.strip())) or self.tileset(area).interior:
+            return None
+        houses = [thing[3] for _, thing in ((one["name"], (0, 0, 0, (min(c for c, _ in one["covers"]) * TILE, min(r for _, r in one["covers"]) * TILE, (max(c for c, _ in one["covers"]) + 1) * TILE,
+                                                                     (max(r for _, r in one["covers"]) + 1) * TILE))) for one in self.standing(area) if not re.search(r"exit|entrance|ramp|stairs", one["name"], re.I))]
+        things, haks = [], self.haks()
+        for one in root.get("Placeable List", ()):
+            if re.search(r"hedge|fence|palisade|railing|\bwall$", " ".join(names_of(one)), re.I):
+                continue  # what goes around it already is no part of it: the second ring stood outside of the first
+            x, y = spot_of(one)[:2]
+            a, b, c, d = walk.ground_of("placeable", one, haks) or (-0.5, -0.5, 0.5, 0.5)
+            far = max(map(abs, (a, b, c, d)))
+            things.append((" ".join(names_of(one)), (x - far, y - far, x + far, y + far)))
+        if hit["camp"]:
+            first = [box for called, box in things if re.search(r"camp|tent|bed ?roll", called, re.I)]
+            return enclosing.all_of(enclosing.together([box for _, box in things], first[:1], 7.0)) if first else enclosing.all_of(houses) if houses else None
+        return enclosing.all_of(enclosing.together([box for _, box in things], houses, 6.0)) if houses else None
 
     def under_the_sky(self, area, ground, many, room, code):
         """[(x, y, where its front looks to)] for a thing outside of which nobody said where: with all the rest that stands there, see openair.py, and not somewhere else. [] if the area is no such place"""
@@ -1407,6 +1451,12 @@ class Jobs:
             x, y, spots = slot["x"], slot["y"], into_doorway(slot)
         if kind == "creature":
             ground = self.ground(area)
+            if WADES.search(self.known_as(kind, thing["what"])) and not ground.wet(x, y):
+                if there := self.wading(area, x, y):
+                    x, y = there
+                    spots = [(x, y, self.on_ground(area, x, y))] * 2
+                else:
+                    self.notes.append(f"No water in {area} is so shallow that anybody can stand in it, so {thing['what']} is on dry ground")
             if not (spot := ground.nearest(x, y)):
                 free = ground.somewhere(1)
                 raise ValueError(f"Nobody can stand at ({x:g}, {y:g}) m or near it. {f'There is open floor at ({free[0][0]:g}, {free[0][1]:g}) m.' if free else self.no_room(area, ground, walk.ROOM)} Nothing was placed there.")
@@ -1419,6 +1469,12 @@ class Jobs:
             self.notes.append(f"At ({x:g}, {y:g}) m {thing['what']} would lie deep below the ground beside it, as under water, so it is at the nearest spot where one can stand. To have it down there: give z as well.")
             x, y = spot
             spots = [(x, y, self.on_ground(area, x, y))] * 2
+        if kind == "placeable" and thing.get("z") is None and FLOATS.search(self.known_as(kind, thing["what"])):
+            if spot := self.afloat(area, x, y):
+                x, y, thing = *spot[:2], {**thing, "z": spot[2]}
+                spots = [(x, y, self.on_ground(area, x, y))] * 2
+            else:
+                self.notes.append(f"No open water was found in {area}, so {thing['what']} lies on the ground")
         if second := self.tag_beside(self.tag_of(kind, thing["what"])) if kind == "creature" and "Tag" not in wishes else "":
             wishes["Tag"] = second
         old, exact = self.objects(area, kind), {key: thing[key] for key in ("facing", "scale", "z") if thing.get(key) is not None}
@@ -1431,6 +1487,32 @@ class Jobs:
             self.new_ones.append((kind, (x, y), float(exact.get("z", 0)), old, wishes.get("Tag") or self.tag_of(kind, thing["what"])))
         return f"{kind} {name} at ({x:g}, {y:g}) m" + (f", {json.dumps(wishes | exact)}" if wishes or exact else ""), lambda: landed(
             old, self.objects(area, kind), (x, y), wishes.get("Tag"))
+
+    def afloat(self, area, x, y, room=0.8, apart=1.7):
+        """(x, y, meters above the ground) of the nearest open water, where something floats that is no wider than twice this room and that far from what was put there before. None if there is no water"""
+        ground = self.ground(area)
+        taken = [(one["x"], one["y"]) for one in self.standing_there(area)] + [new[1] for new in self.new_ones]
+
+        def level(a, b):
+            over, floor = ground.surface(a, b, walk.lakes)
+            return over if over is not None and (floor is None or over > floor + 0.05) else None
+        tiles = sorted(((col + 0.5) * TILE, (row + 0.5) * TILE) for col in range(ground.width) for row in range(ground.height))
+        for middle in sorted(tiles, key=lambda at: math.dist(at, (x, y))):
+            here = [(middle[0] + a, middle[1] + b) for a in range(-4, 5) for b in range(-4, 5)]
+            if math.dist(middle, (x, y)) < 0.8 * TILE:
+                here.insert(0, (x, y))
+            for a, b in sorted(here, key=lambda at: math.dist(at, (x, y))):
+                if min((math.dist(spot, (a, b)) for spot in taken), default=apart) >= apart and (up := level(a, b)) is not None and all(
+                        level(a + room * math.cos(n), b + room * math.sin(n)) is not None for n in range(6)):
+                    return a, b, round(up - self.on_ground(area, a, b) + 0.02, 3)
+        return None
+
+    def wading(self, area, x, y):
+        """The nearest spot where somebody stands in water, if there is one with water all around, or None: where it is deep nobody can be, not even a fish"""
+        ground = self.ground(area)
+        spots = ((col * TILE + a, row * TILE + b) for col in range(ground.width) for row in range(ground.height) for a in range(1, 10, 2) for b in range(1, 10, 2))
+        those = [spot for spot in sorted(spots, key=lambda at: math.dist(at, (x, y))) if ground.wet(*spot) and ground.free(*spot)]
+        return next((spot for spot in those if all(ground.wet(spot[0] + a, spot[1] + b) for a, b in ((1.3, 0), (-1.3, 0), (0, 1.3), (0, -1.3)))), those[0] if those else None)
 
     def above_water(self, area, x, y):
         """The nearest spot where one can stand, if nobody can stand here and the ground here is more than a meter lower, else None"""
@@ -1492,6 +1574,13 @@ class Jobs:
             return str(self.source(kind, what).get("Tag") or "") or None
         except Exception:  # it was placed, so this only helps to tell it from the others
             return None
+
+    def known_as(self, kind, what):
+        """What was asked for and its name in the palette. One that isn't there is told of when it is placed, not here"""
+        try:
+            return f"{what} {self.choice(kind, what)['path'][-1]}"
+        except Exception:
+            return what
 
     def tag_beside(self, tag):
         """A tag of its own for one more creature with this one, or "" if it needs none. The game finds somebody's post and rounds by the tag, so two with the same share them"""

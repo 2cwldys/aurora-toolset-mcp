@@ -80,8 +80,8 @@ class Things(base.WithToolset):
         self.assertEqual([maker.understood(text).shape for text in ("a crate that fell open near the dock", "a barrel next to a table", "a chest behind the altar", "a table near the entrance")],
                          ["open box", "barrel", "chest", "table"])
         self.assertEqual([maker.understood(text).shape for text in ("a chest at the wall", "a lamp at the gate")], ["chest", "lantern"])  # they were a wall and a gate
-        with self.assertRaisesRegex(ValueError, r"No shape is known in 'a fishing net'.*furnish\(area=\.\.\., what='a fishing net'\)"):  # the same step came back thirteen times
-            maker.understood("a fishing net hanging from a post")
+        with self.assertRaisesRegex(ValueError, r"No shape is known in 'a fishing rod'.*furnish\(area=\.\.\., what='a fishing rod'\)"):  # the same step came back thirteen times
+            maker.understood("a fishing rod hanging from a post")
 
     def test_what_somebody_holds_or_stands_on_is_not_made_instead(self):
         """"A farmer with a shovel" became a shovel, "a raven on a pedestal" a pedestal and "a tavern with a stage" a platform, and nobody was told"""

@@ -4356,3 +4356,26 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A new field in the middle of a NamedTuple moved the values behind it** (`farmyard.Kind`): the cat's way to sit became another field without any error. New fields come last, with a default.
 - **"A sunshade on four posts" was a post, and a blue awning had leaves** (`maker.SHADE`): what a thing stands on is the last word, and that one counts. A color alone takes the kind of material that the shape has, so
   an awning says linen itself. "A canopy" in a wish may be of leaves, so only make_thing takes it for one. Tests: `test_a_shade_stands_on_its_posts`, `test_an_organ_and_a_palisade_are_heard_anywhere`.
+- **"A palisade around the village" ran along the edge of the area, or around nothing** (`jobs.settlement_box`, `enclosing.SETTLED`): the area is called so, and its edge is all trees. A village is where its houses
+  are, and a camp all that stands near its fire and its tents. Each road gets a gap of 4 m. Where trees, rocks or water stand nothing has to: they close it, and that is no missing piece. What goes around it already
+  is no part of it, or the same call again makes a second ring outside of the first. Tests: `test_a_palisade_goes_around_the_whole_village`, `test_a_road_goes_through_and_rocks_close_the_rest`.
+- **A ring through a narrow valley shut off all that lies behind it** (`enclosing.cut_off`): `ways.Ways` knows only the ground, and nothing of what stands on it. Whoever puts a row of things across an area looks
+  what is still reached with them there. Test: `test_nobody_is_shut_off_behind_it`.
+- **"An idol with the head of an octopus" was any idol, and "skulls on poles" were a pole** (`maker.DROWNED`): at "with" the sentence is cut, and what comes behind "on" is the last word, which counts. Such
+  phrases are put into one name before anything is cut. An amphora was a pot, and the leaves of pink lilies were pink. Tests: `test_each_has_its_words`, `test_what_it_is_made_of_stays_and_lilies_bloom_in_their_color`.
+- **"A statue twice as tall as a man" was a statue and a man** (`maker.in_meters`, `wished.measured`): a size in words became no size, and whoever is in the comparison came along. All such words are meters before
+  anything else is read. "A statue 4 m high" says nobody whom it shows, and the game's own have one size only, so ours is a king; without a size it stays with furnish. The size is checked by the sentence in the
+  blueprint. Tests: `test_a_size_in_words`, `test_a_statue_of_nobody_needs_a_size`, `test_the_size_belongs_to_the_thing`, `test_the_size_is_looked_at`.
+- **A crown on a pedestal lay in the pearl on another one** (`whereto.taken_out`, `wished.raised`): "on a table" means one that is there, but each pedestal has its own thing. "On a pedestal" makes both as one, "on the
+  pedestal" takes the one that stands there. Tests: `test_a_pedestal_is_new_and_the_pedestal_is_there`, `test_a_pearl_and_its_pedestal_are_one_call`.
+- **"Two stone lions guard the gate" were two living lions** (`wished.carved`): whoever is of stone, marble or bronze is a statue, and guarding is where it stands. Giants, golems, dragons and wood elves live, a golden
+  lion is one of that color, and iron guards are men. Test: `test_lions_of_stone_are_no_lions`.
+- **A frog that leaps and an octopus that dies sank into the ground** (`pond.lowest`): legs that stretch and arms that go limp reach lower than the body was lifted for. How deep the lowest joint would be is
+  added to the height of the body, so a frog pushes itself off and nothing has to be tuned for each movement. Test: `test_nothing_goes_into_the_ground`.
+- **"An idol with the head of an octopus" brought an octopus, and "The Green Frog" a frog** (`farmyard.wanted`): a name in capitals, a part of an animal and a picture of one are none. Test: `test_who_is_still_missing`.
+- **Water lilies lay on the grass, and an octopus sat there** (`jobs.afloat`, `jobs.wading`, `walk.lakes`): a place was only ever looked for on the ground. What floats goes to the nearest water that one sees, at its
+  height, and an octopus to where one can stand in it. The walk map knows nothing of deep water, so the model of the tile is asked. The answer says so if there is none. Test: `test_afloat.py`.
+- **A crate was not placed, for nobody could tell whether it floats** (`jobs.known_as`): that question read the palette before the thing was placed, and an error there ended all of it. A question that only helps says
+  nothing if it has no answer. A name that the palette doesn't have is told of where it is placed. Test: `test_what_the_palette_does_not_have_is_no_error_yet`.
+- **An amphora stood in a ring 8 cm too wide, and the blossoms of the water lilies hovered 4 cm over the pond** (`drowned.py`): seen from above, no picture shows it. `test_loose.py` measures it for each shape, so run
+  that one, too, whenever a shape is new. What is meant to lie by itself, as fallen boards, goes into its MEANT with the reason. Test: `test_no_shape_has_a_piece_that_touches_nothing`.

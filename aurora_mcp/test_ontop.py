@@ -157,6 +157,12 @@ class Words(unittest.TestCase):
         self.assertEqual((whereto.taken_out("a stuffed owl on the shelf", {}, names, "hall", lost=lost, on_top=True), lost), (("a stuffed owl", {}), ["shelf"]))
         self.assertEqual(whereto.taken_out("an old king on the long table", {}, names, "hall"), ("an old king on the long table", {}))  # people have their own words for that
 
+    def test_a_pedestal_is_new_and_the_pedestal_is_there(self):
+        """The crown lay in the pearl that was on the only one there"""
+        taken = lambda text: whereto.taken_out(text, {}, lambda area: ["Marble Pedestal"], "hall", on_top=True)
+        self.assertEqual(taken("a golden crown on a pedestal"), ("a golden crown on a pedestal", {}))
+        self.assertEqual(taken("a golden crown on the pedestal"), ("a golden crown", {"next_to": "on pedestal"}))
+
 
 if __name__ == "__main__":
     unittest.main()
