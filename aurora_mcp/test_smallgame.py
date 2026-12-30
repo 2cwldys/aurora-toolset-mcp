@@ -316,7 +316,7 @@ FUNCTIONS = {
         "SetItemStackSize(object,int) ChangeToStandardFaction(object,int) SpeakOneLinerConversation(string='',object=OBJECT_INVALID) "
         "BlackScreen(object) FadeFromBlack(object,float=0.01f) PostString(object,string,int=0,int=0,int=SCREEN_ANCHOR_TOP_LEFT,float=10.0f,int=2147418367,int=2147418367,int=0,string='') "
         "SendMessageToPC(object,string) ActionOpenDoor(object,int=FALSE) AddHenchman(object,object=OBJECT_SELF) AddJournalQuestEntry(string,int,object,int=TRUE,int=FALSE,int=FALSE) "
-        "FadeToBlack(object,float=0.01f) SetTransitionTarget(object,object) SetWeather(object,int) GiveGoldToCreature(object,int) GiveXPToCreature(object,int) RemoveHenchman(object,object=OBJECT_SELF) SetLocked(object,int) "
+        "FadeToBlack(object,float=0.01f) GiveGoldToCreature(object,int) GiveXPToCreature(object,int) RemoveHenchman(object,object=OBJECT_SELF) SetLocked(object,int) "
         "SetMapPinEnabled(object,int) SetMaxHenchmen(int) SetPlotFlag(object,int) StartNewModule(string) SetCampaignString(string,string,string,object=OBJECT_INVALID) "
         "DeleteLocalString(object,string) PopUpDeathGUIPanel(object,int=TRUE,int=TRUE,int=0,string='') SetName(object,string='') SetXP(object,int) TakeGoldFromCreature(int,object,int=FALSE) "
         "RemoveJournalQuestEntry(string,object,int=TRUE,int=FALSE) SetSoundset(object,int) SetCustomToken(int,string) SetDroppableFlag(object,int)",
@@ -339,7 +339,7 @@ FUNCTIONS = {
     "object": "GetPCChatSpeaker() NuiGetEventPlayer() "
         "GetEffectCreator(effect) "
         "CreateArea(string,string='',string='') GetFirstArea() GetFirstObjectInArea(object=OBJECT_INVALID,int=OBJECT_TYPE_ALL) GetLastPlayerToSelectTarget() GetNextArea() "
-        "GetTransitionTarget(object) GetNextObjectInArea(object=OBJECT_INVALID,int=OBJECT_TYPE_ALL) GetTargetingModeSelectedObject() SqlGetObject(sqlquery,int,location,object=OBJECT_INVALID,int=FALSE) "
+        "GetNextObjectInArea(object=OBJECT_INVALID,int=OBJECT_TYPE_ALL) GetTargetingModeSelectedObject() SqlGetObject(sqlquery,int,location,object=OBJECT_INVALID,int=FALSE) "
         "GetItemPossessedBy(object,string) GetLastUnlocked(object=OBJECT_SELF) GetItemActivated() GetItemActivatedTarget() GetItemActivator() GetItemPossessor(object,int=FALSE) GetLastPlayerDied() GetModuleItemLost() GetObjectByUUID(string) "
         "CreateItemOnObject(string,object=OBJECT_SELF,int=1,string='') GetArea(object) GetAreaOfEffectCreator(object=OBJECT_SELF) GetAttackTarget(object=OBJECT_SELF) GetClickingObject() "
         "GetEnteringObject() GetFirstInPersistentObject(object=OBJECT_SELF,int=OBJECT_TYPE_CREATURE,int=PERSISTENT_ZONE_ACTIVE) GetFirstItemInInventory(object=OBJECT_SELF) "
@@ -424,12 +424,15 @@ void main()
 """
 
 
+LATER = [("void", "SetTransitionTarget(object,object) SetWeather(object,int)"), ("object", "GetTransitionTarget(object)")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
+
+
 def functions():
     """{"nwscript.nss": bytes}: what makes the compiler understand the scripts of this game, which are those that our tools write"""
     kinds, rows = ("effect", "event", "location", "talent", "itemproperty", "sqlquery", "cassowary", "json"), []
-    names = [name for those in FUNCTIONS.values() for name in re.findall(r"(\w+)\(", those)]
+    names = [name for _, those in [*FUNCTIONS.items(), *LATER] for name in re.findall(r"(\w+)\(", those)]
     assert len({*names}) == len(names), f"twice in FUNCTIONS, and the compiler then knows none of those after it: {[name for name in {*names} if names.count(name) > 1]}"
-    for kind, those in FUNCTIONS.items():
+    for kind, those in [*FUNCTIONS.items(), *LATER]:
         for name, takes in re.findall(r"(\w+)\((.*?)\)", those):
             what = [re.sub(r"^(\w+)", rf"\1 x{n}", one) for n, one in enumerate(re.split(r",(?![^\[]*\])", takes)) if one]
             rows.append(f"{kind} {name}({', '.join(what)});".replace("''", '""'))

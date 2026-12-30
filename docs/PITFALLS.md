@@ -528,6 +528,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **Three new functions, and quests that could be played no longer** (`aurora_mcp/test_smallgame.py: FUNCTIONS`): in a compiled script a function is only a number, its place in the list. New ones in
+  the middle of the made-up game's list moved all others, and the scripts that come compiled with this MCP called something else there: "A script loses track of its own values here (TypeError)". What
+  comes later stands in `LATER`, behind all others. Only `kept.py check` with all results found it.
 - **A new library made a test red that has nothing to do with it.** The test held the whole list of what works in every area (`[None, "life jobs.FINISHES"]`), and the ships of the rooms work there,
   too. Such a test says what must stand in the list, what must not, and that nothing stands there twice. It doesn't say that nobody else may ever be in it. And whoever fills a hook that runs for each
   area runs `aurora_mcp/test_kept.py` as a whole before the push: the check there took ten minutes to find it.

@@ -44,7 +44,7 @@ def find_textures(what: str = "", tileset: str | None = None, write: list[str] |
 
 @here.tool()
 def sharpen_textures(what: list[str], hak: str | None = None, times: Literal[2, 4] = 4, largest: Literal[512, 1024, 2048] = 1024) -> Any:
-    """Textures 2 or 4 times as large with an AI model, on the user's graphics card, only sharper. what: a model ("c_troll", "Ogre"), a picture, "wswls_*",
+    """Textures 2 or 4 times as large, by AI, on the user's graphics card, only sharper. what: a model ("c_troll", "Ogre"), a picture, "wswls_*",
     "tileset:tcn01", "hak:my_things" (all you made there), or "all faces", "all armor", "all weapons" and so on. A long job stops after a minute and says how
     long the rest takes: tell the user, and call it again. Then add_haks([hak], on_top=True).
 

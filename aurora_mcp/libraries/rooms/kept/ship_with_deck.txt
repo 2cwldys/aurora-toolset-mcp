@@ -4,11 +4,12 @@ call: new_area(name="The Merry Gull", rooms="a merchant ship at anchor")
 call: new_area(name="Below Deck", inside_of="The Merry Gull > Boat 5", rooms="a cargo hold, a cabin")
 shows: life jobs.FINISHES, rooms jobs.MORE, rooms shelf.PLANNERS
 accepted: after update 616, 2026-12-29, 0d1f28ae: the first one
+accepted: after update 621, 2026-12-29, 3c5d9203: the wheel, the bow and the stern are places now, for whoever sails
 ---
 said 1
   - Made and saved: themerrygull (The Merry Gull), Sea Ships, 6 x 8 tiles
   - Boat 5 at tile (2, 2)
-  - It lies on open water, and everybody stands on its deck. What is below it, cabins or a hold, lies behind Boat 5: new_area(inside_of="The Merry Gull > Boat 5")
+  - It lies on open water, and everybody stands on its deck. "at the wheel", "at the bow" and "at the stern" are places there. What is below it, cabins or a hold, lies behind Boat 5: new_area(inside_of="The Merry Gull > Boat 5")
   - Players begin in The Merry Gull at 28.0, 40.0, looking north
   - 1 door in The Merry Gull leads nowhere yet, so it is locked and says "Barred from the other side.": Ship1Door at (25.0, 43.2). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
@@ -116,3 +117,6 @@ module
     lights: a is 0 0 0 0
   themerrygull.git
     door nw_door_ttr_31: at 25.0 43.2, 1.4 up, 0°, Appearance 166, LinkedTo belowdeck_to_themerrygull, LinkedToFlags 1, Tag themerrygull_to_belowdeck
+    waypoint nw_waypoint001: at 25.0 44.4, 3.4 up, 180°, LocalizedName "Wheel", Tag ship_wheel
+    waypoint nw_waypoint001: at 25.0 46.6, 3.4 up, 0°, LocalizedName "Stern", Tag ship_stern
+    waypoint nw_waypoint001: at 25.6 24.4, 2.5 up, 180°, LocalizedName "Bow", Tag ship_bow
