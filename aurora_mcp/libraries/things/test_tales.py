@@ -2,12 +2,14 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import test_harness as base  # noqa: E402  (first: it keeps the tests away from the user's own files)
 
 import glb  # noqa: E402
 import maker  # noqa: E402
+import shapebox  # noqa: E402
 
 
 class Tales(base.WithToolset):
@@ -38,6 +40,21 @@ class Tales(base.WithToolset):
         told = maker.made("a black pearl on a marble pedestal")[3]
         self.assertEqual(sorted(one[0].shape for one in told), ["pearl", "pedestal"])
         self.assertEqual({one[0].shape: one[0].main for one in told}, {"pearl": "black marble", "pedestal": "marble"})
+
+    def test_the_trim_of_mittens_is_their_cuff_and_a_roast_is_no_barrel(self):
+        """"Blue mittens with white trim" had thumbs with stripes, and the roast had the grain of wood"""
+        used = []
+        def noted(real):
+            return lambda box, path, thick, look=None, **more: used.append(look or box.trim) or real(box, path, thick, look, **more)
+        with mock.patch.object(shapebox.Builder, "rod", noted(shapebox.Builder.rod)):
+            maker.made("blue mittens with white trim")
+            self.assertEqual([look.patterns for look in used], [(), ()])  # the thumbs
+            used.clear()
+            maker.made("blue mittens with white stripes")
+            self.assertEqual([look.patterns for look in used], [("stripes",), ("stripes",)])  # who wants them gets them
+            used.clear()
+            maker.made("a boar on a spit")
+        self.assertFalse({look.stuff.kind for look in used} - {"wood", "metal", "polished"})  # posts, spit and legs: nothing is of leather
 
     def test_a_spit_has_a_fire_that_takes_the_color_somebody_says(self):
         self.assertEqual(maker.understood("a roasting spit with blue flames").light, "glowing blue light")

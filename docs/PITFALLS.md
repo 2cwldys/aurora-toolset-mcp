@@ -2754,6 +2754,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   tells neither that somebody is a child nor of which people. The word in the note of the head does ("childelf", "childdwarf"): it stays when a nose or the hair is changed, and the others of a group are
   chosen by it. A halfling's child is known by the clothes it gets, and later by its face. Whoever sees only `Race` and `Appearance_Type` asks `childs_word`. Tests: `test_a_child_of_each_people_is_a_child_of_that_people`,
   `test_a_child_of_another_race_gets_the_face_of_one`, `test_a_child_that_is_changed_does_not_grow_up`.
+- **A roast like a barrel, mittens with stripes on the thumb** (`things/tales.py`): leather is painted with the grain of wood, and rings around a round body are hoops. What is roasted is "meat" in a brown, which shines.
+  "With white trim" is the pattern `frame`: on a round bar it goes around it, again and again. A shape that has a cuff or a rim of its own leaves it out, and keeps the stripes somebody asks for. Test:
+  `test_tales.Tales.test_the_trim_of_mittens_is_their_cuff_and_a_roast_is_no_barrel`.
 - **Nearly every child looked cross** (`bodies/visages.py: brow`): their brows began low beside the nose, as those of a grown man do. Hold a new face beside the game's own of that age. Those of the game's two children lie
   level, so the inner end of a child's is lifted a little; twice as much made boys look sad. Test: `test_visages.Shapes.test_a_child_looks_calm`.
 - **"Bodo: a halfling man in a red tunic" gave Bodo another face** (`people.py: settle, known`): whoever is changed is described once more, and each word of it counted as a wish. A race or a people that somebody has
