@@ -2852,8 +2852,16 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   built with fewer in the one, and refused in the other. Whatever is mended in the one has to be tried in the other. Test: `test_a_house_with_too_many_rooms_is_built_with_fewer`.
 
 ## Local models and other clients
-- **A model leaves the graphics card, and its room is waited for in vain** (`tools/extra_pictures.py: the_card`): how full the card was had been read after the model was told to go. It was gone by
-  then, so   nothing got any smaller, each picture came ten seconds later, and what the painter needs was never measured. Whoever waits for a change reads the state before they ask for it
+- **Both models fit on the graphics card by the numbers, and the painter crawled until the driver cut it off** ("device lost", `aurora_mcp/graphics.py: SPARE`): 16 GB, 9.4 of them used, 5.2 needed,
+  1.4 left over. But Windows gives all programs together only about 13.8 of 16 GB, and what is above that is moved to and fro: 92 seconds instead of 17 for a large picture, 26 instead of 13 for a
+  small one with 2.4 GB left over. So 3 GB have to be left over, and what fails or crawls beside another one is done once more alone and remembered (`crowded` in notes.json). Whoever counts memory
+  tries it once for real, on a full card and with the clock. Test: test_what_fails_beside_the_model_is_done_once_more_without_it
+- **The painter needed 10 GB all of a sudden** (`tools/extra_pictures.py: on_the_card`): the local model had come back in the middle of the picture, and what both had was remembered as the painter's own
+  need. For the five next pictures they would have taken turns although both have room. What is measured counts only if nobody else was there from beginning to end. And a model waits for whoever
+  says that they work on the card, not only for those in the line: a program within a turn takes no second place in it (`graphics.who_needs_it`). Test:
+  test_a_model_that_comes_back_meanwhile_is_not_counted_with_it
+- **A model leaves the graphics card, and its room is waited for in vain** (`tools/extra_pictures.py: on_the_card`): how full the card was had been read after the model was told to go. It was gone by
+  then, so nothing got any smaller, each picture came ten seconds later, and what the painter needs was never measured. Whoever waits for a change reads the state before they ask for it
   (`graphics.became_free(size, before)`).   Test: test_the_first_time_the_card_is_for_the_painter_alone_and_what_it_needs_is_measured
 - **A call that is accepted can still get nowhere.** People who were asked for once more only changed their places, and the files were others each time. Count how often the same call was sent, not
   only whether it was refused or changed nothing.

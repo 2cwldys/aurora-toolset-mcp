@@ -13,7 +13,7 @@ from pathlib import Path
 import extras
 import engine
 import turns
-from extra_pictures import the_card
+from extra_pictures import on_the_card
 from extras import NotThere, Piece, Problem
 
 NEEDS = 6  # GB of the graphics card's own memory. It takes 4.4 of them, and each line that is spoken at the same time a little more
@@ -54,9 +54,9 @@ class Actors(extras.Extra):
             wanted = [one | {"file": str(Path(own, f"{n}.wav"))} for n, one in enumerate(lines)]
             (asked := Path(own, "asked.json")).write_text(json.dumps({"voices": voices, "lines": wanted}), "utf-8")
             try:
-                with the_card(self, self.title, f"{'One line is' if len(lines) == 1 else f'{len(lines)} lines are'} spoken", f"up to {-(-len(lines) // 4) * 4} lines", "the voice actors speak"):
-                    done = self.started([sys.executable, "-X", "utf8", "-W", "ignore", "-I", extras.HERE / "actors.py", asked, self.home / "model"], "the voice actors speak",
-                                        timeout=timeout or 300 + 20 * (len(lines) + len(voices)), folder=self.home / folder, kind=turns.CARD)
+                done = on_the_card(self, self.title, f"{'One line is' if len(lines) == 1 else f'{len(lines)} lines are'} spoken", f"up to {-(-len(lines) // 4) * 4} lines", "the voice actors speak",
+                                   lambda: self.started([sys.executable, "-X", "utf8", "-W", "ignore", "-I", extras.HERE / "actors.py", asked, self.home / "model"], "the voice actors speak",
+                                                        timeout=timeout or 300 + 20 * (len(lines) + len(voices)), folder=self.home / folder, kind=turns.CARD))
             except subprocess.TimeoutExpired:
                 raise Problem("The voice actors took too long. The graphics card may be too busy") from None
             files = [Path(one["file"]) for one in wanted]

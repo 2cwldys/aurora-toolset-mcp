@@ -192,7 +192,9 @@ With more pictures, from the first card on the page to the finished tower: [Pict
 
 **The two models never fight for the graphics card.** If the card has room for both, both stay, and the model that talks to you goes on while something is painted. If not, they take turns: the model leaves the card before something is painted, and comes back with its next answer. While another agent on this computer has something painted, it waits.
 
-Nobody has to set that. How much memory a picture of each size needs is measured whenever the painter has the card for itself, and remembered in `tools/pictures/notes.json`. The first picture of a size therefore always gets the card alone. Before each one it is looked at how much is free just then, and 1.5 GB always stay free for everything else. The memory is read from the driver of an NVIDIA card on Windows. On other computers they take turns, as before.
+Nobody has to set that. How much memory a picture of each size needs, and how long it takes, is measured whenever the painter has the card for itself, and remembered in `tools/pictures/notes.json`. The first picture of a size therefore always gets the card alone. Before each one it is looked at how much is free just then, and 3 GB have to be left over, for Windows doesn't give all of the card to programs. If it goes wrong or gets slow all the same, the picture is painted once more alone, and next time they need more room.
+
+**What to expect:** on our card with 16 GB the model `qwen3.5:9b` takes 6 GB, a picture 5 GB, and the screen with all that is open 3 GB. That is too tight, so they take turns there: 17 seconds for a picture, and 12 until the model is back. A smaller model or a card with 20 GB or more has room for both. The memory is read from the driver of an NVIDIA card on Windows. On other computers they take turns, as before.
 Nothing is painted while a game runs.
 
 **It keeps itself up to date.** Once a week it looks for a newer painter, tries it beside the old one, and takes it only if it paints as well. `image updates: off` in `settings.txt` leaves it as it is.

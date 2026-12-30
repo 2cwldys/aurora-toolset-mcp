@@ -30,6 +30,7 @@ class Shared(unittest.TestCase):
 
     def test_there_is_room_only_with_some_to_spare(self):
         self.assertEqual([graphics.room_for(gb) for gb in (4, 13 - graphics.SPARE, 13 - graphics.SPARE + 0.1, 13)], [True, True, False, False])
+        self.assertEqual([graphics.room_for(8, crowded) for crowded in (0, 1.0, 4.5, 4.6)], [True, True, True, False], "more than what was too little once")
         self.assertFalse(graphics.room_for(0), "nobody knows yet what it needs")
         self.used = None
         self.assertFalse(graphics.room_for(1), "nobody can say how full the card is")
@@ -56,6 +57,20 @@ class Shared(unittest.TestCase):
             self.until(lambda: (graphics.now() or first)["at"] > first["at"])  # it goes on giving signs of life
         self.assertIsNone(graphics.now())
         self.assertEqual(list(graphics.file().parent.iterdir()), [], "nothing is left behind")
+
+    def test_a_model_waits_for_whoever_works_there_even_without_a_place_in_the_line(self):
+        """A program that runs within a turn takes no second place, so nobody saw the painter, and the model came back in the middle of the picture"""
+        self.assertEqual(graphics.who_needs_it(), [])
+        with graphics.at_work("The painter", "Paints a picture"):
+            self.assertEqual(graphics.who_needs_it(), ["The painter"])
+        with mock.patch.dict(os.environ), graphics.at_work("The painter", "Paints a picture", beside=True):
+            os.environ.pop(turns.WITHIN, None)
+            with turns.turn(turns.CARD, "a picture from words"):
+                self.assertEqual(graphics.who_needs_it(), [])
+        with mock.patch.dict(os.environ):
+            os.environ.pop(turns.WITHIN, None)
+            with turns.turn(turns.CARD, "a picture from words"):
+                self.assertEqual(graphics.who_needs_it(), ["a-picture-from-words"])
 
     def test_who_fell_is_not_there_any_more(self):
         graphics.file().parent.mkdir(parents=True)

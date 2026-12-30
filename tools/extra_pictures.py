@@ -21,6 +21,7 @@ from PIL import Image, ImageStat
 
 SIDE = 1024  # of a square picture. The sides of others are changed so that they have about as many points
 MEASURED = 5  # so many of the last measurements of a kind count: the largest of them
+SLOWER = 1.6  # times as long as alone: then the two were in each other's way
 TRIAL = "a wooden barrel with iron bands, plain light gray background"
 
 
@@ -38,20 +39,35 @@ def models_there():
     return []
 
 
-@contextlib.contextmanager
-def the_card(extra, name, does, kind, who, patience=600):
-    """The graphics card for one work of this extra, in its turn. The local model stays if both have room, else it leaves first and comes back with its next question. kind: what needs about the same memory, such as
-    "1024 x 1024": how much that is was measured the last times, and the first time nobody knows it, so then it has the card for itself. who: how it is called in the line"""
+def on_the_card(extra, name, does, kind, who, work, patience=600):
+    """Does one work of this extra on the graphics card, in its turn -> what work() gives: a finished program with its returncode. The local model stays if both have room, else it leaves first and comes back with
+    its next question. kind: what needs about the same memory and time, such as "1024 x 1024, 3": both were measured the last times, and the first time nobody knows it, so then it has the card for itself.
+    If it fails or crawls beside the model, that was too little room after all: it is done once more without it, and remembered. who: how it is called in the line"""
     with turns.turn(turns.CARD, who, patience=patience):
-        known = extra.notes().get("needs", {})
-        there, before = models_there(), graphics.memory()
-        stays = bool(there) and graphics.room_for(max(known.get(kind, ()), default=0))
-        left = [] if stays or not there else language_model_rests()
+        known, there, before = extra.notes(), models_there(), graphics.memory()
+        needs, took = (max(known.get(what, {}).get(kind, ()), default=0) for what in ("needs", "took"))
+        if there and needs and took and graphics.room_for(needs, known.get("crowded", 0)):
+            with graphics.at_work(name, does, beside=True):
+                began, done, fault = time.monotonic(), None, None
+                try:
+                    done = work()
+                except subprocess.TimeoutExpired as err:
+                    fault = err
+            crawls = time.monotonic() - began > SLOWER * took
+            if fault or done.returncode or crawls:
+                extra.noted(crowded=max(known.get("crowded", 0), round(before[1] - before[0] - needs, 2)))
+            if not (fault or done.returncode):
+                return done
+            there = models_there()
+        left = language_model_rests() if there else []
         alone = not there or bool(left) and graphics.became_free(sum(size for one, size in there if one in left), before)
-        with graphics.at_work(name, does, beside=stays) as work:
-            yield stays
-        if alone and work.peak:
-            extra.noted(needs=extra.notes().get("needs", {}) | {kind: [*known.get(kind, ()), work.peak][-MEASURED:]})
+        with graphics.at_work(name, does) as on:
+            began = time.monotonic()
+            done = work()
+        if alone and on.peak and not done.returncode and not models_there():  # one that came in the middle of it would count as well
+            known = extra.notes()
+            extra.noted(**{what: known.get(what, {}) | {kind: [*known.get(what, {}).get(kind, ()), one][-MEASURED:]} for what, one in (("needs", on.peak), ("took", round(time.monotonic() - began, 1)))})
+        return done
 
 
 def language_model_rests():
@@ -137,16 +153,16 @@ class Painter(extras.Extra):
             raise NotThere(f"The painter isn't here yet. It would be {self.told()}.")
         if why := self.busy():
             raise Problem(why)
-        into = Path(into)
+        into = Path(into).resolve()  # the program runs in a folder of its own, and a short path would count from there
         into.mkdir(parents=True, exist_ok=True)
         before = {*into.glob("picture_*.png")}
         first = 1 + max((int(file.stem.split("_")[1]) for file in before if file.stem.split("_")[1].isdigit()), default=-1)  # it would paint over those that are there
         seed = random.randrange(1 << 31) if seed is None else seed
         (wide, high), like = (side, side) if side else sides(shape), [*like][:4]
-        kind = f"{self.which()}, {max(wide, high)} x {min(wide, high)}{f' after {len(like)}' if like else ''}"
+        kind = f"{self.which()}, {max(wide, high)} x {min(wide, high)}{f' after {len(like)}' if like else ''}, {many}"
         try:
-            with the_card(self, self.title, f"Paints {'a picture' if many == 1 else f'{many} pictures'}: {words}", kind, "a picture from words", patience):
-                done = self.started(self.command(words, into, many, like, shape, seed, folder, side, first, repeats), "a picture from words", timeout=timeout, folder=self.program(folder).parent, kind=turns.CARD, patience=patience)
+            done = on_the_card(self, self.title, f"Paints {'a picture' if many == 1 else f'{many} pictures'}: {words}", kind, "a picture from words", lambda: self.started(
+                self.command(words, into, many, like, shape, seed, folder, side, first, repeats), "a picture from words", timeout=timeout, folder=self.program(folder).parent, kind=turns.CARD, patience=patience), patience)
         except subprocess.TimeoutExpired:
             raise Problem(f"After {timeout // 60} minutes no picture was there. The graphics card may be too busy or too small.") from None
         out = sorted({*into.glob("picture_*.png")} - before, key=lambda file: int(re.sub(r"\D", "", file.stem) or 0))

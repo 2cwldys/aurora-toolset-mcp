@@ -1,4 +1,5 @@
 """Tests of the painter: with a pretend program that paints and a pretend language model. Nothing is downloaded, no window opens, and the graphics card has nothing to do"""
+import contextlib
 import json
 import sys
 import tempfile
@@ -125,15 +126,25 @@ class Painter(unittest.TestCase):
         with mock.patch.object(engine, "address", lambda: "http://127.0.0.1:9"):
             self.assertEqual(extra_pictures.language_model_rests(), [])  # it has just gone: then the card is free
 
-    def shares(self, used, needs=None):
-        """What becomes of a language model of 7 GB on a card of 16, of which so many GB are used -> (the models that were sent away, what the others read meanwhile, what was measured in the end)"""
+    def test_a_short_path_counts_from_here_and_not_from_the_program(self):
         self.is_here()
-        if needs is not None:
-            self.painter.noted(needs=needs)
-        card, left, told = {"used": used}, [], []
+        self.enterContext(contextlib.chdir(self.home))
+        self.assertEqual(self.painter.paint("a box", "out", 1), [self.home / "out" / "picture_0.png"])
+        command = self.runs[0][0]
+        self.assertTrue(Path(command[command.index("-o") + 1]).is_absolute())
+
+    ONE = "large, 1024 x 1024, 1"
+
+    def shares(self, used, needs=(), took=60, crowded=None, comes_back=False, beside=0):
+        """What becomes of a language model of 6 GB on a card of 16, of which so many GB are used -> (the models that were sent away, whether the model could stay at each try, what is remembered in the end). beside: how
+        the program ends as long as the model is there too, 0 is well"""
+        self.is_here()
+        if needs:
+            self.painter.noted(needs={self.ONE: [*needs]}, took={self.ONE: [took]}, **({} if crowded is None else {"crowded": crowded}))
+        card, left, told = {"used": used, "there": True}, [], []
 
         def rests():
-            card["used"] -= 7
+            card.update(used=card["used"] - 6, there=False)
             left.append("qwen3.5:9b")
             return ["qwen3.5:9b"]
 
@@ -142,29 +153,55 @@ class Painter(unittest.TestCase):
             card["used"] += 4
             time.sleep(0.1)
             card["used"] -= 4
-            return self.painted(*given, **more)
+            if card["there"] and beside:
+                return mock.Mock(returncode=beside, stdout="", stderr="[E] device lost")
+            done = self.painted(*given, **more)
+            card["there"] |= comes_back
+            return done
         with mock.patch.multiple(graphics, memory=lambda: (card["used"], 16.0), OFTEN=0.005), mock.patch.object(turns, "run", paints), mock.patch.object(turns, "main_folder", lambda: self.home.parent), \
-                mock.patch.multiple(extra_pictures, language_model_rests=rests, models_there=lambda: [("qwen3.5:9b", 7.0)] if card["used"] >= 7 else []):
-            self.painter.paint("a red box.", self.home / "out", 1)
+                mock.patch.multiple(extra_pictures, language_model_rests=rests, models_there=lambda: [("qwen3.5:9b", 6.0)] if card["there"] else []):
+            self.assertEqual(len(self.painter.paint("a red box.", self.home / "out", 1)), 1)
             self.assertIsNone(graphics.now())
-        return left, told[0], self.painter.notes().get("needs")
+        self.assertEqual({one["does"] for one in told}, {"Paints a picture: a red box."})
+        return left, [one["beside"] for one in told], self.painter.notes()
 
     def test_the_first_time_the_card_is_for_the_painter_alone_and_what_it_needs_is_measured(self):
-        left, told, needs = self.shares(8.0)
-        self.assertEqual((left, told["beside"], told["does"], needs), (["qwen3.5:9b"], False, "Paints a picture: a red box.", {"large, 1024 x 1024": [4.0]}))
+        left, stays, notes = self.shares(8.0)
+        self.assertEqual((left, stays, notes["needs"]), (["qwen3.5:9b"], [False], {self.ONE: [4.0]}))
+        self.assertGreaterEqual(notes["took"][self.ONE][0], 0.1)
 
     def test_the_language_model_stays_if_both_have_room(self):
-        known = {"large, 1024 x 1024": [3.9, 4.1]}
-        left, told, needs = self.shares(8.0, known)
-        self.assertEqual((left, told["beside"], needs), ([], True, known))  # nothing is measured beside it: it may load itself again meanwhile
+        left, stays, notes = self.shares(8.0, [3.9, 4.1])
+        self.assertEqual((left, stays), ([], [True]))
+        self.assertEqual(notes, {"needs": {self.ONE: [3.9, 4.1]}, "took": {self.ONE: [60]}})  # nothing is measured beside it
 
     def test_it_leaves_if_they_do_not_fit(self):
-        known = {"large, 1024 x 1024": [3.9, 4.1, 3.9, 3.9, 3.9]}
-        left, told, needs = self.shares(11.0, known)
-        self.assertEqual((left, told["beside"], needs), (["qwen3.5:9b"], False, {"large, 1024 x 1024": [4.1, 3.9, 3.9, 3.9, 4.0]}))  # the last five count
+        """Windows doesn't give all of the card to programs: with 1.4 GB left the painter crawled for a minute and a half, and then the driver cut it off"""
+        for used, stays in ((9.0, True), (9.1, False), (10.6, False)):
+            with self.subTest(used):
+                self.setUp()
+                self.assertEqual(self.shares(used, [4.0])[:2], ([] if stays else ["qwen3.5:9b"], [stays]))
+
+    def test_the_last_measurements_count(self):
+        self.assertEqual(self.shares(11.0, [3.9, 4.1, 3.9, 3.9, 3.9])[2]["needs"], {self.ONE: [4.1, 3.9, 3.9, 3.9, 4.0]})
+
+    def test_what_fails_beside_the_model_is_done_once_more_without_it(self):
+        left, stays, notes = self.shares(8.0, [4.0], beside=1)
+        self.assertEqual((left, stays, notes["crowded"]), (["qwen3.5:9b"], [True, False], 4.0))
+        self.assertEqual(self.shares(8.0, [4.0], crowded=4.0)[:2], (["qwen3.5:9b"], [False]))  # and it isn't tried again with so little room
+        self.assertEqual(self.shares(7.4, [4.0], crowded=4.0)[:2], ([], [True]))
+
+    def test_what_crawls_beside_the_model_is_remembered(self):
+        left, stays, notes = self.shares(8.0, [4.0], took=0.01)
+        self.assertEqual((left, stays, notes["crowded"]), ([], [True], 4.0))  # its picture is good all the same
+
+    def test_a_model_that_comes_back_meanwhile_is_not_counted_with_it(self):
+        self.assertEqual(self.shares(8.0, comes_back=True), (["qwen3.5:9b"], [False], {}))
 
     def test_another_size_needs_another_room(self):
-        self.assertEqual(self.shares(8.0, {"large, 512 x 512": [2.0]})[0], ["qwen3.5:9b"])
+        self.is_here()
+        self.painter.noted(needs={"large, 512 x 512, 1": [2.0]}, took={"large, 512 x 512, 1": [60]})
+        self.assertEqual(self.shares(8.0)[:2], (["qwen3.5:9b"], [False]))
 
 
 if __name__ == "__main__":

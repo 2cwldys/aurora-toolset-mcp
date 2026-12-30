@@ -2,7 +2,7 @@
 waits for the other one to be loaded again. What a work needs nobody can know beforehand: it is measured each time it has the card for itself, and remembered. Engine.
 
     memory()                        (GB used, GB there) of the largest NVIDIA card just now, or None if nobody can say
-    room_for(needs)                 whether so many GB still fit beside all that is there
+    room_for(needs, crowded)        whether so many GB still fit beside all that is there, with enough to spare
     with at_work(name, does, beside=...) as work:      the others learn of it: who works on the card, at what, and whether the local model may stay meanwhile
     work.peak                       afterwards: GB that it used at most
     now()                           what is written there, or None: {name, does, beside}. The window of our own toolset reads the same file: toolset/agents.mjs"""
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import turns
 
-SPARE = 1.5   # GB that stay free beside everything: the screen, a browser and whatever opens next want some, too
+SPARE = 3.0   # GB that have to stay free beside everything: Windows gives programs not all of the card. With 1.4 left of 16 the painter crawled until the driver cut it off, with 2.4 it took twice as long
 OFTEN = 0.2   # seconds between two looks at the memory
 SIGN = 5      # seconds between two signs of life
 GONE = 30     # whoever gave none for so long has fallen
@@ -45,10 +45,10 @@ def memory(library=[]):
         return None
 
 
-def room_for(needs):
-    """Whether so many GB still fit beside all that is there. If nobody can say how full the card is, they don't"""
+def room_for(needs, crowded=0):
+    """Whether so many GB still fit beside all that is there. If nobody can say how full the card is, they don't. crowded: GB that were left over once when two were in each other's way: it has to be more"""
     now = memory()
-    return bool(now and needs) and now[1] - now[0] >= needs + SPARE
+    return bool(now and needs) and now[1] - now[0] - needs >= max(SPARE, crowded + 0.5 if crowded else 0)
 
 
 def became_free(size, before, patience=10):
@@ -59,6 +59,14 @@ def became_free(size, before, patience=10):
             return True
         time.sleep(OFTEN)
     return False
+
+
+def who_needs_it():
+    """Those for whom a local model has to wait: whoever stands in the line for the card, or says that they work there -> their names. Nobody, if whoever works there has seen that both have room"""
+    busy = now()
+    if not busy:
+        return turns.others(turns.CARD)
+    return [] if busy.get("beside") else turns.others(turns.CARD) or [busy["name"]]
 
 
 def file():
