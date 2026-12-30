@@ -749,7 +749,7 @@ def known(look):
 
 
 WIG = re.compile(r"\b(?:(?P<joint>in|with|wearing|wears|has|under)\s+)?(?:an?|his|her|their|the)\s+(?P<how>(?:(?!(?:and|with|in)\b)[\w-]+\s+){0,3}?)wigs?(?![\w'’-])", re.I)
-ONE_EYE = re.compile(r"\b(?:with|has)\s+(?:only\s+)?(?:one|a single|a missing|a blind)\s+eye(?![\w'’-])", re.I)
+ONE_EYE = re.compile(r"\b(with|has|and)\s+(?:only\s+)?(?:one|a single|a missing|a blind)\s+eye(?![\w'’-])(?!\s+(?:on|open|closed|half)\b)", re.I)
 
 
 def in_hair(hit):
@@ -766,7 +766,7 @@ class Sentence:
         self.there, self.sentence = there or {}, " ".join(str(sentence).split())
         self.meant = meant or (lambda alike: next(iter(alike), ""))  # of those who were made from the same words
         said, pictures = without_pictures(spoken(sentence))
-        said, wig = WIG.subn(in_hair, ONE_EYE.sub("with an eye patch", said))
+        said, wig = WIG.subn(in_hair, ONE_EYE.sub(lambda hit: f"{'and' if hit[1].lower() == 'and' else 'with'} an eye patch", said))
         self.read.unused += pictures
         name, text = name_in(unfolded(said, self.read.thing_in), self.read.thing_in, haks)
         if not name and not given and (begins := re.match(rf"\s*({groups.NAME})\s+((?:in|with|has|is|wearing|who)\s.*)$", text, re.S)) and self.known_as(begins[1]) and not all(map(plain, begins[1].split())):
@@ -1102,6 +1102,9 @@ class Sentence:
             out["Head"] = read.head
         elif fresh or kind or read.race or self.female != bool(int(self.old.get("Gender", 0))) or styled - {"old"}:
             there = heads_there(body, self.haks) or heads_there(f"{body[:3]}0", self.haks)
+            if self.build != self.race and body in faces.YOUNG:  # a child: hair that these have not is grown on them
+                there = [n for n in faces.YOUNG[body] if not there or n in there] or there
+                self.told += ["NOT bald: the game has no bald head for a child, so the hair stays"] * ("bald" in tags)
             out["Head"] = faces.head(body, tags - {"young"}, self.seed, there)
             self.head_words = " ".join(faces.words_of(body, out["Head"]))
         if "Head" in out:

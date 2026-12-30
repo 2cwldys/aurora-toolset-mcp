@@ -100,7 +100,14 @@ class Words(unittest.TestCase):
         for said in ("a boy with one eye", "she has a blind eye", "a one-eyed girl"):
             self.assertEqual(self.heard(said)["eye"].form or "patch", "patch", said)
         self.assertEqual([*self.heard("a man with a scar over one eye")], [*self.heard("a man with a scar over the left eye")])
-        self.assertNotIn("eye", self.heard("a woman with one green eye and one blue eye"))
+        for said in ("a woman with one green eye and one blue eye", "a guard who keeps one eye on the door", "a guard who keeps one eye"):  # where the door is, was taken out before
+            self.assertNotIn("eye", self.heard(said), said)
+
+    def test_a_patch_that_was_said_in_many_words_is_made(self):
+        """Only the word "eyepatch" counted as something that the head of the game lacks, so "an eye patch over her right eye" was not used"""
+        for said in ("an eye patch over her right eye", "one eye"):
+            self.assertEqual([*heads.lacking({"eye": self.heard(f"a girl with {said}")["eye"]}, [said])], ["eye"], said)
+        self.assertEqual(heads.lacking({"eye": heads.Wish("patch", "left")}, ["a long sword"]), {})
 
     def test_give_somebody_a_scar(self):
         self.assertEqual(growths.given_to("give the guard a long black ponytail and a scar over the left eye", ["Guard"]), ("Guard", "a long black ponytail and a scar over the left eye"))
@@ -156,6 +163,32 @@ class Shapes(unittest.TestCase):
                     self.assertTrue(all(math.isfinite(v) for p in (*part.spots, *part.normals) for v in p), name)
                     self.assertTrue(all(0 <= u <= 1 and 0 <= v <= 1 for u, v in part.laid), name)
                     self.assertLess(max(math.dist(p, (0, 0, 0.12)) for p in part.spots), 0.62, name)
+
+    def test_a_patch_is_dark_on_everybody_and_in_one_piece(self):
+        """In the color of the hair it was a brown smudge on a blond boy, and his brows looked through the band"""
+        (sheet, part), = faceforms.patched(self.skull, 1.0)
+        left, low, wide, high = sheet.fields["patch"]
+        place = left, sheet.light.height - low - high, left + wide, sheet.light.height - low
+        self.assertEqual({dye for _, dye in sheet.numbers.crop(place).getcolors()}, {limbs.DYE["skin"]})
+        self.assertLess(sheet.light.crop(place).getextrema()[1], 20)
+        band = part.spots[-50:]
+        for a, b in zip(band[:25], band[1:25]):
+            spot = tuple((p + q) / 2 for p, q in zip(a, b))
+            self.assertGreater(math.dist(spot, self.skull.middle), self.skull.far(self.skull.middle, hairforms.unit(limbs.less(spot, self.skull.middle))) or 0)
+
+    def test_rods_in_a_bun_are_no_part_of_the_skull(self):
+        """A girl had her patch in the hair above the forehead: the rods made her head higher, and her fringe was the nose"""
+        rods = [((x, -0.05, 0.1), (x + 0.01, -0.05, 0.1), (x, -0.06, 0.4)) for x in (-0.09, 0.09)]
+        with_rods = hairforms.Skull([*self.skull.faces, *rods])
+        self.assertEqual(with_rods.top, 0.4)
+        self.assertAlmostEqual(with_rods.size, self.skull.size, delta=0.06)
+        self.assertAlmostEqual(with_rods.eyes, self.skull.eyes, delta=0.01)
+        high = lambda skull: max(p[2] for p in faceforms.patched(skull, 1.0)[0][1].spots)
+        self.assertAlmostEqual(high(with_rods), high(self.skull), delta=0.015)
+        fringe = [((-0.01, 0.2, 0.13), (0.01, 0.2, 0.13), (0, 0.1, 0.14))]
+        self.assertGreater(hairforms.Skull([*self.skull.faces, *fringe]).nose[1], 0.19)
+        with mock.patch.dict(hairforms.NOSES, {"known": self.skull.nose[2]}):
+            self.assertEqual(hairforms.Skull([*self.skull.faces, *fringe], "known").nose[2], self.skull.nose[2])
 
     def test_a_beard_grows_out_of_the_face(self):
         """It sat on the face like a mask: a straight edge on the cheek, and an end before the ear that was cut off"""

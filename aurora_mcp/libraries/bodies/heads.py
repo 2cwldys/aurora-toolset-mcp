@@ -16,7 +16,7 @@ import stage
 TABLES = {"hair": hairforms.HAIR, "beard": hairforms.BEARDS, "scar": faceforms.SCARS, "ears": faceforms.EARS, "teeth": faceforms.TEETH, "nose": faceforms.NOSES, "eye": faceforms.EYES, "paint": faceforms.PAINTS}
 HAIRY = 0.6  # so much of a loose piece is painted as hair, then it is hair
 NOUNS = {"beard": r"beard(?:ed|s)?|mou?stach\w*|mustached?|goatee|whiskers|clean shaven|beardless", "scar": r"scar(?:s|red)?|claw ?marks", "ears": r"ears?|eared", "teeth": r"tusk(?:s|ed)?|fang(?:s|ed)?", "nose": r"noses?|nosed",
-         "eye": r"eye ?patch|patch over|one eyed|(?<!over )(?<!above )(?<!below )(?<!under )(?<!around )(?<!near )(?:one|a single|a missing|a blind) eye", "paint": r"war ?paint(?:ed)?|face ?paint|painted (?:face|(?:on|across|over)(?: (?:the|his|her|its|their))? (?:face|eyes?|cheeks?|brows?|forehead|chin|mouth|nose))",
+         "eye": r"eye ?patch|patch over|one eyed|(?<!over )(?<!above )(?<!below )(?<!under )(?<!around )(?<!near )(?<!keeps )(?<!keep )(?<!keeping )(?:one|a single|a missing|a blind) eye(?! (?:on|open|closed|half)\b)", "paint": r"war ?paint(?:ed)?|face ?paint|painted (?:face|(?:on|across|over)(?: (?:the|his|her|its|their))? (?:face|eyes?|cheeks?|brows?|forehead|chin|mouth|nose))",
          "hair": r"hair(?:ed|s)?|pony ?tail(?:ed|s)?|braids?|plaits?|pig ?tails|dread ?locks|dreadlocked|dreads|matted locks|mohawk|mohican|iroquois|bun|chignon|top ?knot|scalp ?lock|crew ?cut|buzz ?cut|bald(?: headed)?|hairless|shave[dn] head|bangs|bob cut|page ?boy|(?:side|middle|center) parting"}
 NONE = r"\b(?:no|not|without|remove|removes|loses?|shaved? off|cuts? off)\b"
 OFF = {"beard": rf"{NONE}|\bclean shaven\b|\bbeardless\b", "hair": rf"{NONE}|\bbald\b|\bhairless\b|\bshave[dn] head\b"}
@@ -24,7 +24,7 @@ FLAT = r"\b(?:flat|solid|even|pure|unshaded|bright white|glowing)\b|\b(?:no|with
 PLAIN = {"beard": "full", "scar": "cheek", "paint": "band", "eye": "patch"}
 # heads of the game that something can grow on, the best ones first. b: bald; B: a beard or moustache that stays; h: its hair stays, so only for beards; x: has something striking, only if it is chosen anyway
 GROUND = {"pmh0": "17b 10 22 5 32 1 24x 27bx 30bB 23B 6xB 18B 13h 16h 28h 4h 12bx 25bx 26hx", "pfh0": "5 24 21 17 16 7 25x 20x 19x", "pmd0": "1b 13bB 11bB 8bB 9bB 12bx 7h", "pfd0": "1 9 4x 6x",
-          "pme0": "18 1 14x 17bx 4h 6h 7h 12h", "pfe0": "6 16x 11x 10x 12x", "pmo0": "13b 11b 3 5 2bB 4h 12h", "pfo0": "10 9", "pmg0": "12b 13 1bB 11bB", "pfg0": "9 7", "pma0": "2 4B 1B 7bB", "pfa0": "11 1"}
+          "pme0": "18 1 14x 17bx 4h 6h 7h 12h", "pfe0": "6 16x 11x 10x 12x", "pmo0": "13b 11b 3 5 2bB 4h 12h", "pfo0": "10 9", "pmg0": "12b 13 1bB 11bB", "pfg0": "9 7", "pma0": "2 4B 1B 7bB 10bx", "pfa0": "11 1 8x"}
 
 
 class Wish(NamedTuple):
@@ -85,8 +85,9 @@ def lacking(wishes, unused):
     for what, wish in wishes.items():
         if wish.form == "none":
             continue
-        tags = style_of(what, wish).tag if wish.form or what != "scar" else "scar"
-        if not tags or set(tags.split()) & set(unused):
+        style = style_of(what, wish)
+        tags = style.tag if wish.form or what != "scar" else "scar"
+        if not tags or set(tags.split()) & set(unused) or any(re.search(rf"\b(?:{NOUNS[what]})\b", words) and (not wish.form or re.search(rf"\b(?:{style.words})\b", words)) for words in (one.lower().replace("-", " ") for one in unused)):
             out[what] = wish
     return out
 
@@ -268,10 +269,10 @@ def head_with(data, find, name, styles, colors=None, note="", more=(), flat=()):
     """{file: bytes} of a head of the game, data, with something else on it. styles: [(an entry of a table of hairforms.py or faceforms.py, how much, side: 1 is the right one)]; more(faces) -> other pieces; flat: "hair" or "beard" whose strands
     nobody shall see: all others get the light and the dark of the hair beside them"""
     model = modeltext.read(data)
-    model.more = []
+    model.more, was = [], str(model.name).lower()
     kinds = {what for what, table in TABLES.items() for style, _, _ in styles if style in table.values()}
     bared(model, find, "hair" in kinds, "beard" in kinds, "ears" in kinds and not any(style is faceforms.EARS["beast"] for style, _, _ in styles))
-    skull = hairforms.Skull(limbs.surface(model)) if styles else None
+    skull = hairforms.Skull(limbs.surface(model), was) if styles else None
     if shapes := [(style, much) for style, much, _ in styles if isinstance(style, faceforms.Shape)]:
         moved(model, skull, shapes)
     if paints := [style for style, _, _ in styles if isinstance(style, faceforms.Paint)]:

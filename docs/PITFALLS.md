@@ -2529,6 +2529,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   measured long ago. How far the open floor reaches says it for both (`leftright.py: in_part`). What a check of things can tell, one of people can, too: look there before you write "nobody can tell".
 - **"Between two of the bigger boys sits a small girl" was heard as a girl, and no more** (`deeds.is_between`): "between" was no place. She sits between two if one is on each side of her, within 5 m. And "between two guards sits a girl" called for
   who="two" (`asked.py`): of whom nothing else is said, the call has the whole name. Test: `test_somebody_sits_between_two_others`, `test_who_is_only_named_is_named_in_the_call`.
+- **A patch in the hair, a brown smudge, a boy with a beard** (`faceforms.patched`, `hairforms.NOSES`, `faces.YOUNG`, `heads.lacking`): all of it was green in the tests, and one look at the drawn heads showed it. The
+  darkest hair of somebody blond is light brown, so what shall be black is painted with the dark end of the skin. The rods in a bun made a head higher, and a fringe that stands out farther than the nose was the nose: ten
+  heads of the game have theirs in a table, with the height read from the profile. A child has one of the few young heads of halflings, and the hair that was said grows on it. "An eye patch over her right eye" was not used,
+  for only the word "eyepatch" counted. Tests: `test_a_patch_is_dark_on_everybody_and_in_one_piece`, `test_rods_in_a_bun_are_no_part_of_the_skull`, `test_a_child_has_a_young_face`,
+  `test_a_patch_that_was_said_in_many_words_is_made`.
 - **A boy with one eye had two, and nobody said so** (`people.py`, `heads.NOUNS`, `proof.looks_so`): the game's own children are one whole model. For a patch or a scar they get the body of a halfling as for hair and clothes, and women get
   a patch, too, for whom the game has no such head. The check reads it from the made head. It took a yellow dress for a yellow scarf: the game has none, and that is said. Test: `test_one_eye_is_a_patch`,
   `test_a_patch_of_ours_and_a_scarf`.

@@ -441,7 +441,7 @@ def grown_head(said, wishes, values, before, unused, shelf, body, dyes, told):
         else:
             if body[1:3] == "md" and "beard" not in wishes and not before:
                 grown["beard"] = heads.Wish("full")
-            base = grounded(grown, ())
+            base = grounded(grown, (chosen,) if body[2] == "a" and values.get("Race") == "Human" else ())  # a child keeps its young face
         if before and base != now and "face" not in grown:
             told.append("it has another face now, for new hair can't grow on the head it had" if "hair" in grown else "it has another face now, for a new beard can't grow on the head it had")
     number = made_head(shelf, grown, body, base, dyes)
