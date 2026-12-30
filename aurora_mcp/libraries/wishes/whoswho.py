@@ -11,7 +11,7 @@ NAME = rf"(?:(?:Mrs?|Dr|St)\.\s+)?{ONE}(?:\s+(?:(?:the|of|von|van|de)\s+)?{ONE})
 THE = r"(?i:the|his|her|their|our|my)"
 NOUN = r"[a-z][a-z-]+"
 KIND = rf"(?:{NOUN}\s+){{0,3}}?(?P<noun>{NOUN}(?:\s+(?:master|mistress|keeper|maid|mate|teller|hand|boy|girl|player))?)"
-START = r"(?:^|(?<=[.!?;:,\n]\s)|(?<=[.!?;:\n])|(?<=\band\s)|(?<=\bbut\s))"
+START = r"(?:^|(?<=[.!?;:,\n]\s)|(?<=[.!?][\"'”’]\s)|(?<=[.!?;:\n])|(?<=\band\s)|(?<=\bbut\s))"
 SO = r"(?:called|named|by\s+the\s+name\s+of)"
 BEING = r"(?:m[ae]n|wom[ae]n|boy|girl|lady|child|fellow|person|elf|dwarf|gnome|halfling|half-?(?:orc|elf)|orc|human|figure|creature)"
 FIRST = r"(?:Old|Young|Little|Big|Fat|Mad|Blind|Poor)"
@@ -20,6 +20,16 @@ RANK = (r"(?:Judge|Magistrate|Captain|King|Queen|Prince|Princess|Duke|Duchess|Co
 
 # "The teacher, Miss Adela Finch, is a strict old woman", "The teacher, Adela, stands at the door"
 BESIDE = re.compile(rf"(?P<who>{THE}\s+{KIND})\s*,\s+(?P<name>{NAME})\s*(?:(?P<is>,\s+(?:is|was)\s+(?=an?\s))|(?P<more>,\s+(?=an?\s))|,\s+(?=[a-z]))")
+NO_PLACE = r"(?!(?:In|At|Near|From|To|On|By|Of|With|Under|Next|Over|After|Before|Beyond|Above|Below|Between|Among|Across|Along|Around|Opposite|During|For|As|When|While|If|Until|Today|Tomorrow|Tonight|Once|Finally|Later|Meanwhile|Nearby)\b)"
+NOT_AT = "".join(rf"(?<!\b(?i:{word})\s)" for word in ("in", "at", "of", "to", "by", "for", "from", "near", "with", "under", "outside", "beyond", "before", "behind"))  # "with Oakford, the capital": a name behind these is a place as often as not
+DOING = rf"(?:{cast.DOES}|(?!(?:is|has|was)\b)[a-z]{{2,}}s)\b"
+# "Orla Finch: the mayor stands on the stage", "Orla Finch, the old mayor, wears a robe", "here lives Berta, the baker.", "Orla Finch is the mayor of the village and sits at the well"
+FIRST_NAME = re.compile(rf"(?:{START}|(?<=[a-z]\s){NOT_AT}){NO_PLACE}(?P<name>{NAME})(?:\s*:\s+(?P<who>the\s+{KIND})|\s*,\s+(?P<who2>{THE}\s+{KIND.replace('noun', 'noun2')})(?=\s*(?:[,.;!?\n]|\band\b|$))"
+                        rf"(?P<end2>\s*,(?=\s+[a-z]+s\b))?|\s+(?:is|was)\s+(?P<who3>the\s+{KIND.replace('noun', 'noun3')}(?:\s+(?:of|in)\s+(?:(?:the|this|our)\s+)?[\w'’-]+)?)(?:(?=\s*(?:[,.;!?\n]|$))|(?P<end3>\s+and)(?=\s+[a-z]+s\b)))")
+# "Berta: a baker in a white apron" is said as "Berta, a baker in a white apron", which everybody here reads
+COLON = re.compile(rf"{START}{NO_PLACE}(?P<name>{NAME})(?P<sign>\s*:)\s+an?\s+")
+# "Berta is a baker. She kneads dough"
+IS_ONE = re.compile(rf"{START}{NO_PLACE}(?P<name>{NAME})(?P<is>\s+(?:is|was)\s+)(?P<what>an?\s+[^.!?;:\n]+?)(?P<end>\.\s+(?P<sub>{ONE}|He|She)\s+)(?={DOING})")
 # "The harbor master, a nervous man called Olda, waits"
 CALLED_SO = re.compile(rf"(?P<who>{THE}\s+{KIND})\s*,\s+(?P<what>an?\s+(?:[\w-]+\s+){{0,4}}?{BEING})\s+{SO}\s+(?P<name>{NAME})")
 # "An old wanderer called Ysolde", "a tiny girl with red braids, called Pip, sits"
@@ -29,7 +39,7 @@ IS_CALLED = re.compile(rf"{START}(?P<who>{THE}\s+{KIND})\s+(?:is|was)\s+(?:{SO}\
 # "Old Benno the caretaker sweeps"
 TRADE = re.compile(rf"(?:(?P<first>{FIRST})\s+)?(?P<name>{ONE})\s+the\s+(?P<noun>{NOUN})(?![\w'’-])(?!\s+of\b)")
 # "The cook Marla. Marla stirs the soup": the first says only who that is
-ALONE = re.compile(rf"{START}(?P<who>{THE}\s+{KIND}\s+(?P<name>{NAME})(?:,\s+an?\s+[^.!?;\n]+)?)(?P<end>\.\s+(?P<sub>{ONE}|He|She)\s+)(?={cast.DOES}\b)")
+ALONE = re.compile(rf"{START}(?P<who>{THE}\s+{KIND}\s+(?P<name>{NAME})(?:,\s+an?\s+[^.!?;\n]+)?)(?P<end>\.\s+(?P<sub>{ONE}|He|She)\s+)(?={DOING})")
 # "The real thief is the kitchen maid Dora", "Our hero is a baker named Tom", "The murderer is the butler": there are no two
 SAME = re.compile(rf"{START}(?P<who>{THE}\s+{KIND})\s+(?:is|was)\s+(?=(?:{THE}\s+(?:{NOUN}\s+){{1,3}}|(?i:an?)\s+(?:{NOUN}\s+){{1,3}}{SO}\s+){ONE}(?![\w'’-])|{THE}\s+(?:{NOUN}\s+)?(?P<other>{NOUN})\s*(?:[.,;!?\n]|$))")
 # "Behind it sleeps the teacher. The teacher, Miss Adela Finch, is a strict old woman in green": the second sentence only tells who that is
@@ -82,7 +92,7 @@ class Told(NamedTuple):
 
 def told(wish, somebody):
     """The Told of a wish, and {a name: the same with its title}. somebody(noun) says whether that is a trade or a kind of people: "the village, Oakford, is a quiet place" tells of nobody"""
-    out, titled = she_or_he(Told(wish, (*range(len(wish)),)), somebody), {}
+    out, titled = she_or_he(name_behind(Told(wish, (*range(len(wish)),)), somebody), somebody), {}
     for hit in [*HE_IS.finditer(out.text)][::-1]:  # "A smith works in the forge. He is Borin, an old dwarf"
         if one := only_one(out.text[:hit.start("sub")], somebody):
             out = out.put(*hit.span("sub"), f"The {out.text[slice(*one)].split()[-1]}")
@@ -102,9 +112,27 @@ def told(wish, somebody):
     for hit in [*ALONE.finditer(out.text)][::-1]:
         if somebody(hit["noun"]) and not re.search(rf"\b{cast.DOES}\b", out.text[hit.end("name"):hit.end("who")], re.I) and (hit["sub"] in ("He", "She") or hit["sub"] in hit["name"].split()):
             out = out.put(*hit.span("end"), ", " if "," in hit["who"] else " ")
+    for hit in [*IS_ONE.finditer(out.text)][::-1]:
+        if someone(hit["what"], len(re.match(r"an?\s+", hit["what"])[0]), somebody) and not re.search(rf"\b{cast.DOES}\b", hit["what"], re.I) and (hit["sub"] in ("He", "She") or hit["sub"] in hit["name"].split()):
+            out = out.put(*hit.span("end"), ", ").put(*hit.span("is"), ", ")
     while hit := WHERE.search(out.text):
         out = out.put(*hit.span())
     return out, titled
+
+
+def name_behind(out, somebody):
+    """What they are first and the name behind it, as all frames here read it: "Orla Finch: the mayor stands on the stage" -> "The mayor Orla Finch stands on the stage" """
+    for hit in [*FIRST_NAME.finditer(out.text)][::-1]:
+        n = next(n for n in ("", "2", "3") if hit[f"who{n}"])
+        if somebody(hit[f"noun{n}"]):
+            begins = not re.search(r"[^.!?;\n\s][^.!?;\n]*$", out.text[:hit.start()])
+            who = hit.span(f"who{n}")
+            own = out.put(hit.start(), hit.end(), who, " ", named(out, hit), "" if not n or hit[f"end{n}"] else (who[1], hit.end())) if n != "3" else out.put(hit.start(), hit.end(), (who[0], hit.end("noun3")), " ", named(out, hit), (hit.end("noun3"), who[1]))
+            out = Told(own.text[:hit.start()] + ("T" if begins else own.text[hit.start()]) + own.text[hit.start() + 1:], own.at) if own.text[hit.start()] == "t" else own
+    for hit in [*COLON.finditer(out.text)][::-1]:
+        if someone(out.text, hit.end(), somebody):
+            out = out.put(*hit.span("sign"), ",")
+    return out
 
 
 def known_before(out, somebody):

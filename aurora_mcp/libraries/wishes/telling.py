@@ -4,6 +4,7 @@ import json
 import re
 
 import demands
+import dialogs
 import cast
 import favors
 import furniture
@@ -91,7 +92,7 @@ def line(text, *replies, **more):
 class Talk:
     """What one of them says, collected from all parts of the wish"""
     def __init__(self, who):
-        self.who, self.name, self.starts, self.first, self.replies, self.scripts, self.asks, self.gift = who, called(who), [], [], [], [], None, ""
+        self.who, self.name, self.starts, self.first, self.replies, self.scripts, self.asks, self.gift, self.hello = who, called(who), [], [], [], [], None, "", ""  # hello: the user's own words for it
 
     def call(self):
         name = re.sub(r"\W+", "_", f"{self.name.lower()}_talk")
@@ -366,6 +367,8 @@ def settles(wish, some):
             mine_[n] = speaker
             if one.start in own:
                 talk.first.append(own[one.start])
+            elif re.match(r"(?:(?:he|she)\s+)?(?:greet|welcom|invit)", one.words, re.I) and (said := re.search(dialogs.QUOTED, one.words)):
+                talk.hello = dialogs.whole(said[0][1:-1])
             elif one.many > 1:
                 choice(talk, wish, one, some, talk.first)
             elif asks := ASKS_FOR.search(one.words):
@@ -386,7 +389,9 @@ def settles(wish, some):
     quests = [n for n, one in enumerate(some) if one.kind == "quest" and n not in asked and not ready.calls(one.how)]  # one that is all in its own words has its call already
     giver = quest(wish, [one for one in some if one.kind != "talk" or one.start not in own], talks, talk_of, some[quests[0]]) if quests else None
     for talk in talks.values():
-        if talk.greets and not talk.first:
+        if talk.hello:
+            talk.first.insert(0, talk.hello)
+        elif talk.greets and not talk.first:
             talk.first.append("Welcome! Look around as long as you like, and ask if you need anything.")
         elif talk.greets and not talk.first[0].startswith("Welcome"):
             talk.first.insert(0, "Welcome!")

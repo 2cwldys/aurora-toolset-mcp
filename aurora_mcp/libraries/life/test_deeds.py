@@ -84,6 +84,47 @@ class Deeds(unittest.TestCase):
         """"At the wall because": no wall of that name was there, and three more children were made"""
         self.assertEqual(self.heard("Three guards stand in a row at the wall because they were late"), [("stand in a row at the wall", "doing", "Three guards"), ("because they were late", "talk", "Three guards")])
 
+    def test_whatever_somebody_can_be_made_to_do_is_heard(self):
+        """"Berta kneads dough" and "a boy whistles" could be made, and no wish heard them: it looked into a list of its own"""
+        for deed in ("yawns", "whistles", "digs", "fishes", "knits", "kneads dough", "pours beer", "washes the dishes", "weaves a basket", "lights the candles", "throws dice", "haggles", "smokes a pipe", "scratches his head", "looks out over the sea",
+                     "stares into the fire", "rocks the cradle", "picks apples", "rings the bell", "sews a dress", "forges a sword", "beats the drum", "wipes the counter"):
+            for wish in (f"A hall. Berta, a baker, {deed}.", f"A hall. A baker in a white apron sits there. She {deed}."):
+                those = demands.heard(wish)
+                self.assertIn(deed, [one.words.removeprefix("She ") for one in those if one.kind == "doing"], wish)
+                self.assertNotIn(deed.split()[0], [one.words.split()[0] for one in those if one.kind in ("thing", "looks", "")], wish)
+        for wish in ("A hall. A baker has two rocks.", "A hall. A guard wears socks.", "A hall. Berta, a baker, bows."):
+            self.assertEqual([one.words for one in demands.heard(wish) if one.kind == "doing"], [], wish)
+
+    def test_whether_they_yawn_or_knead(self):
+        files = area(somebody("Berta", 10, 10, "work"), somebody("Boy", 20, 20, AU_SAY_1="*whistles*"))
+        self.assertEqual(self.states("A hall. Berta, a baker, kneads dough. A boy whistles.", files), [THERE, THERE])
+        files = area(somebody("Berta", 10, 10, "sit"), somebody("Boy", 20, 20))
+        self.assertEqual(self.states("A hall. Berta, a baker, kneads dough. A boy whistles.", files), [WRONG, WRONG])
+
+    def test_a_greeting_is_said_in_the_users_own_words(self):
+        """"She greets everybody with 'Welcome to the fair!'" was heard by nobody, and she said something else"""
+        for wish in ("A hall. The mayor stands there. She greets everybody with 'Welcome to the fair!'", "A hall. The mayor greets visitors with 'Welcome to the fair!'", "A hall. A mayor welcomes whoever comes in: 'Welcome to the fair!' A guard sits there."):
+            talk = next(one for one in demands.heard(wish) if one.kind == "talk")
+            self.assertRegex(talk.how, r'write_conversation\(.*"text": "Welcome to the fair!"', wish)
+            self.assertNotIn("Look around", talk.how)
+            self.assertFalse([one.words for one in demands.heard(wish) if "fair" in one.words and one.kind != "talk"], wish)
+        for wish in ("A hall. The mayor greets everybody with 'Halt!' Berta is a baker. She kneads dough at the well.", "A hall. The mayor greets everybody with 'Halt!'"):
+            self.assertEqual([(one.words, one.about) for one in demands.heard(wish) if one.kind == "talk"], [("greets everybody with 'Halt!'", "The mayor")], wish)
+            self.assertIn("The mayor", [one.words for one in demands.heard(wish) if one.kind == "person"], wish)
+            self.assertEqual([one.words for one in demands.heard(wish) if one.kind == "" and "Berta" in one.words], [], wish)
+        self.assertEqual([(one.words, one.kind) for one in demands.heard("A hall. The guard greets dwarves with 'Hail!' A cook sings.") if one.kind != "room"],
+                         [("The guard", "person"), ("greets dwarves with 'Hail!'", "doing"), ("A cook", "person"), ("sings", "doing")])
+        said = {**area(somebody("Mayor", 10, 10, talk="mayor_talk")), "mayor_talk.dlg": dialogs.written(dialogs.understood(["Welcome to the fair!"])[0])}
+        self.assertEqual(self.states("A hall. The mayor greets everybody with 'Welcome to the fair!'", said), [THERE])
+        self.assertEqual(self.states("A hall. The mayor greets everybody with 'A curse on all of you!'", said), [WRONG])
+
+    def test_nothing_that_is_said_ends_a_sentence(self):
+        self.assertEqual(dialogs.sentence_ends("He says 'Halt! Who is it?' and waits. She"), [(36, 37)])
+        self.assertEqual(dialogs.sentence_ends("He shouts 'Halt!' Berta sings."), [(17, 17), (29, 30)])
+        self.assertEqual(dialogs.quiet("a 'b, c.' d."), "a 'b_ c_' d.")
+        self.assertIn(("shouts 'Halt! Who is it?'", "doing", "A guard"), self.heard("A hall. A guard shouts 'Halt! Who is it?' and yawns."))
+        self.assertIn(("yawns", "doing", "A guard"), self.heard("A hall. A guard shouts 'Halt! Who is it?' and yawns."))
+
     def test_who_gives_a_quest_does_nothing_besides(self):
         wish = "An old woman begs the player to find her lost son and pays 100 gold for it"
         self.assertEqual([one.kind for one in demands.heard(wish) if one.words.startswith("begs the player")], ["quest"])

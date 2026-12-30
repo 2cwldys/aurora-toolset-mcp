@@ -281,6 +281,17 @@ def spoken(sentence, said):
     return out if out != sentence else BARE.sub(lambda hit: mark(hit, [whole(hit[1] or hit[2], bool(hit[1]))], 1 if hit[1] else 2), out, count=1)
 
 
+def quiet(text):
+    """The same text, as long as before, in which nothing that is said ends a sentence or a part of one: "shouts 'Halt! Who goes there?' and waits" """
+    return re.sub(QUOTED, lambda hit: hit[0][0] + re.sub(r"[.,;:!?\n]", "_", hit[0][1:-1]) + hit[0][-1], str(text))
+
+
+def sentence_ends(text):
+    """[(start, end)] of what ends a sentence there. Behind "'Halt!'" one ends as well if the next one begins with a capital letter, and there is no sign for it"""
+    said = [hit.end() for hit in re.finditer(QUOTED, text) if hit[0][-2] in ".!?" and re.match(r"\s+[A-ZÀ-Þ]|\s*$", text[hit.end():])]
+    return sorted([*(hit.span() for hit in re.finditer(r"[.;!?\n]", quiet(text))), *((at, at) for at in said)])
+
+
 def whole(said, greeting=False):
     """What was said, as a line of its own: "hello" is "Hello!" """
     said = " ".join(str(said).split()).strip(" ,;")

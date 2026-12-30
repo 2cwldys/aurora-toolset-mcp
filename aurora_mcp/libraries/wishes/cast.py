@@ -4,6 +4,7 @@ import re
 from typing import NamedTuple
 
 import demands
+import dialogs
 import furniture
 import naming
 import openair
@@ -83,9 +84,8 @@ ROOMS = re.compile(r"(?:kitchen|hall|room|chamber|library|cellar|corner|middle|c
 
 
 def sentence(wish, at):
-    begin = max((hit.end() for hit in re.finditer(r"[.;!?\n]", wish[:at])), default=0)
-    stop = re.search(r"[.;!?\n]", wish[at:])
-    return begin, at + stop.start() if stop else len(wish)
+    ends = dialogs.sentence_ends(wish)
+    return max((end for start, end in ends if start < at and end <= at), default=0), min((start for start, end in ends if start >= at and (end > start or start > at)), default=len(wish))
 
 
 def single(what):
@@ -155,7 +155,7 @@ GHOSTS = re.compile(r"(?P<dead>ghosts?|spirits?|spect(?:er|re)s?|skeletons?|zomb
 GHOST_OF = re.compile(rf"(?:(?:an?|the|his|her|their|two|some|several)\s+)?{GHOSTS.pattern[:-1]}(?:{demands.FIRST}\s+)?", re.I)
 
 # "Marta, a stout innkeeper with red hair, serves behind the bar", but not "Outside, a guard sleeps" and "Candles, a guard and a dog"
-WHO_IS = re.compile(rf"(?:^|[.!?;:,]\s|\b(?:and|but|while|where|because)\s)\s*(?P<name>(?:(?:Old|Young|Little|Big|Fat|Mad|Blind)\s+)?(?!(?:{NO_NAME}|[A-Z]\w*ly|Nearby|Below|Above|Tonight|Today|Everywhere|Somewhere|Elsewhere|Meanwhile|Later|First|Next"
+WHO_IS = re.compile(rf"(?:^|[.!?;:,]\s|[.!?][\"'”’]\s|\b(?:and|but|while|where|because)\s)\s*(?P<name>(?:(?:Old|Young|Little|Big|Fat|Mad|Blind)\s+)?(?!(?:{NO_NAME}|[A-Z]\w*ly|Nearby|Below|Above|Tonight|Today|Everywhere|Somewhere|Elsewhere|Meanwhile|Later|First|Next"
                     r"|Finally|Please|Yes|Also|Maybe|Perhaps|Besides|Further|Farther|Rain|Snow|Fog|Night|Day|Music|Yard|North|South|East|West|If|When|At|In|On|By|With|For|From|To|And|But|Or)\b)[A-ZÀ-Þ][\w'’-]*[a-zà-ÿ](?:\s+(?:the\s+)?[A-ZÀ-Þ][\w'’-]+)?)\s*,\s+$")
 
 

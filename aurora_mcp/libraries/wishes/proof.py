@@ -111,7 +111,8 @@ def meant_by(words, files, areas):
     noun = asked.somebodies(asked.NONE.sub("", words), asked.rows())
     if not noun:  # "Grumm" alone says nothing of a troll, but somebody is called so
         return [(one[3], one[1]) for one in folk(files, areas) if creatures.called(one[1]).lower() == words.strip().lower()]
-    return [(one[3], one[1]) for one in those(words, files, areas)[0]]
+    found = [(one[3], one[1]) for one in those(words, files, areas)[0]]
+    return found or [(one[3], one[1]) for one in folk(files, areas) if (name := creatures.called(one[1]))[:1].isupper() and re.search(rf"(?<![\w'’-]){re.escape(name)}(?![\w'’-])", words)]  # "Berta, a baker" stands there as Berta
 
 
 OF_THEIRS = re.compile(r'who="(?:(?:his|her|their|my|our)\s+(?:[\w-]+\s+){1,2}?(?P<son>[A-Z][\w-]+)|(?P<name>[A-Z][\w\'’-]+):)')
