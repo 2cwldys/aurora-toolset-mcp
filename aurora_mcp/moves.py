@@ -458,7 +458,9 @@ def judged(bones, move, before, tall):
     part = new["stride"] / old["stride"] if steps else 1
     if part < -0.1:
         out.append(f"CHECK {move.name}: its feet push forward while they stand on the ground, so it seems to walk backwards. Turn the movement around, or the model: in Blender its front is -y.")
-    if part <= 0:
+    elif part < 0.1:  # taken for its way, it would walk on the spot
+        out.append(f"CHECK {move.name}: its feet hardly push back, {max(0.0, new['stride']):.2f} m in one round and the donor's {old['stride']:.2f} m, so it slides over the ground. Let them step further.")
+    if part < 0.1:
         part = 1
     return out, part if abs(part - 1) > 0.04 else None
 

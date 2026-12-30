@@ -92,6 +92,38 @@ class Monsters(base.WithToolset):
         self.assertEqual(moves.judged(bones, walk(-0.5, name="ca1slashl"), walk(name="ca1slashl"), 1.8), ([], None))
         self.assertEqual(moves.judged(bones, walk(-0.5), walk(-0.2), 1.8), ([], None))  # its donor flies: there are no feet to judge
 
+    def test_a_walk_without_steps_keeps_the_way_of_its_donor(self):
+        """WALKDIST became 0.000, for its trunk nodded and that moved its feet by less than a hair. The whole way, with the donor's own body"""
+        bones, walk = self.walker()
+        bones[0].name, nodes = "c_test", []
+        for bone in bones[1:]:
+            part = glb.Part(glb.Material("m", (1, 1, 1, 1), None, False), [bone.inside(p) for p in bone.spots], [(0, 0, 1)] * 8, [(0, 0)] * 8, [(0, 1, 2), (3, 2, 1), (4, 5, 6), (7, 6, 5)])
+            nodes.append(f"node trimesh {bone.name}\n  parent {bone.above.name}\n  position {' '.join(map(str, bone.here))}\n  orientation 0 0 0 0\n"
+                         + modelbox.mesh(part, "g", "x", "m").split("position 0 0 0\n  orientation 0 0 0 0\n", 1)[1])
+        model = "\n".join(("newmodel c_test", "setsupermodel c_test NULL", "setanimationscale 1", "beginmodelgeom c_test", "node dummy c_test\n  parent NULL\nendnode", *nodes,
+                           "endmodelgeom c_test", moves.as_text(walk(), bones, "c_test", 1), "donemodel c_test")).encode()
+        there = {"c_test.mdl": model, "nw_test.utc": template("UTC ", FirstName="x", LastName="y", Appearance_Type=gff.Word(1), PortraitId=gff.Word(0))}
+        tables = {"appearance": hakbox.Table(b"2DA V2.0\n\n LABEL STRING_REF NAME RACE ENVMAP MODELTYPE HEIGHT PORTRAIT RACIALTYPE WALKDIST\n0 Human 1 x P **** P 2 **** 6 1.6\n"
+                                             b"1 Test_Walker 5 x c_test default S 2.0 po_x_ 7 1.5\n"),
+                  "portraits": hakbox.Table(b"2DA V2.0\n\n BaseResRef Sex Race InanimateType Plot LowGore\n0 x_ 4 7 **** 0 ****\n")}
+        for cache in (skeletons.blueprints, moves.whole):
+            cache.cache_clear()
+            self.addCleanup(cache.cache_clear)
+        for module in (skeletons, monsters, modelbox, moves):
+            self.enterContext(mock.patch.object(module, "game", lambda: there))
+        self.enterContext(mock.patch.object(modelbox, "original_blueprint", lambda file: there[file]))
+
+        def made(size, *nod):
+            wanted = {"walk": {"alone": True, "bones": {"trunk": [[0, 0, 0, 0], [0.7, *nod], [1, 0, 0, 0]]}}} if nod else None
+            files, said, *_ = monsters.monster("stray", "Stray", None, "test walker", size, tables=tables.get, wanted=wanted)
+            table = hakbox.Table(files["appearance.2da"])
+            return dict(zip(table.columns, table.rows[2]))["WALKDIST"], [line for line in said if line.startswith(("CHECK", "WALKDIST"))]
+        self.assertEqual(made(1), ("1.5", []))
+        for size, nod, way in ((1, (1, 1, 0), "1.5"), (2, (1, 1, 0), "3.000"), (1, (2, 0, 0), "1.5"), (1, (0, 0, -8), "1.5")):
+            found, said = made(size, *nod)
+            self.assertEqual((found, len(said)), (way, 1), nod)
+            self.assertRegex(said[0], r"^CHECK cwalk: its feet hardly push back, 0\.0\d m in one round and the donor's 0\.50 m, so it slides over the ground")
+
     def test_a_monster_gets_bones(self):
         """A creature with a trunk and an arm that is turned by 90 degrees; the new one is a box around each, and an eye that names its bone"""
         box = lambda x, y, z: modelbox.mesh(glb.Part(glb.Material("m", (1, 1, 1, 1), None, False), [(a * x, b * y, c * z) for a in (-1, 1) for b in (-1, 1) for c in (0, 1)],

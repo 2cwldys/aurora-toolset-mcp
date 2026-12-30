@@ -1173,6 +1173,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   library says `needs=("things",)`. A program of your own that opens all of them first doesn't show it, a test in a module does: `test_a_flock_stands_in_the_module`.
 
 ## Models from Blender
+- **A monster walks on the spot: its WALKDIST is 0.000** (`moves.py`: `judged`): a walk of its own whose feet stand still still moved them by less than a hair, and that was taken for its way. Below a
+  tenth of what the feet of its donor do, the way of the donor stays, and a CHECK says that it slides. Test: `test_a_walk_without_steps_keeps_the_way_of_its_donor`.
 - **A monster seems to walk backwards, and nothing was said** (`moves.py`: `judged`): only feet that push back were looked at. Feet that push forward are told now, if the creature that it moves like has
   feet: of 924 walks and runs of the game none is told, and of the same ones turned around 911 are. What flies or glides is not judged. Test: `test_a_walk_that_goes_backwards_is_told`.
 - **A house without its front, and the repair says nothing of it** (`mender.py`: `facing`): at its corners one looks in from the left and the right, too. That made three open sides, and of three nothing
