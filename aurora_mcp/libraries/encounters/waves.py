@@ -269,8 +269,13 @@ def as_trigger(site, number, words, said, bands, strip, dens):
 
 def named(site, name, strip):
     """The things and creatures of an area that are called so, the nearest one first"""
-    boxes = [lairs.middle_of(one)[:2] for one in site.things(name)] + [one[:2] for one in site.things(name)]
-    those = [one for one in things_of(site.root) if any(math.dist(spot(one), box) < 0.3 for box in boxes) and not str(one.get("Tag", "")).startswith(TAG)]
+    every, those = [one for one in things_of(site.root) if not str(one.get("Tag", "")).startswith(TAG)], []
+    for found in site.things(name):  # the nearest one at each of its spots: a painting hangs ten centimeters behind the chest, and whoever opened the chest called nobody
+        for x, y in (found[:2], lairs.middle_of(found)[:2]):
+            if at := min(every, key=lambda one: math.dist(spot(one), (x, y)), default=None):
+                if math.dist(spot(at), (x, y)) < 0.3:
+                    those += [one for one in every if spot(one) == spot(at) and one not in those]
+                    break
     if not those:
         raise ValueError(f"{name} is no object that somebody could use or destroy. Place one first, then say this again. Nothing was changed.")
     return sorted(those, key=lambda one: math.dist(spot(one), (strip.x, strip.y)))
