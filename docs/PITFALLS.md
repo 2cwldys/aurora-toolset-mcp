@@ -2089,6 +2089,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **"A stray cat" was refused, with a cougar as the nearest** (`monsters/farmyard.py`): the game has only wild cats. The house cat is one of our own now, as the pig is: it sits, licks a paw and wipes
+  its ear. Whoever makes an animal that sits: the knees behind go up before it (`Pose.knees`). With the hocks of a walking animal they were 6 cm below the ground, and no test of feet sees that. Tests:
+  `test_a_cat_sits_and_washes`, `test_a_cat_is_there_and_looks_as_it_is_called`.
 - **A fiddler played with a rapier in his hand.** Every bard got one, and the game always shows what is in a hand. Musicians and storytellers get none now, and neither does a bard who plays, sings or
   dances: `living.free_hands` adds "without a weapon", for whoever dresses them never hears what they do (test_responding.py, `test_who_makes_music_has_free_hands`).
 - **"Two travelers who sleep in their beds at night" slept in an inn with five beds, and one of them lay on the ground** (`living.where`, `living.a_bed_each`): everybody of one sentence went into the

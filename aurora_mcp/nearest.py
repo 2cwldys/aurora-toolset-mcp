@@ -35,7 +35,7 @@ BRINGS = Hook("nearest.BRINGS", tools=False)  # what a library can make for such
 OURS = "make_monster(hak=\"my_things\", code=\"{}\", name=\"{}\") makes one of our own that {}, walks and flees. After that these words mean it"
 THEIRS = r"(?:bells?|baskets?|bridles?|leash(?:es)?|troughs?|bowls?|hats?|boots|sized?|(?:collars?|saddles?|harness(?:es)?)(?!\s+(?:the|an?|his|her|their|its|up|two|three|all)\b))"  # "a cow bell" is no cow, but "grooms saddle the horses"
 ANIMALS = (
-    Gap(r"cats?|kittens?|tomcats?", "The game has no cat", ("Crag Cat", "Panther", "Cougar")), Gap(r"sheep|lambs?|rams?|ewes?", "The game has no sheep", (), OURS.format("sheep", "Sheep", "grazes")),
+    Gap(r"cats?|kittens?|tomcats?", "The game has no cat", (), OURS.format("cat", "Cat", "sits and washes")), Gap(r"sheep|lambs?|rams?|ewes?", "The game has no sheep", (), OURS.format("sheep", "Sheep", "grazes")),
     Gap(r"goats?", "The game has no goat", (), OURS.format("goat", "Goat", "grazes")), Gap(r"doves?|pigeons?", "The game has no pigeon", (), OURS.format("pigeon", "Pigeon", "pecks")),
     Gap(r"pigs?|piglets?|sows?|hogs?|swine", "The game has no pig", (), OURS.format("pig", "Pig", "roots in the earth")), Gap(r"donkeys?|mules?|pon(?:y|ies)", "The game has none of these", ("Horse", "Ox")), Gap(r"fox(?:es)?", "The game has no fox", ("Dog", "Wolf")),
     Gap(r"ducks?|gee?se|goose|swans?|hens?|roosters?|cocks?", "The game has none of these", ("Chicken", "Seagull", "Penguin")), Gap(r"rabbits?|hares?|squirrels?|hedgehogs?|mouse|mice", "The game has nothing that small", ("Rat", "Badger")),
