@@ -452,7 +452,7 @@ class Counts(unittest.TestCase):
         text = "\n".join(path.read_text("utf-8") for path in pages)
         voices = json.loads((ROOT / "tools/extra_voices.json").read_text("utf-8"))
         counts = {  # {how a page says it: how many there are}
-            r"(\w+) shapes\b": (ROOT / "aurora_mcp/libraries/things/recipes.py").read_text("utf-8").count("\n@shape("),
+            r"(\w+) shapes\b": sum(file.read_text("utf-8").count("\n@shape(") for file in (ROOT / "aurora_mcp/libraries/things").glob("*.py")),
             r"(\w+) kinds(?= of rooms| in ten styles|, from crypt)": len({one.elts[1].id for one in said("libraries/rooms/interiors.py", "ROOMS").elts}),
             r"(\w+) styles(?=:| \|)|kinds in (\w+) styles": len(said("furniture.py", "STYLES").elts) + 1,  # and plain, which has no words of its own
             r"(\w+) kinds: knocks": keys("libraries/sounds/noises.py", "KINDS") + keys("libraries/sounds/voices.py", "VOICES"),

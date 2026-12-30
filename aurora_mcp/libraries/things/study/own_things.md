@@ -58,7 +58,7 @@ Anything else can be put together from these, or from plain bodies such as a cyl
 <img src="../../../../docs/images/things_yard.webp" alt="Eight things, each beside a person: a red and white barrier, a rowing boat with two oars, a cannon on a carriage with wheels, a wooden crane with a hook, a kennel with a thatched roof, a snowman with a hat, a tall clock with a pendulum, and a round pool of stone" width="100%">
 </div>
 
-For a border, a harbor, a yard and a house: *"a barrier across the road"*, *"a rowing boat"*, *"a cannon"*, *"a harbor crane"*, *"a kennel"*, *"a snowman"*, *"a clock"*, *"a pool"*.
+For a border, a harbor, a yard and a house: *"a barrier across the road"*, *"a rowing boat"*, *"a cannon"*, *"a harbor crane"*, *"a kennel"*, *"a snowman"*, *"a clock"*, *"a pool"*. What somebody holds stays theirs: *"a farmer with a shovel"* is a farmer, and no shovel.
 
 <div align="center">
 <img src="../../../../docs/images/things_school.webp" alt="A blackboard on a wooden stand with four lines of handwriting and a drawn house in chalk, and beside it a stuffed owl with yellow eyes on a perch" width="80%">
