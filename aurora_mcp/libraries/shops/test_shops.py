@@ -92,7 +92,7 @@ class Words(unittest.TestCase):
     def test_who_sells_what(self):
         for words, who, sold in (
                 ("a stout blacksmith who sells weapons and armor", "a stout blacksmith", ["weapons", "armor"]), ("the smith sells swords and shields", "the smith", ["swords", "shields"]), ("she sells flowers", None, ["flowers"]), ("she sells pipes", None, ["?pipes"]),
-                ("Old Marta: a fat innkeeper who sells ale and bread", "Old Marta: a fat innkeeper", ["ale", "bread"]), ("two merchants who sell cloth and jewels", "two merchants", ["clothes", "jewelry"]),
+                ("Old Marta: a fat innkeeper who sells ale and bread", "Old Marta: a fat innkeeper", ["ale", "bread"]), ("two merchants who sell cloth and jewels", "two merchants", ["cloth", "jewelry"]),
                 ("an elf with rare longswords and tower shields for sale", "an elf", ["fine longswords", "shields"]), ("a seller of magic scrolls", "a seller", ["scrolls"]), ("swords and shields", None, ["swords", "shields"]),
                 ("a trader selling healing potions, scrolls of fireball and lamp oil", "a trader", ["healing potions", "scrolls of fireball", "?lamp oil"]), ("a smith who sells swords and repairs armor", "a smith who repairs armor", ["swords"]),
                 ("a wizard who sells ordinary and magic staves", "a wizard", ["magic staves"]), ("a merchant who sells ten healing potions and everything", "a merchant", ["10 healing potions", "goods for every day"]),
@@ -464,6 +464,12 @@ class OnPaper(unittest.TestCase):
             for name in new:
                 item = load_gff(module.files()[name])[0]
                 self.assertEqual((int(item["BaseItem"]) in (homemade.SMALL, homemade.WIDE, homemade.TALL), int(item["AddCost"]) > 0), (True, True), name)
+
+    def test_a_good_has_the_name_that_was_said(self):
+        """Wool was sold as a Bale of Cloth, and apple pies and honey cakes were both a Sweet Pie"""
+        for said, name in (("wool", "Bale of Wool"), ("linen", "Bale of Linen"), ("cloth", "Bale of Cloth"), ("fresh apple pies", "Apple Pie"), ("honey cakes", "Honey Cake"), ("meat pies", "Meat Pie"), ("cakes", "Cake"), ("pies", "Sweet Pie")):
+            self.assertEqual([thing.name for thing in goods.those_of(goods.good(said), goods.HOMEMADE)], [name], said)
+        self.assertEqual(goods.good("pastries").parts, ("cakes", "pies"))
 
     def test_each_plain_good_has_a_name_of_its_own(self):
         self.assertEqual(len({one.code for one in homemade.THINGS}), len(homemade.THINGS))
