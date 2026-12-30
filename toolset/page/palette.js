@@ -14,7 +14,7 @@ const KIT = [['', 'Choose', 'Choose, move and turn what stands there (Esc)'], ['
   ['merchant', 'Shops', 'Merchants: what a shop sells'], ['waypoint', 'Waypoints', 'Spots that scripts, walks and doors use'], ['sound', 'Sounds', 'What one hears there'], ['trigger', 'Triggers', 'A piece of ground where something happens: draw its corners'],
   ['encounter', 'Encounters', 'Monsters that appear when somebody comes: draw its corners'], ['start', 'Start', 'Where players begin when they enter this module']];
 
-/** pick(kind): one of these buttons was clicked. more: [[sign, words, title, what it does]] for the right end, which has nothing to do with the mouse */
+/** pick(kind): one of these buttons was clicked. more: [[sign, words, title, what it does]] for the right end: what is written, or belongs to all of the module. All of them share the whole width */
 export function kit(place, pick, more = []) {
   place.replaceChildren(...KIT.flatMap(([kind, words, title], n) => {
     const one = element('button', undefined, { type: 'button', title });
@@ -22,7 +22,7 @@ export function kit(place, pick, more = []) {
     one.append(sign(kind || 'arrow'), element('span', words));
     one.addEventListener('click', () => pick(kind));
     return n ? [one] : [one, element('i')];
-  }), element('i', undefined, { className: 'far' }), ...more.map(([name, words, title, run]) => {
+  }), element('i'), ...more.map(([name, words, title, run]) => {
     const one = element('button', undefined, { type: 'button', title });
     one.append(sign(name), element('span', words));
     one.addEventListener('click', run);

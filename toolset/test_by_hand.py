@@ -20,7 +20,7 @@ from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 ENGINE = HERE.parent / "aurora_mcp"
-sys.path.insert(0, str(ENGINE))
+sys.path[:0] = [str(ENGINE), str(HERE)]
 import find_game  # noqa: E402,F401  must come before nwn.environ is used
 from PIL import Image  # noqa: E402
 from nwn import gff  # noqa: E402
@@ -34,6 +34,7 @@ import hakbox  # noqa: E402
 import modelpack  # noqa: E402
 import modfile  # noqa: E402
 import paper  # noqa: E402
+import parity  # noqa: E402
 import pieces  # noqa: E402
 import test_haklist  # noqa: E402
 import test_modelpack  # noqa: E402
@@ -1414,9 +1415,9 @@ class ByHand(unittest.TestCase):
         """Whoever opens the window for the first time sees at once that they can build with it (the owner didn't, 2026-12-27)"""
         saw, _ = self.seen("with_kit.mjs")
         self.assertEqual(saw["errors"], [])
-        self.assertEqual(saw["buttons"], ["Choose", "Ground", "Buildings", "Creatures", "Placeables", "Doors", "Items", "Shops", "Waypoints", "Sounds", "Triggers", "Encounters", "Start", "New area", "Haks"])
+        self.assertEqual(saw["buttons"], ["Choose", "Ground", "Buildings", "Creatures", "Placeables", "Doors", "Items", "Shops", "Waypoints", "Sounds", "Triggers", "Encounters", "Start", "New area", "Scripts", "Conversations", "Journal", "Factions", "Windows", "Haks"])
         self.assertEqual((saw["cut"], saw["begins"]), ([], ["Choose"]))  # each is wholly in the picture, and nothing is in the hand
-        for name in saw["buttons"][1:-3]:
+        for name in saw["buttons"][1:-8]:
             with self.subTest(name):
                 self.assertEqual((saw["opened"][name]["pressed"], saw["opened"][name]["search"]), ([name], f"Search {name.lower()} (/)"))
                 if name in ("Shops", "Waypoints"):  # the small game has none
@@ -1432,6 +1433,57 @@ class ByHand(unittest.TestCase):
             self.assertEqual((moved[4:], turned[1:3]), (put[4:], moved[1:3]))  # it looks where it looked, and stands where it stood
             looks = [math.degrees(math.atan2(-one[4], one[5])) for one in (moved, turned)]
             self.assertAlmostEqual((looks[1] - looks[0]) % 360, 15, delta=1)
+
+    def test_the_window_fits_at_each_size_and_all_of_it_is_in_the_menus(self):
+        """(the owner, 2026-12-30: "I think the nodejs toolset could look bigger and also have its ui fit evenly, also I don't see on it clearly where you can use it yourself with total parity, or write scripts even")"""
+        saw, _ = self.seen("with_menus.mjs")
+        self.assertEqual(saw["errors"], [])
+        for wide, its in saw["sizes"].items():
+            with self.subTest("nothing is cut off, nothing lies over something else, and the buttons share the whole width", wide=wide):
+                self.assertEqual(its["wrong"], [])
+                self.assertTrue(all(0 <= left < 16 * its["large"] for left in its["even"]), its["even"])
+            with self.subTest("the picture itself is as sharp as before", wide=wide):
+                self.assertAlmostEqual(its["sharp"][0], 1, delta=0.01)
+                self.assertLessEqual(abs(its["sharp"][1]), 1)
+        large = [its["large"] for its in saw["sizes"].values()]
+        self.assertEqual((large[0], large[1]), (1, 1))  # as it was made
+        self.assertEqual(large, sorted(large))
+        self.assertTrue(1.1 <= large[2] < large[3] < large[4], large)
+        with self.subTest("where all is larger the mouse still means what lies under it"):
+            self.assertLess(max(map(abs, saw["right"][:2])), 3)
+            self.assertRegex(saw["right"][2], "/sound/")
+            self.assertAlmostEqual(saw["dragged"], 90, delta=3)
+        with self.subTest("the menus have what is done by hand, with its name in the Aurora toolset"):
+            menus = {name: {words: rest for words, *rest in rows} for name, rows in saw["menus"].items()}
+            self.assertEqual([*menus], ["File", "Edit", "View", "Make", "Tools", "Play", "Help"])
+            self.assertEqual(menus["Tools"]["Scripts"][:3], ["Ctrl+Alt+S", "In the Aurora toolset: Tools > Script Editor", False])
+            self.assertEqual([menus["Make"][words][2] for words in ("A new script", "A new conversation", "A new quest", "A new area", "A new creature")], [False] * 5)
+            self.assertEqual((menus["Edit"]["Undo"][1:3], menus["Edit"]["Cut"][2]), (["Nothing was done yet.\nIn the Aurora toolset: Edit > Undo", True], False))  # gray, and it says why
+            self.assertEqual([words for words, rest in menus["View"].items() if rest[3] == "true"], ["Bright", "All that is in the module", "As the window allows"])
+        with self.subTest("and with keys alone"):
+            self.assertEqual((saw["shut"], saw["keys"], saw["away"]), ([True, "Help"], ["File", "Another module", "Edit", True], True))
+            self.assertEqual(saw["aurora"], ["Scripts", "Conversations", "Journal", "Factions"])
+        with self.subTest("scripts are one click away, those that are there and a new one"):
+            self.assertEqual((saw["scripts"][0], saw["scripts"][1][0], saw["scripts"][1][-1], saw["fresh"]), ("Scripts", "New script", "Close", "A new script"))
+            self.assertGreater(len(saw["scripts"][1]), 2)
+            self.assertEqual(saw["talks"], "Conversations")
+        with self.subTest("whoever knows its name in Aurora finds it"):
+            self.assertIn(["Factions", "Who is whose friend, and who is an enemy. (Ctrl+Alt+F) · in Aurora: Tools > Faction Editor"], [[words, more] for words, more in saw["found"]])
+        with self.subTest("all that Aurora or Moonglow can do is in one list with the way to it, and each way that a menu has is really in that menu"):
+            rows = parity.rows(parity.PAGE.read_text("utf-8"))
+            self.assertEqual((len(saw["where"]["all"]), saw["where"]["heads"]), (sum(row.hand in ("yes", "partly") for row in rows), [*dict.fromkeys(row.part for row in rows)]))
+            self.assertIn(f"All {len(rows)} things", saw["where"]["says"])
+            for what, where in saw["where"]["all"]:
+                for menu, words in re.findall(r"(File|Edit|View|Make|Tools|Play|Help) > ([^,:]+?(?:, and their order)?)(?=,|:| and |$)", where.partition("\nin Aurora")[0]):
+                    self.assertIn(words.lower(), [one.lower() for one in menus[menu]], what)
+        with self.subTest("a click goes there, or says the way"):
+            self.assertEqual(saw["ways"]["said"][:2], [False, 'Levels for somebody: choose them, then their page "Classes".'])
+            self.assertIn("Paint terrain", saw["ways"]["words"])
+            self.assertEqual(saw["ways"]["ground"][:3], [False, "", "Ground"])
+            self.assertEqual(saw["ways"]["fog"][:2], [False, 'Shadows and fog on or off: View > What the picture shows: "Shadows", "Fog".'])
+        with self.subTest("larger letters are kept, and still fit"):
+            self.assertAlmostEqual(saw["larger"][0], 1.15, delta=0.06)
+            self.assertEqual((saw["larger"][1], saw["kept"], saw["keeps"]), ([], saw["larger"][0], "larger"))
 
     def test_all_that_one_can_do_is_in_one_list_and_a_chest_is_cut_and_pasted(self):
         """Ctrl+K: whoever doesn't know where a button is types what it does. What is cut out stays until it stands elsewhere, and one Undo brings it back"""

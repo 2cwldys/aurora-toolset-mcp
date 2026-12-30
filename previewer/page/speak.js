@@ -272,7 +272,8 @@ function asking(button, title, lines, answers, { itself = false, trouble = '', m
   const [at, own] = [button, card].map((one) => one.getBoundingClientRect());
   const left = Math.max(8, Math.min(at.right - own.width, innerWidth - own.width - 8));
   const top = Math.max(8, at.top - own.height - 10 > 8 ? Math.min(at.top, innerHeight - 8) - own.height - 10 : Math.min(at.bottom + 10, innerHeight - own.height - 8));
-  Object.assign(card.style, { left: `${left - own.left}px`, top: `${top - own.top}px` }); // it stands at 0, 0, and in a window with a frame of its own that isn't the corner of the page
+  const large = card.currentCSSZoom ?? 1; // our toolset draws all of it larger on a large screen
+  Object.assign(card.style, { left: `${(left - own.left) / large}px`, top: `${(top - own.top) / large}px` }); // it stands at 0, 0, and in a window with a frame of its own that isn't the corner of the page
   if (!itself) does.querySelector('.first').focus();
 }
 

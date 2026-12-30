@@ -17,11 +17,13 @@ import { Agents, local, starts } from './agents.mjs';
 import { Engine } from './engine.mjs';
 import { Home } from './home.mjs';
 import { Outside } from './outside.mjs';
-import { show } from './window.mjs';
+import { all as whereis } from './whereis.mjs';
+import { keep, show } from './window.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = dirname(HERE);
 const DATA = process.env.TOOLSET_DATA ?? join(ROOT, 'aurora_mcp', 'agent_data');
+const WINDOW = join(DATA, 'toolset'); // what the browser of our window keeps
 const KEPT = join(DATA, 'toolset.json'); // which module was open last
 const THERE = join(DATA, 'toolset_open.json'); // where this window is, for an agent's server of this folder: what it would show in a browser appears here (aurora_mcp/nextdoor.py)
 const SHOWN = /^http:\/\/127\.0\.0\.1:\d{1,5}\/[\w-]{10,60}\/$/; // the page of such a server
@@ -247,7 +249,7 @@ async function called({ tool, given = {}, said = '', hand = '', first = false, p
   return got;
 }
 
-const HERE_ONLY = new Set(['there', 'show', 'said', 'written', 'plays', 'home']); // an agent of this computer says these, or only the window decides them
+const HERE_ONLY = new Set(['there', 'show', 'said', 'written', 'plays', 'letters', 'sized', 'home']); // an agent of this computer says these, or only the window decides them
 /** own: the names of this door. word: with it begins each of its addresses. far: it is that of a phone, which has shown its key already */
 async function handles(req, res, { own, word: its, far = false }) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -262,6 +264,7 @@ async function handles(req, res, { own, word: its, far = false }) {
       if (place === 'shown' && far) return passes(req, res);
       if (place === 'speak') return answer(res, 200, await dictation.state(req.url.endsWith('?anew')));
       if (Object.hasOwn(PLACES, place)) return await file(res, place, rest.join('/'));
+      if (place === 'read' && rest[0] === 'where') return answer(res, 200, whereis());
       const what = [rest[0], ...(rest.length > 1 ? [encodeURIComponent(rest.slice(1).join('/'))] : [])].join('/');
       if (place !== 'read' || !PANELS.test(what)) return answer(res, 404, 'not here', 'text/plain');
       const got = await known(`aurora://${what}`);
@@ -311,6 +314,14 @@ async function handles(req, res, { own, word: its, far = false }) {
       tell({ plays: String(what.how) });
       return answer(res, 200, {});
     }
+    if (place === 'sized') { // the window has another size now: the next time it opens so
+      keep(WINDOW, what);
+      return answer(res, 200, {});
+    }
+    if (place === 'letters') { // how large somebody wants them
+      tell({ letters: String(what.how) });
+      return answer(res, 200, {});
+    }
     if (place === 'answer') {
       questions.get(what.number)?.(what.answer ?? null);
       return answer(res, 200, {});
@@ -326,7 +337,7 @@ server.listen(Number(process.env.TOOLSET_PORT ?? 0), '127.0.0.1', () => {
   const address = `http://127.0.0.1:${server.address().port}/${WORD}/`;
   mkdir(DATA, { recursive: true }).then(() => writeFile(`${THERE}.new`, JSON.stringify({ address }))).then(() => rename(`${THERE}.new`, THERE)).catch(() => {}) // without it an agent opens its page in the browser
     .then(() => process.stdout.write(`${JSON.stringify({ ready: address })}\n`));
-  show(address, join(DATA, 'toolset'));
+  show(address, WINDOW);
   leave(FIRST);
 });
 setInterval(() => { for (const page of pages) page.write(': still here\n\n'); }, 20000).unref();
