@@ -1173,6 +1173,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   library says `needs=("things",)`. A program of your own that opens all of them first doesn't show it, a test in a module does: `test_a_flock_stands_in_the_module`.
 
 ## Models from Blender
+- **A monster seems to walk backwards, and nothing was said** (`moves.py`: `judged`): only feet that push back were looked at. Feet that push forward are told now, if the creature that it moves like has
+  feet: of 924 walks and runs of the game none is told, and of the same ones turned around 911 are. What flies or glides is not judged. Test: `test_a_walk_that_goes_backwards_is_told`.
 - **A house without its front, and the repair says nothing of it** (`mender.py`: `facing`): at its corners one looks in from the left and the right, too. That made three open sides, and of three nothing
   is said, since then it is a tub or a tent. A side counts now if it is at least half as open as the most open one. What is not half as deep as it is wide and high, such as a cabinet or a niche, is open
   because somebody wanted it. Test: `test_what_only_you_can_mend_is_told`.

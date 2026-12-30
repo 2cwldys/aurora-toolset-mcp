@@ -82,6 +82,16 @@ class Monsters(base.WithToolset):
             self.assertEqual(found and round(found, 3), part, far)
         self.assertIsNone(moves.judged(bones, walk(0.25, name="ca1slashl"), walk(name="ca1slashl"), 1.8)[1])  # a blow goes nowhere
 
+    def test_a_walk_that_goes_backwards_is_told(self):
+        """Its feet pushed forward, and nothing was said"""
+        bones, walk = self.walker()
+        for name in ("cwalk", "crun"):
+            checks, part = moves.judged(bones, walk(-0.5, name=name), walk(name=name), 1.8)
+            self.assertRegex(" ".join(checks), f"^CHECK {name}: its feet push forward while they stand on the ground, so it seems to walk backwards")
+            self.assertIsNone(part)  # its way stays that of the donor
+        self.assertEqual(moves.judged(bones, walk(-0.5, name="ca1slashl"), walk(name="ca1slashl"), 1.8), ([], None))
+        self.assertEqual(moves.judged(bones, walk(-0.5), walk(-0.2), 1.8), ([], None))  # its donor flies: there are no feet to judge
+
     def test_a_monster_gets_bones(self):
         """A creature with a trunk and an arm that is turned by 90 degrees; the new one is a box around each, and an eye that names its bone"""
         box = lambda x, y, z: modelbox.mesh(glb.Part(glb.Material("m", (1, 1, 1, 1), None, False), [(a * x, b * y, c * z) for a in (-1, 1) for b in (-1, 1) for c in (0, 1)],

@@ -454,8 +454,12 @@ def judged(bones, move, before, tall):
     speed, bone, at_ = new["fastest"]
     if speed > max(1500, 1.3 * old["fastest"][0]):
         out.append(jerk(move.name, bone, at_, speed))
-    steps = move.name in ("cwalk", "crun", "walk", "run") and old["stride"] > 0.15 * tall and new["stride"] > 0
+    steps = move.name in ("cwalk", "crun", "walk", "run") and old["stride"] > 0.15 * tall  # what flies or glides has no feet to judge
     part = new["stride"] / old["stride"] if steps else 1
+    if part < -0.1:
+        out.append(f"CHECK {move.name}: its feet push forward while they stand on the ground, so it seems to walk backwards. Turn the movement around, or the model: in Blender its front is -y.")
+    if part <= 0:
+        part = 1
     return out, part if abs(part - 1) > 0.04 else None
 
 
