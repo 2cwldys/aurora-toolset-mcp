@@ -4,6 +4,7 @@ import re
 
 import colortext
 import demands
+import mimes
 import moods
 import plans
 import ways
@@ -14,12 +15,13 @@ SHADE = demands.SHADES
 HOW = r"(?:heavy|light|soft|gentle|strong|thick|dense|thin|faint|dim|bright|warm|cold|pale|deep|wild|raging|cool|low)"
 LAND = r"(?:night|day|morning|evening|weather|sky|sea|village|town|city|harbou?r|forest|woods?|swamp|hills?|valley|castle|hall|room|cave|cavern|tunnels?|mine|crypt|dungeon|tower|street|alley|place|area|interior|light|corner|ruins?)"
 OFTEN = r"(?<!every )(?<!each )(?<!last )(?<!one )(?<!first )(?<!next )(?<!that )(?<!all )(?<!days and )"
-TIMES = {"night": rf"at night|by night|(?:in the )?dead of night|(?:in the )?moonlight|moonlit|midnight|{OFTEN}night(?!\s+(?:elf|elves|hag|watch\w*|guards?|table|stand|mare))", "sunset": rf"sunset|sunrise|dawn|dusk|daybreak|twilight|{OFTEN}(?:evening|morning)", "sunny": r"sunny|sunshine|sunlit|broad daylight|clear sky"}
+TIMES = {"night": rf"at night|by night|(?:in the )?dead of night|(?:in the )?moonlight|moonlit|midnight|{OFTEN}night(?!\s+(?:elf|elves|hag|watch\w*|guards?|table|stand|mare))", "sunset": rf"(?:it\s+(?:is|gets)\s+)?(?:slowly\s+)?(?:getting|growing|becoming|gets)\s+dark(?!er)|nightfall|sundown|sunset|sunrise|dawn|dusk|daybreak|twilight|{OFTEN}(?:evening|morning)", "sunny": r"sunny|sunshine|sunlit|broad daylight|clear sky",
+         "noon": r"(?:it is |it's |at |high |around )*(?:noon|midday)", "hot": r"(?:it is |it's )?(?:(?:very|quite|terribly|awfully|so|burning|scorching|blazing) )*(?:hot(?=\s*(?:[,.;:!?]|$|and\b|there\b|air\b|day\b|sun\b|weather\b)|\s+in\b)|heat)(?: (?:air|day|sun|weather))?"}
 # what it is: the words for it. What is more special stands first
 KINDS = {"storm": r"(?:thunder ?)?storms?|stormy|thunder|lightning", "rain": r"rain(?:y|ing|s)?|downpour|drizzl(?:e|ing|y)", "snow": r"snow(?:y|ing|s|fall|storm)?|blizzard", "wind": r"wind(?:y|s)?|breeze", "fog": moods.FOG.replace("smok\\w*|fumes?|", ""), **TIMES,
          "fire": r"torch ?light|candle ?light|fire ?light|lamp ?light|lantern ?light|lit by (?:torches|candles|lanterns|lamps|fires?)", "colored": rf"(?:{SHADE}|magical|eerie) (?:light|lights|glow)|(?:light|lights|glow) (?:is|are|in) {SHADE}",
          "dark": rf"darkness|(?:in|it is|very|quite|dim and|is|are) (?:the )?(?:dark|gloomy)(?! ?(?:{SHADE}|el(?:f|ves)|\w*haired|-))|(?:dark|gloomy|murky|dim)(?= (?:\w+ )?{LAND}\b)|gloomy|gloom|dim light", "bright": rf"bright(?:ly lit)?(?= (?:\w+ )?{LAND}\b)|brightly lit|bright light|full of light"}
-CORE = re.compile(rf"(?:(?:in|on|under|during)\s+)?(?:(?:the|an?)\s+)?(?:(?:{HOW}|{SHADE})\s+(?:and\s+)?)*\b(?:{'|'.join(f'(?P<{name}>{said})' for name, said in KINDS.items())})\b(?:\s+(?:on|over|above|around) (?:the )?(?:ground|floor|water|sea|everything))?", re.I)
+CORE = re.compile(rf"(?:(?:in|on|under|during)\s+)?(?:(?:the|an?)\s+)?(?:(?:{HOW}|{SHADE})\s+(?:and\s+)?)*\b(?:{'|'.join(f'(?P<{name}>{said})' for name, said in KINDS.items())})\b(?:\s+(?:on|over|above|around) (?:the )?(?:ground|floor|water|sea|everything|dunes?|fields?|hills?|roofs?|plains?|sand|graves?|tents?|marsh|swamp|valley))?(?:\s+(?:lies|is|falls|covers|blows|hangs)\s+(?:everywhere|everything|(?:on|over|above) everything))?", re.I)
 
 FADES = re.compile(r"\b(?:it\s+)?(?:gets?|getting|becomes?|grows?|is)\s+darker\b(?:\s+(?:and darker|the|as|when|one|you|they|we|goes|go|gets?))*(?:\s+(?:deeper|farther|further|down|below|inside|in))*(?:\s+(?:one|you|they|we)\s+(?:goes|go|gets?)(?:\s+(?:in|down))?)?|\bthe\s+(?:deeper|farther|further)\b[^.;,]{0,20},?\s+the\s+darker\b", re.I)
 FADING = 'shape_terrain(area="AREA", steps=[{"do": "mood", "what": "dim"}]) for the first area, "dark" for the next and "pitch black" for the deepest one; in a single area, one such step for each room'
@@ -34,7 +36,7 @@ def hears(wish, so_far=()):
     taken += [hit.span() for hit in fades]
     for hit in CORE.finditer(wish):
         begin = wish.rfind(" ", 0, hit.start(hit.lastgroup)) + 1 if any(hit.start() < b and a < hit.end() for a, b in taken) else hit.start()
-        if any(begin < b and a < hit.end() for a, b in taken) or hit.lastgroup in ("night", "sunset", "sunny") and routine(wish, hit.start(), so_far):
+        if any(begin < b and a < hit.end() for a, b in taken) or hit.lastgroup in ("night", "sunset", "sunny", "noon") and routine(wish, hit.start(), so_far) or not of_the_air(wish, hit):
             continue
         if re.match(rf"\s+{LAND}\b", wish[hit.end():], re.I):  # "dark" of "in a dark cave", which is not about the cave
             begin += re.match(r"(?:(?:in|on|under|during)\s+)?(?:(?:the|an?)\s+)?", wish[begin:hit.end()], re.I).end()
@@ -42,6 +44,24 @@ def hears(wish, so_far=()):
     words = ", ".join(wish[a:b] for a, b in hits)
     blows = lambda said: ', then make_sound(area="AREA", what="wind, everywhere")' if re.search(r"\bwinds?$", said, re.I) else ""  # it moves the grass, and nobody hears that
     return [Demand(wish[a:b], "mood", start=a, how=f'shape_terrain(area="AREA", steps=[{{"do": "mood", "what": "{words}"}}]){blows(wish[a:b])}') for a, b in hits] + [Demand(hit[0], "mood", start=hit.start(), how=FADING) for hit in fades]
+
+
+HOT_AIR = re.compile(r"\bit(?:'s| is| was)\b|\b(?:noon|midday|sun\w*|weather|air|days?|summer|deserts?|wind\w*|dry|dusty|humid)\b(?!['’])", re.I)
+OF_A_THING = re.compile(r"\b(?!(?:it|air|sun|days?|weather|deserts?|summer|here|there|place)\b)[\w'’-]+\s+(?:is|are|was|were|stays?|gets?|still|keeps?)\s+(?:(?:still|always|very|quite|so)\s+)*$", re.I)
+
+
+def of_the_air(wish, hit):
+    """Whether noon is now, and it is the day that is hot: not the soup, not the iron, and not "in the heat of the battle" """
+    before, words = re.split(r"[.;:!?\n]", wish[:hit.start()])[-1], hit[0].lower()
+    if hit.lastgroup == "noon":
+        return not re.search(r"\b(?:until|till|before|after|since|every|each|by)\s+(?:the\s+)?$", before, re.I)
+    if hit.lastgroup != "hot":
+        return True
+    if words.endswith("heat"):
+        return not re.match(r"\s+of\b", wish[hit.end():], re.I) and bool(re.search(r"\b(?:the|in|this|great|terrible|burning|scorching|blazing)\s+$", wish[:hit.end() - 4], re.I))
+    if re.search(r"\b(?:air|day|sun|weather)$", words) or re.match(r"it(?:'s| is)\b", words):
+        return True
+    return not re.search(rf"\b{SHADE}\s+hot$", words) and not OF_A_THING.search(before) and bool(HOT_AIR.search(before))
 
 
 def kind_of(words):
@@ -58,7 +78,7 @@ def routine(wish, start, so_far):
     begin = max((hit.end() for hit in re.finditer(r"[.;:!?\n]", wish[:start])), default=0)
     if re.fullmatch(r"\s*(?:(?:in|on|at|by|during)\s+)?(?:the\s+)?", wish[begin:start], re.I) and THEN.match(wish, start):
         return True
-    return any(begin <= one.start < start and one.kind == "person" for one in so_far) and bool(re.search(r"\b(?:works?|sits?|sleeps?|drinks?|walks?|goes|patrols?|prays?|stands?|guards?|comes?|sells?|dances?|plays?)\b", wish[begin:start], re.I))
+    return any(begin <= one.start < start and one.kind == "person" for one in so_far) and bool(re.search(rf"\b(?:works?|sits?|sleeps?|drinks?|eats?|walks?|goes|patrols?|prays?|stands?|guards?|comes?|sells?|dances?|plays?|hides?|waits?|watch(?:es)?|begs?|sings?|reads?|cooks?|sweeps?|fish(?:es)?|digs?|{mimes.DOES})\b", wish[begin:start], re.I))
 
 
 def parts(color):
@@ -70,7 +90,7 @@ class Sky:
     """What an area looks like most of the time"""
     def __init__(self, are):
         self.outside, always = not int(are.get("Flags") or 0) & 3, not int(are.get("DayNightCycle") or 0)
-        self.night = always and bool(are.get("IsNight"))
+        self.night, self.changes = always and bool(are.get("IsNight")), not always
         sky = "Moon" if self.night else "Sun"
         self.ambient, self.sun, self.mist = (parts(are.get(f"{sky}{name}Color")) for name in ("Ambient", "Diffuse", "Fog"))
         self.fog, self.of = int(are.get(f"{sky}FogAmount") or 0), lambda name: int(are.get(name) or 0)
@@ -105,6 +125,10 @@ def tells(kind, words, sky):
         return "" if sky.night else "it isn't always night there"
     if kind == "sunset":
         return "" if not sky.night and sky.sun[0] > sky.sun[2] + WARM else "its light is not warm, as in the morning and evening"
+    if kind == "noon":
+        return "" if not sky.night and not sky.changes else "day and night take turns there" if sky.changes else "it is always night there"
+    if kind == "hot":
+        return "" if not sky.night and sky.sun[0] > sky.sun[2] + WARM and max(sky.sun) >= 150 and not sky.of("ChanceRain") and not sky.of("ChanceSnow") else "its light isn't that of a hot day"
     if kind == "sunny":
         return "" if not sky.night and max(sky.sun) >= 170 and not sky.of("ChanceRain") and not sky.of("ChanceSnow") and sky.fog < 10 else "there is no clear day"
     if kind == "fire":

@@ -1333,6 +1333,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"It is noon and very hot" and "it is getting dark" were left over, though `moods.mood` knew them.** What a tool understands helps nobody as long as no library asks it: whoever finds a word left
+  over tries it on the tool first. Hot is only the air (`air.of_the_air`): not the soup, not the iron, and not "in the heat of the battle" (test_air.Air.test_noon_heat_and_nightfall,
+  test_air.Air.test_what_else_is_hot).
+- **"A guard stands at the gate by day and sleeps in the inn at night" could never be met.** The words for the time stood behind a place, where nobody heard them, and the check looked for both deeds
+  where the guard stands in the .git, which is his place by day. A deed takes its time with it now (`deeds.BY_TIME`), what is done at night is looked for in AU_DO_N and at the mark AU_AT_N
+  (`deeds.by_night`), and "at noon" and "until midday" count as day (`doing.DAY`; test_deeds.Deeds.test_what_somebody_does_by_day_and_at_night).
 - **"The knight asks you to bring his daughter a ring" made the knight bring it, and put his daughter beside him.** What stands behind "to" is the player's task (`whereto.GIVEN_TO`), and whoever shall
   get something waits at the entrance, not beside the one who sends it (`cast.TO_BRING`). "And gives you nothing but his thanks" is heard as no reward (`favors.NO_PAY`;
   test_settled.Settled.test_a_task_is_nothing_that_its_giver_does).

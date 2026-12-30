@@ -108,7 +108,7 @@ class Settled(unittest.TestCase):
         """ "The third is empty and its door stands open" was said of the knight in the second cell, and the pickpocket of the first one was asked again and again to stand open"""
         wish = "A prison with four cells. In the first cell sits a pickpocket who whistles, in the second an old knight who prays, the third is empty and its door stands open, and in the fourth something growls."
         self.assertEqual(self.lines(wish), ["a pickpocket who whistles sits in the first cell", "an old knight who prays in the second cell"])
-        self.assertEqual([one.words for one in self.of(wish, "doing")], ["In the first cell sits", "whistles", "prays"])
+        self.assertEqual([one.words for one in self.of(wish, "doing")], ["In the first cell sits", "whistles", "in the second", "prays"])
         self.assertEqual(self.lines("In the first room two guards sleep, in the second a bard plays the lute and in the last sits a maid."), ["two guards sleep, in the first room", "a bard plays the lute in the second room", "a maid sits in the last room"])
         self.assertEqual(self.lines("A guard sleeps in the hall, and the gate stands open."), ["A guard sleeps in the hall"])
 

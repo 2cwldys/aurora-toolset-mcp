@@ -40,7 +40,7 @@ def area(*those, points=()):
     root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
     root["Creature List"] = gff.List([one for one in those if "FirstName" in one])
     root["Placeable List"] = gff.List([one for one in those if "LocName" in one])
-    root["WaypointList"] = gff.List([gff.Struct(5, Tag=gff.CExoString(tag)) for tag in points])
+    root["WaypointList"] = gff.List([gff.Struct(5, Tag=gff.CExoString(tag), **{f"{name}Position": gff.Float(at) for name, at in zip("XYZ", where)}) for tag, *where in ((one,) if isinstance(one, str) else one for one in points)])
     gff.write(out, root, b"GIT ")
     return {"hall.git": out.getvalue()}
 
@@ -57,6 +57,21 @@ class Deeds(unittest.TestCase):
 
     def states(self, wish, files):
         return [one.state for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind in ("doing", "talk")]
+
+    def test_what_somebody_does_by_day_and_at_night(self):
+        """The time behind a place was left over, and where somebody is at night was looked for where they are by day"""
+        wish = "A guard stands at the well by day and sleeps by the fireplace at night."
+        self.assertEqual([one[0] for one in self.heard(wish)], ["stands at the well by day", "sleeps by the fireplace at night"])
+        well, fire = thing("Well", 10, 10), thing("Fireplace", 40, 40)
+        guard = lambda **more: somebody("Guard", 10, 11, "stand", **more)
+        both = guard(AU_DO_N="sleep", AU_AT_N="au_spot_1")
+        self.assertEqual(self.states(wish, area(well, fire, both, points=[("au_spot_1", 40, 41, 0)])), [THERE, THERE])
+        self.assertEqual(self.states(wish, area(well, fire, both, points=[("au_spot_1", 12, 11, 0)])), [THERE, WRONG])  # he sleeps at the well
+        self.assertEqual(self.states(wish, area(well, fire, guard())), [THERE, WRONG])
+        self.assertEqual(self.states("A guard sleeps by the well by day.", area(well, fire, both, points=[("au_spot_1", 40, 41, 0)])), [WRONG])  # only at night
+        self.assertEqual(self.states("A guard works at the well at night.", area(well, somebody("Guard", 10, 11, "work"))), [THERE])  # he always does
+        for wish, words in (("A cook works at noon and sleeps at night.", ["works at noon", "sleeps at night"]), ("A thief hides by day behind the barrels.", ["hides by day behind the barrels"]), ("A thief cuts purses at night.", ["cuts purses at night"])):
+            self.assertEqual([one[0] for one in self.heard(wish)], words, wish)
 
     def test_a_verb_without_a_movement_is_a_line_above_the_head(self):
         """Of "a thief cuts purses" the verb was left over as something that nobody can check, and nobody saw what the thief does there"""

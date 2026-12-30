@@ -159,7 +159,7 @@ class Sites(unittest.TestCase):
         wish = "A yard at the edge of the desert. Inside the inn there are six tables. The ruins have two rooms with a chest. It is noon, with wind over the dunes. A well stands there."
         made = self.calls(wish)
         self.assertEqual({at: (one.get("tileset"), one.get("inside_of")) for at, one in made.items() if at != "Yard"}, {"Ruins": ("tdr01", "Yard > cave"), "Inn": (None, "Yard > inn")})
-        self.assertEqual(made["Yard"].get("mood"), "wind")  # and not that of the inn, where the sentence before it was
+        self.assertEqual(made["Yard"].get("mood"), "It is noon, wind over the dunes")  # and not that of the inn, where the sentence before it was
         self.assertEqual({what: at for what, at in self.places(wish).items() if what in ("a chest", "six tables")}, {"a chest": "Ruins", "six tables": "Inn"})
 
     @mock.patch.object(palette, "rows", lambda *_: [])

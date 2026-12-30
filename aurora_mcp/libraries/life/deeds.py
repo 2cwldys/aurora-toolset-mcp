@@ -32,12 +32,12 @@ FAR_FROM = re.compile(r"\s+from\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+[\
 PLACE = re.compile(rf"(?:\s+in\s+(?:an?|the|their)\s+(?:row|line|circle|ring|queue|group))?\s+(?P<how>{doing.WHERE}|among|{furniture.TO_A_SIDE})\s+(?!(?:an?|the)\s+(?:row|line|circle)\b)(?P<what>{doing.EDGE.pattern.replace('?P<of>', '?:')}|(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:(?:two|three|four|five|six|seven|eight|nine|ten|twelve|several|\d+)\s+(?=[\w'’-]+\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are|because|since|so|as|until|when|if|but|where|whose)\b)[\w'’-]))?(?:(?:small|little|large|big|huge|low|high|tall|old|new|broken|rough|simple|round|long|narrow|wide)\s+(?=[\w'’-]+\s+[\w'’-]))?(?:(?!(?:and|or|who|that|with|in|on|at|by|near|from|to|while|for)\b)[\w'’-]+)(?:\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are|because|since|so|as|until|when|if|but|where|whose)\b)[\w'’-]+)?)(?![\w'’-])", re.I)
 CLOSE = re.compile(rf"\s+{doing.TOGETHER}", re.I)  # "stand in a circle"
 BESIDE = re.compile(r"\s+(?:in front of|beside|next to|behind|near|around|before|opposite|with)\s*(?=\s(?:an?|the|his|her|their|two|three|four)\s|\s*[A-Z]|\s*$)")
-OBJECT = re.compile(r"\s+hide[- ]and[- ]seek\b|\s+(?:(?:the|an?|his|her|its|their|some)\s+)?(?!(?:and|or|who|that|which|with|to|for|from|while|then|quietly|together|there|here)\b)(?!(?:" + doing.WHERE + r")\b)[\w'’-]+", re.I)
+OBJECT = re.compile(r"\s+hide[- ]and[- ]seek\b|\s+(?:(?:the|an?|his|her|its|their|some)\s+)?(?:(?:hot|cold|warm|fresh|sweet|spiced|dark|white|red|green|old|new|big|small|long|short|heavy|golden|silver|wooden|good|fine|clean|dirty|thick|thin)\s+(?=[\w'’-]+)(?!(?:and|or|in|on|at)\b))*(?!(?:and|or|who|that|which|with|to|for|from|while|then|quietly|together|there|here)\b)(?!(?:" + doing.WHERE + r")\b)[\w'’-]+", re.I)
 SOME = re.compile(rf"(?P<many>{demands.NUMBER.pattern})(?:\s+of\s+them)?(?=\s+(?:{doing.WHERE})\s)", re.I)
 PART = re.compile(rf"(?<![\w'’-])(?P<many>one|{demands.NUMBER.pattern})\s+", re.I)
 JUST_BEFORE = re.compile(rf"(?:{PART.pattern}(?:of\s+(?:them|these|those)\s+)?|(?<![\w'’-])(?P<next>an?\s+(?:second|third|fourth|fifth|sixth)(?:\s+one)?)\s+)$", re.I)
 TURNED = re.compile(rf"(?:^|(?<=[.;,:!?\n])|\b(?:and|while|but)\b)\s*(?P<all>(?P<place>(?:{doing.WHERE}|among|between|{furniture.TO_A_SIDE})\s+(?:(?!\b(?:and|who|that|which)\b)[^.;,:!?\n]){{2,40}}?)\s+(?P<does>{DEED.pattern}))\s*$", re.I)  # "In the corner sits an old man"
-LED = re.compile(rf"(?:^|(?<=[.;,:!?\n])|\b(?:and|while|but)\b)\s*(?P<all>(?P<place>(?:{furniture.NEXT_TO}|on|at|under|near|beside|behind|around|before|by|{furniture.TO_A_SIDE}|in\s+front\s+of|in(?=\s+the\s+(?:corner|middle|cent(?:er|re))\b))\s+the\s+(?:[\w'’-]+\s+)?[\w'’-]+)(?:{furniture.OF_ITS_ROOM})?)\s*,?\s*$", re.I)  # "On the bridge two trolls wait"
+LED = re.compile(rf"(?:^|(?<=[.;,:!?\n])|\b(?:and|while|but)\b)\s*(?P<all>(?P<place>(?:{furniture.NEXT_TO}|on|at|under|near|beside|behind|around|before|by|{furniture.TO_A_SIDE}|in\s+front\s+of|in(?=\s+the\s+(?:corner|middle|cent(?:er|re)|first|second|third|fourth|fifth|sixth|last|next|other)\b))\s+the\s+(?:[\w'’-]+\s+)?[\w'’-]+)(?:{furniture.OF_ITS_ROOM})?)\s*,?\s*$", re.I)  # "On the bridge two trolls wait"
 TELLS = re.compile(r"\b(?:tells?|telling|speaks? of|talks? (?:of|about)|says? that|warns?|asks?(?: (?:(?:the |every )?(?:players?|visitors?|strangers?|guests?|travell?ers?)|(?:every|any)(?:body|one)))? for(?= (?:the|an?|their|his|her) " + demands.LET_IN + r"\b)|asks? for|(?:wants?|demands?)(?: to see| to hear)? (?:the|an?|their|his|her) " + demands.LET_IN + r"\b|complains?|explains?|confess(?:es)?|admits?|reveals?|whispers?(?= (?:to|that|of|about)\b)|suspects?|knows?(?= (?:of|about|that|what|which|when|where|how|who|why)\b)|(?:wants?|demands?)(?= [\w-]+ (?:gold|coins)\b))\b[^.;:!?\n]*", re.I)
 ALL_TALK = re.compile(r"\b(?:(?:every ?(?:body|one)|all(?: of them)?|they(?: all)?|each(?: of them)?) (?:has|have|shall have|should have) (?:something|a line|lines) to say|(?:do |write |with |and |has |have )?(?:(?:their|some|his|her|the) )?(?:own )?dialogues?|conversations?)\b", re.I)
 SHE = re.compile(r"(?:ess|woman|wife|mother|lady|queen|girl|sister|daughter|widow|maid|aunt|witch|bride)$", re.I)
@@ -148,6 +148,8 @@ HOME = re.compile(r"huts?|houses?|homes?|cottages?|cabins?|farmhouses?|barns?|(?
 ANIMAL = re.compile(r"\b(?:wolf|dog|cat|horse|bear|dragon|spider|rat|raven|crow|goat|sheep|cow|pig|bird|snake|lion|tiger|panther|boar|deer|ox|hound|beast|monster|creature|troll|golem|ghost)$", re.I)
 WHEN = re.compile(r"(?:^|[.;!?\n]|,|\band)\s*(?:(?P<day>by day|during the day|in the (?:morning|afternoon)|every (?:day|morning))|(?P<night>at night|by night|in the evenings?|every (?:night|evening)|after dark|at (?:dusk|midnight)))\s*,?\s+(?:(?:the|his|her|their)\s|(?!An?\s)[A-ZÀ-Þ]|(?:he|she|they|everybody|everyone|all)\s)[^.;!?\n]*$")
 
+BY_TIME = re.compile(rf"(?:^|\s+)(?:(?P<day>{doing.DAY})|(?P<night>{doing.NIGHT}))(?![\w'’-])", re.I)  # "stands at the gate by day"
+
 
 def when(wish, start):
     """(where it begins, " at night") for the deed there, if its sentence begins with the time: "In the evening Tobin sleeps in the hut" doesn't take his day from him"""
@@ -168,7 +170,7 @@ SO_MANY_GROUPS = re.compile(rf"in\s+(?P<many>{demands.NUMBER.pattern})\s+(?:grou
 
 def with_place(call, words):
     """The call, and as another way what it needs: nobody can stand beside a throne that isn't there"""
-    place = PLACE.search(words)
+    place = PLACE.search(BY_TIME.sub("", words))
     what = re.sub(rf"^{demands.FIRST}\s+", "", place["what"], flags=re.I) if place else ""
     if what and place["how"].lower() in ("in", "inside") and HOME.fullmatch(what) and (who := re.search(r'who="((?:[A-ZÀ-Þ][\w-]+ )+)?', call)):  # "Tobin sleeps in the hut": the one outside has a door, and nothing behind it yet
         name = f"{who[1].strip()}'s {what.title()}" if who[1] else what.title()
@@ -231,6 +233,7 @@ def hears(wish, so_far=()):
         for hit in mimes.found(wish, one.end, till):  # "cuts purses", "pours hot cider": no movement shows it, but a line above the head
             if not DEED.match(wish, hit.start) and not any(other.start <= hit.start < other.end for other in so_far if other.kind in ("quest", "person", "talk")):
                 end = place.end() if (place := PLACE.match(wish, hit.end, till)) else hit.end
+                end = time.end() if (time := BY_TIME.match(wish, end, till)) else end
                 some = JUST_BEFORE.search(wish, one.end, hit.start)
                 add(some.start(some.lastgroup) if some else begin(hit.start), end, "doing", about, (1 if some.lastgroup == "next" else demands.number(some["many"], "x")) if some else getattr(one, "many", 1), whole or with_place(f'make_person(area="AREA", who="{who} {wish[hit.start:end]}")', wish[hit.end:end]))
         for hit in DEED.finditer(wish, one.end, till):
@@ -256,10 +259,14 @@ def hears(wish, so_far=()):
                     end = what.end()
                     if onto := re.compile(r"\s+(?:onto|into)\s+(?:the|an?|his|her|its|their)\s+(?:[\w'’-]+\s+)?[\w'’-]+(?=\s*(?:$|[,.;:!?\n]|(?:and|while|at|in|on|beside|near)\b))", re.I).match(wish, end, till):  # "haul sacks onto a cart"
                         end = onto.end()
+                if time := BY_TIME.match(wish, end, till):
+                    end = time.end()
                 if place := PLACE.match(wish, end, till) or re.compile(r"\s+for\s+[\w'’-]+").match(wish, end, till):  # "begs for water"
                     end = place.end()
                     if tail := CORNER_ON.match(wish, end, till):
                         end = tail.end()
+                if time := not time and BY_TIME.match(wish, end, till):
+                    end = time.end()
             what, end = wish[hit.start():end] + before, mate.end if before else end
             what, begins = (f"{what}{(said := when(wish, hit.start()))[1]}", said[0])
             if lord:
@@ -315,14 +322,26 @@ def act_of(verb):
     return next((do for do, said in doing.VERBS.items() for form in (low, f"{low}s", f"{low}es") if re.match(rf"(?:{said})(?!\w)", f"{form} the food")), "")
 
 
-def does(entry, points):
-    """What somebody does by the files: {words of doing.ORDER}. The game's own walk has only waypoints and no variable"""
+def does(entry, points, time=""):
+    """What somebody does by the files: {words of doing.ORDER}, by "day", at "night" or at any time. The game's own walk has only waypoints and no variable"""
     has = {str(one["Name"]): one["Value"] for one in entry.get("VarTable") or ()}
-    own = {str(has[name]) for name in ("AU_DO", "AU_DO_N") if has.get(name)}
+    at_night = time == "night" and bool(has.get("AU_DO_N"))  # else they do at night what they do by day
+    own = {str(has[name]) for name in (("AU_DO_N",) if at_night else ("AU_DO",) if time else ("AU_DO", "AU_DO_N")) if has.get(name)}
     tag = str(entry.get("Tag", ""))
     many = sum(bool(re.fullmatch(rf"W[PN]_{re.escape(tag)}_\d+", point, re.I)) for point in points)
     own |= {"sleep"} if any(name.startswith("AU_SAY_") and "*snores*" in str(value) for name, value in has.items()) else set()  # on a bench, where they sit
-    return own | ({"patrol"} if many > 1 else set()) | ({"guard"} if f"POST_{tag}" in points else set()) or {"stand"}, has
+    return own | ({"patrol"} if many > 1 and not at_night else set()) | ({"guard"} if f"POST_{tag}" in points and not at_night else set()) or {"stand"}, has
+
+
+def by_night(entry, area, files):
+    """The same somebody at the mark for the night, if that lies in this area: in the .git they stand where they are by day"""
+    mark = next((str(one["Value"]) for one in entry.get("VarTable") or () if str(one["Name"]) == "AU_AT_N"), "")
+    here = next((one for one in demands.opened(files[f"{area}.git"]).get("WaypointList", ()) if mark and str(one.get("Tag", "")) == mark), None)
+    return {**entry, **{f"{name}Position": value for name, value in zip("XYZ", demands.spot(here))}} if here else entry
+
+
+def is_same(one, other):
+    return one is other or other.get("VarTable") is not None and one.get("VarTable") is other.get("VarTable")  # by_night() makes a copy
 
 
 CORNER_ON = re.compile(rf"(?<=corner)\s+(?:on|to|at)\s+the\s+{furniture.UNNAMED}", re.I)
@@ -369,7 +388,7 @@ BETWEEN = re.compile(r"\s+between\s+(?:(?:two|some)\s+of\s+)?(?P<what>(?:(?!\ban
 
 def is_between(what, entry, area, files, areas, told):
     """Whether two of those are beside somebody, not both on one side. None if nobody and nothing there is called so"""
-    those = [demands.spot(one)[:2] for where, one in demands.meant(what, files, areas) if where == area and one is not entry]
+    those = [demands.spot(one)[:2] for where, one in demands.meant(what, files, areas) if where == area and not is_same(one, entry)]
     if len(those) < 2:
         told.append(f"no two of {what} are there")
         return False if those else None
@@ -395,7 +414,7 @@ def is_near(place, entry, area, files, areas, told):
         if there or sided:
             return there
         at_wall = there if part == "wall" else None  # nobody says how large a corner is, or the middle: whoever stands beside it is left to the eyes
-    those = [one for where, one in demands.meant(what, files, areas) if where == area and one is not entry]
+    those = [one for where, one in demands.meant(what, files, areas) if where == area and not is_same(one, entry)]
     x, y, _ = demands.spot(entry)
     if f"{area}.are" in files and doing.shore(re.sub(rf"^{demands.FIRST} ", "", what.lower()), [(creatures.called(one), 0, 0) for one in those]):  # and not the smith's water trough
         if edge := plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()).shore(area):
@@ -444,6 +463,8 @@ def deed(demand, files, areas):
         words = AT_HIS_FEET.sub(whom[1], f" {words}")
     row = doing.IN_A_ROW.search(words)
     words = f"{words[:row.start()]}{words[row.end():]}" if row else words
+    time = BY_TIME.search(words)
+    words, time = (f"{words[:time.start()]}{words[time.end():]}", time.lastgroup) if time else (words, "")
     those = demands.meant(demand.about, files, areas)
     if not those:
         return MISSING, "nobody is there who could do it"
@@ -485,7 +506,8 @@ def deed(demand, files, areas):
     good, open_, wrong, spots = 0, 0, [], []
     for area, entry in those:
         points = {str(one.get("Tag", "")) for one in demands.opened(files[f"{area}.git"]).get("WaypointList", ())}
-        its, has = does(entry, points)
+        its, has = does(entry, points, time)
+        entry = by_night(entry, area, files) if time == "night" else entry
         name = creatures.called(entry) or str(entry.get("Tag", ""))
         if wanted == "beg" and (asks := doing.BEGS.search(words)) and any(name.startswith("AU_SAY_") and stems(asks["what"]) & stems(str(value)) for name, value in has.items()):
             its = {*its, "beg"}  # sits in the cage, and it can be read what is begged for
