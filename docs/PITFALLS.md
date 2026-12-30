@@ -862,6 +862,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **The ropes of the palisade hung in the air behind it, and palm leaves hovered over the roof.** The pictures had been taken from the front and from afar, and nobody had run the test that measures
+  it. Whoever adds a shape or changes one runs `libraries/things/test_loose.py` before the commit; a bench before a piano stands apart on purpose and is named there in `MEANT`
+  (test_loose.Loose.test_no_shape_has_a_piece_that_touches_nothing).
 - **Three children took seventeen times as long as before.** They got faces of their own, each of them right, and all tests were green: none of them asks for the time. It only showed when the same ten
   calls were run on the old and on the new code, in turns. A face has 65,536 dots, and for each of them every hill of the face was climbed, from the chin to the crown, although most of them are
   nowhere near. Work out once what a row or a column shares, skip what is far away, and compare each dot with the plain way. Test: test_visages.Shapes.test_the_fast_way_to_the_skin_is_the_plain_one.

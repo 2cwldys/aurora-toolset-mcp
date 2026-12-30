@@ -23,6 +23,7 @@ TOUCH = 0.01  # m: nobody sees a smaller gap in the game
 MEANT = {"campfire": "stones around it", "log pile": "round logs, each in the hollow between two", "mushroom": "three of them", "scarecrow": "straws in an open sleeve", "coin stacks": "coins",
          "playing cards": "cards", "dice": "dice", "flower arch": "roses on their stems, before the leaves", "painted scenery": "two rows of trees", "cannonballs": "a frame around them",
          "apple tree": "apples among the leaves, which are no bodies",
+         "piano": "a bench before its keys", "grand piano": "a bench before its keys", "organ": "a bench before its keys",
          "bag of chestnuts": "some fell out", "mittens": "a pair", "roasting spit": "a fire with stones around it"}
 
 
