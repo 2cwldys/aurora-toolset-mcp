@@ -848,6 +848,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **An animal that sleeps stood in the preview** (`scenes.py`): "deadbck" is a movement of people. A creature that is one whole model has its own, "cdead", and `scenes.alike` names them all. Whoever
+  shows what somebody does asks it for the names. Test: `test_how_somebody_is_seen`.
 - **The deck of the small ship lay under water.** A ship of the game has its origin where it likes: one at its keel, another on the line of the water. How deep each of them sinks was measured from its
   model (how high the deck lies above the origin) and stands beside its row in `seaports.AFLOAT`. How high the water of an area lies tells `walk.Walk.surface(x, y)`: it is the water that one sees, not
   the ground below it.
@@ -2530,6 +2532,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **A cat was given a bar stool, and it snored like a man** (`life/company.py`, `life/scripts/au_life.nss`): what holds for a guest was done for whoever "sits" or "sleeps". An animal sits where it is
+  (`doing.is_beast`, by the last word of who is meant: "Odo Fox: a guard" is a man), takes no seat from anybody, and only people snore. Tests: `test_an_animal_takes_no_chair`,
+  `test_an_animal_does_not_snore_like_a_man`.
 - **Six guards stood at the wall in a row, and the check left them to the user** (`life/deeds.py: is_near`): no file lists a wall, so "at the wall" was open for people, while for things it was
   measured long ago. How far the open floor reaches says it for both (`leftright.py: in_part`). What a check of things can tell, one of people can, too: look there before you write "nobody can tell".
 - **"Between two of the bigger boys sits a small girl" was heard as a girl, and no more** (`deeds.is_between`): "between" was no place. She sits between two if one is on each side of her, within 5 m. And "between two guards sits a girl" called for

@@ -103,6 +103,11 @@ def sized(tilt=(0, 0, 0), off=(0, 0, 0), times=1):
 AFTER = Hook("scenes.AFTER", tools=False)  # libraries that know after which picture an item was built: after(its fields) -> [(title, PIL.Image)], shown beside it, for whoever compares the two
 TELLS = Hook("scenes.TELLS")  # libraries that know more about somebody or an item than one sees: tells(entry) -> [(title, words)] for the card beside the picture
 SEE_THROUGH = Hook("scenes.SEE_THROUGH", tools=False)  # libraries that know through whom one sees in the game, which no model says: clear(entry) -> bool. The preview draws them so
+def alike(move):
+    """The names of a movement in a model: those of a creature that is one whole model begin with c, and such a one lies there as "cdead" -> (its name, others in their order)"""
+    return (move, f"c{move}", *(["cdead"] if move == "deadbck" else ())) if move else ()
+
+
 WAITS = ["pause1", "cpause1"]  # all the movements that somebody needs who isn't there yet
 COMES = Hook("scenes.COMES")  # libraries that know who isn't there yet, but will come: comes(the fields of a .git) -> [(blueprint, x, y, z, where they look to in degrees from north against the clock, words such as "Ambush 1, at once")]
 SHOWS = Hook("scenes.SHOWS", tools=False)  # libraries that let texts appear for a moment: shows(the fields of a .are, of its .git) -> [{"text", "how", "at", "seconds", "color": "#ff8800", "fades", "chat", "title", "when": in words, "spot": [x, y, z]}], the newest one last, see previewer/page/messages.js
@@ -260,7 +265,7 @@ class Stage:
                 DOLLS.clear()
             DOLLS[self.print, key] = self.dolls[key]
         made, file, low, high = self.dolls[key]
-        thing = {"model": file, "turn": 180, "looks": 180, "name": name or made.look, "start": start if start in made.moves else made.start, **({"clear": True} if any(clear(fields) for clear in SEE_THROUGH) else {})}
+        thing = {"model": file, "turn": 180, "looks": 180, "name": name or made.look, "start": next((move for move in alike(start) if move in made.moves), made.start), **({"clear": True} if any(clear(fields) for clear in SEE_THROUGH) else {})}
         return Piece(thing, (-high[0], -high[1], low[2]), (-low[0], -low[1], high[2]), [["Height", f"{high[2] - max(0, low[2]):.2f} m"]], made.notes,
                      ("soundset", fields.get("SoundSetFile", 0xFFFF)), self.portrait(fields), told_of(fields), functools.partial(self.planned, fields))
 
@@ -638,7 +643,7 @@ class Stage:
         name = palette_name(entry)
         if kind == "creature":
             pose, seat = next((found for one in POSERS if (found := one(entry, around)) != ("", None)), ("", None))
-            piece = self.creature(entry, name, [*dict.fromkeys([*([pose] if pose else []), *WAITS, *moves])], start=pose)
+            piece = self.creature(entry, name, [*dict.fromkeys([*alike(pose), *WAITS, *(one for move in moves for one in alike(move))])], start=pose)
             turn = math.degrees(math.atan2(float(entry.get("YOrientation", 1)), float(entry.get("XOrientation", 0)))) - 90
             if seat is not None:
                 at, turn = [round(float(seat.get(name, 0) or 0), 3) for name in "XYZ"], math.degrees(float(seat.get("Bearing", 0) or 0)) + 180

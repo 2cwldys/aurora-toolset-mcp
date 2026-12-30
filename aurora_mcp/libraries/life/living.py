@@ -292,7 +292,7 @@ def located(plan, area, parts, acts, apart=(), taken=()):
             part, act = parts[n], acts[n]
             talks = part.does.talks or act is not None and act.do == "talk"
             for spot in part.wish.spots or (None,):
-                crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else many, part.title, part.does.huddle, talks, spot, sits_low(part, land.set.interior), "" if act is None else errand(part), row=part.does.row))
+                crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else many, part.title, part.does.huddle, talks, spot, sits_low(part, land.set.interior), "" if act is None else errand(part), row=part.does.row, beast=doing.is_beast(part.wish.who)))
         found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, land.set.interior, plan.shore(area), gate, known, halls, plan.woods(area) if any(re.search(doing.WOODS, f"the {words}") for act in acts if act for words in (act.what, *act.stations)) else ())
         notes += said
         for n, _ in those:

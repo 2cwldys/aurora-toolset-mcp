@@ -54,6 +54,7 @@ class Someone(NamedTuple):
     leaves: str = ""  # why they can't be put on a stage, "he goes away at night": nobody gets down from it
     abreast: tuple = (0, 1)  # the number among so many who stand before the same: bride and groom are side by side
     row: bool = False  # all of them on one line
+    beast: bool = False  # an animal: no chair is for it, it sits where it is
 
 
 class Seat(NamedTuple):
@@ -727,6 +728,8 @@ class Company:
             else:
                 self.note(f"no more people have room on {goal.name}: {title} stands before it")
             act, goal = act._replace(how="on"), goal._replace(kind="stage")
+        if act.do == "sit" and one.beast:  # a stray cat was given a stool at the bar
+            act = act._replace(do="stand", how="next to" if act.how in ("on", "in", "upon", "at") else act.how)
         if act.do == "sit":
             if goal and one.many > 1 and goal.kind == "thing" and goal.thing is not None and goal.thing.role in ("table", "round table", "desk"):  # "around the tables"
                 goal = next((other for other in goals if self.seat_for(one, other) and math.dist(self.seat_for(one, other)[:2], other[:2]) < max(other.wide, other.deep) / 2 + 1.2), goal)
