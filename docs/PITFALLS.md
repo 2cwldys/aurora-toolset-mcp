@@ -1325,6 +1325,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **What a wish begins with is its place, though no list of rooms knows the word.** "Winter festival on the village green" was an area with the name Winter, "I want a caravan stop at the edge of the
+  desert." was none, and "The ruins have two half buried rooms" went into the inn that was named before. A feast has its own name and lies on the green, a place that nobody knows lies in the land
+  behind it (but "a sword in the desert" is no place), and ruins with rooms are below. "At the edge of" was never read as one, for the shorter "at" stood before it in the pattern: put the longer words
+  first. Tests: test_sites.Sites.test_a_festival_is_held_on_the_green, test_sites.Sites.test_a_place_that_nobody_knows_lies_in_a_land_that_is_known,
+  test_sites.Sites.test_ruins_with_rooms_are_a_place_below.
 - **A pattern that ends in `\w*` takes more words than meant.** `snow\w*` was a winter land, and so "There is a snowman" made an area with that name. Say what must not follow, and try the pattern on
   words that only begin alike. Test: test_insides.Insides.test_a_snowman_is_no_winter_land.
 - **"A cave full of bats" was one bat with a long name.** The words of somebody began at the last "a" before them, and "full of" didn't end what stood before. So there was no cave. Now it does, and
@@ -2633,6 +2638,16 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **Who sits on a rug or in a cell needs no chair.** In "sits in the first cell" the words for the room had become its number before anybody asked whether it is a cell, and so the prisoner stood. The
+  storyteller on his rug was sent to a chair. And in a desert no rug found room, for it was only tried along the line from the way in to the far end. Tests:
+  test_life.Places.test_who_has_no_seat_sits_on_the_ground, test_life.Words.test_who_sits_on_a_rug_needs_no_chair, test_furnishing.Furnishing.test_a_rug_lies_where_it_is_even.
+- **A tileset is no kind of house.** An inn behind the door of a turf house was asked for with the tileset City Interior and without rooms, and so it got those of the first house of that tileset: an
+  infirmary and a laboratory. The name of the new place tells what it is. Test: test_insides.Insides.test_an_inn_behind_the_door_of_a_house_is_an_inn.
+- **A door with a flag may still lead nowhere.** The exit of a desert has `LinkedToFlags` in the game's own blueprint and no goal. "It leads to None already" was the answer, and nothing could be built
+  behind it: ask for the goal, not whether there is a link. Test: test_insides.Insides.test_a_door_that_leads_nowhere_is_free.
+- **A room may be told in a sentence of its own.** "On the left is a chamber with nets, guarded by two lizardmen" was no room, the nets lay in the temple, and so stood the lizardmen. "Wide steps lead
+  down to a hall" made another area, while all that was told afterwards stayed in the first one. Whoever hears a room must also see who is told of with it. Tests:
+  test_sites.Sites.test_rooms_of_the_same_house_that_a_sentence_of_their_own_tells, test_settled.Settled.test_who_guards_a_room_stands_in_it.
 - **How people stand together is no place.** For eight villagers who dance hand in hand the check looked for a hand, and for "in a half circle before the altar" for a half circle: both were called
   wrong and asked for again. Such words stand in `doing.TOGETHER`, and the check takes them out before it looks for the place. A thing is found by its last word, too: the "small wooden platform" on
   which somebody plays is called Platform. Tests: test_life.Words.test_hand_in_hand_is_no_place, test_deeds.Deeds.test_how_they_stand_is_no_place,

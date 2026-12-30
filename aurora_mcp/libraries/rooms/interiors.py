@@ -873,6 +873,12 @@ def set_in_rows(a, role, many, rows):
 def under_the_sky(a, role, many, where):
     """The same as extra where no walls are, see openair.py -> how many found a place, or None if it goes as in a room"""
     sky, f, before = getattr(a, "sky", None), a.frame, len(a.things)
+    if sky and not a.at and where in ("", "middle") and role in ("rug", "round rug", "runner"):  # the line from a door to the far end, along which it lies in a hall, may lead over a dune
+        (u, v), clear = f.of(*sky.heart), lambda x, y: all(math.dist((x, y), (thing.x, thing.y)) > max(thing.piece.wide, thing.piece.deep) / 2 + 1.8 for thing in a.things)
+        around = [(u + far * math.cos(step), v + far * math.sin(step)) for far in (0, 1.5, 3, 4.5, 6, 7.5, 9, 12, 15) for step in (n * math.pi / 6 for n in range(12 if far else 1))]
+        for _ in range(many):
+            next((True for at in around if clear(*f.at(*at)) and a.rug(*at, role)), None)
+        return len(a.things) - before
     if not sky or a.at or where not in ("", "middle") or role in ON_TOP or role in HANGING or role in ("rug", "round rug", "runner") or any(role == seat for seat, _ in a.guests.values()):
         return None
     if role in (*furniture.SEATS, "pew"):

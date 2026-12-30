@@ -189,7 +189,7 @@ class Plan(Jobs):
         """The area that lies behind a door: the fitting tileset, its rooms, light and sounds, and the way there and back"""
         area, called, slot = self.doorway(where)
         outside, size = self.tileset(area), self.land(area).size
-        ways = {way["tag"]: way["to_area"] for way in gameplay.transitions(self.drv.check.files())[0] if way["from_area"] == area}
+        ways = {way["tag"]: way["to_area"] for way in gameplay.transitions(self.drv.check.files())[0] if way["from_area"] == area and way["to_area"]}  # some doors of the game are marked as a way and lead nowhere
         if slot["door"] in ways:
             raise ValueError(f"The door {slot['door']} of {area} leads to {ways[slot['door']]} already. Nothing was made.")
         (those, tileset, told), less = shelf.planner().behind(self, name, area, called, tileset, plan, mood), []

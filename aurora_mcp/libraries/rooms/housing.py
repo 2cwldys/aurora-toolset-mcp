@@ -134,6 +134,8 @@ def behind(work, name, area, called, tileset, rooms, mood):
     if tileset and not (work.set(tileset) or outside).interior and not insides.ONWARD.search(called):  # behind the door of a house nobody stands on a meadow
         given, tileset = tileset, insides.under_roof(name, rooms or name, mood)
     those = [one for _, some in insides.BEHIND for one in some if one[0] == tileset.lower()] if tileset else insides.choices(called, outside)
+    if not rooms and (tileset or re.search(r"\b(?:house|home|cottage|building|doorway)\b", called, re.I)) and (own := [one for one in insides.choices(name, outside) if not tileset or one[0] == tileset.lower()]):
+        those = own  # "Inn", behind the door of a turf house: an inn has other rooms than a house, and any house of that tileset could be an infirmary
     if insides.ONWARD.search(called) and not (those and tileset):
         those = insides.below(name, outside, called) or ([insides.level(called, outside, *land.size, work.shown(area))] if tileset in ("", outside.file) else [])
     if not those and not tileset:

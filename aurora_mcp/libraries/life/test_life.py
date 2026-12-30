@@ -96,6 +96,12 @@ class Words(unittest.TestCase):
             self.assertEqual((day.do, day.what), (do, what), sentence)
             self.assertTrue(self.understood(sentence)[2].huddle, sentence)
 
+    def test_who_sits_on_a_rug_needs_no_chair(self):
+        """The storyteller of a caravan sat on a chair somewhere, and the rug lay there by itself"""
+        for sentence, do, what in (("an old storyteller sits on a rug", "rest", "rug"), ("three children sit on the old carpet", "rest", "old carpet"), ("a queen sits on the throne", "sit", "throne"), ("a guest sits at the table", "sit", "table")):
+            day = self.understood(sentence)[2].day
+            self.assertEqual((day.do, day.what), (do, what), sentence)
+
     def test_who_squats_sits_on_the_ground(self):
         for sentence in ("two guards squat in the shade", "a guard squats in the shade", "a guard who is squatting in the shade"):
             self.assertEqual(self.understood(sentence)[2].day.do, "rest", sentence)
@@ -1137,6 +1143,8 @@ class Places(World):
         for trade, who, inside, low in (("guest", "three villagers", False, True), ("guest", "three villagers", True, False), ("guest", "a noble lady", False, False), ("child", "a boy", True, True), ("ruler", "a king", False, False),
                                         ("thief", "a pickpocket who whistles sits in the first cell", True, True), ("thief", "a pickpocket who sits in the hall", True, False)):
             self.assertEqual(living.sits_low(part(trade, who), inside), low, who)
+        for room, low in (("cell", True), ("guard room", False), ("", False)):  # "in the first cell" has become "in room 4"
+            self.assertEqual(living.sits_low(part("thief", "a pickpocket who sits in room 4"), True, room), low, room)
 
     def test_a_table_of_the_floor_is_known_by_its_seats(self):
         """The tables of a tileset's inns are no things: "no table is there", and two dwarves drank in the open beside six of them"""

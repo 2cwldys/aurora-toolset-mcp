@@ -83,6 +83,13 @@ class Settled(unittest.TestCase):
         self.assertEqual(things("A boy cries beside the snowman."), [("the snowman", 'make_thing(what="a snowman", area="AREA")')])
         self.assertEqual(things("A mayor stands on the platform."), [])  # that one is there already
 
+    def test_who_guards_a_room_stands_in_it(self):
+        """The lizardmen who guard the chamber at the left stood somewhere in the temple"""
+        for wish, lines in (("A crypt. On the left is a chamber with two chests, guarded by two guards.", ["two guards in the chamber"]), ("A crypt. Behind it is a hall with three guards.", ["three guards in the hall"]),
+                            ("A crypt. In a side chamber two guards eat.", ["two guards eat in the side chamber"]), ("A keep. The armory is guarded by two guards.", ["two guards in the armory"]),
+                            ("A crypt. On the left is a chamber with nets, and a priest prays at the altar.", ["a priest prays at the altar"])):
+            self.assertEqual(self.lines(wish), lines, wish)
+
     def test_groups_that_do_different_things(self):
         """ "In three groups" went into each line, and those who sharpen their axes were a part of those who sleep"""
         wish = "Ten orcs in three groups: four sleep around the fire, three sharpen their axes, three fight each other for fun."

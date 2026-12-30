@@ -572,6 +572,18 @@ class Furnishing(unittest.TestCase):
         plan, area, _ = self.planned("one large chamber, empty")
         self.assertRegex("\n".join(plan.fitted_out(area, "six chairs around the big table")), "NOT as said: no long table is there")  # of that one somebody spoke as if it was there
 
+    def test_a_rug_lies_where_it_is_even(self):
+        """In a desert no rug found room: it was tried only along the line from the way in to the far end, and dunes lay there"""
+        plan, area, _ = self.planned("a very large hall", wide=9, high=9)
+        ground, tiles = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), plan.shaped.rooms[self.largest(plan)]
+        level = arrange.Layout.level
+        put = lambda many: interiors.furnish(ground, tiles, [], "", store=furniture.Store(), recipe=False, asks=[("rug", many, "")], names={})
+        middle = put(1).new[0]
+        with mock.patch.object(arrange.Layout, "level", lambda its, those: level(its, those) and all(abs(its.frame.of(*((n + 0.5) * space.STEP for n in cell))[1]) > 4 for cell in those)):
+            self.assertEqual([one.role for one in put(1).new], ["rug"])
+        self.assertLess(math.dist((middle.x, middle.y), openair.heart(put(1).room)), 3)
+        self.assertEqual(len(put(3).new), 3)
+
     def test_big_things_stand_in_a_wide_ring(self):
         """Eight tents around a fire: four had no room, for the ring was as narrow as one of stools"""
         plan, area, _ = self.planned("a very large hall", wide=16, high=16)

@@ -3330,7 +3330,7 @@ class Jobs:
             of = next(((name, slot) for slot in near for name, b in standing if tuple(slot["tile"]) in {tuple(t) for t in b["covers"]}), None)
             alone = {"x": door["X"], "y": door["Y"], "z": door["Z"], "facing": round(math.degrees(door["Bearing"])) % 360, "tile": [int(door["X"] // TILE), int(door["Y"] // TILE)], "door": str(door["Tag"])}  # it stands in no doorway
             return area, *(of or (called, near[0] if near else alone))
-        size, linked = self.land(area).size, {way["tag"]: way["to_area"] for way in gameplay.transitions(files)[0] if way["from_area"] == area}
+        size, linked = self.land(area).size, {way["tag"]: way["to_area"] for way in gameplay.transitions(files)[0] if way["from_area"] == area and way["to_area"]}
         own = []
         for name, b in self.called_so(area, called, standing):
             cover = {tuple(t) for t in b["covers"]}

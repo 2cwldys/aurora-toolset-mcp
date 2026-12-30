@@ -746,6 +746,24 @@ class Insides(unittest.TestCase):
         riddle, _ = plan.begin("Riddle", "tcave", 6, 6, "two chambers", "", "village > Odd Stone")
         self.assertEqual(plan.drv.check.fields(f"{riddle}.are", "Width"), 6)
 
+    def test_a_door_that_leads_nowhere_is_free(self):
+        """The exit of a desert is marked as a way in the game's own blueprint. It "leads to None already", and nothing could be built behind it"""
+        plan = self.village()
+        plan.place("village", [{"kind": "door", "what": "nw_door_stone", "x": 25, "y": 20}])
+        root, kind = plans.load_gff(plan.drv.check.kept["village.git"])
+        root["Door List"][0]["LinkedToFlags"] = gff.Byte(1)
+        plan.kept("village.git", root, kind)
+        self.assertEqual(plan.begin("Den", inside_of="village > Cave")[0], "den")
+
+    def test_an_inn_behind_the_door_of_a_house_is_an_inn(self):
+        """There was no inn in the desert. The one that lay behind a turf house got an infirmary and a laboratory, for its tileset has them"""
+        plan = self.village()
+        those = lambda name, called, tileset="", rooms="": [one[3] for one in housing.behind(plan, name, "village", called, tileset, rooms, "")[0]]
+        inn, house = those("Rusty Inn", "inn"), those("Home of Bram", "House")
+        self.assertNotEqual(inn, house)
+        self.assertEqual([those("Rusty Inn", "House"), those("Inn", "Turf House"), those("Inn", "House", "tin01")], [inn] * 3)
+        self.assertEqual(those("Rusty Inn", "Cave"), those("Den", "Cave"))  # what the door is counts there
+
     def test_a_door_by_its_tag(self):
         plan = self.village()
         plan.place("village", [{"kind": "door", "what": "nw_door_stone", "x": 25, "y": 20}])

@@ -221,6 +221,9 @@ def alone(text, said, things=()):
     return said if known else text
 
 
+A_ROOM = r"(?P<room>(?:(?!(?:with|and|of|for|where)\b)[\w'-]+\s+){0,1}?(?:chamber|room|hall|cell|cave|cavern|vault|armou?ry|treasury|library|kitchen|cellar|alcove|niche|passage|corridor))"
+THEIR_ROOM = re.compile(rf"^\s*(?:and\s+)?(?:(?:on|to|behind|next to|beyond|at)\b[^.,;:]*?\b(?:is|lies|opens)\s+an?\s+(?:[\w-]+\s+)??{A_ROOM}\b[^.;:]*?(?:\bwith\s+|,\s*|\band\s+|\b(?:guarded|watched|protected)\s+by\s+)|(?:the|its)\s+{A_ROOM.replace('?P<room>', '?P<its>')}\s+is\s+(?:guarded|watched|protected)\s+by\s+)$", re.I)  # "On the left is a chamber with nets, guarded by two lizardmen"
+IN_A_ROOM = re.compile(rf"^\s*(?:and\s+)?(?:in|inside)\s+an?\s+{A_ROOM}\s*,?\s*$", re.I)  # "In a side chamber two ghouls eat"
 ON_THEM = re.compile(r"\s+(?:up\s+)?(?:on|in|inside)\s+(?:them|it|top)\b", re.I)
 IN_GROUPS = re.compile(rf"\s+in\s+(?:{NUMBER.pattern})\s+(?:groups|bands|packs|teams)\b(?=\s*[:,])", re.I)  # "Ten orcs in three groups: four sleep .."
 ON_WHICH = re.compile(rf"\b(?:the|an?|his|her|their|its)\s+(?P<what>[a-z-]+)\s*,?\s+(?P<how>on|in|at|under|behind|beside|before)\s+(?:which|whom|it)$", re.I)
@@ -336,6 +339,8 @@ def figures(wish, folk, talks=(), things=()):
         if (on := ON_THEM.match(wish, end)) and (what_of := re.search(rf"\b(?P<what>[a-z-]+)\s+with\s+$", wish[begin:start], re.I)):  # "two watchtowers with archers on them": nobody gets up there
             rest = alone(said + wish[on.end():till], said, things)[len(said):] if on.end() < till else ""
             text = f"{said} stand{'s' * (many == 1)} beside the {furniture.one_of(what_of['what'].lower())}{rest}"
+        if (there := THEIR_ROOM.search(wish[begin:start]) or begin > 0 and IN_A_ROOM.search(wish[begin:start])) and (there.re is IN_A_ROOM or re.search(r"\b(?:with|by)\s+$", there[0], re.I) or not re.search(rf"\b{DOES}\b", text[len(said):], re.I)) and not re.search(r"\s(?:in|inside|at the door of)\s+(?:the|an?)\s", text[len(said):], re.I):
+            text = f"{trimmed(text)} in the {(there['room'] or there['its']).lower()}"
         text = IN_GROUPS.sub("", text)
         if same:
             dead = re.fullmatch(r"ghosts|spirits|skeletons|zombies", same[2], re.I)

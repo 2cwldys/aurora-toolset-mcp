@@ -124,6 +124,39 @@ class Sites(unittest.TestCase):
         self.assertEqual(light, ["dim", "pitch black"])
 
     @mock.patch.object(palette, "rows", lambda *_: [])
+    def test_a_festival_is_held_on_the_green(self):
+        """ "Winter festival on the village green" was an area with the name Winter, and a harvest fair none at all"""
+        for wish, name, rooms in (("Winter festival on the village green. A well stands there.", "Winter Festival", "a well"), ("A harvest fair on the market square. Six stalls stand there.", "Harvest Fair", "a market square"),
+                                  ("A harvest festival on the village green of Applewick. A fiddler plays.", "Applewick", "a village green"), ("The spring wedding in a small meadow. A priest waits.", "Spring Wedding", "a small meadow")):
+            made = self.calls(wish)
+            self.assertEqual({at: one["rooms"].lower() for at, one in made.items()}, {name: rooms}, wish)
+
+    @mock.patch.object(palette, "rows", lambda *_: [])
+    def test_a_place_that_nobody_knows_lies_in_a_land_that_is_known(self):
+        """ "I want a caravan stop at the edge of the desert." was no place, for no list of things came behind it"""
+        for wish, name, tileset in (("I want a caravan stop at the edge of the desert. A well stands there.", "Caravan Stop", "ttd01"), ("A caravan stop at the edge of the desert. A well stands there.", "Caravan Stop", "ttd01"),
+                                    ("Please make a trading post in a snowy valley. A well stands there.", "Trading Post", "tts01")):
+            self.assertEqual({at: one.get("tileset") for at, one in self.calls(wish).items()}, {name: tileset}, wish)
+        for wish in ("I need a sword in the desert. It is old.", "I want a magic ring in the desert. It glows."):
+            self.assertEqual([*self.calls(wish)], [], wish)
+
+    @mock.patch.object(palette, "rows", lambda *_: [])
+    def test_rooms_of_the_same_house_that_a_sentence_of_their_own_tells(self):
+        """ "On the left is a chamber with nets" was no room, and the steps to the hall of a temple led into another area, where nobody was"""
+        wish = "The temple of the drowned god. Wide steps lead down to a hall with a statue. On the left is a chamber with two chests. Behind it lies a small room with a stool."
+        self.assertEqual({at: one["rooms"] for at, one in self.calls(wish).items()}, {"Temple of the Drowned God": "a temple of the drowned god, a hall with a statue, a chamber with two chests, a small room with a stool behind it"})
+        self.assertEqual([*self.calls("A temple. Stairs lead down to a cellar with a chest.")], ["Temple", "Cellar"])
+        self.assertEqual([*self.calls("A city of the drowned. A well stands there.")], ["City of the Drowned"])
+
+    @mock.patch.object(palette, "rows", lambda *_: [])
+    def test_ruins_with_rooms_are_a_place_below(self):
+        wish = "A yard at the edge of the desert. Inside the inn there are six tables. The ruins have two rooms with a chest. It is noon, with wind over the dunes. A well stands there."
+        made = self.calls(wish)
+        self.assertEqual({at: (one.get("tileset"), one.get("inside_of")) for at, one in made.items() if at != "Yard"}, {"Ruins": ("tdr01", "Yard > cave"), "Inn": (None, "Yard > inn")})
+        self.assertEqual(made["Yard"].get("mood"), "wind")  # and not that of the inn, where the sentence before it was
+        self.assertEqual({what: at for what, at in self.places(wish).items() if what in ("a chest", "six tables")}, {"a chest": "Ruins", "six tables": "Inn"})
+
+    @mock.patch.object(palette, "rows", lambda *_: [])
     def test_each_floor_has_what_is_told_of_it(self):
         """A tower with three floors had all its rooms on the first one, and all furniture too"""
         wish = "A tower with three floors. On the ground floor are two bookcases. The second floor is a laboratory: a cauldron and shelves. A stool stands there. On the top floor is a bedroom with a chest. It is evening."

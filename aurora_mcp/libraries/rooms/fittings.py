@@ -253,6 +253,8 @@ def room_checked(demand, plan, files, areas):
     named = called_so(demand.words, plan, areas)
     if named is not None and named >= demand.many:
         return THERE, ""
+    if demand.place and demand.many == 1 and (own := re.sub(rf"^(?:{demands.FIRST}\s+)+", "", demand.words.lower())) == demand.place.lower() and any(own == plan.shown(area).lower() for area in areas):
+        return THERE, ""  # "the inn" is a place of its own behind a door
     if not (noun := rooms.KINDS.search(demand.words.lower()) or not roomsense.name_in(demand.words) and rooms.KINDS.search(demand.how.lower())):  # nobody can see from its furniture that a hall is that of the chief
         return named is not None and (MISSING, f"{named} of {demand.many}" if named else "no room was planned by that name") or None
     noun = noun[0]

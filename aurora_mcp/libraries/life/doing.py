@@ -125,6 +125,7 @@ ANY_STOP = (rf"(?:the|an?|his|her|its|their)\s+(?:(?!(?:{WHERE}|through|across|b
 LINK = r"(?:[\s,;]*\b(?:and|who|that|which|while|then|they|he|she|it|is|are|was|were|also|both|all|always|just|shall|should|will|must|to|busy|(?:have|let|make|makes) (?:him|her|them|it)|busy)\b)*[\s,;]*"
 A_NOUN = r"\b(?:an?|the|his|her|its|their|with|for|of)\s+$"  # before "a sleeping cat", "a drinking horn"
 SO_MANY = rf"\W*(?:[^:]*:)?\W*(?:(?!some\b)(?:{whereto.COUNTS})|many|these|those|all(?: the)?)\s+(?:(?!(?:who|that|which|and|of)\b)[\w'-]+\s+){{0,2}}$"  # before "four old cooks in the kitchen": of several nobody says "cooks"
+FLAT = r"(?:[\w'-]+ ){0,2}(?:rugs?|carpets?|blankets?|mats?|pelts?|furs?|hides?|grass|sand|straw|cushions?)"  # one sits on these as on the ground
 IN_A_ROW = re.compile(rf"\s+in (?:an?|the|their) (?:(?:long|straight|single|neat|tidy) )?(?:row|line|queue)(?=\s*(?:$|[,.;:!?]|(?:{WHERE}|and|who)\b))", re.I)
 TOGETHER = r"\b(?:hand in hand|arm in arm|in a (?:tight |small |dense |close |half[- ]?|semi-?)?(?:crowd|huddle|group|circle|bunch|heap|cluster)|huddled(?: together)?|crowded(?: together)?|close together|shoulder to shoulder|side by side|tightly packed)\b"
 QUOTE = r"(?:\"[^\"]*\"|“[^”]*”)"
@@ -323,6 +324,8 @@ def understood(sentence, names=(), speech=True, here=()):
         return text, does._replace(day=(does.day or Act("sleep"))._replace(do="sleep", dead=True), night=None, says=(), also=())
     if away and does.day and not does.day.what and not does.day.stations:
         does = does._replace(day=does.day._replace(how=APART))
+    if does.day and does.day.do == "sit" and re.fullmatch(FLAT, does.day.what):  # no chair is brought to who sits on a rug
+        does = does._replace(day=does.day._replace(do="rest"))
     if does.day and does.day.do == "sleep" and re.fullmatch(SEAT, does.day.what):  # who falls asleep on a bench sits there: lying down they would be on the ground beside it
         does = does._replace(day=does.day._replace(do="sit"), says=(*does.says, "*snores*"))
     return text, does

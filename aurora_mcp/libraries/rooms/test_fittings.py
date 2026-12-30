@@ -240,6 +240,9 @@ class Fittings(unittest.TestCase):
             self.assertEqual(checked("two guard rooms", 2), (THERE, ""))
             self.assertEqual(checked("three guard rooms", 3)[0], MISSING)
             self.assertEqual(checked("the chamber of the oracle"), (MISSING, "no room was planned by that name"))
+            plan.shown = lambda area: "Inn"
+            self.assertEqual(fittings.checks(demands.Demand("the inn", "room", place="Inn"), area(), ("hall",)), (THERE, ""))  # a place of its own behind a door
+            self.assertEqual(fittings.checks(demands.Demand("the inn", "room", place="Yard"), area(), ("hall",))[0], MISSING)
 
     def test_a_thing_may_be_a_part_of_a_ready_made_room(self):
         """It is a part of the tile then, and no file lists it"""

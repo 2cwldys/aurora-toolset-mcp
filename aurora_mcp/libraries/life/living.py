@@ -283,6 +283,8 @@ def located(plan, area, parts, acts, apart=(), taken=()):
     if any(roomsense.numbers(words) for act in acts if act for words in (act.what, act.to, *act.stations)):  # also rooms beyond the one they are in: a patrol goes there
         free = walk.Walk(kept[f"{area}.are"], plan.tileset(area), plan.haks(), kept[f"{area}.git"])
         halls = {n: (free.somewhere(1, walk.ROOM, tiles) or [roomsense.middle(tiles)])[0] for n, (tiles, _) in plan.rooms_in(area, things).items()}
+    names = getattr(plan.as_told(area), "names", None) or {}
+    in_rooms = [" ".join(names.get(n, "") for n in roomsense.numbers(act.what)) if act else "" for act in acts]
     acts = [act._replace(what="", how="") if act and roomsense.numbers(act.what) else act for act in acts]  # the room is known now, and all of it is theirs
     free = [thing for thing in things if company.is_bed(thing.role) and not any(math.dist((thing.x, thing.y), spot) < thing.piece.deep / 2 for spot in taken)]
     shares = a_bed_each(rooms, parts, acts, free, {n: tiles for n, (tiles, _) in plan.rooms_in(area, things).items()} if land.set.interior else {})
@@ -293,7 +295,7 @@ def located(plan, area, parts, acts, apart=(), taken=()):
             part, act = parts[n], acts[n]
             talks = part.does.talks or act is not None and act.do == "talk"
             for spot in part.wish.spots or (None,):
-                crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else many, part.title, part.does.huddle, talks, spot, sits_low(part, land.set.interior), "" if act is None else errand(part), row=part.does.row, beast=doing.is_beast(part.wish.who)))
+                crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else many, part.title, part.does.huddle, talks, spot, sits_low(part, land.set.interior, in_rooms[n]), "" if act is None else errand(part), row=part.does.row, beast=doing.is_beast(part.wish.who)))
         found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, land.set.interior, plan.shore(area), gate, known, halls, plan.woods(area) if any(re.search(doing.WOODS, f"the {words}") for act in acts if act for words in (act.what, *act.stations)) else ())
         notes += said
         for n, _ in those:
@@ -307,10 +309,11 @@ def errand(part):
     return part.wish.leaves or ("another place is theirs at night" if part.does.night else "")
 
 
-def sits_low(part, inside):
-    """Whether somebody sits on the ground if no seat is there: whoever begs or plays does it anywhere, whoever is locked up too, and outside everybody who is no lord"""
+def sits_low(part, inside, room=""):
+    """Whether somebody sits on the ground if no seat is there: whoever begs or plays does it anywhere, whoever is locked up too, and outside everybody who is no lord. room: the name of the one that a number
+    in their act stands for, "room 4" of "the first cell" """
     act = part.does.day or part.does.night
-    return part.trade in ("beggar", "child", "prisoner", "drunk", "farmer") or bool(act and re.search(r"\b(?:cells?|cages?|dungeons?|pits?|caves?|sewers?|drains?)$", act.what or "", re.I)) or not inside and part.trade not in ("ruler", "consort") and not re.search(MANNERED, part.wish.who, re.I)
+    return part.trade in ("beggar", "child", "prisoner", "drunk", "farmer") or bool(act and re.search(r"\b(?:cells?|cages?|dungeons?|pits?|caves?|sewers?|drains?)$", room or act.what or "", re.I)) or not inside and part.trade not in ("ruler", "consort") and not re.search(MANNERED, part.wish.who, re.I)
 
 
 # ---- everybody -------------------------------------------------------------------------------------------
