@@ -191,7 +191,7 @@ class Rehearsal:
 
     def has_area(self, name):
         """The number of the step that makes the new area of this name, or 0"""
-        return next((n for n, (tool, given) in enumerate(self.steps, 1) if tool == "new_area" and code_of(given["name"]) == code_of(name)), 0)
+        return next((n for n, (tool, given) in enumerate(self.steps, 1) if tool == "new_area" and one_name(given["name"], name)), 0)
 
     def its_haks(self):
         """The names of the haks that its steps write into"""
@@ -222,12 +222,23 @@ def same(step, tool, given):
     """Whether a call does the same step as this one, perhaps another way: the same tool, for the same name or, if it has none, the same place"""
     had = step[1]
     key = next((key for key in ("name", "who", "speaker", "area") if had.get(key) and given.get(key)), "")
-    return step[0] == tool and (not key or code_of(had[key]) == code_of(given[key])) and (tool != "store" or had == given)  # another part of another module is no other way to the same
+    alike = one_name if key == "name" else lambda one, other: code_of(one) == code_of(other)  # what is said of somebody may go on in other words
+    return step[0] == tool and (not key or alike(had[key], given[key])) and (tool != "store" or had == given)  # another part of another module is no other way to the same
 
 
 def code_of(name):
-    """The file name that a new area of this name gets"""
-    return re.sub(r"\W", "", palette.plain(str(name)).lower())[:16]
+    """The file name that a new area of this name gets, if nothing else has it"""
+    return whole_code(name)[:16]
+
+
+def whole_code(name):
+    return re.sub(r"\W", "", palette.plain(str(name)).lower())
+
+
+def one_name(one, other):
+    """Whether both are the same name, or one is the file name of the other. The third floor of a tower took the place of the second, for "Wizard's Tower, Level 2" and "Level 3" begin with
+    the same sixteen letters"""
+    return whole_code(one) in (whole_code(other), code_of(other)) or code_of(one) == whole_code(other)
 
 
 def in_short(tool, given):

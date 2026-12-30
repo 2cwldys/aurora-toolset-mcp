@@ -91,6 +91,14 @@ class News(unittest.TestCase):
                                   ("make_person", {"who": "a king", "area": "Hall"}, True)):
             self.assertEqual(rehearsal.same(step, tool, given), same, given)
 
+    def test_the_third_floor_is_no_other_way_to_make_the_second(self):
+        """A file name has room for sixteen letters, and "Wizard's Tower, Level 2" and "Level 3" begin with the same ones: a tower of three floors stayed one of two"""
+        name = "Wizard's Tower, Level 2"
+        one = rehearsal.Rehearsal(1, "village")
+        one.steps.append(["new_area", {"name": name}])
+        for other, same in ((name, True), ("wizards tower level 2", True), ("wizardstowerleve", True), ("Wizard's Tower, Level 3", False), ("Wizard's Tower", False)):
+            self.assertEqual((bool(one.has_area(other)), rehearsal.same(one.steps[0], "new_area", {"name": other})), (same, same), other)
+
     def test_no_answer_says_that_something_was_made(self):
         for text, shown in (("Made 'Aldric', blueprint aldric: Human", "Shown: 'Aldric', blueprint aldric: Human"), ("OK, made and saved: hall (Hall)", "Shown: hall (Hall)"), ("Placed in hall and saved, nothing more to do", "In hall"),
                             ("Linked and saved", "Set"), ("OK: the conversation x is saved, with all 2 lines", "OK: the conversation x is ready, with all 2 lines")):

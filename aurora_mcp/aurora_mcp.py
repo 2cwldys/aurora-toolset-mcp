@@ -6211,14 +6211,14 @@ def only_its_own(helper, name, given, one):
         raise ToolError("The settings of the module aren't for helpers. Leave them out, and say at the end that they are still to be done.")
     if helper.areas and (others := [area for area in named if area and code(area_file(area)) not in ours]):
         raise ToolError(f"Your task is only about {' and '.join(helper.areas)}. Leave {' and '.join(others)} as it is." + (f" Call the new area {helper.areas[0]!r}, just so." if name == "new_area" else ""))
-    if name == "new_area" and one and one.has_area(given["name"]) and code(given["name"]) not in {code(area) for area in made}:
+    if name == "new_area" and one and one.has_area(given["name"]) and not any(rehearsal.one_name(given["name"], area) for area in made):
         raise ToolError(f"{given['name']} is there already, in this preview. Go on in it: furnish, make_person, make_thing, place.")
 
 
 def begun_with(given):
     """The wish that the last preview began, if this call is about the new area in it -> a Rehearsal with its steps, or None"""
     last, area = previewed(0), str(given.get("area") or "")
-    if not area or not last or last.get("yes") or not its_module() or area_file(area).lower() in session.areas() or not any(tool == "new_area" and rehearsal.code_of(had["name"]) == rehearsal.code_of(area) for tool, had in last["steps"]):
+    if not area or not last or last.get("yes") or not its_module() or area_file(area).lower() in session.areas() or not any(tool == "new_area" and rehearsal.one_name(had["name"], area) for tool, had in last["steps"]):
         return None
     one = rehearsal.Rehearsal(last["number"], its_module())
     replayed(one, last["steps"])

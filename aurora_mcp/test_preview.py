@@ -700,6 +700,12 @@ class Plans(Planned):
             self.plan.new_area("Old Mill", self.set, 4, 4)
         with self.assertRaisesRegex(ValueError, "2 to 32 tiles"):
             self.plan.new_area("Huge", self.set, 40, 4)
+        floors = [self.plan.new_area(f"The Wizard's Tower, {floor}", self.set, 4, 4) for floor in ("Level 2", "Level 3", "Cellar", "Attic")]
+        self.assertEqual((floors, self.plan.shown(floors[1])), (["thewizardstowerl", "thewizardstower3", "thewizardstowerc", "thewizardstowera"], "The Wizard's Tower, Level 3"))
+        self.assertEqual([self.plan.new_area(f"The Old Wizard's Tower, {floor}", self.set, 4, 4) for floor in ("Cellar", "Attic")], ["theoldwizardstow", "theoldwizardsto2"])
+        for name, file in (("the wizards tower level 3", "thewizardstower3"), ("The Old Wizard's Tower, Attic", "theoldwizardsto2"), ("thewizardstower3", "thewizardstower3")):
+            with self.assertRaisesRegex(ValueError, f"There is an area {file} already"):
+                self.plan.new_area(name, self.set, 4, 4)
 
     def test_what_leans_lies_on_the_ground(self):
         self.game |= {"placeables.2da": b"2DA V2.0\n\n ModelName\n0 post\n", "post.mdl": model("post", box("all", (-0.5, -0.3, 0), (0.5, 0.3, 2)))}

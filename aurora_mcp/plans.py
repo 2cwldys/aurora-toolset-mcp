@@ -143,9 +143,14 @@ class Plan(Jobs):
         looks = [look for look in found.shapes.get(shape([(found.usual["default"].lower(), 0)] * 4, ("",) * 4), ()) if not any(up for _, up in found.tiles[look[0]])]
         if not looks:
             raise ValueError(f"{found.title} has no plain tile of its usual ground")
-        code = re.sub(r"\W", "", palette.plain(name).lower())[:16] or "planned"
-        if code in self.drv.areas():
-            raise ValueError(f"There is an area {code} already. Give another name, or leave tileset and size out to change that one.")
+        bare = lambda title: re.sub(r"\W", "", palette.plain(title).lower()) or "planned"
+        there, code = self.drv.areas(), bare(name)[:16]
+        if code in there:
+            if code == bare(name) or (same := next((area for area in there if bare(self.shown(area)) == bare(name)), "")):
+                raise ValueError(f"There is an area {code if code == bare(name) else same} already. Give another name, or leave tileset and size out to change that one.")
+            # only the end of the name is another one, and a file name has no room for it: "Tower, Level 3" beside "Tower, Level 2"
+            last = re.search(r"\d*$", bare(name))[0][-3:]
+            code = next(new for n in (*([last] if last else ()), *range(2, 1000)) if (new := f"{code[:16 - len(str(n))]}{n}") not in there)
         deal, under = random.Random(zlib.crc32(code.encode())), found.interior or "underdark" in found.title.lower()  # the toolset deals the looks of plain ground by chance, too
         root = gff.Struct(NOBODY, Name=gff.CExoLocString(NOBODY, {next(iter(_english())): name}), Tag=gff.CExoString(name), Tileset=gff.ResRef(found.file), Width=gff.Int(width), Height=gff.Int(height),
                           Tile_List=gff.List([self.tile(found, *deal.choice(looks)) for _ in range(width * height)]), DayNightCycle=gff.Byte(0 if under else 1), IsNight=gff.Byte(0),

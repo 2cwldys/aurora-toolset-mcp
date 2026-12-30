@@ -2624,6 +2624,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **The third floor of a tower took the place of the second.** An area's file name has sixteen letters, and "Wizard's Tower, Level 2" and "Wizard's Tower, Level 3" begin with the same ones. The
+  preview took the third floor for the second one made otherwise, and without a preview it was refused as "there already". Names are compared as a whole now, and a file name that is taken gets the
+  number at the end of the name. (`test_rehearsal.News.test_the_third_floor_is_no_other_way_to_make_the_second`, `test_preview.Plans.test_a_new_area_is_planned_by_the_rules_of_the_toolset`)
 - **The weapon racks of an army closed its camp.** They stood right between the tents, and nobody got to the fire any more, nor to the four who sat there: only within walls was it asked whether a new
   thing leaves a way of one meter (`arrange.Layout.guards`). It is asked under the open sky, too, now (`interiors.asked_for`). If a wish has no spot that leaves one, the thing still comes and the
   answer says so. (`test_furnishing.Furnishing.test_what_comes_later_leaves_a_way_into_a_camp`)
