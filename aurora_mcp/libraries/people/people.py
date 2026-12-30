@@ -1314,7 +1314,7 @@ class Sentence:
 
     def closed(self, thing):
         """The same for a child: the game's dresses, tunics and vests for women are cut low, and its long robe is closed up to the neck. Mail and plate are closed as well"""
-        if re.search(r"\b(?:mail|plate|chain|scale|splint|banded|chainmail|robe)\b", thing.what, re.I) and not re.search(r"\b(?:conjurer|wizard|sorcerer|mage)", thing.what, re.I):
+        if re.search(r"\b(?:mail|plate|chain|scale|splint|banded|chainmail)\b|\bpriest'?s robe\b", thing.what, re.I):  # of a plain "robe" the game has one that is cut low
             return thing
         color = next((word for word in re.findall(r"#[0-9a-f]{6}|[a-z]+", f"{thing.look} {thing.what}".lower()) if color_of(word)), "")
         new = Thing("priest's robe", color_of(thing.look) or color or faces.pick(DYED, self.text), "", "clothes")

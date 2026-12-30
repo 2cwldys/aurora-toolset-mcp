@@ -524,6 +524,8 @@ class People(base.WithToolset):
             self.assertRegex(one.wears[0].lower(), rf"{color}.*priest's robe", sentence)
         self.assertEqual([(who(sentence).base, who(sentence).values.get("Appearance")) for sentence in ("a schoolgirl", "a choir boy")], [("nw_femalekid01", None), ("nw_malekid01", None)])  # she was a man with a beard
         self.assertIn("closed up to the neck", " ".join(who("a girl in a red dress").told))
+        for words in ("a girl in a blue robe", "a girl in a wizard's robe", "a schoolgirl in a long black robe", "a girl in a green gown", "a girl in a white blouse"):
+            self.assertIn("priest", " ".join(who(words).wears).lower(), words)
         self.assertNotIn("closed up to the neck", " ".join(who("a girl with red hair").told))  # nobody named her clothes
         self.assertIn("chainmail", who("a girl in chainmail").wears[0].lower())
         for sentence in ("a woman in a red dress", "a boy in a red tunic"):
