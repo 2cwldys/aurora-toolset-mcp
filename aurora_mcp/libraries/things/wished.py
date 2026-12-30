@@ -165,22 +165,26 @@ def grows(wish, so_far=()):
 
 
 ANYWHERE = ("grand piano", "piano", "organ", "market cross", "palisade")  # words that mean nothing else, so they are heard outside of a list, too
-NAMED = re.compile("|".join(recipes.SHAPES[name].words.pattern for name in ANYWHERE), re.I)
+ON_POSTS = r"\s+(?:on|with|between)\s+(?:[\w'’-]+\s+){0,2}(?:posts|poles)\b"
+A_SHADE = rf"\b(?:(?:palm(?:[- ](?:roofed|leaf|thatched))?|thatched|straw|reed)\s+)?(?:sun ?(?:shades?|sails?)|awnings?|(?<=roofed\s)shades?|(?<=thatched\s)shades?|shades?(?={ON_POSTS}))\b(?:{ON_POSTS})?"  # no "canopy": that one is of leaves or of stars
+NAMED = re.compile("|".join((*(recipes.SHAPES[name].words.pattern for name in ANYWHERE), A_SHADE)), re.I)
 IS_THERE = re.compile(r"(?:^|[.,;:!?\n]|\b(?:and|with|has|have|there (?:is|are|stands?)|stands?|(?<=[a-z] )between|a?round (?:it|the [\w'’-]+) (?:runs|goes)))\s*$", re.I)  # not "the heart is an organ" or "he builds an organ"
-AT_IT = re.compile(r"\b(?:play(?:s|ing)?(?: on)?|(?:sit(?:s|ting)?|waits?|stands?|sings?|practices?) (?:at|by|beside|near|behind)|leans? (?:on|against|over))\s+$", re.I)  # "a bard plays the piano": then one has to be there
+AT_IT = re.compile(r"\b(?:play(?:s|ing)?(?: on)?|(?:sit(?:s|ting)?|waits?|stands?|sings?|practices?) (?:at|by|beside|near|behind)|leans? (?:on|against|over)|in the shade of|under|beneath|below)\s+$", re.I)  # "a bard plays the piano": then one has to be there
 
 
 def stands(wish, so_far=()):
-    """demands.WHOLE: an organ, a piano, a market cross or a palisade that stands there. Only a list of things knew them, "a market cross" was a market, and "A palisade." an area by that name"""
+    """demands.WHOLE: an organ, a piano, a market cross, a palisade or an awning that stands there. Only a list of things knew them, "a market cross" was a market, and "A palisade." an area by that name"""
     out, rings = [], closes(wish, so_far)
     for hit in NAMED.finditer(wish):
         start = demands.whole(wish, hit.start())
+        if two := re.search(r"\b(?:an?|the|some|two|three|four)\s+(?:[a-z]+\s+){1,2}and\s+(?:[a-z]+\s+){1,2}(?:striped?|checkered|checked)\s+$", wish[:hit.start()], re.I):
+            start = two.start()  # "a red and white striped awning" ended at its "and"
         words = wish[start:hit.end()]
         if any(ring.start <= start < ring.end for ring in rings):
             continue
         first = re.match(r"the\s", words, re.I) and not re.search(r"\w", re.split(r"[.!?\n]", wish[:start])[-1]) and not NAMED.search(wish[:start])  # "The market cross stands in the middle"
         if (re.match(rf"{A_FEW}\s", words, re.I) or first) and IS_THERE.search(wish[:start]):
-            out += [Demand(words, "thing", demands.number(words, words.split()[-1].lower()), start=start, how=made(words, wish, hit.end())), *set_on(words, wish, start)]
+            out += [Demand(words, "thing", demands.number(bare := re.sub(rf"{ON_POSTS}$", "", words, flags=re.I), bare.split()[-1].lower()), start=start, how=made(words, wish, hit.end())), *set_on(words, wish, start)]
             if ring := re.match(r"\s+(?P<at>(?:all\s+)?a?round\s+(?:it|(?:the|an?)\s+[\w'’-]+))\b", wish[hit.end():], re.I):  # of a whole village: no call goes around that, and one piece is no ring
                 out.append(Demand(ring["at"], "thing", about=words, start=hit.end() + ring.start("at")))
     return out

@@ -874,6 +874,55 @@ def tent(b, w, d, h):
                 0.02, b.plain, (0, -d / 2 + 0.05, 0))
 
 
+@shape("sunshade", "(?:palm(?:-| )?(?:roofed|leaf|thatched)? |straw |reed |thatched |cloth )?(?:sun ?(?:shades?|roofs?|sails?)|awnings?|(?:shade|shady) (?:roofs?|shelters?)|canop(?:y|ies)(?! (?:beds?|of (?:leaves|trees)))|palapas?|ramadas?)|(?:palm(?:-| )roofed|thatched|straw|reed|palm) shades?|shades?(?= over (?:it|them)\\b)",
+       (3.4, 3.0, 2.7), "straw", "old oak", "", "structures", top=None, solid=False, free=True)
+def sunshade(b, w, d, h):
+    """Four crooked posts with a roof of palm leaves, or with a cloth that sags between them. One stands and sits below it"""
+    wood, chance = b.trim if b.trim.stuff.kind == "wood" else b.look("old oak"), random.Random(12)
+    eaves, top = 0.8 * h, 0.955 * h
+    for x, y in corners(0.86 * w, 0.84 * d):
+        lean = chance.uniform(-0.05, 0.05), chance.uniform(-0.05, 0.05)
+        b.rod([(x + lean[0], y + lean[1], -0.03), (x + 0.6 * lean[1], y - 0.5 * lean[0], 0.45 * eaves), (x, y, eaves + 0.05)], 0.1, wood, sides=8)
+    for s in (-1, 1):
+        b.rod([(-0.5 * w, s * 0.42 * d, eaves), (0.5 * w, s * 0.42 * d, eaves)], 0.075, wood, sides=7)
+        b.rod([(s * 0.43 * w, -0.48 * d, eaves + 0.06), (s * 0.43 * w, 0.48 * d, eaves + 0.06)], 0.07, wood, sides=7)
+        for y in (-1, 1):  # tied at the corners
+            for z in (0.0, 0.028):
+                b.rod([(s * 0.43 * w + 0.075 * math.cos(a), y * 0.42 * d + 0.075 * math.sin(a), eaves - 0.05 + z) for a in (k * math.pi / 4 for k in range(8))], 0.022, b.look("burlap"), closed=True, sides=4)
+    if b.main.stuff.kind == "cloth":
+        many = 10
+        spot = lambda i, k: ((i / many - 0.5) * w, (k / many - 0.5) * d, eaves + 0.12 - 0.3 * math.sin(math.pi * i / many) * math.sin(math.pi * k / many) - (0.13 if k in (0, many) else 0) - (0.13 if i in (0, many) else 0))
+        for side in (1, -1):
+            field = b.field(w, d, b.main)
+            for i in range(many):
+                for k in range(many):
+                    b.quad(field, [((x, y, z + 0.006 * side), (0, 0, side), (w * m / many, d * n / many)) for (x, y, z), m, n in ((spot(m, n), m, n) for m, n in ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1)))])
+        return
+    b.rod([(-0.42 * w, 0, top - 0.06), (0.42 * w, 0, top - 0.06)], 0.08, wood, sides=7)
+    slope = lambda t: (0.55 * d * t, top - (top - eaves + 0.06) * t)  # from its ridge down to the eaves
+    for s in (-1, 1):
+        for n in range(5):
+            x = (n / 4 - 0.5) * 0.84 * w
+            b.rod([(x, 0, top - 0.05), (x, s * slope(0.92)[0], slope(0.92)[1] - 0.04)], 0.05, wood, sides=6)
+        long = math.hypot(0.55 * d, top - eaves + 0.06)
+        with b.put((0, s * 0.275 * d, (top + slope(1)[1]) / 2 + 0.0), (-s * math.degrees(math.atan2(top - slope(1)[1], 0.55 * d)), 0, 0)):
+            b.block(0.98 * w, 0.96 * long, 0.05, b.main, (0, 0, -0.02), edge=0.01)
+        for row in range(4):  # leaves in rows, each over the one below it
+            for n in range(round(w / 0.24)):
+                x, t = (n + 0.5) / round(w / 0.24) * w - w / 2 + chance.uniform(-0.05, 0.05), 0.33 + 0.25 * row
+                (y0, z0), (y1, z1) = slope(t - 0.33), slope(t + 0.06 + chance.uniform(-0.03, 0.03))
+                lift, wide, aside = 0.075, chance.uniform(0.11, 0.15), chance.uniform(-0.09, 0.09)
+                rib, tip = (x, s * y0, z0 + lift), (x + aside, s * y1, z1 + 0.035)
+                half = tuple((p + q) / 2 + r for p, q, r in zip(rib, tip, (0, 0, 0.028)))
+                for e in (-1, 1):  # both halves of the leaf fall away from its rib
+                    field = b.field(wide, long / 3, b.main)
+                    edge = half[0] + e * wide, half[1] + s * 0.05, half[2] - 0.04
+                    for a, c in ((rib, half), (half, tip)):
+                        b.face(field, [(a, (e * 0.4, s * 0.3, 0.9), (0, 0)), (c, (e * 0.4, s * 0.3, 0.9), (0, long / 3)), (edge, (e * 0.6, s * 0.3, 0.8), (wide, long / 6))])
+                    b.face(field, [(half, (0, 0, -1), (0, 0)), (tip, (0, 0, -1), (0, long / 3)), (edge, (0, 0, -1), (wide, long / 6))])
+    b.rod([(-0.5 * w, 0, top + 0.05), (0.5 * w, 0, top + 0.05)], 0.13, b.main, sides=8)
+
+
 @shape("market stall", "(market |merchant'?s? |trade )?(stall|booth|stand)s?|market", (2.6, 1.5, 2.6), "oak", "red cloth", "planks", "structures", top=0.36, free=True, has=("stripes",))
 def market_stall(b, w, d, h):
     post_, high, boards = 0.09, 0.36 * h, b.main.with_(*b.main.patterns, trim=b.stuff("iron"))

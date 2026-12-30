@@ -41,7 +41,7 @@ A good sentence says what it is, what it is made of, and what is special about i
 | A room | table, round table, bench, stool, chair, throne, bed, shelf, bookcase, mirror, weapon rack, blackboard, stuffed owl, rug, banner |
 | Light and fire | torch, candle, candelabra, lantern, lamp post, brazier, campfire |
 | The kitchen, and the witch | cauldron, pot, pan, urn, bowl, goblet, bottle, bucket, trough |
-| Village and road | well, fountain, market stall (a stall with vegetables, fruit, bread, cheese, fish, cloth or flowers), tent, cart, sign, signpost, noticeboard, fence, palisade, gate, wall, arch, stairs, platform, barricade |
+| Village and road | well, fountain, market stall (a stall with vegetables, fruit, bread, cheese, fish, cloth or flowers), tent, sunshade with a roof of palm leaves, awning of cloth, cart, sign, signpost, noticeboard, fence, palisade, gate, wall, arch, stairs, platform, barricade |
 | Graves and temples | altar, pedestal, obelisk, pillar, broken pillar, sarcophagus, coffin, gravestone, grave cross, painted cross |
 | A feast, a farm, a stage | maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery, rose arch, winch, wig, herbs, sledge, hammock |
 | A yard, a harbor, a house | barrier, boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock, mantel clock, pool, bathtub, cradle, trapdoor, parcel, pillow |

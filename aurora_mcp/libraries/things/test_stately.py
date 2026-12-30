@@ -24,6 +24,15 @@ class Stately(base.WithToolset):
             one.start()
             self.addCleanup(one.stop)
 
+    def test_a_shade_stands_on_its_posts(self):
+        """It was one of its posts, and an awning was of straw"""
+        for words, shape, main in (("a palm-roofed shade on four posts", "sunshade", ""), ("a palm roof on four posts", "sunshade", ""), ("a sunshade", "sunshade", ""), ("an awning on two wooden poles", "sunshade", "linen"), ("a blue awning", "sunshade", "blue linen"),
+                                   ("a red cloth canopy", "sunshade", "red linen"), ("a canvas awning", "sunshade", "canvas"), ("a canopy bed", "bed", ""), ("a market stall with a red awning", "market stall", ""), ("a post", "post", "")):
+            wish = maker.understood(words)
+            self.assertEqual((wish.shape, wish.main), (shape, main), words)
+        striped = maker.understood("a red and white striped awning")
+        self.assertEqual((striped.shape, striped.main, striped.trim or striped.other, striped.patterns), ("sunshade", "red linen", "white linen", ("stripes",)))
+
     def test_words_become_them_and_nobody_who_plays_them(self):
         for words, shape in (("an old tavern piano", "piano"), ("a spinet", "piano"), ("a white grand piano", "grand piano"), ("a harpsichord", "grand piano"), ("an organ", "organ"), ("a church organ 6 m high", "organ"),
                              ("a golden idol", "idol"), ("a stone god", "idol"), ("a grindstone", "grindstone"), ("a whetstone", "grindstone"), ("a market cross", "market cross"), ("a stone cross on steps", "market cross"),
