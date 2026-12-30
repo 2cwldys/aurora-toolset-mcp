@@ -7,6 +7,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **For each new barrel all tiles of the area were read again.** A new thing makes its hak another one, and whatever had been read "out of the haks" was forgotten, also the tileset and the tiles of
+  the game, which nobody had touched: 0.4 seconds for each thing outdoors. What a function makes of a model, a walk map or a picture goes by the files it is from now (`terrain.while_same`): it is only
+  made again if one of these is another file. Whoever writes a new function of that kind puts `@while_same(".mdl")` below its `lru_cache`, or `@while_same(of=tilesense.faces_of)` if it reads nothing
+  itself. It has to read nothing else: a name in a 2da table or a second file would change without it. (`test_hakfile.Looking.test_what_was_read_out_of_a_file_stays_while_it_is_the_same`)
 - **Work that was never saved was deleted with the leftovers** (`leftovers.py: all_saved`): the toolset did not say which module it had open, and `Path("")` is no missing file but the folder where the
   server runs. Something had just been changed there, so the newest change counted as saved. *A path that may be empty is asked for with `if not str(path)` before anybody looks at its time or its
   size, and what is not known never counts as saved.*

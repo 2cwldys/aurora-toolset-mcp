@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 import tilebook
 import tilesense
 import walk
-from terrain import TILE
+from terrain import TILE, while_same
 
 STEP = 0.25  # meters: a cell of the floor
 CELLS = round(TILE / STEP)
@@ -37,6 +37,7 @@ def looking(turn):
 
 # ---- one tile ------------------------------------------------------------------------
 @functools.lru_cache(maxsize=20000)
+@while_same(of=tilesense.faces_of)
 def cut(model, high, haks=()):
     """[(x1, y1, x2, y2)]: what a tile shows, cut through at this height, seen from above. Meters from its middle"""
     out = []
@@ -56,6 +57,7 @@ def cut(model, high, haks=()):
 
 
 @functools.lru_cache(maxsize=6000)
+@while_same(of=walk.floor)
 def floor(model, turns=0, haks=()):
     """CELLS x CELLS heights of a tile, row by row from the southwest, None where nobody walks. None if it has no walk map"""
     if turns:
@@ -85,6 +87,7 @@ def floor(model, turns=0, haks=()):
 
 
 @functools.lru_cache(maxsize=6000)
+@while_same(of=tilesense.faces_of)
 def flats(model, haks=()):
     """What is flat on top in a tile: [(height, m2, (x1, y1, x2, y2), (x, y) of its middle)]"""
     faces, at = [], defaultdict(list)
@@ -112,6 +115,7 @@ def flats(model, haks=()):
 
 
 @functools.lru_cache(maxsize=6000)
+@while_same(of=tilesense.faces_of)
 def seats(model, haks=()):
     """The chairs, stools and benches that belong to a tile: [(x, y, height, the way one looks who sits there, in degrees counterclockwise from north)]. A bench has several"""
     out, all_flat = [], flats(model, haks)

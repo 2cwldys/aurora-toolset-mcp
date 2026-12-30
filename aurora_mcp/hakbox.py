@@ -58,10 +58,12 @@ class Table:
         return column_of(tuple(self.columns), name)
 
     def data(self):
-        say = lambda cell: "****" if cell in (None, "") else f'"{cell}"' if re.search(r"\s", cell) else cell
-        grid = [["", *self.columns]] + [[str(n), *map(say, row)] for n, row in enumerate(self.rows)]
-        across = [max(len(row[i]) for row in grid if i < len(row)) if len(grid) < 3000 else 0 for i in range(max(map(len, grid)))]  # 15000 rows: no padding
-        lines = [" ".join(cell.ljust(across[i]) for i, cell in enumerate(row)).rstrip() for row in grid]
+        if len(self.rows) >= 2999:  # no padding, and each row is written once: of the 16000 in placeables.2da a new thing changes one
+            lines = [" ".join(["", *self.columns]).rstrip(), *(f"{n} {row_text(*row)}".rstrip() for n, row in enumerate(self.rows))]
+        else:
+            grid = [["", *self.columns]] + [[str(n), *map(cell_text, row)] for n, row in enumerate(self.rows)]
+            across = [max(len(row[i]) for row in grid if i < len(row)) for i in range(max(map(len, grid)))]
+            lines = [" ".join(cell.ljust(across[i]) for i, cell in enumerate(row)).rstrip() for row in grid]
         return "\r\n".join(["2DA V2.0", self.default or "", *lines, ""]).encode(colortext.WHOLE)
 
     def copy(self):
@@ -73,6 +75,15 @@ class Table:
     def row(self, number, columns=None):
         cells = zip(self.columns, self.rows[number])
         return f"{number}: " + (", ".join(f"{c}={v}" for c, v in cells if (v is not None if columns is None else c in columns)) or "(empty)")
+
+
+def cell_text(what):
+    return "****" if what in (None, "") else f'"{what}"' if re.search(r"\s", what) else what
+
+
+@functools.lru_cache(maxsize=60000)
+def row_text(*row):
+    return " ".join(map(cell_text, row))
 
 
 @functools.lru_cache(maxsize=2048)
@@ -198,8 +209,10 @@ def spans(numbers):
 
 def unused(row):
     """Empty, or only marked as kept free"""
+    if (many := len(row) - row.count(None)) > 2:  # most of 16000 rows
+        return False
     cells = [c for c in row if c is not None]
-    return not cells or len(cells) <= 2 and any(re.fullmatch(r"(?i)((os|bd)_)?(user|reserved|user_reserved)", c) for c in cells)
+    return not many or any(re.fullmatch(r"(?i)((os|bd)_)?(user|reserved|user_reserved)", c) for c in cells)
 
 
 def room(table, least=50):

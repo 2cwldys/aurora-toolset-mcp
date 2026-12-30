@@ -9,7 +9,7 @@ import hakbox
 import modeltext
 import tilebook
 from module_check import load_gff
-from terrain import TILE, found_file
+from terrain import TILE, found_file, while_same
 
 ROOM = 0.6  # meters a creature needs around it
 SLIM = 0.3  # meters that a person takes up in the game itself (PERSPACE in appearance.2da). So much is enough on narrow stairs
@@ -43,6 +43,12 @@ def flows(picture, haks=()):
 def pools(model, haks=()):
     """[(three corners, True)] of the water that one sees in a tile, as floor gives its ground, in meters from its middle. The walk map can't tell where it ends: at the edge of a stream it says "dirt", and
     that lies a hand under the water"""
+    return [(corners, True) for picture, some in wet_parts(model, haks) if flows(picture, haks) for corners in some]
+
+
+@while_same(".wok", ".mdl")
+def wet_parts(model, haks=()):
+    """[(picture, [three corners])] of all that one sees of a tile, if one can stand in water there"""
     try:
         if not any(int(kind) in water() for _, kind in triangles(found_file(f"{model}.wok", haks)[0].decode("latin1"))):
             return []  # most tiles have none, and their models are big
@@ -51,13 +57,14 @@ def pools(model, haks=()):
         return []
     out = []
     for node, whole in tile.ways().items():
-        if node.tables.get("faces") and node.numbers("render", (1,))[0] and flows(str((node.values.get("bitmap") or [""])[0]).lower(), haks):
+        if node.tables.get("faces") and node.numbers("render", (1,))[0]:
             spots = [whole(tuple(float(v) for v in row[:3])) for row in node.tables["verts"]]
-            out += [(tuple(spots[int(n)] for n in face[:3]), True) for face in node.tables["faces"]]
+            out.append((str((node.values.get("bitmap") or [""])[0]).lower(), [tuple(spots[int(n)] for n in face[:3]) for face in node.tables["faces"]]))
     return out
 
 
 @functools.cache
+@while_same(".wok")
 def floor(model, haks=()):
     """[(three corners, is it walkable)] of a tile's ground, in meters from its middle. None if it has no walk map, and [] if its walk map is empty: nobody walks
     there, as in the basin of the sewers, which is all water. As "not known" it was free ground, and people stood down there whom nobody could reach"""
@@ -69,6 +76,7 @@ def floor(model, haks=()):
 
 
 @functools.cache
+@while_same(of=floor)
 def paths(model, haks=()):
     """[(left, low, right, high, the three corners)] of the ground of a tile that people walk on. None if it has no walk map"""
     if (ground := floor(model, haks)) is None:
@@ -77,6 +85,7 @@ def paths(model, haks=()):
 
 
 @functools.lru_cache(maxsize=2000)
+@while_same(of=floor)
 def sheet(model, haks=(), free=False):
     """{(east, north) in whole meters from the middle of the tile: [the pieces of its ground that reach there, as floor() has them]}. Whoever asks how high one spot is needs three of them and not all two hundred: whether a hiding
     place can be seen from the way asks for forty thousand spots. free: only where people walk"""
@@ -104,6 +113,7 @@ def triangles(text):
 
 
 @functools.lru_cache(maxsize=2000)
+@while_same(".pwk")
 def footprint(model, haks=()):
     """(left, low, right, high): the ground a placeable takes up, in meters around its spot. None: people walk through it"""
     try:
@@ -116,6 +126,7 @@ def footprint(model, haks=()):
 
 
 @functools.lru_cache(maxsize=256)
+@while_same(".pwk")
 def stage(model, haks=()):
     """(left, low, right, high): the ground within the edge of a stage, see modelbox.rim. Nobody walks onto it, and whoever was put there can stand. None for any other thing"""
     try:

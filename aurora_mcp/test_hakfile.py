@@ -18,6 +18,7 @@ import rulebook
 import stage
 import terrain
 from hakfile import Hak
+from terrain import found_file
 from test_smallgame import table
 
 
@@ -120,6 +121,51 @@ class Looking(unittest.TestCase):
                 self.assertEqual((mine, rows(), found.call_count), ([["Gas"]], [["Oil"]], 3))
             written(self.path, lamp=table("Wax"))
             self.assertEqual((rows(), found.call_count), ([["Wax"]], 4))
+
+    def test_what_was_read_out_of_a_file_stays_while_it_is_the_same(self):
+        """Whoever made a barrel had one file more in their hak, and for it all tiles of the area were read again: half a second for each new thing"""
+        made = []
+
+        @terrain.while_same(".2da")
+        def read(name, more=1, haks=()):
+            made.append((name, more))
+            try:
+                return [found_file(f"{name}.2da", haks)[0]] * more
+            except ValueError:
+                return None
+
+        @terrain.while_same(of=lambda name, haks: read(name, 1, haks))
+        def twice(name, haks=()):
+            made.append(name)
+            return read(name, 1, haks)[0] * 2
+        game = {"tile.2da": b"grass"}
+        with mock.patch.object(terrain, "game_files", lambda: game), mock.patch.object(terrain, "over", {}):
+            first = read("tile", haks=("lamps",))
+            self.assertEqual((first, read("lamp", 2, ("lamps",)), read("gone", haks=("lamps",)), twice("tile", ("lamps",)), len(made)), ([b"grass"], [b"one"] * 2, None, b"grassgrass", 4))
+            written(self.path, lamp=b"six", post=b"two", bench=b"new")  # a new thing
+            self.assertIs(read("tile", haks=("lamps",)), first)
+            self.assertIs(read("tile", haks=("lamps", "others")), first)  # another hak came along
+            self.assertEqual((twice("tile", ("lamps",)), read("gone", haks=("lamps",)), len(made)), (b"grassgrass", None, 4))
+            self.assertEqual((read("lamp", 2, ("lamps",)), len(made)), ([b"six"] * 2, 5))  # only what lies in that hak is read again
+            game["tile.2da"] = b"stone"
+            self.assertEqual((read("tile", haks=("lamps",)), twice("tile", ("lamps",)), len(made)), ([b"stone"], b"stonestone", 7))
+            terrain.over = {"tile.2da": b"only shown"}
+            self.assertEqual(read("tile", haks=("lamps",)), [b"only shown"])
+            written(self.path, tile=b"mine")
+            terrain.over = {}
+            self.assertEqual((read("tile", haks=("lamps",)), read("tile")), ([b"mine"], [b"stone"]))
+
+    def test_a_large_table_is_written_as_a_small_one_is(self):
+        """placeables.2da has 16000 rows, and a new thing changes one of them: each row is only put together once"""
+        rows = [["Oil lamp", "3", None], ["", "tab\there", "x"], [None, None, None], ["Wax", None, "9"]]
+        small, large = (hakbox.Table(b"2DA V2.0\r\n\r\n Label Glow More\r\n0 a b c\r\n") for _ in range(2))
+        small.rows, large.rows = rows, rows * 1000
+        plain = lambda table: [" ".join(line.split()[1:]) for line in table.data().decode().split("\r\n")[3:-1]]
+        self.assertEqual(plain(large), plain(small) * 1000)
+        self.assertEqual(hakbox.Table(large.data()).rows[4:8], [["Oil lamp", "3", None], [None, "tab\there", "x"], [None] * 3, ["Wax", None, "9"]])
+        large.rows[5] = ["Tar", "1", "2"]
+        self.assertEqual(large.data().decode().split("\r\n")[8], "5 Tar 1 2")
+        self.assertEqual([hakbox.unused(row) for row in ([None] * 3, ["USER", None, None], ["USER", "x", "y"], ["Oil", None, None], ["bd_reserved", "a", None], [None, "a", "User"])], [True, True, False, False, True, True])
 
     def test_nobody_finds_it_in_use(self):
         """Windows lets nobody replace a file that somebody has open, and a preview reads haks all the time"""

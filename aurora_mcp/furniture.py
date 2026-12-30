@@ -11,7 +11,7 @@ import tilesense
 import walk
 from module_check import load_gff
 from scenes import adjusted
-from terrain import found_file
+from terrain import found_file, while_same
 
 # Nearly everything looks to the south as it is, with its back to the north. These look another way: degrees they have to be turned for that
 BACK = {"x0_chair2": 180, "x0_bigchair": 180, "tm_pl_bench1": 180, **{f"tm_pl_trophy{beast}": 180 for beast in ("bear", "deer", "boar", "ox", "wolf", "jagr")}, **{f"plc_flag{n}": 90 for n in range(1, 9)}}
@@ -60,6 +60,7 @@ def quarter(box, turns):
 
 
 @functools.lru_cache(maxsize=2000)
+@while_same(of=tilesense.faces_of)
 def shape_of(model, haks=()):
     """((x1, y1, z1, x2, y2, z2), tops) of a model, or None if nothing of it is seen"""
     spots = [spot for _, corners in tilesense.faces_of(model, haks) for spot in corners]
@@ -71,6 +72,7 @@ def shape_of(model, haks=()):
 
 
 @functools.lru_cache(maxsize=500)
+@while_same(of=tilesense.faces_of)
 def face_of(model, haks, half, low, high):
     """Where the front of a model is, y, on a strip around its middle, half as wide as that, from low to high, if it is flat there and closed: a chimney has room for a picture. Else None"""
     faces, depths = [corners for _, corners in tilesense.faces_of(model, haks)], []

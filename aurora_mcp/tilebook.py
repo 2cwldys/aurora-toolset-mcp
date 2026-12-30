@@ -13,7 +13,7 @@ import terrain
 from land import shape
 from module_check import load_gff, objects_in
 from shelf import Hook
-from terrain import Tileset, buildings, found_file, game_files
+from terrain import Tileset, buildings, found_file, game_files, while_same
 
 NONE = ("", "", "", "")
 MODULES = ("mod/*.mod", "nwm/*.nwm")  # the original campaigns, in the game's data folder
@@ -74,6 +74,12 @@ last, forget = {}, []  # {haks: when they were written}; what was read from the 
 
 @functools.lru_cache(maxsize=16)
 def _load(name, haks, _):
+    return known_set(name, haks, haks)
+
+
+@while_same(".set", "palstd.itp")
+def known_set(name, seen_from, haks=()):
+    """seen_from: the haks once more, for a Tileset says itself in which ones it was found"""
     return read(name, haks)
 
 

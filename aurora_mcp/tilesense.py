@@ -19,7 +19,7 @@ import walk
 from land import SIDES, shape, turned
 from module_check import load_gff
 from shelf import Hook
-from terrain import TILE, buildings, found_file
+from terrain import TILE, buildings, found_file, while_same
 
 # What a picture on a model stands for, by a word in its name. The first that fits counts. None: ground, or nothing to tell of.
 KINDS = [(re.compile(words), kind) for words, kind in (
@@ -52,6 +52,7 @@ FAR = 30  # meters from the middle of a tile. A few of the game's tiles have a p
 
 
 @functools.lru_cache(maxsize=6000)
+@while_same(".mdl")
 def faces_of(model, haks=()):
     """[(picture, [(x, y, z) * 3])] of a tile's model"""
     try:
@@ -62,6 +63,7 @@ def faces_of(model, haks=()):
 
 
 @functools.lru_cache(maxsize=6000)
+@while_same(of=faces_of)
 def sight(model, haks=()):
     """{kind: {"high": m above the ground, "size": m2 of its surface, "at": (x, y) of its middle}}"""
     ground, found = [], defaultdict(list)
@@ -138,6 +140,7 @@ tilebook.forget += [faces_of, sight]
 
 # ---- drawings ----------------------------------------------------------------------
 @functools.lru_cache(maxsize=3000)
+@while_same(".dds", ".tga")
 def color_of(picture, haks=()):
     """The usual color of a picture, without its see-through parts"""
     for ending in ("dds", "tga"):
@@ -264,6 +267,7 @@ STEP = 1.2  # meters of height a creature gets over from one meter to the next
 
 
 @functools.lru_cache(maxsize=6000)
+@while_same(".wok")
 def ways(model, haks=()):
     """10 x 10 heights of a tile, row by row from the southwest, None where nobody can walk. None if it has no walk map."""
     try:

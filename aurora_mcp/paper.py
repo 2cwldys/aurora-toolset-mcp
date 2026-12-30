@@ -231,6 +231,8 @@ def forget():
         for value in list(space.values()):
             if hasattr(value, "cache_clear"):
                 value.cache_clear()
+    for made in terrain.answered:
+        made.clear()
 
 
 @contextlib.contextmanager

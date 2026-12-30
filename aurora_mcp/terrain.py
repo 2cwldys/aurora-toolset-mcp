@@ -2,9 +2,11 @@
 import configparser
 import contextlib
 import functools
+import inspect
 import math
 import os
 import re
+import sys
 import threading
 import time
 from pathlib import Path
@@ -306,6 +308,56 @@ def sign_of(name, haks=()):
             now = Path(archive.path).stat()
             return archive.path, now.st_size, now.st_mtime_ns
     return game_sign(name) if hasattr(game_files, "cache_info") else (found_file(name)[0],)  # else it is a game that a test made up
+
+
+MOST = 6000  # so many answers of one function are kept
+answered = []  # what each function under while_same has made: {what it was asked: [(what that goes by, its answer)]}
+
+
+def while_same(*endings, of=None):
+    """For a function of (the name of a model or a picture, ..., haks) that reads nothing but the files of it that end so, ".mdl": its answer stays as long as these are the same files, also when a hak
+    was written or another one came along. of: a function of (name, haks) under while_same itself, if the work goes by nothing but its answer. Whoever made a barrel had one file more in their hak, and
+    for it all tiles of the area were read again. functools.lru_cache goes above it: that one is quick, and is emptied when a hak changes"""
+    def around(work):
+        asks, made = inspect.signature(work), {}
+        answered.append(made)
+
+        @functools.wraps(work)
+        def once(*given, **more):
+            if not of and work.__globals__.get("found_file") is not found_file:  # a test gives it files of its own, and may change them without a sign
+                return work(*given, **more)
+            said = asks.bind(*given, **more)
+            said.apply_defaults()
+            told = dict(said.arguments)
+            haks, name = told.pop("haks"), next(iter(told.values()))
+            try:
+                now = getattr(sys.modules.get(of.__module__), of.__name__, of)(name, haks) if of else tuple(lies_in(f"{name}{ending}", haks) for ending in endings)
+            except (ValueError, OSError):  # no game on this computer
+                return work(*given, **more)
+            for before, answer in made.get(tuple(told.values()), ()):
+                if before is now or not of and before == now:
+                    return answer
+            answer = work(*given, **more)
+            made[tuple(told.values())] = [(now, answer), *made.pop(tuple(told.values()), ())][:2]  # two: with a hak and without it
+            if len(made) > MOST:
+                made.pop(next(iter(made)), None)
+            return answer
+        return once
+    return around
+
+
+def lies_in(name, haks):
+    """The same as sign_of for whoever asks of thousands of files: it doesn't look for one of the game's in each folder where it may lie, but goes by all of these folders together. None: it is nowhere"""
+    if name in over:
+        return over[name]
+    for hak in haks:
+        archive = Hak(Path(environ.resolve_alias(environ.Alias.HAK)) / f"{hak}.hak")
+        if name in archive:
+            now = os.stat(archive.path)
+            return archive.path, now.st_size, now.st_mtime_ns, now.st_ino  # one that was written twice within a tick of the clock is another file all the same
+    if hasattr(game_files, "cache_info"):
+        return str(environ.get_install_directory()), loose_sign()
+    return game_files()[name] if name in game_files() else None  # a game that a test made up
 
 
 def read_corners(are_data, tileset):
