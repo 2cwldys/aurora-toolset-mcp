@@ -22,6 +22,7 @@ That sentence made all of it: the mill and the houses in places where they fit, 
 | *"A village with a road, a bridge over a stream, an inn and a temple"* | The road comes in on one side and leaves on the other. The stream runs from border to border, and the bridge is where they cross. *"A guard on the bridge"* finds it later |
 | *"A village with a road, five houses and an inn. Two torches burn before the houses"* | The road begins on a free spot of the border and no house stands on it. The torches stand on poles beside the doors of the houses. *"Barrels stand outside the houses"* works, too |
 | *"A snowy pass with pines and rocks, an empty clearing in the middle"* | A way through with two ends, in the wood that the tileset has. The rocks lie at the rim, and the clearing stays empty |
+| *"By the well an old man sleeps, and a boy hides behind a haystack"* | [The well and the haystack come, too](#a-square-and-what-people-stand-at) |
 | *"The same, another plan"* | A different arrangement of the same words |
 | *"Raise the north corner to a hill and lead a road up to it"* | Exactly that, checked tile by tile |
 | *"Make it larger, four more tiles to the east, for a harbor"* | The old village stays where it is and new land joins it |
@@ -76,6 +77,20 @@ This is Ridgeford: a road that climbs a hill, a lake, a wood, a house and a well
 > *"A harvest festival on the village green of Applewick. In the middle stands a maypole with red and white ribbons, and three children dance around it. The mayor Orla Finch stands on a stage and greets everybody with 'Welcome to the harvest festival!' Two bakery stalls and a stall with vegetables stand on the green. Benches stand in a circle around the maypole. Lanterns hang between the houses."*
 
 The place comes first: a village, called as you call it. *"Port Elm, a harbor village"*, *"the small town of Hollenfels"* and *"Fort Kilgore, a border fort in the hills"* get their names in the same way. Then come the things, and then [the people](../libraries/life/study/life.md), who find the maypole and the stage because they are there.
+
+### A square, and what people stand at
+
+<div align="center">
+<img src="../../docs/images/areas_square.webp" alt="A cobbled market square: in front a stall with a red and white roof and rows of bread, the baker beside it in a white apron, behind it a crier in blue, a tall haystack with a boy behind it, a well at which an old man lies asleep, and an old woman in a pale dress under a willow" width="100%">
+</div>
+
+> *"A courtroom in a rich town. A judge in a black robe sits behind the desk. A village elder stands before him. Outside, in the market square, a crier calls out the news, a baker sells bread at a stall, and by the well an old man sleeps. A boy hides behind a haystack, and two old women knit under a tree."*
+
+Two places from one wish: a courtroom, and the town around it with its square. *"Outside, in the garden"*, *"in front of the inn"* and *"in the yard of the castle"* work in the same way, and the sentences that follow belong there.
+
+Nobody asked for a well, a stall, a haystack or a tree. They are only said on the way, as what somebody stands at, sleeps by or hides behind. So they are made first, and then the people come and find them. The baker's bread lies on his stall, and a click on him opens a shop with just that.
+
+*"A baker sells bread at a stall. A smith sells swords at another stall"* are two stalls, and each of them stands behind their own.
 
 ## When it goes wrong
 
