@@ -861,7 +861,8 @@ class Pages(Tried):
             if len(tries) < 300:
                 raise PermissionError(13, "somebody reads it")
             put(new, old)
-        with mock.patch.object(pageserver.os, "replace", busy):
+        now = [0.0]  # a clock that only its own naps move on: a busy computer had time for 83 tries in the same five seconds
+        with mock.patch.object(pageserver.os, "replace", busy), mock.patch.object(pageserver, "time", types.SimpleNamespace(monotonic=lambda: now[0], sleep=lambda long: now.append(now.pop() + long))):
             pageserver.whole(path, b"new")
         self.assertEqual((path.read_bytes(), {*tries}, len(tries), [one.name for one in self.folder.glob("*.part")]), (b"new", {b"old"}, 300, []))
 

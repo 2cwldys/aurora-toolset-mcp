@@ -447,6 +447,13 @@ class Played(unittest.TestCase):
         self.enterContext(mock.patch.object(questing, "script_files", lambda known=questing.script_files: known() | built))
 
     def test_a_quest_for_another_game_is_not_judged(self):
+        """Its script calls a function that came with a newer game than the one that is here"""
+        self.playable()
+        names = [name for those in test_smallgame.FUNCTIONS.values() for name in re.findall(r"(\w+)\(", those)]
+        called = b"\x05\x00" + names.index("GetPCSpeaker").to_bytes(2, "big")
+        newer = {name: data.replace(called, b"\x05\x00" + (5000).to_bytes(2, "big")) for name, data in questing.script_files().items() if name.endswith(".ncs") and called in data}
+        self.assertTrue(newer)
+        self.enterContext(mock.patch.object(questing, "script_files", lambda known=questing.script_files: known() | newer))
         self.assertNotIn("Played", self.quest("Marta asks the players to bring a letter to Rolf, for 30 gold"))
 
     def test_each_quest_is_played_as_soon_as_it_is_made(self):
