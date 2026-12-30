@@ -346,7 +346,16 @@ def feet(parts, highest=STEP):
     return [a for a in areas if len(a) > 2 and size(a) > 0.0025]
 
 
-def walk_map(name, areas, low, high):
+RIM = 0.12  # m: so wide is the edge of a stage that nobody can cross
+
+
+def rim(low, high):
+    """The ground of a stage: only its edge, so that whoever was put on it can stand there. See walk.stage"""
+    (a, b), (c, d), t = low[:2], high[:2], RIM
+    return [[(a, b), (c, b), (c, b + t), (a, b + t)], [(a, d - t), (c, d - t), (c, d), (a, d)], [(a, b + t), (a + t, b + t), (a + t, d - t), (a, d - t)], [(c - t, b + t), (c, b + t), (c, d - t), (c - t, d - t)]]
+
+
+def walk_map(name, areas, low, high, part="wg"):
     """The .pwk: where nobody can walk, and where to stand to use it"""
     base, middle = f"{name}_pwk", (low[0] + high[0]) / 2
     spots, faces = [], []
@@ -355,14 +364,14 @@ def walk_map(name, areas, low, high):
         spots += area
         faces += [(at, at + i, at + i + 1) for i in range(1, len(area) - 1)]
     ground = [] if not faces else ["\n".join([
-        f"node trimesh {name}_wg", f"  parent {base}", "  position 0 0 0", "  orientation 0 0 0 0", "  bitmap NULL", f"  verts {len(spots)}",
+        f"node trimesh {name}_{part}", f"  parent {base}", "  position 0 0 0", "  orientation 0 0 0 0", "  bitmap NULL", f"  verts {len(spots)}",
         *(f"    {x:.3f} {y:.3f} 0.0" for x, y in spots), f"  faces {len(faces)}", *(f"    {a} {b} {c}  1  0 0 0  7" for a, b, c in faces), "endnode"])]
     return "\n".join([f"node dummy {base}\n  parent NULL\nendnode", *ground, dummy(f"{name[-3:]}_pwk_use01", base, (middle, low[1] - 0.45, 0)),
                       dummy(f"{name[-3:]}_pwk_use02", base, (middle, high[1] + 0.45, 0)), ""]).encode("ascii")
 
 
 def placeable(code, title, path, height=None, solid=True, use="static", haks=(), table=None, cells=None, wanted=None, sounds=None, tables=None, repair=True, comment="", was=None):
-    """wanted: movements by numbers (see moving.py), more of them may be in the file. sounds: a kind of the game, or {"open": file...}. comment: for the blueprint, was: the fields of the one that this changes
+    """solid: "rim" for a stage, on which somebody can be put. wanted: movements by numbers (see moving.py), more of them may be in the file. sounds: a kind of the game, or {"open": file...}. comment: for the blueprint, was: the fields of the one that this changes
     -> ({file: bytes}, [what to say], [parts], a picture of its movements or None)"""
     import moves
     import moving
@@ -404,8 +413,8 @@ def placeable(code, title, path, height=None, solid=True, use="static", haks=(),
     standing = [p for bone, some in grouped.items() for p in some if not any(k.get(bone) and len(k[bone]) > 1 for s in ("default", "on") if s in made
                                                                              for k in (made[s][0].turns, made[s][0].places))] if moved else parts
     areas = feet(standing) if solid else []  # what turns all the time, such as the sails of a mill, is in nobody's way
-    files[f"{code}.pwk"] = walk_map(code, areas, low, high)
-    said.append(f"People walk around {'it' if len(areas) == 1 else f'its {len(areas)} separate parts, and between them where there is room'}." if areas else
+    files[f"{code}.pwk"] = walk_map(code, rim(low, high), low, high, "rim") if solid == "rim" else walk_map(code, areas, low, high)
+    said.append("People walk around it, and whom make_person puts \"on the stage\" stands on it." if solid == "rim" else f"People walk around {'it' if len(areas) == 1 else f'its {len(areas)} separate parts, and between them where there is room'}." if areas else
                 "People walk through it: it has no walk map." if not solid else "Nothing of it is in the way of people.")
     table = table or hakbox.read_table("placeables", haks)[0]
     opens, switches, noise = "open" in made if films else False, "on" in made if films else False, 0

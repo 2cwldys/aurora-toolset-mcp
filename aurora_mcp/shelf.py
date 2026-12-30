@@ -325,6 +325,7 @@ class Wish(NamedTuple):
     entries: tuple = ()  # numbers in the Creature List, if they stand there already
     rooms: tuple = ()  # numbers of the rooms it is about, if the user said in which
     keeps: str = ""  # what somebody who stands there goes on doing by day, if only their night was spoken of
+    leaves: str = ""  # why they have to be able to walk away: "somebody is followed". Then they aren't put on a stage
 
 
 class Life(NamedTuple):

@@ -63,6 +63,15 @@ class People(test_life.Calls):
         self.change(lambda root: root.update({"Placeable List": gff.List([*root.get("Placeable List", ()), gff.Struct(9, Tag=gff.CExoString("CHEST"), LocName=whole.words(name), X=gff.Float(x), Y=gff.Float(y), Z=gff.Float(0), Bearing=gff.Float(0),
                                                                                                                       TemplateResRef=gff.ResRef("chest"), OnOpen=gff.ResRef("my_open"), **more)])}))
 
+    def test_who_follows_somebody_comes_down_from_the_stage(self):
+        self.call("a guard at the door\na squire who stands at the table")
+        squire = next(n for n, one in enumerate(self.root["Creature List"]) if str(one["TemplateResRef"]) == "squire")
+        self.change(lambda root: living.lifted(root["Creature List"][squire], 0.8))
+        self.assertEqual(self.does("the squire greets dwarves with 'Hail!'")["squire"]["AU_HIGH"][:3], "0.8")
+        self.assertNotIn("AU_HIGH", self.does("the squire follows the guard")["squire"])
+        self.assertNotIn("VisTransformList", self.root["Creature List"][squire])
+        self.assertIn("no longer on it, because they follow somebody", self.text)
+
     def test_an_opened_chest_is_a_theft(self):
         """"When somebody opens her chest" was told as not used. Now the chest itself tells her"""
         baker = self.does("a baker who calls the guards when somebody opens her chest")["baker"]

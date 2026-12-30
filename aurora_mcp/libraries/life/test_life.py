@@ -29,6 +29,7 @@ import people
 import plans
 import responding
 import roomsense
+import scenes
 import shelf
 import space
 import speaking
@@ -547,6 +548,51 @@ class Places(World):
             there.seats = []
             there.place_one(company.Someone("guest", act, 1, "Villager", False, False, None), 0, [])
             self.assertEqual([note.partition(" for ")[0] for note in there.notes if "seat" in note], told)
+
+    def on_a_stage(self, *wishes, box=(-1.4, -0.7, 1.4, 0.7)):
+        """What is told of these people, in a hall where the long table goes for a stage"""
+        plan, area, *_ = self.hall("a great hall with a long table")
+        store = furniture.Store(plan.haks(), plan.drv.check.kept)
+        root = load_gff(plan.drv.check.kept[f"{area}.git"])[0]
+        table = next(one for one in root["Placeable List"] if (store.standing(one) or ("", ""))[1] == "long table")
+        table["LocName"], model = whole.words("Stage"), walk.model_of(table, plan.haks())
+        plan.drv.check.kept[f"{area}.git"] = whole.written(root, b"GIT ")
+        self.enterContext(mock.patch.object(walk, "stage", lambda name, haks=(): box if name == model else None))
+        self.plan, self.area, self.table = plan, area, table
+        return self.settle(plan, area, *wishes)
+
+    def raised(self):
+        """{tag: (meters from the middle of the stage, how high they are drawn)}"""
+        middle = spot_of(self.table)
+        return {str(one["Tag"]): (round(math.dist(spot_of(one), middle), 1), scenes.adjusted(one).get("off", [0, 0, 0])[2]) for one, _ in self.people()}
+
+    def test_who_is_on_the_stage_stands_on_its_boards(self):
+        """They stood before it, for nobody walks onto a thing. Now its walk map is only the edge, and they are drawn as high as it is"""
+        told = self.on_a_stage(("a noble stands on the stage", "noble"))
+        (far, up), = self.raised().values()
+        self.assertIn("on the stage", told)
+        self.assertNotIn("NOT", told)
+        self.assertLess(far, 0.8)
+        self.assertGreater(up, 0.5)
+        noble, values = self.people()[0]
+        self.assertAlmostEqual(values["AU_HIGH"], up, 2)
+        self.assertAlmostEqual(float(noble["ZPosition"]), 0.0, 2)  # the game keeps everybody on the ground
+        self.settle(self.plan, self.area, Wish("stands at the door", entries=(0,), title="Noble"))
+        noble, values = self.people()[0]
+        self.assertEqual((scenes.adjusted(noble).get("off"), values.get("AU_HIGH")), (None, None))  # down again
+
+    def test_nobody_is_locked_in_on_a_stage(self):
+        told = self.on_a_stage(("a noble stands on the stage and sleeps at night", "noble"), Wish("a commoner stands on the stage", "commoner", title="Commoner", leaves="they follow somebody"))
+        self.assertEqual({up for _, up in self.raised().values()}, {0})
+        self.assertIn("before the stage and not on it, because another place is theirs at night", told)
+        self.assertIn("because they follow somebody", told)
+
+    def test_a_stage_has_room_for_so_many(self):
+        told = self.on_a_stage(Wish("six commoners stand on the stage", "commoner", 6, "Commoner"))
+        on_it = [one for one, _ in self.people() if scenes.adjusted(one).get("off")]
+        self.assertTrue(2 <= len(on_it) < 6, len(on_it))
+        self.assertGreater(min(math.dist(spot_of(a), spot_of(b)) for n, a in enumerate(on_it) for b in on_it[:n]), 0.6)
+        self.assertIn("no more people have room on the stage", told)
 
     def test_under_the_open_sky_each_has_a_place_that_makes_sense(self):
         """At a wedding guests stood between the priest and the couple, the bride behind the groom, and the one who "stands apart" was in the middle of them"""

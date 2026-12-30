@@ -2881,6 +2881,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Two parts of the program have to call a thing by the same word.** make_thing named it "May Pole", and `openair.CENTRAL` looked for "maypole": nobody danced around it, and no bench stood there.
 - **"Fort Kilgore, a border fort in the hills" had no place** (`sites.NOUNS`, `insides.FORT`): new_area knew the word, and whoever hears a wish did not. A word for a place belongs into both. And a fort of which
   the land around is told is no inside: its tileset is that of a castle from outside. Test: `test_a_fort_in_the_hills_is_no_house`.
+- **The mayor on the stage stood before it** (`modelbox.rim`, `company.on_stage`, `living.lifted`): the game keeps everybody on the ground, and all the ground of a stage was closed. Its walk map is only the edge
+  now, and whoever is put inside is drawn as high as the boards are. For everybody else, for things and for patrols `walk.footprint` still closes all of it. Nobody gets down from there, so whoever has another
+  place at night, walks rounds or follows somebody is not put on it, and comes down if that is said later. Every script that sets the height of somebody back takes `AU_HIGH`, not 0. Tests:
+  `test_who_is_on_the_stage_stands_on_its_boards`, `test_nobody_is_locked_in_on_a_stage`, `test_who_follows_somebody_comes_down_from_the_stage`, `test_the_walk_map_of_a_stage_is_only_its_edge`.
 
 ## Local models and other clients
 - **A call that is accepted can still get nowhere.** People who were asked for once more only changed their places, and the files were others each time. Count how often the same call was sent, not

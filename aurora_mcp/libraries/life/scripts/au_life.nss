@@ -11,6 +11,7 @@
 //   AU_SAY_1, AU_SAY_2 ... and AU_SAYS, how many: what it says, in turn. "*laughs*" is shown and done
 //   AU_GROUP  those with the same word talk with each other, never two at once. AU_EVERY: seconds between two lines
 //   AU_SOUND, AU_SOUNDS   sound of the work without its number, and how many of them there are
+//   AU_HIGH   meters that somebody stands above the ground, for a stage
 //   AU_UP     meters that a sleeper lies above the floor, for a bed
 //   AU_NEXT   the heartbeat script it had before, which runs first. Without one: that of the game
 // Guards and patrols walk by the rules of the game: waypoints WP_<tag>_01, _02 ... or one POST_<tag>.
@@ -55,7 +56,7 @@ void GetUp()
     if (GetLocalInt(OBJECT_SELF, "AU_STILL"))
     {
         DeleteLocalInt(OBJECT_SELF, "AU_STILL");
-        SetObjectVisualTransform(OBJECT_SELF, OBJECT_VISUAL_TRANSFORM_TRANSLATE_Z, 0.0);
+        SetObjectVisualTransform(OBJECT_SELF, OBJECT_VISUAL_TRANSFORM_TRANSLATE_Z, GetLocalFloat(OBJECT_SELF, "AU_HIGH"));
     }
 }
 

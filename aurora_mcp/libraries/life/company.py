@@ -9,9 +9,11 @@ from typing import NamedTuple
 
 import doing
 import furniture
+import ontop
 import openair
 import roomsense
 import space
+import walk
 import whereto
 from arrange import Layout, Thing, cells
 from jobs import names_of, spot_of
@@ -19,6 +21,7 @@ from module_check import load_gff
 from space import STEP, TILE, degrees
 
 GAP, TALK, CLOSE = 2.6, 1.5, 1.0  # meters between two people: usually, in a talk, in a crowd
+NARROW, BACK = 0.65, 0.5  # meters on a stage: between two people at least, and from its front edge
 BODY = 0.3  # as far as somebody reaches to each side
 SOFT = ("chair", "stool", "armchair", "throne", "bench", "pew", "couch", "footstool")  # what one sits on
 WIDE_SEAT = 0.8  # meters of a bench for each of them
@@ -47,6 +50,7 @@ class Someone(NamedTuple):
     talks: bool = False
     spot: tuple | None = None  # (x, y) in meters, if that was said: it counts as it is. A third number is how they are turned, for whoever stays where they stand
     low: bool = False  # sits on the ground where no seat is: a beggar, or villagers around a fire
+    leaves: str = ""  # why they can't be put on a stage, "he goes away at night": nobody gets down from it
     abreast: tuple = (0, 1)  # the number among so many who stand before the same: bride and groom are side by side
 
 
@@ -69,6 +73,7 @@ class Place(NamedTuple):
     stations: tuple = ()  # ((x, y, turn), ...) of a patrol
     bed: tuple = ()  # (x, y, turn, meters up) of whoever lies in one
     low: bool = False  # sits on the ground
+    up: float = 0.0  # meters above it: on a stage
 
 
 class Target(NamedTuple):
@@ -154,6 +159,8 @@ class Company:
             self.used += [seat for seat in self.seats if math.dist((seat.x, seat.y), (x, y)) < 0.4]
             self.used += [Seat(thing.x, thing.y, 0, thing) for _, thing in self.things if thing.role in SAME["bed"] and math.dist((thing.x, thing.y), (x, y)) < thing.piece.deep / 2]
         self.placed = []  # [(x, y, the group it belongs to or None)]
+        listed = load_gff(git_data)[0].get("Placeable List", ())
+        self.stages = [(thing, box) for n, thing in self.rows if thing.piece.tops and thing.piece.scale == 1 and (box := walk.stage(walk.model_of(listed[n], store.haks), tuple(store.haks)))]
         self.doorways = set()
         for x, y, way in room.doors:
             self.doorways |= cells(x + way[0] * 1.3, y + way[1] * 1.3, *((2.6, 2.4) if way[0] else (2.4, 2.6)))
@@ -632,10 +639,21 @@ class Company:
         if one.spot and act.do == "sit" and (seat := min((seat for seat in self.seats if seat not in self.used and math.dist((seat.x, seat.y), one.spot[:2]) < 1.6), key=lambda seat: math.dist((seat.x, seat.y), one.spot[:2]), default=None)):
             self.used.append(seat)  # who sits and stays there keeps that chair
             return Place(*self.beside(seat), seat.turn, seat, "where they are")
-        if one.spot and act.do != "patrol":  # a round has its own beginning
+        if one.spot and one.leaves and (stage := self.stage_under(*one.spot[:2])):  # who stands on it and has to go somewhere from now on comes down
+            goal, act = Target(stage[0].x, stage[0].y, None, stage[0].piece.wide, stage[0].piece.deep, "the stage", "stage"), act._replace(how="before", what="stage")
+            self.note(f"{title} stands before the stage and no longer on it, because {one.leaves}: nobody gets down from there")
+        elif one.spot and act.do != "patrol":  # a round has its own beginning
             x, y, *faces = one.spot
             turn = toward(x, y, goal.x, goal.y) if goal and goal.kind != "wall" else faces[0] if faces else toward(x, y, *self.focus())
-            return self.settled(one, Place(round(x, 2), round(y, 2), turn, at="where they are" if faces else f"at {x:g}, {y:g}"))
+            return self.settled(one, Place(round(x, 2), round(y, 2), turn, at="where they are" if faces else f"at {x:g}, {y:g}", up=self.high_at(x, y)))
+        if goal and act.how in ("on", "upon", "in", "from") and act.do not in ("sit", "sleep", "patrol", "sweep") and (stage := self.stage_of(goal)):
+            if one.leaves:
+                self.note(f"{title} stands before {goal.name} and not on it, because {one.leaves}: nobody gets down from there")
+            elif place := self.on_stage(stage, one, n, goal.name):
+                return place
+            else:
+                self.note(f"no more people have room on {goal.name}: {title} stands before it")
+            act, goal = act._replace(how="on"), goal._replace(kind="stage")
         if act.do == "sit":
             if goal and one.many > 1 and goal.kind == "thing" and goal.thing is not None and goal.thing.role in ("table", "round table", "desk"):  # "around the tables"
                 goal = next((other for other in goals if self.seat_for(one, other) and math.dist(self.seat_for(one, other)[:2], other[:2]) < max(other.wide, other.deep) / 2 + 1.2), goal)
@@ -721,9 +739,41 @@ class Company:
         if not found:
             self.note(f"no room was left for {title}")
             return None
-        # nobody can stand on a thing: the game keeps everybody on the ground, so the stage is behind them
+        # nobody walks onto a thing: the game keeps everybody on the ground, so who wasn't put on the stage has it behind them
         how = "before" if goal and goal.kind == "stage" and act.how in ("on", "at", "in", "") else "at" if goal and goal.kind in ("water", "wood") and act.how in ("on", "in", "under") else act.how or "at"  # whoever stands on a pier that nobody has stands at the water
         return self.settled(one, Place(*found, at=(f"{how} {at}" if goal and goal.kind != "between" and at else at) or "in the open", low=low))
+
+    # ---- on a stage ------------------------------------------------------------------------------------------
+    def stage_of(self, goal):
+        """The stage that is meant -> (its Thing, the ground within its edge), or None: one of a tileset is ground as any other"""
+        return min((one for one in self.stages if self.gap_to(one[0], *goal[:2]) < 0.1), key=lambda one: math.dist((one[0].x, one[0].y), goal[:2]), default=None)
+
+    def stage_under(self, x, y):
+        """The stage on which somebody at this spot stands, or None"""
+        for thing, (left, low, right, high) in self.stages:
+            (a, b), turn = ontop.middle(thing.piece.box), math.radians(thing.turn)
+            across, deep = (x - thing.x) * math.cos(turn) + (y - thing.y) * math.sin(turn) + a, (y - thing.y) * math.cos(turn) - (x - thing.x) * math.sin(turn) + b
+            if left < across < right and low < deep < high:
+                return thing, (left, low, right, high)
+        return None
+
+    def high_at(self, x, y):
+        stage = self.stage_under(x, y)
+        return round(stage[0].up + stage[0].piece.tops[0][0], 2) if stage else 0.0
+
+    def on_stage(self, stage, one, n, name):
+        """A place near the front of it, where players can talk to them from below: nobody gets up there. None: no room is left"""
+        thing, (left, low, right, high) = stage
+        side = (right - left) / 2 - BODY + 0.05
+        gap = min(CLOSE, 2 * side / (one.many - 1)) if one.many > 1 else 0
+        want, there = (n - (one.many - 1) / 2) * gap, [*self.people, *self.placed]
+        front = min(low + BACK, (low + high) / 2)
+        for deep in (front, front + CLOSE) if front + CLOSE < high - BODY else (front,):
+            spots = [(abs(k * 0.05 - want), *ontop.corner(thing, (left + right) / 2 + k * 0.05, deep)) for k in range(-int(side / 0.05), int(side / 0.05) + 1)]
+            if free := [spot for spot in spots if all(math.dist(spot[1:], other[:2]) >= NARROW for other in there)]:
+                _, x, y = min(free)
+                return self.settled(one, Place(round(x, 2), round(y, 2), (thing.turn + 180) % 360, at=f"on {name}", up=self.high_at(x, y)))
+        return None
 
     def on_guard(self, one, n):
         """The first two at the way in, two beside the throne, two at each other door, and the others along the walls"""

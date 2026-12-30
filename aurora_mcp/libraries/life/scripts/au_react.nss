@@ -251,7 +251,7 @@ void Flee(object oBad)
     if (GetLocalInt(OBJECT_SELF, "AU_STILL"))  // it lay on a bed
     {
         DeleteLocalInt(OBJECT_SELF, "AU_STILL");
-        SetObjectVisualTransform(OBJECT_SELF, OBJECT_VISUAL_TRANSFORM_TRANSLATE_Z, 0.0);
+        SetObjectVisualTransform(OBJECT_SELF, OBJECT_VISUAL_TRANSFORM_TRANSLATE_Z, GetLocalFloat(OBJECT_SELF, "AU_HIGH"));
     }
     ClearAllActions(TRUE);
     if (GetIsObjectValid(oTo) && !GetIsDead(oTo) && GetArea(oTo) == GetArea(OBJECT_SELF)) ActionMoveToObject(oTo, TRUE, 2.0);

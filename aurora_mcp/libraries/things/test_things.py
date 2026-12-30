@@ -23,6 +23,7 @@ import paper  # noqa: E402
 import recipes  # noqa: E402
 import shapebox  # noqa: E402
 import test_smallgame  # noqa: E402
+import walk  # noqa: E402
 import workshop  # noqa: E402
 import worlds  # noqa: E402
 from PIL import Image, ImageChops, ImageFilter, ImageFont, ImageStat  # noqa: E402
@@ -239,6 +240,21 @@ class Things(base.WithToolset):
 
 class InAModule(unittest.TestCase):
     """make_thing as an agent calls it, on paper. The blueprint lay in the hak. There the toolset can't open it, edit_blueprint took it for one of the game, and made once more it was as on its first day"""
+    def test_the_walk_map_of_a_stage_is_only_its_edge(self):
+        """The mayor "on the stage" stood before it: all of its ground was closed. Now nobody walks onto it, and whoever was put there can stand"""
+        with paper.opened(test_smallgame.world()) as module:
+            hall(module)
+            for what, there in (("a small stage", True), ("a table", False), ("a scaffold, 3 m high", False)):
+                code = self.make(module, what)
+                haks, files = tuple(module.haks()), module.haks()["my_things"]
+                with mock.patch.object(walk, "found_file", lambda name, _=(), files=files: (files[name], "")):
+                    walk.stage.cache_clear(), walk.footprint.cache_clear()
+                    inner, whole = walk.stage(code, haks), walk.footprint(code, haks)
+                self.assertEqual(bool(inner), there, what)
+                if there:
+                    self.assertTrue(all(0.1 < abs(a - b) < 0.15 for a, b in zip(inner, whole)), (inner, whole))  # for everybody and everything else all of it is in the way
+        walk.stage.cache_clear(), walk.footprint.cache_clear()
+
     def make(self, module, what, **more):
         said = str(module.call("make_thing", what=what, **more)[0])
         return re.search(r"blueprint (\w+)", said)[1]
