@@ -19,7 +19,7 @@ Wish = namedtuple("Wish", "shape main trim light lit other patterns fine size us
 # color of stripes; says: what is written on it
 SAYS = re.compile(r"""[,;]?\s*\b(?:(?:that |which |it )?(?:says?|reads?|saying|reading)|(?:with|has|having|bearing|carrying) (?:the |an? |some )?((?:[a-z]+ ){0,3}?)(?:words?|text|name|inscription|writing|letters?|"""
                   r"""lettering)(?: (?:on it|of|that says|saying|reading))?|inscribed(?: with)?|labell?ed|written on it|pointing to(?: the)?)\s*:?\s*(?:["“«]([^"”»]+)["”»]|'(.+)'(?!\w)|((?-i:[A-Z])(?:[^,;.]|,(?= (?:and )?(?-i:[A-Z])))*))""", re.I)
-FIRE = r"flames?|fire|light|glow|coals?|embers?"
+FIRE = r"flames?|fire|light|glow|coals?|embers?|eyes?"
 RIBBONS = re.compile(r"\bwith\s+(?P<first>(?:[\w-]+(?:\s*,\s*|\s+and\s+|\s+)){0,6}?)ribbons?\b(?:\s+in\s+(?P<last>[\w-]+(?:(?:\s*,\s*|\s+and\s+|\s+)[\w-]+){0,5}))?", re.I)  # of a maypole: these have the color, and not its pole
 # what lies on the boards of a market stall: "a vegetable stall", "a stall with fresh bread"
 GOODS = (("vegetables", r"vegetables?|veg|cabbages?|carrots?|turnips?|greengrocer(?:'?s)?"), ("fruit", r"fruits?|apples?|pears?|oranges?|plums?"), ("bread", r"breads?|loaves|bakery|bakers?(?:'?s)?|baker'?s|buns?|pies?|cakes?|pastries"), ("cheese", r"cheeses?"),
@@ -195,7 +195,7 @@ def heard(text, material="", pattern="", trim="", says=""):
     called = "rose arch" if name == "flower arch" and re.search(r"\broses?\b", whole) else called
     shape = recipes.SHAPES[name]
     main, second, light, lit, patterns, fine = "", "", "", [], [], 1.0
-    if shape.fire:  # "with blue flames", "with burning coals": it has a fire of its own
+    if shape.fire or name == "idol":  # "with blue flames", "with burning coals": it has a fire of its own, and an idol eyes
         shade = rf"(?:(?:dark|light|pale|bright) )?(?:{'|'.join(paintbox.known().colors)}|gold|silver)"
         if color := re.search(rf"\b({shade}) (?:{FIRE})\b|\b(?:burns|glows|shines|glowing|burning) (?:in )?({shade})\b", whole):
             light = f"glowing {color[1] or color[2]} light"

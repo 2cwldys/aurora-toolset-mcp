@@ -2744,6 +2744,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   hedge green. Test: `test_grown.Grown.test_a_color_is_that_of_the_leaves`.
 - **A new shape takes the words of others** (`things/grown.py: ALONE, NOT`, `maker.py: PLACED`): "a willow basket" became a tree and "a bench under a tree" was refused. Whoever adds a word that is also a
   material or a place lets the same list of sentences run before and after. Test: `test_grown.Grown.test_what_is_made_of_a_tree_or_stands_under_one_is_no_tree`.
+- **"A market cross" became a stall, and "a stone cross on steps" stairs** (`things/stately.py`): where no shape knows the whole phrase, one that knows a word of it is taken, and nothing is left over that would tell. Whoever
+  adds a shape asks for its usual names first and looks at what they give until now. Test: `test_stately.Stately.test_words_become_them_and_nobody_who_plays_them`.
 - **Hearing an area took four seconds before it began** (`earshot.py`, `scenes.py: sound`): the long background sounds of the game are packed (IMA ADPCM), and Python unpacked 25 s of rain number by
   number. The page does that itself now (`earshot.js: unpacked`), and a test holds both to the same numbers.
 - **A script that only a button of a window runs would be thrown out as unused** (`filenames.py: in_window`): what a window runs, opens and shows stands in a file with no fields. `in_window` tells it
