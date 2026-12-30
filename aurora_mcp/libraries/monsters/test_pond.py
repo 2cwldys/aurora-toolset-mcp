@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
-import find_game  # noqa: E402, F401  must come before nwn.environ is used
+import test_harness as base  # noqa: E402  (first: it keeps the tests away from the user's own files)
 import shelf  # noqa: E402
 
 shelf.load()
@@ -15,13 +15,17 @@ import moves  # noqa: E402
 import pond  # noqa: E402
 
 
-class Pond(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.ready = {}
-        for name in ("Frog", "Octopus"):
+class Pond(base.WithToolset):
+    ready = {}
+
+    def setUp(self):
+        super().setUp()
+        for one in self.materials()[:2]:  # gray noise for the pictures of the game, which GitHub doesn't have
+            one.start()
+            self.addCleanup(one.stop)
+        for name in ("Frog", "Octopus") if not self.ready else ():
             one = farmyard.animal(farmyard.KINDS[name], name)
-            cls.ready[name] = (one, {move.name: move for move in one.moves})
+            self.ready[name] = (one, {move.name: move for move in one.moves})
 
     def box(self, name, move, time):
         one, every = self.ready[name]

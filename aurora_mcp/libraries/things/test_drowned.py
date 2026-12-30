@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
-import find_game  # noqa: E402, F401  must come before nwn.environ is used
+import test_harness as base  # noqa: E402  (first: it keeps the tests away from the user's own files)
 from nwn import gff
 
 import creatures
@@ -38,7 +38,15 @@ def standing(*sentences):
     return {**files, "mine.git": out.getvalue()}
 
 
-class Shapes(unittest.TestCase):
+class Drawn(base.WithToolset):
+    def setUp(self):
+        super().setUp()
+        for one in self.materials()[:2]:  # gray noise for the pictures of the game, which GitHub doesn't have
+            one.start()
+            self.addCleanup(one.stop)
+
+
+class Shapes(Drawn):
     def test_each_has_its_words(self):
         for words, shape in (("six cracked marble pillars", "cracked pillar"), ("an amphora", "amphora"), ("two amphorae", "amphora"), ("a pot", "pot"), ("fishing nets hung up to dry", "drying nets"), ("nets that hang to dry between two poles", "drying nets"),
                              ("skulls on poles", "skull pole"), ("a stake with a skull on top", "skull pole"), ("a black stone idol with the head of an octopus", "octopus idol"), ("a statue of a sea god with tentacles instead of a beard", "octopus idol"),
@@ -62,7 +70,7 @@ class Shapes(unittest.TestCase):
         self.assertTrue(7.8 < high[0] - low[0] < 8.3 and high[1] - low[1] < 2.2, (low, high))
 
 
-class Sizes(unittest.TestCase):
+class Sizes(Drawn):
     def test_a_size_in_words(self):
         for words, axis, meters in (("a statue 4 m high", 2, 4), ("a fountain three meters wide", 0, 3), ("a two-meter high cage", 2, 2), ("a red ball two and a half meters wide", 0, 2.5), ("a statue of a king twice as tall as a man", 2, 3.6),
                                     ("a stone as tall as a man", 2, 1.8), ("a pillar three times as high as a man", 2, 5.4), ("a waist-high wall", 2, 1.0), ("a marble statue ten feet tall", 2, 3.05)):
@@ -76,8 +84,9 @@ class Sizes(unittest.TestCase):
                 maker.understood(words)
 
 
-class InAWish(unittest.TestCase):
+class InAWish(Drawn):
     def setUp(self):
+        super().setUp()
         for what, name, its in ((demands, "HEARS", [wished.hears]), (demands, "WHOLE", [wished.measured, wished.carved, wished.raised, wished.by_name]), (demands, "CHECKS", [wished.as_large, wished.checks])):
             here = mock.patch.object(what, name, its)
             here.start()
