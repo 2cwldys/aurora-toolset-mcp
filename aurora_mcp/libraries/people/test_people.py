@@ -141,7 +141,8 @@ class People(base.WithToolset):
             one = who(sentence)
             self.assertEqual((one.base, one.wears, one.unused), (base_, wears, []), sentence)
         self.assertEqual((who("a halfling archer").wears[1:], who("a human archer").wears[1:]), (["shortbow", "Arrow"], ["longbow", "Arrow"]))  # a longbow is too large for the small
-        for sentence, base_, title in (("a lizardfolk archer", "nw_oldwarra", "Lizardfolk Archer"), ("a lizardfolk", "nw_oldwarra", "Lizardfolk"), ("a lizardfolk shaman", "nw_oldmaga", "Lizardfolk Shaman")):  # the game has none that is called only that: it became a man
+        for sentence, base_, title in (("a lizardfolk archer", "nw_oldwarra", "Lizardfolk Archer"), ("a lizardfolk", "nw_oldwarra", "Lizardfolk"), ("a lizardfolk shaman", "nw_oldmaga", "Lizardfolk Shaman"),
+                                       ("two lizardmen", "nw_oldwarra", "Lizardman"), ("a lizardman shaman", "nw_oldmaga", "Lizardman Shaman"), ("a lizard man", "nw_oldwarra", "Lizard Man")):  # the game has none that is called only that: it became a man
             one = who(sentence)
             self.assertEqual((one.base, one.title, one.unused), (base_, title, []), sentence)
         self.assertIn("too large", " ".join(who("a halfling with a longbow").told))

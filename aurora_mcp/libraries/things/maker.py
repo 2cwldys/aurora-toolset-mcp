@@ -577,6 +577,12 @@ def title_of(wish):
     return " ".join(w.capitalize() for w in f"{how} {both}".split())
 
 
+def title_upon(what, first):
+    """The name of what stands on a pedestal: people speak of the pearl, and of a "Pearl on a Pedestal" both words are found. first: what the main part of it is"""
+    those = [row["thing"] for row in spread(what) or () if "thing" in row] if first.shape == "pedestal" else []
+    return f"{title_of(those[0])} on a {title_of(first)}" if len(those) == 1 else title_of(first)
+
+
 def first_of(what, parts=None, size=None, material="", pattern="", trim=""):
     """What the main part of it is: the thing gets its name from that"""
     rows = parts or (None if material or pattern or trim or size else spread(what)) or [{"what": what, "material": material, "trim": trim}]

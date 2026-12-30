@@ -179,6 +179,7 @@ def where(plan, area, ground, parts, acts, things, gate=None, known=()):
 
         def worth(n, part, act):
             wanted, called = roles_for(part, act), act.what if act and not re.fullmatch(rf"{company.DOOR}|{doing.ROOMS}", act.what) else ""
+            called = called or (act.to if act and act.do == "guard" else "")  # "guard the pearl": no furniture is called so, and it lies in one of the rooms all the same
             best = next((3 - 0.3 * k for k, role in enumerate(wanted) if seen[n][role]), 0) + (act is not None and act.do == "sit" and laid(n, wanted)) + (part.trade not in company.AT and they[n] > 0 and they[n] == max(they.values()))  # servants and guests come to the king, not to the table in the kitchen
             return best + 3 * any((whereto.fits(called, name) or " " in called and whereto.fits(called.partition(" ")[2], name)) and (int(x // TILE), int(y // TILE)) in every[n] for name, x, y in named if called)
         free = [(part, act) for part, act in zip(parts, acts) if not rooms_said(part, act, every)] or list(zip(parts, acts))  # a cook in the kitchen is no reason for a merchant to stand there, too

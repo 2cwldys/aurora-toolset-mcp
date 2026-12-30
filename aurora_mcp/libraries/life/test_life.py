@@ -659,6 +659,10 @@ class Places(World):
             self.assertEqual(living.where(plan, "a", None, [part], [act], things), [den])
             leaves = SimpleNamespace(do="guard", what="exit", to="", stations=())
             self.assertEqual(living.where(plan, "a", None, [part], [leaves], things, None, [("exit", 52.0, 55.0, 3.0)]), [den])
+        guards = SimpleNamespace(do="guard", what="", to="pearl", stations=())
+        for name, room in (("Pearl on a Pedestal", den), ("Barrel", store)):  # what no furniture is called was looked for by nobody, and they stood at the door
+            with mock.patch.object(company, "there", lambda *_: (None, None, [("Barrel", 5.0, 5.0), (name, 55.0, 55.0)])):
+                self.assertEqual(living.where(plan, "a", None, [part], [guards], [thing("table", 5, 5)]), [room])
 
     def test_nobody_stands_where_no_player_gets_to(self):
         """A chief stood behind an altar with a statue at his back: he was seen, and nobody could go up to him"""

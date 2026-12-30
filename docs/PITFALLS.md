@@ -2252,6 +2252,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **Two lizardmen were two men in chain mail, and four mummies were nobody.** The palette of the game says Lizardfolk, and "mummies" doesn't begin with "mummy". people.KNOWN_AS brings what people say
+  to what the palette says, and wanted.one_or_more writes each creature in the singular and in the plural. A word that everybody uses and the palette doesn't belongs into KNOWN_AS. (test_people,
+  People.test_an_archer_of_any_people_has_a_bow, and test_wanted, Wanted.test_several_of_a_creature_are_the_same_creature)
 - **"A merchant and three pack camels" brought three animals called Camel Guard, who stood guard at the door.** His pack are his men, and nobody had looked whether an animal stands behind that word. A
   word with two meanings is looked at together with the next one (`groups.MEN`; test_people, test_the_men_of_a_goblin_chief_are_goblins). In the same way the size of "a huge black scorpion" was lost,
   for only its color stood right before it (`farmyard.wanted`; test_farmyard, test_who_is_still_missing).
@@ -2752,6 +2755,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **A pearl of which nobody said where stood in a dead end between two rooms, and its guards at the front door.** The spot nearest to the middle of a temple belonged to no room at all. Inside a house
+  a thing goes into the largest room if its spot lies in none (jobs.in_a_passage). And living.where compares rooms only by what somebody is "at": whom or what they guard is in Act.to, for no furniture
+  is called a pearl, so it looks there, too. (test_roomsense, OnPaper.test_a_thing_of_which_nobody_said_where_stands_in_a_room, and test_life, Places.test_who_sits_goes_where_seats_are_at_the_table)
 - **A servant held out the cup of wine with his back to the king.** Whoever stands beside somebody looks where they look, as a queen beside her king does. Who gives, shows or tells them something
   turns to them (`company.at_target`, by `Act.to`; test_life.Places.test_who_gives_somebody_something_looks_at_them). Every check was content with it, and only the picture wasn't.
 - **Two merchants "in the shade of a sunshade" sat beside it, in the sun, and the check was content.** Everything counted as solid from edge to edge, and only right below an arch was there a place,
