@@ -1,5 +1,7 @@
 """Tests of the library monsters: a new body on the bones of a creature of the game"""
 import io
+import math
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -41,6 +43,44 @@ class Monsters(base.WithToolset):
             self.assertIn(f"{label} is the creature", said)
         with self.assertRaisesRegex(ValueError, "nothing was made. Say which one it is built like: moves_like="):  # black alone makes no bear
             monsters.alike("Black Terror", "It is evil.", table)
+
+    def walker(self):
+        """A trunk on two feet, and what makes its walk: far: how far a foot goes back under it, half of it before and half behind; up: how high all of it is"""
+        root = moves.Bone("c", None, (0, 0, 0), (0, 0, 0, 1))
+        trunk = moves.Bone("trunk", root, (0, 0, 1), (0, 0, 0, 1))
+        feet = [moves.Bone(name, trunk, (x, 0, -1), (0, 0, 0, 1)) for name, x in (("lfoot", -0.2), ("rfoot", 0.2))]
+        for bone, (x, y, z), (wide, deep, high) in ((trunk, (0, 0, 1), (0.2, 0.2, 0.8)), (feet[0], (-0.2, 0, 0), (0.05, 0.1, 0.1)), (feet[1], (0.2, 0, 0), (0.05, 0.1, 0.1))):
+            bone.spots = [(x + a * wide, y + b * deep, z + c * high) for a in (-1, 1) for b in (-1, 1) for c in (0, 1)]
+
+        def walk(far=0.5, up=0.0, name="cwalk", **more):
+            left = [(0, (-0.2, far / 2, -1)), (0.5, (-0.2, -far / 2, -1)), (0.75, (-0.2, 0, -0.8)), (1, (-0.2, far / 2, -1))]
+            right = [(0, (0.2, -far / 2, -1)), (0.25, (0.2, 0, -0.8)), (0.5, (0.2, far / 2, -1)), (1, (0.2, -far / 2, -1))]
+            return moves.Move(name, 1.0, places={"trunk": [(0, (0, 0, 1 + up))], "lfoot": left, "rfoot": right}, **more)
+        return [root, trunk, *feet], walk
+
+    def test_a_movement_that_looks_wrong_is_told(self):
+        """Each with exactly one fault, and beside it one that is still fine"""
+        bones, walk = self.walker()
+        told = lambda move, donor=None: moves.judged(bones, move, donor or walk(), 1.8)[0]
+        nods = lambda *keys: walk(turns={"trunk": [(when, (0, math.sin(math.radians(much / 2)), 0, math.cos(math.radians(much / 2)))) for when, much in keys]})
+        self.assertEqual(told(walk()), [])
+        self.assertEqual((told(walk(up=-0.05)), told(walk(up=0.05))), ([], []))
+        self.assertRegex(" ".join(told(walk(up=-0.2))), r"^CHECK cwalk: at \d\.\d\d s it is 0\.20 m deeper in the ground than the donor\.")
+        self.assertRegex(" ".join(told(walk(up=0.4))), r"^CHECK cwalk: its feet are never on the ground, 0\.40 m too high\.")
+        self.assertRegex(" ".join(told(nods((0, 0), (0.5, 0), (0.52, 60), (1, 0)))), r"^CHECK cwalk: trunk jerks at 0\.50 s \(3000 degrees a second\)")
+        self.assertEqual(told(nods((0, 0), (0.5, 0), (0.52, 20), (1, 0))), [])
+        self.assertEqual(told(nods((0, 0), (0.5, 0), (0.52, 60), (1, 0)), nods((0, 0), (0.5, 0), (0.52, 55), (1, 0))), [])  # its donor is as quick
+        turned = nods((0, 0), (0.5, 10), (0.52, 10), (1, 0))
+        turned.turns["trunk"][2] = 0.52, tuple(-v for v in turned.turns["trunk"][2][1])
+        self.assertEqual(told(turned), [])  # the same turn, written the other way
+
+    def test_a_walk_with_shorter_steps_gets_a_shorter_way(self):
+        """Or it slides over the ground"""
+        bones, walk = self.walker()
+        for far, part in ((0.5, None), (0.49, None), (0.25, 0.5), (0.8, 1.6)):
+            found = moves.judged(bones, walk(far), walk(), 1.8)[1]
+            self.assertEqual(found and round(found, 3), part, far)
+        self.assertIsNone(moves.judged(bones, walk(0.25, name="ca1slashl"), walk(name="ca1slashl"), 1.8)[1])  # a blow goes nowhere
 
     def test_a_monster_gets_bones(self):
         """A creature with a trunk and an arm that is turned by 90 degrees; the new one is a box around each, and an eye that names its bone"""
@@ -104,7 +144,12 @@ class Monsters(base.WithToolset):
                 self.assertIn("event 0.5000 hit", own.split("newanim ca1slashl")[1])  # the moment of the blow stays
                 self.assertEqual(film.height, 2 * 184)
                 for bad, why in ((own.replace("event 0.5000 hit", "event 0.5000 miss"), "lost its events"), (own.replace("newanim ca1slashl", "newanim cslap"), "is no movement"),
-                                 (own.replace("  node dummy arm\n    parent trunk", "  node dummy arm\n    parent head", 1), "other bones")):
+                                 (own.replace("  node dummy arm\n    parent trunk", "  node dummy arm\n    parent head", 1), "other bones"),
+                                 (own.replace("node dummy arm\n  parent trunk", "node dummy arm\n  parent head", 1), "the bone arm is not where it belongs"),
+                                 (own.replace("newanim ca1slashl my_beast\n  length 1.0000", "newanim ca1slashl my_beast\n  length 1.2000"), "ca1slashl has another length"),
+                                 (re.sub(r"(newanim ca1slashl.*?\n      )0\.5000( 0)", r"\g<1>1.5000\2", own, count=1, flags=re.S), "ca1slashl: the times of arm are out of order"),
+                                 (re.sub(r"newanim ca1slashl.*?doneanim ca1slashl my_beast\n", "", own, flags=re.S).replace("my_beast c_older", "my_beast c_none"), "would be missing: ca1slashl")):
+                    self.assertNotEqual(bad, own, why)
                     with self.assertRaisesRegex(ValueError, why):
                         moves.compatible(bad, "my_beast", skeletons.skeleton("c_test")[0], "c_test", 2)
                 with self.assertRaisesRegex(ValueError, "The game times ca1slashl itself"):

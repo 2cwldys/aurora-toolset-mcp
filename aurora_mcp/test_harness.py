@@ -1073,6 +1073,43 @@ class Tests(WithToolset):
         self.assertLess(mender.light(out[0].material.picture.getpixel((40, 40))), 140)
         self.assertGreater(mender.compared([none], out).width, 1000)
 
+    def page(self, dots):
+        """A picture that was painted for one model: nowhere else it looks as in its middle"""
+        page = Image.effect_noise((dots, dots), 60).convert("RGBA")
+        page.paste("#402010", (0, dots // 3, dots, dots * 2 // 3))
+        return page
+
+    def test_what_only_you_can_mend_is_told(self):
+        """Each with exactly one fault, and beside it one that is fine: a wall that is missing, too few dots, and a layout that got lost"""
+        left = lambda *parts: mender.mended(parts)[2]
+        house = self.solid((-3, -4, 0), (3, 4, 4))
+        front = [n for n, f in enumerate(house.faces) if all(house.spots[c][1] == -4 for c in f)]
+        self.assertEqual((len(front), left(house)), (2, []))
+        self.assertRegex(" ".join(left(house.like(house.spots, house.normals, house.laid, [f for n, f in enumerate(house.faces) if n not in front]))), "^From the front .*as if a wall were missing")
+
+        large = lambda dots: self.solid((-1.5, -1.5, 0), (1.5, 1.5, 3), self.stuff("skin", self.page(dots)), laid=1 / 3)
+        self.assertEqual(left(large(128)), [])
+        self.assertRegex(" ".join(left(large(64))), "^skin: only 21 dots for a meter, so it looks blurred")
+
+        edge = Image.linear_gradient("L").rotate(90).resize((64, 64))
+        coat = Image.merge("RGBA", (edge, Image.effect_noise((64, 64), 60), edge, Image.new("L", (64, 64), 255)))  # it doesn't fit together, so it is no wall
+        for picture, told in ((coat, True), (self.stuff().picture, False)):
+            box = self.solid(material=self.stuff("coat", picture))
+            self.assertEqual(any("coat: if its picture was painted for this model, the layout got lost" in line for line in
+                                 left(box.like(box.spots, box.normals, [(0.3, 0.3)] * len(box.spots), box.faces))), told)
+
+    def test_a_painted_picture_goes_on_from_the_face_beside_it(self):
+        """One triangle of three painted boxes has no layout. More of them can't be guessed any more"""
+        stuff, parts = self.stuff("skin", self.page(128)), [self.solid((n * 1.2, 0, 0), (n * 1.2 + 1, 1, 1), name=f"box{n}", laid=0.25) for n in range(3)]
+        parts = [p.like(p.spots, p.normals, p.laid, p.faces, material=stuff) for p in parts]
+        one, at = parts[2], len(parts[2].spots)
+        lost = one.like(one.spots + [one.spots[c] for c in one.faces[0]], one.normals + [one.normals[c] for c in one.faces[0]], one.laid + [(0, 0)] * 3, [(at, at + 1, at + 2), *one.faces[1:]])
+        out, done, left = mender.mended([*parts[:2], lost])
+        self.assertRegex(" ".join(done), "^skin: the picture was not laid on 3% of the surface, and goes on there now from the faces beside it")
+        self.assertEqual(left, [])
+        laid = lambda parts: {(tuple(round(v, 4) + 0.0 for v in p.spots[c]), tuple(round(v, 4) + 0.0 for v in p.laid[c]), p.normals[c]) for p in parts for f in p.faces for c in f}
+        self.assertEqual(laid(out), laid(parts))
+
     def gltf_with_everything(self, path, **material):
         """A file with an object in another one, mirrored; bones with weights; a shape key; painted corners; a movement; and two layouts"""
         box, raw, views, forms = self.solid(), bytearray(), [], []
