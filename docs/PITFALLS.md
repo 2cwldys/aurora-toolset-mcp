@@ -1333,6 +1333,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"At his feet sits a jester, and a servant brings the king wine": the jester brought it.** A place that comes first was only known with "the", and "at his side" was taken for something that is
+  worn. `whoswho.FEET_FIRST` tells it the other way round, "a jester sits at his feet", with each letter still at its place in the wish; and a "stands" before "a queen" is no market stall
+  (test_settled.Settled.test_at_his_feet_may_come_first). It was found by saying each example of a wiki page once before it went out.
 - **A groom who brushes a horse was seen working, and was called wrong.** The horse is somebody himself, so the words of the deed ended before it, and "brushes" alone has no movement. The check asks
   the call what is brushed (`deeds.deed`), and a line above the head counts when it begins with the verb (test_deeds.Deeds.test_whom_somebody_does_it_to_is_somebody_too).
 - **"Three pack camels" were three people who packed camels, and "a camel driver" was a camel.** An animal's name before a trade belongs to the trade, and what looks like a verb may be part of a name.

@@ -207,7 +207,7 @@ def hears(wish, so_far=()):
         if isinstance(one, Again) and OF_THEM.match(wish, one.start):  # the call for all of them says what each part does
             whole = next((other.how for other in so_far if other.kind == "person" and other.words == one.words), "")
         begin = lambda at: one.start if isinstance(one, Again) and not wish[one.end:at].strip() else at  # with their name, which nobody else hears a second time
-        if isinstance(one, Demand) and (hit := TURNED.search(wish[:one.start]) or LED.search(wish[:one.start])) and (hit["place"].lower() in one.how.lower() or re.search(r"\s(?:him|her)$", hit["place"], re.I)) and not any(hit.start("all") < other.end and other.start < one.start for other in so_far if other.kind in ("person", "talk", "quest")):
+        if isinstance(one, Demand) and (hit := TURNED.search(wish[:one.start]) or LED.search(wish[:one.start])) and (hit["place"].lower() in one.how.lower() or re.search(r"\s(?:him|her)$", hit["place"], re.I) or AT_HIS_FEET.fullmatch(f" {hit['place']}") and " beside " in one.how) and not any(hit.start("all") < other.end and other.start < one.start for other in so_far if other.kind in ("person", "talk", "quest")):
             add(*hit.span("all"), "doing", about, 1, one.how)
         for hit in HAPPENED.finditer(wish, one.end, till):
             add(hit.start(), hit.end(), "talk", one.words, 1, WRITE.format(who=who, more=f", where they say that they {re.sub(r'^who ', '', hit[0], flags=re.I)}"))

@@ -5,6 +5,7 @@ import re
 from typing import NamedTuple
 
 import cast
+import demands
 import groups
 
 ONE = rf"(?!{cast.NO_NAME}\b)[A-ZÀ-Þ](?:[\w-]|['’](?!s\b))*[a-zà-ÿ]"
@@ -53,6 +54,8 @@ RANKED = re.compile(rf"(?<![\w'’-])(?P<rank>{RANK}|{'|'.join(CLERGY)})\s+(?P<n
 WITH_RANK = re.compile(rf"(?:{RANK}|{'|'.join(CLERGY)})\s+(?P<name>{ONE})")  # "The priest, Father Aldous": his trade is told already
 # "a crook in his hand", "a wreath on her head": where it is worn goes without saying
 WHERE = re.compile(r"\s+(?:around|round|on|at|in|over|upon)\s+(?:his|her|their|its)\s+(?:neck|head|(?:left |right )?hands?|shoulders?|face|feet|belt|back|collar|waist|hips?|side|arms?|fingers?|chest|brow)(?![\w-])", re.I)
+# "At his feet sits a jester": as "a jester sits at his feet"
+FEET_FIRST = re.compile(rf"{START}(?P<a>at)(?P<place>\s+(?:his|her)\s+(?:feet|side))\s+(?P<does>{demands.STANDS})\s+(?P<who>(?:(?!\b(?:and|but|while|who|that)\b)[^.,;:!?\n])*[\w'’-](?:\s+and\s+(?:an?|two|three|his|her)\s+(?:[\w-]+\s+)?[\w-]+(?=\s*(?:[.,;!?\n]|$)))?)", re.I)
 HAS = r"has(?!\s+(?:been|never|not|just|already|to|no|nothing|something|somebody|lost|found|gone|taken|stolen|hidden|come|seen|heard|fled|left|become|got|won|made|sworn|fallen|broken|forgotten|run|given|died|escaped|disappeared|vanished|arrived|returned|killed|worked|lived|waited|promised|refused|decided)\b)"  # "She has lost her slate" is nothing that she wears
 LATER = re.compile(rf"(?:^|(?<=[.!?;\n]))\s*(?:(?:But|And|Also),?\s+)?(?P<sub>{ONE}|He|She)\s+(?P<does>(?:wears|{HAS}|carries|holds|is\s+(?:wearing|carrying|holding|dressed\s+in|clad\s+in))\s+[^.!?;\n]+)", re.M)
 # "Marla stirs the soup and has red hair"
@@ -96,6 +99,9 @@ def told(wish, somebody):
     out = Told(wish, (*range(len(wish)),))
     for start, end, pieces in groups.each_apart(wish, somebody):  # "Mira wears a green dress, Jorin a blue coat", "Mira sits at the bar, Jorin at the table"
         out = out.put(start, end, *pieces)
+    for hit in [*FEET_FIRST.finditer(out.text)][::-1]:
+        if any(somebody(word) or cast.THERE_AT_HIS_FEET.fullmatch(word) for word in re.findall(r"[\w'’-]+", hit["who"].lower())):  # and not "at his side hangs a sword"
+            out = out.put(*hit.span(), hit.span("who"), " ", hit.span("does"), " a", (hit.start("a") + 1, hit.end("a")), hit.span("place"))
     out, titled = she_or_he(name_behind(out, somebody), somebody), {}
     for hit in [*HE_IS.finditer(out.text)][::-1]:  # "A smith works in the forge. He is Borin, an old dwarf"
         if one := only_one(out.text[:hit.start("sub")], somebody):

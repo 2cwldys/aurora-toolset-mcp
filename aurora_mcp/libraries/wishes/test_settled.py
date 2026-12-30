@@ -39,6 +39,16 @@ def every(line):
 
 
 class Settled(unittest.TestCase):
+    def test_at_his_feet_may_come_first(self):
+        """Of "at his feet sits a jester, and a servant brings the king wine" it was the jester who brought it, and "at his side stands a queen" asked for a market stall"""
+        wish = "A throne room. A king sits on the throne. At his feet sits a jester, and a servant brings the king a cup of wine."
+        self.assertEqual(self.lines(wish), ["A king sits on the throne", "a jester sits beside the king", "a servant brings the king a cup of wine"])
+        self.assertEqual([one.words for one in self.of(wish, "doing")], ["sits on the throne", "At his feet sits", "brings the king a cup of wine"])
+        wish = "A throne room. A queen sits on the throne. At her feet sit two children, and at her side stands an old knight."
+        self.assertEqual(self.lines(wish), ["A queen sits on the throne", "two children sit beside the queen", "an old knight stands beside the queen"])
+        self.assertEqual(self.of(wish, "thing"), [])
+        self.assertEqual(self.lines("A hall. A knight stands at the door. At his side hangs a sword."), ["A knight stands at the door"])
+
     def test_who_looks_after_animals_is_one_person(self):
         """Of "a camel driver" only "a camel" was heard, and of "a goat herder" a goat herder and a herder"""
         for wish, who in (("A yard. A camel driver in a white robe waters the camels.", ["A camel driver", "the camels"]), ("A yard. A goat herder with a staff counts his goats.", ["A goat herder", "his goats"]), ("A yard. A horse thief hides behind the hay.", ["A horse thief"]),

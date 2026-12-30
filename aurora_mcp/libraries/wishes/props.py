@@ -62,7 +62,7 @@ def stood_at(wish, some):
         for hit in STOOD_AT.finditer(wish, act.start, act.start + len(act.words)) if him else ():
             noun, place = furniture.one_of(hit["noun"].lower()), act.place or him.place
             start, end = hit.span("what")
-            if NO_PROP.fullmatch(hit["it"]) or noun in ("stage", "platform", "podium") and hit["first"].lower() not in ("a", "an") or any(one.many and not one.about and one.kind != "mood" and (one.start < end and start < one.end or one.kind != "person" and re.search(rf"\b{re.escape(noun)}", one.words, re.I) and place in (one.place, "")) for one in some if one.kind != "doing"):
+            if NO_PROP.fullmatch(hit["it"]) or re.search(r"\b(?:his|her|their|its)\s+(?:sides?|feet)\b", hit["what"], re.I) or noun in ("stage", "platform", "podium") and hit["first"].lower() not in ("a", "an") or any(one.many and not one.about and one.kind != "mood" and (one.start < end and start < one.end or one.kind != "person" and re.search(rf"\b{re.escape(noun)}", one.words, re.I) and place in (one.place, "")) for one in some if one.kind != "doing"):
                 continue
             if (words := f"{'some' if noun != hit['noun'].lower() else 'an' if hit['it'][0].lower() in 'aeiou' else 'a'} {hit['it']}") not in known:
                 known[words] = next((one for one in demands.heard(f"There {'are' if words[:4] == 'some' else 'is'} {words}.") if one.kind and one.start == len("There are ") - (words[:4] != "some")), None)
