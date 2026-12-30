@@ -1,0 +1,92 @@
+"""Tests of what grows: trees and hedges from a sentence"""
+import re
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import test_harness as base  # noqa: E402  (first: it keeps the tests away from the user's own files)
+
+import maker  # noqa: E402
+import paper  # noqa: E402
+import test_smallgame  # noqa: E402
+from test_guests import hall  # noqa: E402
+
+
+class Grown(base.WithToolset):
+    def test_words_become_trees_of_their_kind(self):
+        for words, shape in (("an old oak tree", "tree"), ("an oak", "tree"), ("a birch, 6 m tall", "birch tree"), ("a weeping willow", "willow tree"), ("an apple tree", "apple tree"), ("two pines", "fir tree"),
+                             ("a christmas tree", "fir tree"), ("a tree in autumn", "autumn tree"), ("a cherry tree in bloom", "blossom tree"), ("a dead oak", "bare tree"), ("a birch without leaves", "bare tree"),
+                             ("a low hedge 6 m long", "hedge")):
+            with self.subTest(words):
+                wish = maker.understood(words)
+                self.assertEqual((wish.shape, wish.unused), (shape, ""))
+        self.assertEqual(maker.understood("a fir tree 12 m high").size[2], 12)
+
+    def test_what_is_made_of_a_tree_or_stands_under_one_is_no_tree(self):
+        for words, shape in (("an oak chest", "chest"), ("a pine table", "table"), ("a birch bench", "bench"), ("a wooden bench under a tree", "bench"), ("a stone table in the shade of an old willow", "table"),
+                             ("a well beside a pine tree", "well"), ("a swing under the big tree", "swing"), ("a tree stump", "tree stump"), ("a barrel of apples", "barrel")):
+            with self.subTest(words):
+                wish = maker.understood(words)
+                self.assertEqual(wish.shape, shape)
+                self.assertNotIn("tree", wish.unused)
+        self.assertEqual(maker.understood("a wooden bench under an oak").trim, "")
+        for words in ("a willow basket", "a tree house", "a palm tree", "a coat tree", "a family tree", "a hedge maze", "a hedge witch"):
+            with self.subTest(words), self.assertRaises(ValueError):
+                maker.understood(words)
+
+    def test_a_color_is_that_of_the_leaves(self):
+        def colors(words):
+            parts = maker.made(words)[0]
+            return [[round(v) for v in base_color(part)] for part in parts if "_leaf" in part.material.name], [base_color(part) for part in parts if "_leaf" not in part.material.name][0]
+        (green,), wood = colors("a tree")
+        (red,), same = colors("a tree with red leaves")
+        self.assertGreater(green[1], green[0])
+        self.assertGreater(red[0], 2 * red[1])
+        self.assertLess(max(abs(a - b) for a, b in zip(wood, same)), 3)  # its trunk was red
+        hedge = colors("a hedge with white flowers")[0]
+        self.assertEqual(len(hedge), 2)  # it stays green, and white is only what blooms
+        self.assertEqual(sorted(one[1] > one[0] + 5 for one in hedge), [False, True], hedge)
+        self.assertEqual(maker.understood("a crystal tree").main, "crystal")
+
+    def test_leaves_are_seen_from_both_sides_and_have_gaps(self):
+        for words in ("a tree", "a birch", "a willow", "a fir tree", "a blossom tree"):
+            parts = maker.made(words)[0]
+            leaves = [part for part in parts if "_leaf" in part.material.name]
+            self.assertTrue(leaves, words)
+            self.assertLess(sum(len(part.faces) for part in parts), 6000, words)
+            for part in leaves:
+                self.assertEqual(part.material.image().getchannel("A").getextrema(), (0, 255), words)
+                one, other = part.faces[0], part.faces[2]
+                self.assertEqual({part.spots[n] for n in one} | {part.spots[n] for n in part.faces[1]}, {part.spots[n] for n in other} | {part.spots[n] for n in part.faces[3]})
+
+    def test_only_the_trunk_is_in_the_way_and_a_hedge_is(self):
+        """A fir closed a ring of 5 m, and an apple tree a spot below each apple that hangs low"""
+        with paper.opened(test_smallgame.world()) as module:
+            hall(module)
+            for words, wide in (("a fir tree", 1.0), ("a willow", 2.2), ("an apple tree", 1.3), ("a tree 4 m high", 1.3), ("a dead tree 3 m high", 1.0)):
+                sides = self.blocked(module, words)
+                self.assertLess(max(sides), wide, words)
+                self.assertGreater(min(sides), 0.2, words)
+            sides = self.blocked(module, "a hedge 4 m long")
+            self.assertGreater(max(sides), 3.7)
+            self.assertGreater(min(sides), 0.5)
+
+    def blocked(self, module, words):
+        """How wide and how deep the ground is that nobody walks on"""
+        said = str(module.call("make_thing", what=words)[0])
+        self.assertNotIn("separate parts", said)
+        ground = module.haks()["my_things"][re.search(r"blueprint (\w+)", said)[1] + ".pwk"].decode("ascii")
+        spots = [tuple(map(float, row)) for row in re.findall(r"^    (-?[\d.]+) (-?[\d.]+) 0\.0$", ground, re.M)]
+        return [max(side) - min(side) for side in zip(*spots)]
+
+
+def base_color(part):
+    """The mean of what can be seen of its picture"""
+    from PIL import ImageStat
+    picture = part.material.image()
+    return ImageStat.Stat(picture.convert("RGB"), picture.getchannel("A").point(lambda v: 255 if v > 128 else 0)).mean
+
+
+if __name__ == "__main__":
+    unittest.main()

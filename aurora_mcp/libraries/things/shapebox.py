@@ -6,8 +6,9 @@ import random
 from collections import defaultdict
 from typing import NamedTuple
 
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageStat
 
+import gamepictures
 import glb
 import paintbox
 from mender import across, cross, dot, less
@@ -32,6 +33,42 @@ class Look(NamedTuple):
 
     def with_(self, *patterns, **more):
         return self._replace(patterns=patterns, **more)
+
+
+class Leaves(NamedTuple):
+    """A picture with gaps, for what is no body: leaves, needles, moss that hangs down"""
+    picture: str                   # its name in the game
+    strong: float = 1.0            # its light
+    color: tuple | None = None     # it gets this one, None: it has its own
+    part: tuple = (0.0, 0.0, 1.0, 1.0)  # which part of it, from its left lower corner
+
+    def drawn(self, side=256):
+        """Its picture. Where the game has none of that name, some leaves are painted"""
+        try:
+            page = gamepictures.opened(self.picture)
+        except ValueError:
+            page = painted_leaves()
+        page = page.crop((round(self.part[0] * page.width), round((1 - self.part[3]) * page.height), round(self.part[2] * page.width), round((1 - self.part[1]) * page.height)))
+        page = page.resize((side, side), Image.Resampling.LANCZOS)
+        clear, light = page.getchannel("A"), page.convert("RGB")
+        if self.color:
+            gray = light.convert("L")
+            mean = ImageStat.Stat(gray, clear).mean[0] or 1
+            light = Image.merge("RGB", [gray.point(lambda v, c=c: min(255, round(c * v / mean))) for c in self.color])
+        light = light.point(lambda v: min(255, round(v * self.strong)))
+        return Image.merge("RGBA", (*light.split(), clear.point(lambda v: 255 if v > 96 else 0)))
+
+
+def painted_leaves(side=256):
+    """A tuft of leaves for a game without such a picture"""
+    page, chance = Image.new("RGBA", (side, side), (58, 84, 38, 0)), random.Random(3)
+    draw = ImageDraw.Draw(page)
+    for _ in range(420):
+        a, far, long, way = chance.uniform(0, 6.28), 0.44 * side * math.sqrt(chance.random()), side * chance.uniform(0.035, 0.06), chance.uniform(0, 6.28)
+        x, y, much = side / 2 + far * math.cos(a), side / 2 + far * math.sin(a), chance.uniform(0.7, 1.35)
+        tip = lambda t, w: (x + long * t * math.cos(way) - w * long * math.sin(way), y + long * t * math.sin(way) + w * long * math.cos(way))
+        draw.polygon([tip(-1, 0), tip(0, 0.45), tip(1, 0), tip(0, -0.45)], fill=(round(58 * much), round(92 * much), round(38 * much), 255))
+    return page
 
 
 class Field(NamedTuple):
@@ -73,6 +110,7 @@ class Builder:
     """Collects triangles: each lies in a Field, and belongs to an object by its name. seed: for what is made by chance; sides: how many, if somebody says it"""
     def __init__(self, main, trim, seed=0, sides=None):
         self.main, self.trim, self.plain, self.seed, self.sides = main, trim, main and main.with_(), seed, sides
+        self.leaves = []  # (name, Leaves, [(spot, where in the picture)] * 4, the way of the light)
         self.others, self.faces, self.name, self.place, self.prefix, self.size, self.other, self.light = [], [], "body", STILL, "", 1.0, None, ""  # prefix: before the names of what moves, if there are several things; size: of all of it
 
     # ---- what things are made of ----
@@ -175,6 +213,12 @@ class Builder:
         a, b, c, d = corners
         self.face(field, (a, b, c))
         self.face(field, (a, c, d))
+
+    def leaf(self, leaves, corners, light, part=(0.0, 1.0)):
+        """A surface with a picture that has gaps, seen from both sides. corners: from the left lower one around; light: which way it takes it, that of the whole crown and not its own, or each surface would show;
+        part: how much of the height of the picture is on it"""
+        way = tuple(dot(row, light) for row in self.place[0])
+        self.leaves.append((self.name, leaves, [(self.spot(p), at) for p, at in zip(corners, ((0, part[0]), (1, part[0]), (1, part[1]), (0, part[1])))], glb.unit(way)))
 
     # ---- simple bodies ----
     def block(self, wide, deep, high, look=None, at=(0, 0, 0), turn=(0, 0, 0), edge=None, looks=None, without=()):
@@ -574,4 +618,17 @@ def finished(builder, name, sharp=SHARP, most=PAGE, *, alive=False):
                     face.append(known[key])
                 part.faces.append(tuple(face))
             out += objects.values()
-    return out
+    known = {}
+    for object_, leaves, corners, way in builder.leaves:
+        if (object_, leaves) not in known:
+            material = next((part.material for (_, other), part in known.items() if other == leaves), None) or glb.Material(f"{name}_leaf{len({other for _, other in known}) or ''}", (1, 1, 1, 1), leaves.drawn(), False)
+            known[object_, leaves] = glb.Part(material, [], [], [], [], object_)
+        part = known[object_, leaves]
+        for order in ((0, 1, 2, 3), (3, 2, 1, 0)):
+            first = len(part.spots)
+            for n in order:
+                part.spots.append(corners[n][0])
+                part.normals.append(way)
+                part.laid.append(corners[n][1])
+            part.faces += [(first, first + 1, first + 2), (first, first + 2, first + 3)]
+    return out + [*known.values()]

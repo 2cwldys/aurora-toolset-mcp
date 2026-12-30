@@ -2737,6 +2737,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **An empty walk map is no missing one** (`walk.py: floor`): the deep water of the sewers has a walk map without one triangle, which says that nobody walks there. It was taken for "not known", and a
   fence with two rats stood at the bottom of the basin.
 - **A thing without a walk map counts as free ground** (`recipes.py: solid`): people were placed in the pole of a maypole. Only what one can walk through is made without one.
+- **Nobody could walk under a willow** (`modelbox.py: GIVES_WAY, together`): all that is lower than 1.8 m made the walk map, so a fir closed a ring of 5 m and an apple tree one more spot below each low
+  apple. The material of leaves (`_leaf`) and the object of boughs (`boughs`) give way now. A hedge still blocks: below its leaves it has a body. Who hangs something low that nobody bumps into calls its object
+  so. Parts of one material became one part, and the name of the object was gone before anybody asked for it. Test: `test_grown.Grown.test_only_the_trunk_is_in_the_way_and_a_hedge_is`.
+- **"A tree with red leaves" had a red trunk** (`things/maker.py: understood, GROWN`): a color goes to the main material of a thing. For what grows it belongs to the leaves, and flowers on a hedge leave the
+  hedge green. Test: `test_grown.Grown.test_a_color_is_that_of_the_leaves`.
+- **A new shape takes the words of others** (`things/grown.py: ALONE, NOT`, `maker.py: PLACED`): "a willow basket" became a tree and "a bench under a tree" was refused. Whoever adds a word that is also a
+  material or a place lets the same list of sentences run before and after. Test: `test_grown.Grown.test_what_is_made_of_a_tree_or_stands_under_one_is_no_tree`.
 - **Hearing an area took four seconds before it began** (`earshot.py`, `scenes.py: sound`): the long background sounds of the game are packed (IMA ADPCM), and Python unpacked 25 s of rain number by
   number. The page does that itself now (`earshot.js: unpacked`), and a test holds both to the same numbers.
 - **A script that only a button of a window runs would be thrown out as unused** (`filenames.py: in_window`): what a window runs, opens and shows stands in a file with no fields. `in_window` tells it

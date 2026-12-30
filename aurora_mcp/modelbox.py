@@ -162,11 +162,12 @@ def sized(parts, said, height=None, up=2):
 
 
 def together(parts):
-    """One part for each material"""
+    """One part for each material, and one more for those of its objects that give way"""
     out = {}
     for p in parts:
-        if (whole := out.get(id(p.material))) is None:
-            whole = out[id(p.material)] = glb.Part(p.material, [], [], [], [])
+        key = id(p.material), bool(GIVES_WAY.search(p.name or ""))
+        if (whole := out.get(key)) is None:
+            whole = out[key] = glb.Part(p.material, [], [], [], [], p.name if key[1] else "")
             whole.links = [] if p.links is not None else None
         at = len(whole.spots)
         whole.spots += p.spots
@@ -181,11 +182,12 @@ def together(parts):
 def pictures(parts, name, held=False):
     """[the picture's name for each part], {file: bytes}. held: of something that is worn or held, where a light with clear spots needs another form"""
     from PIL import Image
-    names, files = [], {}
+    names, files, known = [], {}, {}
     for n, part in enumerate(parts):
-        names.append(part.material.of_game or (name if n == 0 else f"{name}_{n}"))
-        if part.material.of_game:
+        names.append(part.material.of_game or known.get(id(part.material)) or (name if n == 0 else f"{name}_{n}"))
+        if part.material.of_game or id(part.material) in known:
             continue
+        known[id(part.material)] = names[-1]
         picture = part.material.image()
         clear, mirror = picture.getchannel("A").getextrema()[0] < 250, part.material.mirror if held else None
         if mirror and not clear:
@@ -300,6 +302,9 @@ def hull(spots):
     return sides
 
 
+GIVES_WAY = re.compile(r"_leaf\d*$|^boughs(\W|\d|_|$)")  # the material of leaves, and the object of the boughs: one walks under a tree, up to its trunk
+
+
 def feet(parts, highest=STEP):
     """The ground a thing stands on: a polygon for each part that is apart from the others below the height of a person. An arch can be walked through."""
     pieces, spot_of = [], {}
@@ -412,6 +417,7 @@ def placeable(code, title, path, height=None, solid=True, use="static", haks=(),
         moving.checked(files[f"{code}.mdl"].decode("ascii"), code)
     standing = [p for bone, some in grouped.items() for p in some if not any(k.get(bone) and len(k[bone]) > 1 for s in ("default", "on") if s in made
                                                                              for k in (made[s][0].turns, made[s][0].places))] if moved else parts
+    standing = [p for p in standing if not GIVES_WAY.search(p.material.name) and not GIVES_WAY.search(p.name or "")]
     areas = feet(standing) if solid else []  # what turns all the time, such as the sails of a mill, is in nobody's way
     files[f"{code}.pwk"] = walk_map(code, rim(low, high), low, high, "rim") if solid == "rim" else walk_map(code, areas, low, high)
     said.append("People walk around it, and whom make_person puts \"on the stage\" stands on it." if solid == "rim" else f"People walk around {'it' if len(areas) == 1 else f'its {len(areas)} separate parts, and between them where there is room'}." if areas else

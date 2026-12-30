@@ -38,7 +38,7 @@ FILL = r"\b(hey|hi|please|can|could|would|you|we|us|me|my|i|i'd|i'll|want|wants|
 CUT = re.compile(r"\s*(?:[,;:!?]|\.(?!\d)|\b(?:with|having|has|have|whose|made (?:of|from|out of)|out of|of|in|covered|decorated|trimmed|inlaid|studded with|bound in|plus|but|and|"
                  r"is|are|it'?s|its|gonna be|going to be|will be|should be|on (?:the|its|it|all|every|each|top)|from|for)\b)\s*")
 # what follows says where it is, and names another thing: "a net hanging from a post" became a post, "a crate near the dock" a platform
-PLACED = re.compile(r"\b(?:near|at (?:the|an?)|next to|beside|besides|close to|in front of|behind|hung from|(?:hanging|dangling) (?:from|over|on)|(?:tied|moored|nailed) to|leaning (?:on|against))\b")
+PLACED = re.compile(r"\b(?:near|at (?:the|an?)|next to|beside|besides|close to|in front of|behind|hung from|(?:hanging|dangling) (?:from|over|on)|(?:tied|moored|nailed) to|leaning (?:on|against)|(?:under|beneath|below|in the shade of)(?= (?:an?|the|some|two|three) (?:[a-z]+ ){0,2}(?:trees?|oaks?|willows?|birch(?:es)?|firs?|pines?|spruces?|elms?|hedges?)\b))\b")
 UPON = re.compile(r"(.*?)\b(?:up)?(?:on|in|inside|under|over|by)\s+(?:an?|the|his|her|its)\b")
 MANY_OF = r"(?:rows?|lines?|piles?|stacks?|heaps?|bundles?|groups?|pairs?|couples?|lots?|dozens?|numbers?|bunch(?:es)?|circles?|rings?|sets?|kinds?|sorts?|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|several|few|many|wooden|metal|stone)"  # "a row of barrels" are barrels
 UNITS = {"m": 1.0, "meter": 1.0, "metre": 1.0, "meters": 1.0, "metres": 1.0, "cm": 0.01, "ft": 0.3048, "feet": 0.3048, "foot": 0.3048, "inch": 0.0254, "inches": 0.0254}
@@ -49,7 +49,9 @@ LARGER = {"tiny": 0.45, "miniature": 0.4, "small": 0.7, "little": 0.7, "medium":
 LONGER = {"tall": (2, 1.35), "high": (2, 1.35), "low": (2, 0.65), "short": (2, 0.65), "wide": (0, 1.4), "broad": (0, 1.4), "long": (0, 1.5), "narrow": (0, 0.65), "slim": (0, 0.7), "slender": (0, 0.7),
           "deep": (1, 1.4), "flat": (2, 0.5)}
 FINE = {"fine": 0.6, "tight": 0.6, "dense": 0.6, "small": 0.65, "thin": 0.65, "narrow": 0.65, "tiny": 0.45, "large": 1.5, "big": 1.5, "wide": 1.4, "coarse": 1.6, "thick": 1.3, "huge": 2.0}
-VARIANTS = (("table", r"\bround\b", "round table"), ("pillar", r"\b(broken|ruined|fallen|toppled|crumbling)\b", "broken pillar"), ("cylinder", r"\bbox\b", "cylinder"),
+GROWN = {name for name, shape in recipes.SHAPES.items() if shape.build.__module__ == "grown"}  # trees and hedges: whose color is that of their leaves
+VARIANTS = (*((tree, words_, new) for tree in ("tree", "birch tree", "apple tree") for words_, new in ((r"\b(dead|bare|leafless|withered|burnt|charred)\b|\b(without|no) leaves\b", "bare tree"), (r"\b(autumn(al)?|fall)\b", "autumn tree"),
+                                                                                                      (r"\b(in (full )?bloom|blooming|blossom(s|ing)?|flowering)\b", "blossom tree"))), ("table", r"\bround\b", "round table"), ("pillar", r"\b(broken|ruined|fallen|toppled|crumbling)\b", "broken pillar"), ("cylinder", r"\bbox\b", "cylinder"),
             ("box", r"\blid(ded)?\b|\b(that|it|can|which) (can )?opens?\b|\bopen(able|ing)\b", "lidded box"), ("crate", r"\blid(ded)?\b|\b(that|it|can|which) (can )?opens?\b|\bopen(able|ing)\b", "lidded box"),
             ("box", r"\b(open|empty|hollow)\b", "open box"), ("crate", r"\b(open|empty|hollow)\b", "open box"),
             ("curtain", r"\b(torn|tattered|ragged|shredded|ripped|moth[- ]eaten)\b", "torn curtain"), ("post", r"\bribbons?\b", "maypole"), ("heap", r"\bcannon ?balls?\b", "cannonballs"), ("arch", r"\b(roses?|flowers?|floral|vines?|ivy|blossoms?|wedding)\b", "flower arch"))
@@ -127,18 +129,30 @@ def sized(shape, given=None, whole=None, larger=1.0, longer=None):
 
 def understood(text, material="", pattern="", trim="", says=""):
     """What somebody wants, from their words. What is given beside them counts more"""
+    wish = heard(text, material, pattern, trim, says)
+    if wish.shape not in GROWN:
+        return wish
+    shade = rf"(?:(?:dark|light|pale|bright) )?(?:{'|'.join(paintbox.known().colors)}|gold|silver)"
+    said = words(text)
+    if hit := re.search(rf"\b({shade}) (leaves|leaf|foliage|needles|blossoms?|bloom|flowers|petals|crown)\b", said) or re.search(rf"\b({shade}) (?:{recipes.SHAPES[wish.shape].words.pattern[2:-2]})", said):  # its bark was red
+        wish = wish._replace(trim=trim or f"{hit[1]} {'blossom' if hit.lastindex > 1 and re.match('bl|fl|pe', hit[2]) else 'leaves'}", main=material or ("" if hit[1] in wish.main else wish.main))
+    return wish._replace(unused=" ".join(re.sub(r"\b(?:leaves|leaf|foliage|needles|blossoms?|bloom|flowers|petals|full|autumn|fall)\b", " ", wish.unused).split()), main=wish.main if material or re.search(r"\b(?:bark|trunk|wood|wooden|stone|metal|iron|gold|silver|crystal|glass|ice)\b", said) else "")
+
+
+def heard(text, material="", pattern="", trim="", says=""):
+    """The same, by what is said alone"""
     if said := SAYS.search(str(text)):  # "with golden letters 'Inn'": the letters are as runes would be
         says = says or next(filter(None, said.groups()[1:])).strip()
         text = text[:said.start()] + (f" with {said[1]}runes " if (said[1] or "").strip() else " ") + text[said.end():]
     if re.search(recipes.SHAPES["maypole"].words, str(text)[:(ribbons.start() if (ribbons := RIBBONS.search(str(text))) else 0)]):
         colors = re.findall(rf"\b(?:(?:dark|light|pale)\s+)?(?:{'|'.join(paintbox.known().colors)}|gold|silver)\b", f"{ribbons['first']} {ribbons['last'] or ''}", re.I)
-        wish = understood(text[:ribbons.start()] + text[ribbons.end():], material, pattern, trim, says)
+        wish = heard(text[:ribbons.start()] + text[ribbons.end():], material, pattern, trim, says)
         return wish._replace(trim=trim or f"{colors[0].lower()} cloth", other="|".join(f"{color.lower()} cloth" for color in colors[1:])) if colors else wish
     if (sold := next(((kind, hit) for kind, said in SOLD if (hit := said.search(str(text)))), None)):
         kind, hit = sold
         kinds = [kind, *(more for more, said in GOODS if more != kind and re.search(rf"\b(?:{said})\b", hit["goods"] or hit[0], re.I))]
         bare = re.sub(rf"\b{STALL}", "market stall", f"{text[:hit.start('goods') if hit['first'] else hit.start()]}{text[hit.end():]}", count=1, flags=re.I)
-        wish = understood(bare, material, pattern, trim, says)
+        wish = heard(bare, material, pattern, trim, says)
         if wish.shape == "market stall":
             return wish._replace(goods=" ".join(kinds), called=f"{re.sub("s$", "", kind)} stall")
     whole = paintbox.in_order(words(text))
