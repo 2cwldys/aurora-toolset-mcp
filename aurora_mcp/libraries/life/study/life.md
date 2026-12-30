@@ -31,6 +31,8 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"throws dice", "haggles", "beats the drum"* | They sit down for a game, talk, or play |
 | *"hides behind the barrels", "leans against the wall", "stares into the fire", "looks out over the sea"* | They stand there: the game has no movement for it |
 | *"chase each other around the fountain", "runs around"* | They walk about there, on their way all the time |
+| *"cuts purses", "polishes a shield", "brushes a horse", "waters the camels"* | What the game has no movement for, one reads above their head, and where hands are busy they work meanwhile |
+| *"swears he is innocent"* | He says so himself: *"I am innocent, I swear it!"* |
 | *"weeps", "coughs", "yawns", "whistles", "scratches his head", "smokes a pipe"* | One reads it above their head now and then |
 | *"at the bar", "in the corner", "next to the well"* | Where |
 | *"On the left two guards wait"*, *"a priest kneels on the right side of the chapel"* | A side of the room, as you see it when you come in and look to its far end |
