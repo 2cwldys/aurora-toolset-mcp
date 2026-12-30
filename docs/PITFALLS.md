@@ -4319,3 +4319,6 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   that one, too, whenever a shape is new. What is meant to lie by itself, as fallen boards, goes into its MEANT with the reason. Test: `test_no_shape_has_a_piece_that_touches_nothing`.
 - **"The Stone Lion is a tavern" put somebody called The Stone Lion into a tavern without a name** (`rooms/signs.py`): only "called" and "named" were known. A name before "is a tavern", behind "an inn," or in "the Stone
   Lion Inn" is that of the place now, and in "Bruno is a tavern keeper" it stays his. What is told to those who plan rooms leaves it out: they would look for the lion. Test: `test_signs.py`.
+- **Six pillars for a temple stood in one heap** (`interiors.along`, `jobs.is_called`): many of the same thing go to open floor beside each other, as a crowd does. Four pillars or more stand in two rows from the way in to
+  the head of the room, and "in two rows", "in a row" and "two rows of four pillars" are heard for all things. What a room can't hold in rows is put where there is floor. Tests: `test_pillars_stand_in_two_rows_along_the_room`,
+  `test_things_in_rows`.

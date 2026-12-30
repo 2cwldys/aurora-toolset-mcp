@@ -258,12 +258,15 @@ def carved(wish, so_far=()):
             continue
         end, what = hit.end("what"), hit["what"]
         does, own, at = KEEPS.match(wish, end), ITS_OWN.match(wish, end), STANDS_AT.match(wish, end)
-        where = f", {at['at']}" if at else f", before {does['its']}" if does and does["its"] and not re.search(r"\b(?:watch|look|gaze|tower)", does["does"], re.I) else ""
+        rows = furniture.IN_ROWS.match(wish, end) if hit["whom"] else None
+        where = f" {(rows := re.search(r'in[ ].*', rows[0], re.I | re.S)[0])}" if rows else f", {at['at']}" if at else f", before {does['its']}" if does and does["its"] and not re.search(r"\b(?:watch|look|gaze|tower)", does["does"], re.I) else ""
         how = f'make_thing(what="{said}{where}", area="AREA")' if hit["whom"] else f'furnish(area="AREA", what="{said.partition(" of ")[0]}")'  # of a beast we have no shape
         out.append(Demand(what, "thing", demands.number(what, (hit["whom"] or hit["beast"]).lower()), start=hit.start("what"), how=how))
         if first := FLANKED.search(wish[:hit.start("what")]):
             out.append(Demand(first["does"], "thing", about=what, start=first.start("does"), how=how))
-        if own:  # each of ours stands on one
+        if rows:
+            out.append(Demand(rows, "thing", about=what, start=wish.index(rows, end), how=how))
+        elif own:  # each of ours stands on one
             out.append(Demand(own["at"], "thing", about=what, start=own.start("at"), how=how))
         elif at:
             out.append(Demand(at["at"], "thing", about=what, start=at.start("at"), how=how))
@@ -277,6 +280,8 @@ def by_name(wish, so_far=()):
     out = []
     for hit in BY_NAME.finditer(wish):
         what = hit["what"]
+        if any(row.start() <= hit.start("what") < row.end() for row in ROW_OF.finditer(wish)):
+            continue  # "two rows of cracked pillars", see lined_up
         noun = "skulls" if re.match(r"(?:[\w'’-]+\s+){0,3}?skulls\s+(?:\w+\s+)?(?:up)?on", what, re.I) else what.split()[-1].lower()
         one = maker.understood(what).shape in ("water lilies", "drying nets") and not re.match(rf"(?:{demands.NUMBER.pattern})\s", what, re.I)
         many = 1 if one else demands.number(what, noun)
@@ -291,6 +296,75 @@ def by_name(wish, so_far=()):
         elif does := DOING.match(wish, hit.end()):
             out.append(Demand(does["does"], "thing", about=what, start=does.start("does"), how=how))  # for whoever looks at it
     return out
+
+
+PIECES = r"(?:(?!(?:and|or|of|with|in|on|at|by|for|to|the|an?|rows?|lines?)\b)[\w'’-]+\s+){0,3}?(?!rows?\b|lines?\b)[\w'’-]+s\b(?:\s+of\s+(?:an?|the)\s+(?!row|line)[\w'’-]+)?"  # "six statues of a knight"
+LINED = re.compile(rf"(?<![\w'’-])(?P<what>(?:{demands.NUMBER.pattern}|some|several|many)\s+{PIECES})(?={furniture.IN_ROWS.pattern.replace('?P<many>', '?:')})", re.I)  # "six pillars stand in two rows"
+ROW_OF = re.compile(rf"(?<![\w'’-])(?P<what>(?:an?|{demands.NUMBER.pattern})\s+(?:(?:long|short|neat|straight)\s+)?(?:rows?|lines?)\s+of\s+{PIECES})(?![\w'’-])(?P<goes>\s+(?:leads?|runs?|goes|go)\s+(?:up\s+)?to\s+(?:the|an?)\s+[\w'’-]+)?", re.I)  # "two rows of four pillars lead to the altar"
+
+
+def noun_of(words):
+    """"statues" of "six statues of a knight", and "pillars" of "two rows of pillars" """
+    return re.sub(r"\s+of\s+(?:an?|the)\s+[\w'’-]+$", "", words.lower()).split()[-1]
+
+
+def has_shape(words):
+    return bool(re.search(r"\bstatues? of (?:an?|the) ", words, re.I) and maker.first_of(re.sub(r"^\S+ ", "", words))) or any((hit := [*shape.words.finditer(words.lower())]) and hit[-1].end() == len(words) for shape in recipes.SHAPES.values())
+
+
+def of_rows(words):
+    """Whether these are things that stand in rows by themselves. Seats and desks furnish sets, for somebody looks to the front there, and people stand as they are told"""
+    noun = furniture.one_of(noun_of(words))
+    return not GROWN.search(noun) and bool(furniture.UPRIGHT.search(words) or has_shape(words)) and not any(
+        ask.role in (*furniture.SEATS, "pew", "desk", "bed", "bedroll") for ask in furniture.asked(noun))
+
+
+def is_furniture(words):
+    """Whether furnish has these and sets rows of them: stalls and shelves, but no pillars"""
+    return bool(furniture.asked(furniture.one_of(noun_of(words)))) and not (furniture.UPRIGHT.search(words) and has_shape(words))
+
+
+def lined_up(wish, so_far=()):
+    """demands.WHOLE: things in rows. "Two rows of pillars" were two of something, and six pillars "in two rows" stood in a heap"""
+    out = []
+    for hit in LINED.finditer(wish):
+        rows = furniture.IN_ROWS.search(wish, hit.end())
+        if of_rows(hit["what"]):
+            its = re.search(r"in\b.*", rows[0], re.I | re.S)[0]
+            how = f'make_thing(what="{hit["what"]} {its}", area="AREA")'
+            if is_furniture(hit["what"]):  # the game's own stand in rows across the room, half of them on each side of the way
+                ours = f"{how}\n" if has_shape(hit["what"]) else ""
+                how = f'{ours}furnish(area="AREA", what="{its[3:] if re.search(r"^in (?:an?|one|two|three|four|five|six)", its, re.I) else "two rows"} of {hit["what"][0].lower()}{hit["what"][1:]}")'
+            out += [Demand(hit["what"], "thing", demands.number(hit["what"], noun_of(hit["what"])), start=hit.start(), how=how), Demand(its, "thing", about=hit["what"], start=rows.end() - len(its), how=how)]
+    for hit in ROW_OF.finditer(wish):
+        if of_rows(hit["what"]) and not is_furniture(hit["what"]):
+            how = f'make_thing(what="{hit["what"]}", area="AREA")'
+            out.append(Demand(hit["what"], "thing", demands.number(furniture.in_rows(hit["what"])[0], noun_of(hit["what"])), start=hit.start(), how=how))
+            if hit["goes"]:
+                out.append(Demand(goes := hit["goes"].strip(), "thing", about=hit["what"], start=hit.end() - len(goes), how=how))  # for whoever looks at it
+    return out
+
+
+def in_line(demand, files, areas):
+    """demands.CHECKS: whether what shall stand in rows does so: as many straight lines beside each other as were asked for, each with as many as a row has. Three of six lie on one line in a heap too"""
+    whose = demand.about if furniture.IN_ROWS.fullmatch(demand.words) else demand.words if ROW_OF.fullmatch(demand.words) else ""
+    if demand.kind != "thing" or not whose or not demand.how or whose == demand.words and is_furniture(whose):
+        return None
+    words, rows = furniture.in_rows(demand.words if whose == demand.words else f"{whose} {demand.words}")
+    noun, many = furniture.one_of(noun_of(words)), demands.number(words, noun_of(words))
+    each, best, most = max(2, many // rows), 0, 0  # best: the most full rows seen from any side
+    for area in (area for area in areas if f"{area}.git" in files):
+        those = [demands.spot(one)[:2] for one in demands.opened(files[f"{area}.git"]).get("Placeable List") or () if re.search(rf"\b{re.escape(noun)}", creatures.called(one), re.I)]
+        most = max(most, len(those))
+        for n, (x, y) in enumerate(those):
+            for a, b in those[n + 1:]:
+                far, full = math.dist((x, y), (a, b)), 0
+                off = sorted(((p - x) * (b - y) - (q - y) * (a - x)) / far for p, q in those) if far > 0.3 else []  # how far each is beside this line
+                while off:
+                    row = [one for one in off if one - off[0] < 0.6]
+                    full, off = full + (len(row) >= each), off[len(row):] if len(row) >= each else off[1:]
+                best = max(best, full)
+    return (MISSING, f"{most} of {many}") if most < many else (THERE, "") if best >= rows else (demands.WRONG, "they stand in no row")
 
 
 def raised(wish, so_far=()):

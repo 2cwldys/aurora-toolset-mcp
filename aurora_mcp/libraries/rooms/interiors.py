@@ -878,6 +878,51 @@ def set_in_rows(a, role, many, rows):
     return out
 
 
+def along(a, role, many, rows, close=False):
+    """Pillars or statues in rows from the way in to the head of a room, each with another one across the aisle, and all look into it -> how many of them found a place. They are as far from each other as the
+    room allows, up to 5 m, or right beside each other if they are close, as barrels are. What stands there already may part a row, and only then the two sides differ"""
+    f, piece, each = a.frame, a.piece(role, 0), math.ceil(many / rows)
+    least = piece.wide + (0.3 if close else 1.2)
+    broad = min(f.broad, 20.0)  # on a square nobody sees that the other row belongs to it
+    shares = (0.3, 0.27, 0.33, 0.24, 0.36, 0.2, 0.4, 0.43)
+    lines = [[s * share * broad for s in (-1, 1)] for share in shares if share * broad - piece.deep / 2 > 0.9] if rows == 2 else [[side * share * broad] for share in shares for side in (1, -1)] + [[0.0]] if rows == 1 else [
+        [(n - (rows - 1) / 2) * share * broad * 2 / (rows - 1) for n in range(rows)] for share in (0.36, 0.32, 0.4, 0.28)]
+    first, step = piece.wide / 2 + 0.6, 0.25
+    steps = int((f.long - 2 * first) / step) + 1 if f.long > 2 * first else 0
+    under = lambda n, v, more=0.0: cells(*f.at(first + n * step, v), piece.wide + more, piece.deep + more, a.facing("left" if v > 0 else "right"))
+    free = {v: {n for n in range(steps) if a.free(under(n, v, 0.0 if close else 0.3), guarded=False)} for line in lines for v in line}
+
+    def spread(those, far):
+        """So many of these spots, at least so far from each other"""
+        out = []
+        for n in sorted(those):
+            if len(out) < each and (not out or n - out[-1] >= far):
+                out.append(n)
+        return out if len(out) == each else []
+
+    def even(both, far):
+        """The same, all as far from each other, and around the middle of the room"""
+        return next(([n + k * far for k in range(each)] for n in sorted(range(steps - (each - 1) * far), key=lambda n: abs(2 * n + (each - 1) * far - steps + 1)) if all(n + k * far in both for k in range(each))), [])
+
+    def put(line, sides):
+        spots = [(n, v) for some in zip(*sides) for n, v in zip(some, line)][:many]
+        if a.closes(set().union(*(under(*spot) for spot in spots))):
+            return 0
+        return sum(bool(a.stand(role, *f.at(first + n * step, v), a.facing("left" if v > 0 else "right"), number=0)) for n, v in spots)
+    near = math.ceil(least / step - 1e-6)
+    fars = [near] if close or each < 2 else range(max(near, int(min(5.0, (steps - 1) * step / (each - 1)) / step)), near - 1, -1)
+    for way in (even, spread):
+        for far in fars:
+            for line in lines:
+                if (some := way(set.intersection(*(free[v] for v in line)), far)) and (done := put(line, [some] * len(line))):
+                    return done
+    for far in fars:
+        for line in lines:
+            if all(sides := [spread(free[v], far) for v in line]) and (done := put(line, sides)):
+                return done
+    return 0
+
+
 def under_the_sky(a, role, many, where):
     """The same as extra where no walls are, see openair.py -> how many found a place, or None if it goes as in a room"""
     sky, f, before = getattr(a, "sky", None), a.frame, len(a.things)
@@ -972,6 +1017,8 @@ def extra(a, role, many, where=""):
     if a.at and where in ("", "middle"):
         spots |= {"": a.at, "middle": a.at}
     relation, _, other = where.partition(" ")
+    if relation in ("along", "close"):
+        return along(a, role, many, int(other), relation == "close") or extra(a, role, many)
     if relation == "rows":
         if not (done := a.rowed.pop(role, None) or len(set_in_rows(a, role, many, int(other)))):  # what stands there leaves no room for rows
             return extra(a, role, many)

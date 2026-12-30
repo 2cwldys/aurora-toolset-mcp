@@ -344,6 +344,8 @@ def taken_out(text, areas=None, names=None, area="", last=None, lost=None, lines
         lies = furniture.part_of(hit[1])
         if lies.partition(" ")[0] in ("wall", "corner") or not re.search(r"\b(?:with|that|which|has|having)\b", text[:hit.start()], re.I) and not (lies == "door" and named(hit.start(1) + re.search(r"\w+$", hit[1]).start())[0]):  # but "a shield with a skull in the middle"
             text, found["lies"] = cut(hit.start(), len(text)), lies
+    if on_top and not found.get("lies") and (rows := furniture.in_rows(hidden())[1]):
+        text, found["lies"] = furniture.in_rows(text)[0], f"rows {rows}"
     if hit := re.search(rf"(?:{FACING}|{FACES})(north|south|east|west)(?:[\s-]?(east|west))?(?!\w)", hidden(), re.I):
         text, found["facing"] = cut(*hit.span()), (hit[1] + (hit[2] or "")).lower()
     elif hit := re.search(FACING, hidden(), re.I):

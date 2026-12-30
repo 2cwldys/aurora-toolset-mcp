@@ -390,6 +390,27 @@ COUNTED = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "ei
 IN_A_ROW = re.compile(rf"(?:\b(?P<many>an?|one|{'|'.join(COUNTED)}|\d+|several|some|a few|the) )?\b(?:(?:long|short|neat|straight|orderly|tidy) )?(?:rows?|lines?) of (?P<rest>[^,;]*)$")
 
 
+UPRIGHT = re.compile(r"\b(?:pillars?|columns?|obelisks?|statues?|monoliths?|standing stones?|braziers?|candelabras?|lamp ?posts?|lanterns?|trees?)\b", re.I)  # these stand along an aisle, and no row of them across it
+CARRIES = re.compile(r"\b(?:pillars?|columns?)\b", re.I)  # and these do so if nobody says how: at least four of them
+IN_ROWS = re.compile(rf",?\s*(?:(?:that|which)\s+)?(?:(?:stand(?:s|ing)?|arranged|set up|lined up)\s+)?in\s+(?:(?P<many>an?|one|{'|'.join(COUNTED)}|\d+)\s+)?(?:(?:long|short|neat|straight|orderly|tidy)\s+)?(?:rows?|lines?)\b(?!\s+of\b)", re.I)  # "six pillars in two rows"
+
+ROWS_OF = re.compile(rf"^(?P<name>[^,.;:]{{1,40}}:\s*)?(?P<many>an?|one|{'|'.join(COUNTED)}|\d+)\s+(?:(?:long|short|neat|straight|orderly|tidy)\s+)?(?:rows?|lines?)\s+(?:of|with)\s+(?:(?P<each>{'|'.join(COUNTED)}|\d+)\s+)?", re.I)  # "two rows of four pillars"
+
+
+def number_of(word):
+    return int(word) if str(word).isdigit() else COUNTED.get(str(word).lower(), 1)
+
+
+def in_rows(words):
+    """("8 pillars", 2) of "two rows of four pillars" and ("six pillars", 2) of "six pillars in two rows": how many there are and in how many rows. Without any: (words, 0)"""
+    if hit := ROWS_OF.match(words):
+        rows = number_of(hit["many"])
+        return f"{hit['name'] or ''}{rows * (number_of(hit['each']) if hit['each'] else 4 if rows == 1 else 3)} {words[hit.end():]}", rows
+    if hit := IN_ROWS.search(words):
+        return f"{words[:hit.start()]}{words[hit.end():]}", number_of(hit["many"]) if hit["many"] else 2
+    return words, 0
+
+
 def rows_said(before):
     """("six ", 1) of "a row of six " and ("wooden ", 3) of "three rows of wooden ": the words before a piece without its rows, and how many rows. Without any: (before, 0)"""
     if not (hit := IN_A_ROW.search(before)):
