@@ -26,6 +26,7 @@ import colortext
 import content
 import creatures
 import dialogs
+import enclosing
 import fixed
 import footprint
 import furniture
@@ -630,6 +631,10 @@ class Jobs:
                     out.append([(*roomsense.middle(halls[n]), None) for n, its in roomsense.shares(many, halls, among).items() for _ in range(its)] if halls and not next_to and x is None else
                                [(*((x, y) if told else middle_of(self.meant(area, next_to, x, y, ground)) if next_to else (ground.width * TILE / 2, ground.height * TILE / 2)), None)] * many)
                     continue
+                if next_to and around == whereto.ALL_AROUND and code:
+                    out.append(self.all_around(area, ground, next_to, x, y, code[0]))
+                    ground.fill([spot[:2] for spot in out[-1]], room)
+                    continue
                 if next_to:
                     thing = self.meant(area, next_to, x, y, ground)
                     spots = ground.beside(thing, room, many, people and not around)
@@ -654,6 +659,35 @@ class Jobs:
             out.append([(*spot, facing or (self.comes_from(area, spot, paths) if people else None)) for spot in spots])
             ground.fill(spots, room, people)
         return out
+
+    def all_around(self, area, ground, name, x, y, code):
+        """[(x, y, where its front looks to)] of a hedge, a fence or a wall that closes a place in: a room or a garden, the whole area, a house or a thing. Its gap is where one comes to it"""
+        files = self.drv.check.files()
+        piece, root = furniture.Store(self.haks(), files)(code), load_gff(files[f"{area}.git"])[0]
+        deep, its = piece.deep, [[n, thing] for n, thing in self.all_in(area)]
+        tiles = None if name == whereto.THERE or self.called_so(area, name, its) else self.tiles_called(area, name)
+        if tiles:
+            left, low, right, high = min(t[0] for t in tiles) * TILE, min(t[1] for t in tiles) * TILE, (max(t[0] for t in tiles) + 1) * TILE, (max(t[1] for t in tiles) + 1) * TILE
+            boxes = [(left + in_, low + in_, right - in_, high - in_) for in_ in (deep / 2 + 0.3 + n for n in range(6))]
+            goal = roomsense.middle(tiles)
+        else:
+            at_x, at_y, turn, (a, b, c, d) = self.meant(area, name, x, y, ground)
+            corners = [(at_x + p * math.cos(turn) - q * math.sin(turn), at_y + p * math.sin(turn) + q * math.cos(turn)) for p in (a, c) for q in (b, d)]
+            left, right, low, high = (pick(corner[n] for corner in corners) for n in (0, 1) for pick in (min, max))
+            boxes = [(left - far, low - far, right + far, high + far) for far in (deep / 2 + more for more in (1.8, 2.4, 3.2, 1.2, 4.2, 5.4))]
+            goal = next((spot[:2] for spot in map(spot_of, root.get("Door List", ())) if left - 1 < spot[0] < right + 1 and low - 1 < spot[1] < high + 1), ((left + right) / 2, (low + high) / 2))  # of a house: its door
+        paths = self.ways(area)
+        way, middle = [] if paths.guessed else [*paths.way(*goal), goal], (ground.width * TILE / 2, ground.height * TILE / 2)
+        name = name if re.match(r"(?:the|an?|his|her|their|its|my|our)\s|[A-Z(]", name) else f"the {name}"
+        same = [spot_of(one)[:2] for one in root.get("Placeable List", ()) if str(one.get("TemplateResRef", "")).lower() == code.lower()]
+        if any(2 * sum(any(math.dist(one[:2], spot) < 1.5 for spot in same) for one in bare.pieces) > len(bare.pieces) for bare in (enclosing.ring(enclosing.wide_enough(box, piece.wide, deep), piece.wide, deep, way, middle, lambda x, y: True) for box in boxes) if same):
+            raise ValueError(f"It goes around {name} in {area} already")  # the same call again made a second one outside of the first
+        found = enclosing.best(boxes, piece.wide, deep, way, middle, lambda x, y: ground.free(x, y, 0.35))
+        if not found:
+            raise ValueError(f"No ring of it finds room around {name} in {area}: too much stands there")
+        self.notes.append(f"It goes all around {name}, {len(found.pieces)} pieces. One comes in through a gap of {enclosing.GAP:g} m on the {found.side} side, at ({found.gap[0]:g}, {found.gap[1]:g}) m"
+                          + (f". {found.left_out} more had no room, for something stands there" if found.left_out else ""))
+        return found.pieces
 
     def under_the_sky(self, area, ground, many, room, code):
         """[(x, y, where its front looks to)] for a thing outside of which nobody said where: with all the rest that stands there, see openair.py, and not somewhere else. [] if the area is no such place"""
@@ -1795,6 +1829,10 @@ class Jobs:
 
     def middle_of_room(self, area, name):
         """The middle in meters of the room that is called so, or of the largest one if the whole area is, else None"""
+        return roomsense.middle(tiles) if (tiles := self.tiles_called(area, name)) else None
+
+    def tiles_called(self, area, name):
+        """The tiles of that room, else None"""
         if f"{area}.are" not in self.drv.check.files():
             return None
         land, every = self.land(area), self.rooms_in(area)
@@ -1803,7 +1841,7 @@ class Jobs:
         tiles = every[asked[0][0]][0] if asked and asked[0] else every[there][0] if (there := self.place_called(area, name)) else next((tiles for tiles, kind in every.values() if kind and (kind == said or wanted and like(kind) is wanted)), None) if land.set.interior else None
         if not tiles and f" {said} " in f" {self.shown_name(area).lower()} ":
             tiles = max((tiles for tiles, _ in every.values()), key=len, default=None) if land.set.interior else set(land.tiles())
-        return roomsense.middle(tiles) if tiles else None
+        return tiles or None
 
     def indoors(self, area):
         """The rooms of an area as rooms_in tells them. Outside there are none"""

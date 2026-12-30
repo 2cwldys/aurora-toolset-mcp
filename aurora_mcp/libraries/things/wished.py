@@ -1,6 +1,7 @@
 """Tools and pieces of nature in a wish that no furniture word and no palette knows, such as picks, shovels and ore, and things that glow: for demands.HEARS and demands.CHECKS. The shapes of recipes.py
 are the words. Furniture and all that the palette has, the library rooms hears"""
 import contextlib
+import math
 import re
 
 import creatures
@@ -73,7 +74,7 @@ def made(words, wish, end):
     words = re.sub(r"\b(clocks?)$", r"mantel \1", words, flags=re.I) if at else words  # the other one is as tall as a man
     where = f' {at["at"][0].lower()}{at["at"][1:]}' if at else f" {laid[0][0].lower()}{laid[0][1:]}" if laid else ""
     how = f'make_thing(what="{words}{" " + trimmed["with"] if trimmed else ""}{where}", area="AREA")'
-    return f'furnish(area="AREA", what="{words}{where}")\n{how}' if GROWN.search(words) else how
+    return f'furnish(area="AREA", what="{words}{where}")\n{how}' if GROWN.search(words) and kind_of_tree(words) in ("", "tree", "bare tree") else how  # an apple tree is none of the game's own
 
 
 def hears(wish, so_far=()):
@@ -142,6 +143,49 @@ def listed(wish, taken, so_far):
     return out
 
 
+TREES = re.compile("|".join(shape.words.pattern for name, shape in recipes.SHAPES.items() if shape.build.__module__ == "grown" and "tree" in name), re.I)
+A_FEW = rf"(?!the\b)(?:an?|one|another|some|several|a (?:few|couple of|pair of)|{demands.NUMBER.pattern})"
+STANDS_THERE = re.compile(r"(?:^|[.,;:!?\n]|\b(?:and|with|has|have|is|are|stands?|grows?|rises?|(?<=[a-z] )between))\s*$", re.I)  # not "plants a tree", "under a tree" or "a carving of a tree"
+WOOD = 12  # more of them are one, for villages, too (homes.FEW_TREES)
+
+
+def grows(wish, so_far=()):
+    """demands.WHOLE: trees that stand there. "There are three trees" was a wood, and "an apple tree" an apple. "The trees", "among the trees" and "many trees" stay the wood, which villages hears"""
+    out = []
+    for hit in TREES.finditer(wish):
+        start = demands.whole(wish, hit.start())
+        words = wish[start:hit.end()]
+        many = demands.number(words, words.split()[-1].lower())
+        its = next((one for one in reversed(so_far) if one.kind and one.end <= start), None)
+        if not re.match(rf"{A_FEW}\s", words, re.I) or many > WOOD or not STANDS_THERE.search(wish[:start]) or its and its.kind in ("thing", "person") and re.fullmatch(r"\s+with\s+", wish[its.end:start], re.I):
+            continue  # "a banner with three trees" has them on it
+        out += [Demand(words, "thing", many, start=start, how=made(words, wish, hit.end())), *set_on(words, wish, start)]
+    return out
+
+
+RINGED = re.compile(rf"(?:an?|some|{demands.NUMBER.pattern})\s+(?:(?!(?:and|or|of|with|in|on|at|by|for|the|an?)\b)[\w'’-]+,?\s+){{0,3}}?(?:hedge(?:s|rows?)?|fences?|railings?|palisades?|walls?)(?:\s+(?:that\s+)?(?:goes|runs|stands))?(?:\s+all)?\s+a?round\s+(?P<it>it\b|(?:the|an?|his|her|their)\s+(?P<what>(?:(?!(?:and|or|of|with|in|on|at|by|for|that|which|is|where)\b)[\w'’-]+\s+){{0,2}}?[\w'’-]+)(?=\s*(?:$|[.,;:!?\n]|(?:and|or|of|with|in|on|at|by|for|that|which|is|where)\b)))", re.I)
+OF_TOWNS = re.compile(r"\b(?:villages?|towns?|cit(?:y|ies)|castles?|forts?|hamlets?|settlements?|camps?)$", re.I)  # their walls are ground, which villages knows
+
+
+def closes(wish, so_far=()):
+    """demands.WHOLE: a hedge, a fence or a wall that goes around something: make_thing closes it in and leaves a gap. "It" is what was named last"""
+    out = []
+    for hit in RINGED.finditer(wish):
+        its = next((one for one in reversed(so_far) if one.kind in ("area", "room", "thing") and not one.about and one.end <= hit.start()), None)
+        said = [*re.finditer(r"\b(?:an?|the)\s+(?:[\w'’-]+\s+){0,2}?([\w'’-]+)(?=\s*(?:[.,;:!?\n]|(?:and|with|in|on|at|by|that|which|is|has)\b))", wish[:hit.start()], re.I)]  # who heard it before may leave it out this time
+        what = hit["what"] or (its.words.split()[-1].lower() if its else said[-1][1].lower() if said else "")
+        if not what or OF_TOWNS.search(what):
+            continue
+        goes = f"{hit[0][:hit.start('it') - hit.start()]}the {what}"
+        out.append(Demand(hit[0], "thing", 1, start=hit.start(), how=f'make_thing(what="{goes[0].lower()}{goes[1:]}", area="AREA")'))
+    return out
+
+
+def kind_of_tree(words):
+    """The name of its shape, or "" for a bush. "An apple tree" holds the words of "a tree", too"""
+    return max(((len(hit[0]), name) for name, shape in recipes.SHAPES.items() if shape.build.__module__ == "grown" and (hit := shape.words.search(words))), default=(0, ""))[1]
+
+
 def lit(entry, haks):
     """Whether something shines: by the table of the game or of a hak, or by its own name"""
     rows = walk.column("placeables", "LightColor", haks)
@@ -164,6 +208,35 @@ def checks(demand, files, areas):
         return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many}")
     have = max(len(named(shape, files, areas)) for shape in shapes)
     return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many}")
+
+
+NEXT = 4.6  # meters from the middle of one piece of a hedge to that of the next one, at most: over the gap it is more
+
+
+def closed_in(demand, files, areas):
+    """demands.CHECKS, before those that look for one thing of that name: whether pieces of it stand all around what these words name"""
+    if demand.kind != "thing" or not demand.many or not (ring := RINGED.fullmatch(demand.words)):
+        return None
+    noun = re.sub(r"(?:rows?|s)$", "", re.search(r"hedge\w*|fences?|railings?|palisades?|walls?", ring[0], re.I)[0].lower())
+    what = re.search(r"\baround (?:the )?([^\"]+)\"", demand.how)
+    said, rings = what[1] if what else "", []
+    for area in (area for area in areas if f"{area}.git" in files):
+        left = [demands.spot(one)[:2] for one in demands.opened(files[f"{area}.git"]).get("Placeable List") or () if re.search(rf"\b{noun}", creatures.called(one), re.I)]
+        while left:
+            row = [left.pop()]
+            for one in row:
+                near = [spot for spot in left if math.dist(one, spot) < NEXT]
+                left = [spot for spot in left if spot not in near]
+                row += near
+            (low_x, high_x), (low_y, high_y) = ((min(spot[n] for spot in row), max(spot[n] for spot in row)) for n in (0, 1))
+            if len(row) > 3 and min(high_x - low_x, high_y - low_y) > 3:
+                rings.append((area, low_x, low_y, high_x, high_y))
+    if not rings:
+        return MISSING, f"no {noun} goes all around anything", True
+    those = [(area, *demands.spot(one)[:2]) for area, one in demands.meant(said, files, areas) if {"X", "XPosition"} & {*one}] if said else []
+    if those and not any(area == its and a < x < c and b < y < d for its, x, y in those for area, a, b, c, d in rings):
+        return MISSING, f"the {noun} goes around something else", True
+    return THERE, ""
 
 
 def shapes_of(words):

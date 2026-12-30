@@ -109,6 +109,12 @@ class Surface:
         self.eye, self.mouth = 0.56 - 0.005 * f.woman, 0.218 + 0.028 * f.lower - 0.01 * f.woman  # heights, 0 is the chin and 1 the crown
         self.nose_low = 0.344 + 0.014 * f.lower - 0.028 * f.nose + 0.004 * f.woman + 0.022 * f.child
 
+    def brow(self, run):
+        """How high over the middle of the eye its line is, from the inner end (0) to the outer one (1). That of a child lies level: with a low inner end it looks cross"""
+        f = self.face
+        arch = (0.011 + 0.01 * f.woman) * math.sin(math.pi * min(1.0, run * 1.15)) - 0.01 * run + (0.006 + 0.008 * f.woman) * f.child * (1 - run) ** 1.5
+        return 0.043 + 0.009 * f.woman + 0.024 * f.child - 0.006 * f.brow + arch + (0.024 - 0.01 * f.woman) * f.frown * (run - 0.45)
+
     def lip(self, x):
         """How much higher or lower the line between the lips lies there"""
         return (0.02 * self.face.smile - 0.004 + 0.007 * self.face.woman) * min(1.4, (x / self.wide_mouth) ** 2) + 0.0035 * hill(x, 0.016) * -1 + 0.002 * hill(x - 0.03, 0.016)
@@ -518,10 +524,11 @@ def features(surface, light, dye, turns, rows, spots):
                 tone *= 1 - (0.2 + 0.16 * f.age) * hill(dz - over - 0.0165, 0.006) * soft(1.15 - abs(e), 0.4)  # the fold of the lid
                 tone *= 1 - 0.42 * f.dark * hill(dz - over - 0.008, 0.012) * soft(1.15 - abs(e), 0.3)
             ends = 1.62 - 0.24 * f.woman + 0.1 * f.brows - 0.45 * f.child  # one that goes on to the temple is a line drawn on
-            if by_the_eye and f.brows > -1 and -1.4 < e < ends and turn < 56:
-                run = (e + 1.4) / (1.4 + ends)
+            first = -1.4 + 0.35 * f.child
+            if by_the_eye and f.brows > -1 and first < e < ends and turn < 56:
+                run = (e - first) / (ends - first)
                 thick = (0.0165 - 0.0078 * young) * (1 + 0.5 * f.brows) * (1.05 - 0.68 * run ** 1.5) * min(1.0, 0.45 + run * 4) * (0.02 + even((56 - turn) / 14))
-                line = 0.043 + 0.009 * f.woman + 0.024 * f.child - 0.006 * f.brow + (0.011 + 0.01 * f.woman) * math.sin(math.pi * min(1.0, run * 1.15)) - 0.01 * run + (0.024 - 0.01 * f.woman) * f.frown * (run - 0.45)
+                line = surface.brow(run)
                 near = abs(dz - line) / thick
                 if near < 1.6:  # soft, or they look glued on
                     hairs = 0.88 + 0.12 * math.sin(x * 330 - dz * (200 + 500 * run)) + 0.1 * chance.gauss(0, 1)

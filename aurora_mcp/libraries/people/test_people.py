@@ -526,6 +526,22 @@ class People(base.WithToolset):
                 self.assertNotIn("not possible", " ".join(one.told))
         self.assertEqual(who("a woman in a red dress").values["Appearance"], "Human")
 
+    def test_who_is_there_keeps_the_face_when_the_race_is_said_again(self):
+        """"Bodo: a halfling man in a red tunic" got another head, once there was a Bodo. Only other words ask for another one"""
+        who = self.society()
+        def there(race, look, subrace=""):
+            return {"bodo": {"FirstName": creatures.text("Bodo"), "LastName": creatures.text(""), "Gender": gff.Byte(0), "Race": gff.Byte(race), "Appearance_Type": gff.Word(look), "Subrace": gff.CExoString(subrace),
+                             "Appearance_Head": gff.Byte(4), "Color_Skin": gff.Byte(9), "Comment": gff.CExoString("")}}
+        for race, name in ((0, "dwarf"), (3, "halfling"), (4, "half-elf"), (5, "half-orc"), (6, "human")):
+            with self.subTest(name):
+                one = who(f"Bodo: a {name} man in a blue robe", there=there(race, race))
+                self.assertEqual((one.code, {"Head", "Skin", "Race", "Appearance"} & {*one.values}), ("bodo", set()))
+                self.assertIn("Head", who(f"Bodo: a {name} woman in a blue robe", there=there(race, race)).values)
+        changed = who("Bodo: a dwarf in a blue robe", there=there(3, 3)).values
+        self.assertEqual((changed["Race"], changed["Appearance"], "Head" in changed), ("Dwarf", "Dwarf", True))
+        self.assertFalse({"Head", "Skin"} & {*who("Bodo: a drow in a blue robe", there=there(1, 1, "Drow")).values})  # nor a people that is said again
+        self.assertIn("Head", who("Bodo: a drow in a blue robe", there=there(1, 1)).values)
+
     def test_a_child_that_is_changed_does_not_grow_up(self):
         """"Lia: an elf girl in a red dress" was a woman, once there was a Lia, for with the race the body was that of a grown one. A halfling's child is told from a man by its face"""
         who = self.with_children()

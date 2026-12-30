@@ -2770,6 +2770,21 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   tells neither that somebody is a child nor of which people. The word in the note of the head does ("childelf", "childdwarf"): it stays when a nose or the hair is changed, and the others of a group are
   chosen by it. A halfling's child is known by the clothes it gets, and later by its face. Whoever sees only `Race` and `Appearance_Type` asks `childs_word`. Tests: `test_a_child_of_each_people_is_a_child_of_that_people`,
   `test_a_child_of_another_race_gets_the_face_of_one`, `test_a_child_that_is_changed_does_not_grow_up`.
+- **"A hedge around the garden" was one hedge of 3 m** (`enclosing.py`, `jobs.py: all_around`, `whereto.CLOSES`): "around" meant a circle of several things, so a single one lost its place. What closes in is a ring of
+  pieces now, on the first line around the place on which all have room, with a gap where the way from the entrance crosses it. A side is never shorter than one piece and the gap, or a grave would have a fence without a way
+  in. The check looks for a ring, and in front of all others: those took the inn for "a fence around the inn". Tests: `test_enclosing.Rings.test_it_is_closed_but_for_one_gap`,
+  `test_grown.Grown.test_a_hedge_around_a_place_leaves_a_way_in`, `test_wished.Wished.test_a_hedge_around_the_garden_goes_all_around_it`.
+- **"There are three trees" was a wood, and "an apple tree" an apple** (`things/wished.py: grows`, `villages/homes.py: FEW_TREES`): one library knew trees as ground, another one the first of two words. What is counted, or
+  said with "a", stands there one by one, up to twelve; "the trees", "among the trees" and "many trees" are the wood. A name of two words whose first is a thing, too, is heard in `demands.WHOLE`, before all others.
+  `demands.NUMBER` matches "the", so ask for that apart. Tests: `test_wished.Wished.test_counted_trees_stand_there_and_the_trees_are_the_wood`, `test_homes.Homes.test_a_few_trees_are_no_wood`.
+- **A roast like a barrel, mittens with stripes on the thumb** (`things/tales.py`): leather is painted with the grain of wood, and rings around a round body are hoops. What is roasted is "meat" in a brown, which shines.
+  "With white trim" is the pattern `frame`: on a round bar it goes around it, again and again. A shape that has a cuff or a rim of its own leaves it out, and keeps the stripes somebody asks for. Test:
+  `test_tales.Tales.test_the_trim_of_mittens_is_their_cuff_and_a_roast_is_no_barrel`.
+- **Nearly every child looked cross** (`bodies/visages.py: brow`): their brows began low beside the nose, as those of a grown man do. Hold a new face beside the game's own of that age. Those of the game's two children lie
+  level, so the inner end of a child's is lifted a little; twice as much made boys look sad. Test: `test_visages.Shapes.test_a_child_looks_calm`.
+- **"Bodo: a halfling man in a red tunic" gave Bodo another face** (`people.py: settle, known`): whoever is changed is described once more, and each word of it counted as a wish. A race or a people that somebody has
+  already asks for nothing. The tables of the game write "Half-orc" and "Half_Orc", so the two halves were missed at first: the names are compared by their letters only (`letters`), and the test tries five races. Test:
+  `test_people.People.test_who_is_there_keeps_the_face_when_the_race_is_said_again`.
 - **A boy with one eye had two, and nobody said so** (`people.py`, `heads.NOUNS`, `proof.looks_so`): the game's own children are one whole model. For a patch or a scar they get the body of a halfling as for hair and clothes, and women get
   a patch, too, for whom the game has no such head. The check reads it from the made head. It took a yellow dress for a yellow scarf: the game has none, and that is said. Test: `test_one_eye_is_a_patch`,
   `test_a_patch_of_ours_and_a_scarf`.
@@ -4224,3 +4239,5 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Two branches make the same number of a patch note** (`notes.py`): whoever is merged later takes the next free one.
 - **A new folder is looked at by no check** (`test_what_changed.py`): each has a list of its own of what is code. A test asks all of them.
 - **What was skipped counts as green** (`what_changed.py`): only a commit whose runs have all ended, with no red job, is one to compare with.
+- **A test that makes a thing was green here and would have been red at GitHub** (`test_stately.py`, `test_tales.py`, `test_grown.py`, `test_things.py`): it asked the installed game for bark, bronze and
+  brick, and GitHub has no game. Such a test takes `self.materials()` or the small made-up game. `as_github.py . linux FILE` shows it here, before anything is pushed.

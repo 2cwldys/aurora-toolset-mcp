@@ -1,0 +1,73 @@
+"""Tests of rings: a hedge, a fence or a wall that closes a place in, with a gap to come in. Only numbers and words, neither the game nor the toolset is needed"""
+import math
+import unittest
+
+import find_game  # noqa: F401  must come before nwn.environ is used
+
+import enclosing
+import whereto
+
+NOTHING = lambda x, y: True  # noqa: E731
+
+
+def ends(piece, wide):
+    """Where a piece begins and ends: it lies across the way to which its front looks"""
+    x, y, (to_x, to_y) = piece
+    return (x - wide / 2, x + wide / 2, y, y) if to_x == x else (x, x, y - wide / 2, y + wide / 2)
+
+
+class Rings(unittest.TestCase):
+    def holes(self, ring, box, wide):
+        """The spots of the line, a hand apart, at which nothing stands"""
+        those, out = [ends(one, wide) for one in ring.pieces], []
+        for _, a, b, _ in enclosing.sides(box):
+            many = round(math.dist(a, b) / 0.1)
+            for n in range(1, many):
+                x, y = (a[k] + (b[k] - a[k]) * n / many for k in (0, 1))
+                if not any(low - 0.2 <= x <= high + 0.2 and south - 0.2 <= y <= north + 0.2 for low, high, south, north in those):
+                    out.append((x, y))
+        return out
+
+    def test_it_is_closed_but_for_one_gap(self):
+        for box in ((10, 10, 40, 30), (10, 10, 17, 17), (10, 10, 15.9, 15.9), (0, 0, 80, 80)):
+            for way, side in (([(25, -5), (25, 60)], "south"), ([(100, 12), (12, 12)], "east"), ([(12, 100), (12, 12)], "north"), ([(-9, 14), (12, 14)], "west")):
+                steps = [(way[0][0] + (way[1][0] - way[0][0]) * n / 200, way[0][1] + (way[1][1] - way[0][1]) * n / 200) for n in range(201)]
+                ring = enclosing.ring(box, 3.0, 0.8, steps, (0, 0), NOTHING)
+                if any(box[0] < x < box[2] and box[1] < y < box[3] for x, y in steps):
+                    self.assertEqual(ring.side, side, (box, way))
+                holes = self.holes(ring, box, 3.0)
+                self.assertTrue(holes and all(math.dist(one, ring.gap) < 1.6 for one in holes), (box, side))  # nowhere else
+                self.assertGreater(max(math.dist(a, b) for a in holes for b in holes), 1.3, (box, side))
+                self.assertFalse(ring.left_out)
+
+    def test_the_fronts_look_out(self):
+        ring = enclosing.ring((10, 10, 30, 30), 3.0, 0.2, [], (50, 20), NOTHING)
+        self.assertEqual(ring.side, "east")  # nobody knows the way: toward the middle of the area
+        for x, y, look in ring.pieces:
+            self.assertGreater(math.dist(look, (20, 20)), math.dist((x, y), (20, 20)))
+
+    def test_a_small_thing_gets_a_ring_in_which_one_can_stand(self):
+        left, low, right, high = enclosing.wide_enough((20, 20, 21, 21), 3.0, 0.8)
+        self.assertEqual(((left + right) / 2, (low + high) / 2), (20.5, 20.5))
+        self.assertGreaterEqual(min(right - left, high - low), 3.0 + enclosing.GAP)
+
+    def test_it_goes_where_nothing_stands(self):
+        house = lambda x, y: not (12 < x < 18 and 9 < y < 10.5)
+        found = enclosing.best([(10, 10, 30, 30), (8, 8, 32, 32)], 3.0, 0.2, [], (20, 90), house)
+        self.assertEqual((found.left_out, min(y for _, y, _ in found.pieces)), (0, 8))
+        self.assertGreater(enclosing.best([(10, 10, 30, 30)], 3.0, 0.2, [], (20, 90), house).left_out, 0)  # and it is told how many are missing
+        self.assertIsNone(enclosing.best([(10, 10, 30, 30)], 3.0, 0.2, [], (20, 90), lambda x, y: x < 12))  # that would close nothing
+
+    def test_what_closes_in_is_heard_as_such(self):
+        names = lambda area: ["Well", "Inn 1x2"]
+        for said, rest, thing in (("a hedge around the garden", "a hedge", "garden"), ("a low stone wall all around the inn", "a low stone wall", "inn"), ("an iron fence, 2 m high, around the well", "an iron fence, 2 m high", "well"),
+                                  ("a fence that goes around the well", "a fence", "well"), ("Garden Wall: a brick wall around the rose garden", "Garden Wall: a brick wall", "rose garden")):
+            text, found = whereto.taken_out(said, {}, names, "village", on_top=True)
+            self.assertEqual((text, found.get("next_to"), found.get("around")), (rest, thing, whereto.ALL_AROUND), said)
+        for said in ("a man with a cloak around him", "a tree with a fence around its trunk", "a chest with a chain around it"):
+            self.assertNotEqual(whereto.taken_out(said, {}, names, "village", on_top=True)[1].get("around"), whereto.ALL_AROUND, said)
+        self.assertIs(whereto.taken_out("three goblins around the well", {}, names, "village")[1]["around"], True)
+
+
+if __name__ == "__main__":
+    unittest.main()

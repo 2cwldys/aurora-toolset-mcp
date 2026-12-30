@@ -86,6 +86,11 @@ class Homes(unittest.TestCase):
             self.assertEqual([one.words for one in homes.hears(wish) if one.kind == "area"], [], wish)
         self.assertEqual([one.words for one in homes.hears("a deep forest and the mountains of the north") if one.kind == "area"][:1], ["a deep forest"])
 
+    def test_a_few_trees_are_no_wood(self):
+        """"There are three trees" asked for ground with trees. They are things that stand there"""
+        for wish, those in (("three trees", []), ("a banner with several old trees", []), ("twelve trees", []), ("the trees", ["the trees"]), ("a camp among the trees", ["a camp", "the trees"]), ("many trees", ["many trees"]), ("forty trees", ["forty trees"]), ("trees all around", ["trees"]), ("three forests", ["three forests"])):
+            self.assertEqual([one.words for one in homes.hears(wish)], those, wish)
+
     def test_land_keeps_the_side_that_was_said(self):
         """Of "water along the south" the call for the village had only "water" """
         self.assertEqual([one.words for one in homes.hears("a harbor village with water along the south, hills to the north-east. In the west lies a forest, a river runs from east to west") if one.kind == "area"],

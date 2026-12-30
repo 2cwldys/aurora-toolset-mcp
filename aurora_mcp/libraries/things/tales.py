@@ -82,17 +82,18 @@ def bag_of_chestnuts(b, w, d, h):
 
 @shape("mittens", r"(?:woolen |wool |knitted |warm |thick |fur |winter )*(?:mittens?|mitts?)", (0.36, 0.32, 0.075), "red wool", "white wool", "", "vessels", top=None, solid=False)
 def mittens(b, w, d, h):
-    """A pair, side by side with the thumbs inside"""
+    """A pair, side by side with the thumbs inside. A trim is their cuff: as a pattern it made stripes around the thumb"""
+    wool, cuff = b.main.with_(*(one for one in b.main.patterns if one != "frame")), b.trim
     for s in (-1, 1):
         with b.put((s * 0.27 * w, 0, 0), (0, 0, -7 * s)):
             row = [(-0.2, 0.62), (-0.1, 0.72), (0.05, 0.86), (0.2, 0.92), (0.33, 0.8), (0.42, 0.5), (0.46, 0.0)]  # how far up, how wide: the hand
             with b.put((0, 0, 0.44 * h), (-90, 0, 0)):
-                b.turned([(0.185 * w * much, d * far) for far, much in row], b.main, sides=14, squash=0.88 * h / (0.37 * w), low=b.main)
-                b.turned([(0.0, -0.49 * d), (0.13 * w, -0.49 * d), (0.15 * w, -0.45 * d), (0.15 * w, -0.19 * d), (0.12 * w, -0.17 * d)], b.trim, sides=14, squash=0.96 * h / (0.32 * w))
+                b.turned([(0.185 * w * much, d * far) for far, much in row], wool, sides=14, squash=0.88 * h / (0.37 * w), low=wool)
+                b.turned([(0.0, -0.49 * d), (0.13 * w, -0.49 * d), (0.15 * w, -0.45 * d), (0.15 * w, -0.19 * d), (0.12 * w, -0.17 * d)], cuff, sides=14, squash=0.96 * h / (0.32 * w))
                 for n in range(4):  # knitted
-                    b.turned([(0.15 * w, (-0.43 + 0.06 * n) * d), (0.162 * w, (-0.41 + 0.06 * n) * d), (0.15 * w, (-0.39 + 0.06 * n) * d)], b.trim, sides=14, squash=0.96 * h / (0.32 * w))
-            b.rod([(-s * 0.08 * w, -0.1 * d, 0.42 * h), (-s * 0.19 * w, 0.03 * d, 0.42 * h), (-s * 0.21 * w, 0.14 * d, 0.42 * h)], 0.6 * h, b.main, sides=9)
-            b.ball(0.3 * h, b.main, (-s * 0.21 * w, 0.14 * d, 0.42 * h), sides=9)
+                    b.turned([(0.15 * w, (-0.43 + 0.06 * n) * d), (0.162 * w, (-0.41 + 0.06 * n) * d), (0.15 * w, (-0.39 + 0.06 * n) * d)], cuff, sides=14, squash=0.96 * h / (0.32 * w))
+            b.rod([(-s * 0.08 * w, -0.1 * d, 0.42 * h), (-s * 0.19 * w, 0.03 * d, 0.42 * h), (-s * 0.21 * w, 0.14 * d, 0.42 * h)], 0.6 * h, wool, sides=9)
+            b.ball(0.3 * h, wool, (-s * 0.21 * w, 0.14 * d, 0.42 * h), sides=9)
 
 
 @shape("pearl", r"(?:(?:giant|large|great|black|white|pink|moon|magic|glowing|perfect) )*pearls?", (0.34, 0.34, 0.3), "white porcelain", "red velvet", "", "magic", top=None, solid=False)
@@ -122,13 +123,11 @@ def roasting_spit(b, w, d, h):
         for t in (-1, 1):
             b.rod([(x, 0, high - 0.17), (x, t * 0.07, high - 0.03), (x, t * 0.085, h - 0.02)], 0.05, main, sides=7)
     b.rod([(-0.45 * w, 0, high), (0.47 * w, 0, high), (0.47 * w, 0, high - 0.16), (0.52 * w, 0, high - 0.16)], 0.03, trim, sides=7)
-    skin, crust = b.look("dark orange leather"), b.look("dark brown leather")
+    skin, crust = b.look("dark orange meat"), b.look("dark brown wax")  # it shines with fat: leather had the grain of wood, and rings around it were the hoops of a barrel
     long, thick = 0.4 * w, 0.17 * h  # the roast: a pig, its back up
     with b.put((-0.02 * w, 0, high), axes=((0, 1, 0), (0, 0, 1), (1, 0, 0))):  # its length goes along x
         b.turned([(0, -0.55 * long), (0.55 * thick, -0.52 * long), (0.95 * thick, -0.35 * long), (1.08 * thick, -0.1 * long), (1.0 * thick, 0.15 * long), (0.85 * thick, 0.36 * long), (0.55 * thick, 0.5 * long), (0.5 * thick, 0.62 * long),
-                  (0.33 * thick, 0.74 * long), (0.3 * thick, 0.8 * long), (0, 0.8 * long)], skin, sides=14, squash=1.06)
-        for at in (-0.2, 0.0, 0.2):
-            b.ring(1.05 * thick, 0.016, crust, (0, 0, at * long), many=16, sides=5)
+                  (0.33 * thick, 0.74 * long), (0.3 * thick, 0.8 * long), (0, 0.8 * long)], skin, sides=22, squash=1.06)
     for x in (-0.34, 0.26):
         for s in (-1, 1):
             at = (-0.02 * w + x * long, s * 0.55 * thick, high - 0.55 * thick)

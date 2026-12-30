@@ -63,11 +63,14 @@ def hears(wish, so_far=()):
         if all(hit.end() <= a or hit.start() >= b for a, b in things):
             add(hit, "room", lambda one: 'furnish(area="AREA", what="a camp")' if one == "camp" else f'place(area="AREA", things=[{{"kind": "building", "what": "{one}"}}])')  # no camp is a building that needs a place of its own
     for hit in LAND.finditer(wish):
-        if not DRAWN.search(wish[:hit.start()]):
+        said = wish[demands.whole(wish, hit.start()):hit.end()].lower()
+        few = said.endswith(" trees") and not said.startswith("the ") and demands.NUMBER.match(said) and demands.number(said, "trees") <= FEW_TREES  # "three trees" are no wood
+        if not few and not DRAWN.search(wish[:hit.start()]):
             add(hit, "area", lambda one: "", sided=True)
     return out
 
 
+FEW_TREES = 12  # so many stand there one by one, and library things hears them. More are a wood
 SIDE = r"(?:the\s+)?(?:far\s+|whole\s+)?(?:(?:north|south)[- ]?(?:east|west)?|east|west)(?:ern)?(?:\s+(?:side|edge|end|shore|border|half|part|corner)\b)?"
 AT_SIDE = re.compile(rf"\s+(?:(?:lies?|runs?|flows?)\s+)?(?:along|in|to|on|at|from|across)\s+{SIDE}(?:\s+to\s+{SIDE})?(?![\w'’-])", re.I)
 SIDE_FIRST = re.compile(rf"(?<![\w'’-])(?:along|in|to|on|at)\s+{SIDE}\s*,?\s+(?:(?:there\s+)?(?:is|are|lies?|runs?|flows?)\s+)?$", re.I)

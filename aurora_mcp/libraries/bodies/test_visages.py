@@ -92,6 +92,14 @@ class Shapes(unittest.TestCase):
             for one, other in itertools.combinations(some, 2):
                 self.assertGreater(sum(abs(getattr(one, name) - getattr(other, name)) for name in visages.TRAITS), 1.5, body)
 
+    def test_a_child_looks_calm(self):
+        """The brows of nearly all children went down toward the nose, and they looked cross. Those of the game's own two lie level"""
+        for word, body, seed in itertools.product(facewords.CHILD_OF.values(), ("pma0", "pfa0"), range(1, 13)):
+            line = [Surface(facewords.face_of(word, body, seed)).brow(n / 10) for n in range(11)]
+            self.assertGreater(line[0], line[-1] + 0.004, (word, body, seed))
+            self.assertLess(line[0], line[-1] + 0.03, (word, body, seed))  # nor sad
+            self.assertLess(max(line) - line[0], 0.013, (word, body, seed))
+
     def test_a_child_of_each_people_is_a_child_of_that_people(self):
         """An elf girl and a dwarf boy had the face of a grown halfling. Now theirs are a child's, with the ears and the nose of their own"""
         def mean(word, name):

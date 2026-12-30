@@ -18,6 +18,8 @@ THERE = "(what stands there)"  # as next_to: whatever is at x, y
 GREEN = (r"(?:(?:village|town|common) green|village common|(?<=\bthe )green)(?=\s*(?:$|[,.;:!?\0]|(?:and|with|near|next|beside|by|at|in|on|under|before|behind|between|from|to|around|who|that|which|while|when|all|"
          r"until|every|each|together|then|is|are|by day|by night)\b))")  # the open middle of a village, but not "the green dress", and nobody "in green"
 IS_GREEN = re.compile(r"(?:the )?(?:(?:(?:village|town|common) )?green|village common)", re.I)  # the same as all that is said
+CLOSES = re.compile(r"\s*(?:[^:]*:\s*)?(?:an?\s+|the\s+|some\s+)?(?:(?!(?:with|of|on|in|and|by|for|who|that|which)\b)[\w'’-]+,?\s+){0,5}?(?:hedge(?:s|rows?)?|fences?|fencing|palisades?|railings?|walls?|ramparts?)(?:[\s,]+[^,.;:]*?\d[^,.;:]*?)?[\s,]*(?:(?:that\s+)?(?:goes|runs|stands)\s+)?(?:right\s+|all\s+)?$", re.I)  # what closes a place in, when it goes around it, and is no single thing beside it
+ALL_AROUND = "all around"  # as around in Where: a closed ring of it, with a gap to come in
 UP = r"\s*,?\s*(\d+(?:\.\d+)?)\s*m(?:eters)?\s+(?:up|high|above the (?:ground|floor))\b"
 ON = re.compile(r"\s*(?:(?:standing|lying|placed|right)\s+)?(?:on\s+top\s+of|on|onto|upon|atop)\s+(?:(?:the|an?|my|our|his|her|their|its)\s+)?(?=[^\W\d])", re.I)
 ON_IT = r"\b(?:standing\s+|lying\s+)?(?:on\s+top\s+of|on|onto|upon|atop)\s+(?:(?:the|an?|my|our|his|her|that)\s+)?"
@@ -34,7 +36,7 @@ class Where(NamedTuple):
     x: float | None = None  # meters
     y: float | None = None
     next_to: str | tuple = ""  # a name, THERE, or (the number of a line before it, the words)
-    around: bool = False  # on all sides of it, and looking at it
+    around: bool | str = False  # on all sides of it, and looking at it. ALL_AROUND: it closes it in
     facing: str = ""  # a direction, or the name of something
     up: float = 0  # meters above the ground, such as on a table
     rooms: tuple = ()  # numbers of rooms: in each of these, see roomsense.py
@@ -356,16 +358,22 @@ def taken_out(text, areas=None, names=None, area="", last=None, lost=None, lines
             return cut(start, hit.end() + rest.end()), found
     for hit in re.finditer(BESIDE, hidden(), re.I):
         around = bool(re.search("round", hit[1], re.I))
-        if around and not re.match(rf"\s*(?:[^:]*:\s*)?(?:{COUNTS})\b", text, re.I):
+        if around and CLOSES.match(text[:hit.start()]):
+            around = ALL_AROUND
+        elif around and not re.match(rf"\s*(?:[^:]*:\s*)?(?:{COUNTS})\b", text, re.I):
             continue  # "three goblins around the fire", but not "a cloak around him"
         thing, end, words = named(hit.end())
+        if around == ALL_AROUND and not thing and words and not re.match(rf"(?:{THEY})\b", hidden()[hit.end():], re.I):  # the garden is a room or the whole area, whose names nobody knows here
+            size = next((n for n, (_, word) in enumerate(words) if n and word.lower() in ("with", "and", "in", "who", "that", "which", "so")), len(words))
+            thing, end = " ".join(word for _, word in words[:size]), words[size - 1][0]
         if text[hit.end():end].lower() == "it" and re.search(r"\b(?:tables?|desks?|chests?|beds?|chairs?|altars?|shel(?:f|ves)|box(?:es)?)\b[^,.;]* with (?:an?|one) [^,.;]*$", text[:hit.start()], re.I):
             continue  # "a table with a candle next to it": beside the table
         if thing:
-            found |= {"next_to": thing} | ({"around": True} if around else {})
+            found |= {"next_to": thing} | ({"around": around} if around else {})
             if thing == THERE:
                 found |= {"area": last[0], "x": last[1], "y": last[2]}
-            return cut(hit.start(), end), found
+            goes = re.search(r"\s+(?:that\s+|which\s+)?(?:goes|runs|stands)\s*$", text[:hit.start()], re.I) if around == ALL_AROUND else None
+            return cut(goes.start() if goes else hit.start(), end), found
         if lost is not None and words and re.search("next|beside|front|along", hit[1], re.I) and not re.match(rf"(?:{THEY})\b", hidden()[hit.end():], re.I):
             size = next((n for n, (_, word) in enumerate(words) if n and word.lower() in ("with", "and", "in", "who", "holding", "wearing")), len(words))
             lost.append(" ".join(word for _, word in words[:size]))
