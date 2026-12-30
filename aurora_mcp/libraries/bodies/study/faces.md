@@ -56,7 +56,8 @@ make_person(who="thinner eyebrows and a smaller nose", name="Marta")
 | Mouth | full or thin lips, a wide or small mouth |
 | Jaw and chin | a strong or narrow jaw; a pointed, strong or weak chin |
 | Cheeks and forehead | high cheekbones, hollow cheeks; a high, low or sloping forehead |
-| One eye | *"with one eye"*, *"a blind eye"*: a patch on a band, for men and for women |
+| One eye | *"with one eye"*, *"a blind eye"*, *"an eye patch over her right eye"*: a black patch on a band, for men, women and children. Without a side it is the left eye |
+| Children | *"a girl with braids"*, *"a boy with an eye patch"*: they get a young head, and the hair that you say grows on it |
 | Skin | freckles, stubble, scars, war paint, painted lips and eyelids |
 | Ears | big, pointed |
 
