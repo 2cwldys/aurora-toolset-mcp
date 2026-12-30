@@ -73,7 +73,7 @@ def made(words, wish, end):
     words = re.sub(r"\b(clocks?)$", r"mantel \1", words, flags=re.I) if at else words  # the other one is as tall as a man
     where = f' {at["at"][0].lower()}{at["at"][1:]}' if at else f" {laid[0][0].lower()}{laid[0][1:]}" if laid else ""
     how = f'make_thing(what="{words}{" " + trimmed["with"] if trimmed else ""}{where}", area="AREA")'
-    return f'furnish(area="AREA", what="{words}{where}")\n{how}' if GROWN.search(words) else how
+    return f'furnish(area="AREA", what="{words}{where}")\n{how}' if GROWN.search(words) and kind_of_tree(words) in ("", "tree", "bare tree") else how  # an apple tree is none of the game's own
 
 
 def hears(wish, so_far=()):
@@ -140,6 +140,31 @@ def listed(wish, taken, so_far):
                 out.append(Demand(words, "thing", demands.number(words, words.split()[-1].lower()), start=a, how=made(words, wish, a + len(words))))
                 out += [*set_on(words, wish, a), *trimmings(words, wish, a + len(words))]
     return out
+
+
+TREES = re.compile("|".join(shape.words.pattern for name, shape in recipes.SHAPES.items() if shape.build.__module__ == "grown" and "tree" in name), re.I)
+A_FEW = rf"(?!the\b)(?:an?|one|another|some|several|a (?:few|couple of|pair of)|{demands.NUMBER.pattern})"
+STANDS_THERE = re.compile(r"(?:^|[.,;:!?\n]|\b(?:and|with|has|have|is|are|stands?|grows?|rises?|(?<=[a-z] )between))\s*$", re.I)  # not "plants a tree", "under a tree" or "a carving of a tree"
+WOOD = 12  # more of them are one, for villages, too (homes.FEW_TREES)
+
+
+def grows(wish, so_far=()):
+    """demands.WHOLE: trees that stand there. "There are three trees" was a wood, and "an apple tree" an apple. "The trees", "among the trees" and "many trees" stay the wood, which villages hears"""
+    out = []
+    for hit in TREES.finditer(wish):
+        start = demands.whole(wish, hit.start())
+        words = wish[start:hit.end()]
+        many = demands.number(words, words.split()[-1].lower())
+        its = next((one for one in reversed(so_far) if one.kind and one.end <= start), None)
+        if not re.match(rf"{A_FEW}\s", words, re.I) or many > WOOD or not STANDS_THERE.search(wish[:start]) or its and its.kind in ("thing", "person") and re.fullmatch(r"\s+with\s+", wish[its.end:start], re.I):
+            continue  # "a banner with three trees" has them on it
+        out += [Demand(words, "thing", many, start=start, how=made(words, wish, hit.end())), *set_on(words, wish, start)]
+    return out
+
+
+def kind_of_tree(words):
+    """The name of its shape, or "" for a bush. "An apple tree" holds the words of "a tree", too"""
+    return max(((len(hit[0]), name) for name, shape in recipes.SHAPES.items() if shape.build.__module__ == "grown" and (hit := shape.words.search(words))), default=(0, ""))[1]
 
 
 def lit(entry, haks):
