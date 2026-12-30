@@ -154,6 +154,11 @@ def when(wish, start):
     return (said.start("day" if said["day"] else "night"), " by day" if said["day"] else " at night") if said else (-1, "")
 
 
+# "a cook at the stove", "two guards beside the door", "a king on the throne": without any verb, but where they are is said all the same
+ONLY_THERE = re.compile(r"\s+(?P<how>at|on|by|beside|behind|before|near|under|next to|in front of|in(?=\s+(?:the|an?)\s+(?:[\w'’-]+\s+)?(?:corner|middle|cent(?:er|re))\b))\s+(?:the|an?|his|her|their|one)\s+"
+                        r"(?!(?:way|time|hour|light|hand|name|order|moment|beginning|run|hunt|lookout|ready|age|cost|mercy|command|request|verge|brink|edge of|other|same|first|second|third|next|last|morning|evening|night|day|afternoon|weekend|feet|foot|side|back|head|heels|own|end|(?:[\w'’-]+\s+)?(?:stalls?|booths?|counters?))\b)[a-z]", re.I)  # what stands on a stall and behind it, wares.py knows
+
+
 def with_place(call, words):
     """The call, and as another way what it needs: nobody can stand beside a throne that isn't there"""
     place = PLACE.search(words)
@@ -200,6 +205,8 @@ def hears(wish, so_far=()):
             if end == till and (re.search(r"\b(?:who|what|how|why|when|where|of|about|that|the (?:way|day|night|time))\s*$", hit[0], re.I) or TO_THEM.match(wish, hit.start())):  # "knows who the murderer was": he is part of what is known
                 end = till + len(re.match(r"[^,.;:!?\n]*", wish[till:])[0])
             add(begin(hit.start()), end, "talk", one.words, 1, WRITE.format(who=who, more=""))
+        if isinstance(one, Demand) and not demands.TOLD_OF.search(wish[:one.start]) and ONLY_THERE.match(wish, one.end, till) and (place := PLACE.match(wish, one.end, till)):
+            add(place.start("how"), place.end(), "doing", about, one.many, with_place(f'make_person(area="AREA", who="{who} {"sit" if place["how"].lower() == "on" and SEATED.search(place["what"]) else "stand"}{"s" * (one.many == 1)}{place[0]}")', place[0]))
         for hit in SOME.finditer(wish, one.end, till):
             if place := PLACE.match(wish, hit.end(), till):
                 add(hit.start(), place.end(), "doing", one.words, demands.number(hit["many"], "x"), with_place(f'make_person(area="AREA", who="{hit["many"]} of {who} stand{place[0]}")', place[0]))
@@ -346,6 +353,9 @@ def is_between(what, entry, area, files, areas, told):
     return any(max(math.dist((x, y), a), math.dist((x, y), b)) <= NEAR and (a[0] - x) * (b[0] - x) + (a[1] - y) * (b[1] - y) < 0 for a, b in itertools.combinations(those, 2))
 
 
+MOUTH = 7.6  # a door at the end of a passage: who guards it stands where the passage opens into the room, see company.py
+
+
 def is_near(place, entry, area, files, areas, told):
     """Whether somebody is where the words say. None if nothing in the files has that name, though it can be there"""
     how, what = place["how"].lower(), place["what"]
@@ -373,7 +383,8 @@ def is_near(place, entry, area, files, areas, told):
     if not those:
         told.append("" if names_nothing(what) else f"no {re.sub(rf'^{demands.FIRST} ', '', what)} is there")
         return at_wall if names_nothing(what) else False
-    return min(away(one, x, y) for one in those) <= REACH.get(how, NEAR)
+    reach = REACH.get(how, NEAR)
+    return any(away(one, x, y) <= (max(reach, MOUTH) if "LinkedToFlags" in one else reach) for one in those)
 
 
 def away(one, x, y):

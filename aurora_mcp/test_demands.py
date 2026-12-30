@@ -23,6 +23,16 @@ class Demands(unittest.TestCase):
         with mock.patch.object(demands, "HEARS", hears):
             return heard(wish)
 
+    def test_who_is_greeted_stands_there(self):
+        """"A priest greets the guard": the greeting was heard as a whole, and nobody was there to be greeted"""
+        said = "A priest greets the guard at the door."
+        one = demands.Demand("greets the guard", "doing", 1, "A priest", 9)
+        with mock.patch.object(demands, "WHOLE", [lambda *_: [one]]):
+            self.assertEqual(demands.apart(said), ([one], "A priest beside the guard at the door."))
+            self.assertEqual(demands.apart(said + " Six guards sit there.")[1].split(), ["A", "priest", "at", "the", "door.", "Six", "guards", "sit", "there."])  # it is one of the six
+        for words in ("greets dwarves", "greets the player", "greets the guests", "greets the old visitor", "greets everybody"):
+            self.assertEqual(demands.who_is_greeted(one._replace(words=words), f"A priest {words}."), -1, words)
+
     def test_what_no_library_hears_stays_in_the_list(self):
         """Without any library everything the user said is still there, so that nothing gets lost in silence"""
         said = self.of(WISH)

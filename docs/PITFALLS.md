@@ -1333,6 +1333,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A guard at the door was said not to be at the door, and the same call was made three times.** At the end of a passage guards stand where it opens into the room, up to 7.5 m from the door, and the
+  check allowed 5 m. Whoever changes how far from a thing people are placed changes the check too (`deeds.MOUTH`). Test: test_deeds.Deeds.test_the_mouth_of_a_passage_is_at_the_door.
+- **"A cook at the stove" was made, and nobody could check where the cook is.** Only a place behind a verb was heard (*stands at the stove*). A place right behind a person counts now without one
+  (`deeds.ONLY_THERE`), and a stove that isn't there yet is brought. "At the ready" and "on the way" are no places, and stalls stay with `wares.py`. Test:
+  test_deeds.Deeds.test_where_somebody_is_counts_without_a_verb.
+- **"A priest greets the guard at the door" greeted nobody.** The greeting is heard as a whole, so that nobody makes the dwarves of "greets dwarves", and with it went the guard. One person of whom the
+  wish says nothing else stays in it now (`demands.who_is_greeted`). Test: test_demands.Demands.test_who_is_greeted_stands_there.
 - **"Three bandits play dice and a fourth keeps watch" made three who did both.** One more than those who were counted was only heard after a comma, and what the fourth one does was asked of all
   three. "A second" to "a sixth", with or without "one", is now one more of them after *and* and *while*, too, and only one of them has to do it. *Keeps watch* is one deed: only *watch* was heard
   before, and *keeps* was left over. Test: test_deeds.Deeds.test_one_more_than_those_who_were_counted.

@@ -70,7 +70,7 @@ NOWHERE = -2  # they are only told of
 ANOTHER = r"\b(?:whose|tells?|telling|speaks?|talks?|says?|warns?|asks?|looks? for|(?:of|for|about|with) (?:the|an?|his|her|their|its))\b"  # after these it is something else that is gone: "a captain tells of a ship that never came back"
 
 
-BEFORE_WHOM = re.compile(r"\b(?:stands?|waits?|kneels?|sits?)\s+(?:in front of|before|behind|beside|next to)\s+(?P<who>(?:the|an?)\s+[\w'’-]+(?:\s+[\w'’-]+)?)\s+(?P<there>(?:under|underneath|beneath|at|by|near)\s+(?:the|an?)\s+[^,.;:\n]+)$", re.I | re.M)
+BEFORE_WHOM = re.compile(r"(?:\b(?:stands?|waits?|kneels?|sits?)\s+|(?<=[\w'’-]\s))(?:in front of|before|behind|beside|next to)\s+(?P<who>(?:the|an?)\s+[\w'’-]+(?:\s+[\w'’-]+)?)\s+(?P<there>(?:under|underneath|beneath|at|by|near)\s+(?:the|an?)\s+[^,.;:\n]+)$", re.I | re.M)
 
 
 class Figure(NamedTuple):
@@ -491,7 +491,7 @@ def before_whom(out):
         if other is None:
             continue
         done[n] = one._replace(line=BEFORE_WHOM.sub(lambda hit: hit[0][:hit.start("there") - hit.start()].rstrip(), one.line))
-        if not re.search(rf"\b{DOES}\b", done[other].line, re.I):
+        if not re.search(rf"\b{DOES}\b", done[other].line.lower().partition(whom)[2], re.I):  # "the guard" guards nothing
             done[other] = done[other]._replace(line=f"{done[other].line} stands {hit['there'].strip()}")
     return done
 
