@@ -160,8 +160,20 @@ def share(node, faces, numbers, dye="hair"):
     return hits / max(1, all_)
 
 
-def bared(model, find, hair=False, beard=False, ears=False):
-    """Takes loose hair with its ribbon, a loose beard or loose ears off a head -> whether there was any"""
+def is_stick(corners):
+    """Whether a loose piece of a head is one of the sticks in a bun: a few faces, long and thin"""
+    spots = {tuple(round(v, 4) for v in p) for p in corners}
+    if len(spots) > 8:
+        return False
+    a, b = max(((p, q) for p in spots for q in spots), key=lambda two: math.dist(*two))
+    if (long_ := math.dist(a, b)) < 0.25:
+        return False
+    along = lambda p: sum((p[k] - a[k]) * (b[k] - a[k]) for k in range(3)) / long_ ** 2
+    return all(math.dist(p, [a[k] + (b[k] - a[k]) * along(p) for k in range(3)]) < 0.07 * long_ for p in spots)
+
+
+def bared(model, find, hair=False, beard=False, ears=False, sticks=False):
+    """Takes loose hair with its ribbon and the sticks in it, a loose beard or loose ears off a head -> whether there was any. sticks: they go, and the hair stays"""
     found, spots = False, [p for face in limbs.surface(model) for p in face]
     low, high = min(p[2] for p in spots), max(p[2] for p in spots)
     behind = sum(p[1] for p in spots) / len(spots)
@@ -179,7 +191,7 @@ def bared(model, find, hair=False, beard=False, ears=False):
             front, wide = y > behind and z < low + 0.55 * (high - low), max(abs(p[0]) for p in spots)
             ear = abs(x) > 0.55 * wide and abs(y - behind) < 0.09 and share(node, group, numbers, "skin") > 0.6
             ribbon = hair and y < behind - 0.03 and abs(x) < 0.2 * wide and share(node, group, numbers, "skin") < 0.3
-            if ears and ear or ribbon or (beard if front else hair) and share(node, group, numbers) >= HAIRY:
+            if ears and ear or ribbon or (hair or sticks) and is_stick(corners) or (beard if front else hair) and share(node, group, numbers) >= HAIRY:
                 gone |= set(group)
         if gone:
             node.tables["faces"], found = [face for n, face in enumerate(node.tables["faces"]) if n not in gone], True
@@ -271,7 +283,8 @@ def head_with(data, find, name, styles, colors=None, note="", more=(), flat=()):
     model = modeltext.read(data)
     model.more, was = [], str(model.name).lower()
     kinds = {what for what, table in TABLES.items() for style, _, _ in styles if style in table.values()}
-    bared(model, find, "hair" in kinds, "beard" in kinds, "ears" in kinds and not any(style is faceforms.EARS["beast"] for style, _, _ in styles))
+    bared(model, find, "hair" in kinds, "beard" in kinds, "ears" in kinds and not any(style is faceforms.EARS["beast"] for style, _, _ in styles),
+          was.startswith("pfa"))  # girls have these heads, and on them the sticks look like horns
     skull = hairforms.Skull(limbs.surface(model), was) if styles else None
     if shapes := [(style, much) for style, much, _ in styles if isinstance(style, faceforms.Shape)]:
         moved(model, skull, shapes)

@@ -2534,6 +2534,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   measured long ago. How far the open floor reaches says it for both (`leftright.py: in_part`). What a check of things can tell, one of people can, too: look there before you write "nobody can tell".
 - **"Between two of the bigger boys sits a small girl" was heard as a girl, and no more** (`deeds.is_between`): "between" was no place. She sits between two if one is on each side of her, within 5 m. And "between two guards sits a girl" called for
   who="two" (`asked.py`): of whom nothing else is said, the call has the whole name. Test: `test_somebody_sits_between_two_others`, `test_who_is_only_named_is_named_in_the_call`.
+- **A girl with feelers** (`heads.is_stick`): head 8 of the halflings has the youngest face, and two sticks in its bun that are as long as the head. They are loose pieces of its mesh, long and thin, and stayed when braids grew on it.
+  They go with the old hair, and from a head of that body that is made anew they always go. They were in the measures of the skull, too: braids sit closer without them. The game's own head keeps them. Test:
+  `test_the_sticks_in_a_bun_go_with_it_and_from_a_girl_always`.
 - **Two beds in the chapel** (`interiors.rooms_for`, `jobs.room_called`): with no room named, a thing came into the largest one. Where it belongs, `SIGNS` knew for most things, and `ITS_ROOMS` tells the others: a cage to the
   prison, else to the guard room. That room may be a ready-made piece, and those are no choice for a thing that fits anywhere: look for the room where it belongs before they are left out. Tests:
   `test_a_thing_for_no_room_comes_to_the_one_where_it_belongs`, `test_which_room_is_meant`.

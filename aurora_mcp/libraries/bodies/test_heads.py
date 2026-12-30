@@ -339,6 +339,23 @@ class Making(unittest.TestCase):
         self.assertEqual(self.dressed("a man with a ponytail", Head=28), ({}, []))
         self.assertEqual(self.one.files, {})
 
+    def test_the_sticks_in_a_bun_go_with_it_and_from_a_girl_always(self):
+        """They stood beside the braids of a girl like the feelers of a beetle"""
+        spots = [[x + a, -0.09, z] for x in (-0.04, 0.04) for a, z in ((0, -0.06), (0.008, -0.05), (0, 0.2), (0.008, 0.21))]
+        self.assertTrue(heads.is_stick(spots[:4]))
+        self.assertFalse(heads.is_stick([(0, 0, 0), (0.1, 0, 0), (0, 0, 0.3)]))  # a strand of hair is broader
+        self.assertFalse(heads.is_stick([(0, 0, 0), (0.005, 0, 0), (0, 0, 0.1)]))
+        for body, styles, there in (("pfa0", [(faceforms.EARS["long"], 1.0, 1)], False), ("pfh0", [(faceforms.EARS["long"], 1.0, 1)], True), ("pfh0", [(hairforms.HAIR["bob"], 1.0, 1)], False)):
+            name = f"{body}_head008"
+            model = modeltext.read(head(name))
+            node = next(one for one in model.nodes if one.name.lower() == "skull")
+            first = len(node.tables["verts"])
+            node.tables["verts"], node.tables["tverts"] = [*node.tables["verts"], *spots], [*node.tables["tverts"], *([0.7, 0.5, 0] for _ in spots)]
+            node.tables["faces"] = [*node.tables["faces"], *([a, b, c, 1, a, b, c, 1] for n in (first, first + 4) for a, b, c in ((n, n + 1, n + 2), (n + 1, n + 3, n + 2)))]
+            made = heads.head_with(modeltext.write(model), lambda file: dyes() if file.endswith(".plt") else None, f"{body}_head200", styles)
+            top = [p for face in limbs.surface(modeltext.read(made[f"{body}_head200.mdl"])) for p in face if abs(abs(p[0]) - 0.044) < 0.005 and abs(p[1] + 0.09) < 0.001 and p[2] > 0.19]
+            self.assertEqual(bool(top), there, (body, len(top)))
+
     def test_old_hair_comes_off(self):
         old = len(self.game["pmh0_head005.mdl"])
         model = modeltext.read(self.game["pmh0_head005.mdl"])
