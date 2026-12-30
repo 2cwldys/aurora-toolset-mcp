@@ -1092,6 +1092,7 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["found"], "SpeakString")
         with self.subTest("a script is tried at once, and another answer to its question changes what it does"):
             self.assertEqual(saw["tried"], [["It answers FALSE: a line with this condition is left out", "Whoever has this script says: Who goes there?"], ["Is it night?"]])
+            self.assertEqual(saw["wide"], [0, 0])  # what is said begins where all others do: it was squeezed into the narrow column of the seconds, by the rules of another list with the same class
             self.assertEqual((saw["other"][0], saw["shut"]), ("It answers TRUE: a line with this condition is shown", True))
         with self.subTest("a word is found and replaced, in one step for all of them, and lines become a comment"):
             self.assertEqual((saw["finds"], saw["nexts"], saw["one"]), ("2", "2 of 2", 'Greet("dong"); Say("dong");'))

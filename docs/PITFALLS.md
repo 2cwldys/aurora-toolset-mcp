@@ -3137,6 +3137,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **In a small window one button stands in a row of its own** (`look.css`): the row was measured with the short word "Show", and it says "Show (cut at 2 m)" as soon as walls are cut off. Whoever
+  measures whether a row fits first lets each button say the longest that it can say. Test: `test_by_hand.ByHand.test_the_window_fits_at_each_size_and_all_of_it_is_in_the_menus`.
+- **What a script says is squeezed into a column as narrow as the seconds** (`look.css`): two parts of the page had the class `says`, a list of sentences and a line that is spoken, and the rules of
+  the one held for the other. No test saw it, for the words were all there. A class that has rules of its own without a place before it (`.says span`) gets a name that no other script of the page
+  gives, and a test measures where the words begin. Test: `test_by_hand.ByHand.test_a_script_is_written_compiled_and_mended`.
 - **The window opened in the same small size each time, however somebody had left it** (`window.mjs: keep`). A browser remembers that by the address, and ours has another secret word in it each time.
   The page tells its size, and `window.json` keeps it. Test: `test_it_opens_large_and_later_as_somebody_left_it`.
 - **The bar at the top pushed all of the page to the right in a narrow window** (`look.css: body`). A grid without columns becomes as wide as what can't shrink in it. `minmax(0, 1fr)` holds it, for
