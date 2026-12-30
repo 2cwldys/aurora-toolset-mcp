@@ -154,10 +154,11 @@ class Scene:
         """Seats around something, or around the heart, that look at it -> how many found a place"""
         done, piece = 0, self.layout.piece(role, 0)
         each = max(4, min(int(2 * math.pi * far / (piece.wide + 0.4)), max(many, 4)))
-        for n in range(3 * each):
-            way = 2 * math.pi * (n % each + (n // each) / 3) / each
-            x, y = goal[0] + far * math.cos(way), goal[1] + far * math.sin(way)
-            done += done < many and bool(self.layout.stand(role, x, y, to_heart(x, y, goal), number=0))
+        for wider in (0, 0.8, 1.6):  # a house or a stall may stand in the way of one of them
+            for n in range(3 * each):
+                way = 2 * math.pi * (n % each + (n // each) / 3) / each
+                x, y = goal[0] + (far + wider) * math.cos(way), goal[1] + (far + wider) * math.sin(way)
+                done += done < many and bool(self.layout.stand(role, x, y, to_heart(x, y, goal), number=0))
         return done
 
     def beside_it(self, role, many):

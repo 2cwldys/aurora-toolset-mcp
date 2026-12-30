@@ -52,6 +52,11 @@ class Homes(unittest.TestCase):
             root["Placeable List"] = gff.List([thing(*one) for one in some])
             self.assertEqual(homes.checks(camp, self.plan.drv.check.files() | {f"{self.area}.git": packed(root, kind)}, (self.area,))[0], state, some)
 
+    def test_a_market_hall_is_a_hall(self):
+        """ "Two market halls" were two markets, too, and these were built beside them"""
+        for words, those in (("two market halls", ["two market halls"]), ("a market square with a well", ["a market square", "a well"]), ("two markets", ["two markets"]), ("a village with a market", ["a village", "a market"])):
+            self.assertEqual([one.words for one in demands.heard(words)], those, words)
+
     def test_a_village_and_its_land_need_an_area_first(self):
         village, forest = demands.Demand("a small village", "area"), demands.Demand("a deep forest", "area")
         self.assertEqual(homes.checks(village, {}, (self.area,)), (MISSING, "there is no area outside yet"))

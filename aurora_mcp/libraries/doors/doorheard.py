@@ -76,7 +76,7 @@ def with_all(words, wish, start, end):
     room = HIDES.search(wish[:start]) or re.search(r"\bbehind\s+$", wish[:start], re.I) and HIDDEN.match(wish, end)
     to = f" to the {room['room'].lower()}" if room and not re.search(r"\bto (?:the|an?)\b", words, re.I) else ""
     traps = TRAPS.search(words)
-    more = demands.number(traps["many"], "x") - 1 if traps else 0
+    more = demands.number(traps["many"], "x") - doorwords.read(words).many if traps else 0  # each door has one
     said = words[:traps.start()] + f"a {traps['kind']}trap" + words[traps.end():] if traps else words
     level = next((hit[1] for hit in [re.search(r"\blevel\s+(\d+)", wish, re.I)] if hit), "3")
     at = f"on the way{to}" if to else "on the way to the last room"
@@ -93,7 +93,7 @@ def hears(wish, so_far=()):
             end = lies.start()  # "behind a locked iron door lies the treasury": what lies there is said of the room
         words = wish[start:end]
         if is_own(words) and all(end <= a or start >= b for a, b in taken):
-            out.append(Demand(words, "thing", start=start, how=with_all(words, wish, start, end)))
+            out.append(Demand(words, "thing", doorwords.read(words).many, start=start, how=with_all(words, wish, start, end)))
     return out
 
 
@@ -121,4 +121,6 @@ def checks(demand, files, areas):
     for wanted, fits, why in said:
         if wanted and not (doors := [door for door in doors if fits(door)]):
             return MISSING, why
+    if len(doors) < demand.many:
+        return MISSING, f"{len(doors)} of {demand.many}"
     return THERE, ""

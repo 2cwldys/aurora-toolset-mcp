@@ -36,6 +36,7 @@ The key is made with it, and the innkeeper carries it. In the game they can be a
 | *"the door to the tomb is trapped with fire, for level 7"* | A trap of the game's own, that hurts as much as fits level 7 |
 | *"the treasury lies behind a locked iron door with two traps"* | The door before the treasury, locked and trapped. A door holds one trap, so the second one lies on the way to it |
 | *"a locked iron door"*, and nothing more | The door farthest from the way in. The one by which players come stays open |
+| *"two locked iron doors"* | Two doorways, each with such a door. *"A pair of iron doors"* and *"heavy oak doors"* are one doorway with two leaves |
 | *"it says 'Speak the name of the king' when it is locked"* | Whoever can't open it reads that |
 | *"all doors in the prison are iron doors with a barred window"* | One look for all of them |
 | *"nobody can break the vault door"*, *"it has 200 hit points"* | How strong it is |

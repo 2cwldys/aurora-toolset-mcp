@@ -17,7 +17,8 @@ TILE = 10
 TOWN = r"villages?|towns?|cit(?:y|ies)|hamlets?|settlements?|ports?|harbou?rs?"
 MORE = r"smith(?:y|ies)|warehouses?|shops?|stores?|bakery|lighthouses?|guild ?halls?|boat ?houses?|boats?|ships?|town ?halls?|libraries|library|school|towers?|gatehouses?"
 FEW = r"fields?|gardens?|crops?|camps?|graves?|carts?|wagons?|caravans?|crypts?|tombs?|stalls?|wells?|fountains?|homes?"  # these can be things or rooms as well, and others hear them
-HOUSES = re.compile(rf"\b(?!(?:{FEW})\b)(?!(?:(?<=\bto )|(?<=\bcan )|(?<=\bmay )|(?<=\bcould ))store\b)(?:{'|'.join(same.pattern[5:-6].replace('|', 's?|') + 's?' for same in hamlet.SAME)}|{MORE})\b(?!['’]|\s+(?:interior|inside|door|yard|keeper|table|bell|stalls?|stands?|booths?|{TOWN})\b)", re.I)
+OF_MARKET = r"halls?|squares?|gates?|tents?|cross(?:es)?|carts?|wagons?|streets?|roads?|days?|towers?"  # "two market halls" are two halls, and were "two market" as well
+HOUSES = re.compile(rf"\b(?!(?:{FEW})\b)(?!(?:(?<=\bto )|(?<=\bcan )|(?<=\bmay )|(?<=\bcould ))store\b)(?!market\s+(?:{OF_MARKET})\b)(?:{'|'.join(same.pattern[5:-6].replace('|', 's?|') + 's?' for same in hamlet.SAME)}|{MORE})\b(?!['’]|\s+(?:interior|inside|door|yard|keeper|table|bell|stalls?|stands?|booths?|{TOWN})\b)", re.I)
 SIGNED = r"warehouse|shop|store|bakery|library|school"
 OTHERS = re.compile(r"\b(?:wells?|fountains?|gardens?|fields?|graveyards?|camps?)\b(?!['’])", re.I)  # where nobody knows a thing of that name, it can still be a part of the ground
 # words for the ground: what the terrains and the crossings of a tileset are called then

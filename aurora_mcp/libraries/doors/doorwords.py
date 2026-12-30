@@ -5,6 +5,7 @@ from typing import NamedTuple
 
 import leaves
 import maker
+import naming
 import paintbox
 
 QUOTED = re.compile(r"[\"“”]([^\"“”]+)[\"“”]|(?<![A-Za-z])['‘]([^'‘’]+(?:['’][a-z]+[^'‘’]*)*)['’](?![A-Za-z])")
@@ -81,6 +82,8 @@ SPOT = re.compile(r"\b(?:at|near|by|on)\s+(?:x\s*=?\s*)?\(?\s*(\d{1,3}(?:\.\d+)?
 SIDES = r"front|main|back|rear|side|outer|outside|inner|street|entrance|entry|first|last|north(?:ern|east|west)?|south(?:ern|east|west)?|east(?:ern)?|west(?:ern)?|left|right"
 
 
+OF_ALL = re.compile(r"\b(?:trap ?doors|doors|gates)\s+(?:of|to|in)\s+(?:the|all|both|these|those)\s+(?:[\w'-]+\s+){0,3}?(?:[a-z]*(?:rooms|chambers|cells|houses|cottages|cabins|dormitories|offices|towers|tombs|crypts|cellars))\b", re.I)  # "the doors of the guest rooms"
+COUNT = re.compile(rf"^(?P<before>\s*(?:(?:with|the|these|those|all|all the)\s+)?)(?!(?:a )?pair )(?P<many>{'|'.join(sorted(map(re.escape, naming.MORE), key=len, reverse=True))}|\d{{1,2}})\s+(?=(?:(?!(?:and|or|with|of|to|in|at|is|are)\b)[\w'-]+,?\s+){{0,5}}(?:trap ?doors|doors|gates|portcullis(?:es)?|hatches)\b)", re.I)  # "two locked iron doors". A pair of doors hangs in one doorway
 NEXT = re.compile(rf"(?:[.;,]\s*(?:and\s+|but\s+)?|\s+and\s+)(?=(?:the|all|every|each)\s+(?:[\w'-]+\s+){{0,3}}{DOOR}\b(?:\s+(?:to|of|into|at|in|on|between|behind)\s[^,.;]*?)?\s+(?:is|are|becomes?|has|have|gets?|says?|opens?|leads?|slides?|looks?|shall|should|must|needs?|stands?|turns?|sinks?|rises?)\b)", re.I)
 
 
@@ -112,6 +115,7 @@ class Wish(NamedTuple):
     open: bool = False        # it stands open
     behind: str = ""          # what shall be behind it: "a wine cellar with barrels"
     unused: str = ""
+    many: int = 1             # "two locked doors"
 
 
 def apart(text):
@@ -349,7 +353,10 @@ def read(sentence):
     text, quoted = quotes_out(str(sentence))
     if not text:
         raise ValueError('what: say how the door shall be, such as "a heavy oak door with iron bands, locked". Nothing was changed.')
-    spoken = ""
+    spoken, many = "", 1
+    if counted := COUNT.match(text):
+        many = int(counted["many"]) if counted["many"].isdigit() else naming.MORE[" ".join(counted["many"].lower().split())]
+        text = counted["before"] + text[counted.end():]
     for n, words in enumerate(quoted):  # "it says 'Nobody is at home' when it is locked": that is heard, and stands on no sign
         mark = f"quoted{'abcdefgh'[min(7, n)]}"
         clause = next((part for part in re.split(r"[;]|\.(?=\s)|,(?=\s*(?:with|and)\b)", text) if mark in part), text)
@@ -365,12 +372,13 @@ def read(sentence):
     sure = bool(NO_PICK.search(text))
     key, who, text = key_in(text)  # first, or the door would be looked for "in the desk", where its key is
     goals, every, now, rest = which_one(text)
+    every = every or many < 2 and bool(OF_ALL.search(text))
     lock, rest = lock_in(rest, key, who, sure)
     trap, gone, rest = trap_in(rest)
     firm, rest = cut(FIRM, rest)
     hits, rest = cut(HITS, rest)
     open_, rest = cut(OPEN, rest)
     plan, unused = plan_in(rest, now, quoted)
-    if plan and not plan.leaves and not every and not re.search(rf"\b(?:the|these|those|some|both)\b[^,;]*\b(?:doors|gates)\b", text, re.I) and re.search(r"\b(?:doors|gates)\b", rest, re.I) and not leaves.KINDS[plan.kind].whole:  # "heavy oak doors": one doorway with two leaves
+    if plan and not plan.leaves and not every and many < 2 and not re.search(rf"\b(?:the|these|those|some|both)\b[^,;]*\b(?:doors|gates)\b", text, re.I) and re.search(r"\b(?:doors|gates)\b", rest, re.I) and not leaves.KINDS[plan.kind].whole:  # "heavy oak doors": one doorway with two leaves
         plan = plan._replace(leaves=2)
-    return Wish(goals, every, now, plan, lock, trap, gone, spoken, bool(firm), int(next(filter(None, hits.groups()))) if hits else 0, bool(open_), behind["what"].strip() if behind else "", unused)
+    return Wish(goals, every, now, plan, lock, trap, gone, spoken, bool(firm), int(next(filter(None, hits.groups()))) if hits else 0, bool(open_), behind["what"].strip() if behind else "", unused, max(many, 1))

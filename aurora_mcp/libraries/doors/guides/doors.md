@@ -1,7 +1,7 @@
 <!-- wiki: 🚪 | Doors of your own | A door from a sentence: how it looks and opens, its lock, its key, its trap and what it says | The world -->
 # Doors of your own
 `make_door("the front door becomes a round green door with a brass knob, locked, and the innkeeper has the brass key", area="The Rusty Anchor")` finds that door, makes a new one as large as its doorway and hangs it there.
-The user sees it on the page first, closed and open. One sentence is about one door; several doors are several lines, or sentences that each begin with "the door ..".
+The user sees it on the page first, closed and open. One sentence is about one door; several doors are several lines, or sentences that each begin with "the door ..". Doors that are alike are one: "two locked iron doors", and the answer says if there are too few doorways.
 
 - **Which door:** "the front door", "the door to the cellar" (an area, a room or its name), "the door of the mill", "the door between the hall and the crypt", "the north gate", "the door beside the well", "the door at 24, 15", "all doors".
   Without any of that it is the one by which players come in. If nothing fits, the answer lists the doors with their places: take one of these.

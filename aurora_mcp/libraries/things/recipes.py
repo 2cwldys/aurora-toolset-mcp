@@ -866,6 +866,98 @@ def market_stall(b, w, d, h):
     many, t = 9, w * 1.1 / 9
     teeth = [(-w * 0.55, 0.2), (-w * 0.55, 0.05), *[(-w * 0.55 + t * (n + p), q) for n in range(many) for p, q in ((0.25, 0.0), (0.75, 0.0), (1.0, 0.05))], (w * 0.55, 0.2)]
     b.plate(teeth, 0.02, cloth, (0, -0.02 * d - math.cos(math.radians(slope)) * long * 0.52, h * 0.89 - math.sin(math.radians(slope)) * long * 0.52 - 0.17))
+    if goods := getattr(b, "goods", ()):
+        wide, deep, trays = w * 0.93, d * 0.56, max(2, round(w / 0.65))
+        for n in range(trays):
+            with b.put((wide * ((n + 0.5) / trays - 0.5), -d * 0.2, high)):
+                WARES[goods[n % len(goods)]](b, wide / trays * 0.9, deep, n)
+
+
+def round_ones(b, w, d, look, r, tall, seed, sides=6):
+    """A tray with round things in it, a second layer in the gaps of the first. r: of each, tall: how high for that. Nobody sees the half that lies below"""
+    wood, chance = b.look("old oak", "planks"), random.Random(seed)
+    b.block(w, d, 0.02, wood, edge=0)
+    for s in (-1, 1):
+        b.block(w, 0.02, 0.09, wood, (0, s * (d / 2 - 0.01), 0), edge=0)
+        b.block(0.02, d, 0.09, wood, (s * (w / 2 - 0.01), 0, 0), edge=0)
+    across, along = max(1, int((w - 0.04) / (2 * r))), max(1, int((d - 0.04) / (2 * r)))
+    for layer in range(1 + (across > 1 and along > 1)):
+        for i in range(across - layer):
+            for k in range(along - layer):
+                x, y = (2 * r * (n - (many - layer - 1) / 2) + chance.uniform(-0.08, 0.08) * r for n, many in ((i, across), (k, along)))
+                b.turned([*[(0.86 * r, -0.45 * r * tall)] * layer, (r, 0), (0.72 * r, 0.7 * r * tall), (0.0, r * tall)], look, (x, y, 0.02 + r * tall * (0.6 + 1.1 * layer)), (0, 0, chance.uniform(0, 60)), sides=sides)
+
+
+def vegetables(b, w, d, n):
+    if n % 3 != 1:
+        look, r, tall = (b.look("green leaves"), 0.105, 0.86) if n % 3 == 0 else (b.look("orange wax"), 0.12, 0.74)  # cabbages, pumpkins
+        return round_ones(b, w, d, look, r, tall, n, 9)
+    orange, green, many = b.look("orange wax"), b.look("green leaves"), max(3, int(w / 0.075))  # carrots, side by side
+    b.block(w, d, 0.05, b.look("old oak", "planks"), edge=0)
+    for row, z in ((0, 0.078), (1, 0.125)):
+        for k in range(many - row):
+            for y in (-d * 0.23, d * 0.23):
+                x = 0.07 * (k - (many - row - 1) / 2)
+                b.turned([(0.004, -0.15), (0.024, 0.02), (0.03, 0.09), (0.01, 0.11)], orange, (x, y, z), (-90, 0, 0), sides=5)
+                b.rod([(x, y + 0.1, z), (x, y + 0.19, z + 0.02)], 0.026, green, sides=3)
+
+
+def fruit(b, w, d, n):
+    round_ones(b, w, d, b.look(("red wax", "yellow wax", "green wax")[n % 3]), 0.06, 0.95, n)
+
+
+def bread(b, w, d, n):
+    crust = b.look("light brown leather")
+    b.block(w, d, 0.012, b.look("linen"), edge=0)
+    if n % 2:  # round loaves
+        across, along = max(1, int(w / 0.26)), max(1, int(d / 0.27))
+        for i in range(across):
+            for k in range(along):
+                b.turned([(0.11, 0), (0.125, 0.03), (0.09, 0.09), (0.0, 0.115)], crust, (0.25 * (i - (across - 1) / 2), 0.26 * (k - (along - 1) / 2), 0.012), sides=12)
+        return
+    for layer, z in ((0, 0.062), (1, 0.15)):  # long ones
+        many = max(2, int(w / 0.125)) - layer
+        for k in range(many):
+            b.turned([(0.0, -0.4 * d), (0.045, -0.34 * d), (0.058, 0), (0.045, 0.34 * d), (0.0, 0.4 * d)], crust, (0.12 * (k - (many - 1) / 2), 0, z), (90, 0, 0), sides=8)
+
+
+def cheese(b, w, d, n):
+    rind, r = b.look(("yellow wax", "red wax")[n % 2]), min(w * 0.42, 0.17)
+    for k, y in enumerate((-d * 0.27, d * 0.2)):
+        for m in range(2 + (k + n) % 2):
+            b.turned([(r * 0.94, 0), (r, 0.02), (r, 0.08), (r * 0.94, 0.1)], rind, (0, y, 0.104 * m), low=rind, high=rind, sides=16)
+
+
+def fishes(b, w, d, n):
+    skin, many = b.look("light gray wax"), max(2, int(w / 0.11))
+    b.block(w, d, 0.03, b.look("dark gray stone"), edge=0)
+    for k in range(many):
+        for y in (-d * 0.24, d * 0.24):
+            x = 0.105 * (k - (many - 1) / 2)
+            b.turned([(0.004, -0.13), (0.03, -0.08), (0.042, -0.01), (0.012, 0.11)], skin, (x, y, 0.06), (-90, 0, 0), sides=8, squash=0.7)
+            b.plate([(-0.006, 0), (0.006, 0), (0.04, 0.06), (-0.04, 0.06)], 0.008, skin, (x, y + 0.1, 0.06), (-90, 0, 0))
+
+
+def rolls(b, w, d, n):
+    colors, r = ("blue cloth", "red cloth", "green cloth", "yellow cloth", "purple cloth", "white cloth"), min(w / 6, 0.062)
+    for k in range(3):
+        for m in range(3 - k):
+            cloth = b.look(colors[(n * 2 + k * 3 + m) % 6])
+            b.turned([(r, -d * 0.46), (r, d * 0.46)], cloth, (2.05 * r * (m - (2 - k) / 2), 0, r + 1.76 * r * k), (90, 0, 0), low=cloth, high=cloth, sides=10)
+
+
+def bunches(b, w, d, n):
+    clay, green = b.look("terracotta"), b.look("green leaves")
+    for k, y in enumerate((-d * 0.25, d * 0.25)):
+        b.turned([(0.06, 0), (0.085, 0.13), (0.09, 0.14)], clay, (0, y, 0), low=clay, high=green, sides=10)
+        for m in range(7):
+            a, far = 2 * math.pi * m / 6, 0.1 if m < 6 else 0
+            top = (far * math.cos(a), y + far * math.sin(a), 0.3 + 0.03 * (m % 2) + 0.05 * (m == 6))
+            b.rod([(far * 0.4 * math.cos(a), y + far * 0.4 * math.sin(a), 0.13), top], 0.012, green, sides=3)
+            b.turned([(0.012, -0.02), (0.042, 0.012), (0.0, 0.026)], b.look(("red wax", "yellow wax", "purple wax", "white wax")[(n + k + m % 2) % 4]), top, sides=7)
+
+
+WARES = {"vegetables": vegetables, "fruit": fruit, "bread": bread, "cheese": cheese, "fish": fishes, "cloth": rolls, "flowers": bunches}
 
 
 @shape("anvil", "anvils?", (0.85, 0.5, 0.95), "black metal", "oak", "", "tools", top=0.99)

@@ -74,8 +74,8 @@ def spots(work, area):
     if not tileset.interior:
         return out
     rooms = work.rooms_in(area)
-    kinds = [kind for _, kind in rooms.values()]
-    called = {number: f"the {kind}" if kind and kinds.count(kind) == 1 else f"room {number}{f' ({kind})' if kind else ''}" for number, (_, kind) in rooms.items()}
+    kinds = {number: rooms.names.get(number) or kind for number, (_, kind) in rooms.items()}  # as the user called it: the ready-made piece of a storeroom is a "kitchen room"
+    called = {number: f"the {kind}" if kind and [*kinds.values()].count(kind) == 1 else f"room {number}{f' ({kind})' if kind else ''}" for number, kind in kinds.items()}
     return [one._replace(rooms=tuple(dict.fromkeys(called[n] for tile in sorted(sides(one)) for n, (tiles, _) in rooms.items() if tile in tiles))) for one in out]
 
 
@@ -285,13 +285,22 @@ def which(work, area, wish):
         return [one for one in those if one.door] or those, said
     if len(those) > 1:
         first = [one for one in those if one.door] or those
-        inner = [one for one in first if not one.leads] if wish.lock.locked and not wish.which and any(one.leads for one in first) else []  # nobody wants to lock everybody out who only says "a locked iron door"
-        first = first if len(first) == 1 else deepest(work, area, inner) if inner else front(work, area, first)
+        inside = wish.lock.locked and not wish.which and any(one.leads for one in first)  # nobody wants to lock everybody out who only says "a locked iron door"
+        inner = [one for one in first if not one.leads] if inside else []
+        if wish.plan and 1 < wish.many > len(inner if inside else first):  # a new one can hang in a free doorway, too
+            free = [one for one in those if one not in first]
+            first, inner = first + free, inner + free if inside else []
+        left, first = inner or first, []
+        while left and len(first) < wish.many and (nearest := left if len(left) == 1 else deepest(work, area, left) if inner else front(work, area, left)):
+            first, left = first + nearest, [one for one in left if one not in nearest]
         if not first:
             raise ValueError(f"Which door? {known(those)}. Say \"the door to ...\", \"the door of ...\", \"all doors\", or a place such as \"at {those[0].x:g}, {those[0].y:g}\". Nothing was changed.")
-        others = [one for one in those if one not in first]
-        said.append(f"Several doors could be meant. This is {'the one that leads out' if first[0].leads else 'the one farthest from the way in, for it shall be locked' if inner else 'the first that players come to' if wish.which else 'the one by which players come in'}. Others: {'; '.join(told(work, one) for one in others[:6])}.")
+        if others := [one for one in those if one not in first]:
+            these, one_of_them = ("These are the ones", "they") if len(first) > 1 else ("This is the one", "it")
+            said.append(f"Several doors could be meant. {f'{these} farthest from the way in, for {one_of_them} shall be locked' if inner else f'{these} that players come to first' if len(first) > 1 else 'This is the one that leads out' if first[0].leads else 'This is the first that players come to' if wish.which else 'This is the one by which players come in'}. Others: {'; '.join(told(work, one) for one in others[:6])}.")
         those = first
+    if len(those) < wish.many:
+        said.append(f"ONLY {len(those)} OF {wish.many}: no other {'doorway' if wish.plan else 'door that hangs there'} could be meant.")
     return those, said
 
 
