@@ -69,10 +69,10 @@ This is Ridgeford: a road that climbs a hill, a lake, a wood, a house and a well
 ### A festival on the green
 
 <div align="center">
-<img src="../../docs/images/areas_festival.webp" alt="A village green with a tall maypole whose red and white ribbons hang down to the grass, children who dance around it, benches in a ring, two market stalls, lanterns on poles and the mayor in a purple dress on a wooden stage" width="100%">
+<img src="../../docs/images/areas_festival.webp" alt="A village green with a tall maypole whose red and white ribbons hang down to the grass, children around it, benches in a ring, three market stalls with striped roofs, bread on the boards of the nearest one, a lantern on a pole, and the mayor in a purple dress on a wooden stage. A timbered house stands behind" width="100%">
 </div>
 
-> *"A harvest festival on the village green of Applewick. In the middle stands a maypole with red and white ribbons, and three children dance around it. The mayor Orla Finch stands on a stage and greets everybody with 'Welcome to the harvest festival!' Two bakery stalls stand on the green. Benches stand in a circle around the maypole."*
+> *"A harvest festival on the village green of Applewick. In the middle stands a maypole with red and white ribbons, and three children dance around it. The mayor Orla Finch stands on a stage and greets everybody with 'Welcome to the harvest festival!' Two bakery stalls and a stall with vegetables stand on the green. Benches stand in a circle around the maypole. Lanterns hang between the houses."*
 
 The place comes first: a village, called as you call it. *"Port Elm, a harbor village"*, *"the small town of Hollenfels"* and *"Fort Kilgore, a border fort in the hills"* get their names in the same way. Then come the things, and then [the people](../libraries/life/study/life.md), who find the maypole and the stage because they are there.
 

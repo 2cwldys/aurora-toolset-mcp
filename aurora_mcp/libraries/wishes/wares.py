@@ -4,8 +4,10 @@ import json
 import re
 
 import demands
+import maker
 import naming
 import telling
+from creatures import called
 from demands import MISSING, THERE, Demand
 
 # words for the goods: (how the stall is called, who sells them, how that one looks, the thing of the palette that lies there, the game's shop, what they call out)
@@ -105,7 +107,35 @@ def behind_stalls(wish, some, middle):
 
 def stall(row, middle=""):
     near = f', next_to="{middle}"' if middle else ""
-    return f'make_thing(what="a market stall", name="{row[1]} Stall", area="AREA"{near})'
+    lies = f" with {row[1].lower()}" if maker.understood(f"a {row[1]} stall").goods else ""  # on its boards
+    return f'make_thing(what="a market stall{lies}", name="{row[1]} Stall", area="AREA"{near})'
+
+
+def stalls(rows, middle=""):
+    """The calls for a stall of each row. Of several alike one is made, and the others are more of the same beside it"""
+    calls = []
+    for row in dict.fromkeys(rows):
+        calls.append(stall(row, middle))
+        if (more := rows.count(row) - 1) > 0:
+            calls.append(f'place(area="AREA", things={json.dumps([{"kind": "placeable", "what": f"{row[1]} Stall", "next_to": middle or f"{row[1]} Stall"}] * more)})')
+    return ", then ".join(calls)
+
+
+GOODS_ON = re.compile(rf"\s+(?:with|full\s+of|of)\s+(?:(?:fresh|ripe|some|all\s+kinds\s+of)\s+)*[a-z]+(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?:fresh\s+)?(?:{'|'.join(said for _, said in maker.GOODS)})\b)*", re.I)
+
+
+def laid_out(wish, some):
+    """The demands of a wish, where "a stall with vegetables" is one of them with all of its words: make_thing puts them on its boards, and furnish has only a plain one"""
+    out = list(some)
+    for one in some:
+        if one.kind != "thing" or one.about or not one.how.startswith("furnish(") or not re.search(rf"\b{A_STALL}$", one.words, re.I):
+            continue
+        more = next((hit[0] for hit in [GOODS_ON.match(wish, one.end)] if hit and maker.understood(one.words + hit[0]).goods), "")
+        if more or maker.understood(one.words).goods:
+            words, last = one.words + more, one.how.split("\n")[-1]
+            out = [other for other in out if other is not one and not (more and one.end <= other.start < one.end + len(more))]
+            out.append(one._replace(words=words, how=last.replace(one.words, words, 1)))
+    return out
 
 
 def shop(rows):
@@ -122,15 +152,17 @@ def settles(wish, some):
     middle = next((hit[0].lower() for hit in [MIDDLE.search(wish)] if hit), "")
     lies = lambda one, start, end: one.start < end and start < one.start + len(one.words)
     said = [hit.span() for hit in STALL_SELLS.finditer(wish) if (first := re.search(rf"\b{A_STALL}\b", wish[:hit.end("who")], re.I)) and not of_animals(wish, first)]
+    some = laid_out(wish, some)
     if said:
         some = behind_stalls(wish, some, middle)
     elif (hit := STALLS.search(wish)) and demands.number(hit["many"], "x") > 1 and not of_animals(wish, hit):
         many, named = demands.number(hit["many"], "x"), goods_in(hit["rest"])
-        rows = ([row for _, row in named] + [ANY] * many)[:many]
         start, end = hit.start(), hit.end("stalls")
+        its = maker.understood(wish[start:end]).goods.split()  # "two bakery stalls"
+        rows = ([row for _, row in named] + [row_of(its[0]) if its and not named else ANY] * many)[:many]
         place = next((one.place for one in some if one.kind == "thing" and lies(one, start, end)), "")
         some = [one for one in some if not (one.kind == "thing" and lies(one, start, end))]
-        some.append(Demand(wish[start:end], "thing", many, start=start, place=place, how=", then ".join(stall(row, middle) for row in dict.fromkeys(rows))))
+        some.append(Demand(wish[start:end], "thing", many, start=start, place=place, how=stalls(rows, middle)))
         for each, row in named:
             at = hit.start("rest") + each.start()
             some = [one for one in some if not (one.kind in ("thing", "looks") and lies(one, at, at + len(each[0])))]
@@ -167,6 +199,10 @@ def settles(wish, some):
 
 def checks(demand, files, areas):
     """demands.CHECKS: whether so many shops stand there, and somebody opens them"""
+    if demand.kind == "thing" and not demand.about and re.search(rf"\b{A_STALL}\b", demand.words, re.I) and (goods := maker.understood(demand.words).goods):
+        first = maker.understood(demand.words).called
+        have = sum(first in called(entry).lower() for area in areas if f"{area}.git" in files for entry in demands.opened(files[f"{area}.git"]).get("Placeable List", ()))
+        return (THERE, "") if have >= demand.many else None
     if demand.kind != "talk" or demand.about or not re.search(r"\bsells?\b|\bpraises their goods\b", demand.words, re.I):
         return None
     shops = sum(len(demands.opened(files[f"{area}.git"]).get("StoreList", ())) for area in areas if f"{area}.git" in files)

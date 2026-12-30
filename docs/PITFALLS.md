@@ -1301,6 +1301,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A stall with vegetables" was a plain stall, and "vegetables stand on the green" was heard by nobody.** The palette has a stall, so `furnish` was asked for it by its first word, and only
+  make_thing knows what lies on its boards. `wares.laid_out` gives such a stall all of its words (test_settled.py, `test_what_lies_on_a_stall_is_on_it`). And of eight stalls that are alike only one
+  was made at each try, for the same call stood in the list only once: the others are placed beside it now (`wares.stalls`; `test_several_stalls_of_one_kind_are_made_at_once`).
 - **"An anchor lies in the corner" was heard by nobody.** Some libraries wait for what the others say, and know the second round by `so_far`. If nobody had heard anything in the first, it was empty
   once more, and they waited forever. The second round now brings `demands.NOTHING` (test_wished.py, `test_a_wish_for_nothing_else_is_heard_too`).
 - **Three children danced "around the ribbons".** "It" is the thing that was named last, and since the ribbons of a maypole are a demand of their own, they were the last one. A demand with `about`
@@ -2485,6 +2488,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   Test: `test_two_with_clothes_of_their_own_are_two`.
 
 ## A place, and who and what is in it
+- **Four lanterns "between the houses" stood in one row on the green.** `housing.strung` finds the spots halfway from house to house, but the wish gave furnish only "lanterns". "Between the houses"
+  goes along now, whether it stands before or behind them, and the count looks for one of them at such a spot (test_fittings.py, `test_what_hangs_between_the_houses`).
 - **The bread of a baker beside the stage lay on its boards.** A stage is as high as a table, and `ontop.table_of` looks for a top of that height. `furniture.Store.standing` now gives it the role
   "stage", if it has no other, and `ontop.NO_TABLE` has that role (test_ontop.py, `test_a_stage_is_no_table`).
 - **"Two guards stand beside the judge" sent them to the door, for the judge was called Judge Harrow** (`living.by_name`): both came with one call, and people knew each other only by the whole name or
