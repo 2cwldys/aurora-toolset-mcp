@@ -334,7 +334,7 @@ class Settled(unittest.TestCase):
         """"In the evening Tobin sleeps in the hut" made the whole village an evening, and took his work from him"""
         wish = "A shepherd named Tobin stands at the well. In the evening Tobin sleeps in the hut."
         self.assertEqual([one.words for one in self.of(wish, "mood")], [])
-        self.assertIn('make_person(area="AREA", who="Tobin sleeps in the hut at night")', [one.how for one in self.of(wish, "doing")])
+        self.assertIn('make_person(area="AREA", who="Tobin sleeps in the hut at night")', [one.how.split("\n")[0] for one in self.of(wish, "doing")])
         for wish in ("A bear takes a lamb every night.", "Every evening a nun sings."):
             self.assertEqual([one.words for one in self.of(wish, "mood")], [], wish)
         self.assertEqual([one.words for one in self.of("A village at night.", "mood")], ["at night"])

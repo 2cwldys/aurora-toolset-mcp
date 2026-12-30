@@ -1998,6 +1998,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **"Cora sweeps in the Old Mill", and she stood in the hall** (`libraries/life/living.py: read`): the area's own name was known, and then the sentence was read a second time without it. That went
+  well as long as a mill was no kind of place. With "mill" in the list of those it was a mill of the hall, which has none. An inn or a temple had the same fault all along. The name of an area is taken
+  out of the sentence as soon as it is found, and nobody reads it twice.
 - **"A boy herds two goats" was a boy alone, and the goats went to "Not used"** (`libraries/people/groups.py: HERDS`): what somebody herds, tends, feeds, milks or leads was read as a deed without
   anybody in it. Animals with a number or in a flock come with whoever looks after them. "The goats" and "a wolf watches the sheep" stay deeds: those are there already. In the first try "a guard
   watches two horses" lost its guard, for "guard" is a verb, too: a verb behind one person ends in s.

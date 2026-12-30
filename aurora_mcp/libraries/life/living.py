@@ -286,7 +286,9 @@ def read(line, names, areas, here=()):
     if not any(area in line.lower() for area in others):
         return reacting.read(line, names, here)
     out = reacting.read(line, [*names, *others], here)
-    return reacting.read(line, names, here) if (day := out[1].day) and {day.what, day.to, *day.stations} & others or not out[1].night or out[1].night.what not in others else out
+    if (day := out[1].day) and day.what in others and not day.to and not day.stations:  # said without that name, "in the Rusty Inn" was a place of this area, for an inn is one
+        return f"{out[0]} {day.how} the {day.what}".strip(), out[1]._replace(day=day._replace(how="", what="")), *out[2:]
+    return reacting.read(line, names, here) if day and {day.what, day.to, *day.stations} & others or not out[1].night or out[1].night.what not in others else out
 
 
 def understood(wishes, names=(), ruled=False, here=(), areas=()):

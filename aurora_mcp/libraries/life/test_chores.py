@@ -139,6 +139,9 @@ class Said(Hall):
         self.assertEqual({name: value for name, value in self.ada(1)[0].items() if name.startswith("AU_DO")}, {"AU_DO": "sweep", "AU_DO_N": "sleep"})
         test_panels.called("make_person", who="Cora: a commoner who sweeps in the Old Mill", area="Hall")  # by day it is where she stands
         self.assertEqual((len(self.root()["Creature List"]), len(self.root(mill)["Creature List"])), (2, many + 1))
+        for title in ("The Rusty Inn", "The Old Mill", "Emberfall"):  # a kind of place, or a name that says nothing
+            rest, does, _ = living.read(f"Cora sweeps in {title}", ["Ada"], [title])
+            self.assertEqual((rest.lower().endswith(title.lower()), does.day.do, does.day.what), (True, "sweep", ""), title)
 
 
 if __name__ == "__main__":
