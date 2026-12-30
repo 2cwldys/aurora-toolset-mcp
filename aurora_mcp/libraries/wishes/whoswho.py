@@ -5,6 +5,7 @@ import re
 from typing import NamedTuple
 
 import cast
+import groups
 
 ONE = rf"(?!{cast.NO_NAME}\b)[A-ZÀ-Þ](?:[\w-]|['’](?!s\b))*[a-zà-ÿ]"
 NAME = rf"(?:(?:Mrs?|Dr|St)\.\s+)?{ONE}(?:\s+(?:(?:the|of|von|van|de)\s+)?{ONE})*(?![\w'’-])"
@@ -92,7 +93,10 @@ class Told(NamedTuple):
 
 def told(wish, somebody):
     """The Told of a wish, and {a name: the same with its title}. somebody(noun) says whether that is a trade or a kind of people: "the village, Oakford, is a quiet place" tells of nobody"""
-    out, titled = she_or_he(name_behind(Told(wish, (*range(len(wish)),)), somebody), somebody), {}
+    out = Told(wish, (*range(len(wish)),))
+    for start, end, pieces in groups.each_dressed(wish):  # "Mira wears a green dress, Jorin a blue coat"
+        out = out.put(start, end, *pieces)
+    out, titled = she_or_he(name_behind(out, somebody), somebody), {}
     for hit in [*HE_IS.finditer(out.text)][::-1]:  # "A smith works in the forge. He is Borin, an old dwarf"
         if one := only_one(out.text[:hit.start("sub")], somebody):
             out = out.put(*hit.span("sub"), f"The {out.text[slice(*one)].split()[-1]}")

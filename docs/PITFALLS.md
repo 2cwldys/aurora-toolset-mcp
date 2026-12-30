@@ -2481,6 +2481,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_who_stands_in_the_air_is_named_once_the_stage_is_gone`.
 - **A barrel became a man called Barrel** (`people.no_person`): a sentence without anybody is given its own words as a name. What begins with a piece of furniture is refused, with the call that puts it there. Test:
   `test_a_barrel_is_nobody`.
+- **"Mira wears a green dress, Jorin a blue coat" was one Mira** (`groups.each_dressed`): the second verb is left out, as people do. It is put back before anything else reads the sentence, in a wish and in make_person.
+  Test: `test_two_with_clothes_of_their_own_are_two`.
 
 ## A place, and who and what is in it
 - **The bread of a baker beside the stage lay on its boards.** A stage is as high as a table, and `ontop.table_of` looks for a top of that height. `furniture.Store.standing` now gives it the role

@@ -1533,7 +1533,7 @@ def lines_of(text, name=""):
     if len(lines) > 1 and sum(bool(re.match(rf"(?:{'|'.join(LABELS)})\s*:", line, re.I)) for line in lines) >= len(lines) - 1:
         return [", ".join(line.rstrip(".,;") for line in lines)]
     lines, told = [line for line in (re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", line).strip() for line in re.split(r"[\n;]+", str(text))) if line], None
-    lines = lines if name else one_line_each(lines)
+    lines = lines if name else one_line_each([groups.dressed_apart(line) for line in lines])
     if not name and any(groups.SENTENCE.search(line) for line in lines):
         told = story()
     some = [some for line in lines for sentence in (told.sentences(line) if told else [line]) for some in introduced(hers(sentence))]

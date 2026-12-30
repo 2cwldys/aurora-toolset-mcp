@@ -193,6 +193,15 @@ class People(base.WithToolset):
         for sentence in ("a cook at the stove", "Barrel: a fat man", "a chair maker sits by the fire", "a stout miller in a chair"):
             self.assertTrue(who(sentence).title, sentence)
 
+    def test_two_with_clothes_of_their_own_are_two(self):
+        """"Mira wears a green dress, Jorin a blue coat" was one Mira in a "Jorin Blue Coat" """
+        for text, those in (("Mira wears a green dress, Jorin a blue coat", ["Mira wears a green dress", "Jorin wears a blue coat"]),
+                            ("Mira in a green dress and Jorin in a blue coat sit at a table", ["Mira wears a green dress and sits at a table", "Jorin wears a blue coat and sits at a table"]),
+                            ("Mira, a singer, wears a green dress, and Jorin a blue coat", ["Mira: a singer, wears a green dress", "Jorin wears a blue coat"]),
+                            ("The king wears a crown, and Mira a dress", ["The king wears a crown", "Mira wears a dress"]), ("Mira with a lute and Jorin with a drum play music", ["Mira has a lute and plays music", "Jorin has a drum and plays music"]),
+                            ("Lia wears a dress and a red hat", ["Lia wears a dress and a red hat"]), ("Mira wears a green dress and Jorin stands at the bar", ["Mira wears a green dress and Jorin stands at the bar"])):
+            self.assertEqual(people.lines_of(text), those, text)
+
     def test_what_somebody_eats_or_hunts_is_not_what_they_are(self):
         """Five hunters who eat roast boar were five boars"""
         who = self.society()

@@ -65,6 +65,38 @@ AT = r"at|by|near|beside|behind|under|around|next to|in front of|in|on|inside|ou
 NAME = r"[A-ZÀ-Þ][\w’'-]*[^\W\d_](?:\s+(?:(?:of|the|von|van|de)\s+)?[A-ZÀ-Þ][\w’'-]*[^\W\d_]){0,3}(?:\s+the\s+[a-zà-þ][\w-]+)?"
 
 
+A_NAME = rf"(?!(?i:{NO_NAME})\b)[A-ZÀ-Þ][\w'’-]*[^\W\d_](?:\s+[A-ZÀ-Þ][\w'’-]*[^\W\d_])*"
+WORN_BY = r"(?:wears|(?:is\s+)?(?:dressed|clad)\s+in|in|with)"
+DRESSED = re.compile(rf"(?:^|(?<=[.!?;\n]))\s*(?:{A_NAME}\s+(?=(?P<verb>{WORN_BY})\s)|(?:{A_NAME}|(?i:the|an?)\s[a-z'’ -]+?(?:\s{A_NAME})?)(?:,\s+an?\s[^,.!?;:\n]+,)?\s+(?=(?P<wears>wears|is\s+(?:dressed|clad)\s+in)\s))(?:{WORN_BY})\s+(?P<what>(?:an?|his|her)\s[^.!?;:\n]*)")
+NEXT_ONE = re.compile(rf"(?P<joint>\s*,\s*(?:(?:and|while)\s+)?|\s+(?:and|while)\s+)(?P<name>{A_NAME})\s+(?:(?P<verb>{WORN_BY})\s+)?(?=(?:an?|his|her)\s)")
+THEY_ALL = re.compile(rf"\s+(?=(?:{DEEDS})\s)[^.!?;:\n]*$")
+
+
+def each_dressed(text):
+    """"Mira wears a green dress, Jorin a blue coat" are two, each with clothes of their own -> [(start, end, [what stands there instead: new words, or (start, end) of words of the text])], the last first"""
+    out = []
+    for hit in DRESSED.finditer(text):
+        verb, end = hit["verb"] or hit["wears"], hit.end("what")
+        joints = [one for one in NEXT_ONE.finditer(text, hit.start("what"), end) if one["verb"] or verb not in ("in", "with")]
+        if not joints:
+            continue
+        says = lambda verb: "has" if verb == "with" else "wears" if verb == "in" else re.sub(r"^(?=dressed|clad)", "is ", verb)
+        they = THEY_ALL.search(text, joints[-1].end(), end) if verb in ("in", "with") else None  # "Mira in green and Jorin in blue sit at a table": both do
+        tail = [f" and{of_one(they[0])}"] if they else []
+        out += [(they.start(), they.end(), tail)] if they else []
+        for one in joints:
+            out.append((*one.span(), [*tail, ". ", one.span("name"), f" {says(one['verb'] or verb)} "]))
+        out += [(*hit.span("verb"), [says(verb)])] if says(verb) != verb else []
+    return sorted(out, key=lambda one: -one[0])
+
+
+def dressed_apart(text):
+    """The same text with a sentence for each of them"""
+    for start, end, pieces in each_dressed(text):
+        text = text[:start] + "".join(one if isinstance(one, str) else text[slice(*one)] for one in pieces) + text[end:]
+    return text
+
+
 def several(word):
     """"thieves" of a thief"""
     for one, many in ((r"m[ae]n$", "men"), (r"(thie|wol|el|dwar|hal)f$", r"\1ves"), (r"(s|x|ch|sh)$", r"\1es"), (r"([^aeiou\W])y$", r"\1ies"), (r"(\w)$", r"\1s")):
