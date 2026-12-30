@@ -88,6 +88,10 @@ class Words(unittest.TestCase):
         self.assertIn("Marta in Salt Harbor has lost an amulet and asks for it back. It must be with the bandits in Salt Harbor.", said["10"])
         self.assertIn("by the well in the Old Crypt", questlines.words_of(quest._replace(spot="well"), "Fort Elm", "Old Crypt", "Marta", questing.in_words(quest._replace(spot="well"), "by"))["asks"])
 
+    def test_her_cow_bell_does_not_walk_home(self):
+        for words, goal in (("Marta wants her cow bell back", "fetch"), ("Marta wants her cow back", "home"), ("Marta has lost her dog collar", "fetch")):
+            self.assertEqual(as_said(words)["goal"], goal, words)
+
     def test_who_asks_for_what(self):
         for words, giver, goal, what, more in (
                 ("a quest: Marta has lost her ring in the Old Crypt, for 200 gold", "Marta", "fetch", "Marta's ring", {"where": "Old Crypt", "gold": 200}),
@@ -370,6 +374,15 @@ class Played(unittest.TestCase):
         self.assertEqual(early.at("MARTAS_RING"), 0)
         self.assertEqual(early.talks("Marta", questlines.YES)[-1], "You have found my ring! Thank you.")
         self.assertEqual((early.at("MARTAS_RING"), early.gold), (30, 200))
+
+    def test_plain_goods_look_like_what_they_are(self):
+        """Honey cakes and a bale of wool had the look of a quartz crystal, and "nobody is called honey" """
+        for words, code, icon in (("Marta wants three honey cakes", "q_honey_cake", 99), ("Marta wants a bale of wool", "q_bale_of_wool", 165), ("Marta wants a small bell", "q_small_bell", 48)):
+            with self.subTest(words):
+                said = self.quest(words)
+                self.assertNotRegex(said, "looks like|is called")
+                item = load_gff(self.module.files()[f"{code}.uti"])[0]
+                self.assertEqual((int(item["ModelPart1"]), int(item["Plot"]), str(item["Comment"])[:12]), (icon, 1, "make_quest: "))
 
     def test_somebody_else_has_it(self):
         """"From the bandits" was the name of an area that isn't there, and the quest was refused"""

@@ -135,6 +135,12 @@ class Proof(unittest.TestCase):
     def test_what_no_file_tells_is_said(self):
         self.assertIn("no file tells whether they are loyal", self.why("a loyal guard", somebody("Guard")))
 
+    def test_one_of_them_is_enough_where_one_is_asked_for(self):
+        """The check wanted a sword for each of the three guards"""
+        wish, sword = "Three guards stand at the gate. One of them holds a sword.", item("Longsword", 16, 1)
+        for armed, state in ((1, "there"), (0, "wrong")):
+            self.assertIn(("One of them holds a sword", state), self.states(wish, *[somebody("Guard", [sword] if n < armed else []) for n in range(3)]))
+
     def test_clothes_by_color_and_kind(self):
         wish = "two guards in red"
         red, blue = item("Outfit", CHEST, 0), item("Outfit", CHEST, 1)

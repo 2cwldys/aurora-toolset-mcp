@@ -50,9 +50,9 @@ def roads(stream=False):
     return made
 
 
-def brook(edges, name="Bridge 1"):
+def brook(edges, name="Bridge 1", more=()):
     """The meadow with a stream, and a building of one tile that leads over it. edges: what crosses its sides. No road leads over a stream here"""
-    ways = [("Road", "", "", ""), ("Road", "", "Road", ""), ("Stream", "", "", ""), ("Stream", "", "Stream", ""), edges]
+    ways = [("Road", "", "", ""), ("Road", "", "Road", ""), ("Stream", "", "", ""), ("Stream", "", "Stream", ""), *more, edges]
     text = meadow(wood=True).decode()
     many = text.count("\nModel=")
     text = text.replace("[CROSSER TYPES]\nCount=0", "[CROSSER TYPES]\nCount=2\n[CROSSER0]\nName=Road\n[CROSSER1]\nName=Stream").replace(f"[TILES]\nCount={len(NAMES) + 1}", f"[TILES]\nCount={many + len(ways)}")
@@ -174,6 +174,25 @@ class Hamlet(unittest.TestCase):
                     self.assertGreater(math.dist(*spots), 3, told)  # the second one leads over elsewhere
                     self.assertEqual(self.stands(), ["Bridge 1", "Bridge 1", "House 1"], told)
                     self.assertLessEqual(wet, {tile for tile in self.plan.land(self.area).tiles() if "stream" in self.plan.land(self.area).edges_of(*tile)})  # and it still runs from side to side
+
+    def test_the_road_over_the_bridge_and_that_of_the_village_are_one(self):
+        """In the forest of the game the one ended two tiles before the other. And where the tileset has no tile for it, the answer says so"""
+        corners = ("Road", "Road", "", ""), ("Road", "Road", "Road", "")
+        for more, joined in ((corners, True), ((), False)):
+            with self.subTest(joined=joined):
+                tiles = brook(("Stream", "Road", "Stream", "Road"), more=more)
+                self.plan = plans.Plan({}, (), lambda name: tiles)
+                self.area = self.plan.new_area("Green", "tgreen", 12, 12)
+                self.plan.shape(self.area, [{"do": "path", "what": "Stream", "tiles": [[8, 0], [8, 11]]}, {"do": "path", "what": "Road", "tiles": [[2, 0], [2, 11]]}])
+                told = "\n".join(hamlet.built(self.plan, self.area, "a village with a road and a bridge over a stream"))
+                land = self.plan.land(self.area)
+                (bridge,), way = [tuple(one["covers"][0]) for one in self.plan.standing(self.area) if one["name"] == "Bridge 1"], []
+                more_ = [bridge]
+                while more_:
+                    way.append(tile := more_.pop())
+                    more_ += [to for what, (a, b) in zip(land.edges_of(*tile), ((0, 1), (1, 0), (0, -1), (-1, 0))) if what.lower() == "road" and (to := (tile[0] + a, tile[1] + b)) not in way]
+                self.assertEqual(any(x == 2 for x, _ in way), joined, told)
+                self.assertEqual(("from the bridge to the other road" in told, "This tileset has no tile that joins them" in told), (joined, not joined), told)
 
     def test_no_building_takes_the_place_of_a_bridge(self):
         """A temple and a house stood where the bridge had been, and nobody got over the chasm any more"""

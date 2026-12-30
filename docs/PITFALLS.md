@@ -2492,14 +2492,33 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_who_stands_in_the_air_is_named_once_the_stage_is_gone`.
 - **A barrel became a man called Barrel** (`people.no_person`): a sentence without anybody is given its own words as a name. What begins with a piece of furniture is refused, with the call that puts it there. Test:
   `test_a_barrel_is_nobody`.
+- **"A cow bell hangs at the gate" put a cow there** (`nearest.THEIRS`): what belongs to an animal or is called after somebody is a thing: bells, collars, baskets, hats, "a king size bed". A wish, a quest and make_person ask the
+  same list. "Two guards saddle the horses" is somebody all the same. A pattern without `re.I` let "A barrel" through, for all tests had begun small. Tests: `test_the_bell_of_a_cow_is_no_cow`,
+  `test_her_cow_bell_does_not_walk_home`, `test_a_barrel_is_nobody`.
+- **Honey cakes in a quest were a quartz crystal** (`questing.looks_like`): the game has none, and the shops had made theirs long ago. Ask `shops/homemade.py` before taking the last resort. Test: `test_plain_goods_look_like_what_they_are`.
+- **"The king is dead" stood there in his crown and breathed** (`doing.lying_dead`): the dead lie where a sleeper would, on their back, without a breath, a snore or a word, by night too. A ghost of somebody dead walks, and "dead tired"
+  is alive. For the game they are still alive: they can be fought. Tests: `test_the_dead_lie_where_they_are_said_to_be`, `test_who_lies_dead_does_so_at_night_too`.
+- **"They bleat" was heard by nobody** (`doing.GESTURES`): barking and howling were known, sheep and cows were not. The game has no sound for sheep, goats and pigs, so those only show it. Test: `test_animals_have_voices`.
+- **Two dogs fought over one bone from 29 m apart** (`doing.QUARRELS`): who fights over a thing stands close together. People argue and find words for it, animals growl. What they fight over is no place for
+  the check, either: "Dog is not over a bone". Tests: `test_who_fights_over_something_stands_together`, `test_the_dead_the_quarrels_and_the_voices_of_animals_are_heard`.
 - **"Mira wears a green dress, Jorin a blue coat" was one Mira** (`groups.each_dressed`): the second verb is left out, as people do. It is put back before anything else reads the sentence, in a wish and in make_person.
   Test: `test_two_with_clothes_of_their_own_are_two`.
+- **"Mira sits at the bar, Jorin at the table" was one Mira Jorin** (`groups.each_placed`): the second one of a pair is told without a verb, and it is put back before anything else reads the sentence, in a wish and in make_person. A
+  word with a small letter counts only if it is somebody: "a sword at his belt" is no second person. Tests: `test_two_in_two_places_are_two`, `test_the_second_of_a_pair_does_the_same_somewhere_else`.
+- **"Mira plays the lute" was heard by nobody, and "Tom plays the lute" was a house called Tom** (`asked.ALONE`): the list of verbs that make a name somebody had "sings" and not "plays". A verb that is also a word for people needs what
+  comes behind it: "Four guards" made a man called Four. Test: `test_the_second_of_a_pair_does_the_same_somewhere_else`.
+- **"One of them wears a red cloak" took that guard away from the gate** (`cast.there_too`): who only looks different does what all do. The check wants it of one, not of all three. Tests: `test_one_of_them_in_red_stands_where_all_stand`,
+  `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
 - **"Three barrels on the right" were looked for beside a thing called "the right"** (`fittings.py`, `deeds.py`): there is none, so the wish counted as not met, the same call was made three times, and
   there were nine barrels. A side of a room is a part of it, as its corners and its middle are, and nothing in the files has that name. Which side is the left one is asked in one place
   (`leftright.py`), by whoever furnishes the room, whoever sends somebody there and whoever checks afterwards: as one sees it who comes in and looks to the far end. Where nobody can tell, as under the
   open sky, the check says so instead of "wrong". Tests: `test_on_which_side_of_the_room_it_stands`, `test_left_is_left_for_whoever_comes_in`, `test_whether_they_are_on_that_side`.
+- **The road over a bridge ended two tiles before the road of the village** (`hamlet.one_road`): the bridge brings a piece of road of its own, and nobody led it on. It is joined with the nearest other one, or the answer says why not. In a
+  forest one walks on what is called forest: there is no meadow to paint, and asking for one made every road fail. Test: `test_the_road_over_the_bridge_and_that_of_the_village_are_one`.
+- **"Two torches before the houses" was checked as if they stood anywhere** (`fittings.hears`): `furnish` knew the words and the wish did not, so its call said something else. A new place in `housing.py` goes into `hears` and
+  `thing_checked`, too. Test: `test_what_stands_before_the_houses`.
 - **Four lanterns "between the houses" stood in one row on the green.** `housing.strung` finds the spots halfway from house to house, but the wish gave furnish only "lanterns". "Between the houses"
   goes along now, whether it stands before or behind them, and the count looks for one of them at such a spot (test_fittings.py, `test_what_hangs_between_the_houses`).
 - **The bread of a baker beside the stage lay on its boards.** A stage is as high as a table, and `ontop.table_of` looks for a top of that height. `furniture.Store.standing` now gives it the role

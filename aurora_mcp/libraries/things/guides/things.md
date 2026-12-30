@@ -16,7 +16,7 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
   - signs: sign, signpost, noticeboard, banner, rug
   - light: brazier, campfire, lamp post, lantern, torch, candle, candelabra
   - vessels: cauldron, pot, urn, bowl, goblet, bottle, bucket, trough
-  - tools: ladder, cage, wheel, cart, anvil, lever, bell, target, pickaxe, shovel
+  - tools: ladder, cage, wheel, cart, anvil, lever, bell, cow bell, target, pickaxe, shovel
   - a feast, a farm, a stage: maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery (a stage forest), flower arch (a rose arch), winch, wig, herbs, sledge, hammock
   - a yard, a harbor, a house: barrier (across a road), boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock, mantel clock,
     pool, bathtub, cradle, trapdoor, parcel, pillow

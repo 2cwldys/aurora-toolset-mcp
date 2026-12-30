@@ -94,7 +94,7 @@ class Told(NamedTuple):
 def told(wish, somebody):
     """The Told of a wish, and {a name: the same with its title}. somebody(noun) says whether that is a trade or a kind of people: "the village, Oakford, is a quiet place" tells of nobody"""
     out = Told(wish, (*range(len(wish)),))
-    for start, end, pieces in groups.each_dressed(wish):  # "Mira wears a green dress, Jorin a blue coat"
+    for start, end, pieces in groups.each_apart(wish, somebody):  # "Mira wears a green dress, Jorin a blue coat", "Mira sits at the bar, Jorin at the table"
         out = out.put(start, end, *pieces)
     out, titled = she_or_he(name_behind(out, somebody), somebody), {}
     for hit in [*HE_IS.finditer(out.text)][::-1]:  # "A smith works in the forge. He is Borin, an old dwarf"

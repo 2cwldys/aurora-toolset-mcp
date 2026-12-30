@@ -16,7 +16,7 @@ MORE = Hook("chores.MORE", tools=False)  # (rows, base, calls) of a library that
 # which they get their place, or None if the answer isn't its own. calls(answer, who, Chosen, ticked) -> the calls that come after that. An answer begins with a word of its own and a ":"
 DEEDS = {"stand": ("Stand", "stands"), "sit": ("Sit", "sits"), "guard": ("Stand guard", "stands guard"), "patrol": ("Walk a round", "patrols"), "work": ("Work at something", "works"), "sweep": ("Sweep", "sweeps"),
          "talk": ("Talk", "talks"), "drink": ("Drink", "drinks"), "read": ("Read", "reads"), "play": ("Make music", "makes music"), "dance": ("Dance", "dances"), "cheer": ("Cheer", "cheers"),
-         "laugh": ("Laugh", "laughs"), "beg": ("Beg", "begs"), "pray": ("Pray", "prays"), "worship": ("Worship", "worships"), "sway": ("Sway like a drunk", "sways"), "rest": ("Sit on the floor", "sits on the floor"), "sleep": ("Sleep", "sleeps")}
+         "laugh": ("Laugh", "laughs"), "beg": ("Beg", "begs"), "pray": ("Pray", "prays"), "worship": ("Worship", "worships"), "sway": ("Sway like a drunk", "sways"), "rest": ("Sit on the floor", "sits on the floor"), "sleep": ("Sleep", "sleeps"), "dead": ("Lie dead", "lies dead")}
 GAME, HERE, REST, AWAY = "What the game can show", "At something here", "At something small, or at a wall", "In another area"
 LITTLE = {"shield", "trophy", "painting", "banner", "great banner", "torch", "candle", "plate", "cup", "bottle", "food", "roast", "books", "open book", "maps", "meat", "rug", "round rug", "runner", "flowers", "plant", "glass", "cloth", "pots",
           "scroll", "urn", "orb", "globe", "wall map", "mirror", "skull pole", "wagon wheel", "log", "rock", "mushrooms", "birdcage", "scales"}  # roles of furniture.py that nobody names first
@@ -89,8 +89,8 @@ def asks(one, files, haks):
            Box("seat", "Where", has["seat"], tuple(sits), only=("day", ("sit",))),
            Box("from", "From", "", (("", "All around here", ""), *things), only=("day", ("patrol",))),
            Box("to", "To", "", (("", "And back again", ""), *things), only=("day", ("patrol",))),
-           Box("night", "At night they", has["night"], (("", "do the same", ""), *deeds)),
-           Box("bed", "Where", has["bed"], tuple(away), only=("night", tuple(word for word in DEEDS if word != "patrol")))]
+           Box("night", "At night they", has["night"], (("", "do the same", ""), *(row for row in deeds if row[0] != "dead"))),
+           Box("bed", "Where", has["bed"], tuple(away), only=("night", tuple(word for word in DEEDS if word not in ("patrol", "dead"))))]
     return out + ([Box("gives", "Put into their hand what belongs there, if it is empty", "yes", tick=True, only=("day", tuple(answer for answer, *_ in more)))] if more else [])
 
 
@@ -100,7 +100,7 @@ def at(do, thing, root):
         return ""
     those = [entry for entry in root.get("Placeable List", ()) if name_of(entry).lower() == thing]
     roles = {role for entry in those for role in furniture.ROLES_OF.get(str(entry.get("TemplateResRef", "")).lower(), ())} | {role for role, called in furniture.CALLED.items() if re.fullmatch(called, thing)}
-    how = "on" if do == "sit" and (roles & set(company.SOFT) or thing.startswith(living.SEAT)) else "in" if do == "sleep" and roles & set(company.SAME["bed"]) else "at"
+    how = "on" if do == "sit" and (roles & set(company.SOFT) or thing.startswith(living.SEAT)) else "in" if do in ("sleep", "dead") and roles & set(company.SAME["bed"]) else "at"
     return f" {how} the {thing}"
 
 
@@ -119,7 +119,7 @@ def alone(one, files):
 
 def calls(one, files, haks, answers):
     """shelf.Button.calls"""
-    day, night, root = answers.get("day", ""), answers.get("night", ""), load_gff(files[f"{one.area}.git"])[0]
+    day, night, root = answers.get("day", ""), "" if answers.get("day") == "dead" else answers.get("night", ""), load_gff(files[f"{one.area}.git"])[0]
     if not day and not night:
         raise ValueError("Choose what they do by day or at night. Nothing was changed.")
     own = next(((base, more) for _, base, more in MORE if base(day)), None)

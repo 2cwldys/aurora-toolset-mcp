@@ -156,8 +156,31 @@ class Words(unittest.TestCase):
         for sentence, rest, act in (("a sick man lies in the bed", "a sick man", ("sleep", "in", "bed")), ("two dogs lie at the fire", "two dogs", ("sleep", "at", "fire")), ("a wolf lying beside the campfire", "a wolf", ("sleep", "beside", "campfire")),
                                     ("a drunkard who lies asleep next to the table", "a drunkard", ("sleep", "next to", "table"))):
             self.assertEqual(self.understood(sentence)[:2], (rest, act), sentence)
-        for sentence in ("a dead man lies in the street", "a liar who lies to everybody", "a thief lies in wait near the door", "a guard with a key that lies on the table", "a man with a lie on his lips"):
+        for sentence in ("a liar who lies to everybody", "a thief lies in wait near the door", "a guard with a key that lies on the table", "a man with a lie on his lips"):
             self.assertNotEqual((self.understood(sentence)[1] or ("",))[0], "sleep", sentence)
+
+    def test_the_dead_lie_where_they_are_said_to_be(self):
+        """"The king is dead" stood there in his crown and breathed, and "Rolf is dead" made a stranger"""
+        for sentence, rest, act in (("the king is dead", "the king", ("sleep", "", "")), ("a dead man lies in the street", "a man", ("sleep", "in", "street")), ("the king lies dead before the throne", "the king", ("sleep", "before", "throne")),
+                                    ("a slain guard at the gate", "a guard", ("sleep", "at", "gate")), ("two soldiers lie dead at the door", "two soldiers", ("sleep", "at", "door"))):
+            with self.subTest(sentence):
+                got, day, does = self.understood(sentence)
+                self.assertEqual((got, day, does.day.dead, does.says), (rest, act, True, ()))
+        for sentence in ("a man is dead tired", "the ghost of a dead queen", "a dead king sits on the throne", "a dwarf sleeps drunk", "the dead king's son", "a man with a dead cat", "a skeleton is dead"):
+            with self.subTest(sentence):
+                self.assertFalse(getattr(self.understood(sentence)[2].day, "dead", False))
+
+    def test_who_fights_over_something_stands_together(self):
+        """Two dogs growled over one bone from 29 m apart, and two beggars begged for their loaf"""
+        for sentence, rest, do, says in (("two dogs fight over a bone", "two dogs", "", ("*growls*",)), ("two beggars quarrel over a loaf of bread", "two beggars", "talk", ("The loaf of bread is mine!", "I saw it first!", "Let go!")),
+                                         ("three children squabble over the apples at the well", "three children", "talk", ("The apples are mine!", "I saw them first!", "Let go!"))):
+            with self.subTest(sentence):
+                got, day, does = self.understood(sentence)
+                self.assertEqual((got, (day or ("",))[0], does.huddle, does.says), (rest, do, True, says))
+
+    def test_animals_have_voices(self):
+        for sentence, line in (("six sheep bleat", "*bleats*"), ("a cow moos", "*moos*"), ("two horses neigh", "*neighs*"), ("a hen clucks", "*clucks*"), ("a cat purrs", "*purrs*"), ("a dog barks", "*barks*")):
+            self.assertIn(line, self.understood(sentence)[2].says, sentence)
 
     def test_what_is_no_doing(self):
         for sentence in ("a smith with a hammer on the anvil", "a nun with a white robe on the altar", "an old dwarf guard with a red beard", "a man in a work shirt", "a woman with a sleeping cat on her lap", "a man with a drinking horn", "a red dragon", "a guard with a longsword on his belt", "a walking skeleton", "a man with a mended net", "a man in patched clothes"):

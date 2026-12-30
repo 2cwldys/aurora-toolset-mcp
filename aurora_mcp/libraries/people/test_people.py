@@ -187,10 +187,10 @@ class People(base.WithToolset):
     def test_a_barrel_is_nobody(self):
         """"A barrel stands beside the bar" made a man called Barrel, and a roast boar one called Roast"""
         who = self.society()
-        for sentence, what in (("a barrel stands beside the bar", "a barrel"), ("a roast boar lies on the table", "a roast boar"), ("an old chest", "an old chest")):
+        for sentence, what in (("a barrel stands beside the bar", "a barrel"), ("a roast boar lies on the table", "a roast boar"), ("an old chest", "an old chest"), ("A barrel stands beside the bar", "A barrel"), ("A cow bell hangs at the gate", "A cow bell"), ("a witch hat", "a witch hat")):
             with self.assertRaisesRegex(ValueError, f"'{what}' is a thing and nobody: furnish"):
                 who(sentence)
-        for sentence in ("a cook at the stove", "Barrel: a fat man", "a chair maker sits by the fire", "a stout miller in a chair"):
+        for sentence in ("a cook at the stove", "Barrel: a fat man", "a chair maker sits by the fire", "a stout miller in a chair", "A cow at the gate"):
             self.assertTrue(who(sentence).title, sentence)
 
     def test_two_with_clothes_of_their_own_are_two(self):
@@ -200,6 +200,14 @@ class People(base.WithToolset):
                             ("Mira, a singer, wears a green dress, and Jorin a blue coat", ["Mira: a singer, wears a green dress", "Jorin wears a blue coat"]),
                             ("The king wears a crown, and Mira a dress", ["The king wears a crown", "Mira wears a dress"]), ("Mira with a lute and Jorin with a drum play music", ["Mira has a lute and plays music", "Jorin has a drum and plays music"]),
                             ("Lia wears a dress and a red hat", ["Lia wears a dress and a red hat"]), ("Mira wears a green dress and Jorin stands at the bar", ["Mira wears a green dress and Jorin stands at the bar"])):
+            self.assertEqual(people.lines_of(text), those, text)
+
+    def test_two_in_two_places_are_two(self):
+        """"Mira sits at the bar, Jorin at the table" was one Mira Jorin"""
+        for text, those in (("Mira sits at the bar, Jorin at the table", ["Mira sits at the bar", "Jorin sits at the table"]), ("Mira plays the lute and Jorin the drum", ["Mira plays the lute", "Jorin plays the drum"]),
+                            ("A cook stands at the stove, a maid at the table and a boy by the fire", ["A cook stands at the stove", "a maid stands at the table", "a boy stands by the fire"]),
+                            ("Two guards stand at the gate, a maid at the well", ["Two guards stand at the gate", "a maid stands at the well"]), ("A knight stands at the gate, a sword at his belt", ["A knight stands at the gate, a sword at his belt"]),
+                            ("Three guards stand at the gate, one of them wears a red cloak", ["two guards stand at the gate and one guard stands at the gate in a red cloak"])):
             self.assertEqual(people.lines_of(text), those, text)
 
     def test_what_somebody_eats_or_hunts_is_not_what_they_are(self):

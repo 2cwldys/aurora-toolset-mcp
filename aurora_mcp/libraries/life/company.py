@@ -714,7 +714,7 @@ class Company:
             route = self.route(act, titles)
             spot = self.near(*route[0][:2], 2.5, 1.0, way=True) or route[0][:2]
             return self.settled(one, Place(*spot, route[0][2], at="on patrol", stations=tuple(route)))
-        if act.do == "sleep" and (beds := [other for other in (goals or self.thing_targets(NIGHTLY["sleep"])) if other.thing is not None and other.thing.role in SAME["bed"] and (other.x, other.y) not in [seat[:2] for seat in self.used]]):
+        if act.do == "sleep" and (beds := [other for other in (goals or [] if act.dead else goals or self.thing_targets(NIGHTLY["sleep"])) if other.thing is not None and other.thing.role in SAME["bed"] and (other.x, other.y) not in [seat[:2] for seat in self.used]]):
             bed = beds[0]
             self.used.append(Seat(bed.x, bed.y, 0, bed.thing))
             spot = self.near(bed.x, bed.y, 4, 0.8) or (bed.x, bed.y)

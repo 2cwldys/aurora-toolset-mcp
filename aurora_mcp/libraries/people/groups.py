@@ -47,7 +47,7 @@ SERVED = r"kings?|queens?|emperors?|empress|princes?|princess|lords?|lad(?:y|ies
 # what is said of all of them: with a verb for several, with "their", or with something of which one has one
 DEEDS = (r"sit|stand|dance|talk|speak|chat|argue|quarrel|fight|sleep|rest|wait|sing|play|drink|eat|dine|feast|walk|run|kneel|pray|work|guard|watch|patrol|serve|cook|read|lean|lie|laugh|cry|weep|greet|bow|cheer|clap|train|spar|"
          r"meditate|beg|smoke|gamble|bring|give|buy|sell|bark|howl|growl|paint|write|count|carve|bless|brew|polish|smile|frown|nod|wave|yawn|snore|cough|scream|moan|grin|applaud|toast|juggle|perform|preach|chant|hammer|sew|knit|chop|shovel|dig|fish|hunt|ride|lead|help|whisper|shout|celebrate|mourn|listen|stare|look|wear|hold|carry|live|gather|meet|kiss|hug|embrace|face|follow|sweep|clean|trade|haggle|warm|enjoy|share|have|are|were|"
-         r"pour|offer|feed|fetch|push|pull|protect|defend|attack|hide|sneak|steal|rob|search|gaze|yell|complain|mend|repair|wash|scrub|bake|stir|roast|sharpen|forge|tend|study|teach|march|salute|linger|wander|stroll|roam|lounge|doze|practi[cs]e|rehearse|worship|bring|"
+         r"pour|offer|feed|fetch|push|pull|protect|defend|attack|hide|sneak|steal|rob|bleat|moo|neigh|whinny|cluck|meow|purr|squabble|quarrel|bicker|search|gaze|yell|complain|mend|repair|wash|scrub|bake|stir|roast|sharpen|forge|tend|study|teach|march|salute|linger|wander|stroll|roam|lounge|doze|practi[cs]e|rehearse|worship|bring|"
          r"roll|peel|pluck|taste|haul|drag|stack|mop|grind|knead|churn|spin|weave|gossip|boast|crawl|swim|climb|hammer|cower|"
          r"unload|load|lift|harvest|milk|build|beat|chase|play|throw|sort|tell|recite|inspect|question|prepare|decorate|light|open|close|clear|collect|deliver")
 SINGLE = r"robes|cloaks|capes|hats|hoods|masks|helmets|helms|crowns|dresses|gowns|tunics|coats|aprons|vests|shirts|uniforms|clothes|clothing|garments|attire|garb|rags|finery|costumes|outfits|regalia|liver(?:y|ies)|chains|tabards|scarves|scarfs|veils"
@@ -90,9 +90,41 @@ def each_dressed(text):
     return sorted(out, key=lambda one: -one[0])
 
 
-def dressed_apart(text):
+STAYS = "sit|stand|sleep|wait|kneel|lean|lie|rest|work|pray|dance|sing|drink|eat|dine|read|talk|beg|doze|crouch|lounge|linger|hide|lurk"
+DOES_IT = "play|guard|watch|sweep|clean|read|cook|carry|hold|repair|mend|sell|count|feed|polish|scrub|tend|write|paint|stir|bake"
+A_ONE = rf"(?:{A_NAME}|(?i:an?|the|his|her)\s(?:[a-z'’-]+\s){{0,2}}?[a-z'’-]+(?:\s{A_NAME})?)"
+STAYS_THERE = re.compile(rf"(?:^|(?<=[.!?;\n]))\s*(?P<who>(?:{A_NAME}|(?i:the|an?|two|three|four|five|six|some)\s[a-z'’ -]+?(?:\s{A_NAME})?)(?:,\s+an?\s[^,.!?;:\n]+,)?)\s+(?P<verb>(?:{STAYS}|{DOES_IT})(?:e?s)?)\s+(?P<rest>[^.!?;:\n\"“”]+)")
+NEXT_THERE = re.compile(rf"(?P<joint>\s*,\s*(?:(?:and|while)\s+)?|\s+(?:and|while)\s+)(?P<name>{A_ONE})\s+(?=(?P<at>{AT})\s+(?:[\w'’-]+\s+){{0,3}}?[\w'’-]|(?P<what>the|an?|his|her)\s+[\w'’-])")
+OWN_VERB = re.compile(rf"\s(?:(?:{DEEDS})(?:e?s)|is|has|wears|holds|carries)\s", re.I)
+
+
+def each_placed(text, somebody):
+    """"Mira sits at the bar, Jorin at the table", "Mira plays the lute and Jorin the drum": the second one does the same, somewhere else or with something else -> as each_dressed. somebody(noun) says whether that is a
+    trade or a kind of people, for in "a knight stands at the gate, a sword at his belt" nobody else comes"""
+    out = []
+    for hit in STAYS_THERE.finditer(text):
+        verb, begin, end = hit["verb"].lower(), hit.start("rest"), hit.end("rest")
+        verb = verb if verb.endswith("s") else of_one(f" {verb}").strip()
+        goes = re.fullmatch(rf"(?:{STAYS})(?:e?s)?", verb) and re.match(rf"(?:{AT})\s", hit["rest"]), re.fullmatch(rf"(?:{DOES_IT})(?:e?s)?", verb) and re.match(r"(?:the|an?|his|her)\s", hit["rest"])
+        for one in NEXT_THERE.finditer(text, begin, end):
+            name = one["name"]
+            who = name if re.fullmatch(A_NAME, name) else "" if not somebody(name.split()[-1]) and not re.search(rf"\s{A_NAME}$", name) else name
+            there = re.split(r",|\s(?:and|while)\s", text[one.end():end])[0]
+            if who and goes[0 if one["at"] else 1] and not OWN_VERB.search(f" {there} "):
+                out.append((*one.span("joint"), [". "]))
+                out.append((one.end("name"), one.end(), [f" {verb} "]))
+    return sorted(out, key=lambda one: -one[0])
+
+
+def each_apart(text, somebody):
+    """The two together: what stands nowhere twice"""
+    first = each_dressed(text)
+    return sorted([*first, *(one for one in each_placed(text, somebody) if not any(one[0] < b and a < one[1] for a, b, _ in first))], key=lambda one: -one[0])
+
+
+def dressed_apart(text, somebody=lambda noun: False):
     """The same text with a sentence for each of them"""
-    for start, end, pieces in each_dressed(text):
+    for start, end, pieces in each_apart(text, somebody):
         text = text[:start] + "".join(one if isinstance(one, str) else text[slice(*one)] for one in pieces) + text[end:]
     return text
 
@@ -521,7 +553,7 @@ class Told:
             (rest, others), (does, more) = self.till(rest), self.till(left[0]) if left else ("", "")
             others += more
             rest = re.sub(r"^(?:is|are|wears?(?=\s))\s+", lambda verb: "in " if verb[0].lower().startswith("wear") else "", rest)
-            called = lambda n, how="", after="": f"{COUNT[n]} {how}{hit['how']}{singular(hit['who']) if n == 1 else hit['who']}{hit['at']}{after}"
+            called = lambda n, how="", after="": f"{COUNT[n]} {how}{hit['how']}{singular(hit['who']) if n == 1 else hit['who']}{of_one(hit['at']) if n == 1 else hit['at']}{after}"
             who = re.fullmatch(r"(?:an?\s+)?((?:[\w'’-]+\s+){0,1}[\w'’-]+)", rest)
             line = line[:hit.start()] + self.each([called(many - part, "", f" {does.rstrip(' .')}" if does else ""), called(part, f"{singular(who[1])} ") if who and not re.match(rf"(?:with|in|on|at|from|who)\b|\w+ing\b|(?:{DEEDS}|carry|carries|have|has|holds?|gets?)(?:e?s)?\b", rest) else called(part, "", f" {rest}")]) + others
         one = r"(?:one|another|the\s+(?:other|second|third|fourth|last)(?:\s+one)?)"

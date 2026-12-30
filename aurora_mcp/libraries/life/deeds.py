@@ -20,8 +20,8 @@ import tilesense
 from demands import MISSING, THERE, WRONG, Demand
 from shelf import bench
 
-SHOWN = [said for line, said in doing.GESTURES.items() if line in ("*weeps*", "*murmurs*", "*hums*", "*shouts*", "*growls*", "*{}*")]  # what is shown now and then, and heard as something that they do
-DEED = re.compile(r"\b(?:sit|sleep|guard|patrol|dance|work|sweep|pray|kneel|read|play|sing|beg|rest|talk|chat|gossip|drink|eat|feast|serve|cook|walk|mend|repair|sell|watch|stand|wait|juggle|hammer|bake|tend|cheer|laugh|sway|pace"
+SHOWN = [said for line, said in doing.GESTURES.items() if line in ("*weeps*", "*murmurs*", "*hums*", "*shouts*", "*growls*", "*barks*", "*howls*", "*bleats*", "*moos*", "*neighs*", "*clucks*", "*meows*", "*purrs*", "*{}*")]  # what is shown now and then, and heard as something that they do
+DEED = re.compile(rf"{doing.LIES_DEAD.pattern.replace('?P<one>', '?:')}|" + r"\b(?:sit|sleep|guard|patrol|dance|work|sweep|pray|kneel|read|play|sing|beg|rest|talk|chat|gossip|drink|eat|feast|serve|cook|walk|mend|repair|sell|watch|stand|wait|juggle|hammer|bake|tend|cheer|laugh|sway|pace"
                   r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|stir|argu|whisper|stagger|lean|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies?|lying)\b"
                   rf"|\b(?:{doing.forms(doing.HANDS)}|{doing.HANDS.replace(' ', '|')})(?=(?: up| down)? {doing.ITS}{doing.OBJECT}\b)|\b(?:hides?|hiding|lurks?|lurking|linger(?:s|ing)?|loiter(?:s|ing)?|gather(?:s|ing)?(?=\s+(?:at|around|round|near|in|on|before|beside|by|behind)\b)|crouch(?:es|ing)?|flutter(?:s|ing)?|scurr(?:y|ies|ying)|fish(?:es|ing)|runs?|running|chas(?:es?|ing) (?:each other|one another))(?=\s+(?:{doing.WHERE}|among)\b)|\b(?:{'|'.join(SHOWN)})(?![\w'-])|\bgraz(?:es?|ing)\b|\bwarm(?:s|ing)? (?:his|her|their) (?:cold )?(?:hands|feet|fingers)\b|\b(?:writ(?:es?|ing) (?:[\w']+ ){{1,3}}down|tak(?:es?|ing) (?:the )?(?:minutes|notes))\b", re.I)
 FAR_FROM = re.compile(r"\s+from\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+[\w'-]+)?\s+to\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+and back)?|\s+(?:between)\s+(?:the )?[\w'-]+\s+and\s+(?:the )?[\w'-]+", re.I)
@@ -234,6 +234,8 @@ def act_of(verb):
     """A word of doing.ORDER for "sits", "kneeling" or "serve" """
     low = verb.lower()
     stem = re.sub(r"(?:ing|es|s|e)$", "", low)
+    if doing.LIES_DEAD.match(low):
+        return "dead"
     if doing.shown(low):
         return doing.shown(low)
     if re.match(r"flutter|scurr", low):
@@ -322,7 +324,9 @@ def deed(demand, files, areas):
         return MISSING, "nobody is there who could do it"
     verb = DEED.search(words) if not SOME.match(words) else None
     wanted = act_of(verb[0]) if verb else as_made(its[0]) if not SOME.match(words) and (its := re.search(rf"\b{re.escape(words.split()[-1])}\b[^\"]*", demand.how.partition('who="')[2].partition('"')[0]) if len(words.split()) < 2 else re.search(re.escape(words) + r"[^\"]*", demand.how) or [words]) else ""
-    place = PLACE.search(words) if not FAR_FROM.search(words) else None
+    if over := doing.QUARRELS.search(words):  # over a bone is no place, and only animals growl
+        wanted = "*growls*" if doing.GROWLS.search(demand.about) else "talk"
+    place = PLACE.search(f"{words[:over.start()]}{words[over.end():]}" if over else words) if not FAR_FROM.search(words) else None
     if place and (HIM.match(place["what"]) or re.fullmatch(r"it|them", place["what"].strip())):  # the call that brings it says who "him" is, and what "it" is
         place = PLACE.search(demand.how.partition('who="')[2], len(demand.about)) or place
     noun = re.sub(r"\W+$", "", demand.about).split()[-1].lower()

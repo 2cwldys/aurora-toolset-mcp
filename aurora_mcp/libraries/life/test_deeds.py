@@ -80,6 +80,15 @@ class Deeds(unittest.TestCase):
         self.assertEqual(self.states("A baker points at the thief", area(somebody("Baker", 1, 1), somebody("Thief", 2, 1))), [WRONG])
         self.assertEqual([one[0] for one in self.heard("A guard murmurs")], ["murmurs"])
 
+    def test_the_dead_the_quarrels_and_the_voices_of_animals_are_heard(self):
+        """"Dog is not over a bone", said the check, and the bone was missing"""
+        for wish, its in (("The king is dead.", "is dead"), ("Two cats fight over a bone in the yard.", "fight over a bone in the yard"), ("Two beggars quarrel over a loaf of bread.", "quarrel over a loaf of bread"), ("Two cats sit there. They purr.", "They purr")):
+            self.assertIn(its, [words for words, *_ in self.heard(wish)], wish)
+            self.assertFalse([one for one in demands.heard(wish) if one.kind == "thing"], wish)
+        cats = lambda **says: area(somebody("Cat", 1, 1, **says), somebody("Cat", 2, 1, **says))
+        self.assertEqual([self.states("Two cats fight over a bone.", files) for files in (cats(AU_SAY_1="*growls*"), cats())], [[THERE], [WRONG]])
+        self.assertEqual([self.states("A king is dead.", area(somebody("King", 1, 1, does))) for does in ("dead", "sleep", "sit")], [[THERE], [WRONG], [WRONG]])
+
     def test_the_reason_is_no_place(self):
         """"At the wall because": no wall of that name was there, and three more children were made"""
         self.assertEqual(self.heard("Three guards stand in a row at the wall because they were late"), [("stand in a row at the wall", "doing", "Three guards"), ("because they were late", "talk", "Three guards")])

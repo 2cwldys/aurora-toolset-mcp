@@ -30,7 +30,8 @@ HALLS = re.compile(rf"(?<![\w'’-])(?P<words>(?:the|an?|his|her|its|their|{dema
 REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over|above|around|facing|to|through|from)\s+(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:[\w-]+\s+)?$", re.I)  # "sits at the table" asks for sitting
 SITS_BEHIND = re.compile(r"\bbehind\s+(?P<thing>an?\s+(?:(?!(?:and|of|with|or)\b)[a-z-]+\s+){0,2}(?:tables?|desks?))\b", re.I)
 TURNED = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)\s*(?P<at>(?:{furniture.NEXT_TO}|on|upon|beside|next to|near|close to|around|behind|in front of|before|under|above|over)\s+(?:the|an?|his|her|its|their)\s+(?P<what>(?:[a-z'’-]+\s+)?[\w'’-]+))\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "Above the fireplace hangs a portrait"
-STRUNG = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)(?P<at>{housing.BETWEEN.pattern})\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "Between the houses hang garlands"
+FOUGHT_OVER = re.compile(r"\b(?:fight|squabbl|quarrel|bicker)(?:e?s|ing|e)?\s+over\s+$", re.I)  # "two beggars quarrel over a loaf": it belongs to what they do
+STRUNG = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)(?P<at>{housing.BETWEEN.pattern}|{housing.BEFORE.pattern})\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "Between the houses hang garlands"
 APART = {"on": 1.8, "upon": 1.8, "under": 2.5, "above": 2.5, "over": 2.5}  # meters. All else is near when it is
 NEAR = 5
 EATEN = r"stew|steak|soup|chicken|turkey|vegetables|sausages?|ham|fish"  # a plate with stew is called a plate, but there is food on it
@@ -112,6 +113,8 @@ def hears(wish, so_far=()):
         if not free(begin, end):
             begin = start
         words = wish[begin:end]
+        if FOUGHT_OVER.search(wish[:begin]):
+            continue
         if one in known and re.match(r"(?:the|his|her|their|its)\s", words, re.I):  # the same one, spoken of again
             continue
         known.add(one)
@@ -122,10 +125,10 @@ def hears(wish, so_far=()):
         place = AT.match(wish, end)
         place = None if place and (HIM.match(place[2]) or furniture.part_of(place[0]) in ("left", "right")) else place  # who "him" is, a sentence before said
         what = words if not place else re.sub(r"\s+in\s+an?\s+(?:wide\s+|half\s+)?(?:circle|ring)(?=\s)", "", wish[begin:place.end()], flags=re.I)
-        hung = None if place or no else housing.BETWEEN.match(wish, end) or STRUNG.search(wish[:begin])
+        hung = None if no else housing.BEFORE.match(wish, end) or None if place else housing.BETWEEN.match(wish, end) or housing.BEFORE.match(wish, end) or STRUNG.search(wish[:begin])
         if hung:  # "lanterns hang between the houses"
             its = hung[0] if hung.start() == end else hung["at"]
-            shift = re.search(r"(?:in )?between|from house", its, re.I).start()
+            shift = re.search(r"(?:in )?between|from house|before|in front of|outside|at the door", its, re.I).start()
             where, begins = its[shift:], (hung.start() if hung.start() == end else hung.start("at")) + shift
             how = f'furnish(area="AREA", what="{words} {where[0].lower()}{where[1:]}")'
             out += [Demand(words, "thing", demands.number(words, wish[start:end].lower()), start=begin, how=f'{how}\nfurnish(area="AREA", what="{words}")\nmake_thing(what="{words}", area="AREA")'), Demand(where, "thing", about=words, start=begins, how=how)]
@@ -279,9 +282,10 @@ def thing_checked(demand, plan, files, areas):
     if demand.about:
         place = None if furniture.part_of(demand.words) in ("left", "right") else AT.match(f" {demand.words}")  # nothing in the files is called "the right"
         its = items_like(demand.about)
-        if its and housing.BETWEEN.fullmatch(demand.words):
+        its_spots = next((spots for said, spots in ((housing.BETWEEN, housing.between_houses), (housing.BEFORE, housing.before_houses)) if said.fullmatch(demand.words)), None)
+        if its and its_spots:
             open_air = [area for area in areas if f"{area}.are" in files and not plan.tileset(area).interior]
-            spots = [(area, spot) for area in open_air for spot in housing.between_houses(plan, area)]
+            spots = [(area, spot) for area in open_air for spot in its_spots(plan, area)]
             those = [(area, item) for area, item in items if its(item)]
             return None if not spots else (THERE, "") if any(area == where and math.dist(item.at, spot) <= NEAR for area, item in those for where, spot in spots) else (WRONG, "it stands somewhere else") if those else (MISSING, f"no {demand.about} there")
         if its and not place:  # "in the middle", "along the walls"

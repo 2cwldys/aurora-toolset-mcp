@@ -107,7 +107,7 @@ def roles_for(part, act):
         alike = lambda said: named(said) or named(said.partition(" ")[2])  # the main throne is a throne, as in company.without_its_first_word
         return tuple(role for said in ((act.what,) if act.what else act.stations) for role in alike(said))
     do = act.do if act else ""
-    if do == "sleep":
+    if do == "sleep" and not act.dead:
         return company.NIGHTLY["sleep"]
     if part.trade in ("ruler", "consort"):
         return ("throne", "armchair")
@@ -253,7 +253,7 @@ def a_bed_each(rooms, parts, acts, beds, every):
     out, left = [], [*beds]
     for n, (part, act) in enumerate(zip(parts, acts)):
         many, mine = part.wish.many, {}
-        if act and act.do == "sleep" and not part.wish.spots and not rooms_said(part, act, every) and (not act.what or company.is_bed(act.what)):
+        if act and act.do == "sleep" and not act.dead and not part.wish.spots and not rooms_said(part, act, every) and (not act.what or company.is_bed(act.what)):
             lie = lambda tiles: [bed for bed in left if (int(bed.x // TILE), int(bed.y // TILE)) in tiles]
             for tiles in [rooms[n], *sorted(every.values(), key=lambda tiles: -len(lie(tiles)))]:
                 if here := lie(tiles)[:many]:
@@ -551,7 +551,7 @@ def settle(plan, area, wishes, placed=None):
         if not its:
             continue
         ways = collections.Counter(place.at for place in its)
-        do = part.does.day.do if part.does.day else ""
+        do = "dead" if part.does.day and part.does.day.dead else part.does.day.do if part.does.day else ""
         do = do if do != "sit" or any(place.seat for place in its) else "low" if its[0].low else "stand"
         spots = ", ".join(f"({x:.1f}, {y:.1f})" for x, y, *_ in ((place.seat or place) for place in its[:12]))
         line = f"{part.title}: {f'{len(its)}, ' if len(its) > 1 else ''}{SAYS.get(do, do or 'stand')} {', '.join(f'{many} {at}' if len(ways) > 1 else at for at, many in ways.items())}, {spots}"
@@ -568,7 +568,7 @@ def settle(plan, area, wishes, placed=None):
 BETTER = Hook("living.BETTER", within="make_person")  # of libraries that can do more of what somebody does than the game: better(what they do, a word of doing.py, the sentence about them, their name) -> a line about it, or ""
 
 
-SAYS = {"low": "sit on the ground", "sit": "sit", "talk": "talk", "dance": "dance", "guard": "stand guard", "patrol": "patrol", "work": "work", "sweep": "sweep", "pray": "pray", "worship": "worship", "read": "read", "play": "make music", "beg": "beg", "rest": "sit on the floor", "sleep": "sleep", "sway": "sway like a drunk"}
+SAYS = {"low": "sit on the ground", "sit": "sit", "talk": "talk", "dance": "dance", "guard": "stand guard", "patrol": "patrol", "work": "work", "sweep": "sweep", "pray": "pray", "worship": "worship", "read": "read", "play": "make music", "beg": "beg", "rest": "sit on the floor", "sleep": "sleep", "dead": "lie dead", "sway": "sway like a drunk"}
 
 
 def of_a_kind(wish):
@@ -706,7 +706,7 @@ class Writer:
             up = up_night or up
             if not at and act.do not in doing.WALKS:  # to come back in the morning, maybe from another area
                 at = self.goal(self.area, place, entry, act, False)[0]
-        life = doing.applied(tag, act.do, later.do if night else None, at, at_night, post=spot(self.area, place), post_night=night and spot(night[0], night[1]), route=[spot(self.area, one) for one in place.stations],
+        life = doing.applied(tag, "dead" if act.dead else act.do, later.do if night else None, at, at_night, post=spot(self.area, place), post_night=night and spot(night[0], night[1]), route=[spot(self.area, one) for one in place.stations],
                              route_night=[spot(night[0], one) for one in night[1].stations] if night else (), says=says, group=group, trade=part.trade, every=every, before=entry, up=up)
         with_variables(entry, life.variables, lambda name: doing.OURS.fullmatch(name) or name == "NW_GENERIC_MASTER" and life.variables == {})
         for field in ("ScriptHeartbeat", "ScriptDialogue"):
@@ -857,7 +857,7 @@ def told_of_doors(barred, free, shown=""):
 
 
 # ---- what the engine calls and hands over ------------------------------------------------------------------
-POSES = {"sit": "sit", "talk": "tlknorm", "listen": "listen", "dance": "victoryfr", "drink": "drink", "work": "getmid", "sweep": "getlow", "pray": "meditate", "worship": "worship", "sleep": "deadbck", "rest": "sitcrossps",
+POSES = {"sit": "sit", "talk": "tlknorm", "listen": "listen", "dance": "victoryfr", "drink": "drink", "work": "getmid", "sweep": "getlow", "pray": "meditate", "worship": "worship", "sleep": "deadbck", "dead": "deadbck", "rest": "sitcrossps",
          "read": "read", "play": "tlklaugh", "laugh": "tlklaugh", "beg": "tlkplead", "cheer": "victoryfr", "sway": "pausepsn"}  # the movement in the models that shows what doing.py lets somebody do
 
 

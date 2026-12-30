@@ -12,6 +12,7 @@ shows: writs jobs.TALKS, writs make_writs
 accepted: after update 383, 2026-12-27, 6217d2e2: the first one
 accepted: after update 383, 2026-12-27, 73de50ae: an old talk that nobody speaks any more no longer offers the writs
 accepted: after update 394, 2026-12-27, 22ff2202: the answer calls a room by the name of the wish now, such as Hall, and no longer Floor
+accepted: after update 638, 2026-12-30, e2414c5f: a wolf pelt in a quest looks like a fur of the shops and no longer like an arrow
 ---
 said 1
   - Made and saved: oldcrypt (Old Crypt), Keep, 12 x 12 tiles
@@ -62,7 +63,7 @@ said 4
   - - Goblins of the Old Crypt (GOBLINS_OF_THE_OLD): kill ten goblins in the Old Crypt. Levels 1 to 5. It pays 200 gold.
   - Those of the encounter in Old Crypt count, and they come again.
   - - Wolf Pelts (WOLF_PELTS): bring me four wolf pelts. Levels 1 to 5. It pays 20 gold and 40 XP for each level.
-  - Those of the encounter in Old Crypt carry one each, and they come again. It looks like a Arrow, for the game has nothing better: make_thing gives it a look of its own.
+  - Those of the encounter in Old Crypt carry one each, and they come again.
   - Nobody said what it pays, so it is 20 gold and 40 XP for each level of the player.
   - - The Way to the Old Crypt (WAY_TO_THE_OLD_CRYPT): go to the Old Crypt. Levels 1 to 5. It pays 12 gold and 25 XP for each level.
   - Nobody said what it pays, so it is 12 gold and 25 XP for each level of the player.
@@ -394,7 +395,7 @@ module
     VarTable: AU_WRIT_1 TROLL, AU_WRIT_1_PART 1
   q_t_wolf.utc: Appearance_Type 24, ChallengeRating 1.00, FactionID 1, FirstName "Wolf", Race 6, Tag t_wolf
     ItemList 1: Dropable 1, InventoryRes q_wolf_pelt
-  q_wolf_pelt.uti: BaseItem 20, DescIdentified "Wolf Pelt.", Identified 1, LocalizedName "Wolf Pelt", ModelPart1 1, Plot 1, StackSize 1, Tag WOLF_PELTS_IT
+  q_wolf_pelt.uti: AddCost 12, BaseItem 29, DescIdentified "Wolf Pelt.", Identified 1, LocalizedName "Wolf Pelt", ModelPart1 5, PaletteID 23, Plot 1, StackSize 1, Tag WOLF_PELTS_IT
     VarTable: AU_WRIT_1 WOLF_PELTS, AU_WRIT_1_PART 1
   rolf_talk.dlg
     | Halt! Who goes there?
