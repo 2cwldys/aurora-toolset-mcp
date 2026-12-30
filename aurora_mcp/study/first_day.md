@@ -42,7 +42,7 @@ Double-click **`toolset.cmd`**. It needs no agent. If Node.js isn't on your comp
 The first thing you see is **your modules**, the one that you changed last at the top, and below *A new module*: a name, and a few words for its first place. Click one, and it stands there as a tree at the left, in 3D in the middle, and the settings of what you choose at the right.
 
 <div align="center">
-<img src="../../docs/images/toolset_guard.webp" alt="The window of the toolset. At the top the menus File, Edit, View, Make, Tools, Play and Help, below them a bar with big buttons, at the left everything in the module as a tree. In the middle a tavern: Rolf in a blue coat stands in a golden ring among tables and chairs. At the right are his settings: name, tag, race and gender, and buttons to hear his voice, to give him a quest or to shape his face" width="100%">
+<img src="../../docs/images/toolset_guard.webp" alt="The window of the toolset. At the top the menus File, Edit, View, Make, Tools, Play and Help, below them a bar with big buttons, at the left everything in the module as a tree. In the middle a tavern with its walls cut off: Marta Reed in a green dress stands in a golden ring before the kegs, among tables and stools. At the right are her settings: name, tag, race and gender, and buttons to hear her voice, to give her a quest or to shape her face" width="100%">
 </div>
 
 **Stuck?** Choose **Help > How do I ...?** at the top and type a word, such as `tavern`. The pages that fit are named while you type. In the preview page the same button is called **Search**.
