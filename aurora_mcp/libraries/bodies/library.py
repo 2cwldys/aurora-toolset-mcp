@@ -89,6 +89,8 @@ def before(person, wishes, old, tools):
     one = growths.Shelf(tools.hak, tools.table, tools.find, tools.folder / "sway", tools.also)
     monster = tools.find(f"{person.base}.utc") if person.base and "Appearance" not in values else None  # "a skeleton with a long white beard" has no head of its own to choose
     more, told = growths.dressed(wishes, values, old, person.wears, one, person.unused, tools.opened(monster) if monster else None)
+    if person.many > 1 and not old and growths.is_child(values, old):
+        growths.playmates(wishes, values, person.many, person.title, person.wears, one, person.unused)
     values = values | more
     if kind:
         person, told = person._replace(ready=False), [f"it has {races.KINDS[kind.form].title}", *told]

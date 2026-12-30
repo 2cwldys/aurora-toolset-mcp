@@ -154,7 +154,7 @@ class Shapes(unittest.TestCase):
         import facewords
         import visages
         for body in ("pma0", "pmh0", "pfh0"):
-            for words in ("",):
+            for words in ("child", "") if body == "pma0" else ("",):
                 made = visages.files(facewords.face_of(words, body, 2), "x", self.skull)
                 skull = hairforms.Skull(limbs.surface(modeltext.read(made["x.mdl"])))
                 away = lambda spot: math.dist(spot[:2], skull.middle[:2])
@@ -330,6 +330,7 @@ class Making(unittest.TestCase):
         for what, value in (("hak_folder", lambda: self.folder), ("games_own", lambda name: self.folder / "none")):
             self.enterContext(mock.patch.object(hakbox, what, value))
         self.enterContext(mock.patch.object(modelbox, "palette_row", lambda number, color: [(v, 20 * number, color) for v in range(256)]))
+        self.enterContext(mock.patch.object(skins.bench, "data", self.folder / "data", create=True))
 
     def dressed(self, sentence, before=None, unused=(), **values):
         found, values = heads.heard(sentence, growths.SIZES, growths.wanted_color), {"Skin": "3", "Hair": "5"} | values
@@ -482,6 +483,30 @@ class Making(unittest.TestCase):
         self.assertRegex(told[0], "a round face of its own, .*full beard")
         self.assertRegex(told[0], "hair|ponytail|braid")
         self.assertNotRegex(self.dressed("a bald, clean-shaven dwarf with a round face", Appearance="Dwarf", Head=4)[1][0], "hair|ponytail|braid|beard")
+
+    def test_each_child_of_a_group_gets_a_face(self):
+        """Three girls had one and the same head, and of boys and girls each second one the face of a halfling who is thirty"""
+        sys.path.append(str(Path(__file__).resolve().parents[1] / "people"))
+        import people
+        for body, numbers in {"pma0": (2, 10), "pfa0": (1, 8)}.items():
+            for n in numbers:
+                self.game |= {f"{body}_head{n:03}.mdl": head(f"{body}_head{n:03}"), f"{body}_head{n:03}.plt": dyes()}
+        kid = {"Appearance": "Halfling", "Race": "Human", "Gender": "Male", "Head": 10, "Skin": "3", "Hair": "5"}
+        self.one = growths.Shelf("mine", lambda name: self.fail(name), self.game.get, self.folder / "kept")
+        out, told = growths.dressed({}, kid, None, (), self.one)
+        self.assertIn("a child's face of its own", told[0])
+        growths.playmates({}, kid, 4, "Child", (), self.one)
+        made = sorted(name[:-4] for name in self.one.files if "_head" in name and name.endswith(".mdl"))
+        self.assertEqual(made, ["pfa0_head200", "pfa0_head201", "pma0_head200", "pma0_head201"])
+        self.assertEqual(len({self.one.files[f"{name}.mdl"] for name in made}), 4)
+        there = lambda name, haks=(): (self.one.files[name], "") if name in self.one.files else (_ for _ in ()).throw(ValueError(name))
+        fields = {"Appearance_Head": out["Head"], "Appearance_Type": 3, "Race": 6}
+        with mock.patch.object(people, "found_file", there), mock.patch.object(people, "heads_there", return_value=frozenset({1, 8, 200, 201})):
+            self.assertEqual([people.childs_heads(body, False, fields, "four children") for body in ("pma0", "pfa0")], [[200, 201]] * 2)
+        self.assertEqual(growths.dressed({}, kid | {"Head": 5}, None, (), self.one), ({}, []))  # who asks for a head by its number gets that one
+        for n in range(8):  # a body has 55 free numbers, so from the ninth on they begin again
+            growths.playmates({}, kid | {"Skin": str(n)}, 5, "Boy", (), self.one)
+        self.assertLessEqual(sum(name.startswith("pma0_head") and name.endswith(".mdl") for name in self.one.files), growths.PLAYMATES)
 
     def test_another_face_is_told(self):
         who = {"Appearance_Type": 6, "Gender": 0, "Appearance_Head": 28, "Color_Skin": 3, "Color_Hair": 5}

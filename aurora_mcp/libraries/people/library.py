@@ -10,6 +10,7 @@ from module_check import CHAINS
 from shelf import FOLK, GIVERS, Folk, Giver, Library
 
 here = Library(__file__, "1.0", "people and monsters from one sentence: race, class, trade, looks, clothes and weapons, and what fits where nothing was said",
+               needs=("bodies",),
                tries=[("a camp in the forest with an old dwarf smith with a gray beard and a young elf ranger with a bow", {
                        "a dwarf": lambda old, new: any(int(one["fields"]["Race"]) == 0 for one in new.people),
                        "an elf": lambda old, new: any(int(one["fields"]["Race"]) == 1 for one in new.people),

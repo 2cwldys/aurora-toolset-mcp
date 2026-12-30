@@ -1428,6 +1428,23 @@ def heads_there(body, haks=()):
     return frozenset(int(n[-7:-4]) for names in (hakbox.all_names(*haks), game()) for n in names if n.startswith(begin) and re.fullmatch(r"\d{3}\.mdl", n[len(begin):]))
 
 
+def childs_heads(body, girl, fields, said, haks=()):
+    """The heads with the face of a child that were made for this body, with all that has grown on the head of the first one of them: an eye patch, and its hair, if that was said. girl: whether that one is"""
+    import heads
+    import modelpack
+
+    def grown(of, number):
+        try:
+            first = modelpack.beginning(found_file(f"{of}_head{number:03}.mdl", haks)[0]).split(b"\n")[0].decode("latin-1")
+        except ValueError:
+            return None
+        its = re.findall(r"(?:# | & )([a-z]+) ([^&]*?)(?= & | on \d+)", first)
+        return {what: form for what, form in its if what != "face" and (what != "hair" or styled)} if any(what == "face" and form.startswith("child") for what, form in its) else None
+    styled = "hair" in heads.heard(said, {}, lambda words: "")
+    like = grown(f"p{'f' if girl else 'm'}a0", int(fields.get("xAppearance_Head") or fields.get("Appearance_Head") or 0))
+    return [] if like is None else sorted(n for n in heads_there(f"{body[:3]}0", haks) if n >= 200 and grown(f"{body[:3]}0", n) == like)
+
+
 LAMP = re.compile(r"\b(lanterns?|lamps?)$", re.I)
 BODIES = ("Dwarf", "Elf", "Gnome", "Halfling", "Half-Elf", "Half-Orc", "Human")  # the first rows of appearance.2da, which are made of parts
 
@@ -1478,7 +1495,7 @@ def another(fields, nth, haks=(), files=None):
     race, was, mixed = BODIES[look], bool(int(fields.get("Gender", 0))), is_mixed(said, title)
     female, turn = was ^ bool(mixed and nth % 2), nth // 2 if mixed else nth  # turn: which of the men, or of the women
     body = f"p{'f' if female else 'm'}{LETTER[race]}{int(fields.get('Phenotype', 0))}"
-    aged = re.search(r"\b(?:old|gray|grey|elderly|aged)\b", said)
+    aged, kid = re.search(r"\b(?:old|gray|grey|elderly|aged)\b", said), race == "Halfling" and int(fields.get("Race", -1)) == 6
     old, out = mixed and not aged and turn % 3 == 2 and not re.search(rf"\b(?:{CHILD}|{YOUNG}|pupils?|students?|apprentices?|school)\b", said), {}  # of twelve four are old
 
     def give(field, number):
@@ -1505,6 +1522,8 @@ def another(fields, nth, haks=(), files=None):
             bearded = lambda words: bool(words & {"beard", "moustache", "goatee"}) if dwarf and not female else "beard" in words if "beard" in wanted else words & named & faces.BEARDS == wanted & faces.BEARDS
             return sorted(int(n) for n, words in heads.items() if int(n) in there and bearded(words) and words & named - faces.BEARDS == wanted - faces.BEARDS)
         some = fits(its) + (fits(its | {"scar"}) if "old" in its else [])  # few heads are old
+        if kid:
+            some = childs_heads(body, was, fields, said, haks) or [n for n in faces.YOUNG.get(f"{body[:3]}0", ()) if n in there]
         next_of(some or (fits(its - {"old"}) or fits(its & {"old"}) or fits(frozenset()) if female != was or old else []), "Appearance_Head", turn // 3 if old else turn)
     if not re.search(r"hair|beard|m(?:o)?ustache|blond|brunette|redhead", said):
         shades = [colors.number("Hair", color, haks) for color in (GRAYS if old or aged else NATURAL[race])]
@@ -1521,7 +1540,7 @@ def another(fields, nth, haks=(), files=None):
         if number is not None:
             give(field, number)
     kind = crowds.of_kind(trade) or (crowds.PLAIN if not trade and is_commoner(fields, haks) else "")
-    return out | crowds.worn(fields, said, kind if free else "", female, turn, haks, files)
+    return out | crowds.worn(fields, said, kind if free else "", female, turn, haks, files, kid or bool(re.search(rf"(?<![\w-])(?:{CHILD}|{PUPILS})(?![\w-])", said)))
 
 
 LABELS = {"name": "called", "race|species|kind|type|class(?:es)?|gender|sex|job|trade|role|occupation|profession|alignment|faction|side|age|build|look|appearance|description": "", "level|levels?|lvl": "level", "deity|god": "worships",

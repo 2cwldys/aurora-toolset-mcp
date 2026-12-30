@@ -238,6 +238,8 @@ def then(tool, given):
 def of(shelf, words, body, seed):
     """-> ((light, dye) or None for our own paint, what to say about it). shelf: a growths.Shelf. The skin lies in the hak, too, so that somebody keeps it with other hair, on another computer and without the painter"""
     import modelbox
+    if "child" in words.split():  # no painter makes the face of a child, whatever is said
+        return None, ""
     its = " ".join(key for key in words.split() if key != WISHED)  # whoever says it later is the same person
     face, name = facewords.face_of(words, body, seed), f"skin_{body[:3]}{seed:03}_{zlib.crc32(its.encode()) & 0xffff:04x}"
     if data := shelf.get(f"{name}.plt"):
@@ -249,6 +251,26 @@ def of(shelf, words, body, seed):
     paint = laid(face, picture)
     shelf.files[f"{name}.plt"] = visages.sheet(*paint)
     return paint, said
+
+
+def own(face):
+    """Our own paint of a face, as visages.painted gives it. It is kept on this computer, for to work it out takes a second. Whoever changes how it is painted gets it anew"""
+    import inspect
+    its = zlib.crc32(f"{face}{inspect.getsource(visages)}".encode())
+    folder, dots = bench.data / "faces" / "own", SIDE * SIDE
+    file = folder / f"{its:08x}.bin"
+    with contextlib.suppress(OSError, zlib.error):
+        if len(data := zlib.decompress(file.read_bytes())) == 2 * dots:
+            return [[float(v) for v in data[k:k + SIDE]] for k in range(0, dots, SIDE)], [[*data[k:k + SIDE]] for k in range(dots, 2 * dots, SIDE)]
+    light, dye = visages.painted(face)
+    with contextlib.suppress(OSError):
+        folder.mkdir(parents=True, exist_ok=True)
+        beside = folder / f"{its:08x}.{os.getpid()}"
+        beside.write_bytes(zlib.compress(bytes([min(255, max(0, round(v))) for row in light for v in row] + [v for row in dye for v in row])))
+        os.replace(beside, file)
+        for old in sorted(folder.glob("*.bin"), key=lambda one: -one.stat().st_mtime)[KEPT:]:
+            old.unlink(missing_ok=True)
+    return light, dye
 
 
 def painting(face, words, body, seed, name, anew=True):

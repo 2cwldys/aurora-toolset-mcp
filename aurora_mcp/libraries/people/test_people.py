@@ -740,6 +740,24 @@ class Crowds(unittest.TestCase):
         said, there = self.crowd("in a dark red cloak", name="Farmer")  # "in Dark Red Cloak" was its name
         self.assertIn("dark_red_cloak (Dark Red Cloak)", said)
 
+    def test_the_girls_of_a_group_of_children_wear_closed_clothes(self):
+        """The first of "four children in brown clothes" is a boy, and his sisters got the low cut dress that a woman wears for a man's shirt"""
+        robe = paper.prints("item", {"nw_cloth007": "Priest's Robe"}, BaseItem=gff.Int(16), ArmorPart_Torso=gff.Byte(50), ArmorPart_Robe=gff.Byte(3), **{f"{layer}Color": gff.Byte(9) for layer in ("Leather1", "Leather2", "Cloth1", "Cloth2")})
+        self.module = self.enterContext(paper.opened(test_smallgame.world().with_files({"nw_cloth007.uti": robe["nw_cloth007.uti"]})))
+        self.module.call("new_area", name="Hall", tileset="tkeep", width=6, height=6, rooms="an empty hall")
+        for who, many in (("four children in brown clothes", 4), ("three pupils", 3), ("four children", 4)):
+            _, there = self.crowd(who)
+            some = there[-many:]
+            self.assertEqual({int(one["Gender"]) for one in some}, {0, 1}, who)
+            for one in some:
+                robe, boys = self.worn(one)[2]["Robe"], not int(one["Gender"])
+                self.assertEqual(robe == 3, not boys, who)
+        self.assertEqual(self.worn(there[-3])[1][0], self.worn(there[-4])[1][1])  # her robe has the color of his shirt, not that of his trousers
+        mail = wardrobe.blueprint("nw_aarcl004", {}, ())
+        fields = {"Gender": gff.Byte(0), "Equip_ItemList": gff.List([gff.Struct(crowds.CHEST, EquippedRes=gff.ResRef("nw_aarcl004"))])}
+        if crowds.protects(mail):
+            self.assertEqual(crowds.worn(fields, "two children in chainmail", "", True, 0, young=True), {})  # mail is closed
+
     def test_a_dress_is_no_robe(self):
         """The game's dress is called Conjurer's Robe there, so "a baker in a brown dress" had a "Brown Conjurer's Robe" on"""
         self.opened()

@@ -65,6 +65,7 @@ WORDS = {
     "sad": Word(r"sad|mournful|melancholy|weary", {"smile": -0.7, "frown": -1, "open": -0.4}, "sad", False),
     "old": Word(r"old|aged|elderly|ancient|grandmother|grandfather|crone|hag", {"age": 0.9}, "", False),
     "young": Word(r"young|youthful|boyish|girlish", {"age": 0, "rough": 0}, "", False),
+    "child": Word(r"(?!)", {"child": 1}, "child's", False),  # nobody says it, growths.py knows who is one
 }
 # Each measure by itself, for whoever wants to say how much: {measure of a Face: (its name, what it is at one end, at the other, the part of the face, words for it)}. In percent, 0 is in the middle
 MEASURES = {
@@ -109,6 +110,10 @@ SORTS = ({"wide": -0.7, "hollow": 0.9, "bones": 0.7, "nose": 0.6, "bridge": 0.9,
          {"slant": -0.8, "open": -0.8, "frown": -0.7, "smile": -0.3, "nose": 0.7, "ears": 0.7, "soft": 0.4, "lower": 0.3},
          {"wide": 0.7, "long": -0.8, "lower": -0.6, "jaw": 0.3, "nose": -0.3, "nostrils": 0.7, "eyes": -0.6, "frown": 0.6, "brows": 0.6},
          {"wide": -0.8, "long": -0.3, "eyes": 0.8, "open": 0.5, "nose": -0.3, "nostrils": -0.7, "mouth": -0.7, "chin": 0.3, "square": -0.5, "ears": 0.5})
+# And children: what differs in them is small, and none of it is a bone
+CHILDREN = ({"wide": 0.5, "nose": -0.3, "smile": 0.6}, {"wide": -0.4, "eyes": 0.35, "freckles": 0.7, "bridge": -0.8}, {"apart": 0.5, "mouth": 0.6, "smile": 0.7, "ears": 0.6},
+            {"slant": 0.5, "lips": 0.4, "square": -0.6, "brows": -0.3}, {"wide": 0.3, "ears": 0.9, "brows": 0.5, "nostrils": 0.4, "open": 0.3}, {"eyes": 0.5, "open": 0.4, "lips": 0.5, "nose": -0.6, "mouth": -0.3})
+NO_CHILD = {"brow": -0.2, "jaw": 0.1, "hollow": -0.4, "bones": 0.1, "slope": 0.0, "deep": 0.0, "chin": 0.1, "long": 0.2, "lower": 0.1, "nose": 0.2, "bridge": 0.1, "square": 0.0, "frown": -0.1, "age": 0.0, "rough": 0.0, "stubble": 0.0, "dark": 0.0}  # no more than that, whatever is said
 GENTLE = {"jaw", "brow", "square", "nose", "nostrils", "chin", "slope", "frown", "deep"}  # a woman has less of these
 
 
@@ -140,6 +145,7 @@ def marks(chance, woman):
     return {name: round(much * (0.6 if woman and name in ("age", "rough") else 1), 2) for name, much in its.items() if much}
 
 
+CHILDS_HAIR = {"m": ("tousled", "parted", "bob", "tousled", "parted"), "f": ("twin braids", "bob", "fringe", "ponytail", "long", "braid")}  # combed back, a high forehead looks bald
 HAIR = {"m": ("cropped", "cropped", "long", "ponytail", "cropped", "wavy"), "f": ("long", "bun", "ponytail", "braid", "wavy", "twin braids"), "o": ("topknot", "mohawk", "cropped", "ponytail"), "e": ("long", "braid", "wavy", "ponytail")}  # without a word
 
 
@@ -185,6 +191,9 @@ def joined(old, new):
 def face_of(words, body, seed):
     """The Face for the keys in words. body: such as "pfe0"; seed: which one of all that look like this"""
     asked, woman, body = measures(words), body[1] == "f", f"{body[:3]}0"  # slim or heavy, it is the same person
+    if "child" in asked:
+        its = varied(Face(woman=0.45 * woman, **{"soft": 0.8, "hollow": -0.5, "frown": -0.3, "smile": 0.4, "bridge": -0.5} | CHILDREN[seed % len(CHILDREN)]), f"{body} {seed}", 0.2, {name: max(-1.2, min(1.2, much)) for name, much in asked.items()})
+        return its._replace(**{name: min(most, getattr(its, name)) for name, most in NO_CHILD.items()})
     usual = ({"woman": 1.0} if woman else {}) | PEOPLES.get(body[2], {})
     for name, much in sort_of(body, seed).items():
         usual[name] = usual.get(name, 0) + much * (0.5 if woman and name in GENTLE else 0.95)
@@ -192,9 +201,9 @@ def face_of(words, body, seed):
     return varied(Face(**usual), f"{body} {seed}", 0.4, {name: max(-1.2, min(1.2, much)) for name, much in asked.items()})
 
 
-def hair_for(body, seed):
+def hair_for(body, seed, child=False):
     """A hairstyle for whom nothing is said about it, for such a head has none of its own"""
-    some = HAIR.get(body[2]) or HAIR[body[1]]
+    some = CHILDS_HAIR[body[1]] if child else HAIR.get(body[2]) or HAIR[body[1]]
     return some[(seed * 7 + 3) % len(some)]
 
 

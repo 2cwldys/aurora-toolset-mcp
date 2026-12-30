@@ -2151,10 +2151,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   stars, and a check that wanted "points at the thief" to be a place beside him made the baker three times.
 - **"On his head" is no place.** A shepherd with a wreath on his head went to the head of the table. Whoever looks for "on the head, at the end, in the hand" as a place has to leave out what is a part
   of the body that is meant: his, her, their.
+- **A child had the face of a halfling who is thirty** (`facewords.CHILDREN`, `growths.playmates`): only that body is as small as a child, and all its heads are those of grown people. Ours has large eyes
+  below the middle of the head, a short nose, round cheeks and no hard jaw. No image painter gets to make it, whatever is said. The others of a group have faces, too: what is made for the first one
+  alone gives three sisters one head, and the brothers a head of the game.
 - **The game's clothes for women are cut low, so children never get them.** "A girl in a yellow dress" had the dress of a lady at a ball. The game's own girl is one whole model with closed clothes; as
   soon as a child has clothes or hair of its own, `people.py: closed` gives it the long robe that is closed up to the neck, in the color that was asked for, whatever garment was named, and the answer
   says so. "A schoolgirl" was a man with a beard, for the word was known as a trade and not as a child. Look at a picture of whoever is new in a list of words, not at the text of the answer.
   A plain "blue robe" got past it: `closed` let every robe be, and `dressed` made it the Conjurer's Robe later on. Name what is known to be closed, and exchange all the rest.
+  So did the girls of "four children": the first of them is a boy, and `crowds.turned` makes a dress of a boy's shirt. Whatever is changed for one person is looked at in a group of boys and girls, too.
 - **What the game has not is said, and the nearest is made.** A wig is their own hair in that color, a shepherd's crook is a quarterstaff, a brooch hangs at the neck as an amulet; the answer names it.
  
 - **"Marta in a green dress" put a second Marta there** (`people.py: Sentence`): only "Marta: ..." and "Marta wears ..." were about her. A name at the beginning of a sentence means the one who has it,
