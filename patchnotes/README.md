@@ -11,6 +11,18 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 638 | 2026-12-30 | [A village gets the plan whose road goes through](0638-a-village-gets-the-plan-whose-road-goes-through.md) |
+| 637 | 2026-12-30 | [Two locked iron doors are two, and each door knows its room](0637-two-locked-iron-doors-are-two-and-each-door-knows.md) |
+| 636 | 2026-12-30 | [Market stalls with goods on them, and lanterns from house to house](0636-market-stalls-with-goods-on-them-and-lanterns-from.md) |
+| 635 | 2026-12-30 | [Whoever is on the stage stands on its boards](0635-whoever-is-on-the-stage-stands-on-its-boards.md) |
+| 634 | 2026-12-30 | [Pigs in the farmyard](0634-pigs-in-the-farmyard.md) |
+| 633 | 2026-12-30 | [A spell keeps the name you give it](0633-a-spell-keeps-the-name-you-give-it.md) |
+| 632 | 2026-12-30 | [Each guest of an inn sleeps in a bed of their own](0632-each-guest-of-an-inn-sleeps-in-a-bed-of-their-own.md) |
+| 631 | 2026-12-30 | [With "Both", Claude leads and your local agent helps](0631-with-both-claude-leads-and-your-local-agent-helps.md) |
+| 630 | 2026-12-30 | [Test it for me: Neverwinter Nights goes through your module by itself](0630-test-it-for-me-neverwinter-nights-goes-through-you.md) |
+| 629 | 2026-12-30 | [A harvest festival, a border fort and a small town get their place and their name](0629-a-harvest-festival-a-border-fort-and-a-small-town.md) |
+| 628 | 2026-12-30 | [People keep the name you give them, and do what you say](0628-people-keep-the-name-you-give-them-and-do-what-you.md) |
+| 627 | 2026-12-30 | [In the middle, on the shelf, behind the judge: things stand where you say](0627-in-the-middle-on-the-shelf-behind-the-judge-things.md) |
 | 626 | 2026-12-29 | [The painter and your local agent share the graphics card](0626-the-painter-and-your-local-agent-share-the-graphic.md) |
 | 625 | 2026-12-29 | [A missing wall, a walk that goes backwards and one that stands still are told](0625-a-missing-wall-a-walk-that-goes-backwards-and-one.md) |
 | 624 | 2026-12-29 | [The toolset on your phone: scan a code at home, and build from the sofa](0624-the-toolset-on-your-phone-scan-a-code-at-home-and.md) |
