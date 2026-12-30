@@ -587,7 +587,9 @@ class Keeping(unittest.TestCase):
         with mock.patch.object(kept, "made", lambda case, look=False, without=None, real=kept.made, **more: asked.append(without) or real(case, look, without, **more)):
             kept.accept(["lamps/meadow"], "nothing is different", self.said.append)
             self.assertIn("Nothing to accept", self.said[-1])
-            self.assertEqual(asked, [None, "life jobs.FINISHES"])  # what no other result shows
+            self.assertEqual(asked[:2], [None, "life jobs.FINISHES"])  # what no other result shows: each library that works in every area, once
+            self.assertEqual(len(set(asked)), len(asked))
+            self.assertFalse({"rooms shelf.PLANNERS", "villages jobs.MORE"} & set(asked), asked)  # those it is said to show
             kept.accept(["lamps/meadow"], "nothing is different", self.said.append, thorough=True)
         self.assertEqual(kept.read(case.path).shows, ("rooms shelf.PLANNERS",))
         self.assertIn("is as it was kept, and shows rooms shelf.PLANNERS", self.said[-1])
