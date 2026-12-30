@@ -528,6 +528,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A new library made a test red that has nothing to do with it.** The test held the whole list of what works in every area (`[None, "life jobs.FINISHES"]`), and the ships of the rooms work there,
+  too. Such a test says what must stand in the list, what must not, and that nothing stands there twice. It doesn't say that nobody else may ever be in it. And whoever fills a hook that runs for each
+  area runs `aurora_mcp/test_kept.py` as a whole before the push: the check there took ten minutes to find it.
 - **A check that doesn't know another name for it calls it missing.** A wig is hair, a shepherd's crook is a quarterstaff, a brooch lies in the place of the amulet, and "the accused, a thin boy named
   Wick" is called Wick. A check that wrongly says "wrong" makes the same call again three times.
 - **A click test read an empty line, and only on a busy computer** (`toolset/with_tells.mjs`): the news that words were taken back came before the answer that puts them into the line again. What a
