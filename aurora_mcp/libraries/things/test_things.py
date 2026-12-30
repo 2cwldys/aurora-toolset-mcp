@@ -251,6 +251,11 @@ class Things(base.WithToolset):
                 made = workshop.Made("", "", sentence, (), (1, 1, 1), "static", [(None, recipes.SHAPES[its or sentence.split()[-1].replace("fire", "campfire").replace("long", "table")], None, 1)], [], None, "", True)
                 self.assertEqual(re.findall(r"has such a thing of its own.*what=\"(\w+?)s?\"", workshop.ready_made(made, {}, ())), [its] if its else [])
 
+    def test_a_haystack_hides_somebody_and_a_bale_does_not(self):
+        """Both words gave a bale of 65 cm, and a boy stood behind it in full view"""
+        tall = {words: maker.understood(words).size[2] for words in ("a haystack", "a hayrick", "a straw stack", "a hay bale", "hay")}
+        self.assertEqual([size > 1.8 for size in tall.values()], [True, True, True, False, False], tall)
+
     def test_the_guide_names_every_shape_pattern_and_material(self):
         text = (Path(maker.__file__).parent / "guides/things.md").read_text("utf-8").lower()
         self.assertEqual([name for name in recipes.SHAPES if not re.search(rf"(?<!\w){name}(?!\w)", text)], [])

@@ -45,7 +45,7 @@ A good sentence says what it is, what it is made of, and what is special about i
 | A yard, a harbor, a house | barrier, boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock, mantel clock, pool, bathtub, cradle, trapdoor, parcel, pillow |
 | Small things for a table | coin stacks, playing cards, dice |
 | Work | anvil, ladder, wheel, lever, bell, target, cage, pickaxe, shovel |
-| Nature and magic | boulder, ore, stalagmite, mushroom, log pile, hay bale, heap, crystal, gem, orb, portal, book |
+| Nature and magic | boulder, ore, stalagmite, mushroom, log pile, hay bale, haystack, heap, crystal, gem, orb, portal, book |
 
 Anything else can be put together from these, or from plain bodies such as a cylinder, a dome or a ring.
 </details>

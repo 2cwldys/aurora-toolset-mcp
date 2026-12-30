@@ -850,6 +850,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **24 of 24 demands were met, and a boy hid behind a bale of 65 cm** (`things/recipes.py`): "haystack" was one more word for a hay bale. No count sees that a thing has the wrong size for what
+  somebody does with it, only a picture does. Whoever puts a second word on a shape asks whether it is as large. Test: `test_things.Things.test_a_haystack_hides_somebody_and_a_bale_does_not`.
 - **An animal that sleeps stood in the preview** (`scenes.py`): "deadbck" is a movement of people. A creature that is one whole model has its own, "cdead", and `scenes.alike` names them all. Whoever
   shows what somebody does asks it for the names. Test: `test_how_somebody_is_seen`.
 - **The deck of the small ship lay under water.** A ship of the game has its origin where it likes: one at its keel, another on the line of the water. How deep each of them sinks was measured from its
