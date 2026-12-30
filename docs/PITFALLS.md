@@ -4315,3 +4315,5 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   height, and an octopus to where one can stand in it. The walk map knows nothing of deep water, so the model of the tile is asked. The answer says so if there is none. Test: `test_afloat.py`.
 - **A crate was not placed, for nobody could tell whether it floats** (`jobs.known_as`): that question read the palette before the thing was placed, and an error there ended all of it. A question that only helps says
   nothing if it has no answer. A name that the palette doesn't have is told of where it is placed. Test: `test_what_the_palette_does_not_have_is_no_error_yet`.
+- **An amphora stood in a ring 8 cm too wide, and the blossoms of the water lilies hovered 4 cm over the pond** (`drowned.py`): seen from above, no picture shows it. `test_loose.py` measures it for each shape, so run
+  that one, too, whenever a shape is new. What is meant to lie by itself, as fallen boards, goes into its MEANT with the reason. Test: `test_no_shape_has_a_piece_that_touches_nothing`.

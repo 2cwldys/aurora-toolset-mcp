@@ -54,10 +54,10 @@ def amphora(b, w, d, h):
         b.ring(far, 0.018 * w, dark, (0, 0, z), many=18, sides=5)
     for s in (-1, 1):
         b.rod([(s * 0.3 * r, 0, 0.91 * h), (s * 0.72 * r, 0, 0.93 * h), (s * 0.95 * r, 0, 0.87 * h), (s * 0.93 * r, 0, 0.78 * h), (s * 0.8 * r, 0, 0.7 * h)], 0.055 * w, b.main, sides=7)
-    b.ring(0.36 * w, 0.045 * w, wood, (0, 0, 0.21 * h), many=14, sides=6)
+    b.ring(0.275 * w, 0.045 * w, wood, (0, 0, 0.3 * h), many=14, sides=6)  # as wide as the belly is there: it holds it
     for n in range(3):
         a = 2 * math.pi * n / 3 + math.pi / 2
-        b.rod([(0.45 * w * math.cos(a), 0.45 * w * math.sin(a), 0), (0.35 * w * math.cos(a), 0.35 * w * math.sin(a), 0.25 * h)], 0.055 * w, wood, sides=6)
+        b.rod([(0.45 * w * math.cos(a), 0.45 * w * math.sin(a), 0), (0.285 * w * math.cos(a), 0.285 * w * math.sin(a), 0.33 * h)], 0.055 * w, wood, sides=6)
 
 
 @shape("drying nets", rf"(?:(?:fishing|fishers?|fisher(?:man|men)'?s?|old|torn|drying|hanging) )*(?:fishing|fish|drying|hanging|torn|fisher(?:man|men)'?s) nets?{NOT}|(?:fishing |fish )?nets?(?= (?:that )?(?:hang|hung|dry|drying|spread))", (3.4, 0.9, 2.1), "burlap", "old oak", "", "structures", top=None, solid=False, free=True)
@@ -202,6 +202,9 @@ def walk(b, w, d, h, chance, rope):
         b.beam((s * 0.36 * w, -d / 2, 0.012), (s * 0.36 * w, d / 2, 0.012), 0.09, 0.05, b.plain)
     planks(b, w, d, 0.035, chance, b.plain)
     posts = max(2, round(d / 2.0) + 1)
+    for n in range(posts):  # a beam from post to post carries the others
+        y = (n / (posts - 1) - 0.5) * (d - 0.14)
+        b.beam((-0.52 * w, y, -0.02), (0.52 * w, y, -0.02), 0.08, 0.05, b.plain)
     for s in (-1, 1):
         for n in range(posts):
             y = (n / (posts - 1) - 0.5) * (d - 0.14)
@@ -228,7 +231,7 @@ def broken_bridge(b, w, d, h):
     for n in range(many):
         t = n / (many - 1)
         y, end = (0.48 - 0.62 * t) * d, 1 - max(0.0, t - 0.55) * chance.uniform(0.5, 1.3)
-        z = deck - 0.035 * h - max(0.0, t - 0.5) * 0.24 * h
+        z = deck - 0.035 * h - max(0.0, t - 0.5) * 0.2 * h
         if n in (4, 8):
             continue
         left, right = -0.46 * w * chance.uniform(0.94, 1.02), 0.46 * w * (2 * end - 1 if t > 0.55 else 1)
@@ -280,10 +283,10 @@ def water_lilies(b, w, d, h):
                 a, up = 2 * math.pi * (k + 0.5 * ring) / many, math.radians(open_)
                 out = (math.cos(a) * math.cos(up), math.sin(a) * math.cos(up), math.sin(up))
                 across, long_ = (-math.sin(a), math.cos(a), 0), long * size
-                at = lambda t, s, lift=0.0: tuple(p + o * t * long_ + c * s * 0.3 * long_ + e * lift for p, o, c, e in zip((x, y, 0.035), out, across, (0, 0, 1)))
+                at = lambda t, s, lift=0.0: tuple(p + o * t * long_ + c * s * 0.3 * long_ + e * lift for p, o, c, e in zip((x, y, 0.014), out, across, (0, 0, 1)))
                 normal = (-math.cos(a) * math.sin(up), -math.sin(a) * math.sin(up), math.cos(up))
                 for side in (1, -1):
                     field = b.field(0.6 * long_, long_, petal)
                     way = tuple(side * v for v in normal)
                     b.quad(field, [(at(0.05, 0), way, (0.3 * long_, 0)), (at(0.55, 1, 0.006), way, (0.6 * long_, 0.55 * long_)), (at(1, 0, 0.012), way, (0.3 * long_, long_)), (at(0.55, -1, 0.006), way, (0, 0.55 * long_))])
-        b.ball(0.022 * size, heart, (x, y, 0.075 * size), sides=8, tall=0.8)
+        b.ball(0.022 * size, heart, (x, y, 0.075 * size - 0.021), sides=8, tall=0.8)
