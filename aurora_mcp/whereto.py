@@ -9,6 +9,7 @@ import roomsense
 
 POINT = r"\b(?:at|on|near|around|to)\s+(?:(?:the\s+)?(?:position|spot|point|coordinates?|x)\s+)?\(?\s*(?:x\s*[:=]?\s*)?(\d+(?:\.\d+)?)\s*m?\s*(?:,\s*(?:and\s+)?|/|\s)\s*(?:y\s*[:=]?\s*)?(\d+(?:\.\d+)?)(?!\s*(?:%|m\w* (?:wide|high|deep|long|tall)))\s*(?:m(?:eters)?\b)?(?:\s*\))?(?:\s*m(?:eters)?\b)?"
 BESIDE = r"\b(?:right\s+|directly\s+|just\s+|all\s+)?(next to|beside|besides|close to|near(?: to)?|in front of|alongside|by|at|around|round)\s+(?:(?:the|an?|my|our|that)\s+)?"
+FACES = r"[\s,]*\b(?:(?:and|that|who|which|he|she|they)\s+)*(?:faces?|looks?)\s+(?:(?:to|towards?)\s+)?(?:the\s+)?"  # only before a direction: "with faces of stone", "who looks at the sea"
 FACING = r"[\s,]*\b(?:(?:and|all|that|who|which|is|are)\s+)*(?:facing|looking|turned)\s+(?:(?:to|towards?|at)\s+)?(?:the\s+)?"
 COUNTS = r"two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|a dozen|a couple of|a pair of|a few|several|some|\d{1,2}"
 LEFT = r"(?:[\s,]*\b(?:(?:put|place|set|stand)\s+(?:him|her|it|them|one|these|those)|and|then|also|please|put|placed?|stands?|standing|sitting|waiting|there|should|who|which|that|is|are|be))+[\s,]*$|[\s,]+$"
@@ -327,7 +328,7 @@ def taken_out(text, areas=None, names=None, area="", last=None, lost=None, lines
         lies = furniture.part_of(hit[1])
         if lies.partition(" ")[0] in ("wall", "corner") or not re.search(r"\b(?:with|that|which|has|having)\b", text[:hit.start()], re.I) and not (lies == "door" and named(hit.start(1) + re.search(r"\w+$", hit[1]).start())[0]):  # but "a shield with a skull in the middle"
             text, found["lies"] = cut(hit.start(), len(text)), lies
-    if hit := re.search(rf"{FACING}(north|south|east|west)(?:[\s-]?(east|west))?(?!\w)", hidden(), re.I):
+    if hit := re.search(rf"(?:{FACING}|{FACES})(north|south|east|west)(?:[\s-]?(east|west))?(?!\w)", hidden(), re.I):
         text, found["facing"] = cut(*hit.span()), (hit[1] + (hit[2] or "")).lower()
     elif hit := re.search(FACING, hidden(), re.I):
         thing, end, _ = named(hit.end())

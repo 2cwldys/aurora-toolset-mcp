@@ -2175,6 +2175,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **"A girl with two dark braids" was blond.** "Dark" only says how much there is of a color, so it was dropped, and the hair got any color. Of hair it is a color by itself, as light, fair and sandy
+  are. Nobody was told, either: whoever drops a word names it among those that were not used. Test: test_people.People.test_dark_is_a_color_of_hair.
 - **A halfling boy had the head of a man.** Whoever has the body of a halfling and is none was a child, and that was asked wherever a child's head is chosen. For a halfling's child it is always no: he
   got one of all the heads of halflings, and with it no face of a child. Ask `is_small()`, which reads the words, too. Test: test_people.People.test_a_child_has_a_young_face.
 - **A prisoner stood in his cell, for it had no chair.** Without a seat only beggars, children and prisoners by trade sat on the ground. Whoever sits in a cell, a cage, a pit or a cave does it too

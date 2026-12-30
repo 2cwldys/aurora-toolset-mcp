@@ -3797,7 +3797,8 @@ endnode
                             ("a man with a cloak around him", None), ("a table with a candle on it", None), ("an oak table and four chairs around it at 40, 30", ["an oak table at 40, 30", "four chairs around it"])):
             self.assertEqual(whereto.apart([line]), parts or [line])
         for text, rest, place in (("a statue facing south at 10, 10", "a statue", {"facing": "south", "x": 10, "y": 10}), ("a guard facing the well with a spear", "a guard, with a spear", {"facing": "well"}),
-                                  ("a man turned to the north-west", "a man", {"facing": "northwest"}), ("a wolf looking for trouble", "a wolf looking for trouble", {}), ("a guard looking at him", "a guard", {"facing": (5, 6)}),
+                                  ("a man turned to the north-west", "a man", {"facing": "northwest"}), ("a guard who looks to the south", "a guard", {"facing": "south"}), ("two guards face north-east", "two guards", {"facing": "northeast"}),
+                                  ("a man with two faces at 3, 4", "a man with two faces", {"x": 3, "y": 4}), ("a man who looks northern", "a man who looks northern", {}), ("a wolf looking for trouble", "a wolf looking for trouble", {}), ("a guard looking at him", "a guard", {"facing": (5, 6)}),
                                   ("three goblins with clubs around the campfires", "three goblins with clubs", {"next_to": "campfires", "around": True})):
             self.assertEqual(whereto.taken_out(text, areas, lambda area: ["Stone Well", "Campfires"], "meadow1", ("meadow1", 5, 6)), (rest, place), text)
         for said, name, same in (("well", "Stone Well", True), ("the guards", "Guard", False), ("guards", "Dwarf Guard", True), ("eye", "Eyebright", False), ("old marta", "Old Marta Baker", True), ("campfire 1", "Campfire_01", True), ("the smith", "Blacksmith", False), ("smith", "Blacksmith", True), ("pole", "Maypole", True), ("king", "Viking", False)):

@@ -541,6 +541,16 @@ class People(base.WithToolset):
         with mock.patch.object(people, "found_file", lambda name, haks=(): (model, "") if name == "pfa0_head200.mdl" else (_ for _ in ()).throw(ValueError(name))):
             self.assertEqual([people.childs_word(lia(race, head)["lia"]) for race, head in ((3, 200), (3, 1), (1, 1))], ["childhalfling", "", "child"])
 
+    def test_dark_is_a_color_of_hair(self):
+        """ "A girl with two dark braids" was blond, and "a red bob cut" left the hair as it was, both without a word"""
+        who = self.society()
+        for looks, color in (("dark hair", "dark brown"), ("two dark braids", "dark brown"), ("long, dark, curly hair", "dark brown"), ("dark red hair", "dark red"), ("a dark red braid", "dark red"), ("fair hair", "blond"), ("a red bob cut", "red"),
+                             ("a black bob-cut", "black"), ("sandy hair", "dark blond"), ("long, red, curly hair", "red"), ("long, straight, black hair", "black")):
+            self.assertEqual(who(f"a woman with {looks}").values["Hair"], color, looks)
+            self.assertNotRegex(" ".join(who(f"a woman with {looks}").unused), "dark|fair|sandy|red|bob|long", looks)
+        self.assertEqual(who("a woman in red, blond hair").values["Hair"], "blond")
+        self.assertEqual(who("a dark elf woman with white hair").values["Hair"], "white")
+
     def test_no_child_has_gray_hair_by_itself(self):
         """A gnome may have gray hair, and "a gnome boy in a yellow shirt" had it, too"""
         who, colors = self.with_children(), ("yellow", "blue", "green", "red", "brown", "black", "white", "gray", "purple", "orange")
