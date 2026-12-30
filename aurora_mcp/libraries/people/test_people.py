@@ -184,6 +184,15 @@ class People(base.WithToolset):
         self.assertEqual((who(plain).wears[0], who("a cook").wears[0]), ("red Conjurer's Robe", who("a cook").wears[0]))
         worlds.told()
 
+    def test_a_barrel_is_nobody(self):
+        """"A barrel stands beside the bar" made a man called Barrel, and a roast boar one called Roast"""
+        who = self.society()
+        for sentence, what in (("a barrel stands beside the bar", "a barrel"), ("a roast boar lies on the table", "a roast boar"), ("an old chest", "an old chest")):
+            with self.assertRaisesRegex(ValueError, f"'{what}' is a thing and nobody: furnish"):
+                who(sentence)
+        for sentence in ("a cook at the stove", "Barrel: a fat man", "a chair maker sits by the fire", "a stout miller in a chair"):
+            self.assertTrue(who(sentence).title, sentence)
+
     def test_what_somebody_eats_or_hunts_is_not_what_they_are(self):
         """Five hunters who eat roast boar were five boars"""
         who = self.society()

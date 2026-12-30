@@ -2479,6 +2479,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   one of our own now. Two words need care: "a farmer sows wheat" has no sow in it, and "a roast pig" lies on the table. Tests: `test_who_is_meant`, `test_pigs_in_a_farmyard_are_alive`.
 - **"mayor at (12.0, 8.5)"** (`living.in_the_air`): `names_of` gives small letters, for comparing. What is shown to somebody comes from `full_names`. Test:
   `test_who_stands_in_the_air_is_named_once_the_stage_is_gone`.
+- **A barrel became a man called Barrel** (`people.no_person`): a sentence without anybody is given its own words as a name. What begins with a piece of furniture is refused, with the call that puts it there. Test:
+  `test_a_barrel_is_nobody`.
 
 ## A place, and who and what is in it
 - **The bread of a baker beside the stage lay on its boards.** A stage is as high as a table, and `ontop.table_of` looks for a top of that height. `furniture.Store.standing` now gives it the role
