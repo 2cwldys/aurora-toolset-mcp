@@ -320,6 +320,8 @@ class Company:
         roles = () if houses and one != "smithy" else SAME.get(one) or next(((role, *furniture.ALIKE.get(role, ())) for role, known in sorted(furniture.CALLED.items(), key=lambda row: -len(row[1])) if re.fullmatch(known, said)), ())
         if one not in roles and not any(whereto.fits(said, name) for name, *_ in self.named[:len(self.named) - len(self.buildings)]) and (there := [Target(x, y, None, wide, wide, f"the {said}") for word, x, y, wide in self.buildings if word == said and self.near_floor(x, y)]):
             return there  # outside the inn is a house, and not the table that an inn would have
+        if one == "stall" and (made := self.by_name(said)):  # "Bread Stall": the baker went to one that is painted on the market of the tileset
+            return made
         if found := self.thing_targets(roles, f"the {said}") or ("table" in roles and self.tables_of_the_floor(f"the {said}")):
             return found
         for name, x, y, turn in titles:

@@ -2123,7 +2123,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 
 ## People and their things
 - **The baker's bread lay on the cobbles** (`wishes/wares.py`): the market of a city's tileset counted as his stall, so none was made, and nothing can lie on a piece of the ground. Goods need a stall
-  that stands there as a thing. Test: `test_settled.Settled.test_goods_lie_on_a_stall_and_not_on_the_ground`.
+  that stands there as a thing. The first mend changed nothing: this check said "missing", another library had seen the tile and said "there", and the good answer wins. Who knows better than all others
+  gives three values, see `demands.checked`. Test: `test_settled.Settled.test_goods_lie_on_a_stall_and_not_on_the_ground`.
 - **Nobody could sit under "Tree, Willow, Small"** (`whereto.ways_to_say`): some names of the palette have the kind first and what is special behind commas. Whoever compares a name with what people
   say asks for all ways to say it. Test: `test_harness.Tests.test_a_name_of_the_palette_with_commas_is_said_another_way`.
 - **A village elder was called "Old Village"** (`people/people.py: ELDER`): "elder" counted as "old" and was used up before anybody looked for a trade. "An elder dwarf" is an old one, "the elder of
@@ -2579,6 +2580,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **A rack that should stand beside the stall came before the stall** (`demands.in_order`): the calls of one kind are made in the order of the sentence, and in "sells swords at another stall" the
+  swords are said first. What has `next_to` a thing that another call of the wish makes waits for it, as it did for people already. Test: `test_settled.Settled.test_a_stall_shows_what_is_sold_there`.
+- **The baker went to somebody else's stall** (`life/company.py: named_target`): "the stall" was looked for by what a stall is like, and a counter on the market tile came before the "Bread Stall" that
+  was made for him. What bears the very name comes first. If two sell, each line names its stall. Test: `test_settled.Settled.test_a_stall_shows_what_is_sold_there`.
 - **A gym, a hallway and a cell were open country** (`rooms/insides.py: SAME_AS`): a word that no list has becomes the nearest one by its spelling, or a field. Another word for a place that is known
   stands in this table, and the answer says how it was planned. In wishes 37 of 130 everyday places began none. Tests: `test_insides.Insides.test_another_word_for_a_place_is_that_place`,
   `test_sites.Sites.test_everyday_words_for_places_are_places`.

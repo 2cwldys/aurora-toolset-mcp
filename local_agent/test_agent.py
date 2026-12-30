@@ -2261,6 +2261,7 @@ class Alone(unittest.TestCase):
         made = [(one("a king"), "hall", call("a king")), (one("a throne", "thing"), "hall", ("furnish", {"area": "hall", "what": "a throne"})), (one("a cook"), "hall", call("a cook")), (one("a red cloak", "looks", "a king"), "hall", call("with a red cloak", name="king"))]
         self.assertEqual(self.alone.together(made), [call("a king\na cook"), ("furnish", {"area": "hall", "what": "a throne"}), call("with a red cloak", name="king")])
         self.assertEqual(self.alone.together(made[:2]), [made[0][2], made[1][2]])
+        self.assertEqual(self.alone.together([made[1], made[1]]), [made[1][2]])  # bread, and the stall on which it lies: both ask for the same
 
     def test_it_begins_with_the_place(self):
         heard = [demands.Demand("a crypt", "room", start=0, how='new_area(name="Crypt", rooms="a crypt")'), demands.Demand("a chest", "thing", start=20)]

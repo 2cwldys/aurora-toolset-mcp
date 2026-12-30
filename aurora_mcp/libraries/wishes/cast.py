@@ -50,7 +50,7 @@ PLAINER = ((r"\b(?:who\s+|that\s+)?lie(?P<s>s?)\s+(?:(?:dead|wounded|sick|injure
            (r"\b(?:run|race|hop|trot)(?P<s>s?)\s+(?:from\s+(?P<a>[\w-]+)\s+to\s+(?P=a)|around|about|to and fro)\b", r"wander\g<s> around"), (r"\bwarm(?P<s>s?)\s+(?:his|her|their)\s+hands\b", r"stand\g<s>"),
            (r"\bspeak(?P<s>s?)\s+to\b", r"talk\g<s> with"), (r"\b(?:walk|stroll)(?P<s>s?)\s+(?:around|about)\b", r"wander\g<s> around"), (r"\bsit(?P<s>s?)\s+in\s+a\s+cage\b", r"rest\g<s> in the cage"), (r"\bmourn(?P<s>s?)\b", r"pray\g<s>"), (r"\baround\s+around\b", "around"))
 # somebody "at a stall", of whom nothing else is said any more since the shop has their goods
-BEHIND = re.compile(r"^(?P<who>(?:(?!\b(?:stand|sit|work|wait|sleep|drink|lean|walk|talk|pray|sing|play|dance|look|eat|haggle|shout)s?\b|(?<=[a-z] )(?<!\ban )(?<!\bthe )(?<!\btwo )(?<!\bthree )(?<!\bsome )(?:cook|guard)s\b)[^,.;])*?)\s+at\s+(?:an?|the|his|her|their)\s+(?=(?:[\w-]+\s+)?(?:stall|booth|counter)\b)", re.I)
+BEHIND = re.compile(r"^(?P<who>(?:(?!\b(?:stand|sit|work|wait|sleep|drink|lean|walk|talk|pray|sing|play|dance|look|eat|haggle|shout)s?\b|(?<=[a-z] )(?<!\ban )(?<!\bthe )(?<!\btwo )(?<!\bthree )(?<!\bsome )(?:cook|guard)s\b)[^,.;])*?)\s+at\s+(?:an?|the(?:\s+(?:other|next))?|another|his|her|their)\s+(?=(?:[\w-]+\s+)?(?:stall|booth|counter)\b)", re.I)
 FROM = re.compile(r"\s*\bfrom\s+the\s+(?P<where>(?:(?:far|high|deep)\s+)?(?:desert|north|south|east|west|mountains|islands|jungle|forest|sea|coast|steppe|swamp|city|capital))\b", re.I)
 LEVEL_OF = r"\blevel (\d+)"
 DROPPED = (r"\s*\bgreets?\s+the\s+players?\b", r"\s*\bleads?\s+(?:them|the \w+)\b", r"\s*\bin\s+(?:chains|shackles|irons|fetters)\b", LIVES.pattern, r"\s+(?:who|which|that)\s+(?:live|lives)\b[^,.;]*")

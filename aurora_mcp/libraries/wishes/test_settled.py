@@ -211,6 +211,11 @@ class Settled(unittest.TestCase):
     def test_a_stall_shows_what_is_sold_there(self):
         self.assertEqual(self.lines("A potter called Ulla sells pots at a stall")[0], "Ulla: A potter stands behind the stall")
         self.assertIn(("make_thing", {"what": "a market stall", "name": "Pottery Stall", "area": "AREA"}), self.calls("A potter called Ulla sells pots at a stall", "thing"))
+        two = [given["name"] for tool, given in self.calls("A baker sells bread at a stall. A smith sells swords at another stall", "thing") if tool == "make_thing"]
+        self.assertEqual(len(set(two)), 2, two)
+        some = demands.in_order(self.of("A baker sells bread at a stall. A smith sells swords at another stall"))
+        self.assertLess([one.words for one in some].index("another stall"), [one.words for one in some].index("swords"))  # the rack stands beside it
+        self.assertEqual(self.lines("A baker sells bread at a stall. A smith sells swords at another stall")[:2], ["A baker stands behind the Bread Stall", "A smith stands behind the Weapon Stall"])
 
     def test_who_sells_has_one_shop_and_stands_behind_the_stall(self):
         """Two libraries read "sells pots", and so there were two shops at one stall"""
@@ -230,7 +235,7 @@ class Settled(unittest.TestCase):
 
     def test_what_stands_around_who_sells_comes_with_the_stall(self):
         calls = [call for call in self.calls("A cook sells bread at a stall, with sacks around him", "thing") if call[1].get("name") == "Bread Stall"]
-        self.assertEqual(len(calls), 1)
+        self.assertEqual({call[0] for call in calls} | {len({json.dumps(call) for call in calls})}, {"make_thing", 1})  # the bread and the stall ask for the same one
         how = next(one.how for one in self.of("A cook sells bread at a stall, with sacks around him", "thing") if one.words == "a stall")
         self.assertEqual([tool for tool, _ in ready.calls(how)], ["make_thing", "place"])
 
@@ -553,10 +558,13 @@ class Settled(unittest.TestCase):
     def test_goods_lie_on_a_stall_and_not_on_the_ground(self):
         """The market of a city's tileset has stalls painted on its ground. It counted as the baker's, and his bread lay on the cobbles"""
         stall = next(one for one in self.of("A market. A baker sells bread at a stall", "thing") if one.words == "a stall")
-        def told(*names):
+        def told(*names, stall=stall):
             with mock.patch.object(demands, "opened", lambda data: {"Placeable List": [{"LocName": creatures.text(name)} for name in names]}):
-                return (wares.checks(stall, {"square.git": b""}, ("square",)) or ("",))[0]
+                with mock.patch.object(demands, "CHECKS", [wares.checks, lambda *_: (THERE, "")]):  # the other one has seen the tile
+                    return demands.checked([stall], {"square.git": b""}, ("square",))[0].state
         self.assertEqual([told(), told("Barrel"), told("Bread Stall")], [demands.MISSING, demands.MISSING, THERE])
+        other = next(one for one in self.of("A baker sells bread at a stall. A smith sells swords at another stall", "thing") if one.words == "another stall")
+        self.assertEqual([told("Bread Stall", stall=other), told("Bread Stall", "Weapon Stall", stall=other)], [demands.MISSING, THERE])
 
     def test_what_lies_on_a_stall_is_on_it(self):
         """"A stall with vegetables" was a plain stall, and "vegetables stand on the green" was heard by nobody"""

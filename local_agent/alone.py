@@ -69,7 +69,8 @@ def together(made):
         if tool == "make_person" and one.kind == "person" and first:
             continue
         rest.append((tool, {"area": given["area"], "who": f"{one.about} {given['who']}"} if "name of" in str(given.get("name", "")) else given))
-    return first + rest
+    every = first + rest
+    return [call for n, call in enumerate(every) if call not in every[:n]]  # the bread and its stall are one call, as in ready.next_calls
 
 
 def built(wish, look, note=lambda line: None):

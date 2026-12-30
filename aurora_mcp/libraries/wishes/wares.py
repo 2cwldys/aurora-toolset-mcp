@@ -28,7 +28,7 @@ ANY = ("", "Market", "Merchant", "a man in a brown outfit", "", "nw_storgenral00
 NAMES = "|".join(row[0] for row in GOODS)
 STALLS = re.compile(rf"(?P<many>{demands.NUMBER.pattern})\s+(?:[\w-]+\s+)?(?P<stalls>(?:market )?(?:stalls?|(?<!s )stands|booths))\b(?P<rest>[^.;!?\n]*)", re.I)
 SOMEBODY = re.compile(r"\b(?:somebody|someone|an?\s+(?:seller|merchant|trader|vendor))\s+(?:stands?|sits?|waits?|is)\s+(?:behind|at)\s+(?:each|every|both|all)\b[^.;!?\n]*|\beach\s+(?:one\s+)?(?:of them\s+)?(?:with|has)\s+(?:somebody|someone|an?\s+(?:seller|merchant|trader|vendor))\b[^.;!?\n]*", re.I)
-SELLS = re.compile(rf"\bsells?\s+(?:(?:his|her|their|some|the|fresh)\s+)*(?P<what>[\w'-]+)(?:\s+(?:at|from|behind)\s+(?P<stall>(?:an?|the|his|her)\s+(?:[\w-]+\s+)?(?:stall|stand|booth|counter|table)))?", re.I)
+SELLS = re.compile(rf"\bsells?\s+(?:(?:his|her|their|some|the|fresh)\s+)*(?P<what>[\w'-]+)(?:\s+(?:at|from|behind)\s+(?P<stall>(?:an?|the|his|her|another|the\s+(?:other|next))\s+(?:[\w-]+\s+)?(?:stall|stand|booth|counter|table)))?", re.I)
 A_STALL = r"(?:market )?(?:stalls?|(?<!s )stands?|booths?)"
 # "A stall sells honey and candles, another one sells wooden toys": the stall says what lies there, and somebody has to be behind it
 STALL_SELLS = re.compile(rf"\b(?P<who>(?:an?|the|one|each|every|{demands.NUMBER.pattern})\s+(?:[\w-]+\s+)??{A_STALL}|(?:the\s+)?(?:another|other|first|second|third|fourth|next|last)(?:\s+(?:one|{A_STALL}))?|one)\s+(?:of\s+(?:them|the\s+stalls)\s+)?"
@@ -97,7 +97,7 @@ def behind_stalls(wish, some, middle):
         for word, row in goods_in(hit["goods"]):
             if row not in its or not row[4]:
                 continue
-            some.append(Demand(word[0], "thing", 1, start=hit.start("goods") + word.start(), place=place, how=f'place(area="AREA", things=[{{"kind": "placeable", "what": "{row[4]}", "next_to": "{row[1]} Stall"}}])'))
+            some.append(Demand(word[0], "thing", 1, start=hit.start("goods") + word.start(), place=place, how=on_it(row, middle)))
     if who := SOMEBODY.search(wish, hits[0].end()):
         words = re.search(r"somebody|someone|an?\s+\w+", who[0], re.I)
         at = who.start() + words.start()
@@ -110,6 +110,12 @@ def stall(row, middle=""):
     near = f', next_to="{middle}"' if middle else ""
     lies = f" with {row[1].lower()}" if maker.understood(f"a {row[1]} stall").goods else ""  # on its boards
     return f'make_thing(what="a market stall{lies}", name="{row[1]} Stall", area="AREA"{near})'
+
+
+def on_it(row, middle=""):
+    """The call for what is sold at the stall of this row: made with it on its boards it lies there already, and a second loaf lay beside it on the cobbles"""
+    made = stall(row, middle)
+    return made if " stall with " in made else f'place(area="AREA", things=[{{"kind": "placeable", "what": "{row[4]}", "next_to": "{row[1]} Stall"}}])'
 
 
 def stalls(rows, middle=""):
@@ -168,7 +174,7 @@ def settles(wish, some):
             at = hit.start("rest") + each.start()
             some = [one for one in some if not (one.kind in ("thing", "looks") and lies(one, at, at + len(each[0])))]
             if row[4]:
-                some.append(Demand(each[0], "thing", 1, start=at, place=place, how=f'place(area="AREA", things=[{{"kind": "placeable", "what": "{row[4]}", "next_to": "{row[1]} Stall"}}])'))
+                some.append(Demand(each[0], "thing", 1, start=at, place=place, how=on_it(row, middle)))
         if who := SOMEBODY.search(wish, hit.end("stalls")):
             some = [one for one in some if not (one.kind == "person" and lies(one, who.start(), who.end()))]
             folk = list(dict.fromkeys(rows))
@@ -177,11 +183,14 @@ def settles(wish, some):
             some.append(Demand(words[0], "person", len(folk), start=who.start() + words.start(), place=place, how=f'make_person(area="AREA", who="{lines}")'))
             sells = re.search(r"\b(?:really\s+)?sells?\b[^,.;]*", who[0], re.I)
             some.append(Demand(sells[0] if sells else "praises their goods", "talk", len(folk), "", who.start() + (sells.start() if sells else words.end() - words.start() + 6), place=place, how=shop([(row[2], row) for row in folk])))
+    of_two = sum(bool(hit["stall"]) for hit in SELLS.finditer(wish)) > 1
     for hit in SELLS.finditer(wish):
         seller = next((one for one in reversed(some) if one.kind == "person" and one.many == 1 and one.start < hit.start() and not re.search(r"[.;!?\n]", wish[one.end:hit.start()])), None)
         if not seller or any(a < hit.end() and hit.start() < b for a, b in said) or hit["what"].lower() in ("them", "it", "goods", "well"):
             continue
         row = next((row for _, row in goods_in(hit["what"])), ANY)
+        if hit["stall"] and of_two:  # each goes to his own
+            some = [one._replace(how=re.sub(r"\bbehind the (?:stall|stand|booth)\b", f"behind the {row[1]} Stall", one.how)) if one is seller or one.kind == "doing" and one.about == seller.words else one for one in some]
         if hit["stall"]:
             at = hit.start("stall")
             some.append(Demand(hit["stall"], "thing", 1, start=at, place=seller.place, how=stall(row)))
@@ -192,7 +201,7 @@ def settles(wish, some):
                     some[mine] = some[mine]._replace(how=f"{some[mine].how}, then {some[n].how}")  # crates stand in any yard, and then nobody would miss those around him
         if row[4]:
             some = [one for one in some if not (one.kind == "thing" and lies(one, hit.start("what"), hit.end("what")))]
-            some.append(Demand(hit["what"], "thing", 1, start=hit.start("what"), place=seller.place, how=f'place(area="AREA", things=[{{"kind": "placeable", "what": "{row[4]}", ' + (f'"next_to": "{row[1]} Stall"' if hit["stall"] else f'"next_to": "{telling.called(seller)}"') + "}])"))
+            some.append(Demand(hit["what"], "thing", 1, start=hit.start("what"), place=seller.place, how=on_it(row) if hit["stall"] else f'place(area="AREA", things=[{{"kind": "placeable", "what": "{row[4]}", "next_to": "{telling.called(seller)}"}}])'))
         if not any(one.kind == "shop" and lies(one, hit.start(), hit.end()) for one in some):  # make_shop fills it with just these goods, and opens it
             some.append(Demand(f"sells {hit['what']}", "talk", 1, "", hit.start(), place=seller.place, how=shop([(telling.called(seller), row)])))
     return some
@@ -204,9 +213,10 @@ def checks(demand, files, areas):
         first = maker.understood(demand.words).called
         have = sum(first in called(entry).lower() for area in areas if f"{area}.git" in files for entry in demands.opened(files[f"{area}.git"]).get("Placeable List", ()))
         return (THERE, "") if have >= demand.many else None
-    if demand.kind == "thing" and not demand.about and re.search(rf"\b{A_STALL}\b", demand.words, re.I) and re.match(r'make_thing\(what="a market stall with ', demand.how or ""):  # "sells bread at a stall": the market of the tileset has no room for it
+    if demand.kind == "thing" and not demand.about and demand.many == 1 and re.match(r'make_thing\(what="a market stall\b', demand.how or ""):  # "sells bread at a stall": the market of the tileset has no room for it
+        other = bool(re.match(r"(?:another|the\s+(?:other|next))\b", demand.words, re.I))  # besides the one that was said before
         have = sum(bool(re.search(rf"\b{A_STALL}\b", called(entry), re.I)) for area in areas if f"{area}.git" in files for entry in demands.opened(files[f"{area}.git"]).get("Placeable List", ()))
-        return (THERE, "") if have >= demand.many else (MISSING, "no stall is there on which the goods could lie")
+        return (THERE, "", None) if have > other else (MISSING, "no stall is there on which the goods could lie", None)  # three values: nobody else is asked, for the tile counts as a stall elsewhere
     if demand.kind == "thing" and not demand.about and (laid := LAID.match(demand.how or "")) and laid["code"] in {row[4] for row in GOODS}:  # what lies there for "wool" is called "Bolt of Cloth"
         return (THERE, "") if any(str(entry.get("TemplateResRef", "")).lower() == laid["code"] for area in areas if f"{area}.git" in files for entry in demands.opened(files[f"{area}.git"]).get("Placeable List", ())) else None
     if demand.kind != "talk" or demand.about or not re.search(r"\bsells?\b|\bpraises their goods\b", demand.words, re.I):

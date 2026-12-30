@@ -48,7 +48,7 @@ class Asked(unittest.TestCase):
         with mock.patch.object(asked, "rows", lambda: ()):
             lines = lambda wish: [re.search('who="([^"]*)"', one.how)[1] for one in demands.heard(wish) if one.kind == "person"]
             self.assertEqual(lines("A guard waits at the gate, and by the well an old man sleeps."), ["A guard waits at the gate", "an old man sleeps by the well"])
-            self.assertEqual(lines("A bard sings, in the corner two men play dice, and a boy sleeps."), ["A bard sings", "two men play dice in the corner", "a boy sleeps"])
+            self.assertEqual(lines("A bard sings, in the corner two men play dice, and a boy sleeps."), ["A bard sings", "two men sit together in the corner", "a boy sleeps"])
 
     def test_everyday_words_for_people_are_people(self):
         """Of 373 such words 87 were nobody: a recruit, a waiter, a ferryman, an elder. Then the wish was built without them"""
