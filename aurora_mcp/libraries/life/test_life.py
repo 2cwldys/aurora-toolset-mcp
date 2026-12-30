@@ -89,6 +89,32 @@ class World(unittest.TestCase):
 
 
 class Words(unittest.TestCase):
+    def test_beside_somebody_needs_no_verb(self):
+        for sentence, rest, how, what in (("two guards beside the king", "two guards", "beside", "king"), ("a jester at the king's feet, in red", "a jester, in red", "beside", "king"), ("a priest in white beside the old man", "a priest in white", "beside", "old man"),
+                                          ("a page behind her mother", "a page", "behind", "mother")):
+            got, does = doing.understood(sentence)
+            self.assertEqual((got, does.day.how, does.day.what), (rest, how, what), sentence)
+        self.assertEqual(doing.understood("a beggar at the inn")[0], "a beggar at the inn")  # that may be no more than whose beggar it is
+
+    def test_who_gives_somebody_something_goes_to_them(self):
+        for sentence, whom, says in (("A servant brings the king a cup of wine", "king", "*holds out a cup of wine*"), ("A priest gives the beggars bread", "beggars", "*holds out bread*"), ("A baker gives bread to a beggar", "beggar", "*holds out bread*"),
+                                     ("A mother shows her son the stars", "son", "Look there!"), ("Mira teaches the pupils a spell", "pupils", "Listen closely, I will show you once more.")):
+            rest, does = doing.understood(sentence)
+            self.assertEqual((does.day.do, does.day.to, does.day.how, does.day.what, does.says), ("talk", whom, "beside", whom, (says,)), sentence)  # as people talk across a hall the wine stayed six meters away
+            self.assertNotRegex(rest, r"wine|bread|stars|spell|king|beggar|son\b|pupils")
+        for sentence in ("A maid brings beer to the table", "A smith gives the player a sword", "A maid serves the beer cold", "A priest teaches four monks who sit on benches"):  # nobody there who gets it, or nothing to hold out
+            does = doing.understood(sentence)[1]
+            self.assertFalse(any("holds out" in one for one in does.says) or does.day and does.day.to, (sentence, does))
+
+    def test_who_tells_somebody_a_story_goes_to_them(self):
+        for sentence, whom, says in (("A priest greets the guard and tells the children a story", "children", "Once upon a time..."), ("An old man reads the girls a tale", "girls", "*turns a page*"), ("An old man reads a fairy tale to the girls", "girls", "*turns a page*"), ("A mother tells her son a story", "son", "Once upon a time...")):
+            rest, does = doing.understood(sentence)
+            self.assertEqual((does.day.do, does.day.to), ("talk", whom), sentence)
+            self.assertIn(says, does.says)
+            self.assertNotRegex(rest, r"story|tale|children|girls|son\b")
+        for sentence in ("An old soldier tells how he lost his leg", "He tells a story of the sea"):  # to nobody in particular
+            self.assertIsNone(doing.understood(sentence)[1].day, sentence)
+
     def test_hand_in_hand_is_no_place(self):
         """ "No hand is there" was the answer to dancers hand in hand, and "no half circle" to those who kneel in one"""
         for sentence, do, what in (("eight villagers dance hand in hand", "dance", ""), ("eight villagers dance hand in hand around the well", "dance", "well"), ("two lovers dance arm in arm", "dance", ""), ("cultists kneel in a half circle before the altar", "pray", "altar")):
@@ -276,7 +302,7 @@ class Words(unittest.TestCase):
 
     def test_what_several_do(self):
         """"Servants bring wine" and "two bards play the lute" were understood of one alone, and they stood there"""
-        for sentence, rest, act in (("servants bring wine", "servants", ("work", "", "")), ("servants pour red wine for the king", "servants", ("work", "", "")), ("two maids offer cake to the guests", "two maids", ("work", "", "")),
+        for sentence, rest, act in (("servants bring wine", "servants", ("work", "", "")), ("servants pour red wine for the king", "servants", ("work", "", "")), ("two maids offer cake to the guests", "two maids", ("talk", "beside", "guests")),
                                     ("the cook brings soup", "the cook", ("work", "", "")), ("two servants carry trays", "two servants", ("work", "", "")), ("two cooks bake bread", "two cooks", ("work", "", "")),
                                     ("the guards drink at the bar", "the guards", ("drink", "at", "bar")), ("four nobles eat at the table", "four nobles", ("drink", "at", "table")), ("two guards who sit at the table and drink", "two guards", ("sit", "at", "table")),
                                     ("two bards play the lute", "two bards", ("play", "", "")), ("bards sing", "bards", ("play", "", "")), ("two farmers mend a fence", "two farmers", ("work", "", "")), ("a farmer feeds the pigs", "a farmer", ("work", "", "")),

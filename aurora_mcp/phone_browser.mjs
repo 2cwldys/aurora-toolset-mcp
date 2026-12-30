@@ -1,6 +1,6 @@
 // A real browser without a window, with a phone's screen and a finger, for the tests of the page for the phone (phone_taps.mjs, phone_list.mjs)
 import { spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -69,6 +69,7 @@ async function once(work, turn, seconds) {
   const [program, folder, pictures = ''] = process.argv.slice(2);
   const browser = spawn(program, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${join(folder, `browser${turn}`)}`, '--mute-audio', '--no-first-run', '--disable-extensions', '--disable-sync', '--disable-gpu-watchdog', '--allow-file-access-from-files', ...(process.env.AURORA_NO_CARD ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), ...(process.env.AURORA_MADE_UP_MICROPHONE ? ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] : ['--deny-permission-prompts']), 'about:blank'],
     { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+  const gone = new Promise((done) => { for (const how of ['exit', 'error']) browser.once(how, done); });
   let [text, kind, close] = ['', 'no browser yet', async () => {}];
   let broke;
   const broken = new Promise((_, failed) => { broke = (what) => failed(new Stuck(what)); }); // nobody else answers what the page was asked then
@@ -131,5 +132,14 @@ async function once(work, turn, seconds) {
   } finally {
     await Promise.race([close(), sleep(3000)]).catch(() => {});
     browser.kill();
+    await Promise.race([gone, sleep(3000)]);
+    await cleared(join(folder, `browser${turn}`));
+  }
+}
+
+/** The browser's own folder, as soon as nobody holds a file of it: its helpers end a moment after it. Whoever removes the folder around it then finds it gone */
+async function cleared(own) {
+  for (let n = 0; n < 50; n += 1) {
+    try { rmSync(own, { recursive: true, force: true }); return; } catch { await sleep(100); }
   }
 }

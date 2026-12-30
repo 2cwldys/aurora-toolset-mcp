@@ -12,6 +12,7 @@ import palette
 import pasts
 import ready
 import tasks
+import whereto
 from demands import Demand
 
 AWAY = r"(?:never (?:arrived|came (?:back|home)|returned)|did(?: not|n't) (?:arrive|come (?:back|home)|return)|(?:is|are|was|were) (?:gone|missing|lost|stolen|kidnapped|abducted)|disappeared|vanished)"
@@ -101,6 +102,16 @@ class Talk:
             self.first, self.replies = ["Yes? What do you want to know?"], [line(self.asks[0], line(re.sub(r"^(?:You (?:want to know|ask)[^?]*|The [^?.]*)\?\s+(?=\w)", "", self.asks[1]), line("Thank you. I will remember that.")))]
         lines = [*self.starts, line(" ".join(self.first) or "Good day. Can I help you?", *(self.replies or [line("I see." if self.first else "No, thank you.")]))]
         return ", then ".join([*([self.gift] if self.gift else []), *map(script, dict.fromkeys(self.scripts)), f"write_conversation(name=\"{name}\", speaker=\"{self.name}\", lines={json.dumps(lines, ensure_ascii=False)})"])
+
+
+A_TALE = re.compile(rf"\b(?:an?|the|some|his|her|their)\s+(?:[\w'’-]+\s+){{0,2}}?{whereto.STORIES}\s+(?=(?:of|about|how|why|when|where|who|that)\b)(?:(?:of|about)\s+)?", re.I)
+TO_WHOM = re.compile(rf"\s+to\s+{whereto.LISTENERS}\s*$", re.I)
+
+
+def told_plainly(words):
+    """ "tells the guests a story of the sea" and "tells a story of the sea to the guests" -> "tells of the sea": who listens and that it is a story is nothing that one asks about"""
+    tale = A_TALE.search(words)
+    return re.sub(r"\b(tells?|telling|speaks?|talks?)\b.*", lambda hit: f"{hit[1]} {'' if re.match('how|why|when|where|who|that', words[tale.end():], re.I) else 'of '}{TO_WHOM.sub('', words[tale.end():])}", words, count=1, flags=re.I | re.S) if tale else words
 
 
 def answer(topic, wish, some, who):
@@ -377,7 +388,7 @@ def settles(wish, some):
                 choice(talk, wish, one, some, talk.first)
             elif asks := ASKS_FOR.search(one.words):
                 at_the_door(talk, asks["what"].lower(), wish)
-            elif said := ABOUT.search(one.words):
+            elif said := ABOUT.search(told_plainly(one.words)):
                 if re.match(r"what happened\b", said["topic"], re.I) or "topic" in said.groupdict() and not re.search(r"\bwho (?:fled|escaped|survived)\b", said["topic"], re.I):
                     words, asks = answer(NOT_SAID.sub("", said["topic"]), wish, some, speaker)
                     talk.first.append(words)

@@ -216,6 +216,20 @@ def meant_by(said, named):
 
 HOW = "old|young|fat|thin|tall|small|poor|rich|wounded|bald|ugly|handsome|beautiful|pretty|drunk|loyal|brave|angry|sad|happy|wise|proud"  # what somebody may be called besides
 GOES_ON = ((r"wears?|dressed(?=\s+in\b)", "in"), (r"has|have|had|gets?|needs?|carr(?:y|ies)|holds?", "with"), (r"is|are|was|were|should|shall|must|becomes?|looks?|now|also|both|all|in(?=\s+in\b)", ""), (r"says?|dressed|armed", None))  # what is said about them next, and in which words it is a part of a description
+STORIES = r"(?:stor(?:y|ies)|(?:fairy ?)?tales?|legends?|jokes?|riddles?|secrets?|fables?|poems?|adventures?|dreams?)"
+LISTENERS = r"(?:the|his|her|its|their|some|an?|two|three|four|five|six|seven|eight|nine|ten)\s+(?!(?:[\w'’-]+\s+)?(?:players?|party|hero(?:es)?|visitors?|adventurers?)\b)(?:(?!(?:of|about|to|how|why|and|that|what|who|which)\b)[\w'’-]+\s+)?(?!(?:of|about|to|how|why|and|that|what|who|which|an?|the)\b)[\w'’-]+"
+_IT = r"(?:(?:an?|the|some|his|her|their|its|two|three)\s+)?(?:(?!(?:who|that|which|whose|and|or|to|how|why|what|when|where|if|at|in|on|by|with|is|are)\b)[\w'’-]+\s+){0,2}?(?!(?:who|that|which|whose|and|or|to|how|why|what|when|where|if|at|in|on|by|with|is|are)\b)[\w'’-]+(?:\s+of\s+(?:the\s+)?[\w'’-]+)?"
+_ITS_END = r"(?=\s*(?:[.,;:!?\n]|$|\b(?:and|while|who|at|in|on|by|beside|near|behind|with)\b))"
+GIVEN_TO = re.compile(rf"\b(?P<does>gives?|giving|hands?|handing|brings?|bringing|offers?|offering|serves?|serving|shows?|showing|teach(?:es)?|teaching)\s+(?:(?P<what2>{_IT})\s+to\s+(?P<whom2>{LISTENERS})|(?P<whom>{LISTENERS})\s+(?P<what>"
+                      rf"(?!(?:home|back|over|out|inside|away|up|down|off|cold|hot|warm|fresh|well|daily|there|here|at|in|on|by|with|beside|near|behind|from|into|for|who|while|and|or|if|when|once|as|every|[\w-]+ly)\b){_IT})){_ITS_END}", re.I)  # "brings the king a cup of wine", "gives bread to the beggars". Whether that is somebody, who asks has to know
+TOLD_TO = re.compile(rf"\b(?P<does>tells?|telling|reads?|reading)\s+(?:(?P<whom>{LISTENERS})\s+(?P<what>(?:an?|the|his|her|their|some|old|many)\s+(?:[\w'’-]+\s+){{0,2}}?{STORIES})|(?P<what2>(?:an?|the|his|her|their|some|old|many)\s+(?:[\w'’-]+\s+){{0,2}}?{STORIES})\s+to\s+(?P<whom2>{LISTENERS}))(?![\w'’-])", re.I)  # "tells the children a story": somebody stands before them and tells it
+
+
+def those_who_get(wish):
+    """[(start, end)] of "the king" in "brings the king a cup of wine" and of "the children" in "tells the children a story" """
+    return [hit.span("whom" if hit["whom"] else "whom2") for hit in [*TOLD_TO.finditer(wish), *GIVEN_TO.finditer(wish)]]
+
+
 THESE = re.compile(rf"\s*(?:(?:now|also)\s+)?(?:(?:all\s+(?:of\s+)?|(?P<both>both)\s+(?:of\s+)?)?(?:the|his|her|its|their)|(?P<two>both))\s+(?:(?P<many>{COUNTS})\s+)?(?P<how>(?:(?:{HOW})\s+)*)(?P<rest>\S.*)$", re.I)
 
 def those_said(line, named):

@@ -211,6 +211,18 @@ TOLD_OF = re.compile(r"\b(?:tells?|knows?|speaks?|talks?|whispers?|warns?|dreams
 SUBJECT = re.compile(r"(?:^|[.;!?\n]\s*)(?:the|his|her|their|our|my)\s+(?:[a-z-]+\s+){0,3}?[\w'’-]+\s+$", re.I)  # "The mayor greets everybody": without anything that he does he would be somebody who is only spoken of
 
 
+GREETED = re.compile(r"(?P<does>(?:^|.*\s)(?:greet|welcom|salut|hail)(?:e?s|ing)?)\s+(?P<whom>(?:the|an?|his|her|their)\s+(?:[\w'’-]+\s+)?(?!(?:player|visitor|guest|stranger|travell?er|newcomer|customer|other|rest|party|hero|adventurer)\b)(?P<who>[a-z-]+))$", re.I)
+
+
+def who_is_greeted(one, wish):
+    """Where in "greets the guard" the guard begins, if that is one person of whom the wish says nothing else: somebody has to stand there. -1 for "greets dwarves", and for a guard who is there anyway"""
+    hit = GREETED.match(one.words) if one.kind == "doing" else None
+    who = hit["who"].lower() if hit else ""
+    if not hit or furniture.one_of(who) != who or who.endswith("s") or any(furniture.one_of(word) == who for word in re.findall(r"[a-z-]+", f"{wish[:one.start]} {wish[one.end:]}".lower())):
+        return -1
+    return hit.start("whom")
+
+
 def apart(wish, before=()):
     """What a library hears as a whole, and the wish without it -> ([Demand], the wish, where every other word keeps its place). Whoever looks for people and things in a wish by itself looks into that one:
     of "four goblins ambush the party" nobody stands there"""
@@ -222,6 +234,9 @@ def apart(wish, before=()):
             out.append(one)
             does = "waits" if one.kind in ("talk", "doing") and len(one.words) > 6 and SUBJECT.search(left[:one.start]) else ""
             ends = "." if re.search(r"[.!?]['\"”’]$", one.words) and re.match(r"\s+[A-ZÀ-Þ]", wish[one.end:]) else " "  # 'greets everybody with "Welcome!" Berta is a baker'
+            if (at := who_is_greeted(one, wish)) > 6:
+                left = left[:one.start] + "beside".ljust(at) + left[one.start + at:]
+                continue
             left = left[:one.start] + does.ljust(len(one.words) - 1) + ends + left[one.end:]
     screen = [one for one in out if one.kind == "text"]  # "when somebody comes in, 'You feel cold' appears on the screen": nobody there says it
     return [one for one in out if one.kind == "text" or not any(text.start <= one.start and one.end <= text.end for text in screen)], left

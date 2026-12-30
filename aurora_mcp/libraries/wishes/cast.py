@@ -9,6 +9,7 @@ import furniture
 import groups
 import naming
 import openair
+import whereto
 from demands import NUMBER, number
 
 SIDE = r"(?:between|with|for|to|of|at|by|near|beside|behind|before|around|after|among|over|on|in|from|next to|in front of|against|about)"
@@ -70,7 +71,7 @@ NOWHERE = -2  # they are only told of
 ANOTHER = r"\b(?:whose|tells?|telling|speaks?|talks?|says?|warns?|asks?|looks? for|(?:of|for|about|with) (?:the|an?|his|her|their|its))\b"  # after these it is something else that is gone: "a captain tells of a ship that never came back"
 
 
-BEFORE_WHOM = re.compile(r"\b(?:stands?|waits?|kneels?|sits?)\s+(?:in front of|before|behind|beside|next to)\s+(?P<who>(?:the|an?)\s+[\w'’-]+(?:\s+[\w'’-]+)?)\s+(?P<there>(?:under|underneath|beneath|at|by|near)\s+(?:the|an?)\s+[^,.;:\n]+)$", re.I | re.M)
+BEFORE_WHOM = re.compile(r"(?:\b(?:stands?|waits?|kneels?|sits?)\s+|(?<=[\w'’-]\s))(?:in front of|before|behind|beside|next to)\s+(?P<who>(?:the|an?)\s+[\w'’-]+(?:\s+[\w'’-]+)?)\s+(?P<there>(?:under|underneath|beneath|at|by|near)\s+(?:the|an?)\s+[^,.;:\n]+)$", re.I | re.M)
 
 
 class Figure(NamedTuple):
@@ -236,7 +237,8 @@ def figures(wish, folk, talks=(), things=()):
     painted = furniture.on_pictures(wish)  # "a portrait of the king and his queen": neither is there
     out, spots, last, crowd = [], [one for one in folk if not any(a <= one[0] < b for a, b in painted)], {}, {}
     kind = lambda n: bool(OBJECT.search(before := wish[sentence(wish, spots[n][0])[0]:spots[n][0]]) or AMONG.search(before)) and bool(re.search(r"\w", before)) and any(sentence(wish, spots[n][0])[0] <= one[0] < spots[n][0] for one in spots[:n])
-    objects = [kind(n) or any(a < spots[n][0] < b for a, b in talks) for n in range(len(spots))]  # and who is in a quest: "Whoever brings the priest the candle gets a potion"
+    gets = [any(start <= one[0] and one[1] <= end for start, end in whereto.those_who_get(wish)) for one in spots]  # "a mother shows her son the stars": the stars are what she does, and nothing of his
+    objects = [kind(n) or gets[n] or any(a < spots[n][0] < b for a, b in talks) for n in range(len(spots))]  # and who is in a quest: "Whoever brings the priest the candle gets a potion"
     skip, names = set(), named(wish, spots)
     front = [wish.rindex(hit["name"], 0, one[0]) if (hit := before_them(wish, *one[:2])) else one[0] for one in spots]  # "a cook sleeps, and Tom, a farmer, sits": the cook ends before Tom
     front = [min(at, begin + hit.start("place")) if (hit := TURNED.search(wish[(begin := sentence(wish, one[0])[0]):one[0]])) else at for at, one in zip(front, spots)]  # "a barmaid stands there, and at the table sit four sailors": she ends before the table
@@ -322,7 +324,7 @@ def figures(wish, folk, talks=(), things=()):
                     text = text.replace(both, "", 1)
                     crowd.setdefault(a, f"stand beside {title or 'the ' + single(what)}")
                     continue
-                text = text.replace(wish[a:b] + own, f"the {noun}", 1) if not re.match(r"(?:her|his|their)\s", wish[a:b], re.I) else text.replace(wish[a:b] + own, "", 1)
+                text = text.replace(wish[a:b] + own, f"the {noun}", 1) if not re.match(r"(?:her|his|their)\s", wish[a:b], re.I) or any(a == one[0] and it for one, it in zip(spots, gets)) else text.replace(wish[a:b] + own, "", 1)
             lead = re.search(rf"(?:^|[,;:]|\band\b)\s*(?:{furniture.NEXT_TO}|at|in|inside|on|near|by(?=\s+the\s+(?!(?:way|time|hour|light|hand|name|order|thousands?|dozens?)\b))|beside|behind|under|around|before|{furniture.TO_A_SIDE})\s+the\s+([\w'-]+(?:\s+[\w'-]+)?)(?:{furniture.OF_ITS_ROOM})?\s*,?\s*$", wish[begin:start], re.I)  # "in the kitchen two servants"
             which = NEXT_ROOM.fullmatch(lead[1]) if lead else None  # "in the first cell sits a thief, in the second an old knight"
             if which and (room := room_meant(wish, start)):
@@ -491,7 +493,7 @@ def before_whom(out):
         if other is None:
             continue
         done[n] = one._replace(line=BEFORE_WHOM.sub(lambda hit: hit[0][:hit.start("there") - hit.start()].rstrip(), one.line))
-        if not re.search(rf"\b{DOES}\b", done[other].line, re.I):
+        if not re.search(rf"\b{DOES}\b", done[other].line.lower().partition(whom)[2], re.I):  # "the guard" guards nothing
             done[other] = done[other]._replace(line=f"{done[other].line} stands {hit['there'].strip()}")
     return done
 
@@ -605,7 +607,7 @@ def called(text, last, out):
     return WHO.sub(who, text)
 
 
-ONE_MORE = re.compile(rf",\s*(?:and\s+|while\s+)?(?:(?P<more>an?\s+(?:second|third|fourth|fifth|sixth)(?:\s+one)?)|(?P<many>one|{NUMBER.pattern})(?:\s+of\s+them)?|(?P<rest>the\s+(?:others?|rest)))\s+(?={DOES}\b|[a-z]+s?\s+(?:the|an?|his|her|their|at|in|on|beside)\b)", re.I)
+ONE_MORE = re.compile(rf"(?:,\s*(?:and\s+|while\s+)?|\s+(?:and|while)\s+(?=an?\s+(?:second|third|fourth|fifth|sixth)\b))(?:(?P<more>an?\s+(?:second|third|fourth|fifth|sixth)(?:\s+one)?)|(?P<many>one|{NUMBER.pattern})(?:\s+of\s+them)?|(?P<rest>the\s+(?:others?|rest)))\s+(?={DOES}\b|[a-z]+s?\s+(?:the|an?|his|her|their|at|in|on|beside)\b)", re.I)
 
 
 def there_too(line, rest, noun, name, many):

@@ -39,6 +39,25 @@ def every(line):
 
 
 class Settled(unittest.TestCase):
+    def test_who_gets_something_is_nobody_who_acts(self):
+        """"A mother shows her son the stars" made "a son the stars", and of "tells her son a story and stirs the soup" the son stirred it"""
+        self.assertEqual(self.lines("A tower. A mother shows her son the stars."), ["A mother shows the son the stars", "a son stands beside the mother"])
+        soup = next(one for one in self.of("A tower. A mother in a red dress tells her son a story and stirs the soup.", "doing") if one.words == "stirs the soup")
+        self.assertEqual(soup.about, "A mother")
+        wish = "A hall. A servant brings the king a cup of wine. The king sits on the throne."
+        self.assertEqual(self.lines(wish), ["A servant brings the king a cup of wine", "The king sits on the throne"])
+        self.assertEqual([one.words for one in demands.heard(wish) if not one.kind or one.kind == "thing"], [])  # no cup that lies on the floor
+
+    def test_who_listens_to_a_story_is_no_new_person(self):
+        wish = "A priest greets the guard and tells the children a story. Six guards stand at the door. Three children sit on a rug."
+        self.assertEqual([one.words for one in self.of(wish, "person")], ["A priest", "Six guards", "Three children"])
+        self.assertIn('who="the priest tells the children a story"', next(one.how for one in self.of(wish, "doing") if one.words == "tells the children a story"))
+        for wish in ("A tavern. A sailor tells the guests a story of the sea.", "A tavern. A sailor tells a story of the sea to the guests."):  # a player can hear that one, too
+            talk, = self.of(wish, "talk")
+            self.assertEqual(talk.words, wish[len("A tavern. A sailor "):-1])
+            self.assertIn("Tell me about the sea.", talk.how)
+            self.assertEqual(self.lines(wish)[0], "A sailor", wish)
+
     def test_a_number_and_what_it_is_like_belong_to_the_table(self):
         for wish, doing, thing in (("Six farmers sit at two long tables.", "sit at two long tables", ["two long tables"]), ("Six farmers sit at two tables and drink.", "sit at two tables", ["two tables"]), ("Two guards stand at two long tables.", "stand at two long tables", ["two long tables"])):
             self.assertEqual((self.of(wish, "doing")[0].words, [one.words for one in self.of(wish, "thing")]), (doing, thing), wish)

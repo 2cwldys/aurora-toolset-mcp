@@ -537,6 +537,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A click test was right, and red all the same: "Access is denied: … browser1\lockfile".** The browser's helpers hold its lock file for a moment after it has ended, and
+  `TemporaryDirectory(ignore_cleanup_errors=True)` of Python 3.13 still raises when it can't set the rights of such a file. `phone_browser.mjs` waits until its browser has ended and removes that
+  folder itself. Test: test_by_hand.ByHand.test_a_browser_that_got_stuck_gets_a_second_try_with_everything_new.
 - **A new test took the place of an old one** (`test_settled.py`): two methods of one name in a class, and Python keeps the second. All were green, and one never ran again. Look whether the number of
   tests has grown by as many as were written. `workflow_harness/tests_stay.py check` names such a pair before a push. Test: `test_two_tests_of_one_name_are_one_that_never_runs`.
 - **What a test makes after its made-up game is closed is made with the real one** (`test_farmyard.py`): two pigs were made one line below the `with paper.opened(...)`. Here that was green, for the
@@ -1330,6 +1333,24 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A mother shows her son the stars" made somebody called "a son the stars".** Whoever gets something was read as the next one who acts, so what they get stuck to them, and of "tells her son a story
+  and stirs the soup" the son stirred it. `whereto.those_who_get` finds them for *give, hand, bring, offer, serve, show, teach, tell* and *read*, in both orders. The giver stands with them and holds
+  it out as a line, for no hand of the game takes anything, and no cup lies on the floor for it. The player gets nothing that way: that is a task or a talk. Tests:
+  test_life.Words.test_who_gives_somebody_something_goes_to_them, test_settled.Settled.test_who_gets_something_is_nobody_who_acts.
+- **A guard at the door was said not to be at the door, and the same call was made three times.** At the end of a passage guards stand where it opens into the room, up to 7.5 m from the door, and the
+  check allowed 5 m. Whoever changes how far from a thing people are placed changes the check too (`deeds.MOUTH`). Test: test_deeds.Deeds.test_the_mouth_of_a_passage_is_at_the_door.
+- **"A cook at the stove" was made, and nobody could check where the cook is.** Only a place behind a verb was heard (*stands at the stove*). A place right behind a person counts now without one
+  (`deeds.ONLY_THERE`), and a stove that isn't there yet is brought. "At the ready" and "on the way" are no places, and stalls stay with `wares.py`. Test:
+  test_deeds.Deeds.test_where_somebody_is_counts_without_a_verb.
+- **"A priest greets the guard at the door" greeted nobody.** The greeting is heard as a whole, so that nobody makes the dwarves of "greets dwarves", and with it went the guard. One person of whom the
+  wish says nothing else stays in it now (`demands.who_is_greeted`). Test: test_demands.Demands.test_who_is_greeted_stands_there.
+- **"Three bandits play dice and a fourth keeps watch" made three who did both.** One more than those who were counted was only heard after a comma, and what the fourth one does was asked of all
+  three. "A second" to "a sixth", with or without "one", is now one more of them after *and* and *while*, too, and only one of them has to do it. *Keeps watch* is one deed: only *watch* was heard
+  before, and *keeps* was left over. Test: test_deeds.Deeds.test_one_more_than_those_who_were_counted.
+- **"A priest tells the children a story" made a priest called after a story.** Verbs such as *tell* and *read* have two objects, and each library stopped at the first one: *tells* was a talk about
+  nothing, *the children* were new people beside the three who sat there, and *a story* stayed with the priest. `whereto.TOLD_TO` knows who listens and what is told, in both orders. The priest goes to
+  the children, and whoever is called *the* children is one of those that the wish counts elsewhere. What the story is about stays a talk, for a player can hear it. Tests:
+  test_life.Words.test_who_tells_somebody_a_story_goes_to_them, test_settled.Settled.test_who_listens_to_a_story_is_no_new_person.
 - **"Six farmers sit at two long tables" asked for "tables".** The place of a deed was two words long at most, so *two long* was the place, and what was left of it was one table more or less, without
   its chairs. A number stands before what something is like, so it is counted apart, as *the* and *a* are. Test: test_settled.Settled.test_a_number_and_what_it_is_like_belong_to_the_table.
 - **What a wish begins with is its place, though no list of rooms knows the word.** "Winter festival on the village green" was an area with the name Winter, "I want a caravan stop at the edge of the
@@ -2180,6 +2201,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **The servant who brings the king wine stood six meters away from him, and the maids offered their cake to nobody.** Who talks to somebody is placed as one talks across a hall. Whoever gives, shows,
+  teaches or tells somebody something stands right beside them now (`doing.understood` says "beside" and whom), and the check asks for just that. "Two guards beside the king" and "a jester at the
+  king's feet" say where somebody is without a verb, too. Tests: test_life.Words.test_beside_somebody_needs_no_verb, test_deeds.Deeds.test_who_gives_something_is_beside_them.
 - **She slept on the floor beside her bed.** In the file somebody stands next to the bed, and the script lays them into it, as high as the bed is. The preview only knew how they lie, and not where: a
   user who looks at that picture must think that the bed was missed. Whatever a script moves at once is shown where it will be. Test: test_life.Pictures.test_how_somebody_is_seen.
 - **Nobody could play the new organ.** A lute is in the hands of whoever plays it, and to an organ or a piano one has to go. "Plays the church organ" was "not used", and with the word added alone it

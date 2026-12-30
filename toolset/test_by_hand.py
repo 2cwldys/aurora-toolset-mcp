@@ -233,6 +233,7 @@ class ByHand(unittest.TestCase):
         (Path(folder) / "stuck.mjs").write_text(f"import {{ drive }} from {json.dumps((ENGINE / 'phone_browser.mjs').as_uri())};\ndrive(async () => new Promise(() => {{}}));\n", "utf-8")
         got = subprocess.run([NODE, str(folder / "stuck.mjs"), browser.on_windows(), str(folder)], capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=60, env=os.environ | {"AURORA_ONE_BROWSER": "3"})
         self.assertEqual((got.returncode, got.stderr.count("nothing came for 3 s"), "Once more" in got.stderr), (STUCK, 1, False), got.stderr)
+        self.assertEqual([one.name for one in Path(folder).glob("browser*")], [])  # whoever removes the folder now waits for no lock of the browser
 
     def test_a_chest_gets_a_name_and_the_module_is_handed_over(self):
         saw, folder = self.seen("by_hand.mjs")

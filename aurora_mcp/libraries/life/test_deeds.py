@@ -58,6 +58,47 @@ class Deeds(unittest.TestCase):
     def states(self, wish, files):
         return [one.state for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind in ("doing", "talk")]
 
+    def test_who_gives_something_is_beside_them(self):
+        """The maids who serve cake "do talk", said the check, and that wasn't what it waited for"""
+        for wish in ("Two maids serve cake to the guests. Three guests.", "Two maids tell the guests a story. Three guests."):
+            for x, does, state in ((3, "talk", THERE), (30, "talk", WRONG), (3, "sleep", WRONG)):
+                there = area(*[somebody("Maid", x, n, does) for n in range(2)], *[somebody("Guest", 1, n, "sit") for n in range(3)])
+                self.assertEqual([one.state for one in demands.checked(demands.heard(wish), there, ("hall",)) if one.kind == "doing"], [state], (wish, x, does))
+        for x, state in ((2, THERE), (30, WRONG)):
+            there = area(somebody("King", 1, 1, "sit"), somebody("Jester", x, 1, "dance"))
+            self.assertEqual([one.state for one in demands.checked(demands.heard("A king. A jester at the king's feet."), there, ("hall",)) if one.kind == "doing"], [state])
+
+    def test_where_somebody_is_counts_without_a_verb(self):
+        """Of "a cook at the stove" the stove was left over as something that nobody can check"""
+        for wish, place, about in (("A cook at the stove.", "at the stove", "A cook"), ("Two guards beside the door.", "beside the door", "Two guards"), ("An old man in the corner.", "in the corner", "An old man"), ("A king on the throne.", "on the throne", "A king")):
+            self.assertIn((place, "doing", about), self.heard(wish), wish)
+            self.assertEqual([one.words for one in demands.heard(wish) if not one.kind], [], wish)
+        self.assertIn('who="the king sits on the throne"', next(one.how for one in demands.heard("A king on the throne.") if one.kind == "doing"))
+        for wish in ("A guard at the ready.", "A traveler on the way to the city.", "A guard on the lookout.", "A baker at a stall."):  # none is a place, and stalls are for those who know about goods
+            self.assertEqual([words for words, kind, _ in self.heard(wish) if kind == "doing" and re.match(r"(?:at|on) ", words)], [], wish)
+        for x, state in ((2, THERE), (30, WRONG)):
+            there = area(somebody("Cook", 1, 1, "work"), thing("Stove", x, 1))
+            self.assertEqual([one.state for one in demands.checked(demands.heard("A cook at the stove."), there, ("hall",)) if one.words == "at the stove"], [state])
+
+    def test_the_mouth_of_a_passage_is_at_the_door(self):
+        """Who guards a door at the end of a passage stands where it opens into the room, and was said to be somewhere else"""
+        place, guard = deeds.PLACE.search(" at the door"), somebody("Guard", 26, 7.6, "stand")
+        for x, y, is_there in ((20, 5, True), (12, 5, False)):
+            door = gff.Struct(8, LocName=creatures.text("Door"), Tag=gff.CExoString("D"), LinkedToFlags=gff.Byte(0), X=gff.Float(x), Y=gff.Float(y), Z=gff.Float(0))
+            with mock.patch.object(demands, "meant", lambda *_: [("hall", door)]):
+                self.assertEqual(deeds.is_near(place, guard, "hall", {}, ("hall",), []), is_there)
+
+    def test_one_more_than_those_who_were_counted(self):
+        """"And a fourth keeps watch" was the line of all three, and "fourth keeps" was left over"""
+        for wish, last, does in (("Three bandits sit at the fire and a fourth keeps watch.", "a fourth keeps watch", "guard"), ("Three bandits sit at the fire, and a fourth one sleeps.", "a fourth one sleeps", "sleep")):
+            those = [one for one in demands.heard(wish) if one.kind == "doing" or not one.kind]
+            self.assertEqual([(one.words, one.kind) for one in those], [("sit at the fire", "doing"), (last, "doing")])
+            self.assertRegex(those[1].how, r'who="three bandits sit at the fire\\na bandit (?:keeps watch|sleeps)"')
+            three = [somebody("Bandit", n, 1, "sit") for n in range(3)]
+            for fourth, state in ((does, THERE), ("sit", WRONG)):
+                there = area(*three, somebody("Bandit", 3, 1, fourth))
+                self.assertEqual([one.state for one in demands.checked(demands.heard(wish), there, ("hall",)) if one.words == last], [state], (wish, fourth))
+
     def test_what_happened_to_them_is_told(self):
         """"Who fled" shows nowhere but in what they say, in whatever words"""
         wish = "Three miners who fled and tell what happened"
@@ -401,7 +442,7 @@ class Reactions(unittest.TestCase):
                                    ("Two maids. At noon they all come to the long table.", "At noon they all come to the long table", "everybody"),
                                    ("A trader. The shop is open from eight to six.", "The shop is open from eight to six", "the shop")):
             with self.subTest(wish):
-                self.assertEqual(self.heard(wish), [(words, "doing", about)])
+                self.assertEqual([one for one in self.heard(wish) if one[0] != "at the door"], [(words, "doing", about)])
                 self.assertEqual([one.words for one in demands.heard(wish) if one.kind == "person"], [wish.split(" leads")[0].split(".")[0].removesuffix(" at the door")])  # no dwarves, no guards who come when they are called
 
     def test_who_sleeps_in_the_hut_sleeps_behind_its_door(self):
