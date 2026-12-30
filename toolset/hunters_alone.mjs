@@ -37,7 +37,7 @@ class Spot {
 class Element extends EventTarget {
   dataset = {};
   classList = { toggle() {}, add() {}, remove() {} };
-  setAttribute() {} append() {} prepend() {} replaceChildren() {} contains() { return false; } querySelector() { return new Element(); } querySelectorAll() { return []; }
+  setAttribute() {} append() {} prepend() {} before() {} remove() {} replaceChildren() {} contains() { return false; } querySelector() { return new Element(); } querySelectorAll() { return []; }
   get lastChild() { return new Element(); }
 }
 const element = (tag, words, more) => Object.assign(new Element(), more);
@@ -46,7 +46,7 @@ const bus = new EventTarget();
 let heard = [];
 globalThis.addEventListener = (name, run) => { heard.push([name, run]); bus.addEventListener(name, run); };
 globalThis.requestAnimationFrame = () => {};
-globalThis.document = { documentElement: { dataset: {} }, activeElement: null };
+globalThis.document = { documentElement: { dataset: {} }, activeElement: null, createElement: () => new Element() };
 
 const model = (name, x, y, start = '') => ({
   name, about: { name, model: name, start }, moves: MOVES.map((one) => ({ name: one, duration: 1 })), played: [], time: 0, speed: 1,
@@ -88,7 +88,7 @@ const gives = {
   $, element, read, notice() {}, KINDS: { creature: ['Creature'] }, lookOf: async (kind, code) => [{ name: code, model: code, start: '' }], thingsOf: async (key) => [{ name: key, model: key, start: '' }],
   Model: { of: async (name) => model(name, 0, 0) }, spot: (x, y, z) => new Spot(x, z, -y), timeOf: () => 'day', happened: element, question: element, THREE: { MathUtils: { degToRad: (one) => one * Math.PI / 180, radToDeg: (one) => one * 180 / Math.PI }, Vector3: Spot },
 };
-for (const file of ['floor', 'rounds', 'comrades', 'fights', 'hunters', 'play']) {
+for (const file of ['floor', 'rounds', 'comrades', 'fights', 'hunters', 'passing', 'play']) {
   const text = await readFile(new URL(`${file}.js`, page), 'utf8');
   const wants = [...text.matchAll(/^import (?:\* as (\w+)|\{([^}]*)\}) from .*$/gm)].flatMap(([, whole, some]) => whole ?? some.split(',').map((one) => one.trim()));
   const makes = [...text.matchAll(/^export (?:async )?(?:class|function|const) (\w+)/gm)].map(([, name]) => name);
@@ -147,6 +147,14 @@ const cases = {
   },
   async in_a_fight() { const { game, plays, body, world } = await hall([6.5]); game.uses(A); await plays(1); game.freezes(); const during = game.busy; await plays(4); return { during, dead: Boolean(body(A).dead), busy: game.busy, moves: world.moving }; },
   async while_they_lie_there() { const { game, plays, world } = await hall([6.5], { more: { ends: { [A]: 'wins' } } }); game.uses(A); await plays(4); const { down } = game; game.freezes(); await plays(4); return { down, up: !game.down && !game.busy, moves: world.moving }; },
+  async what_was_put_off() {
+    const { game, plays, said } = await hall([AWAY]), waits = () => engine.sent.map((deeds) => deeds.filter(([what]) => what === 'waits').map(([, long]) => long)).filter((some) => some.length);
+    engine.next = [{ lines: [[0, 'cast off']], more: 6 }, { lines: [[6, 'land ahead']] }];
+    game.deed('steps', 'x'); await plays(2); game.freezes(); await plays(20);
+    const ice = [waits(), said.map(([, words]) => words)]; game.freezes(); await plays(3);
+    const soon = waits(); await plays(4);
+    return { ice, soon, then: [waits(), said.map(([, words]) => words)] };
+  },
   async onto_a_trigger() {
     const { game, plays } = await hall([AWAY]), its = () => engine.sent.flat().filter(([what]) => what !== 'begins').map(([what]) => what);
     game.within = ([x]) => new Set(x > 10 && x < 12 ? ['hall/trigger/0'] : []);

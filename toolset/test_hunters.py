@@ -47,6 +47,12 @@ class Frozen(Alone):
     def test_what_they_step_on_counts_once_and_afterwards(self):
         self.assertEqual(self.of("onto_a_trigger"), {"ice": [], "then": ["steps"]})
 
+    def test_what_scripts_have_put_off_waits_too(self):
+        """A voyage that has six more seconds to go has them after twenty seconds of ice as well"""
+        got = self.of("what_was_put_off")
+        self.assertEqual((got["ice"], got["soon"]), ([[], ["cast off"]], []))
+        self.assertEqual((len(got["then"][0]), got["then"][1]), (1, ["cast off", "land ahead"]))
+
     def test_an_enemy_who_runs_goes_on_from_there(self):
         self.assertEqual(self.of("goes_on_running"), {"stood": 0, "fights": [["hall/creature/0"]]})
 
