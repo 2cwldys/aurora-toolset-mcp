@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent / "libraries" / "tilesets")]
 import test_harness as base  # noqa: E402,F401  (first: it keeps the tests away from the user's own files)
 
 from PIL import Image  # noqa: E402
@@ -228,6 +228,9 @@ class Read(Folder):
         parts, said = modelbox.pieces_of(file)
         self.assertTrue(any("it wears chest_layout.png" in line for line in said))
         self.assertEqual({part.material.image().getpixel((9, 9))[:3] for part in parts}, {(200, 30, 30)})
+        path, said, _ = modelbox.repaired(file, self.folder / "out")  # the repaired file wears it as well, and needs no page any more
+        self.assertFalse(any("A page to paint on" in line for line in said))
+        self.assertEqual({(part.bare, part.material.image().getpixel((9, 9))[:3]) for part in glb.read(path)}, {(False, (200, 30, 30))})
 
     def test_a_thin_coin_is_laid_out_too(self):
         """2 cm wide and half a millimeter thick: its edge has a place as well"""
@@ -244,6 +247,36 @@ class Read(Folder):
         middles = [tuple(round(sum(part.laid[n][i] for n in face) / 3, 3) for i in (0, 1)) for part in parts for face in part.faces]
         self.assertEqual(len(set(middles)), len(middles))
         self.assertTrue(all(0 <= v <= 1 for part in parts for row in part.laid for v in row))
+
+
+@unittest.skipUnless(THERE, "SMAK or Node.js isn't here: git submodule update --init --depth 1 submodules/smak")
+class Tileset(Folder):
+    def test_the_tile_maker_gets_a_glb(self):
+        """Also with repair off, and if the design calls it by its own name. What was left out is said"""
+        import tilesets
+        got = {}
+
+        def run(command, *args):
+            if command == "save":
+                wish = json.loads(Path(args[0]).read_text("utf-8"))
+                got.update(wish, parts={name: glb.read(source) for name, source in wish["files"].items()})
+                return json.dumps({"prefix": "ztf77", "id": "ztf77_x", "hak": "x"})
+            return "ok"
+        design = {"name": "X", "interior": False, "features": [{"name": "Gate", "parts": [{"shape": "model", "file": "art/gate.fbx"}, {"shape": "model", "file": "art/chest.glb"}]}]}
+        files = {"art/gate.fbx": str(an_fbx(self.folder)), "art/chest.glb": str(an_obj(self.folder))}
+        with mock.patch.object(tilesets, "run", run), mock.patch.object(tilesets, "node_there", lambda: "node.exe"):
+            for repair in (True, False):
+                said = tilesets.make(design, files, repair)[2]
+                self.assertEqual([part["file"] for part in got["design"]["features"][0]["parts"]], ["art/gate.glb", "art/chest.glb"])
+                self.assertEqual(sorted(got["parts"]), ["art/chest.glb", "art/gate.glb"])
+                self.assertTrue(all(Path(source).suffix == ".glb" for source in got["files"].values()))
+                self.assertIn("art/gate.glb: LEFT OUT: its 1 movement (swing)", said)
+        self.assertEqual(design["features"][0]["parts"][0]["file"], "art/gate.fbx")  # theirs stays as it is
+
+    def test_two_houses_stay_two(self):
+        import tilesets
+        design, files = tilesets.as_glb({"a": ["art/h.fbx", "art/h.glb", "h"]}, {"art/h.fbx": "x.fbx", "art/h.glb": "y.glb"})
+        self.assertEqual((design, files), ({"a": ["art/h2.glb", "art/h.glb", "h"]}, {"art/h2.glb": "x.fbx", "art/h.glb": "y.glb"}))
 
 
 class Without(Folder):

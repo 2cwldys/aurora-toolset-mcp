@@ -195,7 +195,7 @@ def laid_out(parts):
     for some, rows in zip(pieces.values(), all_rows):
         rows = iter(rows)
         for part in some:
-            known, spots, normals, laid, faces = {}, [], [], [], []
+            known, spots, normals, laid, faces, links = {}, [], [], [], [], []
             for face in part.faces:
                 row, new = next(rows), []
                 for k, n in enumerate(face):
@@ -205,9 +205,11 @@ def laid_out(parts):
                         spots.append(part.spots[n])
                         normals.append(part.normals[n])
                         laid.append((row[2 * k], 1 - row[2 * k + 1]))
+                        links.append(part.links[n] if part.links else n)
                     new.append(known[key])
                 faces.append(tuple(new))
             part.spots, part.normals, part.laid, part.faces, part.bare = spots, normals, laid, faces, False
+            part.links = links if part.links else None
     return parts
 
 

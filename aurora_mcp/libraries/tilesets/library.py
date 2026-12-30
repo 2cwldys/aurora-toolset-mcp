@@ -124,7 +124,7 @@ def build_into(base: str, hak: str, name: str, place: str, model: str, wide: int
 @here.tool(whole=True)
 def make_tileset(design: dict[str, Any], files: dict[str, str] | None = None, repair: bool = True):
     """Make a tileset from nothing with the tile maker, and have it checked and shown. Read guide('tilesets') and guide('make_tileset') first. design is its
-    tileset.json; files: models and pictures to use, {"art/house.glb": "house.glb"}. Then use_tileset.
+    tileset.json; files: models and pictures to use, {"art/house.glb": "house.glb"} (.fbx and .obj, too). Then use_tileset.
 
     What you leave out of design comes from a neutral starter, or from the tileset with the same prefix if you change one. Example: {"name": "Red Desert",
     "description": "Sand and ruins", "interior": false, "floorSurface": "Sand", "features": [{"name": "House", "strref": 63344, "size": [1, 1], "parts":
