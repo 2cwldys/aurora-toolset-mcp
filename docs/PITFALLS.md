@@ -4326,3 +4326,5 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   since the picture on it is darkest where it begins: legs built from the haunch down left a dark patch in the middle of the horse. Tests: `test_beasts_of_stone_have_a_shape`, `test_a_horse_stands_on_three_legs_and_looks_ahead`.
 - **An awning threw no shadow, and from below one looked through it** (`mender.facing`): a cloth has two sides close to each other. The repair looks from where players look, and from there only the edge of the lower side shows, which is
   its back, so it turned that side around. A sheet that faces down is looked at from below now before it is turned. Test: `test_the_lower_side_of_an_awning_stays_down`.
+- **A bucket of water was made of water** (`filled.py`): the word behind "of" tells a material, so it did for what is in a vessel, too. In a wish "a bucket of water" was a lake, of "a bowl of soup" the soup was left over, and "a basket
+  with apples" were two things. A vessel and its contents are one thing now, with a surface or a heap in it. What somebody carries, stirs or drinks stays theirs. Test: `test_filled.py`.

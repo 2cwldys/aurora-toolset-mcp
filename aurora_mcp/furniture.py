@@ -390,6 +390,7 @@ COUNTED = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "ei
 IN_A_ROW = re.compile(rf"(?:\b(?P<many>an?|one|{'|'.join(COUNTED)}|\d+|several|some|a few|the) )?\b(?:(?:long|short|neat|straight|orderly|tidy) )?(?:rows?|lines?) of (?P<rest>[^,;]*)$")
 
 
+VESSEL = r"(?:buckets?|pails?|bowls?|basins?|dish(?:es)?|plates?|pots?|crocks?|jars?|cauldrons?|kettles?|baskets?|hampers?|mugs?|tankards?|cups?|goblets?|chalices?|(?:wash|bath)? ?tubs?)"  # what is in them belongs to them: "a bowl of soup"
 UPRIGHT = re.compile(r"\b(?:pillars?|columns?|obelisks?|statues?|monoliths?|standing stones?|braziers?|candelabras?|lamp ?posts?|lanterns?|trees?)\b", re.I)  # these stand along an aisle, and no row of them across it
 CARRIES = re.compile(r"\b(?:pillars?|columns?)\b", re.I)  # and these do so if nobody says how: at least four of them
 IN_ROWS = re.compile(rf",?\s*(?:(?:that|which)\s+)?(?:(?:stand(?:s|ing)?|arranged|set up|lined up)\s+)?in\s+(?:(?P<many>an?|one|{'|'.join(COUNTED)}|\d+)\s+)?(?:(?:long|short|neat|straight|orderly|tidy)\s+)?(?:rows?|lines?)\b(?!\s+of\b)", re.I)  # "six pillars in two rows"

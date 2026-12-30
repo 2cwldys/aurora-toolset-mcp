@@ -15,7 +15,7 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
     barricade, well, fountain, tent, sunshade (a palm roof on four posts, or an awning of cloth), market stall (with vegetables, fruit, bread, cheese, fish, cloth or flowers on it)
   - signs: sign, signpost, noticeboard, banner, rug
   - light: brazier, campfire, lamp post, lantern, torch, candle, candelabra
-  - vessels: cauldron, pot, pan, urn, bowl, goblet, bottle, bucket, trough
+  - vessels: cauldron, pot, pan, urn, bowl, goblet, bottle, bucket, basket, trough. With what is in them: "a bucket of water", "a bowl of soup on the table", "a basket with apples"; soup, milk, blood, fruit, eggs, bread, fish, flowers, coins and more
   - what is in it is part of its name: "a barrel of beer", "a sack of flour". "A hay cart" carries a load of hay
   - tools: ladder, cage, wheel, cart, anvil, lever, bell, cow bell, target, pickaxe, shovel
   - a feast, a farm, a stage: maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery (a stage forest), flower arch (a rose arch), winch, wig, herbs, sledge, hammock

@@ -7,6 +7,7 @@ import re
 import creatures
 import demands
 import enclosing
+import filled
 import footprint
 import furniture
 import maker
@@ -197,6 +198,8 @@ def stands(wish, so_far=()):
 SIZE = re.sub(r"\?P<\w+>", "?:", maker.AS_LONG)
 SIZED = re.compile(rf"(?<![\w'’-])(?P<what>{A_FEW}\s+(?:(?P<first>{SIZE})\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|that|which|is|are)\b)[\w'’-]+\s+){{0,3}}?[\w'’-]+(?:\s+of\s+(?:an?\s+|the\s+)?(?:(?!(?:and|or|with|in|on|at|by|that|which|is|are)\b)[\w'’-]+\s+){{0,2}}?[\w'’-]+)?)"
                    rf"(?(first)|,?\s+(?:(?:that|which)\s+is\s+|(?:is|are|stands?)\s+)?(?:(?:about|almost|nearly|over|at least)\s+)?(?P<size>{SIZE}))(?![\w'’-])", re.I)
+SAID_FIRST = re.compile(rf"(?:^|[.;!?\n]\s*)(?P<at>(?:by|at|under|beside|near|behind|before|next\s+to|in\s+front\s+of)\s+(?:the|an?)\s+[\w'’-]+)\s+(?:{AT_REST})\s+$", re.I)
+BESIDE_IT = re.compile(rf"\s+(?:(?:that|which)\s+)?(?:{AT_REST}\s+)?(?P<at>(?:by|at|under|on)\s+(?:the|an?)\s+(?!(?:door|way|same|time|left|right)\b)[\w'’-]+)\b", re.I)
 STANDS_AT = re.compile(rf"\s*,?\s*(?:(?:that|which)\s+)?(?:{AT_REST}\s+)?(?P<at>(?:in\s+the\s+(?:middle|cent(?:er|re)|corner)(?:\s+of\s+(?:it|the\s+[\w'’-]+))?|(?:before|behind|beside|near|next\s+to|in\s+front\s+of|opposite)\s+(?:the|an?)\s+[\w'’-]+))\b", re.I)
 
 
@@ -296,6 +299,41 @@ def by_name(wish, so_far=()):
         elif does := DOING.match(wish, hit.end()):
             out.append(Demand(does["does"], "thing", about=what, start=does.start("does"), how=how))  # for whoever looks at it
     return out
+
+
+IN_VESSELS = re.compile(rf"(?<![\w'’-])(?P<what>(?:{demands.FIRST}\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|to|the|an?|(?!glass|brass)[a-z]+s)\b)[a-z][\w'’-]*\s+){{0,2}}?(?P<filled>{filled.SAID.pattern}))", re.I)
+PUT_THERE = re.compile(rf"(?:{IS_THERE.pattern}|\b(?:{AT_REST}|sits?)\s+$)", re.I)
+
+
+def in_vessels(wish, so_far=()):
+    """demands.WHOLE: "a bucket of water", "a bowl of soup on the table", "a basket with apples". The water was one of the ground, the soup was left over, and the apples lay beside their basket. What somebody
+    carries, stirs or drinks is for whoever hears what people do"""
+    out = []
+    for hit in IN_VESSELS.finditer(wish):
+        what = hit["what"]
+        before = wish[:hit.start("what")]
+        if not filled.said_in(hit["filled"]) or not PUT_THERE.search(before) or somebody_has(before):
+            continue
+        noun = hit["vessel"].split()[-1].lower()
+        many = demands.number(what[:hit.start("its") - hit.start("what")], noun)
+        said = f"{many} {what}" if many > 1 and not re.match(rf"{demands.FIRST}\s", what, re.I) else what
+        on = set_on(what, wish, hit.start("what"))
+        at = None if on else STANDS_AT.match(wish, hit.end("what")) or BESIDE_IT.match(wish, hit.end("what")) or SAID_FIRST.search(before)
+        where = f" {on[0].words[0].lower()}{on[0].words[1:]}" if on else f" {at['at'][0].lower()}{at['at'][1:]}" if at else ""
+        how = f'make_thing(what="{said}{where}", area="AREA")'
+        out.append(Demand(what, "thing", many, start=hit.start("what"), how=how))
+        if on or at:
+            out.append(Demand(on[0].words if on else at["at"], "thing", about=what, start=on[0].start if on else at.start("at"), how=how))
+    return out
+
+
+def somebody_has(before):
+    """Whether these words end with somebody who has what follows: "a maid with " """
+    if not (hit := re.search(r"(?P<who>[a-z'’-]+(?:\s+[a-z'’-]+)?)\s+(?:with|has|have)\s+$", before, re.I)):
+        return False
+    import people
+    who = hit["who"].lower()
+    return bool(re.search(r"\b(?:m[ae]n|wom[ae]n|girls?|boys?|child(?:ren)?|lad(?:y|ies)|persons?|people|he|she|they|who)$", who)) or any(re.search(rf"\b(?:{job[0]})$", who, re.I) for job in people.JOBS)
 
 
 PIECES = r"(?:(?!(?:and|or|of|with|in|on|at|by|for|to|the|an?|rows?|lines?)\b)[\w'’-]+\s+){0,3}?(?!rows?\b|lines?\b)[\w'’-]+s\b(?:\s+of\s+(?:an?|the)\s+(?!row|line)[\w'’-]+)?"  # "six statues of a knight"
