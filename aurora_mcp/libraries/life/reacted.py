@@ -4,12 +4,15 @@ import re
 
 import creatures
 import demands
+import dialogs
 import doing
 import reacting
 import wiring
 from demands import MISSING, THERE, WRONG, Demand
 from module_check import variables_of
 
+# "She greets everybody with 'Welcome to the fair!'": of one person that is how their talk begins, and of several a line that they say, see reacting.py
+HELLO = re.compile(rf"\b(?:greet|welcom|invit)(?:e?s|ing)\s+(?:{reacting.ANYBODY})(?:\s+(?:(?:who|that)\s+)?(?:comes?|enters?|walks?|steps?|pass(?:es)?)(?:\s+(?:in|by|near|along|past))?)?[\s,:]*(?:\b(?:with(?: the words)?|by saying|saying|and (?:says?|shouts?|calls?))\b[\s,:]*)?(?P<said>{dialogs.QUOTED})", re.I)
 SHOP = "the shop"  # whose hours are meant: everybody's who keeps one
 ALL = re.compile(r"\b(?:they all|all of them|every ?(?:body|one)|they|them)\b", re.I)
 
@@ -42,6 +45,11 @@ def hears(wish, so_far=()):
         for n in reversed(range(1, len(places))):  # "she remembers the player: the second time she says .."
             if re.match(r"\s*:", sentence[places[n - 1][1]:places[n][1]]):
                 places[n - 1:n + 1] = [(places[n - 1][0], places[n][1], places[n - 1][2] + places[n][2])]
+        if not places and (hello := HELLO.search(sentence)) and (those := [one for one in folk if one.start < at + hello.start()]) and those[-1].many == 1 and not re.search(r"\bthey\s+$", sentence[:hello.start()], re.I):
+            she = re.search(r"\b(?:he|she)\s+$", sentence[:hello.start()], re.I)
+            start = she.start() if she else hello.start()
+            who = demands.the_one(those[-1].words)
+            out.append(Demand(sentence[start:hello.end()], "talk", 1, those[-1].words, at + start, how=f'Write that talk yourself, with write_conversation and speaker="{who}", and let it begin with {hello["said"]}'))
         if not places:
             continue
         noun = re.fullmatch(r"\W*(?:(?:the|all|both|his|her|their|our)\s+(?:the\s+)?)?([\w' -]*?)\W*", rest, re.I)

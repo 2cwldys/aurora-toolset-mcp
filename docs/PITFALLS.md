@@ -1299,6 +1299,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"He shouts 'Halt! Who goes there?'" was cut at the exclamation mark, and behind "'Halt!'" no new sentence began** (`dialogs.sentence_ends`, `dialogs.quiet`): three places looked for the end of a
+  sentence, each with its own signs. They all ask these two now. (`test_deeds.py`: `test_nothing_that_is_said_ends_a_sentence`)
+- **"The guard greets dwarves with 'Hail!'" had no guard** (`demands.apart`): what a library hears as a whole is taken out of the wish for all others, and "The guard" with nothing behind him is only
+  spoken of. Behind such a subject a neutral verb stays in the sentence, and a full stop where what is said ended one. (`test_deeds.py`: `test_a_greeting_is_said_in_the_users_own_words`)
+- **"She greets everybody with 'Welcome to the fair!'", and she said something else** (`reacted.HELLO`, `telling.Talk.hello`): of one person that is how a talk begins, so the reader of reactions left
+  it to others, and those wrote "Welcome! Look around as long as you like". The user's own words always win over a line of ours. (`test_deeds.py`: `test_a_greeting_is_said_in_the_users_own_words`)
+- **"Berta kneads dough" and "a boy whistles" could be made, and no wish heard them** (`deeds.THEN_DOES`, `deeds.as_made`): the wish had a list of deeds of its own, and it was shorter than that of
+  make_person. Whoever hears asks the same reader as whoever makes it, `doing.understood`, and so does the check. Of 78 everyday deeds 30 were missing. "Rocks the cradle", "picks apples" and "sews a
+  dress" were things and clothes besides. (`test_deeds.py`: `test_whatever_somebody_can_be_made_to_do_is_heard`)
+- **"Orla Finch: the mayor stands on the stage" made a mayor without a name** (`whoswho.name_behind`): only a name behind the trade was known, "the mayor Orla Finch". Now "Orla Finch, the mayor,",
+  "Orla Finch is the mayor" and "Orla Finch: the mayor" are turned into that form before anybody reads them. A name behind "in", "at" or "of" stays where it is, for it is a place as often as not.
+  (`test_whoswho.py`: `test_a_name_may_stand_in_front_of_what_they_are`)
 - **Whoever keeps a shop is a person, too** (`demands.in_order`, `demands.made_with`): the shield behind Ada was asked for three times before her shop, for only a demand of the kind "person" was taken
   for somebody. What stands beside, behind or before a shopkeeper waits for the shop. Test: `test_goods_wait_for_their_merchant`.
 - **"The merchant Ada sells wool" made somebody called Merchant Ada** (`shops.as_new`), and a shield "behind Ada" found nobody. Who is told by a trade and a name gets that name, and the trade says
@@ -3092,6 +3104,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **"Test it for me" photographed the back of the mayor instead of the girl with the wreath.** The best place to look from was chosen by the free ground alone, and the camera stands two meters behind
+  the player: right there somebody else stood. People don't take ground away in our counting, but they fill a picture. `gametour.in_the_way` counts who stands between the camera and what it looks at.
+  (`test_gametour.py`: `test_nobody_else_stands_between_the_camera_and_whom_it_looks_at`)
 - **No page of the wiki opened in the window any more** (`previewer/page/wikipage.js`): copying words was moved from there into a file of its own, and the import was forgotten. `node --check` is
   silent about a name   that nobody declared, the tests without a browser don't open a page, and the click test came 20 minutes later. Now all page files are read for names that another file exports
   and that they use without importing   them, in a second (`toolset/undeclared.mjs`). Whoever moves something into a file of its own looks for every use of its name. Test:

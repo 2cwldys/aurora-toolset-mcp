@@ -152,6 +152,8 @@ def heard(wish):
             continue
     places = {(one.start, one.words) for one in out if one.kind == "area"}
     out = [one for one in out if one.kind != "room" or (one.start, one.words) not in places]  # "a goblin lair in a cave": one cave, and not also one inside of it
+    does = {one.start: one.end for one in out if one.kind == "doing"}
+    out = [one for one in out if one.kind not in ("thing", "looks") or does.get(one.start, 0) < one.end or not re.match(r"[a-z]+s\b", one.words)]  # who "rocks the cradle", "picks apples" or "sews a dress" has no rocks, no picks and no dress on
     longer = {(one.start, one.end) for one in out if one.kind in ("room", "area", "thing")}
     out = [one for one in out if one.kind != "thing" or not any(start == one.start and end > one.end and wish[one.end] == " " for start, end in longer)]  # "a stone hut" is no stone
     return sorted([*out, *unheard(wish, out)], key=lambda one: (one.start, one.end))
@@ -169,6 +171,9 @@ def each_heard(wish, before):
 TOLD_OF = re.compile(r"\b(?:tells?|knows?|speaks?|talks?|whispers?|warns?|dreams?|asks?|confess(?:es)?|complains?)\s+(?:[\w'’]+\s+){0,3}?(?:of|about|for|where)\s+(?:(?:an?|the|his|her|their|my|its)\s+)?$", re.I)
 
 
+SUBJECT = re.compile(r"(?:^|[.;!?\n]\s*)(?:the|his|her|their|our|my)\s+(?:[a-z-]+\s+){0,3}?[\w'’-]+\s+$", re.I)  # "The mayor greets everybody": without anything that he does he would be somebody who is only spoken of
+
+
 def apart(wish, before=()):
     """What a library hears as a whole, and the wish without it -> ([Demand], the wish, where every other word keeps its place). Whoever looks for people and things in a wish by itself looks into that one:
     of "four goblins ambush the party" nobody stands there"""
@@ -178,7 +183,9 @@ def apart(wish, before=()):
             if one.kind == "thing" and TOLD_OF.search(wish[:one.start]):
                 continue  # "a monk knows of a hidden door" asks for his words, and for no door
             out.append(one)
-            left = left[:one.start] + " " * len(one.words) + left[one.end:]
+            does = "waits" if one.kind in ("talk", "doing") and len(one.words) > 6 and SUBJECT.search(left[:one.start]) else ""
+            ends = "." if re.search(r"[.!?]['\"”’]$", one.words) and re.match(r"\s+[A-ZÀ-Þ]", wish[one.end:]) else " "  # 'greets everybody with "Welcome!" Berta is a baker'
+            left = left[:one.start] + does.ljust(len(one.words) - 1) + ends + left[one.end:]
     screen = [one for one in out if one.kind == "text"]  # "when somebody comes in, 'You feel cold' appears on the screen": nobody there says it
     return [one for one in out if one.kind == "text" or not any(text.start <= one.start and one.end <= text.end for text in screen)], left
 

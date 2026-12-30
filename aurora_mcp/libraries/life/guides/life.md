@@ -14,6 +14,7 @@ They keep a natural distance, unless you say "crowded together". The answer name
 
 ## What can be said
 - **Do:** sit, stand guard, patrol, dance, talk, drink, work, sweep, pray, worship, read, play music, beg, cheer, laugh, sway (whoever is drunk), rest on the floor, sleep, stand.
+- **Each everyday deed is known by its own words, too:** "kneads dough", "pours beer", "throws dice", "haggles", "yawns", "scratches his head", "smokes a pipe", "stares into the fire". What isn't known is told in the answer.
 - **What the game has no movement for,** such as hammering, digging or crossed arms, and sweeping that looks like it: first put them there as above, then `make_movement("hammers", who="Borin")`. They do it at the same place. See `guide("movements")`.
 - **Outdoors by the name of the place:** "near the bridge", "at the camp", "at the watchtower", as the wish called them; the answer says which number that is. "stands apart" is some meters away from all others, two who are said to stand
   before the same one stand side by side, "under an arch" is right below it, and musicians keep together.

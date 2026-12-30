@@ -40,6 +40,18 @@ class WhosWho(unittest.TestCase):
                             ("The priest, Father Aldous, prays.", "The priest Aldous prays."), ("Sister Mildred, a young nun, sweeps.", "The nun Mildred, a young nun, sweeps.")):
             self.assertEqual(self.told(wish), plain, wish)
 
+    def test_a_name_may_stand_in_front_of_what_they_are(self):
+        """"Orla Finch: the mayor stands on the stage" made a mayor without a name"""
+        for wish, plain in (("Orla Finch: the mayor stands on the stage.", "The mayor Orla Finch stands on the stage."), ("Orla Finch, the old mayor, sits at the well.", "The old mayor Orla Finch sits at the well."),
+                            ("Orla Finch is the mayor of the village and sits there.", "The mayor Orla Finch of the village sits there."), ("Orla Finch is the mayor. She stands at the well.", "The female mayor Orla Finch stands at the well."),
+                            ("There are Berta, the baker, and Tom, the smith.", "There are the baker Berta, and the smith Tom."), ("Berta: a baker in a white apron, stands there.", "Berta, a baker in a white apron, stands there."),
+                            ("Berta is a baker. She kneads dough.", "Berta, a female baker, kneads dough."), ("He shouts 'Halt!' Berta is a baker. She sings.", "He shouts 'Halt!' Berta, a female baker, sings.")):
+            self.assertEqual(self.told(wish), plain, wish)
+        for wish in ("In Oakford, the mayor waits.", "In Oakford, the mayor, a fat man, waits.", "Tonight, the guard, a dwarf, sleeps.", "Oakford: the village lies at a river.", "Oakford is the village of the elves."):
+            self.assertEqual(self.told(wish).replace("female ", ""), wish)
+        for wish, who in (("Orla Finch: the mayor sits there.", "Orla Finch: The mayor sits"), ("A guard shouts 'Halt!' Berta is a baker. She sings.", "Berta: a female baker, sings")):
+            self.assertIn(f'who="{who}', " ".join(one.how for one in self.heard(wish) if one.kind == "person"), wish)
+
     def test_who_is_somebody_else_is_one_and_not_two(self):
         for wish, folk in (("The real thief is the kitchen maid Dora, who hides the bread.", ["the kitchen maid Dora"]), ("Our hero is a baker named Tom.", ["a baker named Tom"]), ("The murderer is the butler.", ["the butler"]),
                            ("A captain stands at the wheel. The captain is the murderer.", ["A captain"]), ("Sister Mildred, a young nun, sweeps the floor.", ["Sister Mildred"]), ("The teacher, Miss Adela Finch, is a strict old woman.", ["The teacher, Miss Adela Finch"])):

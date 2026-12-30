@@ -61,7 +61,7 @@ IS_ONE = re.compile(rf"^an?\s+(?:[\w-]+\s+){{0,5}}?{whoswho.BEING}$", re.I)  # "
 
 
 SO = "called|named"
-ALONE = re.compile(rf"(?:^|(?<=[.!?;:,\n]\s)|(?<=[.!?;:\n])|(?<=\band\s)|(?<=\bbut\s)|(?<=\bwhile\s))(?!{cast.NO_NAME}\b|{FIRST}\b|(?:Time|Music|Smoke|Fire|Snow|Rain|Wind|Water|Moss|Ivy|Light|Fog|Everything|Nothing|Something|Everyone|Anybody|Anyone|Someone|Whoever|Many|Some|All|Both|Most|Several|Few)\b)(?P<name>[A-ZÀ-Þ][a-zà-ÿ]{{2,}})(?=\s+(?:tells|begs|asks|gives|sells|wants|weeps|laughs|sits|reads|drinks|sleeps|sweeps|knows|teaches|cooks|loves|prays|kneels|dances|sings|works|wears|offers|pays|needs|smiles|waits|(?:is|was)\s+(?:worried|afraid|angry|sad|happy|sick|ill|old|young|tired|looking)|has\s+(?:lost|been|no|never|a\s+(?:secret|beard)))\b)")  # "Lene begs the player ..": nobody said who she is
+ALONE = re.compile(rf"(?:^|(?<=[.!?;:,\n]\s)|(?<=[.!?][\"'”’]\s)|(?<=[.!?;:\n])|(?<=\band\s)|(?<=\bbut\s)|(?<=\bwhile\s))(?!{cast.NO_NAME}\b|{FIRST}\b|(?:Time|Music|Smoke|Fire|Snow|Rain|Wind|Water|Moss|Ivy|Light|Fog|Everything|Nothing|Something|Everyone|Anybody|Anyone|Someone|Whoever|Many|Some|All|Both|Most|Several|Few)\b)(?P<name>[A-ZÀ-Þ][a-zà-ÿ]{{2,}})(?=\s+(?:tells|begs|asks|gives|sells|wants|weeps|laughs|sits|reads|drinks|sleeps|sweeps|knows|teaches|cooks|loves|prays|kneels|dances|sings|works|wears|offers|pays|needs|smiles|waits|(?:is|was)\s+(?:worried|afraid|angry|sad|happy|sick|ill|old|young|tired|looking)|has\s+(?:lost|been|no|never|a\s+(?:secret|beard)))\b)")  # "Lene begs the player ..": nobody said who she is
 
 
 def doers(text, found, things=()):

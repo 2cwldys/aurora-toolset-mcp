@@ -26,17 +26,20 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | Words | What happens |
 |---|---|
 | *sit, stand guard, patrol, dance, drink, sleep ...* | The movement and the place for it |
-| *"digs a grave", "chops wood", "picks apples", "milks the cow"* | They work with their hands. *"Now let him really dig"* gives him a [movement of its own](../../animations/study/own_movements.md) |
+| *"digs a grave", "chops wood", "kneads dough", "milks the cow", "pours beer", "lights the candles"* | They work with their hands. *"Now let him really dig"* gives him a [movement of its own](../../animations/study/own_movements.md) |
 | *"lies in the bed", "lie at the fire"* | They sleep there. Each has a bed of their own, and the answer says if none is left |
-| *"hides behind the barrels", "leans against the wall"* | They stand there: the game has no movement for it |
+| *"throws dice", "haggles", "beats the drum"* | They sit down for a game, talk, or play |
+| *"hides behind the barrels", "leans against the wall", "stares into the fire", "looks out over the sea"* | They stand there: the game has no movement for it |
 | *"chase each other around the fountain", "runs around"* | They walk about there, on their way all the time |
-| *"weeps", "coughs", "yawns"* | One reads it above their head now and then |
+| *"weeps", "coughs", "yawns", "whistles", "scratches his head", "smokes a pipe"* | One reads it above their head now and then |
 | *"at the bar", "in the corner", "next to the well"* | Where |
 | *"on the bridge", "next to the smithy", "on the green"* | Where in a village: the bridge is where the road crosses the stream, the smithy the place with the anvil, and the green the open middle between the houses |
 | *"by day ... at night sleeps in the inn"*, *"in the Old Mill"* | A day and a night place. The night may be in another area by its name, and if doors lead there, they walk |
 | *"Tobin sleeps in the hut at night"* | Only the night is said, so his day stays as it is. If the hut has no inside yet, it gets one, with a bed |
 | *"lurks at the edge of the wood"*, *"hides among the trees"* | The tiles know where trees stand. Four of them or more together are a wood, one tree at a campfire isn't |
 | *"greets dwarves with ...", "runs away when attacked"* | How they react to players |
+| *"greets everybody with 'Welcome to the fair!'"* | Their talk begins with these words |
+| *"Orla Finch: the mayor"*, *"the mayor Orla Finch"*, *"Orla Finch is the mayor"* | Her name and her trade, whichever comes first |
 | *"whoever steals from the baker is attacked by the guards"* | Who helps whom: the baker calls, and the guards who hear it come |
 | *"if somebody opens her chest, she yells 'Thief!'"* | The chest beside her tells her, unless the thief is hidden |
 | *"at ten the guards change places"* | Each goes to where the other one stood, and back twelve hours later |
