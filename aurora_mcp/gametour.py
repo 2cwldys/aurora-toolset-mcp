@@ -38,10 +38,11 @@ SCRIPT, KEEPS, EVENT = "au_tour", "AU_TOUR_NEXT", "Mod_OnClientEntr"
 module_check.CHAINS.append({SCRIPT: KEEPS})
 HERE = Path(__file__).resolve().parent
 NAME = "au_tour"  # of the copy, its database and its table
-AREAS, LOOKS, MOST = 4, 3, 12  # so many areas, looks in each of them, and stops in all
+AREAS, LOOKS, MOST = 3, 2, 12  # so many areas, looks at something in each of them after one at all of it, and stops in all
 BEGINS, EACH = 180, 45  # seconds until the player has to be there, and that a stop may take. A long way there is a loading picture
 SETTLES = 1.2  # seconds after a row until the picture is taken: the row comes before what it tells of is drawn
-FACES = {"creature": 4.0, "placeable": 5.5, "door": 6.0}  # meters from which each is looked at
+FACES = {"creature": 2.5, "placeable": 3.5, "door": 4.0}  # meters between each and the player. The camera is a little farther away
+WIDE = {"far": 14.0, "down": 58.0}  # of the camera, for a look at all of it
 HEROES = ("fighter.bic", "ranger.bic", "cleric.bic")  # of those that come with the game
 COUNTED = {"creature": "Creature List", "placeable": "Placeable List", "door": "Door List", "item": "List", "store": "StoreList"}
 QUIET = """[graphics.window]
@@ -83,8 +84,8 @@ class Stop(NamedTuple):
     y: float
     z: float
     way: float  # as a facing of the game: degrees counterclockwise from the east
-    far: float = 5.0  # of the camera behind the player
-    down: float = 70.0  # 0 looks straight down, 89 straight ahead
+    far: float = 2.0  # of the camera behind the player, who can't be seen
+    down: float = 78.0  # 0 looks straight down, 89 straight ahead
     seconds: float = 2.0  # until the row is written
     act: str = "look"
     tag: str = ""  # whom it is about
@@ -108,10 +109,10 @@ def before(ground, x, y, facing=None, far=5.0):
     for step in (0, 1, -1, 2, -2, 3):
         for turn in range(0, 360, 15):
             a, b = x + (far + step) * math.cos(math.radians(turn)), y + (far + step) * math.sin(math.radians(turn))
-            if far + step >= 2 and ground.up(a, b, free=True) is not None:
-                way = turn + 90  # to it, as walk counts: degrees counterclockwise from north
+            if far + step >= 1.5 and ground.up(a, b, free=True) is not None:
+                way, reach = turn + 90, max(1, round(far + step) - 1)  # to it, as walk counts: degrees counterclockwise from north
                 aside = abs((turn - facing + 180) % 360 - 180) if facing is not None else 0
-                spots.append((4 * ground.open_for(a, b, way, math.ceil(far + step)) + 5 * min(5, ground.open_for(a, b, way + 180, 6)) - 3 * abs(step) - aside / 6, a, b, way))
+                spots.append((6 * (ground.open_for(a, b, way, reach) - reach) + 5 * min(3, ground.open_for(a, b, way + 180, 4)) - 3 * abs(step) - aside / 6, a, b, way))
     if not spots:
         a, b, z, way = ground.look_out(x, y)
         return a, b, z, (way + 90) % 360
@@ -144,10 +145,11 @@ def planned(files, haks=(), areas=()):
             facing = math.degrees(math.atan2(float(entry["YOrientation"]), float(entry["XOrientation"]))) if kind == "creature" and "XOrientation" in entry else None
             tag = str(entry.get("Tag", ""))
             return Stop(area, *before(ground, x, y, facing, FACES[kind]), tag=tag if tags.count(tag) == 1 and not (kind == "placeable" and entry.get("Static")) else "", called=scenes.palette_name(entry), **more)
-        for spot in viewpoint.tour(git)[1][-LOOKS:] or [there[0][2:]] * bool(there):
+        spots = viewpoint.tour(git)[1] or [there[0][2:]] * bool(there)
+        middle = spots[-1] if spots else (ground.width * 5, ground.height * 5)
+        looks.append(Stop(area, *before(ground, *middle), **WIDE, called="All of it"))
+        for spot in spots[-LOOKS:]:
             looks.append(stop(*min(there, key=lambda one: math.dist(one[2:], spot))))
-        if not there:
-            looks.append(Stop(area, *(lambda x, y, z, way: (x, y, z, (way + 90) % 360))(*ground.look_out(ground.width * 5, ground.height * 5)), called="the middle"))
         if not talk:
             talk = next((stop(*one, act="talk", seconds=3.0) for one, tag in zip(there, tags) if one[0] == "creature" and str(one[1].get("Conversation", "")) and tags.count(tag) == 1), None)
         if not shop and (store := next((one for one in git.get("StoreList", ()) if str(one.get("Tag", ""))), None)):
@@ -331,7 +333,9 @@ def told(done, stops, files):
             has = {kind: int(n) for kind, n in re.findall(r"(\w+) (\d+)", row["words"])}
             should = counted(module_check.load_gff(files[f"{row['area']}.git"])[0]) if f"{row['area']}.git" in files else {}
             fewer = [f"{many(kind, n)}, but only {has.get(kind, 0)} there" for kind, n in should.items() if has.get(kind, 0) < n]
-            (wrong if fewer else lines).append(f"{row['area']}: " + (f"the module has {'; '.join(fewer)}." if fewer else f"all is there: {', '.join(many(kind, n) for kind, n in should.items() if n) or 'nothing stands in it'}."))
+            still = sum(bool(entry.get("Static")) for entry in module_check.load_gff(files[f"{row['area']}.git"])[0].get("Placeable List", ())) if should else 0
+            here = [many(kind, n) for kind, n in should.items() if n] + [f"{many('thing', still)} that only stand{'s' * (still == 1)} there"] * bool(still)
+            (wrong if fewer else lines).append(f"{row['area']}: " + (f"the module has {'; '.join(fewer)}." if fewer else f"all is there: {', '.join(here) or 'nothing stands in it'}."))
         elif row["what"] == "never":
             wrong.append(f"{row['words']}: the player never came there.")
         elif row["what"] == "seen":

@@ -45,12 +45,12 @@ class Planned(unittest.TestCase):
 
     def test_it_begins_where_the_module_does_and_ends_with_the_shop_and_the_talk(self):
         stops = gametour.planned(module())
-        self.assertEqual([(one.area, one.act, one.called) for one in stops], [("hall", "look", "Ada"), ("cellar", "look", "Chest"), ("hall", "shop", "The smithy"), ("hall", "talk", "Ada")])
+        self.assertEqual([(one.area, one.act, one.called) for one in stops], [("hall", "look", "All of it"), ("hall", "look", "Ada"), ("cellar", "look", "All of it"), ("cellar", "look", "Chest"), ("hall", "shop", "The smithy"), ("hall", "talk", "Ada")])
         self.assertEqual({one.area for one in gametour.planned(module(), areas=["Cellar"])}, {"cellar"})
 
     def test_whoever_is_looked_at_stands_before_the_player_and_shows_their_face(self):
         import math
-        stop, ada = gametour.planned(module())[0], next(iter(load_gff(module()["hall.git"])[0]["Creature List"]))
+        stop, ada = gametour.planned(module())[1], next(iter(load_gff(module()["hall.git"])[0]["Creature List"]))
         x, y = (float(ada[f"{axis}Position"]) for axis in "XY")
         self.assertAlmostEqual(math.degrees(math.atan2(y - stop.y, x - stop.x)) % 360, stop.way, delta=1)
         self.assertGreater(math.cos(math.radians(stop.way + 180) - math.atan2(float(ada["YOrientation"]), float(ada["XOrientation"]))), 0.5)
@@ -85,22 +85,22 @@ class Walked(unittest.TestCase):
 
     def test_the_game_is_led_from_stop_to_stop_and_what_is_there_is_told(self):
         done, said, well = self.walk()
-        self.assertEqual([(row["what"], row["stop"]) for row in done.rows], [("began", 0), ("area", 1), ("seen", 1), ("area", 2), ("seen", 2), ("seen", 3), ("seen", 4), ("over", 5)], said)
-        self.assertEqual((well, done.why, sorted(done.pictures)), (True, "", [1, 2, 3, 4]), said)
-        self.assertIn("hall: all is there: 1 creature, 2 doors, 1 store.", said)
-        self.assertEqual(said[-2:], ["Stop 3, hall: The smithy opens the shop.", "Stop 4, hall: Ada talks to the player."])
+        self.assertEqual([(row["what"], row["stop"]) for row in done.rows], [("began", 0), ("area", 1), ("seen", 1), ("seen", 2), ("area", 3), ("seen", 3), ("seen", 4), ("seen", 5), ("seen", 6), ("over", 7)], said)
+        self.assertEqual((well, done.why, sorted(done.pictures)), (True, "", [1, 2, 3, 4, 5, 6]), said)
+        self.assertIn("hall: all is there: 1 creature, 2 doors, 1 store, 2 things that only stand there.", said)
+        self.assertEqual(said[-2:], ["Stop 5, hall: The smithy opens the shop.", "Stop 6, hall: Ada talks to the player."])
         self.assertFalse(self.home.exists())  # nothing of it is left behind
 
     def test_what_is_missing_in_the_game_is_wrong(self):
         files = module()
         stops = gametour.planned(files)
-        stops[0] = stops[0]._replace(tag="NOBODY", called="The king")
-        stops[1] = stops[1]._replace(area="attic")
+        stops[1] = stops[1]._replace(tag="NOBODY", called="The king")
+        stops[2] = stops[2]._replace(area="attic")
         done, said, well = self.walk(stops=stops, picture=Image.new("RGB", (64, 36)))
         self.assertFalse(well)
-        self.assertIn("WRONG: Stop 1, hall: The king isn't there.", said)
+        self.assertIn("WRONG: Stop 2, hall: The king isn't there.", said)
         self.assertIn("WRONG: attic: the player never came there.", said)
-        self.assertIn("WRONG: Stop 3: nothing can be seen on its picture.", said)
+        self.assertIn("WRONG: Stop 4: nothing can be seen on its picture.", said)
 
     def test_a_game_that_ends_or_stands_still_is_told_and_closed(self):
         for how, more, why in (("breaks", {}, "The game ended by itself"), ("stands", {"each": 1.5}, "After stop 1 nothing happened any more"), ("nobody", {"begins": 6}, "Nobody came into the module within 6 seconds")):
@@ -139,7 +139,7 @@ class Asked(unittest.TestCase):
             said, shot = aurora_mcp.show_in_game("check")
             self.assertEqual({one.area for one in walks.call_args.args[2]}, {"cellar"})  # the hall is in their own module already
             self.assertTrue(said.startswith("ALL OF IT IS THERE: Neverwinter Nights went through a copy of millbrook_agent in "), said)
-            self.assertIn("Stop 1, cellar: Chest.", said)
+            self.assertIn("Stop 2, cellar: Chest.", said)
             self.assertGreater(len(shot.data), 1000)
             self.assertIn("NOTHING WAS STARTED YET", aurora_mcp.show_in_game("check"))  # one yes is for one walk
         self.assertFalse((self.folder / "data" / "walk").exists())

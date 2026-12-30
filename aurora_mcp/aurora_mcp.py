@@ -3925,8 +3925,8 @@ def before_us(file):
 
 @tool
 def show_in_game(how: Literal["", "now", "every module", "off", "play", "choose", "check"] = "", haks: list[str] | None = None) -> list | str:
-    """The user's own game. "play" starts it with the open module, "choose": they pick the character, "check": it goes through a copy by itself, with pictures, and tells what is missing.
-    "now": haks loose in development, so a running game shows each change. "every module": also on servers, only looks and sounds. "off": away again. "": what is there.
+    """The user's game. "play" starts it with the open module, "choose": they pick the character, "check": it goes through a copy by itself, with pictures, and tells what is missing.
+    "now": haks loose in development, so a running game shows changes. "every module": also on servers, only looks and sounds. "off": away. "": what is there.
 
     Without haks: those of the open module made here. play, choose, check: it asks the user before each start, and says what it asks. Save first: the game reads the module as it is in its file. What it
     started with play or choose it never closes. check has a folder and a character of its own, goes first to the areas that are new or changed, and at the end to a merchant and to somebody who talks.

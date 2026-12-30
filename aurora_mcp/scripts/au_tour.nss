@@ -151,6 +151,8 @@ void Begins(object oPC, int nTries)
         if (nTries > 0) DelayCommand(0.5, Begins(oPC, nTries - 1));
         return;
     }
+    SetCameraLimits(oPC, 1.0, 89.0, 1.0, 40.0); // whatever the player's own settings say
+    ApplyEffectToObject(DURATION_TYPE_PERMANENT, EffectVisualEffect(VFX_DUR_CUTSCENE_INVISIBILITY), oPC); // the camera stands behind them, and they would be in the middle of each picture
     Written(0, "began", oPC, OBJECT_INVALID, GetTag(GetModule()) + " " + IntToString(GetPlayerBuildVersionMajor(oPC)) + "." + IntToString(GetPlayerBuildVersionMinor(oPC)));
     Goes(1, oPC);
 }
