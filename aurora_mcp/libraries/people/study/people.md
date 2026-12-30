@@ -101,7 +101,7 @@ The last one is `edit_blueprint`: it copies or changes any creature, standard on
 <details>
 <summary><b>Where they stand, if you don't say it</b></summary>
 
-What somebody does decides it. A smith stands by the forge, a guard at the door, a king on the throne, a fisherman near the water. Say *"next to the well"*, *"by the hearth"*, *"around the campfire"*, *"at the door"* or *"facing the gate"* to choose yourself, with the word that you would use: a hearth is found as the fireplace, *the mill* as the windmill, and *the water* or a pier that isn't there is the edge of the water. Or put coordinates in meters. See the guide `life` for what people can do.
+What somebody does decides it. A smith stands by the forge, a guard at the door, a king on the throne, a fisherman near the water. Say *"next to the well"*, *"by the hearth"*, *"around the campfire"*, *"at the door"* or *"facing the gate"* to choose yourself, with the word that you would use: a hearth is found as the fireplace, *the mill* as the windmill, and *the water* or a pier that isn't there is the edge of the water. *"Looks to the south"* and *"faces the north-east"* turn somebody that way. Or put coordinates in meters. See the guide `life` for what people can do.
 
 </details>
 
@@ -109,6 +109,7 @@ What somebody does decides it. A smith stands by the forge, a guard at the door,
 
 | It happens | Why, and what to do |
 |---|---|
+| *"Dark hair"* is not as dark as you meant | It is a dark brown, as *"light"* or *"fair"* hair is blond. *"Black hair"* is black |
 | A storm knight looks like any knight | The answer says that `'storm' is only in its name`. Say what it shows: *"in blue plate with a gray cloak, holding a glowing spear"* |
 | A brown wolf is gray | An animal of the game is one whole model with one coat. The answer names the ones beside it in the palette, such as Dire Wolf and Winter Wolf. For another coat: `make_monster` without a model repaints one |
 | A sash or a belt cannot be seen | A coat, an apron or a dress hangs over it. If you name no clothes, some without a coat are chosen, for a woman too. If you do name them, the answer says what hides it |
