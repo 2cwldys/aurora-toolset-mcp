@@ -4308,7 +4308,7 @@ def put(work, wheres, wanted):
             where = whereto.Where(wheres[first[0]].area) if before is None else whereto.Where(wishes[before][0].area, next_to=(before, ""))
         if want and where and (there := [(o["x"], o["y"]) for o in objects_in(own_files()[f"{where[0]}.git"]) if o["resref"].lower() == want.code]):
             told = where.x is not None and not where.next_to
-            if told and min(math.dist(spot, (where.x, where.y)) for spot in there) < 0.5 or not want.again and (want.kind == "creature" or not told):  # it was changed, or the same call came again
+            if told and min(math.dist(spot, (where.x, where.y)) for spot in there) < 0.5 or not want.again and where.around != whereto.ALL_AROUND and (want.kind == "creature" or not told):  # it was changed, or the same call came again. A hedge around another place is another hedge
                 text.append(f"{want.title}: {len(there)} in {where.area} already, at {', '.join(f'({a:g}, {b:g})' for a, b in there[:8])} m. For another one "
                             + ("say only the name and a new place." if want.kind == "creature" else "give x and y."))
                 LAST[:], want = [(where.area, *there[-1])], None

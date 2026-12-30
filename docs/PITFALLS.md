@@ -2669,6 +2669,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **A hedge around the second well was "there already".** The area had a hedge, around the first one. The same call that comes twice shall make nothing twice, but the same thing around another place
+  is another one: a ring finds out by itself whether it stands. Test: test_grown.Grown.test_a_hedge_around_a_place_leaves_a_way_in.
 - **An example on a page of the wiki did not work.** *"A caravan rests in the desert"* was written there because a test had *"a caravan stop in the desert"*. The first one became a cart that nobody
   can make. Whatever a page shows as something to say is said once to the program before the page goes out. A caravan or a circus that rests somewhere is a place there, a dragon that rests is a
   dragon. Test: test_sites.Sites.test_a_caravan_that_rests_is_a_place_and_a_dragon_is_not.
