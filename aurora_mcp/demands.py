@@ -249,6 +249,10 @@ def is_named(words, end, some):
         one.kind == "person" and one.many == 1 and set(said) <= set(re.findall(r"[^\W_][\w'’-]*", one.words)) for one in some)
 
 
+NAMES_A_THING = re.compile(r"\s+(?:lamps?|lights?|lanterns?|signs?|troughs?|barrels?|jugs?|buckets?|pumps?|tanks?|wheels?|mills?|lil(?:y|ies)|bottles?|skins?|jars?|butts?|urchins?|musicians?|vendors?|sellers?|traders?|preachers?|performers?|artists?|cleaners?|sweepers?|dogs?|cats?|kids?|children)\b", re.I)  # "a street lamp" and "a tavern sign" ask for no street and no tavern
+WHERE_NOW = re.compile(r"(?:outside|inside|front of (?:the|his|her|their|its|it)(?: [\w'’-]+)?)", re.I)  # "Outside, in the market square, a crier ..", "In front of the courthouse lies the market square"
+
+
 def unheard(wish, some):
     """What is left of the wish: a demand for each piece of a sentence that says something and that no library heard"""
     left = list(wish)
@@ -267,6 +271,7 @@ def unheard(wish, some):
                     or is_named(wish[first:last], last, some)
                     or wish[first:last].lower() in ("room", "place", "area") and re.search(r"\b(?:of|in|from|across|through) the\s+$", wish[:first], re.I)  # "in the middle of the room" is said already
                     or wish[first:last].lower() in {one.place.lower() for one in some if one.kind == "area"}  # "on the green of Applewick": the area is called so
+                    or WHERE_NOW.fullmatch(wish[first:last]) and any(one.place and 0 <= one.start - last < 60 for one in some) and any(one.kind == "area" for one in some)  # who comes then has that place
                     or re.fullmatch(rf"{NUMBER.pattern} of (?:them|these|those) \w+", wish[first:last], re.I) and any(one.kind == "person" and 0 < one.start - last < 3 for one in some)):  # "in six of them lie sick people"
                 out.append(Demand(wish[first:last], start=first, why=UNHEARD))  # but "In the forest a hermit sleeps", after "a forest in the north", says only where he is
         start = end[1]

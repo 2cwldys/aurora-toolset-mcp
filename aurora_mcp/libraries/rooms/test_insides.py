@@ -800,6 +800,14 @@ class Insides(unittest.TestCase):
         with mock.patch.dict(SETS, ttr01=MEADOW):  # nothing was asked for in it, so it isn't taken for a cave
             self.assertRegex("\n".join(Pretend().begin("Millbrook")[1]), "nearest one that is known: open country")
 
+    def test_another_word_for_a_place_is_that_place(self):
+        """A gym, a hallway and a prison cell were twelve by twelve tiles of open country"""
+        self.assertEqual([insides.plainer(words) for words in ("a gym", "Old Gym", "a small gym with a bench", "a wood", "a wood carving", "a cellar with a secret passage", "a hut", "a cell phone")],
+                         [("a training hall", "gym"), ("Old training hall", "Gym"), ("a small training hall with a bench", "gym"), ("a forest", "wood"), ("a wood carving", ""), ("a cellar with a secret passage", ""), ("a hut", ""), ("a cell phone", "")])
+        kinds = {known: insides.fitting(known) for known, *_ in insides.SAME_AS}
+        self.assertFalse([known for known, found in kinds.items() if not found])  # each of them is known, or it would be no help
+        self.assertFalse([known for known in kinds if insides.plainer(f"a {known}")[1]])  # and is no other word for a third one
+
     def test_a_kind_of_place_that_nobody_knows_becomes_the_nearest_one(self):
         """It was refused, and with it all that was to stand in it"""
         for name, rooms, heard, file, became in (("Frobnicary", "a frobnicary", "A frobnicary with two tables", "ttr01", "open country"), ("Old Tavren", "", "", "tin01", "tavern"), ("Frobnicary", "", "A frobnicary in the jungle. Inside a cave", "ttz01", "jungle"),

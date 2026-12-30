@@ -85,7 +85,7 @@ def hears(wish, so_far=()):
             taken.append((start, hit.end()))
     for hit in rooms.KINDS.finditer(wish.lower()):
         after = wish[hit.end():].lower()
-        if not free(*hit.span()) or re.match(r"['’-]", after) or after[:1] == " " and any(start == 1 for start, _, _ in furniture.spans(after)):  # "a kitchen table" is no room
+        if not free(*hit.span()) or re.match(r"['’-]", after) or demands.NAMES_A_THING.match(after) or after[:1] == " " and any(start == 1 for start, _, _ in furniture.spans(after)):  # "a kitchen table" is no room
             continue
         start = demands.whole(wish, hit.start())
         words = wish[start:hit.end()]

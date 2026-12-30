@@ -1,5 +1,6 @@
 """Tests of the places of a wish: which there are, what lies behind what, and who and what belongs into which. Neither the game nor the toolset is needed"""
 import io
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -38,6 +39,35 @@ class Sites(unittest.TestCase):
         self.assertEqual([*made], ["Frozen Valley", "Mill"])
         self.assertEqual((made["Frozen Valley"]["rooms"], made["Mill"]["inside_of"]), ("a mill", "Frozen Valley > mill"))
         self.assertEqual({one.words: one.place for one in demands.heard(wish) if one.kind == "person"}, {"A shepherd": "Frozen Valley", "a miller": "Mill"})
+
+    def test_outside_in_the_market_square_is_a_place(self):
+        """The crier stood in a town that had no square, for only "Outside" was heard. And a square in front of the house became a room in it"""
+        rooms = lambda wish: {name: one["rooms"] for name, one in self.calls(wish).items()}
+        self.assertEqual(rooms("A courtroom in a rich town. A judge sits there. Outside, in the market square, a crier calls out the news."), {"Rich Town": "a market square, a house", "Courtroom": "a courtroom"})
+        wish = "A courtroom. A judge sits there. In front of the courthouse lies the market square, where a crier calls out the news."
+        self.assertEqual(rooms(wish), {"Market Square": "a market square, a house", "Courtroom": "a courtroom"})
+        self.assertEqual(self.places(wish) | {}, {"A judge": "Courtroom", "a crier": "Market Square"})
+        self.assertFalse([one.words for one in demands.heard(wish) if not one.kind])
+        self.assertEqual([*self.calls("A tavern. A bard plays. Outside, in the yard, two dogs bark.")], ["Tavern Yard", "Tavern"])
+
+    def test_everyday_words_for_places_are_places(self):
+        """Of 130 such words 37 began no place: "A yard. A bard sings there" was built nowhere, and nothing said so"""
+        words = """yard backyard farmyard hallway gatehouse watchtower cell sauna gym mosque pagoda pyramid igloo treehouse shipwreck lagoon thicket wasteland hilltop hotel restaurant morgue courtyard garden field alley park clearing
+                   orchard plaza dock harbor beach cave grove swamp canyon battlefield lair mine jail bathhouse school library museum theatre monastery temple palace cottage hut brewery bakery smithy warehouse inn tavern kitchen cellar""".split()
+        for word in words:
+            a = "an" if word[0] in "aeiou" else "a"
+            for wish in (f"{a.title()} {word}. A bard sings there.", f"A bard sings in {a} {word}.", f"In {a} {word} two men talk."):
+                with self.subTest(wish):
+                    self.assertEqual([one["rooms"].split()[-1] for one in self.calls(wish).values()][:1], [word])
+        for wish in ("A fountain. Two boys play there.", "A dragon. It sleeps there.", "A table. A lamp stands there."):
+            with self.subTest(wish):
+                self.assertEqual(self.calls(wish), {})
+
+    def test_a_street_lamp_is_no_street(self):
+        for wish, places in (("A yard. A guard stands beside a street lamp.", ["Yard"]), ("A tavern. The tavern cat sleeps by the water trough.", ["Tavern"]), ("A temple with a temple cat", ["Temple"])):
+            with self.subTest(wish):
+                self.assertEqual([*self.calls(wish)], places)
+                self.assertFalse([one.words for one in demands.heard(wish) if one.kind in ("area", "room") and re.search("street|water|temple cat", one.words)])
 
     def test_what_hangs_behind_the_throne_comes_with_its_room(self):
         """In a call of its own it found the room's banners there, and the portrait of the queen hung 2 m to the side"""

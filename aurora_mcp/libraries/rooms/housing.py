@@ -66,9 +66,11 @@ def shorter(work, name, tileset, width, height, rooms):
 def left_open(work, name, tileset, width, height, rooms, mood):
     """What the user didn't say about a new area. Words such as "castle", "cave" or "forest" tell the tileset, and what shall be in it how large it must be.
     -> (tileset, width, height, rooms, mood, [what was chosen])"""
-    rooms = rooms or (insides.one_room(name) if not tileset or insides.roofed(tileset) else "")
-    found, world = insides.fitting(name, rooms, mood), worlds.now(name)
-    unknown = []
+    known, other = insides.plainer(name) if not tileset else (name, "")
+    rooms, more = insides.plainer(rooms) if not tileset else (rooms, "")
+    rooms = rooms or (insides.one_room(known) if not tileset or insides.roofed(tileset) else "")
+    found, world = insides.fitting(known, rooms, mood), worlds.now(name)
+    unknown = [f"A {(more or other).lower()} is planned like this: {rooms if more else known}. That is the nearest kind of place that is known. If the user wants something else in it, say it in rooms"] if more or other and not rooms else []
     if found and not tileset and found[0] in insides.CLIMATED and (file := insides.in_climate(found[0], world.climate())) != found[0]:
         found = file, *found[1:]
     if not tileset and not found:

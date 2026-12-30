@@ -29,6 +29,7 @@ LAND = re.compile(rf"\b(?:{'|'.join(f'(?P<g{n}>{said})' for n, said in enumerate
 DRAWN = re.compile(r"\b(?:painted|drawn|carved|embroidered)\s+$|\b(?:painting|picture|drawing|model|map)s?\s+of\s+(?:(?:the|an?)\s+)?(?:[\w-]+\s+)?$", re.I)  # "a painted forest as scenery" has no trees
 TOWNS = re.compile(rf"\b(?:(?:harbou?r|fishing|mining|farming|mountain|market|trading|port|desert|forest)\s+)?(?:{TOWN})\b(?!['’]|\s+(?:gates?|walls?|squares?|guards?|masters?|hall|watch|folk|houses?|interior)\b)", re.I)
 KNOWN = re.compile(r"\b(?:between|at|to|from|by|near|on|in|over|behind|before|beside|around|of|watch(?:es)?|guards?|into|through|along|beyond)\s+(?:the|his|her|their|its)\s+(?:[\w-]+\s+)?$", re.I)  # "walks to the inn" asks for a walk
+NEW_THERE = re.compile(r"(?:^|[.;!?\n])\s*outside\s*,?\s+(?:in|on|at|along)\s+(?:the|its)\s+(?:[\w-]+\s+)?$", re.I)  # "Outside, in the market square": nobody spoke of one before
 NO = re.compile(r"\b(?:no|without(?: any)?)\s+$", re.I)
 
 
@@ -41,7 +42,7 @@ def hears(wish, so_far=()):
         if sided:  # "water along the south" was only "water", and lay anywhere
             end = side.end() if (side := AT_SIDE.match(wish, end)) else end
             start = side.start() if end == hit.end() and (side := SIDE_FIRST.search(wish[:start])) else start
-        if KNOWN.search(wish[:hit.start()]) or one in known or any(start < b and a < end for a, b in taken):
+        if demands.NAMES_A_THING.match(wish, hit.end()) or KNOWN.search(wish[:hit.start()]) and not (kind == "area" and NEW_THERE.search(wish[:hit.start()])) or one in known or any(start < b and a < end for a, b in taken):
             return
         known.add(one)
         no = NO.search(wish[:start])
