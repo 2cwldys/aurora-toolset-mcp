@@ -48,7 +48,7 @@ COOKING = [thing("stove", 42, 5), thing("barrel", 44, 5), thing("cauldron", 45, 
 class Fittings(unittest.TestCase):
     def setUp(self):
         self.interior, self.title, self.name = True, "Castle Interior", "The Hall"
-        plan = SimpleNamespace(tileset=lambda area: SimpleNamespace(interior=self.interior, title=self.title), shown=lambda area: self.name, land=lambda area: "land")
+        plan = SimpleNamespace(tileset=lambda area: SimpleNamespace(interior=self.interior, title=self.title), shown=lambda area: self.name, land=lambda area: "land", haks=lambda: ())
         for what, name, does in ((fittings, "rows", lambda: PALETTE), (fittings.plans, "Plan", lambda *_: plan), (fittings.roomsense, "found", lambda land: {1: HALL, 2: KITCHEN}), (fittings.roomsense, "ready", lambda land, tiles: "")):
             here = mock.patch.object(what, name, does)
             here.start()
@@ -199,6 +199,15 @@ class Fittings(unittest.TestCase):
             gff.write(out, root, b"GIT ")
             demand = demands.Demand("behind the judge", "thing", about="A painting", start=1)
             self.assertEqual(fittings.checks(demand, files | {"hall.git": out.getvalue()}, ("hall",))[0], state, (x, y))
+
+    def test_behind_a_throne_is_the_wall_at_its_back(self):
+        """What hung 5 m away in any direction was behind it, and what hung right behind it at the end of the hall was not"""
+        throne = thing("throne", 10, 5)
+        throne["Bearing"] = gff.Float(math.radians(270))  # it looks to the west, and its back is to the east
+        for x, y, way, state in ((19.8, 5, 270, THERE), (19.8, 6.2, 270, THERE), (19.8, 8, 270, WRONG), (10, 9.8, 0, WRONG), (6, 5, 90, WRONG)):
+            painting = thing("painting", x, y)
+            painting["Bearing"] = gff.Float(math.radians(way))
+            self.assertEqual(self.states("a throne and a painting behind the throne", area(throne, painting))[-1], ("behind the throne", state), (x, y))
 
     def test_the_table_that_somebody_sits_behind(self):
         """Nothing asked for it: "behind a high table" was only how the judge sits"""

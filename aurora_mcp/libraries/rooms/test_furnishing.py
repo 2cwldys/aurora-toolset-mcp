@@ -19,6 +19,8 @@ from nwn import erf, gff
 from nwn.types import FileMagic
 
 import arrange
+import demands
+import fittings
 import fixed
 import footprint  # noqa: E402
 import aurora_mcp
@@ -937,10 +939,10 @@ class Furnishing(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Nothing was changed"):
                 plan.room_called(area, where)
         self.assertIn("kitchen at ", plan.rooms_told(plan.rooms_in(area)))
-        plan.drv.rooms = {area: {1: {(99, 99)}}}  # the area was changed since
-        self.assertNotIn((99, 99), plan.rooms_in(area)[1][0])
         for what, kind in (("two beds", "bedroom"), ("a stove", "kitchen")):
             self.assertIn(f"room {kinds[kind]} of", "\n".join(plan.fitted_out(area, what)))
+        plan.drv.rooms = {area: {1: {(99, 99)}}}  # the area was changed since
+        self.assertNotIn((99, 99), plan.rooms_in(area)[1][0])
 
     def test_one_of_the_users_own_pieces_is_known_by_its_look(self):
         store = furniture.Store()
@@ -1219,8 +1221,6 @@ class Tools(unittest.TestCase):
             every = {1: every[1]}  # nothing but the way out is there
             self.assertEqual(plan.room_called("thecourt", "")[0], 1)
 
-    def test_nothing_stands_behind_the_way_out(self):
-        """The door of a Corridor Exit stands 4 m before the end of its tile, and a barrel was put behind it"""
     def test_a_thing_for_no_room_comes_to_the_one_where_it_belongs(self):
         """A cage came into the largest room, and two beds into the chapel, for a ready-made bedroom was left out before anybody looked"""
         self.court()
@@ -1255,6 +1255,8 @@ class Tools(unittest.TestCase):
         self.assertNotIn("nobody and nothing", said)
         seen(said)
 
+    def test_nothing_stands_behind_the_way_out(self):
+        """The door of a Corridor Exit stands 4 m before the end of its tile, and a barrel was put behind it"""
         flat = [0.0 if 12 <= n // space.CELLS < 28 else None for n in range(space.CELLS ** 2)]  # 4 m wide, from one side of the tile to the other
         def ends(door, *beyond):
             """From where to where the floor of the room goes, in meters. beyond: the tiles where the corridor goes on"""

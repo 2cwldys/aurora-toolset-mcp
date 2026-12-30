@@ -162,6 +162,7 @@ def furnished(plan, area, goal):
             what = f"is furnished as {placed.article(made.kind)}, {made.style}" if recipe else "has what was named for it"
             own = f", with seats at {placed.counted('table', made.own)} of the tileset" if made.own else ""
             out.append(f"Room {n} {what}: {placed.in_words(made.new) or 'nothing'}{own}" + (f". NO ROOM was left for {left}" if left else "") + f". Spots: {placed.spots(made)}")
+            out += [f"In room {n}, {astray(role, its, far)}" for role, its, far in made.strayed]
     return out
 
 
@@ -241,6 +242,8 @@ NEXT_TO = re.compile(r"\b(?P<how>behind|before|in front of|beside|next to|near|a
 def nowhere(words, asks):
     """What to say of a place that these words name and nobody understood: "behind the dragon" where none is. It was hung up somewhere else in silence -> [a line]"""
     if not any(many and not its for _, many, its in asks) or not (hit := NEXT_TO.search(words)):
+        return []
+    if {role for *_, role in furniture.spans(hit["who"])} & {its.partition(" ")[2] for _, many, its in asks if many}:  # "a throne and a painting behind the throne": it comes along
         return []
     return [f"NOT as said: nobody and nothing there is known as {hit['who']!r}, so {hit['how'].lower()} it was not possible. It stands where there was room; where=\"x, y\" puts it exactly there"]
 
@@ -390,6 +393,12 @@ def fitted_out(plan, area, words, where="", anew=False):
     return out + full
 
 
+def astray(role, its, far, who=""):
+    """What is said of something that hangs as near as the walls allow, and that isn't where it was wanted"""
+    relation, _, other = its.partition(" ")
+    return f"NOT as said: the wall has no room right {relation} {who if other == furniture.SOMEBODY else f'the {other}'}, so the {role} hangs {max(far, 1):.0f} m {'to the side' if far < 9 and relation == 'behind' and other != furniture.SOMEBODY else 'from there'}"
+
+
 def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=""):
     """One room of those above. It gets the name in these words if it has none, or if all in it is new"""
     kept = plan.drv.check.kept
@@ -446,7 +455,8 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=
         if there_already:
             return [f"OK, saved: what was in {name} already has its name now: {', '.join(there_already.values())}"]
         if have := made.had or not him and ([thing for thing in there if made.room.cell(thing.x, thing.y) in made.room.high and thing.role in {role for role, *_ in made.missing}]):
-            return [f"OK, nothing to do: room {n} of {name} has that already, {', '.join(f'{thing.role} at {thing.x:.1f}, {thing.y:.1f}' for thing in have[:4])}. Nothing was changed; anew=true furnishes it afresh."]
+            return [f"OK, nothing to do: room {n} of {name} has that already, {', '.join(f'{thing.role} at {thing.x:.1f}, {thing.y:.1f}' for thing in have[:4])}. Nothing was changed; anew=true furnishes it afresh.",
+                    *(astray(role, its, far, who) for role, its, far in made.strayed)]
         raise ValueError(f"No room is left in room {n} of {name} for {', '.join(f"{role.partition('=')[0]} {its.replace(furniture.SOMEBODY, who) if him else ''}".strip() for role, _, its in made.missing) or words}, for the ways to the doors, an altar and a throne stay free. Take another room, or anew=true: it takes away ALL that stands there. Nothing was changed.")
     plan.layouts[area, n] = made
     kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], told, store, made.gone)
@@ -461,7 +471,7 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=
         if many and relation in ("beside", "before", "behind", "above") and other != furniture.SOMEBODY and not any(interiors.near_it(thing, [("", 1, its)]) for thing in made.things):
             out.append(f"NOT as said: no {other} is there, so {placed.counted(role, many)} {relation} it was not possible. It stands where there was room")
     for role, its, far in made.strayed:
-        out.append(f"NOT as said: nothing was free right {its.replace(furniture.SOMEBODY, who)}, so the {role} hangs {far:.0f} m from there")
+        out.append(astray(role, its, far, who))
     if made.gone:
         out.append(f"Made way for it: {placed.in_words(made.gone)}")
     if made.missing:

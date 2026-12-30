@@ -2537,6 +2537,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Two beds in the chapel** (`interiors.rooms_for`, `jobs.room_called`): with no room named, a thing came into the largest one. Where it belongs, `SIGNS` knew for most things, and `ITS_ROOMS` tells the others: a cage to the
   prison, else to the guard room. That room may be a ready-made piece, and those are no choice for a thing that fits anywhere: look for the room where it belongs before they are left out. Tests:
   `test_a_thing_for_no_room_comes_to_the_one_where_it_belongs`, `test_which_room_is_meant`.
+- **The painting behind the throne hung beside it** (`interiors.aside`, `fittings.at_the_back`): 2.5 m to the side, for the room had hung a banner there that nobody asked for. furnish said OK and the check said wrong, each with a
+  measure of its own. What is asked for comes first now, in a new room. In one that is furnished nothing is taken down: the answer says how far to the side it hangs. Both measure with `aside` and `in_line`. Tests:
+  `test_what_hangs_behind_a_thing_hangs_in_line_with_it`, `test_behind_a_throne_is_the_wall_at_its_back`.
 - **A cage behind the locked door** (`jobs.room_called`, `space.Room.without_outside`): with no room named, a thing for a jail came into its Corridor Exit, for all rooms of a castle are ready-made and the way out was the first. It
   is no room to choose now. Its door stands 4 m before the end of the tile, and the floor behind it counted: what lies between a way out and the end of its tile is left out, from 1.5 to 6 m. A pirate ship had a barrel there, too, and its kept result was green. Tests:
   `test_a_thing_for_no_room_comes_into_one_and_not_into_the_way_out`, `test_nothing_stands_behind_the_way_out`.

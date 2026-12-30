@@ -764,7 +764,7 @@ def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=Non
         layout.ways_to(("altar", "throne"))
         layout.in_rows = {role: (many, int(where.split()[1])) for role, many, where in asks if where.startswith("rows ") and many}
         layout.guests, layout.only, layout.at, layout.him, layout.strayed = guests, [*said.values()], at and layout.frame.of(*at), him, []
-        layout.doors = doors
+        layout.doors, layout.asked = doors, {role for role, many, _ in asks if many}
         layout.sky = None if names is None else openair.Scene(layout, names)
         for role, many, where in ahead:  # what found no place, or not enough of them, comes first in the second try
             if not tableless(layout, role, where):
@@ -896,6 +896,18 @@ def under_the_sky(a, role, many, where):
 
 
 ASTRAY = 4.0  # m: farther away nobody sees that a picture belongs to somebody
+GIVE_WAY = ("banner", "great banner", "shield", "trophy", "painting", "wall map", "window")  # what a room brings for its walls
+
+
+def aside(spot, thing):
+    """How far something hangs to the side of the line through a thing and its back, in meters. What hangs before it hangs as far from there as it is"""
+    way, x, y = math.radians(thing.turn), spot[0] - thing.x, spot[1] - thing.y
+    return abs(x * math.cos(way) + y * math.sin(way)) if y * math.cos(way) - x * math.sin(way) > 0 else math.hypot(x, y)
+
+
+def in_line(piece):
+    """So many meters to the side something still hangs behind this piece"""
+    return max(1.5, piece.wide / 2)
 
 
 def at_his(a, role, him):
@@ -915,7 +927,7 @@ def extra(a, role, many, where=""):
     if (done := under_the_sky(a, role, many, where)) is not None:
         return done
     where, _, side = where.partition(" ") if where in ("corner left", "corner right") else (where, "", "")
-    f, before, had = a.frame, len(a.things), sum(thing.role == role for thing in a.things)
+    f, before, had, kept = a.frame, len(a.things), sum(thing.role == role for thing in a.things), len(a.had)
     spots = {"head": (f.long, 0), "door": (0.3, 0) if role not in FREE and "table" not in role else (3.0, 3.2), "middle": (f.long / 2, 0)}
     walls = SIDES
     if where in ("left", "right"):
@@ -949,15 +961,29 @@ def extra(a, role, many, where=""):
         return len(a.things) - before
     if role in HANGING and beside and relation in ("behind", "above"):
         back = a.behind(beside)
-        if there := [thing for thing in a.things[:a.old] if thing.role == role and math.dist(f.of(thing.x, thing.y), back) <= ASTRAY][:many]:  # it hangs there already
+        a_thing = other != furniture.SOMEBODY and relation == "behind"
+        far_off = lambda thing: aside((thing.x, thing.y), beside) if a_thing else min(math.dist(f.of(thing.x, thing.y), spot) for spot in (back, f.of(beside.x, beside.y)))
+        most = in_line(beside.piece) + (many // 2) * max(1.5, a.piece(role, 0).wide + 0.1) if a_thing else ASTRAY  # several hang to both sides
+        close = [thing for thing in a.things[:a.old] if thing.role == role and (far_off(thing) <= 2 * ASTRAY if a_thing else math.dist(f.of(thing.x, thing.y), back) <= ASTRAY)]
+        if there := [thing for thing in close if not a_thing or far_off(thing) <= most][:many]:  # it hangs there already
             a.had += there
             many -= len(there)
         if many < 1:
             return len(there)
         if relation == "above" and other != furniture.SOMEBODY:
             a.over(role, beside)
-        a.hang(role, SIDES, many - (len(a.things) - before), apart=1.5, near=back)
-        a.strayed += [(role, where, far) for thing in a.things[before:] if thing.role == role and (far := min(math.dist(f.of(thing.x, thing.y), spot) for spot in (back, f.of(beside.x, beside.y)))) > ASTRAY]
+        # the banners that a new room brings of itself make way for what was asked for, and hang there again if it left them room
+        loose = [thing for thing in a.new if a_thing and thing.role in GIVE_WAY and thing.role not in {role, *a.asked} and aside((thing.x, thing.y), beside) < most + 3 and math.dist(f.of(thing.x, thing.y), back) < most + 3]
+        a.things[:] = [thing for thing in a.things if not any(thing is one for one in loose)]
+        hung = a.hang(role, SIDES, many - (len(a.things) - before + len(loose)), apart=1.5, near=back)
+        a.things += [thing for thing in loose if all(math.dist((thing.x, thing.y), spot) >= far for spot, far in a.beside(thing.piece, thing.role, 0))]
+        beyond = [thing for thing in hung if far_off(thing) > most]
+        for thing, other_one in zip(list(beyond), sorted((thing for thing in close if all(thing is not one for one in a.had)), key=far_off)):
+            if far_off(other_one) <= far_off(thing) + 0.5:  # another one would hang no better than what is there
+                a.things[:] = [one for one in a.things if one is not thing]
+                a.had.append(other_one)  # and it counts as found
+                beyond[next(n for n, one in enumerate(beyond) if one is thing)] = other_one
+        a.strayed += [(role, where, far_off(thing)) for thing in beyond]
     elif role in HANGING:
         a.hang(role, ("head",) if where == "head" else ("entry",) if where == "door" else walls, many, apart=1.5, near=spots.get(where))
     elif role in ("rug", "round rug", "runner"):
@@ -1006,7 +1032,7 @@ def extra(a, role, many, where=""):
                 a.seat(desk)
     while role in INSTEAD and sum(thing.role == role for thing in a.things) - had < many and a.instead(role, INSTEAD[role], spots.get(where) or (f.long, 0)):
         pass
-    return sum(thing.role == role for thing in a.things) - had
+    return sum(thing.role == role for thing in a.things) - had + len(a.had) - kept
 
 
 # how one sees what a room is: the first of these that is in it, so often
@@ -1014,17 +1040,6 @@ SIGNS = (("bar", 1, "tavern"), ("stove", 1, "kitchen"), ("forge", 1, "smithy"), 
          ("bunk", 1, "barracks"), ("bed", 3, "guest room"), ("large bed", 1, "bedroom"), ("bed", 1, "bedroom"), ("alchemy", 1, "laboratory"), ("counter", 1, "shop"), ("torture", 1, "prison"), ("bookcase", 3, "library"),
          ("treasure", 3, "treasury"), ("weapon rack", 2, "armory"), ("campfire", 1, "camp"), ("long table", 1, "dining hall"), ("desk", 1, "study"), ("couch", 1, "living room"), ("fireplace", 1, "living room"),
          ("hay", 2, "stable"), ("crate", 2, "storage room"), ("barrel", 2, "storage room"))
-
-
-CLEAR = ("tavern", "kitchen", "smithy", "chapel", "throne room", "crypt", "barracks", "guest room", "bedroom", "laboratory")  # who sees one of their things looks no further
-PAIRS = (({"desk": 1, "bench": 4}, "classroom"), ({"runner": 1, "statue": 3}, "entrance hall"))  # what no single thing tells
-
-
-def kind_of(roles):
-    """What a room is in which these things stand, or "" """
-    many = collections.Counter(roles)
-    kind = next((kind for role, least, kind in SIGNS if many[role] >= least), "")
-    return kind if kind in CLEAR else next((pair for those, pair in PAIRS if all(many[role] >= least for role, least in those.items())), kind)
 
 
 ITS_ROOMS = {"cage": ("prison", "barracks"), "torture": ("prison",), "bookcase": ("library", "study"), "pew": ("chapel",), "lectern": ("chapel", "classroom"), "cauldron": ("laboratory", "kitchen"), "vat": ("brewery",),
@@ -1039,5 +1054,16 @@ def rooms_for(asks):
         if many and kinds:
             return role, list(dict.fromkeys(filter(None, map(recipe_of, kinds))))
     return "", []
+
+
+CLEAR = ("tavern", "kitchen", "smithy", "chapel", "throne room", "crypt", "barracks", "guest room", "bedroom", "laboratory")  # who sees one of their things looks no further
+PAIRS = (({"desk": 1, "bench": 4}, "classroom"), ({"runner": 1, "statue": 3}, "entrance hall"))  # what no single thing tells
+
+
+def kind_of(roles):
+    """What a room is in which these things stand, or "" """
+    many = collections.Counter(roles)
+    kind = next((kind for role, least, kind in SIGNS if many[role] >= least), "")
+    return kind if kind in CLEAR else next((pair for those, pair in PAIRS if all(many[role] >= least for role, least in those.items())), kind)
 
 

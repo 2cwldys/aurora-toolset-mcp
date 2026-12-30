@@ -311,7 +311,7 @@ def thing_checked(demand, plan, files, areas):
         others = [(area, Item(entry)) for area, entry in demands.meant(place[2], files, areas)]
         if not there or not others:
             return MISSING, f"no {(demand.about if not there else place[2])} there"
-        good = any(area == where and item.entry is not one.entry and (at_the_back(item, one, plan, area) if how == "behind" and "XOrientation" in one.entry and item.roles & {*interiors.HANGING} else math.dist(item.at, one.at) <= most) and (how not in ("on", "upon") or item.up > one.up + 0.2) for area, item in there for where, one in others)
+        good = any(area == where and item.entry is not one.entry and (at_the_back(item, one, plan, area) if how == "behind" and ("XOrientation" in one.entry or "Bearing" in one.entry) and item.roles & {*interiors.HANGING} else math.dist(item.at, one.at) <= most) and (how not in ("on", "upon") or item.up > one.up + 0.2) for area, item in there for where, one in others)
         return (THERE, "") if good else (WRONG, "it stands somewhere else")
     wanted = demands.LEAVE_OUT.sub("", re.sub(r"^(?:no|without(?: any)?)\s+", "", demand.words, flags=re.I))
     its = items_like(wanted)
@@ -332,12 +332,16 @@ def lies_in(item, part, plan, area):
 
 def at_the_back(item, one, plan, area):
     """Whether something hangs on the wall that one sees behind somebody: that may be the other end of a hall, and nothing is more behind them. What hangs in the next room nobody sees there"""
-    x, y = -float(one.entry["XOrientation"]), -float(one.entry["YOrientation"])
+    if "XOrientation" in one.entry:
+        (x, y), most = (-float(one.entry["XOrientation"]), -float(one.entry["YOrientation"])), interiors.ASTRAY + 1
+    else:  # a throne, and as furnish hangs it: see interiors.in_line
+        turn, piece = float(one.entry["Bearing"]), furniture.Store(plan.haks()).standing(one.entry)
+        (x, y), most = (-math.sin(turn), math.cos(turn)), interiors.in_line(piece[0]) + 0.1 if piece else 1.6
     dx, dy, far = item.at[0] - one.at[0], item.at[1] - one.at[1], math.dist(item.at, one.at)
     way = float(item.entry.get("Bearing", 0))
     before = item.at[0] + 0.6 * math.sin(way), item.at[1] - 0.6 * math.cos(way)  # it hangs on the line between two rooms, and belongs to the one that it looks into
     tile = lambda spot: (int(spot[0] // TILE), int(spot[1] // TILE))
-    return far < 40 and dx * x + dy * y > 0 and abs(dx * y - dy * x) <= interiors.ASTRAY + 1 and any(tile(before) in tiles and tile(one.at) in tiles for tiles in roomsense.found(plan.land(area)).values())
+    return far < 40 and dx * x + dy * y > 0 and abs(dx * y - dy * x) <= most and any(tile(before) in tiles and tile(one.at) in tiles for tiles in roomsense.found(plan.land(area)).values())
 
 
 def its_name(ready, words):
