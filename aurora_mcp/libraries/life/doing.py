@@ -108,10 +108,10 @@ THOSE = r"(?:[^\W\d_]*[^\W\d_s]s|\w*men|women|children|\w*people|\w*folk)"
 ARE_SEVERAL = re.compile(rf"\W*(?:[^:]*:)?\W*(?:[\w'-]+\s+){{0,4}}?{THOSE}(?![\w'’-])", re.I)
 GOES_ON = re.compile(rf"(?:{THOSE}|\b(?:who|that|and|then|also|they|both|all))\W*$", re.I)
 BEFORE_NOUN = r"sleeping|sitting|seated|patrolling|dancing|juggling|praying|kneeling|reading|singing|begging|talking|chatting|gossiping|arguing|drinking|cheering|laughing|resting|sweeping|working|standing|waiting|swaying|staggering|drunken|tipsy|drunk(?=\s+(?:m[ae]n|wom[ae]n|guests?|sailors?|nobles?|farmers?|patrons?|soldiers?|dwar(?:f|ves))\b)"  # "a dancing jester"
-WHERE = r"in front of|on both sides of|all around|next to|close to|inside|at|on|in|by|near|beside|before|behind|around|round|along|against|outside|over|underneath|under|beneath"  # those of several words first
+WHERE = furniture.NEXT_TO + r"|in front of|on both sides of|all around|next to|close to|inside|at|on|in|by|near|beside|before|behind|around|round|along|against|outside|over|underneath|under|beneath"  # those of several words first
 OF_THE_BODY = r"(?!(?:his|her|their|its|both|each)\s+(?:(?:left|right|own|bare)\s+)?(?:heads?|necks?|hands?|shoulders?|fac(?:e|es)|foot|feet|belts?|backs?|collars?|waists?|hips?|sides?|arms?|legs?|fingers?|chests?|brows?|ears?|nos(?:e|es)|laps?|hair)\b)"  # "a wreath on her head" is worn there, and nobody goes to the head of the table for it
 ROOMS = ("doors?|doorways?|gates?|gateways?|entrances?|exits?|walls?|corners?|(?:open )?(?:middle|cent(?:er|re))|head|end|thrones?|seats?|tables?|beds?|fires?|hearths?|forges?|anvils?|altars?|bars?|counters?|stoves?|wells?|fountains?|stalls?|statues?|"
-         "stages?|cells?|cages?|dance floor|floor|ground|crowd")  # what is there without being furniture, or has a shorter name
+         "stages?|cells?|cages?|dance floor|floor|ground|crowd|" + furniture.UNNAMED)  # what is there without being furniture, or has a shorter name
 FAR = r"rooms? \d+(?:[+&]\d+)*|inns?|taverns?|houses?|homes?|barracks|temples?|church(?:es)?|castles?|kitchens?|bedrooms?|library|libraries|shops?|market(?:place)?|squares?|gardens?|courtyards?|halls?|rooms?|towers?|bridges?|docks?|streets?|fields?|stables?|mines?|smithy|camps?|cellars?|huts?|cottages?|cabins?|farmhouses?|barns?|(?:wind|water)?mills?|shacks?|school(?:house)?s?|manors?|palaces?|lighthouses?|shrines?|monaster(?:y|ies)"
 SMALL = r"(?:(?:the|an?|his|her|its|their|each|every|both|some|this|that|either)\s+)*"
 DAY, NIGHT = r"(?:by day|(?:during|in) the day(?:time)?|at daytime|in daylight|all day(?: long)?|until dusk)", r"(?:at night|by night|(?:during|in) the night|at nighttime|after dark|all night(?: long)?|when it is dark)"
@@ -181,10 +181,16 @@ AWAY = re.compile(r"\b(?:stand|wait|sit|watch|keep|linger|lurk)(?:e?s|ing)?\s+(?
 SEAT = r"(?:bench|chair|armchair|stool|pew|couch|throne)(?:e?s)?"
 
 
+def sided(text):
+    """ "To the left stands a guard" is said as "on the left", there the word before is one of WHERE, and "to the left of the throne" as "beside the throne" """
+    text = re.sub(rf"\b{furniture.NEXT_TO}\b", lambda hit: "Beside" if hit[0][0] in "TOA" else "beside", text, flags=re.I)
+    return re.sub(rf"\b{furniture.TO_A_SIDE}", lambda hit: "On" if hit[0][0] == "T" else "on", text, flags=re.I)
+
+
 def understood(sentence, names=(), speech=True, here=()):
     """-> (the sentence without all that, Doing). names: of what stands in the area, which can be meant as well. speech: also take what it says, in quotes or between stars. here: words for buildings
     that do stand there: "a beggar at the inn" may mean no more than whose beggar it is"""
-    text, says, huddle = HELD.sub(r"\g<arms>\g<does>", timely(with_its_edge(INTO.sub(r"\g<looks> at ", str(sentence))))), [], False  # "he stands at the fire with a crossbow": it is in his hands, and nobody he stands with
+    text, says, huddle = HELD.sub(r"\g<arms>\g<does>", timely(with_its_edge(INTO.sub(r"\g<looks> at ", sided(str(sentence)))))), [], False  # "he stands at the fire with a crossbow": it is in his hands, and nobody he stands with
     if speech:
         says += [hit.strip() for hit in re.findall(r"\*[^*]+\*", text) if hit.strip("* ")]
         text = re.sub(rf"{LINK}\*[^*]+\*", " ", text)

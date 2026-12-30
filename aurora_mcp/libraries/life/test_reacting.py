@@ -181,7 +181,7 @@ class Words(unittest.TestCase):
         self.assertEqual([rest for rest, reacts in read("a baker\nat noon they all come to the long table\nShe runs away when she is attacked") if reacts.rows], ["a baker"])
 
     def test_what_is_no_reaction_is_left_alone(self):
-        for said in ("an innkeeper who greets visitors with 'Welcome!'", "a knight in armor who says 'A bed?'", "the king sits on the throne", "a cook who works in the kitchen by day and sleeps at night", "a maid\n\na guard at the door"):
+        for said in ("an innkeeper who greets visitors with 'Welcome!'", "a knight in armor who says 'A bed?'", "the king sits on the throne", "a priest who kneels to the left, and a guard", "a cook who works in the kitchen by day and sleeps at night", "a maid\n\na guard at the door"):
             self.assertEqual(reacting.taken(said), said)
 
     def test_what_nobody_understands_is_named(self):

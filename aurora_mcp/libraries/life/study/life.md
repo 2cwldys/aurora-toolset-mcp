@@ -33,6 +33,7 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"chase each other around the fountain", "runs around"* | They walk about there, on their way all the time |
 | *"weeps", "coughs", "yawns", "whistles", "scratches his head", "smokes a pipe"* | One reads it above their head now and then |
 | *"at the bar", "in the corner", "next to the well"* | Where |
+| *"On the left two guards wait"*, *"a priest kneels on the right side of the chapel"* | A side of the room, as you see it when you come in and look to its far end |
 | *"In the corner sits an old man"*, *"on the bridge two guards wait"* | The place may come first |
 | *"The mayor stands on the stage"* | On the boards of a stage of your own, and players talk to them from below. Whoever goes away at night stands before it, for nobody gets down from there |
 | *"A bard plays the lute"* | With free hands. A bard who only sits there has a rapier |

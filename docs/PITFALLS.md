@@ -1301,6 +1301,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **Whoever is named first got the place that the next sentence begins with** (`cast.py`): in "two monks kneel, in the corner of the chapel an old woman prays" the monks went to the corner, and she
+  prayed anywhere. "In the middle a jester dances" was taken for the name of a room, "dances in the middle" lost its place because these words often begin the next thing, and in "At the end of the
+  hall sits a king, and two guards wait at the door" he waited there with them. A place between two people belongs to the second one if it begins the clause, and stands right behind what they do,
+  before anything else that the sentence goes on to. Test: `test_a_place_said_first_is_theirs_who_come_after_it`.
+- **A place that is said first went to the thing before it** (`furniture.asked`): in "on the left a statue, on the right three barrels" the statue came to the right and the barrels stood anywhere.
+  What stands between two things belongs to the second one if it begins the clause and no comma comes after it. The same words behind "to" are another thing once more: "to the right" is a side of the
+  room, "to the right of the bed" is beside the bed, and "kneels to the left" is no bow before somebody called "left". Tests: `test_a_place_said_first_belongs_to_what_comes_after_it`,
+  `test_which_do_not`, `test_what_is_no_reaction_is_left_alone`.
 - **"A stall with vegetables" was a plain stall, and "vegetables stand on the green" was heard by nobody.** The palette has a stall, so `furnish` was asked for it by its first word, and only
   make_thing knows what lies on its boards. `wares.laid_out` gives such a stall all of its words (test_settled.py, `test_what_lies_on_a_stall_is_on_it`). And of eight stalls that are alike only one
   was made at each try, for the same call stood in the list only once: the others are placed beside it now (`wares.stalls`; `test_several_stalls_of_one_kind_are_made_at_once`).
@@ -2488,6 +2496,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   Test: `test_two_with_clothes_of_their_own_are_two`.
 
 ## A place, and who and what is in it
+- **"Three barrels on the right" were looked for beside a thing called "the right"** (`fittings.py`, `deeds.py`): there is none, so the wish counted as not met, the same call was made three times, and
+  there were nine barrels. A side of a room is a part of it, as its corners and its middle are, and nothing in the files has that name. Which side is the left one is asked in one place
+  (`leftright.py`), by whoever furnishes the room, whoever sends somebody there and whoever checks afterwards: as one sees it who comes in and looks to the far end. Where nobody can tell, as under the
+  open sky, the check says so instead of "wrong". Tests: `test_on_which_side_of_the_room_it_stands`, `test_left_is_left_for_whoever_comes_in`, `test_whether_they_are_on_that_side`.
 - **Four lanterns "between the houses" stood in one row on the green.** `housing.strung` finds the spots halfway from house to house, but the wish gave furnish only "lanterns". "Between the houses"
   goes along now, whether it stands before or behind them, and the count looks for one of them at such a spot (test_fittings.py, `test_what_hangs_between_the_houses`).
 - **The bread of a baker beside the stage lay on its boards.** A stage is as high as a table, and `ontop.table_of` looks for a top of that height. `furniture.Store.standing` now gives it the role

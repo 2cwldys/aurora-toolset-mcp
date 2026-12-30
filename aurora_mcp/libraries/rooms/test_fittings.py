@@ -130,6 +130,10 @@ class Fittings(unittest.TestCase):
         said = lambda wish: [(one.words, one.about, one.how.split("\n")[0].partition('what="')[2][:-2]) for one in sorted(fittings.hears(wish), key=lambda one: one.start) if one.kind == "thing"]
         for wish, those in (("In the middle of the great hall stands a large statue.", [("In the middle of the great hall", "a large statue", ""), ("a large statue", "", "a large statue in the middle of the great hall")]),
                             ("A throne stands at the wall.", [("A throne", "", "A throne at the wall"), ("at the wall", "A throne", "")]),
+                            ("On the left stands a fountain, on the right a statue.", [("On the left", "a fountain", ""), ("a fountain", "", "a fountain on the left"), ("on the right", "a statue", ""), ("a statue", "", "a statue on the right")]),
+                            ("In the corner stands a statue, and in the middle an anvil.", [("In the corner", "a statue", ""), ("a statue", "", "a statue in the corner"), ("in the middle", "an anvil", ""), ("an anvil", "", "an anvil in the middle")]),
+                            ("A chest stands to the right of the throne.", [("A chest", "", "A chest stands to the right of the throne"), ("to the right of the throne", "A chest", "A chest stands to the right of the throne")]),
+                            ("To the right of the throne stands a chest.", [("To the right of the throne", "a chest", "a chest to the right of the throne"), ("a chest", "", "a chest to the right of the throne")]),
                             ("an anvil in the middle", [("an anvil", "", "an anvil in the middle"), ("in the middle", "an anvil", "")]),
                             ("In the corner stand a barrel and a chest.", [("In the corner", "a barrel", ""), ("a barrel", "", "a barrel in the corner"), ("a chest", "", "a chest in the corner")]),
                             ("In the middle stands a statue, and two chests in the corners.", [("In the middle", "a statue", ""), ("a statue", "", "a statue in the middle"), ("two chests", "", "two chests in the corners"), ("in the corners", "two chests", "")]),
@@ -150,6 +154,14 @@ class Fittings(unittest.TestCase):
         with mock.patch.object(fittings.walk, "Walk", lambda *_: SimpleNamespace(open_for=open_for)):
             there = {part: [fittings.lies_in(SimpleNamespace(at=spot), part, plan, "hall") for spot in ((10, 6), (12, 7), (1, 6), (1, 1), (17, 10))] for part in ("middle", "wall", "corner", "head")}
         self.assertEqual(there, {"middle": [True, True, False, False, False], "wall": [False, False, True, True, True], "corner": [False, False, False, True, True], "head": [None] * 5})
+
+    def test_on_which_side_of_the_room_it_stands(self):
+        """"Three barrels on the right" wanted something that is called "the right": nothing is, the call was made three times, and there were nine barrels"""
+        with mock.patch.object(fittings.leftright, "lies", lambda plan, area, x, y: "left" if y > 7 else "right" if y < 5 else "middle"):
+            for y, state in ((2, THERE), (6, WRONG), (9, WRONG)):
+                self.assertEqual(self.states("a barrel on the right side of the room", area(thing("barrel", 5, y)))[-1], ("on the right side of the room", state))
+        with mock.patch.object(fittings.leftright, "lies", lambda *_: None):  # outdoors: whoever wished it has to look
+            self.assertEqual(self.states("a barrel on the right", area(thing("barrel", 5, 2)))[-1], ("on the right", demands.OPEN))
 
     def test_what_hangs_above_or_behind_somebody(self):
         """"Of a queen" stood between the painting and its place, "above" was no place, and neither was a person"""

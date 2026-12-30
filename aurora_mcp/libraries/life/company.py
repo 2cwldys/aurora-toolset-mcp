@@ -9,6 +9,7 @@ from typing import NamedTuple
 
 import doing
 import furniture
+import leftright
 import ontop
 import openair
 import roomsense
@@ -84,7 +85,7 @@ class Target(NamedTuple):
     wide: float = 0.6
     deep: float = 0.6
     name: str = ""
-    kind: str = "thing"  # or "door", "wall", "corner", "middle", "end", "somebody", "room", "between", "stage"
+    kind: str = "thing"  # or "door", "wall", "corner", "side", "middle", "end", "somebody", "room", "between", "stage"
     thing: object = None
 
 
@@ -226,6 +227,9 @@ class Company:
         free = [seat for seat in self.seats if seat not in self.used and all(math.dist((seat.x, seat.y), other) > 0.5 for other in self.people)]
         if goal and goal.thing is not None and goal.thing.role in SOFT:
             free = [seat for seat in free if seat.thing is not None and seat.thing.role == goal.thing.role] or free
+        elif goal and goal.kind == "side":
+            u, v = self.frame.of(goal.x, goal.y)
+            free = [seat for seat in free if self.frame.of(seat.x, seat.y)[1] * v > 0 and abs(self.frame.of(seat.x, seat.y)[1]) > self.frame.broad * leftright.ASIDE] or free
         elif goal:
             free = [seat for seat in free if math.dist((seat.x, seat.y), (goal.x, goal.y)) < max(goal.wide, goal.deep) / 2 + (4 if goal.kind == "somebody" else 2)] or free
         rules = one.trade in ("ruler", "consort")
@@ -295,6 +299,8 @@ class Company:
             return [Target(*f.at(f.long / 2), None, name="the wall", kind="wall")]
         if one == "corner":
             return [Target(*f.at(u, v), None, name="the corner", kind="corner") for u, v in ((f.long, -f.broad / 2), (f.long, f.broad / 2), (0, -f.broad / 2), (0, f.broad / 2))]
+        if side := leftright.side_named(said):  # the doors of the room are in the order in which one comes in
+            return [Target(*leftright.spot(self.room, (), side), None, name=f"the {side}", kind="side")]
         if re.search(r"\bstage$", one) and (found := self.by_name(said) or self.by_name("stage")):  # one that was made stands somewhere, any other is just the open middle
             return [goal._replace(kind="stage") for goal in found]
         if re.search(r"middle|cent(?:er|re)|floor|ground|dance|hall$|room$|stage|courtyard|square", said) and not self.thing_targets(SAME.get(one, ())):
@@ -481,7 +487,7 @@ class Company:
             return self.flanking(goal, n, gap)
         if goal.kind == "wall":
             return self.at_wall(one, n, None)
-        if goal.kind == "corner":
+        if goal.kind in ("corner", "side"):
             spot = self.near(goal.x, goal.y, 8, gap, group=group)
             return spot and (*spot, toward(*spot, *self.frame.middle))
         if goal.kind == "middle":

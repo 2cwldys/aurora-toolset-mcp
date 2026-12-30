@@ -7,6 +7,7 @@ import demands
 import furniture
 import housing
 import interiors
+import leftright
 import naming
 import palette
 import plans
@@ -23,12 +24,12 @@ PLACES = r"castle|palace|keep|manor|mansion|house|cottage|hut|temple|church|chap
 AREA = re.compile(rf"\b(?:(?:{PLACES})(?:'s)?\s+(?:interior|inside)|(?:inside|interior)\s+of\s+(?:an?|the)\s+(?:{PLACES})|(?:{'|'.join(('caves?', 'caverns?', 'mines?', 'sewers?', 'dungeons?', 'underdark'))}))\b", re.I)
 DOORS = re.compile(r"\b(?:doors?|portcullis(?:es)?|trap ?doors?)\b", re.I)
 OF_WHOM = r"(?:\s+of\s+(?:(?:the|an?|his|her|its|their|our)\s+)?(?:(?!(?:hangs?|stands?|is|are)\b)[\w'’-]+\s*?){1,4}?)?"  # "a portrait of the late headmaster Corwin hangs above the fireplace"
-AT = re.compile(rf"{OF_WHOM}" r"\s+(?:who |that |which )?(?:(?:is|are|stands?|lies|lie|hangs?|burns?)\s+)?(?:in\s+an?\s+(?:wide\s+|half\s+)?(?:circle|ring)\s+)?(on|upon|beside|next to|near|close to|around|behind|in front of|before|under|above|over)\s+(?:the |an? |his |her |its |their |each |every )?([\w'-]+(?: (?!(?:and|or|but|with|in|on|at|by|near|for|from|to|of|who|that|which|so|while)\b)[\w'-]+)?)", re.I)
+AT = re.compile(rf"{OF_WHOM}" r"\s+(?:who |that |which )?(?:(?:is|are|stands?|lies|lie|hangs?|burns?)\s+)?(?:in\s+an?\s+(?:wide\s+|half\s+)?(?:circle|ring)\s+)?(" + furniture.NEXT_TO + r"|on|upon|beside|next to|near|close to|around|behind|in front of|before|under|above|over)\s+(?:the |an? |his |her |its |their |each |every )?([\w'-]+(?: (?!(?:and|or|but|with|in|on|at|by|near|for|from|to|of|who|that|which|so|while)\b)[\w'-]+)?)", re.I)
 HALLS = re.compile(rf"(?<![\w'’-])(?P<words>(?:the|an?|his|her|its|their|{demands.NUMBER.pattern})\s+(?:(?!(?:town|city|village|guild|and|or|of|in|with|the|an?)\b)[a-z'’-]+\s+){{0,3}}?(?:halls?|chambers?|vaults?|cells?|rooms?)\b"
                    rf"(?:\s+of\s+(?:the|his|her|their|an?)\s+[a-z'’-]+(?:\s+(?:chief|king|queen|lord|lady|master|priest|captain|leader|mother|witch))?)?)(?![\w'’-])", re.I)
 REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over|above|around|facing|to|through|from)\s+(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:[\w-]+\s+)?$", re.I)  # "sits at the table" asks for sitting
 SITS_BEHIND = re.compile(r"\bbehind\s+(?P<thing>an?\s+(?:(?!(?:and|of|with|or)\b)[a-z-]+\s+){0,2}(?:tables?|desks?))\b", re.I)
-TURNED = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)\s*(?P<at>(?:on|upon|beside|next to|near|close to|around|behind|in front of|before|under|above|over)\s+(?:the|an?|his|her|its|their)\s+(?P<what>(?:[a-z'’-]+\s+)?[\w'’-]+))\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "Above the fireplace hangs a portrait"
+TURNED = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)\s*(?P<at>(?:{furniture.NEXT_TO}|on|upon|beside|next to|near|close to|around|behind|in front of|before|under|above|over)\s+(?:the|an?|his|her|its|their)\s+(?P<what>(?:[a-z'’-]+\s+)?[\w'’-]+))\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "Above the fireplace hangs a portrait"
 STRUNG = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)(?P<at>{housing.BETWEEN.pattern})\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "Between the houses hang garlands"
 APART = {"on": 1.8, "upon": 1.8, "under": 2.5, "above": 2.5, "over": 2.5}  # meters. All else is near when it is
 NEAR = 5
@@ -119,7 +120,7 @@ def hears(wish, so_far=()):
             begin = no.start()
             words = wish[begin:end]
         place = AT.match(wish, end)
-        place = None if place and HIM.match(place[2]) else place  # who "him" is, a sentence before said
+        place = None if place and (HIM.match(place[2]) or furniture.part_of(place[0]) in ("left", "right")) else place  # who "him" is, a sentence before said
         what = words if not place else re.sub(r"\s+in\s+an?\s+(?:wide\s+|half\s+)?(?:circle|ring)(?=\s)", "", wish[begin:place.end()], flags=re.I)
         hung = None if place or no else housing.BETWEEN.match(wish, end) or STRUNG.search(wish[:begin])
         if hung:  # "lanterns hang between the houses"
@@ -276,7 +277,7 @@ def thing_checked(demand, plan, files, areas):
         return (THERE, "") if len(have) >= demand.many else (MISSING, f"{len(have)} of {demand.many}")
     items = standing(files, areas)
     if demand.about:
-        place = AT.match(f" {demand.words}")
+        place = None if furniture.part_of(demand.words) in ("left", "right") else AT.match(f" {demand.words}")  # nothing in the files is called "the right"
         its = items_like(demand.about)
         if its and housing.BETWEEN.fullmatch(demand.words):
             open_air = [area for area in areas if f"{area}.are" in files and not plan.tileset(area).interior]
@@ -312,6 +313,9 @@ def thing_checked(demand, plan, files, areas):
 
 def lies_in(item, part, plan, area):
     """Whether something stands in this part of its room, or None if nobody can tell. The room is as wide as the open floor around it: whatever else stands there doesn't count"""
+    if part in ("left", "right"):
+        side = leftright.lies(plan, area, *item.at)
+        return side and side == part
     ground, (x, y) = walk.Walk(plan.drv.check.files()[f"{area}.are"], plan.tileset(area), plan.haks()), item.at
     far = lambda way: sorted(ground.open_for(x + a * math.cos(math.radians(way)), y + a * math.sin(math.radians(way)), way, 40) for a in (-1.5, 0, 1.5))[1]  # a door is no end of the wall
     north, west, south, east = map(far, (0, 90, 180, 270))
