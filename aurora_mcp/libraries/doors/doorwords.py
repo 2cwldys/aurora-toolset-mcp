@@ -82,6 +82,9 @@ SPOT = re.compile(r"\b(?:at|near|by|on)\s+(?:x\s*=?\s*)?\(?\s*(\d{1,3}(?:\.\d+)?
 SIDES = r"front|main|back|rear|side|outer|outside|inner|street|entrance|entry|first|last|north(?:ern|east|west)?|south(?:ern|east|west)?|east(?:ern)?|west(?:ern)?|left|right"
 
 
+# "a prison with barred doors", "the doors are locked": all of them. "Heavy oak doors" are one doorway with two leaves
+STATE = r"(?:locked|unlocked|barred|bolted|sealed|closed|trapped|cell|prison|jail)"
+SO_ARE_ALL = re.compile(rf"\s*(?:with\s+)?(?:(?:the\s+)?(?:{STATE}(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s+))+doors\b|the\s+doors\s+(?:are|stay|shall|should|must|will|have)\b)", re.I)
 OF_ALL = re.compile(r"\b(?:trap ?doors|doors|gates)\s+(?:of|to|in)\s+(?:the|all|both|these|those)\s+(?:[\w'-]+\s+){0,3}?(?:[a-z]*(?:rooms|chambers|cells|houses|cottages|cabins|dormitories|offices|towers|tombs|crypts|cellars))\b", re.I)  # "the doors of the guest rooms"
 COUNT = re.compile(rf"^(?P<before>\s*(?:(?:with|the|these|those|all|all the)\s+)?)(?!(?:a )?pair )(?P<many>{'|'.join(sorted(map(re.escape, naming.MORE), key=len, reverse=True))}|\d{{1,2}})\s+(?=(?:(?!(?:and|or|with|of|to|in|at|is|are)\b)[\w'-]+,?\s+){{0,5}}(?:trap ?doors|doors|gates|portcullis(?:es)?|hatches)\b)", re.I)  # "two locked iron doors". A pair of doors hangs in one doorway
 NEXT = re.compile(rf"(?:[.;,]\s*(?:and\s+|but\s+)?|\s+and\s+)(?=(?:the|all|every|each)\s+(?:[\w'-]+\s+){{0,3}}{DOOR}\b(?:\s+(?:to|of|into|at|in|on|between|behind)\s[^,.;]*?)?\s+(?:is|are|becomes?|has|have|gets?|says?|opens?|leads?|slides?|looks?|shall|should|must|needs?|stands?|turns?|sinks?|rises?)\b)", re.I)
@@ -103,7 +106,7 @@ class Trap(NamedTuple):
 
 class Wish(NamedTuple):
     which: tuple = ()         # ((how, words) such as ("to", "the cellar"),): the door that is meant. () for the one that players come in by
-    every: bool = False
+    every: bool | str = False  # "inside": all but the ones that lead out, if those shall be locked
     is_: str = ""             # how it looks now: "the iron door"
     plan: leaves.Plan | None = None  # None: it keeps its look
     lock: Lock = Lock()
@@ -381,4 +384,6 @@ def read(sentence):
     plan, unused = plan_in(rest, now, quoted)
     if plan and not plan.leaves and not every and many < 2 and not re.search(rf"\b(?:the|these|those|some|both)\b[^,;]*\b(?:doors|gates)\b", text, re.I) and re.search(r"\b(?:doors|gates)\b", rest, re.I) and not leaves.KINDS[plan.kind].whole:  # "heavy oak doors": one doorway with two leaves
         plan = plan._replace(leaves=2)
+    if not every and not goals and many < 2 and SO_ARE_ALL.match(str(sentence)):
+        every, plan = "inside", plan and plan._replace(leaves=0)
     return Wish(goals, every, now, plan, lock, trap, gone, spoken, bool(firm), int(next(filter(None, hits.groups()))) if hits else 0, bool(open_), behind["what"].strip() if behind else "", unused, max(many, 1))

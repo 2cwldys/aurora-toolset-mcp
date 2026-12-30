@@ -282,7 +282,11 @@ def which(work, area, wish):
     if wish.is_ and (like := [one for one in those if one.door and re.search(rf"\b{re.escape(wish.is_.split()[0].removesuffix('en'))}", look_of(work, one).lower())]):
         those = like
     if wish.every or any(re.match(r"(?:each|every|all)\b", words, re.I) for _, words in wish.which):
-        return [one for one in those if one.door] or those, said
+        those = [one for one in those if one.door] or those
+        if wish.every == "inside" and wish.lock.locked and (inner := [one for one in those if not one.leads]) and len(inner) < len(those):  # nor here
+            said.append(f"All {len(inner)} inside. What leads out stays as it is, or nobody comes in: \"all doors\" are these, too")
+            those = inner
+        return those, said
     if len(those) > 1:
         first = [one for one in those if one.door] or those
         inside = wish.lock.locked and not wish.which and any(one.leads for one in first)  # nobody wants to lock everybody out who only says "a locked iron door"

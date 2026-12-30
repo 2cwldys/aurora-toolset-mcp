@@ -161,8 +161,10 @@ class Words(unittest.TestCase):
             self.assertEqual((wish.many, wish.plan and wish.plan.leaves, wish.unused), (many, leaves_, ""), text)
 
     def test_the_doors_of_several_rooms_are_all_meant(self):
-        for text, every in (("the doors of the guest rooms are locked", True), ("the doors to the cells are iron doors", True), ("the doors to the great hall are locked", False), ("the door to the guest room is locked", False), ("two doors to the cells are locked", False)):
+        for text, every in (("the doors of the guest rooms are locked", True), ("the doors to the cells are iron doors", True), ("the doors to the great hall are locked", False), ("the door to the guest room is locked", False), ("two doors to the cells are locked", False),
+                            ("barred doors", "inside"), ("with locked and barred doors", "inside"), ("the doors are locked", "inside"), ("heavy oak doors, locked", False), ("two barred doors", False), ("the barred door", False)):
             self.assertEqual(read(text).every, every, text)
+        self.assertEqual(read("barred doors").plan.leaves, 0)
 
     def test_several_doors_in_one_sentence(self):
         self.assertEqual(doorwords.apart("the front door is a red curtain, and the door to the cellar is locked"), ["the front door is a red curtain", "the door to the cellar is locked"])
@@ -370,6 +372,9 @@ class Whole(unittest.TestCase):
             self.assertEqual(len(some), 3)
             self.assertIn("ONLY 3 OF 5", said[-1])
             self.assertEqual(len(which("an iron door")[0]), 1)
+            hung = [one for one in doorways.spots(work, "oldkeep") if one.door]
+            self.assertEqual(len(which("the doors are locked")[0]), len([one for one in hung if not one.leads]) or len(hung))
+            self.assertEqual(len(which("all doors are locked")[0]), len(hung))
             text = self.ask("make_door", what="two iron doors, locked", area="Old Keep")
             self.ask("make_it", number=2, user_said="yes")
         self.assertEqual(text.count("Locked, difficulty"), 2, text)
