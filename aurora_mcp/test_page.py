@@ -122,7 +122,9 @@ class Drawn(unittest.TestCase):
         self.assertEqual(took, [True] * 6)
 
     def test_one_that_waited_draws_as_one_that_was_just_started(self):
-        """A browser stays for the next picture. What it has drawn before may not be seen in that: neither the camera, nor the light, nor who stood there"""
+        """A browser stays for the next picture. What it has drawn before may not be seen in that: neither the camera, nor the light, nor who stood there. One that is slow to answer is replaced after seconds,
+        and one that finds little memory goes: both is as it should be on a crowded computer, and would leave nothing here to compare"""
+        self.enterContext(mock.patch.multiple(browser, HEARS=300, IDLE=900, roomy=lambda: True))
         on = scenes.Stage(self.page.folder)
         near = self.page.about(self.scene)
         near |= {"id": "keep-95", "inside": False, "eye": [*near["things"][0]["at"], 0, 35, 9]}  # the same room from another place
