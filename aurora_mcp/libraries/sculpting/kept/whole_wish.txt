@@ -4,11 +4,11 @@ call: new_area(name="Hall", tileset="tkeep", width=5, height=5, rooms="an empty 
 call: sculpt(name="an oak chest with a gold cross on top and two gryphons")
 call: make_thing(what="sculpted Oak Chest", area="Hall")
 shows: rooms shelf.PLANNERS, sculpting sculpt, sculpting shelf.MAKERS
-accepted: after update 287, 2026-12-26, 99f38b31: the next call is the last thing a small model reads
 accepted: after update 288, 2026-12-26, 9c64eb13: the hall has a room now, for nothing is put into a wall any more
 accepted: after update 383, 2026-12-27, 300e58b3: the small made-up game has one thing for each kind of furniture that is known: there are twelve more, so the row of our own thing comes later
 accepted: after update 383, 2026-12-27, 4b82de4e: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 accepted: after update 598, 2026-12-29, 9e892a4b: the made-up game knows six more things that rooms are furnished with, so the next free row of its placeables is another one
+accepted: after update 626, 2026-12-30, d2b816f7: The small made-up game has one more piece of furniture, the torch that stands by itself, so a new thing gets the next number
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles
@@ -29,7 +29,7 @@ said 2
   - All of the wish that could be made is made; tell the user what was left out. Add nothing that the user didn't name. A change that the user asks for: name='Oak Chest' and only the new steps. IT IS NOT IN THE MODULE YET. Right? Then go on now, without a question to the user. The place that the wish names is an area: new_area, unless it is there. Bring it there, and only so: make_thing("sculpted Oak Chest", area="NAME OF THE AREA").
 said 3
   - Placed in hall and saved, nothing more to do: OK: placeable Oak Chest at (25, 21.8) m.
-  - Made 'Oak Chest', blueprint oak_chest, a container, 1.00 x 0.60 x 1.20 m, sculpted in 2 steps. Size 1.00 x 0.60 x 1.20 m (wide, deep, tall), 24 triangles. People walk around it. placeables.2da row 228, blueprint oak_chest, container.
+  - Made 'Oak Chest', blueprint oak_chest, a container, 1.00 x 0.60 x 1.20 m, sculpted in 2 steps. Size 1.00 x 0.60 x 1.20 m (wide, deep, tall), 24 triangles. People walk around it. placeables.2da row 229, blueprint oak_chest, container.
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
   - To change it: sculpt with name='Oak Chest' and new steps, then make_thing("sculpted Oak Chest") again.
 module
@@ -50,7 +50,7 @@ module
     placeable oak_chest: at 25.0 21.8, 0°
   module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 45.00, Mod_Entry_Y 35.00
     Mod_HakList: my_things
-  oak_chest.utp: Appearance 228, CurrentHP 15, Faction 1, HP 15, Hardness 5, HasInventory 1, LocName "Oak Chest", Useable 1
+  oak_chest.utp: Appearance 229, CurrentHP 15, Faction 1, HP 15, Hardness 5, HasInventory 1, LocName "Oak Chest", Useable 1
 hak my_things
   oak_chest.dds: 1024 x 1024
     | #7e5832 #7c5631 #7f5932 #7a5430
@@ -61,5 +61,5 @@ hak my_things
     pictures: oak_chest 24 triangles
     movements: damage 0.20 s, dead 0.03 s, default 0.03 s, die 0.25 s
   oak_chest.pwk: 2 triangles, 1.00 x 0.60 x 0.00 m, ground 7 2 triangles
-  placeables.2da: 229 rows
-    row 228, new: Label "Oak Chest", ModelName oak_chest
+  placeables.2da: 230 rows
+    row 229, new: Label "Oak Chest", ModelName oak_chest

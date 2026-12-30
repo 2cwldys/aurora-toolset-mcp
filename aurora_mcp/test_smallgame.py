@@ -169,11 +169,12 @@ THING = dict(Comment=gff.CExoString(""), Description=whole.words(""), Conversati
 
 
 UNSEEN = "plc_invisobj"
+ADDED = "plc_freetorch",  # what the engine came to know after results were kept: it stands behind all others, for rows are known by their number (a statue became a well)
 
 
 def pieces():
     """{name: bytes}: each piece that the engine knows by its name, as a box, and what nobody sees, for a bench has a seat for each person"""
-    codes, files = [*sorted(furniture.ROLE_OF), UNSEEN], {}
+    codes, files = [*sorted({*furniture.ROLE_OF} - {*ADDED}), UNSEEN, *ADDED], {}
     for n, code in enumerate(codes):
         role = furniture.ROLE_OF.get(code, "")
         hangs = 1.7 if role in ("banner", "great banner", "painting", "trophy", "shield", "torch") else 0.0
@@ -760,6 +761,7 @@ class Small(unittest.TestCase):
         files = world().files
         rows, listed = hakbox.Table(files["placeables.2da"]), {str(one["RESREF"]) for one in load_gff(files["placeablepalstd.itp"])[0]["MAIN"]}
         self.assertEqual(listed, {*furniture.ROLE_OF, UNSEEN})
+        self.assertEqual(rows.rows[227][rows.column("ModelName")], UNSEEN, "a new piece belongs into ADDED, or all kept results move")
         for code, role in furniture.ROLE_OF.items():
             spots = [spot for _, corners in gamemodels.meshes(files[f"{code}.mdl"]) for spot, _ in corners]
             self.assertEqual(rows.rows[int(load_gff(files[f"{code}.utp"])[0]["Appearance"])][rows.column("ModelName")], code)

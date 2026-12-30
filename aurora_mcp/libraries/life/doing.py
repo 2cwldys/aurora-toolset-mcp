@@ -143,7 +143,7 @@ EDGE = re.compile(r"\bthe (?:very )?(?:edge|fringe|border|rim)s? of (?:the|an?) 
 @functools.cache
 def places():
     """The words for places and furniture, the long ones first"""
-    known = "|".join(said for role, said in furniture.CALLED.items() if role not in ("plate", "cup", "food", "bottle", "books", "meat", "sacks", "maps", "fish", "scroll", "cloth", "glass"))
+    known = "|".join(said for role, said in furniture.CALLED.items() if role not in ("plate", "cup", "food", "roast", "bottle", "books", "meat", "sacks", "maps", "fish", "scroll", "cloth", "glass"))
     return rf"(?:{known}|{WATER}|{WOODS}|{whereto.GREEN}|{ROOMS}|{FAR})(?:\s+(?:door|gate|wall)s?)?"
 
 

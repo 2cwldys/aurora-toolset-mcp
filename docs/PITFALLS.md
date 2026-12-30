@@ -705,6 +705,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   library that has the hook, and that one runs for everybody. What can be left out is `None` there now, and is asked for before it is called. Test: `test_each_part_is_known_by_functions_of_its_own`.
 - **Green in parts, red as a whole** (`writs/test_writs.py`): the file had always been run in five parts at the same time, to be quicker. In one piece, as GitHub runs it, six of its tests failed:
   trolls of one test were still in the crypt of the next. Tests that share a module take back all that they brought, and before a push each file runs once in one piece. Test: the whole file.
+- **One more piece of furniture, and a statue was a well** (`test_smallgame.py: ADDED`): the small game numbered its pieces by the alphabet, and libraries know some by their number. What is added stands behind all
+  others. The first number for things of one's own still grows by one. Test: `test_each_piece_has_its_box_its_row_and_its_place_in_the_list`.
 - **The small game could compile no script that shares a file with another** (`test_smallgame.py`): `#include` was found on disk by the real compiler only. A library's `*_inc.nss` lies in the small
   world now. Test: test_every_script_of_ours_compiles_with_its_functions.
 - **A test of the page is red on GitHub and green everywhere else: `argument of type 'bool' is not iterable`** (`page_card.mjs`): it set a clock to 300 ms and then asked for what couldn't be there
@@ -2939,6 +2941,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   inside are locked, the one that leads out stays open and that is said, or nobody comes in. Test: `test_the_doors_of_several_rooms_are_all_meant`.
 - **Wool was sold as a "Bale of Cloth", and apple pies as "Sweet Pie"** (`shops/homemade.py`): one row for several words gives all of them one name. What a player reads as another good has a row of its own. Test:
   `test_a_good_has_the_name_that_was_said`.
+- **A torch before a house hung in the air** (`housing.before_houses`): a role with its place on a wall needs another piece where no walls are. Outside, "torch" is "standing torch", and `before the houses` is beside
+  their doors. Test: `test_before_the_houses`.
 - **A stage brought 65 pews onto the village green** (`housing.STAGE`): the word is a kind of room, too, and in the open it isn't. Test: `test_a_stage_in_the_open_is_a_thing`.
 - **A stall with vegetables was an empty stall** (`maker.SOLD`): what is sold is no material and no part, so the words were dropped. They are heard before the materials now, and only "red cloth" stays the
   canopy. Test: `test_what_a_stall_sells_lies_on_its_boards`.

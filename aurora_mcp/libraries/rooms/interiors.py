@@ -799,7 +799,7 @@ def tableless(a, role, where):
 
 TABLES = ("long table", "round table", "table")
 INSTEAD = {"throne": ("throne", "armchair", "chair"), "armchair": ("chair", "stool"), "large bed": ("bed", "bunk"), "great statue": ("statue",), "great banner": ("banner",)}  # what gives way to something better, if there is no other place
-ON_TOP = ("plate", "cup", "candle", "food", "bottle", "books", "open book", "scales", "crystal ball", "maps", "scroll", "flowers")
+ON_TOP = ("plate", "cup", "candle", "food", "roast", "bottle", "books", "open book", "scales", "crystal ball", "maps", "scroll", "flowers")
 HANGING = ("banner", "great banner", "painting", "trophy", "shield", "torch", "wall map", "dartboard", "window")
 TOPS = ("long table", "table", "round table", "side table", "desk", "altar", "bar", "counter", "night table", "sideboard")  # what these can stand on
 LYING = ("flower bed", "bones", "skulls", "mushrooms", "treasure", "skeleton", "rock", "web", "bedroll", "log", "hay", "fish")
