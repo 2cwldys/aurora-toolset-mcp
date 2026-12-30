@@ -52,6 +52,17 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.gone(OLD + other), [])
         self.assertEqual(self.gone(other + other, twice), [f"test_colors ({FILE}) can be skipped now", f"test_wind ({FILE}) can be skipped now"])
 
+    def test_two_tests_of_one_name_are_one_that_never_runs(self):
+        """A new test had the name of an old one of the same class. All were green, and the old one never ran again"""
+        doubled = OLD.replace("def test_wind", "def test_colors")
+        self.assertEqual([t.hidden for t in read(doubled)], [True, False])
+        self.assertFalse(any(t.hidden for t in read(OLD + OLD.replace("class Tests", "class More"))))  # in two classes both run
+        for tests, good in ((read(OLD), True), (read(doubled), False)):
+            said = []
+            with mock.patch.object(tests_stay, "look", lambda base: (tests, 2, [], [])):
+                self.assertEqual(tests_stay.check("", lambda *words, **_: said.extend(words)), good)
+            self.assertEqual(f"test_colors ({FILE})" in said, not good)
+
     def test_a_kept_result_is_a_test(self):
         text = "# A lamp\nworld: none\ncall: make_it(what=\"a lamp\")\ncall: look()\nshows: lamps make_it, lamps jobs.MORE\naccepted: after update 7: the first one\n---\ncall: 1 in the digest is none\n"
         read = lambda path, text=text: [*tests_stay.in_case(text, path)]
