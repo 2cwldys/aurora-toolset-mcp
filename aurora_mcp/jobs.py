@@ -1979,9 +1979,10 @@ class Jobs:
         return roomsense.Rooms({n: (tiles, shelf.planner().kind(thing.role for thing in things if (int(thing.x // TILE), int(thing.y // TILE)) in tiles) or roomsense.ready(land, tiles)) for n, tiles in known.items()},
                                getattr(told, "names", None))
 
-    def room_called(self, area, where, recipe=None, anew=False):
+    def room_called(self, area, where, recipe=None, anew=False, homes=()):
         """Which room is meant: by its number, what it is, a spot in meters or a thing that stands in it; else the one that suits the recipe, or the largest, first of all one
-        without furniture if it isn't to be done anew -> (its number, or 0 for a place outside, its tiles, a spot near which it shall be, or None)"""
+        without furniture if it isn't to be done anew. homes: recipes of the rooms where such a thing belongs, the best first
+        -> (its number, or 0 for a place outside, its tiles, a spot near which it shall be, or None)"""
         goal, every = self.land(area), self.rooms_in(area)
         said, spot = " ".join(str(where).lower().split()), None
         if hit := re.search(r"(-?\d+(?:\.\d+)?)\s*(?:m\s*)?[,;/ ]\s*(?:y\s*)?(-?\d+(?:\.\d+)?)", said):
@@ -2020,6 +2021,9 @@ class Jobs:
             title = f" {self.shown(area).lower()} "
             called = lambda n: [words for words in (" ".join(names[n].lower().split()[at:]) for at in range(len(names[n].split()))) if words not in ("room", "chamber", "hall", "place")] if names.get(n) else []  # "small theater" is a theater
             suits = [n for n in own if any(f" {words} " in title for words in called(n))] or suits
+        if goal.set.interior and homes and not recipe:  # an anvil comes to the smithy, be it drawn or a ready-made one
+            like, those_in = shelf.planner().like, self.in_order(area, every, False)
+            suits = next((those for home in homes if (those := [n for n in those_in if any(words and like(words) is home for words in (every[n][1], getattr(every, "names", {}).get(n)))])), suits)
         if not goal.set.interior and not recipe and not anew:  # under the open sky a second table comes to the first one, and not to a clearing that is still empty
             there = collections.Counter(n for name, _ in self.stood(area) for n in own if name in own[n][0])
             suits = [n for n in own if there[n] == max(there.values())] if there else suits

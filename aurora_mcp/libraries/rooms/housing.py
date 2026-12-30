@@ -394,7 +394,7 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=
     """One room of those above. It gets the name in these words if it has none, or if all in it is new"""
     kept = plan.drv.check.kept
     store, goal, name = furniture.Store(plan.haks(), kept), plan.land(area), plan.shown(area)
-    n, tiles, near = plan.room_called(area, where, recipe, anew)
+    n, tiles, near = plan.room_called(area, where, recipe, anew, () if where or recipe or him else interiors.rooms_for(asks)[1])
     there = placed.standing(kept[f"{area}.git"], walk.Walk(kept[f"{area}.are"], goal.set, plan.haks()), store)[0]
     inside = lambda x, y, tiles: (int(x // TILE), int(y // TILE)) in tiles
     if not goal.set.interior:  # nobody puts vases on a lawn

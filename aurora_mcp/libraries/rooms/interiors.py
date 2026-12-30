@@ -1027,3 +1027,17 @@ def kind_of(roles):
     return kind if kind in CLEAR else next((pair for those, pair in PAIRS if all(many[role] >= least for role, least in those.items())), kind)
 
 
+ITS_ROOMS = {"cage": ("prison", "barracks"), "torture": ("prison",), "bookcase": ("library", "study"), "pew": ("chapel",), "lectern": ("chapel", "classroom"), "cauldron": ("laboratory", "kitchen"), "vat": ("brewery",),
+             "dummy": ("armory", "barracks"), "target": ("armory", "barracks"), "weapon rack": ("armory", "barracks"), "bed": ("bedroom", "guest room"), "loom": ("workshop",), "sawhorse": ("workshop",),
+             "urn": ("crypt",)}  # where such a thing belongs, the best first, and it is no sign: a bookcase alone makes no library
+
+
+def rooms_for(asks):
+    """The recipes of the rooms that the first thing with a room of its own belongs to, the best first -> (the thing, [recipe])"""
+    for role, many, where in asks:
+        kinds = ITS_ROOMS.get(role) or [kind for sign, least, kind in SIGNS if sign == role]
+        if many and kinds:
+            return role, list(dict.fromkeys(filter(None, map(recipe_of, kinds))))
+    return "", []
+
+

@@ -939,6 +939,8 @@ class Furnishing(unittest.TestCase):
         self.assertIn("kitchen at ", plan.rooms_told(plan.rooms_in(area)))
         plan.drv.rooms = {area: {1: {(99, 99)}}}  # the area was changed since
         self.assertNotIn((99, 99), plan.rooms_in(area)[1][0])
+        for what, kind in (("two beds", "bedroom"), ("a stove", "kitchen")):
+            self.assertIn(f"room {kinds[kind]} of", "\n".join(plan.fitted_out(area, what)))
 
     def test_one_of_the_users_own_pieces_is_known_by_its_look(self):
         store = furniture.Store()
@@ -1219,6 +1221,40 @@ class Tools(unittest.TestCase):
 
     def test_nothing_stands_behind_the_way_out(self):
         """The door of a Corridor Exit stands 4 m before the end of its tile, and a barrel was put behind it"""
+    def test_a_thing_for_no_room_comes_to_the_one_where_it_belongs(self):
+        """A cage came into the largest room, and two beds into the chapel, for a ready-made bedroom was left out before anybody looked"""
+        self.court()
+        plan, names = self.plan(self.there), {(0, 0): "Corridor Exit", (2, 2): "Kitchen Room", (4, 4): "Stone Room", (6, 6): "Jail Room"}
+        land, homes = SimpleNamespace(fixed=names, set=SimpleNamespace(interior=True)), lambda role: interiors.rooms_for([("table", 1, ""), (role, 1, "")])[1]
+        every = roomsense.Rooms({n: ({tile}, name.lower()) for n, (tile, name) in enumerate(names.items(), 1)}, {3: "guard room"})
+        with mock.patch.object(plan, "land", lambda area: land), mock.patch.object(plan, "rooms_in", lambda area, things=None: every):
+            self.assertEqual([plan.room_called("thecourt", "", homes=homes(role))[0] for role in ("cage", "stove", "altar", "table")], [4, 2, 2, 2])  # no chapel is there
+            self.assertEqual(plan.room_called("thecourt", "3", homes=homes("cage"))[0], 3)
+            del every[4]
+            self.assertEqual(plan.room_called("thecourt", "", homes=homes("cage"))[0], 3)  # the guard room, by the name that was given
+
+    def test_what_hangs_behind_a_thing_hangs_in_line_with_it(self):
+        """It hung 2.5 m to the side, for a banner that nobody had asked for was there first, furnish said OK and the check said wrong"""
+        def seen(said):
+            entries = load_gff(self.there["thecourt.git"])[0]["Placeable List"]
+            throne, *_ = [one for one in entries if furniture.ROLE_OF.get(str(one["TemplateResRef"])) == "throne"]
+            its = SimpleNamespace(x=float(throne["X"]), y=float(throne["Y"]), turn=math.degrees(float(throne["Bearing"])))
+            far = min(interiors.aside((float(one["X"]), float(one["Y"])), its) for one in entries if furniture.ROLE_OF.get(str(one["TemplateResRef"])) == "painting")
+            state = fittings.checks(demands.Demand("behind the throne", "thing", about="a painting"), self.there, ["thecourt"])[0]
+            self.assertEqual((far <= 1.6, "NOT as said" not in said), (state == demands.THERE,) * 2, (far, said))
+            return far
+        self.court(rooms="a throne room with a painting behind the throne")
+        self.assertLess(seen(""), 1.6)
+        self.court()
+        seen(self.added("a painting behind the throne")[0])
+        said, new = self.added("a painting behind the throne")
+        self.assertEqual(new, [], said)  # a second one would hang no better
+        seen(said)
+        self.court(rooms="one empty chamber")
+        said, _ = self.added("a throne and a painting behind the throne")
+        self.assertNotIn("nobody and nothing", said)
+        seen(said)
+
         flat = [0.0 if 12 <= n // space.CELLS < 28 else None for n in range(space.CELLS ** 2)]  # 4 m wide, from one side of the tile to the other
         def ends(door, *beyond):
             """From where to where the floor of the room goes, in meters. beyond: the tiles where the corridor goes on"""
