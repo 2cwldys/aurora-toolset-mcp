@@ -149,6 +149,22 @@ class Ground(unittest.TestCase):
 
 
 class Shapes(unittest.TestCase):
+    def test_no_strand_sticks_out_under_the_neck(self):
+        """Some styles end lower than the neck of a head does. Their corners lay in the middle of it then, and a thin strand hung out at the nape"""
+        import facewords
+        import visages
+        for body in ("pma0", "pmh0", "pfh0"):
+            for words in ("",):
+                made = visages.files(facewords.face_of(words, body, 2), "x", self.skull)
+                skull = hairforms.Skull(limbs.surface(modeltext.read(made["x.mdl"])))
+                away = lambda spot: math.dist(spot[:2], skull.middle[:2])
+                usual = min(away(skull.on(turn, -0.3)) for turn in range(150, 211, 10))
+                for style in ("parted", "tousled", "swept"):
+                    (_, part), *_ = hairforms.HAIR[style].make(skull, 1.0)
+                    low = [spot for spot in part.spots if spot[2] < skull.eyes - 0.32 * (skull.top - skull.eyes) and spot[1] < skull.middle[1]]
+                    self.assertTrue(low, (body, style))
+                    self.assertGreater(min(map(away, low)), 0.65 * usual, (body, words, style))
+
     def setUp(self):
         self.skull = hairforms.Skull(limbs.surface(modeltext.read(head("h"))))
 

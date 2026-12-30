@@ -69,6 +69,13 @@ class Skull:
         return tuple(p + q * (r + out) for p, q in zip((x, y, z), way))
 
 
+    def lowest(self, turn, height):
+        """The height, or the one above it where the neck is still as wide as further up. Below that is its end: a corner of the hair would lie under the neck and stick out as a strand"""
+        wide = lambda height: math.dist(self.on(turn, height)[:2], self.middle[:2])
+        if height > -0.3 or not (usual := wide(-0.3)):
+            return height
+        return next((h for h in (height + 0.02 * n for n in range(30)) if h < -0.3 and wide(h) > 0.72 * usual), -0.3)
+
     def cover(self, rows, least, still=lambda k, n: False):
         """The same net with its corners pushed out until no edge of the head looks through between them. still: which corners stay, for ears look out of the hair"""
         away = lambda spot: math.dist(spot, self.middle)
@@ -305,11 +312,13 @@ def cap(lock, skull, thick=0.008, stops=HAIRLINE, rows=6, many=28, part=0.0, ful
     """Hair on the head, from the hairline to the crown. part: how deep it is parted; at: how far to the right that is; full: how much higher it stands above than at the sides; tufts: how uneven it is, 1 is a lot; comb, long_: see combed()"""
     size, out, chance = skull.size, [], random.Random(seed)
     uneven = [[chance.uniform(-1, 1) for _ in range(many)] for _ in range(rows + 2)]
+    ends = [skull.lowest(turn, through(stops, abs(turn)) - 0.07 * tufts) for turn in (180 - 360 * n / many for n in range(many + 1))]
     for k in range(rows + 1):
         t, row = k / rows, []
         for n in range(many + 1):
             turn, bit = 180 - 360 * n / many, tufts * uneven[k][n % many]
             low = through(stops, abs(turn)) + (0.07 * bit if not k and not 66 < abs(turn) < 112 else 0)
+            low = max(low, ends[n])
             high = low + (0.985 - low) * math.sin(math.pi / 2 * t) ** 0.9
             up = 0.0015 + thick * min(1.0, 2.6 * t) ** 0.7 + min(1.0, 3 * t) * (full * math.sin(math.pi / 2 * min(1.0, max(0.0, high / 0.8))) + 0.0045 * bit)
             spot = skull.on(turn, high, up * size)
