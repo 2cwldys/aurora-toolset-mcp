@@ -204,6 +204,9 @@ def checks(demand, files, areas):
         first = maker.understood(demand.words).called
         have = sum(first in called(entry).lower() for area in areas if f"{area}.git" in files for entry in demands.opened(files[f"{area}.git"]).get("Placeable List", ()))
         return (THERE, "") if have >= demand.many else None
+    if demand.kind == "thing" and not demand.about and re.search(rf"\b{A_STALL}\b", demand.words, re.I) and re.match(r'make_thing\(what="a market stall with ', demand.how or ""):  # "sells bread at a stall": the market of the tileset has no room for it
+        have = sum(bool(re.search(rf"\b{A_STALL}\b", called(entry), re.I)) for area in areas if f"{area}.git" in files for entry in demands.opened(files[f"{area}.git"]).get("Placeable List", ()))
+        return (THERE, "") if have >= demand.many else (MISSING, "no stall is there on which the goods could lie")
     if demand.kind == "thing" and not demand.about and (laid := LAID.match(demand.how or "")) and laid["code"] in {row[4] for row in GOODS}:  # what lies there for "wool" is called "Bolt of Cloth"
         return (THERE, "") if any(str(entry.get("TemplateResRef", "")).lower() == laid["code"] for area in areas if f"{area}.git" in files for entry in demands.opened(files[f"{area}.git"]).get("Placeable List", ())) else None
     if demand.kind != "talk" or demand.about or not re.search(r"\bsells?\b|\bpraises their goods\b", demand.words, re.I):

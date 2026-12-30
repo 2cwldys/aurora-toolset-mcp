@@ -17,7 +17,45 @@ import asked  # noqa: E402  the shelf knows where it stands
 ROWS = [{"path": ["Animals", name], "resref": name.lower(), "tab": "Standard"} for name in ("Dog", "Wolf", "Goblin", "Six")]
 
 
+FOLK = ("recruit cadet squire page herald envoy ambassador diplomat steward butler footman valet housekeeper governess nanny nurse midwife cook baker brewer vintner cooper wheelwright cartwright carpenter mason bricklayer roofer "
+          "thatcher plumber glassblower potter weaver dyer tanner cobbler shoemaker hatter tailor seamstress embroiderer jeweler goldsmith silversmith locksmith tinker peddler porter carter coachman stablehand groom farrier "
+          "shepherd goatherd swineherd milkmaid farmhand plowman reaper woodcutter lumberjack forester ranger trapper furrier falconer gamekeeper poacher fisherman ferryman boatman oarsman helmsman navigator bosun cabin-boy "
+          "stowaway castaway pirate smuggler pickpocket cutpurse burglar bandit highwayman outlaw brigand raider looter mercenary bodyguard bouncer jailer jailor executioner hangman gravedigger undertaker embalmer sexton verger "
+          "acolyte initiate friar monk nun bishop cardinal deacon prophet oracle seer soothsayer astrologer astronomer alchemist herbalist apothecary barber surgeon sage scholar tutor schoolmaster librarian archivist scribe notary "
+          "lawyer advocate magistrate bailiff constable sheriff watchman lamplighter chimney-sweep ratcatcher dogcatcher town-crier jester clown acrobat juggler minstrel troubadour actor playwright poet painter sculptor architect "
+          "engineer inventor clockmaker toymaker puppeteer matchmaker widow widower orphan beggar vagabond tramp urchin wanderer hermit pilgrim nomad settler colonist immigrant stranger foreigner newcomer guest patron drunkard "
+          "drunk gambler swindler con-man informant spy assassin duelist gladiator champion wrestler boxer archer crossbowman pikeman halberdier spearman swordsman cavalryman knight paladin templar crusader veteran deserter general "
+          "captain lieutenant sergeant corporal soldier sentry scout courier messenger postman baron baroness duke duchess count countess earl prince princess noble nobleman noblewoman lady lord heir bride bridesmaid toddler child "
+          "teenager youth elder grandmother grandfather aunt uncle cousin niece nephew twin neighbor landlord tenant tax-collector moneylender banker clerk accountant auctioneer bidder shopper customer passerby onlooker bystander "
+          "heckler protester rioter rebel revolutionary conspirator cultist witch warlock necromancer wizard mage sorceress druid shaman enchantress illusionist conjurer summoner diviner exorcist inquisitor witch-hunter slave serf "
+          "servant maid scullion dishwasher barmaid waitress waiter bartender innkeeper brewmaster dancer harpist lutenist flutist drummer piper trumpeter singer choirboy bellringer organist stonecutter quarryman miner prospector "
+          "smelter blacksmith armorer weaponsmith fletcher bowyer saddler ropemaker sailmaker shipwright dockworker stevedore longshoreman fishwife fishmonger butcher greengrocer grocer florist gardener beekeeper miller farmer "
+          "rancher cowherd shearer spinner knitter laundress washerwoman charwoman handmaiden cripple leper patient madman lunatic fool idiot simpleton hero adventurer explorer treasure-hunter archaeologist tourist traveler "
+          "merchant trader caravaneer camel-driver mule-driver wagoner ").split()
+
+
 class Asked(unittest.TestCase):
+    def test_a_place_that_is_named_first_is_nobody(self):
+        """"By the well, an old man sleeps" was somebody called Well"""
+        for wish, who, line in (("By the well, an old man sleeps.", "an old man", "an old man sleeps by the well"), ("On the river bank, a boy fishes.", "a boy", "a boy fishes on the river bank"),
+                                ("Behind the counter, a fat woman counts coins.", "a fat woman", "a fat woman counts coins behind the counter"), ("By the fire two old women knit.", "two old women", "two old women work by the fire"),
+                                ("In the corner, an old man sleeps.", "an old man", "an old man sleeps in the corner")):
+            with self.subTest(wish), mock.patch.object(asked, "rows", lambda: ()):
+                self.assertEqual([(one.words, re.search('who="([^"]*)"', one.how)[1]) for one in demands.heard(wish) if one.kind == "person"], [(who, line)])
+
+    def test_the_place_of_the_next_one_is_not_his(self):
+        """"A guard waits, and by the well an old man sleeps": the well was the guard's, too"""
+        with mock.patch.object(asked, "rows", lambda: ()):
+            lines = lambda wish: [re.search('who="([^"]*)"', one.how)[1] for one in demands.heard(wish) if one.kind == "person"]
+            self.assertEqual(lines("A guard waits at the gate, and by the well an old man sleeps."), ["A guard waits at the gate", "an old man sleeps by the well"])
+            self.assertEqual(lines("A bard sings, in the corner two men play dice, and a boy sleeps."), ["A bard sings", "two men play dice in the corner", "a boy sleeps"])
+
+    def test_everyday_words_for_people_are_people(self):
+        """Of 373 such words 87 were nobody: a recruit, a waiter, a ferryman, an elder. Then the wish was built without them"""
+        with mock.patch.object(asked, "rows", lambda: ()):
+            nobody = [who for who in (word.replace("-", " ") for word in FOLK) if not any(one.kind == "person" and who.split()[-1] in one.words for one in demands.heard(f"An old {who} waits at the gate."))]
+        self.assertEqual(nobody, [])
+
     def heard(self, wish):
         with mock.patch.object(asked, "rows", lambda: ROWS):
             return [(one.words, one.many, one.about) for one in asked.hears(wish)]

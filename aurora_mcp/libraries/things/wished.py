@@ -23,9 +23,12 @@ UPON = re.compile(rf"(?:^|(?<=[.;!?\n]))\s*(?:on|in|behind|around|between)\s+(?P
 PIECE = re.compile(rf"\s*(?:and\s+)?(?P<what>(?:{demands.FIRST}\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|from|to|who|that|which|is|are|the|his|her|their|its)\b)[a-z][\w'’-]*\s+){{0,2}}(?!(?:and|or)\b)[a-z][\w'’-]*)(?=\s*$|\s+(?:of|with|in|on|at|by|for|from|beside|near|around|under|and)\b)", re.I)
 ON = re.compile(r"\b(?:tables?|desks?|altars?|shel(?:f|ves)|counters?|bars?)$", re.I)
 DOES = re.compile(r"\s(?:walks?|sleeps?|sings?|dances?|paces|kneels?|sits?|shouts?|tastes?|runs?|talks?)\b", re.I)  # "a man walks to and fro" is somebody whom others hear
-NO_THING = re.compile(r"(?:ing|ness|ly|ed|\b(?:more|others|(?<=^a )green|(?<=^the )green|chambers?|rooms?|halls?|caves?|levels?|floors?|doors?|ways?(?: (?:out|in|up|down))?|exits?|entrances?|traps?|rewards?|quests?|journals?|entry|entries|part(?:y|ies)|groups?|nights?|days?|hours?|years?|lines?|stor(?:y|ies)|secrets?|surprises?|myster(?:y|ies)|dangers?|ends?|names?|colors?|meters?|steps|feet|miles?|apart|sounds?|songs?|rows?|sides?|lots|plenty|kinds?|pieces|packs?|pairs?|walks|tastes|shouts|looks|talks|asks|tells|gives|takes|makes|goes|comes|runs|sits|stands|lies|sleeps|waits|works|plays|drinks|eats|sings|dances|prays|laughs|weeps|smells|smokes|snores|whispers|wanders|watches|reads|writes|sells|serves|guards|leads|keeps|holds|wears|shovels(?= \w)|lookouts?|sentr(?:y|ies)|sentinels?)|light|music|wind|rain|snow|ice|fog|mist|smoke|darkness|air|sky|people|gold|water|arm(?:y|ies)|crowds?|bands?|answers|speech(?:es)?|contests?|competitions?|tournaments?|festivals?|feasts?|fairs?|toasts?|jokes?|prayers?|dances|m[ae]n|wom[ae]n|boys?|girls?|child|children|el(?:f|ves)|dwar(?:f|ves)|gnomes?|orcs?)$", re.I)
+NO_THING = re.compile(r"(?:[aeiouy][a-z-]*ing|ness|ly|ed|\b(?:more|others|(?<=^a )green|(?<=^the )green|chambers?|rooms?|halls?|caves?|levels?|floors?|doors?|ways?(?: (?:out|in|up|down))?|exits?|entrances?|traps?|rewards?|quests?|journals?|entry|entries|part(?:y|ies)|groups?|nights?|days?|hours?|years?|lines?|stor(?:y|ies)|secrets?|surprises?|myster(?:y|ies)|dangers?|ends?|names?|colors?|meters?|steps|feet|miles?|apart|sounds?|songs?|rows?|sides?|lots|plenty|kinds?|pieces|packs?|pairs?|walks|tastes|shouts|looks|talks|asks|tells|gives|takes|makes|goes|comes|runs|sits|stands|lies|sleeps|waits|works|plays|drinks|eats|sings|dances|prays|laughs|weeps|smells|smokes|snores|whispers|wanders|watches|reads|writes|sells|serves|guards|leads|keeps|holds|wears|shovels(?= \w)|lookouts?|sentr(?:y|ies)|sentinels?)|light|music|wind|rain|snow|ice|fog|mist|smoke|darkness|air|sky|people|gold|water|arm(?:y|ies)|crowds?|bands?|answers|speech(?:es)?|contests?|competitions?|tournaments?|festivals?|feasts?|fairs?|toasts?|jokes?|prayers?|dances|m[ae]n|wom[ae]n|boys?|girls?|child|children|el(?:f|ves)|dwar(?:f|ves)|gnomes?|orcs?)$", re.I)
 WORN = re.compile(r"\b(?:robes?|cloaks?|coats?|capes?|dress(?:es)?|gowns?|tunics?|vests?|shirts?|trousers|aprons?|togas?|clothes|rags|uniforms?|armou?r|hoods?|hats?|caps?|helmets?|crowns?|masks?|glasses|spectacles|belts?|boots|gloves|jewelry|hair|beards?|scars?|eyes)$", re.I)
 REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over|above|around|to|through|from)\s+(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:[\w-]+\s+)?$", re.I)
+
+
+GROWN = re.compile(r"(?<!shoe )(?<!coat )(?:trees?|bush(?:es)?)$", re.I)  # there is no shape for them, but the game has some
 
 
 TICKS = re.compile(rf"(?<![\w'’-])(?P<what>(?:{demands.FIRST}\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|to|the|an?)\b)[a-z][\w'’-]*\s+){{0,2}}clocks?)\s+(?:(?:is|are)\s+)?(?:\w+ly\s+)?(?:tick(?:s|ing)?|chim(?:es?|ing))\b(?:\s+(?:\w+ly|away))?"
@@ -69,11 +72,12 @@ def made(words, wish, end):
     laid = None if at else furniture.laid(wish, end - len(said), end)
     words = re.sub(r"\b(clocks?)$", r"mantel \1", words, flags=re.I) if at else words  # the other one is as tall as a man
     where = f' {at["at"][0].lower()}{at["at"][1:]}' if at else f" {laid[0][0].lower()}{laid[0][1:]}" if laid else ""
-    return f'make_thing(what="{words}{" " + trimmed["with"] if trimmed else ""}{where}", area="AREA")'
+    how = f'make_thing(what="{words}{" " + trimmed["with"] if trimmed else ""}{where}", area="AREA")'
+    return f'furnish(area="AREA", what="{words}{where}")\n{how}' if GROWN.search(words) else how
 
 
 def hears(wish, so_far=()):
-    taken, out = [(one.start, one.end) for one in so_far if one.kind and not (one.kind == "thing" and one.how.startswith("make_thing(") or one.kind == "thing" and SAID.fullmatch(one.words.split()[-1]) or one.kind == "looks" and GLOWING.fullmatch(one.words))], []
+    taken, out = [(one.start, one.end) for one in so_far if one.kind and not (one.kind == "thing" and (one.how.startswith("make_thing(") or GROWN.search(one.words)) or one.kind == "thing" and SAID.fullmatch(one.words.split()[-1]) or one.kind == "looks" and GLOWING.fullmatch(one.words))], []
     for hit in SAID.finditer(wish):
         if re.search(r"\b(?:one|he|she|it|who|that|and)\s+$", wish[:hit.start()], re.I) and hit[0].lower().endswith("s") and re.match(r"\s+(?:the|an?|his|her|their|some|coal|earth|sand|snow|dirt|dung|wood|grain|wheat|ore|gravel)\b", wish[hit.end():], re.I):
             continue  # "one shovels coal" has a shovel in no other way than in their hands

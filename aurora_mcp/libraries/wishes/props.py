@@ -38,6 +38,39 @@ def landmarks(wish, some):
         some.append(Demand(words, "thing", many, start=start, place=here, how=how))
 
 
+# "beside the cart", "on a crate", "by the well": what it is, the other libraries know
+STOOD_AT = re.compile(r"\b(?:at|on|in|inside|by|behind|beside|near|before|under|underneath|beneath|around|against|in front of|next to|close to|on top of)\s+(?P<what>(?P<first>the|an?|his|her|their|some)\s+(?P<it>(?:(?!(?:of|and|or|to|who|that|other|same|one|left|right|far)\b)"
+                      r"[a-z][\w-]*\s+){0,2}?(?P<noun>[a-z][\w-]{2,})))(?=\s*(?:$|[.,;:!?\n])|\s+(?:and|or|of|in|on|at|with|by|while|who|that|which|near|beside|before|behind|under|from|for|to|as|because|when|where|until|all|every|day|night)\b)", re.I)
+# parts of the land and of the house, which are there or belong to the place, and what is none
+NO_PROP = re.compile(r"(?:doors?|doorways?|gates?|gateways?|windows?|stairs?|staircase|steps|stairway|walls?|floors?|ceiling|roofs?|corners?|ends?|heads?|foot|feet|edges?|sides?|middle|centers?|centres?|top|bottom|entrances?|exits?|ways?|roads?|streets?|paths?|alleys?|crossroads?|bridges?|rivers?|"
+                     r"banks?|shores?|beach|sea|water|lakes?|ponds?|streams?|cliffs?|slopes?|hills?|green|ground|grass|snow|sand|mud|dust|sun|moon|stars?|sky|rain|wind|shade|shadows?|dark|light|night|day|noon|dawn|dusk|morning|evening|time|moment|work|war|peace|rest|sleep|knees?|back|belly|legs?|arms?|"
+                     r"hands?|shoulders?|lap|ships?|decks?|bow|stern|wheel|helm|mast|rail(?:ing)?|front|rear|others?|them|dead|sick|poor|living|table|desk|bar|counter|bed|chair|throne|altar|stage|podium|platform|air|ceremony|wedding|feast|funeral|game|dance|lesson|class|music|bell|song|door ?step|threshold|circle|ring|rows?|lines?|"
+                     r"groups?|crowds?|pairs?|voice|whisper|hurry|robes?|clothes|rags|armou?r|chains|silence|prayer|pain|fear|grief|way|name)", re.I)
+
+
+def can_be_made(words):
+    """Whether one of our shapes has this name, and not only its material or a part of it: a windowsill is none"""
+    import maker  # the library things
+    return any(end == len(words) for end, *_ in maker.shapes_in(words.lower()))  # "a cask of wine" ends with none
+
+
+def stood_at(wish, some):
+    """What somebody stands beside, sits on or hides behind, if nobody names it anywhere else: a cart, a crate, a well. They would stand there and look at nothing, and no call said that it is missing"""
+    known, folk = {}, [one for one in some if one.kind == "person" and one.many]
+    for act in [one for one in some if one.kind == "doing" and one.many and one.start >= 0]:
+        him = next((one for one in folk if one.words == act.about), None)
+        for hit in STOOD_AT.finditer(wish, act.start, act.start + len(act.words)) if him else ():
+            noun, place = furniture.one_of(hit["noun"].lower()), act.place or him.place
+            start, end = hit.span("what")
+            if NO_PROP.fullmatch(hit["it"]) or any(one.many and not one.about and one.kind != "mood" and (one.start < end and start < one.end or one.kind != "person" and re.search(rf"\b{re.escape(noun)}", one.words, re.I) and place in (one.place, "")) for one in some if one.kind != "doing"):
+                continue
+            if (words := f"{'some' if noun != hit['noun'].lower() else 'an' if hit['it'][0].lower() in 'aeiou' else 'a'} {hit['it']}") not in known:
+                known[words] = next((one for one in demands.heard(f"There {'are' if words[:4] == 'some' else 'is'} {words}.") if one.kind and one.start == len("There are ") - (words[:4] != "some")), None)
+            it = known[words]
+            if it and it.kind == "thing" and it.many and it.words == words and (it.how.startswith("furnish(") or can_be_made(words)):
+                some.append(Demand(hit["what"], "thing", 1, start=start, place=place, how=it.how))
+
+
 AT_IT = re.compile(r"\b(?P<how>around|round|beside|behind|near|before|under|on|at|in front of|next to)\s+(?P<it>it|them)\b(?!\s+[a-z]+s?\s+(?:is|are|on|in|with)\b)")
 
 
@@ -84,6 +117,7 @@ def meals(wish, some):
 def settles(wish, some):
     some = list(some)
     landmarks(wish, some)
+    stood_at(wish, some)
     meals(wish, some)
     into_rooms(wish, some)
     what_it_is(some)

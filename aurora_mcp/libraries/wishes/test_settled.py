@@ -262,8 +262,20 @@ class Settled(unittest.TestCase):
                 self.assertEqual(trimmings.checks(wanted, {}, ("hall",))[0], state)
 
     def test_what_is_known_is_not_made_again(self):
-        self.assertEqual(self.calls("A monk sits at the table. A smith works at his anvil.", "thing"), [])
+        self.assertEqual(self.calls("A monk sits at the table.", "thing"), [])
         self.assertEqual(len([one for one in self.of("Two tables stand in a hall. A monk sits at a table.", "thing") if "table" in one.words]), 1)
+
+    def test_a_cart_is_there_when_somebody_only_stands_beside_it(self):
+        """An old man slept by a well that nobody had made, and nothing said that it was missing: of sixty such things two came"""
+        made = lambda wish: [(tool, given["what"]) for tool, given in self.calls(wish, "thing")]
+        for wish, call in (("An old man sleeps by the well.", ("furnish", "a well")), ("By the well an old man sleeps.", ("furnish", "a well")), ("Two guards stand beside a cart.", ("make_thing", "a cart")), ("A boy hides behind some barrels.", ("furnish", "some barrels")),
+                           ("A thief sits in the stocks.", ("furnish", "some stocks")), ("A smith works at his anvil.", ("furnish", "an anvil")), ("A spy leans against a street lamp and waits.", ("furnish", "a street lamp")), ("A poet sleeps under a tree.", ("furnish", "a tree"))):
+            with self.subTest(wish):
+                self.assertEqual(made(wish)[:1], [call])
+        for wish in ("A guard stands at the gate.", "A boy fishes at the river.", "A knight stands in the snow.", "Two men stand in a circle.", "A cat sleeps on the windowsill.", "A maid stands beside the king.", "A man in a robe sleeps in the dark."):
+            with self.subTest(wish):
+                self.assertEqual(made(wish), [])  # the land has it, or it is none, or nobody can make it
+        self.assertEqual(len([one for one in self.of("A yard with a well. A dog sleeps by the well.", "thing") if "well" in one.words]), 1)
 
     # ---- trimmings.py: what belongs to them
     def test_chains_colors_and_dice(self):
@@ -537,6 +549,14 @@ class Settled(unittest.TestCase):
                          ["Honey Seller: a woman in a brown dress who stands behind the Honey Stall and sells honey and candles", "Toy Seller: a man in a green outfit who stands behind the Toy Stall and sells wooden toys"])
         self.assertEqual([given["name"] for one in some if one.words.endswith("two market stalls") for _, given in ready.calls(one.how)], ["Honey Stall", "Toy Stall"])
         self.assertEqual([one.many for one in some if one.kind == "person"], [2])  # each has one, and nobody else is there
+
+    def test_goods_lie_on_a_stall_and_not_on_the_ground(self):
+        """The market of a city's tileset has stalls painted on its ground. It counted as the baker's, and his bread lay on the cobbles"""
+        stall = next(one for one in self.of("A market. A baker sells bread at a stall", "thing") if one.words == "a stall")
+        def told(*names):
+            with mock.patch.object(demands, "opened", lambda data: {"Placeable List": [{"LocName": creatures.text(name)} for name in names]}):
+                return (wares.checks(stall, {"square.git": b""}, ("square",)) or ("",))[0]
+        self.assertEqual([told(), told("Barrel"), told("Bread Stall")], [demands.MISSING, demands.MISSING, THERE])
 
     def test_what_lies_on_a_stall_is_on_it(self):
         """"A stall with vegetables" was a plain stall, and "vegetables stand on the green" was heard by nobody"""
