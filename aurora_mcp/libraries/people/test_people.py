@@ -512,6 +512,21 @@ class People(base.WithToolset):
                 self.assertNotIn("not possible", " ".join(one.told))
         self.assertEqual(who("a woman in a red dress").values["Appearance"], "Human")
 
+    def test_a_child_that_is_changed_does_not_grow_up(self):
+        """"Lia: an elf girl in a red dress" was a woman, once there was a Lia, for with the race the body was that of a grown one. A halfling's child is told from a man by its face"""
+        who = self.with_children()
+        def lia(race, head=1):
+            return {"lia": {"FirstName": creatures.text("Lia"), "LastName": creatures.text(""), "Gender": gff.Byte(1), "Race": gff.Byte(race), "Appearance_Type": gff.Word(3), "Appearance_Head": gff.Byte(head), "Comment": gff.CExoString("")}}
+        for race, name in ((1, "elf"), (0, "dwarf"), (6, "human")):
+            for sentence in (f"Lia: an {name} girl in a red dress", "Lia in a red dress"):
+                one = who(sentence, there=lia(race))
+                self.assertEqual((one.code, one.values.get("Appearance", "Halfling")), ("lia", "Halfling"), sentence)
+                self.assertNotIn("Head", one.values, sentence)  # its race said once more is no wish for another face
+        self.assertEqual(who("Lia: a grown elf woman", there=lia(1)).values["Appearance"], "Elf")
+        model = b"# face childhalfling|3||1.0 & hair braid|strands||1.0 on 1\n"
+        with mock.patch.object(people, "found_file", lambda name, haks=(): (model, "") if name == "pfa0_head200.mdl" else (_ for _ in ()).throw(ValueError(name))):
+            self.assertEqual([people.childs_word(lia(race, head)["lia"]) for race, head in ((3, 200), (3, 1), (1, 1))], ["childhalfling", "", "child"])
+
     def test_a_child_has_a_young_face(self):
         """A boy with one eye had the face of a grown halfling, and one with long hair a full beard"""
         who = self.with_children()

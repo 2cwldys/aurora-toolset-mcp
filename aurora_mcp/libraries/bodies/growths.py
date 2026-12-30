@@ -344,32 +344,38 @@ def faced(data, shelf, body, wish):
     return made[f"{name}.mdl"], lambda file: made.get(file) or find(file)
 
 
-def faces_there(shelf, body):
-    """The numbers of the faces of their own that this body has already: the next one is somebody else"""
+def faces_there(shelf, body, kind=""):
+    """The numbers of the faces of their own that this body has already: the next one is somebody else. kind: only those with this word, for a child of an elf is none of a dwarf"""
     heads_ = (data[:2000] for name, data in {**shelf.contents, **shelf.also, **shelf.files}.items() if name.startswith(f"{body}_head") and name.endswith(".mdl"))
-    return {int(hit[3]) for first in heads_ for hit in NOTE.finditer(first.split(b"\n")[0]) if hit[1] == b"face" and hit[3].isdigit()}
+    return {int(hit[3]) for first in heads_ for hit in NOTE.finditer(first.split(b"\n")[0]) if hit[1] == b"face" and hit[3].isdigit() and (not kind or kind in hit[2].decode().split())}
 
 
 # ---- for a person -------------------------------------------------------------------------------------------------------------------
 SMALL = {"Dwarf": "d", "Gnome": "g", "Halfling": "a"}
 LETTERS = {"Human": "h", "Half-Elf": "h", "Elf": "e", "Half-Orc": "o"} | SMALL
 YOUNG = {"m": (10,), "f": (1, 8)}  # as people/faces.py: the heads of the game that a child has where nobody makes one
-PLAYMATES = 8  # so many children of a module have a face that nobody else has. Then they begin again, for a body has no more than 55 free numbers
+PLAYMATES, OF_OTHERS = 8, 4  # so many children of a module have a face that nobody else has. Then they begin again, for a body has no more than 55 free numbers. OF_OTHERS: of each other race
+RACES = {0: "Dwarf", 1: "Elf", 2: "Gnome", 3: "Halfling", 4: "Half-Elf", 5: "Half-Orc", 6: "Human"}  # of racialtypes.2da
 NUMBERS = {0: "d", 1: "e", 2: "g", 3: "a", 4: "h", 5: "o", 6: "h"}  # of appearance.2da
 CLOAKED = r"\b(?:cloak|cape|mantle)\b"
 
 
-def is_child(values, before):
-    """Whether it is a child: a human with the body of a halfling. The game's own children are models of one piece"""
+def is_child(values, before, wears=()):
+    """Whether it is a child: somebody of another race with the body of a halfling. A halfling is one in the clothes of a child, for its body is that of the grown ones. The game's own children are models of one piece"""
     before = before or {}
+    race = race_of(values, before)
     small = values["Appearance"] == "Halfling" if values.get("Appearance") else int(before.get("Appearance_Type", -1)) == 3
-    return small and (values["Race"] == "Human" if values.get("Race") else int(before.get("Race", -1)) == 6)
+    return small and race in facewords.CHILD_OF and (race != "Halfling" or any(re.search(r"\bchild['’]s\b", one, re.I) for one in wears))
+
+
+def race_of(values, before):
+    return values.get("Race") or RACES.get(int((before or {}).get("Race", -1)), "")
 
 
 def concerns(wishes, values, before, wears):
     """Whether dressed() has anything to do: something was wished, its race has it, or it has some from here and gets other colors or clothes"""
     ours = before and (int(before.get("Tail_New") or 0) > 14 or int(before.get("Wings_New") or 0) > 6 or int(before.get("Appearance_Head") or 0) >= 200)
-    return bool(wishes or not before and is_child(values, before) or values.get("Tail") == "Devil" or values.get("Wings") == "Demon" or ours and (wears or any(name.startswith(("Skin", "Hair", "Tattoo")) for name in values)))
+    return bool(wishes or not before and is_child(values, before, wears) or values.get("Tail") == "Devil" or values.get("Wings") == "Demon" or ours and (wears or any(name.startswith(("Skin", "Hair", "Tattoo")) for name in values)))
 
 
 def dressed(wishes, values, before, wears, shelf, unused=(), base=None):
@@ -415,30 +421,32 @@ def dressed(wishes, values, before, wears, shelf, unused=(), base=None):
         else:
             out["Wings"] = made_wings(shelf, wish, form, dyes)
             told.append(f"it has {kind.title}, " + (wish.color if wish.color and wish.color not in DYES.values() else f"in the color of its {({'hair': 'hair', 'tattoo1': 'tattoos'}.get(wish.color) or 'skin')}"))
-    if head := grown_head(said, wishes, values, before, unused, shelf, body, dyes, told):
+    if head := grown_head(said, wishes, values, before, unused, shelf, body, dyes, told, wears):
         out["Head"] = head
     return out, told
 
 
 def playmates(wishes, values, many, title, wears, shelf, unused=()):
     """Faces for the others of a group of children, for each of them would have the same one: people.another gives them out. many: how many they are, title: "Girl", or "Child" where they are boys and girls"""
+    kind = facewords.CHILD_OF.get(race_of(values, None), "child")
     girls, both = str(values.get("Gender")) == "Female", not re.search(r"\b(?:\w*(?:girl|boy)|sons?|\w*daughters?|\w*sons)\b", title, re.I)
     for n in range(1, min(many, 5 if both else 4)):
         with contextlib.suppress(ValueError):  # no number is free for one more head
-            if len(faces_there(shelf, "pfa0" if girls ^ (both and n % 2) else "pma0")) >= PLAYMATES and set(wishes) <= {"said"}:
+            if len(faces_there(shelf, "pfa0" if girls ^ (both and n % 2) else "pma0", kind)) >= (PLAYMATES if kind == "child" else OF_OTHERS) and set(wishes) <= {"said"}:
                 continue
             dressed(wishes, values | {"Head": 0, "Gender": "Female" if girls ^ (both and n % 2) else "Male"}, None, wears, shelf, unused)
 
 
-def grown_head(said, wishes, values, before, unused, shelf, body, dyes, told):
+def grown_head(said, wishes, values, before, unused, shelf, body, dyes, told, wears=()):
     """The number of a new head for somebody, or None if one of the game does. said: what the sentence wishes for the head, wishes: with what grew on it before"""
     grown = {what: wish for what, wish in wishes.items() if what in HEAD and not wish.games and wish.form != "none" and not (what == "ears" and wish.form == "pointed" and body[2] == "e")}
     now, chosen = head_of(before), int(values.get("Head") or 0)
-    child = is_child(values, before) and body[3:] == "0" and (before or grown or chosen in (0, *YOUNG[body[1]]))  # who asks for a head by its number gets that one
+    child = is_child(values, before, wears) and body[3:] == "0" and (before or grown or chosen in (0, *YOUNG[body[1]]))  # who asks for a head by its number gets that one
     if child:  # the faces of halflings are those of grown people
-        face, there = grown.get("face") or Wish(), len(faces_there(shelf, body))
-        again = str(1 + zlib.crc32(repr(sorted(values.items())).encode()) % PLAYMATES) if there >= PLAYMATES and not face.form and not before else face.color
-        grown["face"] = face._replace(form=" ".join(dict.fromkeys(["child", *face.form.split()])), color=again)
+        kind = facewords.CHILD_OF[race_of(values, before)]
+        face, there = grown.get("face") or Wish(), sorted(faces_there(shelf, body, kind))
+        again = str(there[zlib.crc32(repr(sorted(values.items())).encode()) % len(there)]) if len(there) >= (PLAYMATES if kind == "child" else OF_OTHERS) and not face.form and not before else face.color
+        grown["face"] = face._replace(form=" ".join([kind, *(one for one in dict.fromkeys(face.form.split()) if not one.startswith("child"))]), color=again)
     if body[3:] not in ("0", "2") and (none := [what for what in grown if what not in ON_TOP]):  # those are made for the faces of humans
         told.append(f"its head is not a human's: {' and '.join(none)} can't be put on it")
         grown = {what: wish for what, wish in grown.items() if what in ON_TOP}
@@ -446,8 +454,8 @@ def grown_head(said, wishes, values, before, unused, shelf, body, dyes, told):
     if face := grown.get("face"):
         if not face.color:
             grown["face"] = face = face._replace(color=str(facewords.number_for(face.form, body, faces_there(shelf, body))))
-        if not own:  # the head from before had its hair on it, and this one has none
-            grown |= {} if "hair" in wishes else {"hair": Wish(facewords.hair_for(body, int(face.color), child))}
+        if not own or child and chosen and "hair" not in wishes:  # the head from before had its hair on it, and this one has none
+            grown |= {} if "hair" in wishes else {"hair": Wish(facewords.hair_for(body, int(face.color), kind if child else ""))}
             grown |= {"beard": Wish("full")} if body[1:3] == "md" and "beard" not in wishes else {}
     grounded = lambda wishes, chosen: visages.LIKE[body[:3]] if "face" in wishes else (chosen or (1,))[0] if body[3:] not in ("0", "2") else heads.ground(body, wishes, chosen, sum(dyes.values()), "hair" in said and said["hair"].form == "none")
     if own:
@@ -468,7 +476,7 @@ def grown_head(said, wishes, values, before, unused, shelf, body, dyes, told):
         else:
             if body[1:3] == "md" and "beard" not in wishes and not before:
                 grown["beard"] = heads.Wish("full")
-            base = grounded(grown, (chosen,) if body[2] == "a" and values.get("Race") == "Human" else ())  # a child keeps its young face
+            base = grounded(grown, (chosen,) if child else ())  # a child keeps its young face
         if before and base != now and "face" not in grown:
             told.append("it has another face now, for new hair can't grow on the head it had" if "hair" in grown else "it has another face now, for a new beard can't grow on the head it had")
     number = made_head(shelf, grown, body, base, dyes)

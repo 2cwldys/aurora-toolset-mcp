@@ -2653,6 +2653,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   heads of the game have theirs in a table, with the height read from the profile. A child has one of the few young heads of halflings, and the hair that was said grows on it. "An eye patch over her right eye" was not used,
   for only the word "eyepatch" counted. Tests: `test_a_patch_is_dark_on_everybody_and_in_one_piece`, `test_rods_in_a_bun_are_no_part_of_the_skull`, `test_a_child_has_a_young_face`,
   `test_a_patch_that_was_said_in_many_words_is_made`.
+- **An elf girl had the face of a halfling who is thirty, and grew up when her dress was changed** (`growths.py: is_child`, `facewords.CHILD_OF`, `people.py: childs_word`): all children have the body of a halfling, so the body
+  tells neither that somebody is a child nor of which people. The word in the note of the head does ("childelf", "childdwarf"): it stays when a nose or the hair is changed, and the others of a group are
+  chosen by it. A halfling's child is known by the clothes it gets, and later by its face. Whoever sees only `Race` and `Appearance_Type` asks `childs_word`. Tests: `test_a_child_of_each_people_is_a_child_of_that_people`,
+  `test_a_child_of_another_race_gets_the_face_of_one`, `test_a_child_that_is_changed_does_not_grow_up`.
 - **A boy with one eye had two, and nobody said so** (`people.py`, `heads.NOUNS`, `proof.looks_so`): the game's own children are one whole model. For a patch or a scar they get the body of a halfling as for hair and clothes, and women get
   a patch, too, for whom the game has no such head. The check reads it from the made head. It took a yellow dress for a yellow scarf: the game has none, and that is said. Test: `test_one_eye_is_a_patch`,
   `test_a_patch_of_ours_and_a_scarf`.

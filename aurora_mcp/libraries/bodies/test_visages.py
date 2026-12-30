@@ -30,7 +30,7 @@ class Words(unittest.TestCase):
 
     def test_every_word_is_found_by_its_own_title(self):
         for key, word in facewords.WORDS.items():
-            if word.title and key != "child":  # nobody asks for that one: growths.py gives it to children
+            if word.title and not key.startswith("child"):  # nobody asks for that one: growths.py gives it to children
                 self.assertIn(key, self.keys(f"somebody with {word.title} and a face of their own" if word.title.split()[0] in ("a", "an") or word.title.endswith("s") or key == "stubble" else f"a {word.title} face"), word.title)
 
     def test_every_measure_is_there(self):
@@ -91,6 +91,24 @@ class Shapes(unittest.TestCase):
                 self.assertLessEqual(max(one.bones, one.square, one.frown), 0.5, (body, n))
             for one, other in itertools.combinations(some, 2):
                 self.assertGreater(sum(abs(getattr(one, name) - getattr(other, name)) for name in visages.TRAITS), 1.5, body)
+
+    def test_a_child_of_each_people_is_a_child_of_that_people(self):
+        """An elf girl and a dwarf boy had the face of a grown halfling. Now theirs are a child's, with the ears and the nose of their own"""
+        def mean(word, name):
+            return sum(getattr(facewords.face_of(word, "pfa0", seed), name) for seed in range(1, 13)) / 12
+        for word in facewords.CHILD_OF.values():
+            for seed in range(1, 9):
+                one = facewords.face_of(word, "pma0", seed)
+                self.assertEqual((one.child, one.age, one.stubble), (1, 0, 0), word)
+                self.assertGreater(Surface(one).eye_wide, Surface(facewords.face_of("", "pma0", seed)).eye_wide, word)
+                self.assertLessEqual(max(one.bones, one.square), 0.5, word)
+        for word, name in (("childelf", "point"), ("childhalfelf", "point"), ("childdwarf", "wide"), ("childgnome", "nose"), ("childorc", "nostrils"), ("childhalfling", "point")):
+            self.assertGreater(mean(word, name), mean("child", name) + 0.25, word)
+        self.assertGreater(mean("childelf", "point"), 0.8)
+        self.assertGreater(mean("childgnome big", "nose"), 0.8)
+        self.assertEqual(facewords.joined("childgnome", "big")[0].split()[0], "childgnome")  # with another nose it is a child still
+        for seed in range(12):
+            self.assertNotIn(facewords.hair_for("pfa0", seed, "childelf"), ("long", "bob", "fringe"))  # one shall see its ears
 
     def test_everybody_is_somebody_else(self):
         """All had the same skull and the same eyes at first, and only the paint differed"""

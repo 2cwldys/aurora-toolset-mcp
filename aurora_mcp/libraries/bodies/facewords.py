@@ -66,7 +66,14 @@ WORDS = {
     "old": Word(r"old|aged|elderly|ancient|grandmother|grandfather|crone|hag", {"age": 0.9}, "", False),
     "young": Word(r"young|youthful|boyish|girlish", {"age": 0, "rough": 0}, "", False),
     "child": Word(r"(?!)", {"child": 1}, "child's", False),  # nobody says it, growths.py knows who is one
+    "childelf": Word(r"(?!)", {"child": 1, "point": 1, "ears": 0.3, "slant": 0.45, "wide": -0.3}, "young elf's", False),
+    "childhalfelf": Word(r"(?!)", {"child": 1, "point": 0.5, "slant": 0.25}, "young half-elf's", False),
+    "childdwarf": Word(r"(?!)", {"child": 1, "wide": 0.8, "nose": 0.7, "nostrils": 0.7, "brows": 0.5, "freckles": 0.4}, "young dwarf's", False),
+    "childgnome": Word(r"(?!)", {"child": 1, "nose": 1.1, "ears": 0.9, "point": 0.5, "eyes": 0.3}, "young gnome's", False),
+    "childorc": Word(r"(?!)", {"child": 1, "wide": 0.5, "brow": 0.5, "nostrils": 1, "mouth": 0.7, "jaw": 0.5, "point": 0.6, "brows": 0.4}, "young half-orc's", False),
+    "childhalfling": Word(r"(?!)", {"child": 1, "wide": 0.35, "ears": 0.4, "point": 0.5, "smile": 0.3}, "young halfling's", False),
 }
+CHILD_OF = {"Human": "child", "Elf": "childelf", "Half-Elf": "childhalfelf", "Dwarf": "childdwarf", "Gnome": "childgnome", "Half-Orc": "childorc", "Halfling": "childhalfling"}  # all have the head of a small body, so its words tell of whom it is
 # Each measure by itself, for whoever wants to say how much: {measure of a Face: (its name, what it is at one end, at the other, the part of the face, words for it)}. In percent, 0 is in the middle
 MEASURES = {
     "wide": ("width of the head", "narrow", "broad", "Head", r"head width|face width|width"), "long": ("length of the face", "short", "long", "Head", r"head length|face length|length"),
@@ -146,6 +153,7 @@ def marks(chance, woman):
 
 
 CHILDS_HAIR = {"m": ("tousled", "parted", "bob", "tousled", "parted"), "f": ("twin braids", "bob", "fringe", "ponytail", "long", "braid")}  # combed back, a high forehead looks bald
+OF_ELVES = {"m": ("parted", "tousled", "ponytail"), "f": ("twin braids", "ponytail", "braid")}  # one shall see their ears
 HAIR = {"m": ("cropped", "cropped", "long", "ponytail", "cropped", "wavy"), "f": ("long", "bun", "ponytail", "braid", "wavy", "twin braids"), "o": ("topknot", "mohawk", "cropped", "ponytail"), "e": ("long", "braid", "wavy", "ponytail")}  # without a word
 
 
@@ -184,7 +192,7 @@ def joined(old, new):
     new_ones = new.split()
     changed = {name for key in new_ones if key in WORDS for name in WORDS[key].sets}
     exact = {hit[1] for key in new_ones if (hit := EXACT.fullmatch(key))}
-    kept = [key for key in old.split() if key in WORDS and key not in new_ones and not changed & set(WORDS[key].sets) or (hit := EXACT.fullmatch(key)) and hit[1] in MEASURES and hit[1] not in changed | exact]
+    kept = [key for key in old.split() if key.startswith("child") or key in WORDS and key not in new_ones and not changed & set(WORDS[key].sets) or (hit := EXACT.fullmatch(key)) and hit[1] in MEASURES and hit[1] not in changed | exact]
     return " ".join([*kept, *(key for key in new_ones if key != "own")]), "own" not in new_ones
 
 
@@ -193,7 +201,7 @@ def face_of(words, body, seed):
     asked, woman, body = measures(words), body[1] == "f", f"{body[:3]}0"  # slim or heavy, it is the same person
     if "child" in asked:
         its = varied(Face(woman=0.45 * woman, **{"soft": 0.8, "hollow": -0.5, "frown": -0.3, "smile": 0.4, "bridge": -0.5} | CHILDREN[seed % len(CHILDREN)]), f"{body} {seed}", 0.2, {name: max(-1.2, min(1.2, much)) for name, much in asked.items()})
-        return its._replace(**{name: min(most, getattr(its, name)) for name, most in NO_CHILD.items()})
+        return its._replace(**{name: min(most, getattr(its, name)) for name, most in (NO_CHILD | {name: max(NO_CHILD[name], much) for key in words.split() if key.startswith("child") for name, much in WORDS[key].sets.items() if name in NO_CHILD}).items()})
     usual = ({"woman": 1.0} if woman else {}) | PEOPLES.get(body[2], {})
     for name, much in sort_of(body, seed).items():
         usual[name] = usual.get(name, 0) + much * (0.5 if woman and name in GENTLE else 0.95)
@@ -201,9 +209,9 @@ def face_of(words, body, seed):
     return varied(Face(**usual), f"{body} {seed}", 0.4, {name: max(-1.2, min(1.2, much)) for name, much in asked.items()})
 
 
-def hair_for(body, seed, child=False):
-    """A hairstyle for whom nothing is said about it, for such a head has none of its own"""
-    some = CHILDS_HAIR[body[1]] if child else HAIR.get(body[2]) or HAIR[body[1]]
+def hair_for(body, seed, child=""):
+    """A hairstyle for whom nothing is said about it, for such a head has none of its own. child: its word of CHILD_OF"""
+    some = (OF_ELVES if child.endswith("elf") else CHILDS_HAIR)[body[1]] if child else HAIR.get(body[2]) or HAIR[body[1]]
     return some[(seed * 7 + 3) % len(some)]
 
 

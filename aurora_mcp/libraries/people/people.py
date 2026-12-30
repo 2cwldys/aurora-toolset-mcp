@@ -1,5 +1,6 @@
 """Somebody from one plain sentence: "a red skinned tiefling blackguard in black armor with a purplish red glowing axe". This module only understands who that is and
 finds what to choose for it in the toolset: race, class, head, colors, picture, voice, clothes and weapons. Jobs carries it out, libraries make what has a look of its own."""
+import contextlib
 import functools
 import re
 from typing import NamedTuple
@@ -933,6 +934,8 @@ class Sentence:
         self.race = read.race if kind and kind.race == "Human" and read.race else kind.race if kind else read.race or next((name for name in RACES if old and levels.race_name(int(old.get("Race", 6)), self.rules).lower() == name.lower()), "Human")
         look = wardrobe.body(old, {}, self.haks)[0] if old and people else ""
         self.build = look if look in LETTER and not read.race and not kind else self.race  # whose body it is: a child has that of a halfling
+        if look == "Halfling" and childs_word(old, self.haks) and not kind and not re.search(r"(?<![\w-])(?:grown(?:[ -]?up)?|adult|(?:wo)?m[ae]n)(?![\w-])", self.text, re.I):  # "Lia: an elf girl in a red dress" was a woman, once there was a Lia
+            self.build, read.race = look, None if read.race and levels.race_name(int(old["Race"]), self.rules).lower() == self.race.lower() else read.race  # said once more, it is no wish for another face
         whole = self.whole
         for part in self.beyond:  # "a bard sings for the queen" is no woman because of her, but "a bard sings her song" is one
             whole = whole.replace(part, " ".join(re.findall(r"(?<![\w-])(?:he|she|his|hers?(?=\s+\w))(?![\w-])", part)), 1)
@@ -1357,7 +1360,7 @@ class Sentence:
     def is_small(self):
         """Whether it has the body of a halfling and is none, or is called a child: a halfling girl has the body of a grown one, too"""
         old = self.old or {}
-        return self.build == "Halfling" and (self.race != "Halfling" or not old and bool(self.is_called_child())) or bool(old) and str(old.get("Race")) in "012456" and str(old.get("Appearance_Type")) == "3"
+        return self.build == "Halfling" and (self.race != "Halfling" or bool(self.is_called_child()) or bool(childs_word(old, self.haks))) or bool(old) and str(old.get("Race")) in "012456" and str(old.get("Appearance_Type")) == "3"
 
     def closed(self, thing):
         """The same for a child: the game's dresses, tunics and vests for women are cut low, and its long robe is closed up to the neck. Mail and plate are closed as well. Whoever is as small as a child gets clothes of
@@ -1492,6 +1495,20 @@ def heads_there(body, haks=()):
     return frozenset(int(n[-7:-4]) for names in (hakbox.all_names(*haks), game()) for n in names if n.startswith(begin) and re.fullmatch(r"\d{3}\.mdl", n[len(begin):]))
 
 
+def childs_word(fields, haks=()):
+    """The word that a child's face begins with, "childelf", or "" for whoever is grown. A halfling's child has the body of the grown ones, so its face tells. Somebody with the body of a halfling who is none is a child in any case"""
+    import modelpack
+    if not fields or str(fields.get("Appearance_Type")) != "3":
+        return ""
+    number, race = int(fields.get("xAppearance_Head") or fields.get("Appearance_Head") or 0), str(fields.get("Race"))
+    if number >= 200:
+        with contextlib.suppress(ValueError):
+            first = modelpack.beginning(found_file(f"p{'f' if int(fields.get('Gender', 0)) else 'm'}a0_head{number:03}.mdl", haks)[0]).split(b"\n")[0].decode("latin-1")
+            if hit := re.search(r"(?:# | & )face (child[a-z]*)", first):
+                return hit[1]
+    return "child" if race in ("0", "1", "2", "4", "5", "6") else ""
+
+
 def childs_heads(body, girl, fields, said, haks=()):
     """The heads with the face of a child that were made for this body, with all that has grown on the head of the first one of them: an eye patch, and its hair, if that was said. girl: whether that one is"""
     import heads
@@ -1503,7 +1520,8 @@ def childs_heads(body, girl, fields, said, haks=()):
         except ValueError:
             return None
         its = re.findall(r"(?:# | & )([a-z]+) ([^&]*?)(?= & | on \d+)", first)
-        return {what: form for what, form in its if what != "face" and (what != "hair" or styled)} if any(what == "face" and form.startswith("child") for what, form in its) else None
+        kind = next((form.split()[0] for what, form in its if what == "face" and form.startswith("child")), "")  # "childelf", for the one beside an elf's child is one, too
+        return {what: form for what, form in its if what != "face" and (what != "hair" or styled)} | {"face": re.split(r"\W", kind)[0]} if kind else None
     styled = "hair" in heads.heard(said, {}, lambda words: "")
     like = grown(f"p{'f' if girl else 'm'}a0", int(fields.get("xAppearance_Head") or fields.get("Appearance_Head") or 0))
     return [] if like is None else sorted(n for n in heads_there(f"{body[:3]}0", haks) if n >= 200 and grown(f"{body[:3]}0", n) == like)
@@ -1559,7 +1577,7 @@ def another(fields, nth, haks=(), files=None):
     race, was, mixed = BODIES[look], bool(int(fields.get("Gender", 0))), is_mixed(said, title)
     female, turn = was ^ bool(mixed and nth % 2), nth // 2 if mixed else nth  # turn: which of the men, or of the women
     body = f"p{'f' if female else 'm'}{LETTER[race]}{int(fields.get('Phenotype', 0))}"
-    aged, kid = re.search(r"\b(?:old|gray|grey|elderly|aged)\b", said), race == "Halfling" and int(fields.get("Race", -1)) == 6
+    aged, kid = re.search(r"\b(?:old|gray|grey|elderly|aged)\b", said), race == "Halfling" and bool(childs_word(fields, haks))
     old, out = mixed and not aged and turn % 3 == 2 and not re.search(rf"\b(?:{CHILD}|{YOUNG}|pupils?|students?|apprentices?|school)\b", said), {}  # of twelve four are old
 
     def give(field, number):
