@@ -4514,6 +4514,9 @@ def those_there(lines, wheres, wishes, home, own):
                 continue
             elif rest and all(f"{code}.utc" in own for code in (first, *others)):
                 line, *more[len(more):] = (f"{code}{':' * bool(re.sub(rf'{dialogs.MARK}|\W', '', rest))} {rest}" for code in (first, *others))  # only what they say is no look
+        elif (hit := whereto.does_what(line, [plans.names_of(entry) for entry in known[area]])) and not are_people(own, tuple(module_haks()))(f"a {hit[1].split()[0]}"):  # they became others of the name "Old Flombulate"
+            told.append(f"NOT UNDERSTOOD: {hit[1]!r}. {len(hit[0])} who are called so are in {area}, and nobody was made or changed. Say it with another verb and with the name of a thing that stands there, or with 'in' or 'with' for what they wear and hold.")
+            continue
         out.append((number, line, where))
     return [line for _, line, _ in out] + more, [*(where for *_, where in out), *[None] * len(more)], {n: wishes[number] for n, (number, *_) in enumerate(out) if number in wishes}, told
 

@@ -88,7 +88,7 @@ class Words(unittest.TestCase):
     def test_it_is_heard_in_a_whole_wish(self):
         for wish, words in (("Two villages by the sea. A captain takes players from one to the other for 20 gold. The voyage takes a minute. Two guards.", ["A captain takes players from one to the other for 20 gold. The voyage takes a minute"]),
                             ("A harbor with a ferry to the Isle, and a cook", ["a ferry to the Isle"]), ("A port. Players can buy a ship and sail the seas.", ["Players can buy a ship and sail the seas"]),
-                            ("A captain who once sailed to the north and tells players of it", []), ("a ship in the harbor with two sailors", []), ("a merchant ship at anchor", [])):
+                            ("A captain who once sailed to the north and tells players of it", []), ("a ship in the harbor with two sailors", []), ("a merchant ship at anchor", []), ("An old ferryman waits at the gate.", []), ("A ferryman rows across the lake.", ["A ferryman rows across the lake"])):
             with self.subTest(wish):
                 self.assertEqual([one.words for one in seaheard.hears(wish)], words)
 

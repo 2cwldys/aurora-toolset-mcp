@@ -2120,6 +2120,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **The baker's bread lay on the cobbles** (`wishes/wares.py`): the market of a city's tileset counted as his stall, so none was made, and nothing can lie on a piece of the ground. Goods need a stall
+  that stands there as a thing. Test: `test_settled.Settled.test_goods_lie_on_a_stall_and_not_on_the_ground`.
+- **Nobody could sit under "Tree, Willow, Small"** (`whereto.ways_to_say`): some names of the palette have the kind first and what is special behind commas. Whoever compares a name with what people
+  say asks for all ways to say it. Test: `test_harness.Tests.test_a_name_of_the_palette_with_commas_is_said_another_way`.
+- **A village elder was called "Old Village"** (`people/people.py: ELDER`): "elder" counted as "old" and was used up before anybody looked for a trade. "An elder dwarf" is an old one, "the elder of
+  the village" is somebody. Test: `test_people.People.test_who_has_no_trade_is_called_what_was_said`.
+- **"The old women work under a tree" made three more, called "Old Work"** (`whereto.py`): "women" was no plural of "woman", so nobody who stood there was meant, and a verb that nobody knows became a
+  name. What stands behind several who are there is what they shall do. If it isn't understood, the answer says so, and nobody is made. Tests:
+  `test_harness.Tests.test_the_guards_are_those_who_stand_there`, `test_people.People.test_a_verb_nobody_knows_makes_no_others`.
 - **"Begs for water": they begged, and nobody learned for what.** What is begged for shows nowhere but in words. They say them now, and may sit, kneel or lie meanwhile. Coins, food and alms stay as
   they were: there a hand that is held out says enough. An animal whimpers. The check takes the words for the begging, whatever else they do. Tests:
   `test_life.Words.test_who_begs_for_something_says_so`, `test_deeds.Deeds.test_who_sits_and_begs_does_both`.
