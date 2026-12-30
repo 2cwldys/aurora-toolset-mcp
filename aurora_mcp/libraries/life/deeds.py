@@ -16,6 +16,7 @@ import leftright
 import plans
 import reacted
 import speaking
+import terrain
 import tilebook
 import tilesense
 from demands import MISSING, THERE, WRONG, Demand
@@ -353,15 +354,24 @@ def is_near(place, entry, area, files, areas, told):
             return there
         at_wall = there if part == "wall" else None  # nobody says how large a corner is, or the middle: whoever stands beside it is left to the eyes
     those = [one for where, one in demands.meant(what, files, areas) if where == area and one is not entry]
+    x, y, _ = demands.spot(entry)
+    if f"{area}.are" in files and doing.shore(re.sub(rf"^{demands.FIRST} ", "", what.lower()), [(creatures.called(one), 0, 0) for one in those]):  # and not the smith's water trough
+        if edge := plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()).shore(area):
+            return any(math.dist((x, y), spot) < NEAR + 5 for spot in edge)  # one spot for each corner of a tile, ten meters apart
     if re.search(r"(?:^|\s)(?:walls?|corners?)$", what, re.I) and names_nothing(what):
         those = [one for one in those if re.fullmatch(r"(?:\w+ )?(?:walls?|corners?)", creatures.called(one), re.I)]  # a wall map is no wall
-    x, y, _ = demands.spot(entry)
     if not those and re.search(rf"^the {doing.WOODS}$", f"the {re.sub(rf'^{demands.FIRST} ', '', doing.with_its_edge(what.lower()))}") and (edge := tree_line(bytes(files[f"{area}.are"]))) is not None:
         return any(math.dist((x, y), spot) < NEAR + 3 for spot in edge)
     if not those:
         told.append("" if names_nothing(what) else f"no {re.sub(rf'^{demands.FIRST} ', '', what)} is there")
         return at_wall if names_nothing(what) else False
-    return min(math.dist((x, y), demands.spot(one)[:2]) for one in those) <= REACH.get(how, NEAR)
+    return min(away(one, x, y) for one in those) <= REACH.get(how, NEAR)
+
+
+def away(one, x, y):
+    """How far somebody is from a thing, or from the nearest wall of a house: an inn is eighteen meters deep, and nobody sits in its middle"""
+    walls = [(a * terrain.TILE, b * terrain.TILE) for a, b in one.get("Covers", ())]
+    return min(math.hypot(max(a - x, 0, x - a - terrain.TILE), max(b - y, 0, y - b - terrain.TILE)) for a, b in walls) if walls else math.dist((x, y), demands.spot(one)[:2])
 
 
 def is_row(spots, many):

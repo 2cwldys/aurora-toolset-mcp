@@ -1312,6 +1312,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **What stood right was called wrong, three times in one town** (`life/deeds.py: is_near, away`, `villages/homes.py: is_quay`): "at the water" was looked for at the smith's water trough, "near the
+  inn" at the middle of a house that is eighteen meters deep, and a quay by its name, though a city's tileset only has paving that meets water. An agent mends what is right then, and makes it worse.
+  Whoever writes a check lets it look at something that is right, too, and at the picture of it. Tests: `test_deeds.Deeds.test_at_the_water_is_the_shore_and_no_trough`,
+  `test_deeds.Deeds.test_near_a_house_is_near_its_walls`, `test_homes.Homes.test_a_quay_is_paving_that_meets_water`.
 - **"Welcome!" was no greeting** (`life/deeds.py: talk`): of "greets the player" the check looked for the words "greets" and "player" in what somebody says. What a deed of the mouth sounds like has to
   be known: whoever greets says Welcome, Greetings or Good morning. The same words were heard twice as well, as a deed and as a talk, though only the talk can do it (`wishes/telling.py: settles`).
   Test: `test_deeds.Deeds.test_who_greets_the_player_says_welcome`.
@@ -2587,6 +2591,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **Four of eight tents had no room around the fire** (`rooms/interiors.py: extra`): the ring was as narrow as one of stools. How wide a ring is depends on how large the things are and how many, and
+  somebody sits between them and the fire. Test: `test_furnishing.Furnishing.test_big_things_stand_in_a_wide_ring`.
+- **Six chairs stood around a table that wasn't there** (`rooms/housing.py: not_there_yet, brought_first`): "around a big table" says that there is to be one, "around the table" that there is one.
+  After "a" it comes along, a well of the palette too, and after "the" the answer says that none is there. Test: `test_furnishing.Furnishing.test_what_things_stand_around_comes_along`.
+- **"Eight tents around a campfire" was a campfire** (`rooms/interiors.py: wished, BESIDE_IT`): of one part of a sentence either the furniture was known or a name of the palette, and the fire is
+  furniture. The tents were dropped, and no answer said so. What stands before "around", "beside" or "behind" is looked up by itself, and what nobody knows there is told. Test:
+  `test_furnishing.Furnishing.test_wishes_for_a_room_that_is_there`.
 - **The gnome worked eight meters from his apparatus** (`life/company.py: WORKPLACES`): only those whose trade is known had a place to work at, everybody else stood in the open. Somebody without a
   trade who works inside works at what the room is for: the apparatus of a laboratory, the anvil of a smithy, a desk. Test:
   `test_life.Places.test_who_works_without_a_trade_works_at_what_the_room_is_for`.

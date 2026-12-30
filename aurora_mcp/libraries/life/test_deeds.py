@@ -3,6 +3,7 @@ import io
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
@@ -344,6 +345,23 @@ class Deeds(unittest.TestCase):
             self.assertEqual(self.states(wish, told("Welcome! Look around."))[-1], THERE)
             self.assertEqual(self.states(wish, told("Good morning, traveller."))[-1], THERE)
             self.assertEqual(self.states(wish, told("What do you want?"))[-1], WRONG)
+
+    def test_at_the_water_is_the_shore_and_no_trough(self):
+        """Three fishermen at the quay were "not at the water", for that was looked for at the smith's water trough"""
+        files = area(somebody("Fisherman", 21, 6, "work"), thing("Water Trough", 90, 90), thing("Pier", 60, 60)) | {"hall.are": b""}
+        one, told = demands.opened(files["hall.git"])["Creature List"][0], []
+        near = lambda what: deeds.is_near({"how": "at", "what": what}, one, "hall", files, ("hall",), told)
+        with mock.patch.object(deeds.plans, "Plan", lambda *_: SimpleNamespace(shore=lambda area: [(20.0, 5.0), (80.0, 5.0)])):
+            self.assertTrue(near("the water"))
+            self.assertFalse(near("the pier"))  # one stands there, and it is somewhere else
+        with mock.patch.object(deeds.plans, "Plan", lambda *_: SimpleNamespace(shore=lambda area: [(80.0, 5.0)])):
+            self.assertFalse(near("the water"))
+
+    def test_near_a_house_is_near_its_walls(self):
+        """The beggar sat below the wall of the inn, 14 m from its middle"""
+        inn = {"Tag": "Inn", "X": 15.0, "Y": 20.0, "Z": 0.0, "Building": True, "Covers": [(1, n) for n in range(4)]}
+        self.assertEqual([deeds.away(inn, *spot) for spot in ((15, -3), (15, 20), (26, 5), (23, 44))], [3, 0, 6, 5])
+        self.assertEqual(deeds.away(thing("Well", 3, 4), 0, 0), 5)
 
     def test_who_is_silent(self):
         wish = "two maids. Everybody has something to say"

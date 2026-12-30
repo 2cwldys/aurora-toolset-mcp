@@ -72,6 +72,14 @@ class Homes(unittest.TestCase):
         with mock.patch.object(self.plan, "land", lambda area: raised):
             self.assertEqual(homes.checks(hills, self.plan.drv.check.files(), (self.area,)), (THERE, ""))
 
+    def test_a_quay_is_paving_that_meets_water(self):
+        """"The ground has none" was said of a harbor with boats and three fishermen at the quay: the tileset of a city has no name for it"""
+        quay, flat = demands.Demand("a quay", "area"), self.plan.land(self.area)
+        for corners, state in ((("Water", "Cobble"), THERE), (("Water", "Grass"), MISSING), (("Cobble", "Grass"), MISSING)):
+            land = mock.Mock(corner=flat.corner, edge={}, set=flat.set, tiles=lambda: [(0, 0)], corners_of=lambda *_, those=corners: [(name, 0) for name in those])
+            with self.subTest(corners), mock.patch.object(self.plan, "land", lambda area: land), mock.patch.object(homes.terrain, "wet", lambda _: {"Water"}):
+                self.assertEqual(homes.checks(quay, self.plan.drv.check.files(), (self.area,))[0], state)
+
     def test_land_that_is_only_painted_or_a_heap_is_none(self):
         """A theater with a painted forest was built in a forest, and a cave with a mountain of gold on a mountain"""
         for wish in ("a painted forest as scenery", "a picture of a lake", "a mountain of gold", "rivers of lava"):

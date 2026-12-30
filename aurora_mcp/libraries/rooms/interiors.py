@@ -697,6 +697,16 @@ def shared_out(goal, recipes, name):
     return asks, {n: numbers - {role for role, *_ in those} for n, those in asks.items() if have is not None and n != have}
 
 
+BESIDE_IT = re.compile(r"\s+(?:(?:stands?|lies?|lie|sits?|hangs?|burns?|grows?|are|is)\s+)?(?:in an? (?:\w+ )?(?:circle|ring)\s+)?(?:around|round|beside|next to|near|before|in front of|behind)\s+(?=(?:an?|the|its|his|her|their)\s)")
+
+
+def in_palette(part, rows):
+    """The longest name of the palette that is in these words -> {its role: the words for it}, or {}"""
+    names = {name: row["resref"].lower() for row in rows for name in (row["path"][-1].lower(), re.split(r"[,(]", row["path"][-1].lower())[0].strip()) if len(name) > 2}
+    hits = [name for name in names if re.search(rf"\b{re.escape(name)}(?:e?s)?\b", part)]
+    return {f"{(name := max(hits, key=len))}={names[name]}": f"{re.escape(name)}(?:e?s)?"} if hits else {}
+
+
 def wished(words, rows=()):
     """What shall come into a room that is there already: (its recipe or None, [(role, how many, where)], [the words that nobody understood]). rows: of the palette, whose
     names are understood, too"""
@@ -711,15 +721,15 @@ def wished(words, rows=()):
         if room and not any(start < room[0].start() or start == room[0].start() and end >= room[0].end() or start == room[0].end() + 1 for start, end, _ in there):  # not "a chest for the kitchen", "a kitchen table", "a market stall"
             recipe, part = recipe or room[1], part[room[0].end():]
             there = furniture.spans(part)
-        elif not there and (like := furniture.ready_made(part)):  # a logbook is a book
-            more = {next(role for role, said in furniture.CALLED.items() if re.fullmatch(said, like) or role == like): re.escape(part)}
-        elif not there:  # the longest name of the palette that is in the words
-            names = {name: row["resref"].lower() for row in rows for name in (row["path"][-1].lower(), re.split(r"[,(]", row["path"][-1].lower())[0].strip()) if len(name) > 2}
-            if hits := [name for name in names if re.search(rf"\b{re.escape(name)}(?:e?s)?\b", part)]:
-                name = max(hits, key=len)
-                more = {f"{name}={names[name]}": f"{re.escape(name)}(?:e?s)?"}
-            else:
-                lost.append(part)
+        elif not there and (like := furniture.ready_made(its := part[at.end():] if (at := BESIDE_IT.search(part)) else part)):  # a logbook is a book
+            more = {next(role for role, said in furniture.CALLED.items() if re.fullmatch(said, like) or role == like): re.escape(like if at and like in its else its)}
+        elif not there:
+            more = in_palette(part, rows)
+            lost += [part] * (not more)
+        if (at := BESIDE_IT.search(part)) and (there or more) and not furniture.spans(part[:at.start()]) and not any("=" in role for role in more):  # "eight tents around a campfire": the fire is known here, and nobody missed the tents
+            its = in_palette(part[:at.start()], rows)
+            more = {**its, **more}
+            lost += [part[:at.start()]] * (not its)
         each = next((many for role, many, _ in reversed(asks) if role in TABLES), 1) if re.search(r"\beach\b(?! (?:side|end|corner|wall))|\bat each\b", part) else 1  # "two tables with four chairs each"
         asks += [(ask.role, wanted(ask, each if ask.role in furniture.SEATS else 1), ask.where or f"beside {ask.role}" * bool(re.search(r"\b(?:another|second)\b", ask.before))) for ask in furniture.asked(part, more) if not (of_animals and ask.role == "market stall")]
     for role in dict.fromkeys(role for role, *_ in asks if role not in (*furniture.SEATS, *ON_TOP)):  # "two bakery stalls and a stall with bread" are three
@@ -955,7 +965,9 @@ def extra(a, role, many, where=""):
     beside = getattr(a, "him", None) if other == furniture.SOMEBODY else next((thing for thing in a.things if other and (thing.role in (other, *furniture.ALIKE.get(other, ())) or furniture.serves(thing.piece.code, other))), None)
     if relation == "around":
         if beside and a.sky:
-            return a.sky.ring(role, many, (beside.x, beside.y), max(beside.piece.wide, beside.piece.deep) / 2 + 1.6)
+            size, half = max((piece := a.piece(role, 0)).wide, piece.deep), max(beside.piece.wide, beside.piece.deep) / 2
+            far = half + 1.6 if size < 2.5 else max(half + size / 2 + 3, many * (size + 1.2) / (2 * math.pi))  # between a fire and the tents around it somebody sits
+            return a.sky.ring(role, many, (beside.x, beside.y), far)
         where, relation = f"beside {other}", "beside"
     if beside:
         u, v = f.of(beside.x, beside.y)
