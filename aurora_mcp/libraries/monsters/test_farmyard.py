@@ -1,0 +1,131 @@
+"""Tests of the animals of our own: sheep, goats and pigeons with bones, bodies and movements that are made here"""
+import io
+import math
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import test_harness as base  # noqa: E402,F401  (first: it keeps the tests away from the user's own files)
+
+import aurora_mcp  # noqa: E402,F401
+import creatures  # noqa: E402
+import farmyard  # noqa: E402
+import moves  # noqa: E402
+import nearest  # noqa: E402
+import paper  # noqa: E402
+import skeletons  # noqa: E402
+import test_smallgame  # noqa: E402
+from hakbox import Table, all_files  # noqa: E402
+from module_check import load_gff  # noqa: E402
+
+KINDS = tuple(farmyard.KINDS.values())
+ASKED = """ca1slashl ca1slashr ca1stab cappear ccastout ccastoutlp ccloseh cclosel cconjure1 ccturnr ccwalkb ccwalkf ccwalkl ccwalkr cdamagel cdamager cdamages cdead cdisappear cdisappearlp cdodgelr cdodges cgetmid
+cgetmidlp cguptokdb cgustandb chturnl chturnr ckdbck ckdbckdie ckdbckdmg ckdbckps cparryl cparryr cpause1 creach creadyl creadyr crun cspasm ctaunt cwalk""".split()  # what the game calls for in an animal
+LIES = {"ckdbck", "ckdbckps", "ckdbckdmg", "ckdbckdie", "cdead", "cguptokdb", "cgustandb"}
+
+
+class Words(unittest.TestCase):
+    def test_who_is_meant(self):
+        for words, name in (("six sheep graze on the hill", "Sheep"), ("a boy herds two goats", "Goat"), ("a flock of white doves", "Pigeon"), ("a ram with curled horns", "Sheep"), ("a goat among sheep", "Sheep"),
+                            ("a sheep dog", None), ("goat cheese", None), ("a sheep's skin", None), ("a shepherd", None), ("a man with a goatee", None), ("a kid", None), ("a roast lamb stew", None), ("", None)):
+            self.assertEqual(getattr(farmyard.kind_of(words), "name", None), name, words)
+
+    def test_who_is_still_missing(self):
+        """A coat that is named makes another one, and who is there already isn't made again"""
+        self.assertEqual(farmyard.wanted("two black goats and a goat beside three sheep and a sheep dog"), [("black_goat", "Black Goat"), ("goat", "Goat"), ("sheep", "Sheep")])
+        self.assertEqual(farmyard.wanted("three sheep and a lamb", {"Sheep", "Deer"}), [("lamb", "Lamb")])
+        self.assertIn(farmyard.wanted, nearest.BRINGS)
+
+    def test_the_refusal_names_the_way(self):
+        for word, code in (("sheep", "sheep"), ("goats", "goat"), ("pigeon", "pigeon")):
+            said = nearest.in_words(nearest.gap_of(word, gaps=nearest.ANIMALS))
+            self.assertIn(f'code="{code}"', said)
+            self.assertEqual(farmyard.kind_of(code), farmyard.kind_of(word))
+
+
+class Movements(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ready = [(kind, farmyard.skeleton(kind), {move.name: move for move in farmyard.movements(kind)}) for kind in KINDS]
+
+    def at(self, bones, move, time):
+        """{bone: where it is} at this moment"""
+        return {name: spot for name, (spot, _) in moves.places_at(bones, move, time).items()}
+
+    def test_all_that_the_game_calls_for_is_there(self):
+        for kind, bones, every in self.ready:
+            self.assertEqual(sorted(every), sorted(ASKED), kind.name)
+            self.assertTrue({bone for move in every.values() for bone in (*move.turns, *move.places)} <= {bone.name for bone in bones}, kind.name)
+            for name in ("ca1slashl", "ca1slashr", "ca1stab", "ccloseh", "cclosel", "creach"):
+                self.assertEqual(every[name].events, [(0.5, "hit")], f"{kind.name} {name}")
+
+    def test_what_goes_on_ends_as_it_began(self):
+        for kind, bones, every in self.ready:
+            for name in ("cpause1", "cwalk", "crun", "ccwalkb", "ccwalkl", "creadyr", "ckdbckps", "cdead"):
+                first, last = (self.at(bones, every[name], time) for time in (0, every[name].long))
+                far = max(math.dist(first[bone], last[bone]) for bone in first)
+                self.assertLess(far, 0.03 * kind.head[2], f"{kind.name} {name}")
+
+    def test_no_foot_goes_into_the_ground(self):
+        for kind, bones, every in self.ready:
+            rest = {name: leg.hip[2] - leg.upper - leg.lower for name, leg in kind.legs.items()}
+            for name, move in every.items():
+                if name in LIES:
+                    continue
+                for n in range(17):
+                    now = self.at(bones, move, move.long * n / 16)
+                    lowest = min(now[f"{leg}_foot"][2] - rest[leg] for leg in rest)
+                    self.assertGreater(lowest, -0.03 * kind.head[2], f"{kind.name} {name} {n}")
+
+    def test_a_foot_on_the_ground_goes_back_as_fast_as_the_body_goes_on(self):
+        """Else it slides. A pigeon takes a few steps less than that, or its legs would whirl"""
+        for kind, bones, every in self.ready:
+            walk, name = every["cwalk"], next(iter(kind.legs))
+            begins, times = kind.legs[name].begins * walk.long, [walk.long * part for part in (0.1, 0.3, 0.5)]
+            spots = [self.at(bones, walk, (begins + time) % walk.long)[f"{name}_foot"][1] for time in times]
+            pace = (spots[0] - spots[2]) / (times[2] - times[0])
+            self.assertAlmostEqual(pace, kind.step / walk.long, delta=0.12 * kind.step / walk.long, msg=kind.name)
+
+    def test_it_eats_from_the_ground_and_lies_when_it_is_dead(self):
+        for kind, bones, every in self.ready:
+            idle = every["cpause1"]
+            heads = [self.at(bones, idle, idle.long * n / 40)["head"][2] for n in range(41)]
+            self.assertLess(min(heads), 0.62 * max(heads), kind.name)
+            self.assertLess(self.at(bones, every["cdead"], 0.5)["head"][2], 0.45 * kind.head[2], kind.name)
+
+
+class Made(unittest.TestCase):
+    def test_a_flock_stands_in_the_module(self):
+        """The words that were refused before mean them once they are there: animals, without clothes, trade or talk"""
+        with paper.opened(test_smallgame.world()) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=6, height=6, rooms="an empty hall")
+            with self.assertRaisesRegex(Exception, r'The game has no sheep.*make_monster\(hak="my_things", code="sheep", name="Sheep"\)'):
+                module.call("make_person", who="six sheep", area="Hall")
+            for code, name in (("sheep", "Sheep"), ("lamb", "Black Lamb")):
+                said = str(module.call("make_monster", hak="my_things", code=code, name=name)[0])
+                self.assertIn("one of our own", said)
+            module.call("make_person", who="a flock of six sheep grazes in the hall", area="Hall")
+            files = module.files()
+            flock = load_gff(files["hall.git"])[0]["Creature List"]
+            self.assertEqual([(creatures.called(one), int(one["Race"]), str(one.get("Conversation") or "")) for one in flock], [("Sheep", farmyard.ANIMAL, "")] * 6)
+            hak = all_files("my_things")
+            table = Table(hak["appearance.2da"])
+            row = dict(zip(table.columns, table.rows[int(flock[0]["Appearance_Type"])]))
+            self.assertEqual((row["RACE"], row["MODELTYPE"], float(row["WALKDIST"])), ("sheep", "S", 0.8))
+            large, small = (skeletons.written(hak[f"{code}.mdl"].decode("latin1"))[0] for code in ("sheep", "lamb"))
+            self.assertEqual([bone.name for bone in small if bone.name.endswith("_foot")], [bone.name for bone in large if bone.name.endswith("_foot")])
+            tall = [max(math.dist((0, 0, 0), bone.here) for bone in bones) for bones in (large, small)]
+            self.assertAlmostEqual(tall[1] / tall[0], 0.6, 2)
+            self.assertEqual(sorted(moves.found_in("sheep", None, hak)), sorted(ASKED))
+
+    def test_whoever_names_a_donor_gets_its_bones(self):
+        """The way of before stays: a sheep of somebody's own, on the bones of a deer"""
+        with paper.opened(test_smallgame.world()) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+            said = str(module.call("make_monster", hak="my_things", code="sheep", name="Sheep", moves_like="Wolf")[0])
+            self.assertIn("It moves like", said)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1123,6 +1123,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   there takes the color; `test_the_head_of_a_staff_looks_as_it_was_said`.
 - **"A campfire" became a new one of dark stone, beside those that the game has** (`things/workshop.py`, `ready_made`): make_thing only spoke of the game's own things when it had no shape for a word, so for
   a tent, a table or a chest nobody learned of them. If a sentence says nothing of the look, the answer now names the call of furnish that takes the game's. Test: test_what_the_game_has_of_its_own_is_said
+- **What somebody holds or stands on is made in place of what was wanted** (`things/maker.py: another`): with no shape for the first noun, the next one that has a shape was taken: "a farmer
+  with a shovel" was a shovel, and nobody was told. make_thing refuses now and says for which word it has no shape. Test: `test_what_somebody_holds_or_stands_on_is_not_made_instead`.
 - **"A ring that gives +4 to Lore" lay in the meadow, 1 m wide and of stone** (`weapons/trinkets.py`): only weapons and shields got the powers of their sentence, armory.py knew a ring by its look alone, and
   so the library of things took the ring as a shape. Rings, amulets, belts, boots, gloves and bracers with powers are items now, and one that the palette has by that name is named. Test: class Trinkets in test_magic.py
 - **A tag on the phone is on the thing beside the one that was touched** (`scan.js`, `album.js`): the page knows only a grid, a cell of it is as wide as a fingertip. The exact look later keeps to the name that the page
@@ -1152,6 +1154,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   its whole row. Measure with cProfile before you look for it. Both must stay the same to the dot: `test_a_blur_is_worked_out_only_where_something_is`, `test_each_dot_is_what_the_plain_sums_say`.
 - **The first picture of a room shows an empty corner, and the page says that all its people are seen** (`test_smallgame.tileset`): the page asks from somebody to the eye whether a wall is between
   them, for a wall of the game is only seen from its room. The walls of our made-up keep faced the rock, so it looked through them: `test_each_tile_is_seen_and_walked_on`.
+- **A sheep that grazes has a black hole behind its neck** (`things/shapebox.py`, `monsters/farmyard.py`): the shadows between the pieces of a thing are painted into its picture, and what lay hidden in
+  the breast came to light when the neck bent down. `finished(.., alive=True)` lets no piece darken another, and the neck bends as skin does instead of turning as a whole. Look at a movement in several
+  moments, not only at how it stands. Test: `test_it_eats_from_the_ground_and_lies_when_it_is_dead`.
+- **A library is left out: "No module named 'shapebox'"** (`monsters/library.py`): libraries open in the order of the alphabet, and that file lies in one that comes later. Whoever uses the files of another
+  library says `needs=("things",)`. A program of your own that opens all of them first doesn't show it, a test in a module does: `test_a_flock_stands_in_the_module`.
 
 ## Models from Blender
 - **Blender "doesn't start", although the computer has room** (`turns.beside`): it was started at low priority and with a limit. Windows puts what has a low priority on the small cores of a processor
@@ -2369,6 +2376,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Dark red" for a cloak with a name is refused, or the cloak has lost its hood and its trim** (`equipment/tailor.py`, `equipment/cloaks.py`): make_thing says that the same name changes that thing, and
   only the sentence was looked at. "A dark green cloak" is a plain one, and the colors of the old one were read from its name, though "Watch Cloak" tells none. The sentence is read now as if it was
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
+- **A flock of six sheep became six men who are called "Sheep Graze"** (`nearest.py`, `monsters/farmyard.py`): the game has no sheep, and a word that nobody knows is a name. There are sheep, goats and pigeons
+  of our own now, and once one is in the module, the same words mean it. Test: `test_a_flock_stands_in_the_module`.
 
 ## A place, and who and what is in it
 - **A sentence that ends somewhere else doesn't take the next one along.** "A ship with a deck, and below it a cabin. A captain waits": he waits on deck. Only a sentence that begins with a place moves
@@ -2786,6 +2795,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Players stand in the wall when the game begins, though the hall has rooms** (`jobs.py`, `rehearsal.py`): the first area has its start as soon as it is made. Before its rooms it is all wall, so
   the start lay in that wall, and there it stayed when the rooms came; a wish that was shown in two steps kept the start of the first one. It goes to the way in together with the rooms now, and the
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
+- **What was mended in `Plan.begin` still goes wrong behind a door** (`plans.py: Plan.inside`): a new area behind a door goes other ways in the code than one of its own, so a house with more rooms than fit was
+  built with fewer in the one, and refused in the other. Whatever is mended in the one has to be tried in the other. Test: `test_a_house_with_too_many_rooms_is_built_with_fewer`.
 
 ## Local models and other clients
 - **A call that is accepted can still get nowhere.** People who were asked for once more only changed their places, and the files were others each time. Count how often the same call was sent, not

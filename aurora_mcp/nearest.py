@@ -3,6 +3,8 @@ to have it made. Any tool can lose such a word, so the engine puts these sentenc
 import re
 from typing import NamedTuple
 
+from shelf import Hook
+
 
 class Gap(NamedTuple):
     words: str
@@ -29,11 +31,14 @@ GAPS = (
     Gap(r"(?:[\w-]+ )*?(?:lion|dragon|eagle|griffin|wolf|bear|stag|skull|sun|moon|star|rose|cross|crown|tree|tower|crest|emblem|sign|coat of arms)s?(?: on (?:it|the front))?",
         "A shield of the game takes colors and no sign of its own", (), f"Armor can carry one: 'plate with a golden lion on the chest'. {MODEL.format('shield')}", r"\bshields?\b"),
 )
+BRINGS = Hook("nearest.BRINGS", tools=False)  # what a library can make for such a gap: brings(words, the names of all creatures there are) -> [(code, name)] for make_monster
+OURS = "make_monster(hak=\"my_things\", code=\"{}\", name=\"{}\") makes one of our own that {}, walks and flees. After that these words mean it"
 ANIMALS = (
-    Gap(r"cats?|kittens?|tomcats?", "The game has no cat", ("Crag Cat", "Panther", "Cougar")), Gap(r"sheep|lambs?|rams?|ewes?|goats?", "The game has no sheep and no goat", ("Deer", "White Stag", "Cow")),
+    Gap(r"cats?|kittens?|tomcats?", "The game has no cat", ("Crag Cat", "Panther", "Cougar")), Gap(r"sheep|lambs?|rams?|ewes?", "The game has no sheep", (), OURS.format("sheep", "Sheep", "grazes")),
+    Gap(r"goats?", "The game has no goat", (), OURS.format("goat", "Goat", "grazes")), Gap(r"doves?|pigeons?", "The game has no pigeon", (), OURS.format("pigeon", "Pigeon", "pecks")),
     Gap(r"pigs?|piglets?|sows?|hogs?", "The game has no pig", ("Boar",)), Gap(r"donkeys?|mules?|pon(?:y|ies)", "The game has none of these", ("Horse", "Ox")), Gap(r"fox(?:es)?", "The game has no fox", ("Dog", "Wolf")),
     Gap(r"ducks?|gee?se|goose|swans?|hens?|roosters?|cocks?", "The game has none of these", ("Chicken", "Seagull", "Penguin")), Gap(r"rabbits?|hares?|squirrels?|hedgehogs?|mouse|mice", "The game has nothing that small", ("Rat", "Badger")),
-    Gap(r"eagles?|hawks?|owls?|vultures?|doves?|pigeons?", "The game has none of these", ("Falcon", "Raven", "Seagull")), Gap(r"snakes?|vipers?|pythons?", "The game has none of this name", ("Great Cobra", "Black Cormyrian Cobra")),
+    Gap(r"eagles?|hawks?|owls?|vultures?", "The game has none of these", ("Falcon", "Raven", "Seagull")), Gap(r"snakes?|vipers?|pythons?", "The game has none of this name", ("Great Cobra", "Black Cormyrian Cobra")),
     Gap(r"fish(?:es)?|whales?|dolphins?", "The game has no such fish", ("Mako Shark", "Hammerhead Shark")), Gap(r"monkeys?|apes?|gorillas?|elephants?|camels?|crocodiles?|alligators?|frogs?|toads?|turtles?|tortoises?", "The game has none of these"),
 )
 UNUSED = re.compile(r"\(I did not use these words: ([^()]*)\)|No shape is known in (?:'([^'\n]*)'|\"([^\"\n]*)\")")

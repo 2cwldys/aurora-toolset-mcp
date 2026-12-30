@@ -2,12 +2,15 @@
 import functools
 from typing import Any
 
+import farmyard
 import hakbox
 import modelbox
 import monsters
+import nearest
 from shelf import Library, bench
 
 here = Library(__file__, "1.0", "a new monster, animal or person with a body, colors, movements or sounds of its own, on the bones of one of the game",
+               needs=("things",),
                words=r"\b(?:(?:new|custom|own) (?:monster|creature|animal|beast)s?|monster that)\b",
                tries=[("a dark cave with a monster of its own: a wolf with green scales that is twice as large as others", {
                        "the wolf": lambda old, new: bool(new.who(".*wolf")),
@@ -30,10 +33,17 @@ def make_monster(hak: str, code: str, name: str, moves_like: str = "", model: st
     sounds: {"attack": ["growl", "roar.wav"], "death": "moan", "like": "Wolf"}: files (.wav, .mp3), voices made here (growl, roar, grunt, screech, hiss, moan,
     squeal, rumble, chitter), or another creature's.
     Without moves_like it is the creature that comes nearest to its name.
+    Sheep, goats and pigeons are ready, with bodies and movements of their own: name="Black Sheep", "Ram", "Lamb", "White Dove", without model and moves_like.
     cells: other columns of appearance.2da. It is checked to be compatible with the creature it moves like. Faults of the model are repaired, and the answer
     says which; repair=false leaves them."""
-    files, said, parts, face, film = monsters.monster(code, name, model, moves_like, size, description, cells, functools.partial(bench.table_for, hak), None, textures,
-                                                      movements, sounds, movements_file, repair, modelbox.made_before(hak, code, bench.own_files(), "utc"),
-                                                      hakbox.all_files(hak, like=rf"po_{code.lower()}_h\.tga$").get(f"po_{code.lower()}_h.tga", b""))
+    tables, was = functools.partial(bench.table_for, hak), modelbox.made_before(hak, code, bench.own_files(), "utc")
+    face = hakbox.all_files(hak, like=rf"po_{code.lower()}_h\.tga$").get(f"po_{code.lower()}_h.tga", b"")
+    if (ours := farmyard.kind_of(name) or farmyard.kind_of(code)) and not (model or moves_like or textures or movements or movements_file):
+        files, said, parts, face, film = farmyard.made(code, name, ours, f"{description or ''}. {name}", size, description, cells, tables, sounds, was, face)
+    else:
+        files, said, parts, face, film = monsters.monster(code, name, model, moves_like, size, description, cells, tables, None, textures, movements, sounds, movements_file, repair, was, face)
     mine = {file: files.pop(file) for file in [*files] if file.endswith(".utc")}  # a blueprint in a hak can't be opened in the toolset, nor changed with edit_blueprint
     return bench.into_hak(hak, files, said, parts, face, mine) + ([bench.picture(film)] if film else [])
+
+
+nearest.BRINGS.append(farmyard.wanted)
