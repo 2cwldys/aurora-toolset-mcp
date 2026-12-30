@@ -198,6 +198,10 @@ class Space:
 
 
 # ---- a room ------------------------------------------------------------------------------------
+BEHIND = 6.0  # meters: what lies farther behind a door is another room, and no piece of floor between it and the end of the tile
+DOORSTEP = 1.5  # meters: on less floor than that behind a door nothing is put
+
+
 class Room:
     """The floor of some tiles that hangs together. doors: [(x, y)] of the doors of the area, first: a spot that people come from. A cell is (column, row) in the area, STEP
     meters wide. Its own .doors are [(x, y, the way into the room)] of its doorways and openings, the one people come in by first"""
@@ -206,13 +210,41 @@ class Room:
         for col, row in self.tiles:
             if (one := space.tile(col, row)) and (flat := floor(one[0], one[1], space.ground.haks)):
                 self.high |= {(col * CELLS + n % CELLS, row * CELLS + n // CELLS): z + one[2] for n, z in enumerate(flat) if z is not None}
-        self.high = self.largest(self.high)
+        self.high = self.largest(self.without_outside(self.high, doors))
         self.away = self.distances(self.high)
         self.doors = [(x, y, way) for x, y in doors if (way := self.inward(x, y))]
         self.doors += [(x, y, way) for x, y, way in self.openings() if all(math.dist((x, y), door[:2]) > 3 for door in self.doors)]
         if first:
             self.doors.sort(key=lambda door: math.dist(door[:2], first))
         self.edge = self.edges()
+
+    def without_outside(self, cells, doors):
+        """The same without the floor behind a way out: such a door may stand in the middle of its tile, and what is put behind it nobody sees"""
+        inside = [(x, y) for x, y in doors if (int(x // TILE), int(y // TILE)) in self.tiles and all(1 < v % TILE < TILE - 1 for v in (x, y))]
+        for (x, y), across in itertools.product(inside, (0, 1)):
+            line = {self.cell(*((x, y + n * STEP / 2) if across else (x + n * STEP / 2, y))) for n in range(-16, 17)}  # 2 m to each side, for the gate of a castle
+            left = cells.keys() - line
+            for start in {(col + a, row + b) for col, row in line for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))} & left:
+                behind = [start] if start in left else []
+                left.discard(start)
+                for col, row in behind:  # it grows meanwhile
+                    near = {(col + 1, row), (col - 1, row), (col, row + 1), (col, row - 1)} & left
+                    left -= near
+                    behind += near
+                deep = max((abs(self.spot(cell)[0 if across else 1] - (x if across else y)) for cell in behind), default=0)
+                goes_on = deep < DOORSTEP or any(math.dist(self.spot(cell), (x, y)) > BEHIND or self.floor_beyond(cell) for cell in behind)
+                if behind and not goes_on:
+                    cells = {cell: high for cell, high in cells.items() if cell not in behind}
+        return cells
+
+    def floor_beyond(self, cell):
+        """Whether one walks from this cell onto a tile that isn't of this room"""
+        for way in WAYS.values():
+            other = cell[0] + way[0], cell[1] + way[1]
+            tile = other[0] // CELLS, other[1] // CELLS
+            if tile not in self.tiles and (one := self.space.tile(*tile)) and (flat := floor(one[0], one[1], self.space.ground.haks)) and flat[other[1] % CELLS * CELLS + other[0] % CELLS] is not None:
+                return True
+        return False
 
     @staticmethod
     def largest(cells):

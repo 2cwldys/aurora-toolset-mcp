@@ -27,6 +27,7 @@ AT = re.compile(rf"{OF_WHOM}" r"\s+(?:who |that |which )?(?:(?:is|are|stands?|li
 HALLS = re.compile(rf"(?<![\w'’-])(?P<words>(?:the|an?|his|her|its|their|{demands.NUMBER.pattern})\s+(?:(?!(?:town|city|village|guild|and|or|of|in|with|the|an?)\b)[a-z'’-]+\s+){{0,3}}?(?:halls?|chambers?|vaults?|cells?|rooms?)\b"
                    rf"(?:\s+of\s+(?:the|his|her|their|an?)\s+[a-z'’-]+(?:\s+(?:chief|king|queen|lord|lady|master|priest|captain|leader|mother|witch))?)?)(?![\w'’-])", re.I)
 REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over|above|around|facing|to|through|from)\s+(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:[\w-]+\s+)?$", re.I)  # "sits at the table" asks for sitting
+SHOWS = re.compile(r"(?:of|showing|depicting)\s", re.I)
 SITS_BEHIND = re.compile(r"\bbehind\s+(?P<thing>an?\s+(?:(?!(?:and|of|with|or)\b)[a-z-]+\s+){0,2}(?:tables?|desks?))\b", re.I)
 TURNED = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)\s*(?P<at>(?:{furniture.NEXT_TO}|on|upon|beside|next to|near|close to|around|behind|in front of|before|under|above|over)\s+(?:the|an?|his|her|its|their)\s+(?P<what>(?:[a-z'’-]+\s+)?[\w'’-]+))\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "Above the fireplace hangs a portrait"
 FOUGHT_OVER = re.compile(r"\b(?:fight|squabbl|quarrel|bicker)(?:e?s|ing|e)?\s+over\s+$", re.I)  # "two beggars quarrel over a loaf": it belongs to what they do
@@ -134,13 +135,18 @@ def hears(wish, so_far=()):
             how = f'furnish(area="AREA", what="{words} {where[0].lower()}{where[1:]}")'
             out += [Demand(words, "thing", demands.number(words, wish[start:end].lower()), start=begin, how=f'{how}\nfurnish(area="AREA", what="{words}")\nmake_thing(what="{words}", area="AREA")'), Demand(where, "thing", about=words, start=begins, how=how)]
             continue
-        at = None if place or no else furniture.laid(wish, begin, end)
+        shows = None if no or not any(role in furniture.IMAGES for _, _, role in furniture.spans(words.lower())) else furniture.of_whom(wish, end)
+        if shows and not place:
+            what = wish[begin:shows.end()].rstrip()
+        at = None if place or no else furniture.laid(wish, begin, shows.end("whom") - len(shows["whom"]) + len(shows["whom"].rstrip()) if shows else end)
         turned = None if place or no or at else TURNED.search(wish[:begin])
         turned = turned if turned and (items_like(turned["what"]) or whose(turned["what"], so_far)) else None
-        what = f"{words} {turned['at'][0].lower()}{turned['at'][1:]}" if turned else what
-        both = f"{words} {at[0][0].lower()}{at[0][1:]}" if at else what
+        what = f"{what} {turned['at'][0].lower()}{turned['at'][1:]}" if turned else what
+        both = f"{what} {at[0][0].lower()}{at[0][1:]}" if at else what
         ways = [f'furnish(area="AREA", what="{both}")', *([f'furnish(area="AREA", what="{what}")'] if at else []), f'make_thing(what="{both}", area="AREA")']  # in the middle there may be no room left
         out.append(Demand(words, "thing", 0 if no else demands.number(words, wish[start:end].lower()), start=begin, how="" if no else "\n".join(ways)))
+        if shows:
+            out.append(Demand(shows[0].strip(), "thing", about=words, start=wish.index(shows[0].strip(), shows.start()), how=ways[0]))
         if turned:
             out.append(Demand(turned["at"], "thing", about=words, start=turned.start("at"), how=f'furnish(area="AREA", what="{what}")'))
         if at and at[1] not in {one.start for one in out if one.about}:
@@ -280,6 +286,9 @@ def thing_checked(demand, plan, files, areas):
             have = [entry for entry in have if int(entry.get("Locked", 0))]
         return (THERE, "") if len(have) >= demand.many else (MISSING, f"{len(have)} of {demand.many}")
     items = standing(files, areas)
+    if demand.about and SHOWS.match(demand.words):  # who points at the picture reads it
+        those, whom = [item for _, item in items if (its := items_like(demand.about)) and its(item)], {word for word in re.findall(r"[\w'’-]+", demand.words.lower())[1:] if word not in ("the", "a", "an")}
+        return (THERE, "") if any(whom <= set(re.findall(r"[\w'’-]+", item.words)) for item in those) else (WRONG, "its name does not say so") if those else (MISSING, f"no {demand.about} there")
     if demand.about:
         place = None if furniture.part_of(demand.words) in ("left", "right") else AT.match(f" {demand.words}")  # nothing in the files is called "the right"
         its = items_like(demand.about)

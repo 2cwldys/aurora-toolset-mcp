@@ -726,7 +726,7 @@ def wished(words, rows=()):
     for role in dict.fromkeys(role for role, *_ in asks if role not in (*furniture.SEATS, *ON_TOP)):  # "two bakery stalls and a stall with bread" are three
         if len(its := [ask for ask in asks if ask[0] == role and ask[1] and not ask[2]]) > 1:
             asks = [(role, type(its[0][1])(sum(many for _, many, _ in its)), "") if ask is its[0] else ask for ask in asks if ask is its[0] or not any(ask is one for one in its)]
-    return recipe, asks, lost
+    return recipe, asks, [one for one in lost if not any(one in name.lower() for _, name in furniture.shown(words))]  # "a portrait of the king and his queen"
 
 
 CEREMONY = ("altar", "lectern", "throne")  # people come to see what happens there
@@ -914,6 +914,7 @@ def extra(a, role, many, where=""):
     """Furniture that was named. where: as in furniture.Ask -> how many of it found a place"""
     if (done := under_the_sky(a, role, many, where)) is not None:
         return done
+    where, _, side = where.partition(" ") if where in ("corner left", "corner right") else (where, "", "")
     f, before, had = a.frame, len(a.things), sum(thing.role == role for thing in a.things)
     spots = {"head": (f.long, 0), "door": (0.3, 0) if role not in FREE and "table" not in role else (3.0, 3.2), "middle": (f.long / 2, 0)}
     walls = SIDES
@@ -956,7 +957,7 @@ def extra(a, role, many, where=""):
         if relation == "above" and other != furniture.SOMEBODY:
             a.over(role, beside)
         a.hang(role, SIDES, many - (len(a.things) - before), apart=1.5, near=back)
-        a.strayed += [(role, where, far) for thing in a.things[before:] if thing.role == role and (far := math.dist(f.of(thing.x, thing.y), back)) > ASTRAY]
+        a.strayed += [(role, where, far) for thing in a.things[before:] if thing.role == role and (far := min(math.dist(f.of(thing.x, thing.y), spot) for spot in (back, f.of(beside.x, beside.y)))) > ASTRAY]
     elif role in HANGING:
         a.hang(role, ("head",) if where == "head" else ("entry",) if where == "door" else walls, many, apart=1.5, near=spots.get(where))
     elif role in ("rug", "round rug", "runner"):
@@ -984,8 +985,10 @@ def extra(a, role, many, where=""):
     elif role in ("chair", "stool") and not where and many > CROWD and (lost := many - in_rows(a, role, many)) >= 0:
         a.near(role, f.long * 0.5, 0, lost, a.facing("back")) if lost else None
     elif where == "corner":
-        a.corner(role, many)
-        a.at_wall(role, many=many - (len(a.things) - before), before=0.3, near=(f.long, f.broad / 2)) if len(a.things) - before < many else None
+        corners = leftright.corners(a.room, a.doors, side) if side else ()
+        a.corner(role, many, at=corners)
+        near = f.of(*corners[0]) if side else (f.long, f.broad / 2)
+        a.at_wall(role, many=many - (len(a.things) - before), before=0.3, near=near) if len(a.things) - before < many else None
     elif beside or role in FREE or where == "middle" or a.at and not where and role not in LYING and a.room.away.get(a.room.cell(*f.at(*a.at)), 0) > 1.5 and many < 3:  # not at a wall, if somebody has named a spot away from it
         a.near(role, *(spots.get(where) or (f.long * 0.6, 0)), many, a.facing("back") if role != "throne" or where != "door" else None, beside if relation == "beside" else None)
     elif role in LYING:

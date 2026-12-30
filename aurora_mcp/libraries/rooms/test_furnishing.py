@@ -220,6 +220,15 @@ class Furnishing(unittest.TestCase):
             shelf, frame = next(thing for thing in layout.things if thing.role == "bookcase"), layout.room.frame()
             self.assertGreater(abs(frame.of(shelf.x, shelf.y)[1]), frame.broad / 2 - 2, name)  # and it does stand at the wall
 
+    def test_in_the_left_corner_and_in_the_right_one(self):
+        """"In the left corner" was any corner"""
+        for name in ("Test", "Other", "Third", "Fourth"):
+            plan, area, layout, _ = self.hall("a hall with a chest in the left corner, a barrel in the right corner", name=name)
+            self.well(layout)
+            for role, side, other in (("chest", "left", "right"), ("barrel", "right", "left")):
+                thing, = [thing for thing in layout.things if thing.role == role]
+                self.assertEqual([leftright.in_corner(plan, area, thing.x, thing.y, one) for one in (side, other)], [True, False], (name, role))
+
     def test_the_hall_of_a_king(self):
         plan, area, layout, said = self.hall()
         self.well(layout)
@@ -1198,6 +1207,71 @@ class Tools(unittest.TestCase):
         self.assertEqual(len(fires), 1, said)
         self.assertLess(math.dist(picture[1:3], fires[0][1:3]), 1.5)
         self.assertNotIn("NOT as said", said)
+
+    def test_a_thing_for_no_room_comes_into_one_and_not_into_the_way_out(self):
+        """A cage for a jail stood in its Corridor Exit, for all the rooms of a castle are ready-made ones and that was the first"""
+        self.court()
+        plan, names = self.plan(self.there), {(0, 0): "Corridor Exit", (2, 2): "Stone Room", (4, 4): "Jail Room"}
+        land = SimpleNamespace(fixed=names, set=SimpleNamespace(interior=True))
+        every = {n: ({tile}, name.lower()) for n, (tile, name) in enumerate(names.items(), 1)}
+        with mock.patch.object(plan, "land", lambda area: land), mock.patch.object(plan, "rooms_in", lambda area, things=None: every):
+            self.assertEqual(plan.room_called("thecourt", "")[0], 2)
+            self.assertEqual(plan.room_called("thecourt", "1")[0], 1)
+            every = {1: every[1]}  # nothing but the way out is there
+            self.assertEqual(plan.room_called("thecourt", "")[0], 1)
+
+    def test_nothing_stands_behind_the_way_out(self):
+        """The door of a Corridor Exit stands 4 m before the end of its tile, and a barrel was put behind it"""
+        flat = [0.0 if 12 <= n // space.CELLS < 28 else None for n in range(space.CELLS ** 2)]  # 4 m wide, from one side of the tile to the other
+        def ends(door, *beyond):
+            """From where to where the floor of the room goes, in meters. beyond: the tiles where the corridor goes on"""
+            ground = SimpleNamespace(ground=SimpleNamespace(haks=()), tile=lambda col, row: ("corridor", 0, 0.0) if (col, row) in {(0, 0), *beyond} else None, walls=lambda *_: [])
+            columns = [x for x, _ in space.Room(ground, {(0, 0)}, [door]).high]
+            return min(columns) * space.STEP, (max(columns) + 1) * space.STEP
+        with mock.patch.object(space, "floor", lambda *_: flat):
+            self.assertEqual(ends((5.8, 5.0), (-1, 0)), (0, 6))
+            self.assertEqual(ends((5.8, 5.0), (-1, 0), (1, 0)), (0, 10))  # a door between two rooms
+            self.assertEqual(ends((9.9, 5.0), (-1, 0)), (0, 10))
+            self.assertEqual(ends((8.8, 5.0), (-1, 0)), (0, 10))  # a doorstep, on which nothing is put
+            self.assertEqual(ends((2.0, 5.0), (-1, 0)), (0, 10))  # 8 m of floor are a room
+
+    def pictures(self):
+        return [(str(one["LocName"]), str(one["Description"]), float(one["X"]), float(one["Y"]), [int(one.get(key, 0)) for key in ("Static", "Useable")]) for one in load_gff(self.there["thecourt.git"])[0]["Placeable List"]
+                if furniture.ROLE_OF.get(str(one["TemplateResRef"])) in furniture.IMAGES]
+
+    def test_a_picture_has_the_name_of_whom_it_shows(self):
+        """It hung there as "Painting", with the game's words about an exotic place, and nobody could point at it"""
+        self.court(rooms="a study")
+        self.added("a portrait of the late master Corwin hangs above the fireplace")
+        fire = next(one for one in self.stands() if one[0] == "fireplace")
+        named = [one for one in self.pictures() if " of " in one[0]]
+        self.assertEqual([(name, text, can) for name, text, _, _, can in named], [("Portrait of the late master Corwin", "Portrait of the late master Corwin.", [0, 1])])
+        self.assertLess(math.dist(named[0][2:4], fire[1:3]), 1.5)
+        before = len(self.pictures())
+        said, _ = self.added("a portrait of the young queen above the fireplace")  # one hangs there already
+        self.assertIn("already has its name now: Portrait of the young queen", said)
+        self.assertEqual((len(self.pictures()), [one[0] for one in self.pictures() if " of " in one[0]]), (before, ["Portrait of the young queen"]))
+        self.added("three statues of dead kings along the walls")
+        self.assertEqual([one[0] for one in self.pictures()].count("Statue of dead kings"), 3)
+
+    def test_each_picture_of_a_new_place_is_in_its_room(self):
+        self.court(rooms="an empty cave with a painting of a fish, a study with a portrait of Magda Vell above the desk and a statue of a lion")
+        named = [one[0] for one in self.pictures() if " of " in one[0]]
+        self.assertEqual(sorted(named), ["Painting of a fish", "Portrait of Magda Vell", "Statue of a lion"])
+
+    def test_whom_it_shows_is_no_furniture(self):
+        for words, names, roles in (("a picture of an old table, a bed", ["Picture of an old table"], ["painting", "bed"]), ("a statue of white marble and a suit of armour", [], ["statue", "statue"]),
+                                    ("a portrait of the king and his queen and a chest", ["Portrait of the king and his queen"], ["painting", "chest"]), ("two paintings and a chair", [], ["painting", "chair"]),
+                                    ("a great statue of Saint Aldric, the healer", ["Statue of Saint Aldric"], ["great statue"])):
+            self.assertEqual(([name for _, name in furniture.shown(words)], [ask.role for ask in furniture.asked(words)]), (names, roles), words)
+        self.assertEqual(interiors.wished("a portrait of the king and his queen")[2], [])
+
+    def test_what_hangs_on_a_chimney_is_right_above_it(self):
+        """The way was measured to the wall behind the chimney, and the answer said that it hangs 8 m from there"""
+        self.court(rooms="a study")
+        chimney = lambda layout, role, thing: layout.put(layout.piece(role, 0), thing.x, thing.y, thing.turn, role, 1.5)
+        with mock.patch.object(arrange.Layout, "behind", lambda layout, thing: (50.0, 50.0)), mock.patch.object(arrange.Layout, "over", chimney):
+            self.assertNotIn("NOT as said", self.added("a painting hangs above the fireplace")[0])
 
     def test_without_the_library_the_tool_says_so(self):
         with mock.patch.object(shelf, "PLANNERS", []), self.assertRaisesRegex(ValueError, "No library that is here plans rooms"):

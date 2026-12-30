@@ -302,8 +302,10 @@ class Company:
             return out + sorted(self.door_targets(), key=lambda door: min((math.dist(door[:2], spot) for spot in leaves), default=0) > 3)
         if one == "wall":
             return [Target(*f.at(f.long / 2), None, name="the wall", kind="wall")]
-        if one == "corner":
-            return [Target(*f.at(u, v), None, name="the corner", kind="corner") for u, v in ((f.long, -f.broad / 2), (f.long, f.broad / 2), (0, -f.broad / 2), (0, f.broad / 2))]
+        side = leftright.corner_named(said)
+        if one == "corner" or side:
+            out = [Target(*f.at(u, v), None, name="the corner", kind="corner") for u, v in ((f.long, -f.broad / 2), (f.long, f.broad / 2), (0, -f.broad / 2), (0, f.broad / 2))]
+            return [goal._replace(name=f"the {side} corner") for goal in out if leftright.on_side(self.room, (), side)(*goal[:2])] if side else out
         if side := leftright.side_named(said):  # the doors of the room are in the order in which one comes in
             return [Target(*leftright.spot(self.room, (), side), None, name=f"the {side}", kind="side")]
         if re.search(r"\bstage$", one) and (found := self.by_name(said) or self.by_name("stage")):  # one that was made stands somewhere, any other is just the open middle

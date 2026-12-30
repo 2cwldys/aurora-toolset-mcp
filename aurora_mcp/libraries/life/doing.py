@@ -199,6 +199,7 @@ SEAT = r"(?:bench|chair|armchair|stool|pew|couch|throne)(?:e?s)?"
 def sided(text):
     """ "To the left stands a guard" is said as "on the left", there the word before is one of WHERE, and "to the left of the throne" as "beside the throne" """
     text = re.sub(rf"\b{furniture.NEXT_TO}\b", lambda hit: "Beside" if hit[0][0] in "TOA" else "beside", text, flags=re.I)
+    text = re.sub(rf"\bcorner\s+(?:on|to|at)\s+the\s+{furniture.SIDE}", r"\g<side> corner", text, flags=re.I)
     return re.sub(rf"\b{furniture.TO_A_SIDE}", lambda hit: "On" if hit[0][0] == "T" else "on", text, flags=re.I)
 
 

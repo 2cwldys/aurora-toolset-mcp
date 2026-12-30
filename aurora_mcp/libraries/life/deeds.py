@@ -210,6 +210,8 @@ def hears(wish, so_far=()):
                     end = what.end()
                 if place := PLACE.match(wish, end, till) or re.compile(r"\s+for\s+[\w'’-]+").match(wish, end, till):  # "begs for water"
                     end = place.end()
+                    if tail := CORNER_ON.match(wish, end, till):
+                        end = tail.end()
             what, end = wish[hit.start():end] + before, mate.end if before else end
             what, begins = (f"{what}{(said := when(wish, hit.start()))[1]}", said[0])
             if (him := HIM.search(what)) and (other := next((other.words for other, _ in reversed(folk) if other.start < one.start and other.words != one.words and (other.many if isinstance(other, Demand) else 1) == 1), None)):
@@ -273,6 +275,9 @@ def does(entry, points):
     return own | ({"patrol"} if many > 1 else set()) | ({"guard"} if f"POST_{tag}" in points else set()) or {"stand"}, has
 
 
+CORNER_ON = re.compile(rf"(?<=corner)\s+(?:on|to|at)\s+the\s+{furniture.UNNAMED}", re.I)
+
+
 def in_order(words):
     """ "In the corner sits" as "sits in the corner", and "On the bridge" with a space before it, as behind a verb"""
     words = doing.sided(words)
@@ -330,11 +335,11 @@ def is_near(place, entry, area, files, areas, told):
     if within(what, entry, area, files):
         return True
     part = furniture.part_of(what) if names_nothing(what) else ""
-    at_wall = None
-    if part in ("left", "right") or part in ("wall", "corner", "middle") and f"{area}.are" in files:  # the room tells it
+    at_wall, sided = None, part in ("left", "right") or part.startswith("corner ")
+    if sided or part in ("wall", "corner", "middle") and f"{area}.are" in files:  # the room tells it
         plan = plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
-        there = leftright.in_part(plan, area, *demands.spot(entry)[:2], part) if part in ("left", "right") or plan.tileset(area).interior else None
-        if there or part in ("left", "right"):
+        there = leftright.in_part(plan, area, *demands.spot(entry)[:2], part) if sided or plan.tileset(area).interior else None
+        if there or sided:
             return there
         at_wall = there if part == "wall" else None  # nobody says how large a corner is, or the middle: whoever stands beside it is left to the eyes
     those = [one for where, one in demands.meant(what, files, areas) if where == area and one is not entry]
@@ -364,7 +369,7 @@ def is_row(spots, many):
 
 
 def deed(demand, files, areas):
-    told, words = [], in_order(demand.words)
+    told, words = [], in_order(doing.sided(demand.words))
     row = doing.IN_A_ROW.search(words)
     words = f"{words[:row.start()]}{words[row.end():]}" if row else words
     those = demands.meant(demand.about, files, areas)

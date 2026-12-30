@@ -2548,10 +2548,24 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A cat was given a bar stool, and it snored like a man** (`life/company.py`, `life/scripts/au_life.nss`): what holds for a guest was done for whoever "sits" or "sleeps". An animal sits where it is
   (`doing.is_beast`, by the last word of who is meant: "Odo Fox: a guard" is a man), takes no seat from anybody, and only people snore. Tests: `test_an_animal_takes_no_chair`,
   `test_an_animal_does_not_snore_like_a_man`.
+- **"In the left corner" was any corner** (`furniture.part_of`, `leftright.corners`): the word before it was heard by nobody. It is "corner left" now, for furniture, for people and for whoever checks, and all of them ask `leftright.py` which
+  side that is. Where no corner is free, it stands at the wall as near to it as it can. Test: `test_a_corner_has_a_side`, `test_the_corners_of_a_side`, 
+  `test_in_the_left_corner_and_in_the_right_one`, `test_the_side_of_a_corner_is_heard`.
 - **Six guards stood at the wall in a row, and the check left them to the user** (`life/deeds.py: is_near`): no file lists a wall, so "at the wall" was open for people, while for things it was
   measured long ago. How far the open floor reaches says it for both (`leftright.py: in_part`). What a check of things can tell, one of people can, too: look there before you write "nobody can tell".
 - **"Between two of the bigger boys sits a small girl" was heard as a girl, and no more** (`deeds.is_between`): "between" was no place. She sits between two if one is on each side of her, within 5 m. And "between two guards sits a girl" called for
   who="two" (`asked.py`): of whom nothing else is said, the call has the whole name. Test: `test_somebody_sits_between_two_others`, `test_who_is_only_named_is_named_in_the_call`.
+- **A cage behind the locked door** (`jobs.room_called`, `space.Room.without_outside`): with no room named, a thing for a jail came into its Corridor Exit, for all rooms of a castle are ready-made and the way out was the first. It
+  is no room to choose now. Its door stands 4 m before the end of the tile, and the floor behind it counted: what lies between a way out and the end of its tile is left out, from 1.5 to 6 m. A pirate ship had a barrel there, too, and its kept result was green. Tests:
+  `test_a_thing_for_no_room_comes_into_one_and_not_into_the_way_out`, `test_nothing_stands_behind_the_way_out`.
+- **A portrait of nobody** (`furniture.shown`, `placed.shows`): "a portrait of the late headmaster Corwin" hung there as "Painting" with the game's words about an exotic place, and nobody could point at it, for the pictures of the
+  game are fixed. Whom a picture or a statue shows is its name and its text now, and it can be looked at. "Of white marble" is what a statue is made of. What is painted is no furniture: "a picture of an old table" brought a table.
+  Tests: `test_a_picture_has_the_name_of_whom_it_shows`, `test_each_picture_of_a_new_place_is_in_its_room`, `test_whom_it_shows_is_no_furniture`, `test_a_picture_says_whom_it_shows`.
+- **A patch in the hair, a brown smudge, a boy with a beard** (`faceforms.patched`, `hairforms.NOSES`, `faces.YOUNG`, `heads.lacking`): all of it was green in the tests, and one look at the drawn heads showed it. The
+  darkest hair of somebody blond is light brown, so what shall be black is painted with the dark end of the skin. The rods in a bun made a head higher, and a fringe that stands out farther than the nose was the nose: ten
+  heads of the game have theirs in a table, with the height read from the profile. A child has one of the few young heads of halflings, and the hair that was said grows on it. "An eye patch over her right eye" was not used,
+  for only the word "eyepatch" counted. Tests: `test_a_patch_is_dark_on_everybody_and_in_one_piece`, `test_rods_in_a_bun_are_no_part_of_the_skull`, `test_a_child_has_a_young_face`,
+  `test_a_patch_that_was_said_in_many_words_is_made`.
 - **A boy with one eye had two, and nobody said so** (`people.py`, `heads.NOUNS`, `proof.looks_so`): the game's own children are one whole model. For a patch or a scar they get the body of a halfling as for hair and clothes, and women get
   a patch, too, for whom the game has no such head. The check reads it from the made head. It took a yellow dress for a yellow scarf: the game has none, and that is said. Test: `test_one_eye_is_a_patch`,
   `test_a_patch_of_ours_and_a_scarf`.

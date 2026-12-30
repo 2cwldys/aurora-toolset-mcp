@@ -30,6 +30,12 @@ class Words(unittest.TestCase):
             self.assertRegex(words, rf"^{furniture.LIES}")
             self.assertEqual((furniture.part_of(words), leftright.side_named(words)), (side, side), words)
 
+    def test_a_corner_has_a_side(self):
+        for words, side in (("in the left corner", "left"), ("in the right-hand corner", "right"), ("in the corner on the left", "left"), ("in the far left corner of the hall", "left"), ("in the corner", ""), ("on the left", ""), ("at the right wall", "")):
+            self.assertRegex(words, rf"^{furniture.LIES}")
+            self.assertEqual(leftright.corner_named(words), side, words)
+        self.assertEqual([(one.role, one.where) for one in furniture.asked("a barrel in the left corner, in the right corner a statue, a chest in the corner")], [("barrel", "corner left"), ("statue", "corner right"), ("chest", "corner")])
+
     def test_which_do_not(self):
         """The right hand holds a sword, and what is to the right of the bed is beside the bed"""
         for words in ("in the left hand", "to the right of the throne", "on the left bank", "at the right time", "with a scar on the left cheek", "the right door", "on the wall", "in a corner"):
@@ -61,6 +67,12 @@ class Words(unittest.TestCase):
 
 
 class Rooms(unittest.TestCase):
+    def test_the_corners_of_a_side(self):
+        for size, door, left in (((20, 12), (0, 6, EAST), [(20, 12), (0, 12)]), ((12, 20), (6, 20, SOUTH), [(12, 0), (12, 20)])):
+            hall = room(*size, door)
+            self.assertEqual([tuple(round(v) for v in spot) for spot in leftright.corners(hall, (), "left")], left)
+            self.assertEqual([leftright.on_side(hall, (), side)(*left[0]) for side in ("left", "right")], [True, False])
+
     def test_left_is_left_for_whoever_comes_in(self):
         """A room of 20 by 12 m, with its door in the middle of each wall that is one of its ends, and of each square room"""
         for size, door, left in (((20, 12), (0, 6, EAST), (10, 9.84)), ((20, 12), (20, 6, WEST), (10, 2.16)), ((12, 20), (6, 0, NORTH), (2.16, 10)), ((12, 20), (6, 20, SOUTH), (9.84, 10)),

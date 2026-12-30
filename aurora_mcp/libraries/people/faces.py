@@ -30,6 +30,7 @@ HEADS = {
     "pmo0": "1 long sideburns|2 bald moustache goatee beard|3 receding|4 short|5 short topknot sideburns|6 long sideburns|7 topknot beard|8 receding long sideburns|9 receding long beard|10 short beard|11 bald sideburns|"
             "12 long straight shaven|13 bald shaven",
     "pfo0": "1 bun|2 bald headband|3 ponytail headband|4 topknot headband|5 short headband|6 bun tiara|7 ponytail tiara|8 short tiara|9 short|10 short bun|11 bald tiara|12 long straight"}
+YOUNG = {"pma0": (10,), "pfa0": (1, 8)}  # of halflings: a child has their body, and on the others it looks like a grown man or woman
 # what somebody only gets if it was asked for
 STRIKING = {"hood", "hat", "turban", "headband", "tiara", "helmet", "veil", "glasses", "eyepatch", "feathers", "horns", "ears", "fangs", "scar", "tattoo", "piercings", "old", "undead", "orcish", "mohawk", "brutish", "evil",
             "beggar", "gladiator", "drow", "duergar", "dark", "mask", "child"}

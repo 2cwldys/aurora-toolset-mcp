@@ -12,18 +12,26 @@ from limbs import add, grain, through
 unit = glb.unit
 
 
+# how high the nose is on heads of the game whose fringe or bun stands out farther than it, in meters. Without this a patch sat in the hair above the forehead
+NOSES = {"pfa0_head004": 0.021, "pfa0_head008": 0.021, "pme0_head012": 0.023, "pfe0_head001": 0.026, "pfe0_head002": 0.027, "pfg0_head002": 0.038, "pfg0_head004": 0.036, "pfh0_head010": 0.027,
+         "pfo0_head004": 0.084, "pfo0_head005": 0.084}
+
+
 class Skull:
-    """Where things are on a head: x to the right, y to the front, z up. faces: [(spot, spot, spot)] without old hair, see limbs.surface"""
-    def __init__(self, faces):
+    """Where things are on a head: x to the right, y to the front, z up. faces: [(spot, spot, spot)] without old hair, see limbs.surface; name: of the head, for NOSES"""
+    def __init__(self, faces, name=""):
         self.faces = faces
         spots = [p for face in faces for p in face]
         self.top = max(p[2] for p in spots)
         front = max(p[1] for p in spots)
         self.chin = min((p[2] for p in spots if abs(p[0]) < 0.03 and p[1] > 0.45 * front), default=min(p[2] for p in spots))
-        high = self.top - self.chin
-        self.nose = max((p for p in spots if abs(p[0]) < 0.02 and self.chin + 0.22 * high < p[2] < self.chin + 0.6 * high), key=lambda p: p[1], default=(0.0, front, self.chin + 0.4 * high))
+        high, crown = self.top - self.chin, max((p[2] for p in spots if abs(p[0]) < 0.045 and p[1] > 0), default=self.top)
+        low, up = (NOSES[name] - 0.002, NOSES[name] + 0.002) if name in NOSES else (self.chin + 0.22 * high, self.chin + 0.6 * high)
+        high = (crown if self.top - crown > 0.03 else self.top) - self.chin  # the rods in a bun and the tip of a hat are no part of the skull
+        self.nose = max((p for p in spots if abs(p[0]) < 0.02 and low < p[2] < up), key=lambda p: p[1], default=(0.0, front, self.chin + 0.4 * high))
         self.mouth = self.nose[2] - 0.45 * (self.nose[2] - self.chin)
         self.eyes = self.nose[2] + 0.13 * high
+        self.level = (self.chin + high - self.eyes) / max(0.01, self.top - self.eyes)  # the height of the skull itself for on(): 1, or less under rods and hats
         wide = 0.9 * max(abs(p[0]) for p in spots)
         ears = [math.degrees(math.atan2(abs(p[0]), p[1] - 0.25 * self.nose[1])) for p in spots if self.mouth < p[2] < self.eyes + 0.1 * high and abs(p[0]) > wide]
         self.ear = min(104.0, max(74.0, min(ears, default=90.0) - 5))  # degrees from the front, where whiskers end: right before the ear

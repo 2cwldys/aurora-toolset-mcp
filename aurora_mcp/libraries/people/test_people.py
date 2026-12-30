@@ -506,6 +506,16 @@ class People(base.WithToolset):
                 self.assertNotIn("not possible", " ".join(one.told))
         self.assertEqual(who("a woman in a red dress").values["Appearance"], "Human")
 
+    def test_a_child_has_a_young_face(self):
+        """A boy with one eye had the face of a grown halfling, and one with long hair a full beard"""
+        who = self.with_children()
+        with mock.patch.object(people, "heads_there", return_value=[*range(1, 12)]):
+            for sentence, heads in (("a boy with one eye", (10,)), ("a boy in a blue shirt", (10,)), ("a boy with a ponytail and one eye", (10,)), ("a girl with long red hair", (1, 8)), ("a girl with an eye patch", (1, 8))):
+                self.assertIn(who(sentence).values["Head"], heads, sentence)
+            self.assertIn("eyepatch", who("a boy with a ponytail and one eye").unused)
+            self.assertIn("NOT bald", " ".join(who("a bald boy with an eye patch").told))
+        self.assertNotIn("eyepatch", who("a guard who keeps one eye on the door").unused)
+
     def test_children_wear_closed_clothes_whatever_is_said(self):
         """The game cuts dresses, tunics and vests for women low. A girl in one of them looked wrong"""
         who = self.with_children()

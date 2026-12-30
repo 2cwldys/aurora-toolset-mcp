@@ -159,7 +159,7 @@ NOSES = {
 
 # ---- eyes --------------------------------------------------------------------------------------------------------------
 def patched(skull, much, side=-1):
-    size, black = skull.size, lambda u, v: (16 + 16 * math.sin(math.pi * u) ** 2, "hair")
+    size, black = skull.size, lambda u, v: (4 + 10 * math.sin(math.pi * u) ** 2, "skin")  # nearly black on everybody. The darkest hair of somebody blond is light brown
     lock = Lock(("patch", black))
     middle = face(skull, side * 25, 1.0)
     rows, many = [], 10
@@ -177,7 +177,8 @@ def patched(skull, much, side=-1):
         turn = side * (30 + 360 * n / 24)
         high = 0.1 + 0.5 * abs(math.sin(math.radians(turn - side * 30) / 2))
         for k, z in enumerate((high + 0.045, high - 0.045)):
-            band[k].append(skull.on(turn, z, 0.0035 * size))
+            band[k].append(skull.on(turn, z * skull.level, 0.0035 * size))
+    band = skull.cover(band, 0.0025 * size)  # a brow or a lock looks through a straight line, and the band was in pieces
     lock.grid(band if side < 0 else [row[::-1] for row in band], "patch", both=False)
     return lock.done()
 

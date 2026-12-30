@@ -168,11 +168,19 @@ class Fittings(unittest.TestCase):
         """"Of a queen" stood between the painting and its place, "above" was no place, and neither was a person"""
         calls = lambda wish: [(one.words, one.about, one.how.split("\n")[0].partition('what="')[2][:-2]) for one in demands.heard(wish) if one.kind == "thing"]
         self.assertEqual(calls("a study with a fireplace, a painting of the late master Corwin hangs above the fireplace")[1:],
-                         [("a painting", "", "a painting of the late master Corwin hangs above the fireplace"), ("above the fireplace", "a painting", "a painting of the late master Corwin hangs above the fireplace")])
+                         [("a painting", "", "a painting of the late master Corwin hangs above the fireplace"), ("of the late master Corwin", "a painting", "a painting of the late master Corwin hangs above the fireplace"), ("above the fireplace", "a painting", "a painting of the late master Corwin hangs above the fireplace")])
         judge = demands.Demand("Judge Harrow", "person", start=0)
         for who in ("the judge", "Harrow"):
             said = [(one.words, one.about) for one in fittings.hears(f"Judge Harrow sits there. A painting of a queen hangs behind {who}.", (judge,))]
-            self.assertEqual(said, [("A painting", ""), (f"behind {who}", "A painting")])
+            self.assertEqual(said, [("A painting", ""), ("of a queen", "A painting"), (f"behind {who}", "A painting")])
+        self.assertEqual(calls("Two statues of white marble stand at the door")[0][:2], ("Two statues", ""))
+        self.assertEqual(calls("a statue of a lion stands in the left corner"), [("a statue", "", "a statue of a lion in the left corner"), ("of a lion", "a statue", "a statue of a lion in the left corner"), ("in the left corner", "a statue", "")])
+
+    def test_a_picture_says_whom_it_shows(self):
+        """"Of a queen" was left to the user, for nothing told what was on it"""
+        for name, state in (("Painting of a queen", THERE), ("Painting", WRONG), ("Painting of a king", WRONG)):
+            self.assertEqual(self.states("a painting of the queen", area(thing("painting", 5, 5, name=name)))[-1], ("of the queen", state), name)
+        self.assertEqual(self.states("a painting of a queen", area(thing("chair", 5, 5, name="Queen")))[-1], ("of a queen", MISSING))
 
     def test_above_is_right_there(self):
         """How high it hangs no file tells: a painting has its height in its model"""
