@@ -2732,6 +2732,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **A servant held out the cup of wine with his back to the king.** Whoever stands beside somebody looks where they look, as a queen beside her king does. Who gives, shows or tells them something
+  turns to them (`company.at_target`, by `Act.to`; test_life.Places.test_who_gives_somebody_something_looks_at_them). Every check was content with it, and only the picture wasn't.
 - **Two merchants "in the shade of a sunshade" sat beside it, in the sun, and the check was content.** Everything counted as solid from edge to edge, and only right below an arch was there a place,
   for one. Under a roof that is higher than two meters and stands on posts there is room for several (`company.below`; test_life.Places.test_two_sit_below_a_roof_on_posts). A distance alone never
   tells whether somebody is under something: look at a picture.

@@ -436,6 +436,15 @@ class Speech(unittest.TestCase):
 
 
 class Places(World):
+    def test_who_gives_somebody_something_looks_at_them(self):
+        """The servant held out the cup with his back to the king: whoever is beside somebody looks where they look"""
+        plan, area, *_ = self.hall("a great hall with a throne")
+        self.settle(plan, area, ("a king who sits on the throne", "noble", 1, "King"), ("a lady stands beside the king", "noble", 1, "Lady"), ("a servant brings the king a cup of wine", "commoner", 1, "Servant"))
+        king, queen, servant = (one for one, _ in self.people())
+        off = lambda one, other: abs((math.degrees(math.atan2(one["YOrientation"], one["XOrientation"])) - math.degrees(math.atan2(spot_of(other)[1] - spot_of(one)[1], spot_of(other)[0] - spot_of(one)[0])) + 180) % 360 - 180)
+        self.assertLess(off(servant, king), 45)  # it was 97
+        self.assertGreater(off(queen, king), 60)  # she looks at the hall, as he does
+
     def test_two_sit_below_a_roof_on_posts(self):
         """"Two merchants squat in the shade of a sunshade" sat beside it in the sun: only right below an arch was a place, for one, and all else was beside the thing"""
         def those(called, many, wide=3.4, deep=3.0, high=2.7):

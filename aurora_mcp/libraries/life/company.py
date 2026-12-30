@@ -531,7 +531,7 @@ class Company:
             for way in ways:
                 x, y = self.side(goal, way)
                 if spot := self.near(x, y, 1.2, less, group=group, ok=lambda a, b, way=way: self.gap_to_target(goal, a, b) > 0.25):
-                    look = toward(*spot, *focus) if focus else (goal.turn + 180) % 360 if goal.turn is not None and (behind or goal.kind == "somebody") else toward(*spot, goal.x, goal.y)
+                    look = toward(*spot, *focus) if focus else (goal.turn + 180) % 360 if goal.turn is not None and (behind or goal.kind == "somebody" and not (one.act and one.act.to)) else toward(*spot, goal.x, goal.y)
                     look = (look + 180) % 360 if goal.kind == "stage" else look  # whoever speaks or plays there looks at those who listen
                     return *spot, look
         spot = self.near(goal.x, goal.y, max(goal.wide, goal.deep) / 2 + 4, gap, group=group)
