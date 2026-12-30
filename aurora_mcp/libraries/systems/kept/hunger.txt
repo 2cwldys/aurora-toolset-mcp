@@ -6,6 +6,7 @@ call: make_system(what="food lasts six hours, and a ghost feeds them")
 call: make_system(what="whoever starves dies")
 call: make_system(what="how hungry do players get?")
 accepted: after update 506, 2026-12-28, dc0cf69f: the first one
+accepted: after update 655, 2026-12-30, c7812729: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
 ---
 said 1
   - Made and saved: oldmill (Old Mill), Keep, 12 x 12 tiles
@@ -15,7 +16,7 @@ said 1
   - 2: Hall, about 5 x 6 tiles, middle at x 25, y 30, to 1
   - Exit 1 at tile (0, 7), turned 2x
   - Doors: in 1 doorways
-  - Room 2 is furnished as an entrance, plain: 8 runners, 4 statues, 2 benches, 1 side table, 4 plants, 4 banners, 4 paintings, 6 torches. Spots: open floor 38 x 48 m around 25, 30.5
+  - Room 2 is furnished as an entrance, plain: 8 runners, 4 statues, 2 benches, 1 side table, 3 plants, 4 banners, 4 paintings, 6 torches. Spots: open floor 38 x 48 m around 25, 30.5
   - Every room can be reached on foot.
   - Players begin in Old Mill at 5.0, 75.0, looking south
   - 1 door in Old Mill leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 79.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
@@ -81,12 +82,10 @@ module
   oldmill.git
     door nw_door_normal: at 5.0 79.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-    placeable plc_bench: at 5.3 28.0, 90°
-    placeable plc_bench: at 5.3 31.5, 90°
-    placeable plc_pottedplant: at 4.5 54.4, 0°, 0.70 times as large
-    placeable plc_pottedplant: at 5.5 5.4, 0°, 0.70 times as large
-    placeable plc_pottedplant: at 5.5 54.4, 0°, 0.70 times as large
-    placeable plc_statue1: at 5.6 25.5, 90°
+    placeable dd_pl_paint1: at 4.5 54.3, 180°
+    placeable plc_bench: at 4.3 55.8, 90°
+    placeable plc_bench: at 5.3 27.8, 90°
+    placeable plc_statue1: at 44.4 34.5, 270°
     placeable plc_table: at 25.0 5.7, 180°
     placeable tm_pl_rugrectred: at 25.0 12.7, 180°
     placeable tm_pl_rugrectred: at 25.0 18.3, 180°
@@ -96,21 +95,22 @@ module
     placeable tm_pl_rugrectred: at 25.0 40.6, 180°
     placeable tm_pl_rugrectred: at 25.0 46.2, 180°
     placeable tm_pl_rugrectred: at 25.0 51.8, 180°
+    placeable tm_pl_vasefrngrn: at 5.4 5.3, 0°, 0.55 times as large
     placeable tm_pl_vasefrngrn: at 44.6 5.3, 0°, 0.55 times as large
-    placeable x0_painting: at 24.5 54.7, 0°
-    placeable x0_painting: at 25.0 5.3, 180°
-    placeable x0_painting2: at 4.5 54.3, 180°
-    placeable x0_painting2: at 5.3 31.2, 90°
-    placeable x3_plc_flgrav06: at 5.4 28.0, 90°
-    placeable x3_plc_flgrav06: at 5.4 33.2, 90°
-    placeable x3_plc_flgrav06: at 5.6 57.5, 270°
-    placeable x3_plc_flgrav06: at 44.6 31.2, 270°
-    placeable x3_plc_statuec: at 4.6 56.8, 90°
+    placeable tm_pl_vasefrngrn: at 44.6 54.7, 0°, 0.55 times as large
+    placeable x0_painting: at 4.3 57.5, 90°
+    placeable x0_painting: at 25.5 54.7, 0°
+    placeable x0_painting2: at 24.8 5.3, 180°
+    placeable x3_plc_flgrav06: at 5.4 28.5, 90°
+    placeable x3_plc_flgrav06: at 5.4 33.0, 90°
+    placeable x3_plc_flgrav06: at 5.6 57.0, 270°
+    placeable x3_plc_flgrav06: at 44.6 28.8, 270°
     placeable x3_plc_statuec: at 5.6 29.8, 90°
+    placeable x3_plc_statuec: at 44.4 25.8, 270°
     placeable x3_plc_statuec: at 44.4 30.0, 270°
-    placeable x3_plc_torch003: at 5.4 27.0, 90°
-    placeable x3_plc_torch003: at 5.6 56.2, 270°
-    placeable x3_plc_torch003: at 21.8 5.4, 180°
-    placeable x3_plc_torch003: at 26.2 5.4, 180°
-    placeable x3_plc_torch003: at 25.5 54.6, 0°
-    placeable x3_plc_torch003: at 44.6 28.8, 270°
+    placeable x3_plc_torch003: at 4.4 56.5, 90°
+    placeable x3_plc_torch003: at 5.4 26.2, 90°
+    placeable x3_plc_torch003: at 5.4 31.0, 90°
+    placeable x3_plc_torch003: at 25.8 5.4, 180°
+    placeable x3_plc_torch003: at 26.8 54.6, 0°
+    placeable x3_plc_torch003: at 44.6 31.5, 270°

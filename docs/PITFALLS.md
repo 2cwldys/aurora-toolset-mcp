@@ -2621,6 +2621,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The gnome worked eight meters from his apparatus** (`life/company.py: WORKPLACES`): only those whose trade is known had a place to work at, everybody else stood in the open. Somebody without a
   trade who works inside works at what the room is for: the apparatus of a laboratory, the anvil of a smithy, a desk. Test:
   `test_life.Places.test_who_works_without_a_trade_works_at_what_the_room_is_for`.
+- **Whoever opened the chest called nobody** (`encounters/waves.py: named`): a painting hung ten centimeters behind it. All that stood within 30 cm of the spot was "the chest", and the painting was
+  nearer to the way, so it got the script. Nobody saw it until the furniture moved a little. Whoever looks for a thing by its spot takes the nearest one, not the first within
+  reach. Test: `test_foes.Tool.test_a_painting_behind_the_chest_calls_nobody`.
 - **A rack that should stand beside the stall came before the stall** (`demands.in_order`): the calls of one kind are made in the order of the sentence, and in "sells swords at another stall" the
   swords are said first. What has `next_to` a thing that another call of the wish makes waits for it, as it did for people already. Test: `test_settled.Settled.test_a_stall_shows_what_is_sold_there`.
 - **The baker went to somebody else's stall** (`life/company.py: named_target`): "the stall" was looked for by what a stall is like, and a counter on the market tile came before the "Bread Stall" that

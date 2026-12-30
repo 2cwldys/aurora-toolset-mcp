@@ -1,6 +1,7 @@
 """Tests of the library encounters: who comes for which words and which level, what is written into an area, and the tool itself in a small made-up game. The words are in test_ambushes.py, the script in test_waves.py"""
 import math
 import sys
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -241,6 +242,16 @@ class Tool(unittest.TestCase):
             self.assertEqual([(str(one["OnOpen"]), variables_of(one)["AU_RINGS"], variables_of(one)["AU_RINGS_NEXT"]) for one in rings], [("au_ambush", "AU_AMBUSH_1 1", "my_own")])
             self.assertIn("plc_chest1 called them, and does only what it did before", self.say(module, "remove the ambush at the chest"))
             self.assertEqual({(str(one["OnOpen"]), "AU_RINGS" in variables_of(one)) for one in chests()}, {("my_own", False)})
+
+    def test_a_painting_behind_the_chest_calls_nobody(self):
+        """Both were within 30 cm of the spot that was looked for, and the painting was nearer to where players walk"""
+        entry = lambda tag, x, y: gff.Struct(9, Tag=gff.CExoString(tag), X=gff.Float(x), Y=gff.Float(y))
+        there = [entry("PAINTING", 5.0, 9.7), entry("CHEST", 5.0, 9.8), entry("CHEST_TOO", 8.0, 9.8)]
+        site = types.SimpleNamespace(root={"Placeable List": there}, things=lambda name: [(x, 9.8, 0.0, (-0.5, -0.3, 0.5, 0.3)) for x in (5.0, 8.0)])
+        self.assertEqual([one["Tag"] for one in waves.named(site, "the chest", types.SimpleNamespace(x=5.0, y=2.0))], ["CHEST", "CHEST_TOO"])
+        site.things = lambda name: [(5.0, 4.0, 0.0, (-0.5, -0.3, 0.5, 0.3))]  # nothing stands there
+        with self.assertRaisesRegex(ValueError, "is no object that somebody could use"):
+            waves.named(site, "the chest", types.SimpleNamespace(x=5.0, y=2.0))
 
     def test_a_watched_chest_calls_them_and_nobody_calls_in_a_circle(self):
         """Who watches a chest came in front of the first ambush, the second one in front of that, and in the game each of both scripts would have run the other for ever"""

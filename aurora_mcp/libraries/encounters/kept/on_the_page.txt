@@ -7,6 +7,7 @@ call: preview(area="Keep")
 also: shown first, and made after a yes
 shows: encounters make_encounter, encounters scenes.COMES, life jobs.FINISHES, rooms shelf.PLANNERS
 accepted: after update 321, 2026-12-26, 44240de6: the first one
+accepted: after update 655, 2026-12-30, 003935b5: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
 ---
 said 1
   - Made and saved: keep (Keep), Keep, 12 x 12 tiles
@@ -39,7 +40,7 @@ said 3
   - Only at night: then who doesn't fight runs away.
   - And it happens again every time. Say "only once" for a single one.
   - plc_chest1 can be used now. It couldn't before.
-  - 3 there are called chest: this is the one at 14, 45 m in room 4. For another one say where, "the chest in room 3".
+  - 3 there are called chest: this is the one at 30, 45 m in room 4. For another one say where, "the chest in room 3".
   - 'the last chamber' is room 4 at 20, 25 m
 said 4
 module
@@ -92,12 +93,11 @@ module
       SpawnPointList 1: Orientation 2.69, X 40.36, Y 106.07
       SpawnPointList 2: Orientation 2.74, X 40.36, Y 107.50
       VarTable: AU_MADE 1
-    placeable dd_pl_paint1: at 14.2 44.7, 0°
-    placeable dd_pl_paint1: at 20.0 5.3, 180°
+    placeable dd_pl_paint1: at 24.4 47.2, 90°
     placeable plc_barrel: at 20.8 94.6, 1°
     placeable plc_barrel: at 21.8 94.6, 0°
-    placeable plc_bench: at 5.3 26.8, 90°
-    placeable plc_bench: at 34.7 27.2, 270°
+    placeable plc_bench: at 5.3 23.2, 90°
+    placeable plc_bench: at 34.7 23.0, 270°
     placeable plc_bones: at 36.9 113.1, 272°
     placeable plc_bones: at 52.1 109.1, 350°
     placeable plc_box1: at 7.6 76.2, 171°
@@ -108,14 +108,15 @@ module
     placeable plc_box3: at 34.5 91.3, 260°
     placeable plc_box4: at 8.2 75.4, 186°
     placeable plc_chest1: at 9.5 75.4, 180°
-    placeable plc_chest1: at 14.5 44.6, 0°, OnOpen au_ambush, Useable 1
-      VarTable: AU_AMBUSH_WAS "Static=1 Plot=0 Useable=0", AU_RINGS "AU_AMBUSH_2 1"
     placeable plc_chest1: at 19.8 65.4, 180°
+    placeable plc_chest1: at 30.5 44.6, 0°, OnOpen au_ambush, Useable 1
+      VarTable: AU_AMBUSH_WAS "Static=1 Plot=0 Useable=0", AU_RINGS "AU_AMBUSH_2 1"
     placeable plc_chstdrwrs: at 5.5 85.0, 90°
     placeable plc_haybundle: at 41.8 114.6, 0°
     placeable plc_keg: at 21.5 93.9, 2°
-    placeable plc_pottedplant: at 5.5 44.6, 0°, 0.70 times as large
+    placeable plc_pottedplant: at 5.5 5.4, 0°, 0.70 times as large
     placeable plc_pottedplant: at 24.5 44.6, 0°, 0.70 times as large
+    placeable plc_pottedplant: at 34.5 5.4, 0°, 0.70 times as large
     placeable plc_sacks: at 6.3 75.3, 184°
     placeable plc_sacks: at 5.8 76.1, 175°
     placeable plc_sacks: at 7.2 75.4, 180°
@@ -142,10 +143,10 @@ module
     placeable tm_pl_rugrectred: at 20.0 36.2, 180°
     placeable tm_pl_rugrectred: at 20.0 41.8, 180°
     placeable tm_pl_tablepoor: at 49.0 110.0, 90°
-    placeable tm_pl_vasefrngrn: at 5.4 5.3, 0°, 0.55 times as large
-    placeable tm_pl_vasefrngrn: at 34.6 5.3, 0°, 0.55 times as large
-    placeable x0_painting: at 30.5 44.7, 0°
-    placeable x0_painting: at 34.7 23.5, 270°
+    placeable tm_pl_vasefrngrn: at 5.4 44.7, 0°, 0.55 times as large
+    placeable x0_painting: at 14.5 44.7, 0°
+    placeable x0_painting: at 20.2 5.3, 180°
+    placeable x0_painting2: at 30.5 44.7, 0°
     placeable x0_wheelbarrow: at 30.5 65.4, 180°
     placeable x3_plc_barrel1: at 21.8 93.0, 12°
     placeable x3_plc_barrel1: at 33.8 79.7, 280°
@@ -175,24 +176,24 @@ module
     placeable x3_plc_barrel3: at 34.5 79.5, 270°
     placeable x3_plc_cage001: at 35.5 111.5, 90°
     placeable x3_plc_cage001: at 43.5 114.6, 0°
-    placeable x3_plc_flgrav06: at 5.4 23.8, 90°
-    placeable x3_plc_flgrav06: at 5.4 28.5, 90°
-    placeable x3_plc_flgrav06: at 24.4 46.8, 90°
-    placeable x3_plc_flgrav06: at 34.6 27.0, 270°
+    placeable x3_plc_flgrav06: at 5.4 26.2, 90°
+    placeable x3_plc_flgrav06: at 25.6 47.2, 270°
+    placeable x3_plc_flgrav06: at 34.6 22.8, 270°
+    placeable x3_plc_flgrav06: at 34.6 27.2, 270°
     placeable x3_plc_hayb001: at 40.8 114.3, 357°
     placeable x3_plc_jars001: at 16.0 70.2, 80°
-    placeable x3_plc_statuec: at 5.6 20.5, 90°
-    placeable x3_plc_statuec: at 25.4 46.5, 270°
+    placeable x3_plc_statuec: at 34.4 20.8, 270°
     placeable x3_plc_statuec: at 34.4 25.2, 270°
-    placeable x3_plc_torch003: at 5.4 26.2, 90°
-    placeable x3_plc_torch003: at 15.2 44.6, 0°
+    placeable x3_plc_statuec: at 34.4 29.2, 270°
+    placeable x3_plc_torch003: at 5.4 23.2, 90°
     placeable x3_plc_torch003: at 15.4 70.0, 90°
+    placeable x3_plc_torch003: at 15.5 44.6, 0°
+    placeable x3_plc_torch003: at 19.2 5.4, 180°
     placeable x3_plc_torch003: at 19.8 65.4, 180°
-    placeable x3_plc_torch003: at 21.0 5.4, 180°
-    placeable x3_plc_torch003: at 24.4 45.8, 90°
+    placeable x3_plc_torch003: at 24.4 46.2, 90°
     placeable x3_plc_torch003: at 25.6 62.5, 270°
     placeable x3_plc_torch003: at 29.2 44.6, 0°
-    placeable x3_plc_torch003: at 34.6 22.2, 270°
+    placeable x3_plc_torch003: at 34.6 24.0, 270°
     placeable x3_plc_torch003: at 35.4 110.5, 90°
     placeable x3_plc_torch003: at 35.5 94.4, 180°
     placeable x3_plc_torch003: at 35.6 102.8, 270°

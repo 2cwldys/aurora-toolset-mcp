@@ -7,6 +7,7 @@ shows: life jobs.FINISHES, messages screen_text, rooms shelf.PLANNERS
 accepted: after update 359, 2026-12-27, 698a2c3f: the first one
 accepted: after update 359, 2026-12-27, 80393016: the answer names the color, and where it goes to
 accepted: after update 383, 2026-12-27, c95d4840: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
+accepted: after update 655, 2026-12-30, 6331bf7d: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 12 x 12 tiles
@@ -48,9 +49,9 @@ module
     placeable dd_pl_paint1: at 46.8 14.4, 180°
     placeable plc_bench: at 5.3 28.5, 90°
     placeable plc_bench: at 44.7 34.0, 270°
-    placeable plc_chest1: at 46.8 14.4, 180°
+    placeable plc_chest1: at 44.6 10.5, 270°
+    placeable plc_pottedplant: at 5.5 5.4, 0°, 0.70 times as large
     placeable plc_pottedplant: at 5.5 54.6, 0°, 0.70 times as large
-    placeable plc_pottedplant: at 44.5 14.4, 0°, 0.70 times as large
     placeable plc_pottedplant: at 44.5 54.6, 0°, 0.70 times as large
     placeable plc_statue1: at 44.4 9.5, 270°
     placeable plc_statue1: at 44.4 31.2, 270°

@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 656 | 2026-12-30 | [Whoever opens the chest calls the ambush](0656-whoever-opens-the-chest-calls-the-ambush.md) |
 | 655 | 2026-12-30 | [A gym is a training hall, and every corner of a room can be reached](0655-a-gym-is-a-training-hall-and-every-corner-of-a-roo.md) |
 | 654 | 2026-12-30 | [A village elder is somebody, and "the old women" are those who stand there](0654-a-village-elder-is-somebody-and-the-old-women-are.md) |
 | 653 | 2026-12-30 | [The well, the haystack and the stall come, too](0653-the-well-the-haystack-and-the-stall-come-too.md) |
