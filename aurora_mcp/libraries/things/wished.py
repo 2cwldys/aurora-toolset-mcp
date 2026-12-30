@@ -167,7 +167,11 @@ def grows(wish, so_far=()):
 ANYWHERE = ("grand piano", "piano", "organ", "market cross", "palisade")  # words that mean nothing else, so they are heard outside of a list, too
 ON_POSTS = r"\s+(?:on|with|between)\s+(?:[\w'’-]+\s+){0,2}(?:posts|poles)\b"
 A_SHADE = rf"\b(?:(?:palm(?:[- ](?:roofed|leaf|thatched))?|thatched|straw|reed)\s+)?(?:sun ?(?:shades?|sails?)|awnings?|(?<=roofed\s)shades?|(?<=thatched\s)shades?|shades?(?={ON_POSTS}))\b(?:{ON_POSTS})?"  # no "canopy": that one is of leaves or of stars
-NAMED = re.compile("|".join((*(recipes.SHAPES[name].words.pattern for name in ANYWHERE), A_SHADE)), re.I)
+FULL_OF = r"(?:(?:half\s+)?(?:full|filled|loaded|laden|heaped|piled(?:\s+high)?)\s+)?(?:of|with)"
+LADEN = (rf"\b(?:carts?|wagons?)\s+{FULL_OF}\s+(?:fresh\s+|dry\s+|yellow\s+)?(?:hay|straw)\b|\b(?:barrels?|casks?|kegs?)\s+{FULL_OF}\s+(?:(?!(?:the|an?|his|her|their)\b)[\w-]+\s+)?(?:beer|ale|wine|mead|cider|rum|brandy|water|oil|apples|fish|herrings?|salt|tar|gunpowder)\b"
+         rf"|\b(?:sacks?|crates?)\s+{FULL_OF}\s+(?:(?!(?:the|an?|his|her|their)\b)[\w-]+\s+)?(?:grain|flour|corn|wheat|potatoes|onions|apples|fish|coal|salt|sugar|spices|vegetables|bottles)\b")  # "a cart with hay" was a cart and a heap of hay, and of "a barrel of beer" the beer was left over
+NAMED = re.compile("|".join((*(recipes.SHAPES[name].words.pattern for name in ANYWHERE), A_SHADE, LADEN)), re.I)
+BEHIND_IT = re.compile(rf"\s+(?:(?:that|which)\s+)?(?:(?:{AT_REST}|is|are)\s+)?(?P<at>(?:(?:{furniture.NEXT_TO}|beside|next to|close to|by|near|behind|before|in front of|at)\s+(?:the|an?)\s+(?:[\w-]+\s+){{0,2}}?[\w-]+|in\s+(?:the|an?)\s+(?:[\w-]+\s+)?(?:corner|middle|cent(?:er|re))))(?=\s*(?:$|[.,;:!?\n]|(?:and|while|but)\b))", re.I)
 IS_THERE = re.compile(r"(?:^|[.,;:!?\n]|\b(?:and|with|has|have|there (?:is|are|stands?)|stands?|(?<=[a-z] )between|a?round (?:it|the [\w'’-]+) (?:runs|goes)))\s*$", re.I)  # not "the heart is an organ" or "he builds an organ"
 AT_IT = re.compile(r"\b(?:play(?:s|ing)?(?: on)?|(?:sit(?:s|ting)?|waits?|stands?|sings?|practices?) (?:at|by|beside|near|behind)|leans? (?:on|against|over)|in the shade of|under|beneath|below)\s+$", re.I)  # "a bard plays the piano": then one has to be there
 
@@ -180,11 +184,13 @@ def stands(wish, so_far=()):
         if two := re.search(r"\b(?:an?|the|some|two|three|four)\s+(?:[a-z]+\s+){1,2}and\s+(?:[a-z]+\s+){1,2}(?:striped?|checkered|checked)\s+$", wish[:hit.start()], re.I):
             start = two.start()  # "a red and white striped awning" ended at its "and"
         words = wish[start:hit.end()]
-        if any(ring.start <= start < ring.end for ring in rings):
+        if any(ring.start <= start < ring.end for ring in rings) or re.search(r"[^\W\d]*[^\Ws]s\s+$", wish[start:hit.start()]):  # "a merchant sells barrels of beer"
             continue
         first = re.match(r"the\s", words, re.I) and not re.search(r"\w", re.split(r"[.!?\n]", wish[:start])[-1]) and not NAMED.search(wish[:start])  # "The market cross stands in the middle"
         if (re.match(rf"{A_FEW}\s", words, re.I) or first) and IS_THERE.search(wish[:start]):
-            out += [Demand(words, "thing", demands.number(bare := re.sub(rf"{ON_POSTS}$", "", words, flags=re.I), bare.split()[-1].lower()), start=start, how=made(words, wish, hit.end())), *set_on(words, wish, start)]
+            how, at = made(words, wish, hit.end()), BEHIND_IT.match(wish, hit.end())
+            how = how.replace(f'{words}"', f'{words} {at["at"]}"', 1) if at else how
+            out += [Demand(words, "thing", demands.number(bare := re.sub(rf"{ON_POSTS}$", "", words, flags=re.I), bare.split()[-1].lower()), start=start, how=how), *([Demand(at["at"], "thing", about=words, start=at.start("at"), how=how)] if at else set_on(words, wish, start))]
             if ring := re.match(r"\s+(?P<at>(?:all\s+)?a?round\s+(?:it|(?:the|an?)\s+[\w'’-]+))\b", wish[hit.end():], re.I):  # of a whole village: no call goes around that, and one piece is no ring
                 out.append(Demand(ring["at"], "thing", about=words, start=hit.end() + ring.start("at")))
     return out

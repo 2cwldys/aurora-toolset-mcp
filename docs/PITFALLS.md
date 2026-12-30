@@ -1336,6 +1336,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A cart with hay" was a cart and a heap of hay beside it, and "an organ beside the altar" stood anywhere.** make_thing knows both, what lies in a thing and what stands behind it, but the wish had
+  been cut at "with" and at "stands" before it got there. Goods stay with their cart, barrel or sack, and a place with what stands there (`wished.LADEN`, `wished.BEHIND_IT`;
+  test_wished.Wished.test_what_is_in_it_and_where_it_stands_belong_to_it).
 - **"At his feet sits a jester, and a servant brings the king wine": the jester brought it.** A place that comes first was only known with "the", and "at his side" was taken for something that is
   worn. `whoswho.FEET_FIRST` tells it the other way round, "a jester sits at his feet", with each letter still at its place in the wish; and a "stands" before "a queen" is no market stall
   (test_settled.Settled.test_at_his_feet_may_come_first). It was found by saying each example of a wiki page once before it went out.
