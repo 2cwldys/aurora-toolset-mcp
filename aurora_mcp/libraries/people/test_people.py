@@ -496,7 +496,7 @@ class People(base.WithToolset):
         who = self.with_children()
         self.assertEqual((who("a girl").base, who("a girl").values.get("Appearance")), ("nw_femalekid01", None))
         for sentence, base, title, more in (("a girl in a red dress", "nw_femalekid01", "Girl", {}), ("a boy with black hair", "nw_malekid01", "Boy", {"Hair": "black"}), ("Lia: a girl with red braids", "nw_femalekid01", "Lia", {"Hair": "red"}),
-                                            ("three children in blue clothes", "nw_malekid01", "Child", {})):
+                                            ("three children in blue clothes", "nw_malekid01", "Child", {}), ("a boy with one eye", "nw_malekid01", "Boy", {}), ("a girl with a scar", "nw_femalekid01", "Girl", {})):
             with self.subTest(sentence):
                 one = who(sentence)
                 self.assertEqual((one.base, one.title, one.values["Appearance"], one.values["Race"]), (base, title, "Halfling", "Human"))

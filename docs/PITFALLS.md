@@ -2503,6 +2503,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **A boy with one eye had two, and nobody said so** (`people.py`, `heads.NOUNS`, `proof.looks_so`): the game's own children are one whole model. For a patch or a scar they get the body of a halfling as for hair and clothes, and women get
+  a patch, too, for whom the game has no such head. The check reads it from the made head. It took a yellow dress for a yellow scarf: the game has none, and that is said. Test: `test_one_eye_is_a_patch`,
+  `test_a_patch_of_ours_and_a_scarf`.
 - **"A clock ticks on the wall" was heard by nobody** (`wished.TICKS`): what a thing does tells that it is there, too, and not only that it stands or lies. No made clock hangs, so it stands at the wall. Its ticking stays unheard, for the
   game has no such sound. Test: `test_a_clock_that_ticks_is_there`.
 - **"In a row at the wall" was a loose crowd at the wall** (`company.in_row`, `deeds.is_row`): each looked for a spot of their own near the others. The first of them takes the line for all now, along the wall or across the way they look, and

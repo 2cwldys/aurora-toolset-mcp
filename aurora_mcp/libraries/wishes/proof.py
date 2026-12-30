@@ -155,8 +155,14 @@ def looks_so(words, one, haks):
     """Whether somebody looks as it was said: "a white beard", "red robes", "halberds" -> (True, False or None if nobody can tell, what they have instead)"""
     low, fields, wears = re.sub(r"\bwigs?\b", "hair", words.lower()), one[1], one[2]  # the game has no wig: it is their hair
     if re.search(r"\b(?:one|single|blind|missing) eye\b|\bone-eyed\b|\beye ?patch", low):
+        if "eye" in growths.on_a_head(fields, haks):  # a patch of ours
+            return True, ""
+        if int(fields.get("Race", 6)) <= 6 < int(fields.get("Appearance_Type", 6)):  # such as the children of the game
+            return False, "a body in one piece, with two eyes"
         has = head_words(fields)
         return ("eyepatch" in has, "a head with two eyes") if has else (None, "")
+    if re.search(r"\b(?:scar(?:f|ves)|shawls?|kerchiefs?)$", low) and not re.search(r"\bface scarf$", low):  # a yellow dress is no yellow scarf
+        return any(re.search(r"\b(?:scarf|shawl|kerchief)\b", name) for name, _ in wears.values()), "wears none, and the game has none"
     shades = re.findall(rf"\b{demands.SHADES}\b", low)
     if hit := re.search(rf"\b{asked.BODY}\b", low):
         what = hit[0]

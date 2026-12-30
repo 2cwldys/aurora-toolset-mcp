@@ -151,6 +151,15 @@ class Proof(unittest.TestCase):
         self.assertEqual(self.states("a guard in red robes", somebody("Guard", [item("Full Plate", CHEST, 0)]))[1], ("red robes", "wrong"))
         self.assertEqual(self.states("a guard in a red cloak", somebody("Guard", [red]))[1], ("a red cloak", "wrong"))  # a red outfit is no cloak
 
+    def test_a_patch_of_ours_and_a_scarf(self):
+        """A child with one eye had two and nobody said so, and a yellow dress passed for a yellow scarf"""
+        looks = lambda words, wears=(), **more: proof.looks_so(words, ("x", somebody("Olda", head=1, **more), dict(wears)), ())[0]
+        with mock.patch.object(proof.growths, "on_a_head", lambda fields, haks: {"eye"}):
+            self.assertIs(looks("one eye"), True)
+        self.assertIs(looks("one eye", Appearance_Type=gff.Word(241)), False)
+        dress = {2: ("yellow dress", {})}
+        self.assertEqual([looks("a yellow dress", dress), looks("a yellow scarf", dress), looks("a yellow scarf", {512: ("yellow scarf", {})})], [True, False, True])
+
     def test_weapons_beards_and_hair(self):
         self.assertEqual(self.states("a guard with a longsword", somebody("Guard", [item("Old Friend", HAND)]))[1], ("a longsword", "there"))  # by what it is, not only by its name
         self.assertIn("holds old friend", self.why("a guard with a halberd", somebody("Guard", [item("Old Friend", HAND)])))
