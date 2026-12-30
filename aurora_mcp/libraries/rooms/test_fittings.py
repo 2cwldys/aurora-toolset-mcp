@@ -228,6 +228,20 @@ class Fittings(unittest.TestCase):
         self.assertIn('what="Benches stand around the maypole"', said["Benches"])
         self.assertEqual([one.words for one in fittings.hears("The baker judges a pie contest at a table with six pies")], ["six pies"])
 
+    def test_what_hangs_between_the_houses(self):
+        """Four lanterns "between the houses" stood in one row on the green"""
+        for wish, words, where in (("Lanterns hang between the houses.", "Lanterns", "between the houses"), ("Between the houses hang garlands.", "garlands", "Between the houses"), ("Garlands from house to house.", "Garlands", "from house to house")):
+            said = {one.words: (one.about, one.how.split("\n")[0]) for one in fittings.hears(wish)}
+            how = f'furnish(area="AREA", what="{words} {where[0].lower()}{where[1:]}")'
+            self.assertEqual(said, {words: ("", how), where: (words, how)}, wish)
+            self.assertTrue(all(wish[one.start:].startswith(one.words) for one in fittings.hears(wish)), wish)
+        place = next(one for one in fittings.hears("Lanterns hang between the houses.") if one.about)
+        plan, self.interior = SimpleNamespace(tileset=lambda area: SimpleNamespace(interior=self.interior)), False
+        state = lambda *spots, houses=((10, 10),): (mock.patch.object(fittings.housing, "between_houses", lambda *_: list(houses)), area(*[thing("lantern", *spot, name="Lantern") for spot in spots]))
+        for given, its in ((state((12, 9)), THERE), (state((30, 30)), WRONG), (state(), MISSING), (state((12, 9), houses=()), None)):
+            with given[0]:
+                self.assertEqual((fittings.thing_checked(place, plan, given[1], ["hall"]) or [None])[0], its)
+
 
 if __name__ == "__main__":
     unittest.main()

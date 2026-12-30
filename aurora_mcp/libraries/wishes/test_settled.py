@@ -26,7 +26,8 @@ import favors  # noqa: E402
 import props  # noqa: E402
 import telling  # noqa: E402
 import trimmings  # noqa: E402
-from demands import Demand  # noqa: E402
+import wares  # noqa: E402
+from demands import THERE, Demand  # noqa: E402
 
 ROWS = [{"path": ["Animals", name], "resref": name.lower(), "tab": "Standard"} for name in ("Dog", "Bear", "Troll", "Ghoul")]
 
@@ -183,8 +184,10 @@ class Settled(unittest.TestCase):
 
     def test_so_many_stalls_and_no_stable(self):
         stalls = next(one for one in self.of("Six stalls with cheese, books and pottery stand around a well", "thing") if one.words == "Six stalls")
-        self.assertEqual([given["name"] for _, given in ready.calls(stalls.how)], ["Book Stall", "Pottery Stall", "Market Stall"])
-        self.assertTrue(all(given["next_to"] == "well" for _, given in ready.calls(stalls.how)))
+        *made, (_, more) = ready.calls(stalls.how)
+        self.assertEqual([given["name"] for _, given in made], ["Book Stall", "Pottery Stall", "Market Stall"])
+        self.assertTrue(all(given["next_to"] == "well" for _, given in made))
+        self.assertEqual(more["things"], [{"kind": "placeable", "what": "Market Stall", "next_to": "well"}] * 3)
         self.assertNotIn("Market Stall", str(self.of("a stable with six stalls for the horses")))
 
     def test_what_stands_around_who_sells_comes_with_the_stall(self):
@@ -496,6 +499,25 @@ class Settled(unittest.TestCase):
                          ["Honey Seller: a woman in a brown dress who stands behind the Honey Stall and sells honey and candles", "Toy Seller: a man in a green outfit who stands behind the Toy Stall and sells wooden toys"])
         self.assertEqual([given["name"] for one in some if one.words.endswith("two market stalls") for _, given in ready.calls(one.how)], ["Honey Stall", "Toy Stall"])
         self.assertEqual([one.many for one in some if one.kind == "person"], [2])  # each has one, and nobody else is there
+
+    def test_what_lies_on_a_stall_is_on_it(self):
+        """"A stall with vegetables" was a plain stall, and "vegetables stand on the green" was heard by nobody"""
+        for wish, words in (("A village. A stall with vegetables stands on the green.", "A stall with vegetables"), ("A village with a stall with fresh bread and cheese", "a stall with fresh bread and cheese"), ("A village with a fruit stall", "a fruit stall")):
+            self.assertEqual([(one.words, one.how) for one in self.of(wish, "thing") if "stall" in one.words and not one.about], [(words, f'make_thing(what="{words}", area="AREA")')], wish)
+        self.assertEqual([one.words for one in self.of("A village with a stall with a red cloth roof", "thing")][0], "a stall")
+        def git(*names):
+            root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
+            root["Placeable List"] = gff.List([gff.Struct(9, LocName=creatures.text(name)) for name in names])
+            gff.write(out, root, b"GIT ")
+            return {"square.git": out.getvalue()}
+        fruit = next(one for one in self.of("A village with a fruit stall", "thing"))
+        self.assertEqual([(wares.checks(fruit, git(*names), ("square",)) or ("",))[0] for names in (("Fruit Stall",), ("Market Stall",), ())], [THERE, "", ""])
+
+    def test_several_stalls_of_one_kind_are_made_at_once(self):
+        """One of eight was made at each of three tries"""
+        calls = lambda wish: [call for one in self.of(wish, "thing") if "stalls" in one.words and not one.about for call in ready.calls(one.how)]
+        self.assertEqual([(tool, given.get("name"), len(given.get("things", ()))) for tool, given in calls("A village. Eight stalls stand on the green.")], [("make_thing", "Market Stall", 0), ("place", None, 7)])
+        self.assertEqual(calls("A village. Two bakery stalls stand on the green.")[0][1]["what"], "a market stall with bread")
 
     def test_it_is_what_was_named_before(self):
         self.assertEqual(self.lines("A tall pole stands there, and six villagers dance around it."), ["six villagers dance around the pole"])
