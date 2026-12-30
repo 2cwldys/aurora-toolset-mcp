@@ -2904,6 +2904,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   now, and whoever is put inside is drawn as high as the boards are. For everybody else, for things and for patrols `walk.footprint` still closes all of it. Nobody gets down from there, so whoever has another
   place at night, walks rounds or follows somebody is not put on it, and comes down if that is said later. Every script that sets the height of somebody back takes `AU_HIGH`, not 0. Tests:
   `test_who_is_on_the_stage_stands_on_its_boards`, `test_nobody_is_locked_in_on_a_stage`, `test_who_follows_somebody_comes_down_from_the_stage`, `test_the_walk_map_of_a_stage_is_only_its_edge`.
+  Whoever moves or deletes the stage by hand leaves them up in the air: `living.in_the_air` names them in the review of the area. Test: `test_who_stands_in_the_air_is_named_once_the_stage_is_gone`.
 
 ## Local models and other clients
 - **Both models fit on the graphics card by the numbers, and the painter crawled until the driver cut it off** ("device lost", `aurora_mcp/graphics.py: SPARE`): 16 GB, 9.4 of them used, 5.2 needed,

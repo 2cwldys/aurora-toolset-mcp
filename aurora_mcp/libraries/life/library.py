@@ -12,6 +12,7 @@ import reacting
 import responding
 import scenes
 import speaking
+import tilesense
 import ways
 import wiring
 from shelf import BUTTONS, LIVES, LOOSE, Library, Life
@@ -29,6 +30,7 @@ scenes.POSERS.append(living.pose_of)
 scenes.TELLS.append(wiring.tells)
 ways.WALKERS.append(evenings.evenings)
 LOOSE.append(living.loose_ends)
+tilesense.REMARKS.append(living.in_the_air)
 module_check.CHAINS.append({"au_life": "AU_NEXT", "au_react": {"OnOpen": "AU_NEXT_OPENED", **{field: f"AU_NEXT_{name}" for name, field in wiring.FIELDS.items()}}})
 demands.WHOLE.append(reacted.hears)
 demands.HEARS.append(deeds.hears)
