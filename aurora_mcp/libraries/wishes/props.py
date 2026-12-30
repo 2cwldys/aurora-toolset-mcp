@@ -88,11 +88,12 @@ def what_it_is(some):
 
 
 def into_rooms(wish, some):
-    """ "thirty barrels stacked in a side cave" stand there, and not where there is most room"""
+    """ "thirty barrels stacked in a side cave" stand there, and not where there is most room, and so do the potions of who "works in the laboratory with potions" """
     rooms = "|".join(dict.fromkeys(re.escape(one.words.lower().split()[-1]) for one in some if one.kind in ("room", "area") and one.many == 1 and len(one.words.split()) > 1))
     for n, one in enumerate(some):
         plain = re.match(r'furnish\(area="AREA", what="([^"]+)"\)(?=\n|$)', one.how) if one.kind == "thing" and one.many and rooms else None
         room = plain and re.match(rf"\s+(?:[a-z]+\s+)?(?:in|inside)\s+(?:the|an?|his|her|its|their)\s+(?P<room>(?:[\w-]+\s+){{0,2}}?(?:{rooms}))\b(?!['’])", wish[one.start + len(one.words):], re.I)
+        room = room or plain and re.match(rf".*\b(?:in|inside)\s+(?:the|an?|his|her|its|their)\s+(?P<room>(?:[\w-]+\s+){{0,2}}?(?:{rooms}))\b(?!['’])[^.;:!?\n]*\bwith\s+$", wish[:one.start], re.I | re.S)
         if room and not re.search(rf"\b{re.escape(room['room'].split()[-1])}\b", one.words, re.I):
             some[n] = one._replace(how=f'furnish(area="AREA", what="{plain[1]}", where="the {room["room"].lower()}")\n{one.how}')
 

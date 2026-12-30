@@ -50,10 +50,10 @@ from terrain import TILE
 
 HIGH = 3.4  # of the pretend walls
 BARS = {"x0_cagetop": (-1, -1, 3.6, 1, 1, 3.7), "x0_cagewall": (-1, -0.05, 0, 1, 0.05, 3.5)}  # what an open cage is made of
-CODES = sorted(furniture.ROLE_OF) + ["my_seat", "plc_gong", *BARS]
+CODES = sorted(furniture.ROLE_OF) + ["my_seat", "plc_gong", *BARS, "my_tent"]
 WIDE = {"long table": (5.2, 1.5, 0.9), "table": (2.2, 1.2, 0.9), "round table": (1.6, 1.6, 0.9), "side table": (1.4, 0.7, 0.9), "bench": (2.4, 0.5, 0.5), "pew": (2.6, 0.7, 1), "throne": (1.3, 1.1, 2.3), "chair": (0.6, 0.6, 1.1), "stool": (0.5, 0.5, 0.5),
         "rug": (3, 2, 0.02), "round rug": (5, 5, 0.02), "runner": (2, 5.6, 0.02), "fireplace": (2.6, 1, 2.6), "bed": (1.2, 2.2, 0.8), "large bed": (2, 2.4, 1.6), "desk": (1.8, 0.9, 0.9), "bar": (4.4, 1, 1.1), "statue": (1, 1, 2.6),
-        "plate": (0.3, 0.3, 0.05), "cup": (0.1, 0.1, 0.15), "candle": (0.1, 0.1, 0.3), "chest": (1, 0.6, 0.7), "cage": (1.3, 1.3, 2.4), "bookcase": (1.5, 0.5, 2.2)}
+        "plate": (0.3, 0.3, 0.05), "cup": (0.1, 0.1, 0.15), "candle": (0.1, 0.1, 0.3), "chest": (1, 0.6, 0.7), "cage": (1.3, 1.3, 2.4), "bookcase": (1.5, 0.5, 2.2), "tent": (3.0, 3.8, 2.4)}
 TABLES = ("long table", "table", "round table", "side table", "desk", "bar", "counter", "altar")
 
 
@@ -85,7 +85,7 @@ def box_of(model, haks=()):
     """The shape of a pretend piece: those of a role are of one size"""
     if model in BARS:
         return BARS[model], ()
-    role = {"my_seat": "throne", "plc_gong": "gong"}.get(model) or furniture.ROLE_OF[model]
+    role = {"my_seat": "throne", "plc_gong": "gong", "my_tent": "tent"}.get(model) or furniture.ROLE_OF[model]
     wide, deep, high = WIDE.get(role, (0.9, 0.7, 1.0))
     low = 1.7 if role in interiors.HANGING else 0
     box = (-wide / 2, -deep / 2, low, wide / 2, deep / 2, high + low)
@@ -97,7 +97,7 @@ def blueprint(name, haks=()):
     code, out = name.removesuffix(".utp"), io.BytesIO()
     if code not in CODES:
         raise ValueError(f"{name} wasn't found")
-    named = {"LocName": whole.words("Gong")} if code == "plc_gong" else {"OnDeath": gff.ResRef("nw_o2_barrel")} if "barrel" in code else {}
+    named = {"LocName": whole.words("Gong")} if code == "plc_gong" else {"LocName": whole.words("Tent")} if code == "my_tent" else {"OnDeath": gff.ResRef("nw_o2_barrel")} if "barrel" in code else {}
     gff.write(out, gff.Struct(0xFFFFFFFF, TemplateResRef=gff.ResRef(code), Tag=gff.CExoString(code.upper()), Appearance=gff.Dword(CODES.index(code)), Static=gff.Byte(1), **named), FileMagic(b"UTP "))
     return out.getvalue(), "pretend"
 
@@ -112,7 +112,7 @@ def area_of(*spots):
 
 class Pretend(world.Pretend):
     def blueprints(self, kind):
-        return [{"path": ["Trades", "Gong, Large"], "resref": "plc_gong", "tab": "Standard"}, {"path": ["Trades", "Throne"], "resref": "plc_thronegood", "tab": "Standard"}] if kind == "placeable" else []
+        return [{"path": ["Trades", "Gong, Large"], "resref": "plc_gong", "tab": "Standard"}, {"path": ["Parks", "Tent"], "resref": "my_tent", "tab": "Standard"}, {"path": ["Trades", "Throne"], "resref": "plc_thronegood", "tab": "Standard"}] if kind == "placeable" else []
 
 
 class Furnishing(unittest.TestCase):
@@ -336,6 +336,8 @@ class Furnishing(unittest.TestCase):
                 ("a royal dining hall", interiors.dining_hall, [], []), ("a throne room with two statues beside the throne", interiors.throne_room, [("statue", 2, "beside throne")], []),
                 ("a chest for the storage room", None, [("chest", 1, "")], []), ("a kitchen table and four chairs", None, [("table", 1, ""), ("chair", 4, "")], []),
                 ("an altar", None, [("altar", 1, "")], []), ("two benches beside the fireplace, a gong in the corner, without rugs", None, [("bench", 2, "beside fireplace"), ("gong=plc_gong", 1, "corner"), ("rug", 0, "")], []),
+                ("eight tents around a big campfire", None, [("tent=my_tent", 8, "around campfire")], []), ("three tents stand beside the campfire", None, [("tent=my_tent", 3, "beside campfire")], []),  # the fire was known, and the tents were left out
+                ("six chairs around a big table", None, [("chair", 6, "beside long table")], []), ("four benches around a campfire", None, [("bench", 4, "around campfire")], []), ("two unicorns beside a table", None, [], ["two unicorns"]),
                 ("a blue unicorn", None, [], ["a blue unicorn"])):
             self.assertEqual(interiors.wished(words, rows), (recipe, asks, lost), words)
 
@@ -558,6 +560,40 @@ class Furnishing(unittest.TestCase):
             self.assertLessEqual(sum(one.role == "round table" for one in layout.things), 4 + len(layout.room.tiles) // 2)
         with mock.patch.object(space, "flats", lambda model, haks=(): table), mock.patch.object(space, "seats", lambda model, haks=(): [(2.5, 1.5, 0.45, 0)]):
             self.assertEqual(layout.room.tabletops(), [])  # who sits there needs no other seat
+
+    def test_what_things_stand_around_comes_along(self):
+        """"Six chairs around a big table" brought six chairs. The table was missing, and "NOT as said" was told of the chairs"""
+        for words, came in (("six chairs around a big table", "1 long table, 6 chairs"), ("two statues around a gong", "1 gong")):
+            plan, area, _ = self.planned("one large chamber, empty")
+            said = "\n".join(plan.fitted_out(area, words))
+            self.assertIn(came, said)
+            self.assertNotIn("NOT as said", said)
+        self.assertIn("2 statues", said)
+        plan, area, _ = self.planned("one large chamber, empty")
+        self.assertRegex("\n".join(plan.fitted_out(area, "six chairs around the big table")), "NOT as said: no long table is there")  # of that one somebody spoke as if it was there
+
+    def test_big_things_stand_in_a_wide_ring(self):
+        """Eight tents around a fire: four had no room, for the ring was as narrow as one of stools"""
+        plan, area, _ = self.planned("a very large hall", wide=16, high=16)
+        ground, tiles = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), plan.shaped.rooms[self.largest(plan)]
+        put = lambda *asks, **more: interiors.furnish(ground, tiles, [], "", store=furniture.Store(), recipe=False, asks=asks, names={}, **more)
+        x, y = openair.heart(put(("chest", 1, "")).room)
+        fire = arrange.Thing(furniture.Piece(furniture.SOMEBODY, (-0.5, -0.5, 0, 0.5, 0.5, 1), ()), furniture.SOMEBODY, x, y, 0.0, 0.0, 0.0)
+        tents = put(("tent=my_tent", 6, "around somebody"), him=fire).new
+        self.assertEqual(len(tents), 6)
+        for one in tents:
+            self.assertGreater(math.dist((one.x, one.y), (x, y)), 0.5 + 3.8 / 2 + 2.5)  # somebody sits between the fire and the tent
+            self.assertLess(abs((one.turn - openair.to_heart(one.x, one.y, (x, y)) + 180) % 360 - 180), 1)  # and it opens towards the fire
+
+    def test_what_comes_later_leaves_a_way_into_a_camp(self):
+        """The weapon racks of an army stood right between its tents, and nobody got to the fire any more, nor to the four who sat there. Under the open sky nothing had asked for a way"""
+        plan, area, _ = self.planned("a very large hall", wide=9, high=9)
+        ground, tiles = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), plan.shaped.rooms[self.largest(plan)]
+        for tents in (6, 8):
+            layout = interiors.furnish(ground, tiles, [], "", store=furniture.Store(), recipe=False, asks=(("campfire", 1, ""), ("tent=my_tent", tents, "around campfire"), ("barrel", 4, "")), names={})
+            self.assertEqual([sum(thing.role == role for thing in layout.new) for role in ("tent=my_tent", "barrel")], [tents, 4])
+            layout.walked.follow(layout.things)
+            self.assertEqual(sum(size >= arrange.PART for size in layout.walked.size.values()), 1, tents)  # all the ground hangs together
 
     def test_food_finds_its_table(self):
         """"Food" and "wine" went into the room that has no table, and there was no room for them, though the table stood next door"""

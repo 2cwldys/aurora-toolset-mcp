@@ -55,6 +55,11 @@ class Who(unittest.TestCase):
                                 ("two more traps for the goblins", "Goblin", False), ("make the goblin's chest richer", "Goblin", False), ("also the ogre", "Goblin", False), ("better loot, too", "Goblin", False)):
             self.assertEqual(newcomers.asked(what, name), yes, (what, name))
 
+    def test_wolves_are_the_wolf(self):
+        """ "Also the wolves" changed nobody: a wolf and an s are no wolves"""
+        for what, name, yes in (("for level 3, also the wolves", "Wolf", True), ("make the harpies stronger", "Harpy", True), ("the lizardmen, too", "Lizardman", True), ("also the wolves", "Goblin", False), ("the thieves, too", "Thief", True)):
+            self.assertEqual(newcomers.asked(what, name), yes, (what, name))
+
     def test_a_level_that_was_said_stays(self):
         """A level 3 goblin was asked for as such: in the words they were made from, or in a later step"""
         names, one = ["Goblinoid", "Fighter"], somebody("Grom")

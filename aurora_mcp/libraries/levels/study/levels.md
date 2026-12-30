@@ -56,7 +56,8 @@ Goblins as the game has them suit players of level 1, whatever lies in the chest
 | Their chief, in a room of its own | level 1, challenge 1/4 | level 10: challenge 7, a fight a little harder than the rest |
 | A Goblin from the palette | challenge 1/4 | the game's own Goblin Elite takes the place, where that one fits |
 
-- **Who stood there before your wish stays.** They may be your own work, so the answer only names them. *"Also the goblins"* changes them, too.
+- **Who stood there before your wish stays.** They may be your own work, so the answer only names them. *"Also the goblins"* changes them, too, and so does *"make the wolves stronger"*.
+- **A whole wish names a level once.** *"A dwarven mine for a party of level 5, with four groups of goblins and an ogre chief"* gives the goblins that level, too, though they stood there before the traps and the chests came.
 - **A level that you named stays**: *"a level 3 goblin"*. So does *"leave the chief as it is"*.
 - Nothing in the palette is changed: whoever gets levels is a blueprint of its own, such as `goblin_2`.
 

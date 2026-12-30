@@ -82,6 +82,9 @@ class Spoils(unittest.TestCase):
         self.assertEqual(self.states("loot for level 5, the best one at the end", good), [(THERE, "")] * 3)
         self.assertEqual(self.states("for level 8", good), [(WRONG, "made for level 5")])
         self.assertEqual([state for state, _ in self.states("loot for level 5, the best one at the end", area(chest()))], [MISSING] * 3)
+        parts = lambda *those: self.states("for level 5", area(*(chest(AU_LOOT="good", AU_LEVEL=level) for level in those)))
+        self.assertEqual(parts(4, 5, 6, 7), [(THERE, "")])  # harder from room to room, as it was wished: that is for level 5
+        self.assertEqual((parts(5, 9), parts(6, 7)), ([(WRONG, "made for level 5, 9")], [(WRONG, "made for level 6, 7")]))
 
     def test_whoever_fights_there_shall_fit_the_level_too(self):
         """Without previews the goblins stay as the palette has them, for nobody can tell who is new. So the review says it, and with which words they are changed, too"""
@@ -96,6 +99,19 @@ class Spoils(unittest.TestCase):
         out = io.BytesIO()
         gff.write(out, root, b"GIT ")
         self.assertEqual(self.states("a mine for level 9", {"mine.git": out.getvalue()})[0][0], MISSING)
+
+    def test_the_only_fight_of_a_place_may_be_a_hard_one(self):
+        """Three wolves and a bigger one, for level 3: grade found nothing to change, and the review called them wrong. So they were changed after all"""
+        root = demands.opened(area()["mine.git"])
+        def state(*heaps):
+            root["Creature List"] = gff.List([gff.Struct(4, FirstName=creatures.text("Wolf"), FactionID=gff.Word(1), ChallengeRating=gff.Float(cr), XPosition=gff.Float(x), YPosition=gff.Float(5.0)) for x, crs in heaps for cr in crs])
+            out = io.BytesIO()
+            gff.write(out, root, b"GIT ")
+            return self.states("a cave for level 3", {"mine.git": out.getvalue()})[0]
+        self.assertEqual(state((5.0, (1.0, 1.0, 1.0, 3.0))), (THERE, ""))  # as hard as one of 5.6, and nothing needs a mark
+        self.assertEqual(state((5.0, (1.0, 1.0, 1.0, 3.0)), (60.0, (1.0, 1.0, 1.0, 3.0)))[0], MISSING)  # twice so hard
+        self.assertEqual(state((5.0, (9.0,)))[0], MISSING)
+        self.assertEqual(state(), (MISSING, "nothing there was made for a level"))
 
 
 if __name__ == "__main__":

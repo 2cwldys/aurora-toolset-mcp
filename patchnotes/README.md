@@ -11,6 +11,9 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 659 | 2026-12-30 | ["Another pupil" is one more pupil](0659-another-pupil-is-one-more-pupil.md) |
+| 658 | 2026-12-30 | [The goblins of a mine for level 5 are of that level](0658-the-goblins-of-a-mine-for-level-5-are-of-that-leve.md) |
+| 657 | 2026-12-30 | [Eight tents around a campfire are a camp](0657-eight-tents-around-a-campfire-are-a-camp.md) |
 | 656 | 2026-12-30 | [Whoever opens the chest calls the ambush](0656-whoever-opens-the-chest-calls-the-ambush.md) |
 | 655 | 2026-12-30 | [A gym is a training hall, and every corner of a room can be reached](0655-a-gym-is-a-training-hall-and-every-corner-of-a-roo.md) |
 | 654 | 2026-12-30 | [A village elder is somebody, and "the old women" are those who stand there](0654-a-village-elder-is-somebody-and-the-old-women-are.md) |

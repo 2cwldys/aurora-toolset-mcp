@@ -3,6 +3,7 @@ import io
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
@@ -238,7 +239,8 @@ class Deeds(unittest.TestCase):
         how = [one.how for one in demands.heard("A king. The queen sits beside him") if one.kind == "doing"]
         self.assertEqual(how, ['make_person(area="AREA", who="The queen sits beside the king")'])
         for x, state in ((3, THERE), (30, WRONG)):
-            self.assertEqual(self.states("A king. The queen sits beside him", area(somebody("King Harald", 1, 1, "sit"), somebody("The Queen", x, 1, "sit"))), [state])
+            for queen in ("The queen", "The queen in a blue dress"):  # a dress is no place, though she is in it
+                self.assertEqual(self.states(f"A king. {queen} sits beside him", area(somebody("King Harald", 1, 1, "sit"), somebody("The Queen", x, 1, "sit"))), [state])
 
     def test_another_way_brings_the_place_first(self):
         how = next(one.how for one in demands.heard("Four guards: two beside the throne") if one.kind == "doing").split("\n")
@@ -325,6 +327,44 @@ class Deeds(unittest.TestCase):
         self.assertEqual(self.states(wish, told("Good day to you.")), [MISSING])
         self.assertEqual(self.states(wish, told({"text": "Shall he hang?", "replies": ["Yes.", "No."]})), [OPEN])  # whether it is this choice, only a reader can tell
         self.assertEqual(self.states("a captain. The captain lets him go or not", told({"text": "Not one of us can swim.", "replies": ["Yes.", "No."]})), [OPEN])  # "not" is no sign of it
+
+    def test_who_another_is_the_call_says(self):
+        """The list said "nobody is there who could do it" of the second pupil, and so three more were laid into the beds"""
+        wish = "A pupil reads in the library and another sleeps in the dormitory."
+        self.assertEqual(self.heard(wish), [("reads in the library", "doing", "A pupil"), ("sleeps in the dormitory", "doing", "another")])
+        both = area(somebody("Pupil", 1, 1, "read"), somebody("Pupil", 2, 1, "sleep"))
+        self.assertNotIn(MISSING, self.states(wish, both))
+        self.assertEqual(self.states("A pupil reads and another sleeps.", both), [THERE, THERE])
+        self.assertEqual(self.states("A pupil reads and another sleeps.", area(somebody("Pupil", 1, 1, "read")))[1], WRONG)
+        self.assertEqual(self.states("A pupil reads and another one sleeps.", both), [THERE, THERE])  # the same in other words. It was the first pupil who should sleep, too
+        self.assertEqual([one.how for one in demands.heard("A pupil reads and another one sleeps.") if one.words == "sleeps"], ['make_person(area="AREA", who="another pupil sleeps")'])
+
+    def test_who_greets_the_player_says_welcome(self):
+        """"Welcome!" was "speaks, but not of that", for neither "greets" nor "player" was in it"""
+        def told(*lines):
+            return area(somebody("Headmistress", 1, 1, talk="head")) | {"head.dlg": dialogs.written(dialogs.understood([*lines])[0])}
+        for wish in ("The headmistress greets the player.", "The headmistress stands in the hall and greets the player."):
+            self.assertEqual([one for one in self.heard(wish) if "greets" in one[0]], [("greets the player", "talk", "The headmistress")], wish)  # once, and as what is said
+            self.assertEqual(self.states(wish, told("Welcome! Look around."))[-1], THERE)
+            self.assertEqual(self.states(wish, told("Good morning, traveller."))[-1], THERE)
+            self.assertEqual(self.states(wish, told("What do you want?"))[-1], WRONG)
+
+    def test_at_the_water_is_the_shore_and_no_trough(self):
+        """Three fishermen at the quay were "not at the water", for that was looked for at the smith's water trough"""
+        files = area(somebody("Fisherman", 21, 6, "work"), thing("Water Trough", 90, 90), thing("Pier", 60, 60)) | {"hall.are": b""}
+        one, told = demands.opened(files["hall.git"])["Creature List"][0], []
+        near = lambda what: deeds.is_near({"how": "at", "what": what}, one, "hall", files, ("hall",), told)
+        with mock.patch.object(deeds.plans, "Plan", lambda *_: SimpleNamespace(shore=lambda area: [(20.0, 5.0), (80.0, 5.0)])):
+            self.assertTrue(near("the water"))
+            self.assertFalse(near("the pier"))  # one stands there, and it is somewhere else
+        with mock.patch.object(deeds.plans, "Plan", lambda *_: SimpleNamespace(shore=lambda area: [(80.0, 5.0)])):
+            self.assertFalse(near("the water"))
+
+    def test_near_a_house_is_near_its_walls(self):
+        """The beggar sat below the wall of the inn, 14 m from its middle"""
+        inn = {"Tag": "Inn", "X": 15.0, "Y": 20.0, "Z": 0.0, "Building": True, "Covers": [(1, n) for n in range(4)]}
+        self.assertEqual([deeds.away(inn, *spot) for spot in ((15, -3), (15, 20), (26, 5), (23, 44))], [3, 0, 6, 5])
+        self.assertEqual(deeds.away(thing("Well", 3, 4), 0, 0), 5)
 
     def test_who_is_silent(self):
         wish = "two maids. Everybody has something to say"

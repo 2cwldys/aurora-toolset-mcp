@@ -7,6 +7,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A crate had no name** (`rooms/sites.py: checks`, `wishes/trimmings.py: label`): what the game itself names has only the number of a text in its file. Whoever read the text in the file alone saw
+  nothing there, so nine crates were put before one door. `creatures.called` reads both. Test: `test_sites.Sites.test_what_the_game_names_by_a_number_stands_there_too`.
+- **Files of the game that the game doesn't have** (`rooms/sites.py`, `wishes/trimmings.py`, `guides/items.md`): crates before a secret door had the name of a file that never was, and a guide said to
+  copy a shop that isn't there. The tool looked for the next best and said so in one line that nobody read. Every name of a file of the game in our code and guides is looked up in the installed game
+  now. Test: `test_gameplay.NamedInOurCode.test_every_file_of_the_game_that_we_name_is_there`.
 - **Work that was never saved was deleted with the leftovers** (`leftovers.py: all_saved`): the toolset did not say which module it had open, and `Path("")` is no missing file but the folder where the
   server runs. Something had just been changed there, so the newest change counted as saved. *A path that may be empty is asked for with `if not str(path)` before anybody looks at its time or its
   size, and what is not known never counts as saved.*
@@ -1314,6 +1319,32 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Another one sleeps" put the first cook to bed** (`wishes/asked.py: ALSO`, `life/deeds.py: with_their_kind`): "another" was somebody, and "another one" wasn't. "One sleeps" was left of it, and
+  that was the cook who works at the stove. Test: `test_deeds.Deeds.test_who_another_is_the_call_says`.
+- **The gnome worked in the laboratory, and his potions stood in the library** (`wishes/props.py: into_rooms`): a thing got its room only from what is said behind it ("barrels in a side cave"). With
+  "in the laboratory with potions" the room is said before. Test: `test_settled.Settled.test_what_one_works_with_stands_where_they_work`.
+- **One of eight merchants was there, though eight stood behind their stalls** (`wishes/proof.py: TITLES`): "somebody" is a fishmonger, a baker and a tailor, and only the call says so. They are
+  counted by the names it gives them. Test: `test_proof.Proof.test_somebody_behind_each_stall_is_who_the_call_names`.
+- **What is said of two places was looked for in one** (`wishes/air.py: checks`): "it gets darker the deeper one goes" belongs to the lower level, and that one is as dark at its end as at its
+  entrance. The call names both levels, so both are looked at. Test: `test_air.Air.test_darker_in_the_second_of_two_levels`.
+- **The place of "beside him" was a blue dress** (`life/deeds.py: deed`): who "him" is stands in the call, and the first "in" there told what she wears. Where somebody sits is told after the verb. So
+  the queen was made and seated three times. Test: `test_deeds.Deeds.test_him_is_who_was_spoken_of`.
+- **A review that is stricter than the tool it sends one to** (`levels/spoils.py: who_fights, checks`): grade leaves a single hard fight and lets a mine get harder with its depth, and the review
+  called both wrong. So the same call was made again and again, or wolves were made weaker that were just right. What a tool leaves alone, its check has to let pass. Tests:
+  `test_spoils.Spoils.test_the_only_fight_of_a_place_may_be_a_hard_one`, `test_spoils.Spoils.test_loot_and_its_level`.
+- **"Also the wolves" changed no wolf** (`levels/newcomers.py: MANY`): a name with an s at its end was looked for, and one says wolves, harpies, thieves and lizardmen. Test:
+  `test_newcomers.Who.test_wolves_are_the_wolf`.
+- **What stood right was called wrong, three times in one town** (`life/deeds.py: is_near, away`, `villages/homes.py: is_quay`): "at the water" was looked for at the smith's water trough, "near the
+  inn" at the middle of a house that is eighteen meters deep, and a quay by its name, though a city's tileset only has paving that meets water. An agent mends what is right then, and makes it worse.
+  Whoever writes a check lets it look at something that is right, too, and at the picture of it. Tests: `test_deeds.Deeds.test_at_the_water_is_the_shore_and_no_trough`,
+  `test_deeds.Deeds.test_near_a_house_is_near_its_walls`, `test_homes.Homes.test_a_quay_is_paving_that_meets_water`.
+- **"Welcome!" was no greeting** (`life/deeds.py: talk`): of "greets the player" the check looked for the words "greets" and "player" in what somebody says. What a deed of the mouth sounds like has to
+  be known: whoever greets says Welcome, Greetings or Good morning. The same words were heard twice as well, as a deed and as a talk, though only the talk can do it (`wishes/telling.py: settles`).
+  Test: `test_deeds.Deeds.test_who_greets_the_player_says_welcome`.
+- **"Another sleeps in the dormitory" laid four pupils into the beds** (`people.py: ONE_OF_THEM`, `life/deeds.py: in_full`): the second pupil was called Another Pupil, and the check looked for
+  somebody called "another", so it said "nobody is there who could do it" and the same call was made three times more. "Another", "a second" and "the other" are said like "a" and stand in no name, and
+  who "another" is stands in the call that brings them. Whoever sees a call being made again and again looks at the check first. Tests: `test_people.People.test_another_is_one_more_and_nobodys_name`,
+  `test_deeds.Deeds.test_who_another_is_the_call_says`.
 - **The well stood in the baker's sentence** (`wishes/cast.py: PLACED_FIRST`): in "a baker sells bread, and by the well an old man sleeps" the words of the baker ended only where the old man began. A
   place between a comma or "and" and somebody new belongs to who comes next. Test: `test_asked.Asked.test_the_place_of_the_next_one_is_not_his`.
 - **"A street lamp" laid out a street, and "a tavern cat" opened a tavern** (`demands.NAMES_A_THING`): the last word says what something is. Whoever hears places asks this pattern about the word
@@ -2124,6 +2155,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **Goblins of level 1 in a mine for level 5** (`wishes/trimmings.py: grown_too`): who stood there before the levels came is left as they are, and those of the same wish stood there already. The call
+  for the levels names them now: "also the goblin". Test: `test_settled.Settled.test_who_fights_there_gets_the_level_of_the_wish`.
 - **The baker's bread lay on the cobbles** (`wishes/wares.py`): the market of a city's tileset counted as his stall, so none was made, and nothing can lie on a piece of the ground. Goods need a stall
   that stands there as a thing. The first mend changed nothing: this check said "missing", another library had seen the tile and said "there", and the good answer wins. Who knows better than all others
   gives three values, see `demands.checked`. Test: `test_settled.Settled.test_goods_lie_on_a_stall_and_not_on_the_ground`.
@@ -2598,6 +2631,19 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **The weapon racks of an army closed its camp.** They stood right between the tents, and nobody got to the fire any more, nor to the four who sat there: only within walls was it asked whether a new
+  thing leaves a way of one meter (`arrange.Layout.guards`). It is asked under the open sky, too, now (`interiors.asked_for`). If a wish has no spot that leaves one, the thing still comes and the
+  answer says so. (`test_furnishing.Furnishing.test_what_comes_later_leaves_a_way_into_a_camp`)
+- **Four of eight tents had no room around the fire** (`rooms/interiors.py: extra`): the ring was as narrow as one of stools. How wide a ring is depends on how large the things are and how many, and
+  somebody sits between them and the fire. Test: `test_furnishing.Furnishing.test_big_things_stand_in_a_wide_ring`.
+- **Six chairs stood around a table that wasn't there** (`rooms/housing.py: not_there_yet, brought_first`): "around a big table" says that there is to be one, "around the table" that there is one.
+  After "a" it comes along, a well of the palette too, and after "the" the answer says that none is there. Test: `test_furnishing.Furnishing.test_what_things_stand_around_comes_along`.
+- **"Eight tents around a campfire" was a campfire** (`rooms/interiors.py: wished, BESIDE_IT`): of one part of a sentence either the furniture was known or a name of the palette, and the fire is
+  furniture. The tents were dropped, and no answer said so. What stands before "around", "beside" or "behind" is looked up by itself, and what nobody knows there is told. Test:
+  `test_furnishing.Furnishing.test_wishes_for_a_room_that_is_there`.
+- **The gnome worked eight meters from his apparatus** (`life/company.py: WORKPLACES`): only those whose trade is known had a place to work at, everybody else stood in the open. Somebody without a
+  trade who works inside works at what the room is for: the apparatus of a laboratory, the anvil of a smithy, a desk. Test:
+  `test_life.Places.test_who_works_without_a_trade_works_at_what_the_room_is_for`.
 - **Whoever opened the chest called nobody** (`encounters/waves.py: named`): a painting hung ten centimeters behind it. All that stood within 30 cm of the spot was "the chest", and the painting was
   nearer to the way, so it got the script. Nobody saw it until the furniture moved a little. Whoever looks for a thing by its spot takes the nearest one, not the first within
   reach. Test: `test_foes.Tool.test_a_painting_behind_the_chest_calls_nobody`.
@@ -3344,6 +3390,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A line that stays for nine seconds was read after ten** (`toolset/with_tells.mjs: shown`): the test waited until "Claude has heard it" stood there and asked for the line then. GitHub's computer
+  took longer for the way back, and the line said again who is there: red on main after it was green twice. What stays only for a while is read in the same moment in which it is seen. Test:
+  `test_by_hand.ByHand.test_somebody_tells_their_agents_what_they_want`.
 - **What an agent had made never appeared in the window** (`toolset/page/desk.js`): the page asks every few seconds what is new, and the engine tells it once. When the reading right after that failed,
   for the file was just being written on a busy computer, the page had crossed it off and went on showing the old tree until the next change. A renewal that fails is tried again with the next turn, up
   to five times. Whoever asks for something that is told only once keeps in mind that it is still to be shown. Test: `test_what_an_agent_shows_and_makes_appears_there`, where one answer fails.

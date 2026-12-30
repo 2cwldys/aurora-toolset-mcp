@@ -36,6 +36,7 @@ SAME = {"fire": ("fireplace", "campfire", "brazier", "stove"), "hearth": ("firep
 NIGHTLY = {"sleep": ("large bed", "bed", "bunk", "bedroll")}  # where one does it, if nothing is said
 AT = {"couple": ("altar", "lectern"), "witness": ("altar", "lectern"), "cook": ("stove", "cauldron", "campfire", "fireplace", "table", "side table"), "smith": ("anvil", "forge"), "priest": ("altar", "lectern"), "worshipper": ("altar", "statue", "great statue"), "innkeeper": ("bar", "counter"), "merchant": ("market stall", "counter", "bar", "side table", "crate"),
       "scholar": ("lectern", "bookcase", "desk"), "pet": ("fireplace", "campfire", "brazier"), "bard": ("fireplace", "harp"), "prisoner": ("cage",), "farmer": ("trough", "hay", "sacks", "crate", "barrel")}
+WORKPLACES = ("alchemy", "anvil", "forge", "loom", "stove", "cauldron", "desk", "lectern", "bookcase", "telescope")  # where somebody works of whom no trade is said: a gnome in the laboratory
 BEHIND = ("innkeeper", "merchant")  # they look over it at whoever comes in
 UNDER = ("under", "underneath", "beneath")
 OPEN_BELOW = re.compile(r"\b(?:arch|archway|gate|canopy|awning|pavilion|gazebo|baldachin|bower)\b", re.I)  # there is room for somebody right below it
@@ -815,7 +816,7 @@ class Company:
             found, at = self.in_free_parts(one, n, one.title or None), "in the open"
         elif act.do == "dance" or one.trade in ("jester", "child"):
             found, at = self.in_the_middle(one, n), "in the open middle"
-        elif own := self.thing_targets(AT.get(one.trade, ())):
+        elif own := self.thing_targets(AT.get(one.trade, ()) or (WORKPLACES if act.do == "work" and self.inside else ())):
             found, at = self.at_target(one, own[n % len(own)] if own[n % len(own)].thing.role == own[0].thing.role else own[0], "", n), f"{'behind' if one.trade in BEHIND else 'at'} {own[0].name}"
         elif one.trade == "servant":
             table = self.thing_targets(("long table", "table", "round table", "bar"))
