@@ -1005,6 +1005,18 @@ class Places(World):
         self.assertEqual(shares((2, 5, sleeps)), [(0, (1, 0), 3), (0, (2, 0), 2)])  # two too many: they stay where they would have been
         self.assertEqual(shares((1, 2, named), (1, 4, sits), (2, 1, None)), [(0, (0, 0), 2), (1, (0, 0), 4), (2, (1, 0), 1)])
 
+    def test_beside_the_judge_is_beside_judge_harrow(self):
+        """"Judge Harrow sits at the high table. Two guards stand beside the judge" came with one call: nobody knew a judge, and the guards went to the door"""
+        def does(*lines):
+            wishes = [Wish(who, "somebody", many, title) for who, many, title in lines]
+            return [(part.does.day.how, part.does.day.what) for part in living.understood(wishes, living.called([title for *_, title in lines]))]
+        guards = ("two guards in plate stand beside the judge", 2, "Guard")
+        self.assertEqual(does(("Judge Harrow sits at the high table", 1, "Judge Harrow"), guards)[1], ("beside", "judge harrow"))
+        for said in ("the old judge sits at the desk", "Harrow: The judge sits at the desk"):
+            self.assertEqual(does((said, 1, "Harrow"), guards)[1], ("beside", "harrow"))
+        self.assertEqual(does(("two judges sit at the desk", 2, "Judge"), guards)[1][1], "judge")  # with two of them it is any
+        self.assertEqual(does(("the king sits on the throne", 1, "Aldric"), ("a knight stands beside the throne", 1, "Knight"))[1], ("beside", "throne"))
+
     def test_people_are_a_crowd_and_no_block(self):
         """"Twelve people live there" stood in three straight rows, like soldiers: nobody knew what people do"""
         for words in ("twelve people", "some folk", "six townspeople", "old people", "four neighbors", "onlookers"):

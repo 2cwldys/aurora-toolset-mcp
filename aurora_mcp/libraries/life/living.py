@@ -10,6 +10,7 @@ from typing import NamedTuple
 from nwn import gff
 
 import company
+import demands
 import doing
 import furniture
 import palette
@@ -331,9 +332,29 @@ def read(line, names, areas, here=()):
     return reacting.read(line, names, here) if day and {day.what, day.to, *day.stations} & others or not out[1].night or out[1].night.what not in others else out
 
 
+HEAD = re.compile(r"(?:an?|the|one|his|her|their|our|my)\s+(?:[a-z'-]+\s+){0,4}?(?P<noun>[a-z-]+)", re.I)
+BY_WHAT = r"(?P<how>\b(?:beside|next\s+to|behind|before|in\s+front\s+of|near|by|with|to|at|around|facing)\s+)the\s+(?P<noun>[a-z-]+)(?![\w'’-])"
+
+
+def by_name(wishes, names, areas, here):
+    """These sentences with "beside Judge Harrow" where they say "beside the judge", if exactly one of the others is a judge, by the name or by what was said of them"""
+    asked = {hit["noun"] for wish in wishes for hit in re.finditer(BY_WHAT, wish.who)} - {str(name).lower() for name in names}
+    if len(wishes) < 2 or not asked:
+        return wishes
+    known = collections.defaultdict(list)  # {"judge": [the title of each]}
+    for wish in wishes:
+        first, *more = str(wish.title).split() or [""]
+        said = HEAD.fullmatch(re.split(r"\s+(?:who|with|in|of|from|called|named)\b|,", re.sub(r"^[^:]{1,40}:\s*", "", read(wish.who, names, areas, here)[0]).strip())[0])
+        for noun in {first.lower() if more and re.fullmatch(demands.OF_RANK, first) else "", said["noun"].lower() if said else ""} & asked:
+            known[noun] += [wish.title] * wish.many
+    one = {noun: titles[0] for noun, titles in known.items() if len(titles) == 1 and titles[0] and titles[0].lower() != noun and doing.trade_of(f"the {noun}") not in ("ruler", "consort")}  # a throne has rules of its own
+    swap = lambda title: lambda hit: f"{hit['how']}{one[hit['noun']]}" if one.get(hit["noun"], title) != title else hit[0]
+    return [wish._replace(who=re.sub(BY_WHAT, swap(wish.title), wish.who)) for wish in wishes] if one else wishes
+
+
 def understood(wishes, names=(), ruled=False, here=(), areas=()):
     """-> [Part]. ruled: a king is there already, here: see doing.understood. areas: what the others are called"""
-    out = []
+    out, wishes = [], by_name(wishes, names, areas, here)
     names = [*names, *(word for wish in wishes if len(wishes) > 1 for word in called_in(wish))]  # "a bard plays beside the soldiers", and all of them come with one call
     for wish in wishes:
         rest, does, reacts = read(wish.who, names, areas, here)

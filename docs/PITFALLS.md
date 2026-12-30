@@ -2452,6 +2452,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   one of our own now. Two words need care: "a farmer sows wheat" has no sow in it, and "a roast pig" lies on the table. Tests: `test_who_is_meant`, `test_pigs_in_a_farmyard_are_alive`.
 
 ## A place, and who and what is in it
+- **"Two guards stand beside the judge" sent them to the door, for the judge was called Judge Harrow** (`living.by_name`): both came with one call, and people knew each other only by the whole name or
+  the last word of it. A title before the name and what was said of somebody count now, too, if it fits exactly one of them. Test: `test_beside_the_judge_is_beside_judge_harrow`.
 - **"No way leads to the helmsman", though stairs lead up to the wheel.** They are 1.15 m wide, and the search for a way wanted 60 cm on each side of somebody. In the game a person takes up 30 cm
   (`PERSPACE` in appearance.2da). So `ways.between` and `ways.Ways` go on through what is narrow where nothing wide leads on, in half steps and with `walk.SLIM`. To put somebody or something down,
   `walk.ROOM` stays the measure: on such stairs nobody shall stand. And whoever gives a spot in such a cell takes `Ways.thin`, for the middle of the cell may lie beside the stairs.
