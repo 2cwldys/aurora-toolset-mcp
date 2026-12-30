@@ -142,7 +142,9 @@ LADIES = (r"(?!(?:luca|joshua|ezra|elia|nikita|attila|garona|kota|barda|kava|sas
           r"sarah|scarlett|sharwyn|sigrid|solveig|sophie|susan|sylvie|tess|violet|vivienne|willow|winifred|yvonne|zoe")
 PUPILS = r"pupils?|students?|(?:school|choir) ?(?:girls?|children)|apprentices?|teenagers?|youths?"
 CHILD = r"child(?:ren)?|(?:school|choir) ?(?:boys?|girls?|child(?:ren)?)|grand(?:child(?:ren)?|sons?|daughters?)|kids?|(?:little|small|young)? ?(?:girls?|boys?)|toddlers?|orphans?"
-LITTLE = rf"{CHILD}|pupils?|urchins?|bab(?:y|ies)|infants?|(?:[1-9]|1[0-3]|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen)[- ]years?[- ]old"  # whoever is called that is as small as a child, whatever trade they have
+LITTLE = rf"{CHILD}|pupils?|urchins?|bab(?:y|ies)|infants?"  # whoever is called that is as small as a child, whatever trade they have
+AGES = "none one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+OF_THE_GAME = r"\b(?:game['’]?s?(?: own)?|original|standard|bioware['’]?s?)\s+(?=(?:model of (?:an? |the )?)?(?:\w+ )?(?:child|boy|girl|kid))"  # "the game's own girl"
 BESIDES = r"(?<![\w-])(?:with|who|whose|that|which|and|in|of|for|from|to|near|behind|beside|at|on|under|by|wearing|holding|carrying|looking|teaching|like)(?![\w-])"  # what follows is about something else
 BODY = r"skins?|hairs?|beards?|wings?|tails?|eyes?|horns?|heads?|faces?|hands?|ears?|noses?|legs?|arms?|teeth|fangs?|scars?|tattoos?"  # never something to wear
 KIN = r"wi(?:fe|ves)|husbands?|(?:step)?(?:daughters?|sons?)|(?:grand|step|god)?(?:mothers?|fathers?)|sisters?|brothers?|uncles?|aunts?|cousins?|nephews?|nieces?|spouses?"  # what one is to somebody else, and no trade
@@ -767,13 +769,27 @@ def in_hair(hit):
     return f"{'with ' if hit['joint'] else ''}{how.strip()} hair"
 
 
+def in_years(text):
+    """What a number of years says, as a word: "a ten year old boy" was an old man called Old. Up to thirteen it is a child, from sixty on somebody old, and between them it can't be seen"""
+    def said(hit):
+        years = AGES.index(hit["years"].lower()) if hit["years"].lower() in AGES else int(hit["years"]) if hit["years"].isdigit() else 60 if re.match("sixty|seventy|eighty|ninety", hit["years"], re.I) else 40
+        before, next_ = hit["before"] or "", (re.match(r"[\w-]+", hit["after"]) or [""])[0]
+        if years > 13:
+            return f"{before}{'old ' if years >= 60 and next_ else 'an old person' * (years >= 60 and not before)}{hit['after']}"
+        if re.fullmatch(LITTLE, next_, re.I):
+            return before + hit["after"]
+        noun = next_ and not re.fullmatch(BESIDES, next_, re.I)
+        return f"{before or ('' if noun else 'a ')}child{' ' if hit['after'] else ''}{hit['after']}"
+    return re.sub(rf"(?P<before>(?<![\w-])an?\s+)?(?<![\w-])(?P<years>\d+|{'|'.join(AGES)}|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[- ]\w+)?)[- ]years?[- ]old\b\s*(?P<after>[\w-]*)", said, text, flags=re.I)
+
+
 class Sentence:
     """Puts together what the reader found: all that is said, and for what is not said something that fits"""
     def __init__(self, sentence, items, creatures, files, haks=(), given="", there=None, home=True, meant=None):
         self.read, self.haks, self.files, self.rules = Reader(items, creatures, files, haks), haks, files, levels.Rules(haks)
         self.there, self.sentence = there or {}, " ".join(str(sentence).split())
         self.meant = meant or (lambda alike: next(iter(alike), ""))  # of those who were made from the same words
-        said, pictures = without_pictures(spoken(sentence))
+        said, pictures = without_pictures(in_years(spoken(sentence)))
         said, wig = WIG.subn(in_hair, ONE_EYE.sub(lambda hit: f"{'and' if hit[1].lower() == 'and' else 'with'} an eye patch", said))
         self.read.unused += pictures
         name, text = name_in(unfolded(said, self.read.thing_in), self.read.thing_in, haks)
@@ -794,7 +810,7 @@ class Sentence:
         if self.old and not given and self.is_another(name, text):
             self.code, self.old = "", None
         self.new_name = name if self.old and given and name[:1].isupper() and not self.known_as(name) else ""  # "called Martha", said about Marta
-        self.whole = lowered(text if self.old else f"{given or name} {sentence}")
+        self.whole = lowered(in_years(text if self.old else f"{given or name} {sentence}"))
         self.only = bool(self.old) and self.known_as(spoken(sentence)) == self.code  # nothing but its name
         if not self.only:
             self.pieces()
@@ -937,12 +953,13 @@ class Sentence:
         if not old and not read.job and not read.classes and not read.beast and (hit := self.is_called_child()):  # the game has models of its own for them
             code = "nw_femalekid01" if self.female else "nw_malekid01"
             read.beast = next((r for r in read.creatures if r["resref"].lower() == code), None)
-            if read.beast and (read.hair or read.skin or read.tattoo or read.head is not None or read.tags & {*faces.STYLES, "eyepatch", "scar"} or any(t.kind in (*WORN, "cloak", "helmet") for t in read.things)):
-                # on these no hair and no clothes can be changed, and a girl in a red dress was a woman. A halfling's body has the size of a child and shows both
-                kid, read.beast, self.build, read.called = code, None, "Halfling", singular(re.sub(r"children$", "child", hit[0].split()[-1].lower()))
-                self.told.append(f"the game's own {'girl' if self.female else 'boy'} is one whole model, on which no hair and no clothes show, so {'they have' if self.many > 1 else 'she has' if self.female else 'he has'} the body of a halfling, which is as tall as a child")
-            else:
-                people, read.called, self.build = not read.beast, read.called if read.beast else "child", self.build if read.beast else "Halfling"
+            if read.beast and re.search(OF_THE_GAME, self.whole):  # one whole model, on which no hair and no clothes can be changed
+                people = False
+                read.unused = [rest for one in read.unused if (rest := " ".join(re.sub(rf"{OF_THE_GAME}|\b(?:the|game['’]?s?|own|original)\b", " ", one, flags=re.I).split()))]
+            else:  # a girl in a red dress was a woman. A halfling's body has the size of a child
+                kid, read.beast, self.build, read.called = code if read.beast else "", None, "Halfling", singular(re.sub(r"children$", "child", hit[0].split()[-1].lower())) if read.beast else "child"
+                self.told.append(f"{'they have' if self.many > 1 else 'she has' if self.female else 'he has'} the body of a halfling, which is as tall as a child"
+                                 + (f". The game's own {'girl' if self.female else 'boy'}, a whole model without other clothes or hair, comes with \"the game's own {'girl' if self.female else 'boy'}\"" if kid else ""))
             read.unused = [rest for one in read.unused if (rest := " ".join(re.sub(rf"(?<![\w-])(?:{CHILD}|play(?:s|ing)?)(?![\w-])", " ", one).split()))]  # who they are, and what children do
         title = self.new_name or self.titled()
         if fresh or self.new_name:
@@ -1324,7 +1341,7 @@ class Sentence:
 
     def is_called_child(self):
         """The word that says that somebody is a child, as a match, or None. "A teacher of children" and "a woman with a child's doll" are none, "a beggar boy" and "a girl with black hair, a wizard" are"""
-        text = re.sub(r"\b(?:one|group|pair|bunch|line|class|row|gang|crowd|circle|choir|(?:young|old|eld|small|tall)est) of (?:the )?", "", self.text)
+        text = re.sub(r"\b(?:one|group|pair|bunch|line|class|row|gang|crowd|circle|choir|(?:young|old|eld|small|tall)est) of (?:the )?|^\s*of (?:the )?", "", self.text)
         for n, (sign, clause) in enumerate(zip(["", *re.findall("[:,;]", text)], re.split("[:,;]", text))):  # "Ada: a girl", "a prince, a boy of nine"
             who = re.split(BESIDES, clause)[0]
             hit = re.search(rf"(?<![\w-])(?:{LITTLE})(?![\w-]|['’]s?(?![\w-])|\s+(?:dragon|blue|pink|faced?)\b)", who)

@@ -2187,10 +2187,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The head was that of a child, and the body that of a grown woman** (`kidwear.py`): only a halfling is as small as a child, and every piece that the game has for that body has the chest, the shoulders
   and the arms of grown people. A robe can hide all of them, so a child's smock and its shirt with trousers are a robe from the collar to the ankles and are its body, too: flat in front, narrow, with thin
   arms and hands of their own. `kidwear.fitted` looks at everybody with such a body once more, last of all, and exchanges whatever isn't from there, also nothing at all; a new library that dresses
-  people needs to do nothing. Nobody grown may wear it, for they would be a head and two feet in it. Tests: `test_no_child_has_the_body_of_a_grown_one`, `test_kidwear.py`
+  people needs to do nothing. This holds for "a girl" of whom nothing else is said, too, and it needs our hak: who wants none says "the game's own girl", one whole model without other clothes. Nobody grown may wear it, for they would be a head and two feet in it. Tests: `test_no_child_has_the_body_of_a_grown_one`, `test_kidwear.py`
 - **A trade made grown people of children** (`people.py: is_called_child`): "a beggar boy", "three pupils" and "a girl with black hair, a wizard" were as tall as men, for only who has no trade was looked at;
   and "a woman with a child's doll" was a child, for the word stood somewhere. What counts is what somebody is called: the words before "with", "who", "of", and each "a boy ..." behind a comma. Test:
   `test_who_is_a_child_and_who_only_has_to_do_with_one`
+- **"A ten year old boy" had gray hair and was called Old** (`people.py: in_years`): the word "old" in it was read by itself. A number of years becomes a word before anybody else reads the sentence: a child up to
+  thirteen, old from sixty on, and nothing between them. Test: `test_how_old_somebody_is_makes_a_child_or_an_old_one`
 - **What looks right on somebody who stands may be open when they sit** (`kidwear.py: built, swings`): the hem of a skirt was a loop in the air, with the knees through the cloth. Below the hips the cloth
   hangs on the thighs alone, ends at the knee, and is closed from below. Look at everything new that is worn in `sit`, `sitcross`, `kneel`, `run` and `bow`, from the front, too.
 - **The game's clothes for women are cut low, so children never get them.** "A girl in a yellow dress" had the dress of a lady at a ball. The game's own girl is one whole model with closed clothes; as

@@ -496,7 +496,11 @@ class People(base.WithToolset):
     def test_a_child_in_clothes_of_its_own_stays_a_child(self):
         """No clothes and no hair show on the game's own children, so a girl in a red dress got the body of a woman, and her red hair was "not possible" """
         who = self.with_children()
-        self.assertEqual((who("a girl").base, who("a girl").values.get("Appearance")), ("nw_femalekid01", None))
+        for sentence, base, look in (("a girl", "nw_femalekid01", "Halfling"), ("a boy", "nw_malekid01", "Halfling"), ("the game's own girl", "nw_femalekid01", None), ("two of the game's own children", "nw_malekid01", None), ("Tom: the game's own boy", "nw_malekid01", None)):
+            self.assertEqual((who(sentence).base, who(sentence).values.get("Appearance")), (base, look), sentence)
+            self.assertEqual(who(sentence).unused, [], sentence)
+            self.assertEqual(bool(who(sentence).wears), bool(look), sentence)
+        self.assertIn("comes with \"the game's own girl\"", " ".join(who("a girl").told))
         for sentence, base, title, more in (("a girl in a red dress", "nw_femalekid01", "Girl", {}), ("a boy with black hair", "nw_malekid01", "Boy", {"Hair": "black"}), ("Lia: a girl with red braids", "nw_femalekid01", "Lia", {"Hair": "red"}),
                                             ("three children in blue clothes", "nw_malekid01", "Child", {}), ("a boy with one eye", "nw_malekid01", "Boy", {}), ("a girl with a scar", "nw_femalekid01", "Girl", {})):
             with self.subTest(sentence):
@@ -524,7 +528,7 @@ class People(base.WithToolset):
         for sentence, color in (("a girl in a red dress", "red"), ("a little girl in a blue gown with black hair", "blue"), ("a girl with red hair", ""), ("a girl in a white tunic", "white"), ("Lia: a girl in a green vest", "green"), ("a schoolgirl in a brown dress", "brown"), ("a pupil, a girl", ""), ("a girl in leather armor", "")):
             one = who(sentence)
             self.assertRegex(one.wears[0].lower(), rf"^{color}.*child's (?:smock|shirt)", sentence)
-        self.assertEqual([(who(sentence).base, who(sentence).values.get("Appearance")) for sentence in ("a schoolgirl", "a choir boy")], [("nw_femalekid01", None), ("nw_malekid01", None)])  # she was a man with a beard
+        self.assertEqual([(who(sentence).base, who(sentence).values.get("Appearance")) for sentence in ("a schoolgirl", "a choir boy")], [("nw_femalekid01", "Halfling"), ("nw_malekid01", "Halfling")])  # she was a man with a beard
         self.assertIn("closed up to the neck", " ".join(who("a girl in a red dress").told))
         for words in ("a girl in a blue robe", "a girl in a wizard's robe", "a schoolgirl in a long black robe", "a girl in a green gown", "a girl in a white blouse"):
             self.assertRegex(" ".join(who(words).wears).lower(), "child's (?:smock|shirt)", words)
@@ -546,6 +550,16 @@ class People(base.WithToolset):
             one = who(sentence)
             self.assertEqual(one.values["Appearance"], "Human", sentence)
             self.assertNotIn("child's", " ".join(one.wears).lower(), sentence)
+
+    def test_how_old_somebody_is_makes_a_child_or_an_old_one(self):
+        """"A ten year old boy" had gray hair and was called Old"""
+        for said, meant in (("a ten year old boy", "a boy"), ("Mia, nine years old, with red hair", "Mia, a child, with red hair"), ("a six-year-old with braids", "a child with braids"), ("a nine year old princess", "a child princess"), ("a 40 year old smith", "a smith"),
+                            ("an 80 year old woman", "an old woman"), ("a twenty-five year old smith", "a smith"), ("an old man", "an old man"), ("a boy of ten", "a boy of ten")):
+            self.assertEqual(people.in_years(said), meant)
+        boy = self.with_children()("a ten year old boy")
+        self.assertEqual((boy.title, boy.values["Appearance"], boy.unused), ("Boy", "Halfling", []))
+        self.assertNotIn("gray", boy.values.get("Hair", ""))
+        self.assertEqual([self.with_children()(said).title for said in ("Mia, nine years old, with red hair", "Berta, seventy years old")], ["Mia", "Berta"])
 
     def test_a_kings_daughter_is_no_man(self):
         """"king" came first, and she was a man in a white gown"""
