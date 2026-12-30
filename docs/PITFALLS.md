@@ -4294,3 +4294,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A new field in the middle of a NamedTuple moved the values behind it** (`farmyard.Kind`): the cat's way to sit became another field without any error. New fields come last, with a default.
 - **"A sunshade on four posts" was a post, and a blue awning had leaves** (`maker.SHADE`): what a thing stands on is the last word, and that one counts. A color alone takes the kind of material that the shape has, so
   an awning says linen itself. "A canopy" in a wish may be of leaves, so only make_thing takes it for one. Tests: `test_a_shade_stands_on_its_posts`, `test_an_organ_and_a_palisade_are_heard_anywhere`.
+- **"A palisade around the village" ran along the edge of the area, or around nothing** (`jobs.settlement_box`, `enclosing.SETTLED`): the area is called so, and its edge is all trees. A village is where its houses
+  are, and a camp all that stands near its fire and its tents. Each road gets a gap of 4 m. Where trees, rocks or water stand nothing has to: they close it, and that is no missing piece. What goes around it already
+  is no part of it, or the same call again makes a second ring outside of the first. Tests: `test_a_palisade_goes_around_the_whole_village`, `test_a_road_goes_through_and_rocks_close_the_rest`.
+- **A ring through a narrow valley shut off all that lies behind it** (`enclosing.cut_off`): `ways.Ways` knows only the ground, and nothing of what stands on it. Whoever puts a row of things across an area looks
+  what is still reached with them there. Test: `test_nobody_is_shut_off_behind_it`.

@@ -673,11 +673,16 @@ class Jobs:
         files = self.drv.check.files()
         piece, root = furniture.Store(self.haks(), files)(code), load_gff(files[f"{area}.git"])[0]
         deep, its = piece.deep, [[n, thing] for n, thing in self.all_in(area)]
-        tiles = None if name == whereto.THERE or self.called_so(area, name, its) else self.tiles_called(area, name)
+        whole = self.settlement_box(area, name, root)
+        tiles = None if whole or name == whereto.THERE or self.called_so(area, name, its) else self.tiles_called(area, name)
         if tiles:
             left, low, right, high = min(t[0] for t in tiles) * TILE, min(t[1] for t in tiles) * TILE, (max(t[0] for t in tiles) + 1) * TILE, (max(t[1] for t in tiles) + 1) * TILE
             boxes = [(left + in_, low + in_, right - in_, high - in_) for in_ in (deep / 2 + 0.3 + n for n in range(6))]
             goal = roomsense.middle(tiles)
+        elif whole:
+            left, low, right, high = whole
+            boxes = [(left - far, low - far, right + far, high + far) for far in (deep / 2 + more for more in (3.0, 2.2, 4.0, 1.5, 5.0, 6.5, 8.0))]
+            goal = (left + right) / 2, (low + high) / 2
         else:
             at_x, at_y, turn, (a, b, c, d) = self.meant(area, name, x, y, ground)
             corners = [(at_x + p * math.cos(turn) - q * math.sin(turn), at_y + p * math.sin(turn) + q * math.cos(turn)) for p in (a, c) for q in (b, d)]
@@ -687,15 +692,52 @@ class Jobs:
         paths = self.ways(area)
         way, middle = [] if paths.guessed else [*paths.way(*goal), goal], (ground.width * TILE / 2, ground.height * TILE / 2)
         name = name if re.match(r"(?:the|an?|his|her|their|its|my|our)\s|[A-Z(]", name) else f"the {name}"
+        land = self.land(area)
+        crossed = {tile: [bool(what) and bool(enclosing.ROAD.search(f"{land.set.called.get(what, what)} {what}")) for what in land.edges_of(*tile)] for tile in land.tiles()} if whole else {}
+        roads = [((x + 0.5) * TILE, (y + 0.5) * TILE, north or south, east or west) for (x, y), (north, east, south, west) in crossed.items() if any((north, east, south, west))]
         same = [spot_of(one)[:2] for one in root.get("Placeable List", ()) if str(one.get("TemplateResRef", "")).lower() == code.lower()]
-        if any(2 * sum(any(math.dist(one[:2], spot) < 1.5 for spot in same) for one in bare.pieces) > len(bare.pieces) for bare in (enclosing.ring(enclosing.wide_enough(box, piece.wide, deep), piece.wide, deep, way, middle, lambda x, y: True) for box in boxes) if same):
+        nature = (lambda x, y: ground.stands(x, y) is False and all(walk.away(thing, x, y) >= 0.35 for thing in ground.things)) if whole else None
+        if any(2 * sum(any(math.dist(one[:2], spot) < 1.5 for spot in same) for one in bare.pieces) > len(bare.pieces)
+               or whole and len(same) > 2 and 1.3 * sum(any(math.dist(one[:2], spot) < 1.5 for one in bare.pieces) for spot in same) > len(same) for bare in (enclosing.ring(enclosing.wide_enough(box, piece.wide, deep), piece.wide, deep, way, middle, lambda x, y: True, roads) for box in boxes) if same):
             raise ValueError(f"It goes around {name} in {area} already")  # the same call again made a second one outside of the first
-        found = enclosing.best(boxes, piece.wide, deep, way, middle, lambda x, y: ground.free(x, y, 0.35))
+        found = enclosing.best(boxes, piece.wide, deep, way, middle, lambda x, y: ground.free(x, y, 0.35), roads, nature)
+        for _ in range(4 * bool(whole and found and not paths.guessed)):  # who comes through the gap has to get out of it on the other side, too
+            lost = enclosing.cut_off(paths, found.pieces, piece.wide, deep)
+            if len(lost) * paths.step ** 2 < 12:
+                break
+            steps = paths.way(*paths.spot(max(lost, key=lambda cell: paths.far[cell])))
+            shut = next(((one, spot) for spot in steps for one in found.pieces if math.dist(one[:2], spot) < 0.75 * piece.wide), None)
+            if not shut:
+                break
+            (px, py, (_, to_y)), spot = shut
+            flat = to_y != py  # it stands on the south or north side
+            roads = [*roads, (spot[0] if flat else px, py if flat else spot[1], flat, not flat)]
+            found = enclosing.best(boxes, piece.wide, deep, way, middle, lambda x, y: ground.free(x, y, 0.35), roads, nature) or found
         if not found:
             raise ValueError(f"No ring of it finds room around {name} in {area}: too much stands there")
-        self.notes.append(f"It goes all around {name}, {len(found.pieces)} pieces. One comes in through a gap of {enclosing.GAP:g} m on the {found.side} side, at ({found.gap[0]:g}, {found.gap[1]:g}) m"
-                          + (f". {found.left_out} more had no room, for something stands there" if found.left_out else ""))
+        wide = enclosing.ROAD_GAP if any(math.dist(found.gap, spot[:2]) < 5.1 for spot in roads) else enclosing.GAP
+        self.notes.append(f"It goes all around {name}, {len(found.pieces)} pieces. One comes in through a gap of {wide:g} m on the {found.side} side, at ({found.gap[0]:g}, {found.gap[1]:g}) m"
+                          + (". Rocks, trees or water close the rest of it" if found.shut else "") + (f". {found.left_out} more had no room, for something stands there" if found.left_out else ""))
         return found.pieces
+
+    def settlement_box(self, area, name, root):
+        """The box around a whole village or camp: around its houses, or around all that belongs to its fire and its tents. None if no such place is meant or nothing stands there"""
+        if not (hit := enclosing.SETTLED.fullmatch(name.strip())) or self.tileset(area).interior:
+            return None
+        houses = [thing[3] for _, thing in ((one["name"], (0, 0, 0, (min(c for c, _ in one["covers"]) * TILE, min(r for _, r in one["covers"]) * TILE, (max(c for c, _ in one["covers"]) + 1) * TILE,
+                                                                     (max(r for _, r in one["covers"]) + 1) * TILE))) for one in self.standing(area) if not re.search(r"exit|entrance|ramp|stairs", one["name"], re.I))]
+        things, haks = [], self.haks()
+        for one in root.get("Placeable List", ()):
+            if re.search(r"hedge|fence|palisade|railing|\bwall$", " ".join(names_of(one)), re.I):
+                continue  # what goes around it already is no part of it: the second ring stood outside of the first
+            x, y = spot_of(one)[:2]
+            a, b, c, d = walk.ground_of("placeable", one, haks) or (-0.5, -0.5, 0.5, 0.5)
+            far = max(map(abs, (a, b, c, d)))
+            things.append((" ".join(names_of(one)), (x - far, y - far, x + far, y + far)))
+        if hit["camp"]:
+            first = [box for called, box in things if re.search(r"camp|tent|bed ?roll", called, re.I)]
+            return enclosing.all_of(enclosing.together([box for _, box in things], first[:1], 7.0)) if first else enclosing.all_of(houses) if houses else None
+        return enclosing.all_of(enclosing.together([box for _, box in things], houses, 6.0)) if houses else None
 
     def under_the_sky(self, area, ground, many, room, code):
         """[(x, y, where its front looks to)] for a thing outside of which nobody said where: with all the rest that stands there, see openair.py, and not somewhere else. [] if the area is no such place"""

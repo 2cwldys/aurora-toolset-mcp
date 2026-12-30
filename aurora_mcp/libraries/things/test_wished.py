@@ -61,7 +61,7 @@ class Wished(unittest.TestCase):
                                      ("A low stone wall runs around the inn.", "A low stone wall runs around the inn", "a low stone wall runs around the inn")):
                 one = next(one for one in demands.heard(wish) if one.words == words)
                 self.assertEqual((one.kind, one.how), ("thing", f'make_thing(what="{how}", area="AREA")'))
-            for wish in ("A palisade around the village.", "A town with a wall around it.", "A man with a cloak around him."):
+            for wish in ("A town with a wall around it.", "A castle with a wall around it.", "A man with a cloak around him."):
                 self.assertEqual(wished.closes(wish), [], wish)  # the wall of a town is ground
             wish = demands.heard("A hedge around the well.")
 
@@ -81,7 +81,8 @@ class Wished(unittest.TestCase):
         with mock.patch.object(demands, "WHOLE", [wished.closes]):
             for wish, words, how in (("A camp. A palisade closes it in.", "A palisade closes it in", "A palisade around the camp"), ("A garden. A white fence surrounds it.", "A white fence surrounds it", "a white fence around the garden"),
                                      ("A grave. Around the grave runs an iron fence.", "Around the grave runs an iron fence", "an iron fence around the grave"), ("A camp behind a palisade.", "behind a palisade", "a palisade around the camp"),
-                                     ("A yard. A palisade around the camp.", "A palisade around the camp", "a palisade around the camp")):
+                                     ("A yard. A palisade around the camp.", "A palisade around the camp", "a palisade around the camp"),
+                                     ("A fishing village. A low wall runs around it.", "A low wall runs around it", "a low wall runs around the village"), ("A palisade around the village.", "A palisade around the village", "a palisade around the village")):
                 one = next((one for one in demands.heard(wish) if one.words == words), None)
                 self.assertIsNotNone(one, wish)
                 self.assertEqual(one.how.lower(), f'make_thing(what="{how}", area="AREA")'.lower())
@@ -97,7 +98,7 @@ class Wished(unittest.TestCase):
                                 ("A yard. A palisade.", [("A palisade", 1, "", "A palisade")]), ("A yard with an awning on four posts.", [("an awning on four posts", 1, "", "an awning on four posts")]),
                                 ("A yard. A red and white striped awning.", [("A red and white striped awning", 1, "", "A red and white striped awning")]), ("A wood under a canopy of leaves.", []),
                                 ("Two men squat in the shade of a sunshade.", [("a sunshade", 1, "", "a sunshade")]), ("A yard. A palisade around the camp.", [("A palisade around the camp", 1, "", "a palisade around the camp")]),
-                                ("A village with a palisade around it.", [("a palisade", 1, "", "a palisade"), ("around it", 1, "a palisade", "")]), ("A village. Around the village runs a palisade.", [("a palisade", 1, "", "a palisade")]),
+                                ("A village with a palisade around it.", [("a palisade around it", 1, "", "a palisade around the village")]), ("A village. Around the village runs a palisade.", [("Around the village runs a palisade", 1, "", "a palisade around the village")]),
                                 ("A bard plays the piano.", [("the piano", 1, "", "a piano")]), ("He sits at the organ.", [("the organ", 1, "", "an organ")]), ("An old man sits at the organ. An organ stands there.", [("An organ", 1, "", "An organ")]),
                                 ("Organ music fills the church.", []), ("The heart is an organ.", []), ("A piano player.", []), ("He builds an organ.", [])):
                 self.assertEqual(told(wish), those, wish)

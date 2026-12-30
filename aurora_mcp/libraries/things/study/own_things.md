@@ -20,6 +20,7 @@ You need no Blender for that, no table of the game and no editor for haks. Shape
 | *"A golden goblet on the Long Table"* | It stands on the table, where nothing else stands yet |
 | *"A dozen barrels"* | One barrel of your own, twelve times, in rows |
 | *"A hedge around the garden"*, *"a low fence around the well"* | It closes the place in, piece by piece, with one gap to come in. The answer names the spot of the gap |
+| *"A palisade around the village"*, *"a fence around the camp"* | It goes around all the houses, or all that belongs to the fire and the tents. Every road gets a gap, and trees, rocks or water close the rest |
 | *"Three trees"* | Three trees where nothing else stands. *"Among the trees"* means the wood that is there |
 | *"The chest shall be of black iron, with silver bands"* | The same chest looks different now, wherever it stands |
 | *"Make that gravestone half as large again, and turn it to the well"* | Only this one changes, all others stay |

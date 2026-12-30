@@ -6,6 +6,7 @@ import re
 
 import creatures
 import demands
+import enclosing
 import furniture
 import recipes
 import walk
@@ -204,7 +205,7 @@ def played(wish, so_far=()):
 
 
 RINGED = re.compile(rf"(?:an?|some|{demands.NUMBER.pattern})\s+(?:(?!(?:and|or|of|with|in|on|at|by|for|the|an?)\b)[\w'’-]+,?\s+){{0,3}}?(?:hedge(?:s|rows?)?|fences?|railings?|palisades?|walls?)(?:\s+(?:that\s+)?(?:goes|runs|stands))?(?:\s+all)?\s+a?round\s+(?P<it>it\b|(?:the|an?|his|her|their)\s+(?P<what>(?:(?!(?:and|or|of|with|in|on|at|by|for|that|which|is|where)\b)[\w'’-]+\s+){{0,2}}?[\w'’-]+)(?=\s*(?:$|[.,;:!?\n]|(?:and|or|of|with|in|on|at|by|for|that|which|is|where)\b)))", re.I)
-OF_TOWNS = re.compile(r"\b(?:villages?|towns?|cit(?:y|ies)|castles?|forts?|hamlets?|settlements?|camps?)$", re.I)  # their walls are ground, which villages knows
+OF_TOWNS = re.compile(r"\b(?:cit(?:y|ies)|castles?|forts?)$", re.I)  # their walls are ground, which villages knows
 
 
 A_RING = r"(?P<ring>(?:an?|some)\s+(?:(?!(?:and|or|of|with|in|on|at|by|for|the|an?)\b)[\w'’-]+,?\s+){0,3}?(?:hedge(?:s|rows?)?|fences?|railings?|palisades?))"
@@ -213,7 +214,7 @@ RINGS = [re.compile(said, re.I) for said in (  # other ways to say it
     rf"{A_RING}\s+(?:(?:that|which)\s+)?(?:surrounds|encloses|encircles)\s+{ITS_PLACE}(?=\s*(?:$|[.,;:!?\n]|(?:and|with|in|on|at|by|that|which)\b))", rf"{A_RING}\s+(?:(?:that|which)\s+)?closes\s+{ITS_PLACE}\s+in\b",
     rf"\b(?:all\s+)?a?round\s+{ITS_PLACE}\s+(?:runs|goes|stands|is)\s+{A_RING}\b", rf"(?:lies\s+|stands\s+)?\b(?:behind|inside|within)\s+{A_RING}\b(?P<it>)(?P<what>)")]
 BEFORE_IT = re.compile(r"\bcamp\s+$", re.I)  # "a camp behind a palisade", but "a man behind a hedge"
-CAMP = re.compile(r"\bcamps?$", re.I)  # no ground of the game has a palisade around a camp
+TOWN = re.compile(r"\btowns?$", re.I)  # so are the walls of a town, but not its palisade
 
 
 def closes(wish, so_far=()):
@@ -223,7 +224,7 @@ def closes(wish, so_far=()):
         its = next((one for one in reversed(so_far) if one.kind in ("area", "room", "thing") and not one.about and one.end <= hit.start()), None)
         said = [*re.finditer(r"\b(?:an?|the)\s+(?:[\w'’-]+\s+){0,2}?([\w'’-]+)(?=\s*(?:[.,;:!?\n]|(?:and|with|in|on|at|by|that|which|is|has)\b))", wish[:hit.start()], re.I)]  # who heard it before may leave it out this time
         what = hit["what"] or "camp" * (hit["it"] == "") or (its.words.split()[-1].lower() if its else said[-1][1].lower() if said else "")
-        if not what or OF_TOWNS.search(what) and not (CAMP.search(what) and re.search(r"palisades?|fences?", hit[0], re.I)):
+        if not what or OF_TOWNS.search(what) or TOWN.search(what) and re.search(r"walls?\b", hit[0], re.I):
             continue
         goes = f"{hit[0][:hit.start('it') - hit.start()]}the {what}" if hit.re is RINGED else f"{hit['ring']} around the {what}"
         out.append(Demand(hit[0], "thing", 1, start=hit.start(), how=f'make_thing(what="{goes[0].lower()}{goes[1:]}", area="AREA")'))
@@ -268,9 +269,10 @@ def closed_in(demand, files, areas):
         return None
     noun = re.sub(r"(?:rows?|s)$", "", re.search(r"hedge\w*|fences?|railings?|palisades?|walls?", ring[0], re.I)[0].lower())
     what = re.search(r"\baround (?:the )?([^\"]+)\"", demand.how)
-    said, rings = what[1] if what else "", []
+    said, rings, pieces = what[1] if what else "", [], 0
     for area in (area for area in areas if f"{area}.git" in files):
         left = [demands.spot(one)[:2] for one in demands.opened(files[f"{area}.git"]).get("Placeable List") or () if re.search(rf"\b{noun}", creatures.called(one), re.I)]
+        pieces = max(pieces, len(left))
         while left:
             row = [left.pop()]
             for one in row:
@@ -280,6 +282,8 @@ def closed_in(demand, files, areas):
             (low_x, high_x), (low_y, high_y) = ((min(spot[n] for spot in row), max(spot[n] for spot in row)) for n in (0, 1))
             if len(row) > 3 and min(high_x - low_x, high_y - low_y) > 3:
                 rings.append((area, low_x, low_y, high_x, high_y))
+    if enclosing.SETTLED.fullmatch(said) and pieces > 2:
+        return THERE, ""  # roads go through it, and trees and rocks may close half of it
     if not rings:
         return MISSING, f"no {noun} goes all around anything", True
     those = [(area, *demands.spot(one)[:2]) for area, one in demands.meant(said, files, areas) if {"X", "XPosition"} & {*one}] if said else []

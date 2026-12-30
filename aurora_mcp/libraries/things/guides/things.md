@@ -29,7 +29,7 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
   - nature and magic: log pile, hay bale, haystack, crystal, gem, boulder, ore, stalagmite, mushroom, heap, portal, orb, book
   - what grows: tree (an oak), birch tree, willow tree, apple tree, fir tree, blossom tree, autumn tree, bare tree, hedge. A color is that of the leaves: "a tree with red leaves", "a hedge
     with white flowers". One walks under a tree up to its trunk; a hedge is in the way, so leave a gap of 2 m between two of them where people pass
-  - **all around a place:** "a hedge around the garden", "a low stone wall around the inn", "an iron fence around the grave": a hedge, fence, railing, palisade or wall closes it in, piece by piece, and leaves a gap of
+  - **all around a place:** "a hedge around the garden", "a low stone wall around the inn", "an iron fence around the grave", "a palisade around the village" (or the camp: around all its houses or tents, open where a road goes through): a hedge, fence, railing, palisade or wall closes it in, piece by piece, and leaves a gap of
     2 m where one comes to it. The answer names that spot, for a gate or a guard
   - plain bodies: cylinder, cone, ball, dome, pyramid, ring, ramp, roof, prism
 - **What it is made of:** black metal, iron, steel, silver, gold, brass, bronze, copper, lead; oak, walnut, mahogany, pine, driftwood, ebony, bamboo, wicker, bark; stone, granite,

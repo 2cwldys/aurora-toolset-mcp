@@ -1,5 +1,6 @@
 """Tests of the buildings from everyday words. With a made-up tileset: neither the game nor the toolset is needed"""
 import math
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -311,6 +312,25 @@ class Hamlet(unittest.TestCase):
         (x, y), = gate
         self.assertIn((x, y), road)
         self.assertTrue(1.5 < x + abs(y - 5) < 5, gate)  # near the way in, and nobody begins inside of it
+
+    def test_a_palisade_goes_around_the_whole_village(self):
+        """It was one piece in the middle, or it ran along the edge of the area, where only trees are"""
+        import demands
+        import paper
+        with paper.opened(peopled()) as module:
+            module.call("new_area", name="Green", tileset="tgreen", width=12, height=12, rooms="a village with four cottages")
+            told = str(module.call("make_thing", what="a palisade around the village", area="Green")[0])
+            self.assertRegex(told, r"It goes all around the village, \d+ pieces\. One comes in through a gap of \d m on the \w+ side, at \(")
+            spots = lambda: [demands.spot(one)[:2] for one in demands.opened(module.files()["green.git"])["Placeable List"] if "Palisade" in str(one["LocName"])]
+            pieces = spots()
+            self.assertGreater(len(pieces), 20)
+            left, low, right, high = min(x for x, _ in pieces), min(y for _, y in pieces), max(x for x, _ in pieces), max(y for _, y in pieces)
+            houses = [int(n) * 10 + 5 for n in re.findall(r"House[^,;\n]*? at \((\d+), \d+\)", str(module.call("area_map", area="Green")[0]))]
+            self.assertGreater(len(houses), 2)
+            self.assertTrue(all(left < x < right for x in houses))
+            self.assertGreater(left + (120 - right) + low + (120 - high), 40)  # it goes around the houses, and not around the area
+            module.call("make_thing", what="a palisade around the village", area="Green")
+            self.assertEqual(len(spots()), len(pieces))
 
     def test_a_gate_stands_beside_the_bridge_and_not_on_it(self):
         gates = []
