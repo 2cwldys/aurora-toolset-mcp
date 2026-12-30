@@ -91,6 +91,24 @@ class Asked(unittest.TestCase):
             self.assertEqual([one.words for one in those if one.kind == "person"], ["Mira", "Jorin"], wish)
             self.assertEqual([(one.about, one.words[-9:]) for one in those if one.kind == "looks"], [("Mira", "een dress"), ("Jorin", "blue coat")], wish)
 
+    def test_the_second_of_a_pair_does_the_same_somewhere_else(self):
+        """"Jorin at the table" was asked by nobody, and Mira sat at the bar alone"""
+        for wish, second, where, how in (("Mira sits at the bar, Jorin at the table.", "Jorin", "at the table", "Jorin sits at the table"), ("Mira plays the lute and Jorin the drum.", "Jorin", "the drum", "Jorin plays the drum"),
+                                         ("A cook stands at the stove, a maid at the table.", "a maid", "at the table", "a maid stands at the table")):
+            those = demands.heard(wish)
+            self.assertEqual([one.words for one in those if one.kind == "person"][1:], [second], wish)
+            self.assertIn((where, second), [(one.words, one.about) for one in those if one.kind == "doing"], wish)
+            self.assertIn(how, next(one.how for one in those if one.words == second), wish)
+        self.assertEqual([one.words for one in demands.heard("A guard stands at the gate, a sword at his belt.") if one.kind == "person"], ["A guard"])
+        self.assertEqual([one.words for one in demands.heard("Oakford stands at the river.") if one.kind == "person"], [])
+
+    def test_one_of_them_in_red_stands_where_all_stand(self):
+        """The guard in the red cloak stood anywhere, and nobody asked for the cloak"""
+        for wish in ("Three guards stand at the gate. One of them wears a red cloak.", "Three guards stand at the gate, one of them wears a red cloak."):
+            those = demands.heard(wish)
+            self.assertEqual([(one.words, one.many, one.how) for one in those if one.kind == "person"], [("Three guards", 3, 'make_person(area="AREA", who="two guards stand at the gate\\na guard in a red cloak stands at the gate")')], wish)
+            self.assertEqual([(one.words, one.about) for one in those if one.kind == "looks"], [(wish[wish.lower().index("one of"):-1], "Three guards")], wish)
+
     def test_words_that_mean_nobody_make_nobody(self):
         """"Two clerks count money" made a Count, a letter to somebody's wife his wife, and roast boar a boar"""
         for wish, folk in (("Two clerks count money at a desk", ["Two clerks"]), ("A soldier writes a letter to his wife", ["A soldier"]), ("A hunter eats roast wolf, and dog heads hang on the walls", ["A hunter"]),

@@ -6,6 +6,7 @@ from typing import NamedTuple
 import demands
 import dialogs
 import furniture
+import groups
 import naming
 import openair
 from demands import NUMBER, number
@@ -556,6 +557,13 @@ def called(text, last, out):
 ONE_MORE = re.compile(rf",\s*(?:and\s+|while\s+)?(?:(?P<more>an?\s+(?:second|third|fourth|fifth|sixth)(?:\s+one)?)|(?P<many>one|{NUMBER.pattern})(?:\s+of\s+them)?|(?P<rest>the\s+(?:others?|rest)))\s+(?={DOES}\b|[a-z]+s?\s+(?:the|an?|his|her|their|at|in|on|beside)\b)", re.I)
 
 
+def there_too(line, rest, noun, name, many):
+    """"Three guards stand at the gate. One of them wears a red cloak": "a guard wears a red cloak" stands at the gate, too. rest: what all of them do, "guards stand at the gate" """
+    has = re.match(rf"(?P<who>\S+\s+(?:{re.escape(noun)}|{re.escape(name)}))\s+(?:(?P<wears>wears?|(?:is|are)\s+(?:dressed|clad)\s+in)|carr(?:ies|y)|holds?|has|have)\s+(?P<what>[^,;:]+)$", line, re.I)
+    does = re.match(rf"{re.escape(name)}(\s+(?:{DOES}|at|by|near|before|beside|behind|on|under|in front of)\b.*)$", rest, re.I | re.S)
+    return f"{has['who']} {'in' if has['wears'] else 'with'} {has['what']}{groups.of_one(does[1]) if many == 1 else does[1]}" if has and does else line
+
+
 def parts(wish, spots, n, many, text, stop, out):
     """What is said of some of them: "four guards: two at the door, two beside the throne", or a sentence later "two play cards, one sleeps" -> (how many of them are still to be made by this name, [a line for each
     part], where that ends)"""
@@ -580,7 +588,8 @@ def parts(wish, spots, n, many, text, stop, out):
             left = many if one["more"] else many - count
             first = re.sub(rf"^(?:{demands.FIRST})\s+", f"{'a' if left == 1 else spelled(left)} ", first, flags=re.I)
             looks = re.match(rf"\S+\s+(?:[\w-]+\s+)*?{re.escape(name)}(?P<looks>\s+in\s+(?:(?!{DOES}\b)[\w-]+\s+){{1,3}}?)(?={DOES}\b)", first, re.I)
-            return left + count, [first, f"{'a' if count == 1 else spelled(count)} {noun if count == 1 else name}{looks['looks'].rstrip() if looks else ''} {does}"], stop
+            line = f"{'a' if count == 1 else spelled(count)} {noun if count == 1 else name}{looks['looks'].rstrip() if looks else ''} {does}"
+            return left + count, [first, there_too(line, re.sub(rf"^(?:{demands.FIRST})\s+", "", first, flags=re.I), noun, name, count) if re.search(r"\bof\s+(?:them|these|those)\b", one[0], re.I) else line], stop
     named = [spots[k] for k in range(n + 1, len(spots)) if spots[k][0] < stop and AMONG.search(wish[end:spots[k][0]])]
     if (each := re.match(rf"(?P<who>(?:an?|one)\s.*?\b{DOES}\s+(?:in|at|beside|behind|before|near|on))\s+each\s+(?:of\s+(?:the\s+)?)?(?:(?P<many>{NUMBER.pattern})\s+)?(?P<at>[\w-]+)(?P<rest>.*)$", text, re.I | re.S)) and many == 1:  # "a guard stands beside each door"
         many = min(number(each["many"], "x") if each["many"] else 2, 6)
@@ -614,6 +623,7 @@ def parts(wish, spots, n, many, text, stop, out):
         lines.append(f"{'a' if count == 1 else spelled(count)} {noun if count == 1 else name} {'stands ' if re.match(SIDE, does, re.I) and count == 1 else 'stand ' if re.match(SIDE, does, re.I) else ''}{does}")
     if used < many:
         rest = re.sub(rf"^(?:{demands.FIRST}\s+)+", "", LIVES.sub("", trimmed(text.partition(":")[0])), flags=re.I)
+        lines = [there_too(lines[0], rest, noun, name, used)] if len(lines) == 1 else lines
         lines.insert(0, f"{'a' if many - used == 1 else spelled(many - used)} {noun if many - used == 1 else rest}")
     looks = re.match(rf"\s+((?:in(?!\s+front\b)|with)\s+(?:(?!\b{DOES}\b)[^:,.;])+)", after)
     here = rf"\S+\s+(?:{re.escape(name)}|{re.escape(noun)})(?![\w'’-])"  # what they wear stands with who they are: "three monks in brown work at the desks"

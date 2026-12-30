@@ -202,6 +202,14 @@ class People(base.WithToolset):
                             ("Lia wears a dress and a red hat", ["Lia wears a dress and a red hat"]), ("Mira wears a green dress and Jorin stands at the bar", ["Mira wears a green dress and Jorin stands at the bar"])):
             self.assertEqual(people.lines_of(text), those, text)
 
+    def test_two_in_two_places_are_two(self):
+        """"Mira sits at the bar, Jorin at the table" was one Mira Jorin"""
+        for text, those in (("Mira sits at the bar, Jorin at the table", ["Mira sits at the bar", "Jorin sits at the table"]), ("Mira plays the lute and Jorin the drum", ["Mira plays the lute", "Jorin plays the drum"]),
+                            ("A cook stands at the stove, a maid at the table and a boy by the fire", ["A cook stands at the stove", "a maid stands at the table", "a boy stands by the fire"]),
+                            ("Two guards stand at the gate, a maid at the well", ["Two guards stand at the gate", "a maid stands at the well"]), ("A knight stands at the gate, a sword at his belt", ["A knight stands at the gate, a sword at his belt"]),
+                            ("Three guards stand at the gate, one of them wears a red cloak", ["two guards stand at the gate and one guard stands at the gate in a red cloak"])):
+            self.assertEqual(people.lines_of(text), those, text)
+
     def test_what_somebody_eats_or_hunts_is_not_what_they_are(self):
         """Five hunters who eat roast boar were five boars"""
         who = self.society()

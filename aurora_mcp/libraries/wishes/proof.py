@@ -213,6 +213,8 @@ def looks(demand, files, areas):
         return MISSING, "nobody is there who could have it"
     spots = asked.somebodies(demand.about, asked.rows())
     many = len(who) if everybody else demands.number(demand.about, spots[-1][1].lower()) if spots else 1
+    if part := asked.ONE_OF_THEM.match(demand.words):  # "one of them wears a red cloak"
+        many = demands.number(part["who"].split()[0], "x") if not part["who"].lower().startswith("one") else 1
     if asked.IS_ONE.search(demand.words):  # "a nervous old man" of the harbor master
         _, race, sex, fat, left = meant(demand.words)
         wrong = [f"{creatures.called(one[1])} is {' and '.join(why)}" for one in who if (why := unlike(one[1], race, sex, fat, one[0]))]

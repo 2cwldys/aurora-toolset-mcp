@@ -2495,6 +2495,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   the check, either: "Dog is not over a bone". Tests: `test_who_fights_over_something_stands_together`, `test_the_dead_the_quarrels_and_the_voices_of_animals_are_heard`.
 - **"Mira wears a green dress, Jorin a blue coat" was one Mira** (`groups.each_dressed`): the second verb is left out, as people do. It is put back before anything else reads the sentence, in a wish and in make_person.
   Test: `test_two_with_clothes_of_their_own_are_two`.
+- **"Mira sits at the bar, Jorin at the table" was one Mira Jorin** (`groups.each_placed`): the second one of a pair is told without a verb, and it is put back before anything else reads the sentence, in a wish and in make_person. A
+  word with a small letter counts only if it is somebody: "a sword at his belt" is no second person. Tests: `test_two_in_two_places_are_two`, `test_the_second_of_a_pair_does_the_same_somewhere_else`.
+- **"Mira plays the lute" was heard by nobody, and "Tom plays the lute" was a house called Tom** (`asked.ALONE`): the list of verbs that make a name somebody had "sings" and not "plays". A verb that is also a word for people needs what
+  comes behind it: "Four guards" made a man called Four. Test: `test_the_second_of_a_pair_does_the_same_somewhere_else`.
+- **"One of them wears a red cloak" took that guard away from the gate** (`cast.there_too`): who only looks different does what all do. The check wants it of one, not of all three. Tests: `test_one_of_them_in_red_stands_where_all_stand`,
+  `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
 - **The road over a bridge ended two tiles before the road of the village** (`hamlet.one_road`): the bridge brings a piece of road of its own, and nobody led it on. It is joined with the nearest other one, or the answer says why not. In a
