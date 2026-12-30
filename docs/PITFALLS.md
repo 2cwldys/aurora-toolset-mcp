@@ -3322,6 +3322,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A line that stays for nine seconds was read after ten** (`toolset/with_tells.mjs: shown`): the test waited until "Claude has heard it" stood there and asked for the line then. GitHub's computer
+  took longer for the way back, and the line said again who is there: red on main after it was green twice. What stays only for a while is read in the same moment in which it is seen. Test:
+  `test_by_hand.ByHand.test_somebody_tells_their_agents_what_they_want`.
 - **What an agent had made never appeared in the window** (`toolset/page/desk.js`): the page asks every few seconds what is new, and the engine tells it once. When the reading right after that failed,
   for the file was just being written on a busy computer, the page had crossed it off and went on showing the old tree until the next change. A renewal that fails is tried again with the next turn, up
   to five times. Whoever asks for something that is told only once keeps in mind that it is still to be shown. Test: `test_what_an_agent_shows_and_makes_appears_there`, where one answer fails.
