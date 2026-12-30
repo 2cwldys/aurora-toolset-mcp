@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **`rooms` asked `things` for its statues with an import inside a function, and nobody noticed that `things` needs `rooms`.** Two libraries that need each other can be opened in no order, and without
+  the one the other lost its answer in silence. What one library wants to know of another goes through a hook of the engine (`demands.STATUES`;
+  test_fittings.Fittings.test_a_statue_that_has_a_shape_is_made). `aurora_mcp/shelf.py check` names such an import, also one inside a function: run it before the commit.
 - **For each new barrel all tiles of the area were read again.** A new thing makes its hak another one, and whatever had been read "out of the haks" was forgotten, also the tileset and the tiles of
   the game, which nobody had touched: 0.4 seconds for each thing outdoors. What a function makes of a model, a walk map or a picture goes by the files it is from now (`terrain.while_same`): it is only
   made again if one of these is another file. Whoever writes a new function of that kind puts `@while_same(".mdl")` below its `lru_cache`, or `@while_same(of=tilesense.faces_of)` if it reads nothing

@@ -185,7 +185,7 @@ class Fittings(unittest.TestCase):
                            ("a statue of a dwarf king", "furnish"), ("a statue of the king's dog", "furnish"), ("a statue of a knight on a horse", "furnish"), ("a statue of a king and his queen", "furnish"), ("a statue of the dragon Xar", "furnish"), ("a painting of a king", "furnish")):
             self.assertEqual(ways(wish)[0][0].partition("(")[0], tool, wish)
         self.assertEqual([(one.words, one.about) for one in demands.heard("A statue of a woman with a jug stands in the corner.") if one.kind == "thing"], [("A statue", ""), ("of a woman with a jug", "A statue"), ("in the corner", "A statue")])  # it is no jug that stands there
-        with mock.patch.dict(sys.modules, {"statues": None}):  # without the library things
+        with mock.patch.object(demands, "STATUES", []):  # without the library things
             self.assertEqual(ways("a statue of a lion")[0][0], 'furnish(what="a statue of a lion")')
 
     def test_either_statue_will_do(self):

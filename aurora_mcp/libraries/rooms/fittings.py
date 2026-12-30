@@ -1,6 +1,5 @@
 """What a wish says of the place itself, its rooms, its furniture and its doors, and whether that is there: for demands.HEARS and demands.CHECKS. What a room is, one sees by what stands in it. It
 reads the files of the module or of a preview"""
-import contextlib
 import math
 import re
 
@@ -76,18 +75,14 @@ def statue_with(wish, end):
 
 def our_statue(words):
     """Whether make_thing has a shape for the statue that these words name: a knight, a king, a lion. The game's own statue only gets the name"""
-    with contextlib.suppress(ImportError):  # the library things may not hang on the shelf
-        import statues
-        return statues.ours(words)
-    return False
+    return any(one(words) is not None for one in demands.STATUES)
 
 
 def with_jug(wish, shows):
     """Where "with a jug" ends behind "of a woman", or 0: it is part of the statue, and no jug that stands there"""
-    with contextlib.suppress(ImportError):
-        import statues
-        return (hit := statues.JUG.match(wish, shows.end() - (shows[0][-1:] == " "))) and our_statue(f"a statue{wish[shows.start():hit.end()]}") and hit.end() or 0
-    return 0
+    end = shows.end() - (shows[0][-1:] == " ")
+    more = max((one(f"a statue{wish[shows.start():end]}", wish[end:]) or 0 for one in demands.STATUES), default=0)
+    return end + more if more else 0
 
 
 def whose(words, so_far):

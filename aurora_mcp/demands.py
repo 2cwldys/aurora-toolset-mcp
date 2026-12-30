@@ -17,6 +17,7 @@ WHOLE = Hook("demands.WHOLE", tools=False)  # the same as HEARS, asked before al
 CHECKS = Hook("demands.CHECKS", tools=False)  # check(a Demand, {name: bytes} of the module or the preview, the names of the areas that count) -> (its state, why), or None if this library can't tell. (MISSING, why, True) is the last word: there is a table, but none with chairs for four
 PLACED = Hook("demands.PLACED", tools=False)  # settles(the wish, [Demand]) -> the same ones, each with the name of the place to which it belongs, and the call for each place: asked once, when all is heard
 MEANT = Hook("demands.MEANT", tools=False)  # finds(words such as "the queen" or "the long table", {name: bytes}, areas) -> [(the area, its entry in the .git)]: whom or what they mean, so that one library can say where the other's things are
+STATUES = Hook("demands.STATUES", tools=False)  # named(words such as "a statue of a woman", what stands right behind them) -> how many letters of that belong to the statue, too (" with a jug"), or None if this library has no such statue
 # What a demand is about, in the order in which things are made: nobody can sit at a table before it stands there
 KINDS = ("world", "area", "room", "thing", "person", "looks", "doing", "talk", "text", "shop", "mood", "loot", "trap", "fight", "way", "quest", "rule")
 OPEN, THERE, WRONG, MISSING, CROSSED, EYES = "open", "there", "wrong", "missing", "crossed out", "for your eyes"

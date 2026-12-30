@@ -47,6 +47,12 @@ def ours(text):
     return any(re.search(rf"\b(?:{said(who)})$", text.strip(), re.I) for who in WHO) and not OTHERS.search(text)
 
 
+def named(words, behind=""):
+    """demands.STATUES: "a statue of a woman" is one of ours, and of " with a jug and a chest" behind it the jug belongs to her"""
+    jug = JUG.match(behind)
+    return jug.end() if jug and ours(words + jug[0]) else 0 if ours(words) else None
+
+
 HAS = {"knight statue": "swords?|helmets?|helm|visor|cloak|cape|armou?r|plate|closed", "king statue": "crowns?|crowned|scept(?:er|re)|orb|beard(?:ed)?|cloak|robes?", "queen statue": "crowns?|crowned|scept(?:er|re)|orb|gown|robes?|cloak",
        "woman statue": "gown|dress|robes?", "jug bearer": "shoulder|gown|dress|water", "angel statue": "wings?|winged|praying|prays|hands|robes?", "lion statue": "mane|sits|sitting|seated"}  # what each has anyway
 
