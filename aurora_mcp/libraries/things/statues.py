@@ -9,7 +9,10 @@ from recipes import shape
 OF = re.compile(r"\b(?P<word>statue|sculpture|monument)(?P<many>s?) (?:of|to|showing|depicting) (?P<whom>(?:(?:an?|the|two|three|four|some|our|their) )?(?:(?!(?:of|with|in|on|at|and|by|from|to|for|near|next|beside|behind|before|between|around|who|that|which|is|are|stands?|standing|holding|carrying|bearing|facing|made|about)\b)[^\W\d][\w'’-]* ?){1,6})", re.I)
 JUG = re.compile(r"\s*,?\s*(?:with|who (?:holds|carries)|holding|carrying|bearing|and) (?:an? |the |her )?(?:(?!and\b)[a-z]+ )?(?:jugs?|pitchers?|amphoras?|ewers?|urns?|vases?|jars?)\b", re.I)
 WHO = {"knight": "knights?|warriors?|soldiers?|guards?|guardians?|paladins?|crusaders?|templars?", "king": "kings?|emperors?|monarchs?", "queen": "queens?|empress(?:es)?",
-       "woman": "women|woman|maidens?|girls?|goddess(?:es)?|lad(?:y|ies)|priestess(?:es)?|nymphs?|muses?|heroines?|princess(?:es)?", "angel": "angels?|seraphs?", "lion": "lions?"}
+       "woman": "women|woman|maidens?|girls?|goddess(?:es)?|lad(?:y|ies)|priestess(?:es)?|nymphs?|muses?|heroines?|princess(?:es)?", "angel": "angels?|seraphs?", "lion": "lions?", "horse": "horses?|stallions?|mares?|steeds?",
+       "unicorn": "unicorns?", "dolphin": "dolphins?"}  # the last three: beasts.py
+BEASTS = ("horse", "unicorn", "dolphin")
+OF_WHAT = "(?:(?<=stone )|(?<=marble )|(?<=bronze )|(?<=granite ))"  # "a bronze horse" is one without the word statue
 
 
 def of_each(whom):
@@ -23,7 +26,8 @@ def plain(text):
     if not (hit := OF.search(text)):
         return text, ""
     who = next((name for name, said in WHO.items() if re.search(rf"\b(?:{said})\b", hit["whom"], re.I)), None)
-    if not who or re.search(rf"\b(?:{WHO[who]})['’]", hit["whom"], re.I) or re.search(r"\b(?:head|bust|skull|sword|horse|dragon|hand)s?\b", hit["whom"], re.I):
+    if not who or re.search(rf"\b(?:{WHO[who]})['’]", hit["whom"], re.I) or re.search(rf"\b(?:head|bust|skull|sword|{'' if who == 'horse' else 'horse|'}dragon|hand)s?\b", hit["whom"], re.I) or who in BEASTS and (
+            re.search(rf"['’]|\b(?:{WHO[who]})\s+\w", hit["whom"], re.I) or RIDDEN.match(text, hit.end() - (hit[0][-1] == " "))):
         return text, ""
     end, jug = hit.end(), JUG.match(text, hit.end() - (hit[0][-1] == " ")) if who == "woman" else None
     if jug:
@@ -32,6 +36,7 @@ def plain(text):
 
 
 OTHERS = re.compile(r"\b(?:dwar(?:f|ves|ven)|dwarfs|el(?:f|ves|ven|fin)|half-?\w+|halflings?|gnom\w+|orc\w*|goblins?|hobgoblins?|kobolds?|trolls?|ogres?|giants?|demons?|devils?|skeletons?|skeletal|undead|lich|vampires?|drow|centaurs?|mer\w+|lizard\w*|cats?|snakes?|child|two|three|four)\b", re.I)
+RIDDEN = re.compile(r"\s*(?:and|with|under|carrying|bearing) (?:an? |the |its |his |her )?(?:[\w-]+ )?(?:riders?|knights?|kings?|queens?|warriors?|m[ae]n|wom[ae]n|girls?|boys?|child|children)\b", re.I)  # that is a horse with somebody on it
 NOT_SO = re.compile(r"\s*(?:(?:on|riding|who rides) (?:an? |the |his |her )?(?:[\w-]+ )?(?:horse|horseback|steed|pony|dragon|throne|griffin|chair|wolf|boar)|and (?:his|her)|(?:with|holding|carrying|who (?:holds|carries)) (?P<what>.+))", re.I)
 
 
@@ -48,7 +53,8 @@ def ours(text):
 
 
 HAS = {"knight statue": "swords?|helmets?|helm|visor|cloak|cape|armou?r|plate|closed", "king statue": "crowns?|crowned|scept(?:er|re)|orb|beard(?:ed)?|cloak|robes?", "queen statue": "crowns?|crowned|scept(?:er|re)|orb|gown|robes?|cloak",
-       "woman statue": "gown|dress|robes?", "jug bearer": "shoulder|gown|dress|water", "angel statue": "wings?|winged|praying|prays|hands|robes?", "lion statue": "mane|sits|sitting|seated"}  # what each has anyway
+       "woman statue": "gown|dress|robes?", "jug bearer": "shoulder|gown|dress|water", "angel statue": "wings?|winged|praying|prays|hands|robes?", "lion statue": "mane|sits|sitting|seated", "horse statue": "mane|tail|hoo(?:f|ves)|walks|walking|trots|trotting|prancing",
+       "unicorn statue": "horns?|horned|mane|tail|beard|hoo(?:f|ves)|walks|walking|prancing", "dolphin statue": "leaps|leaping|jumps|jumping|waves?|fins?"}  # what each has anyway
 
 
 def said(who):

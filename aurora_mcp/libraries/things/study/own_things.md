@@ -47,7 +47,7 @@ A good sentence says what it is, what it is made of, and what is special about i
 | A feast, a farm, a stage | maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery, rose arch, winch, wig, herbs, sledge, hammock |
 | A yard, a harbor, a house | barrier, boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock, mantel clock, pool, bathtub, cradle, trapdoor, parcel, pillow |
 | A hall, a temple, a market | piano, grand piano, organ, idol, grindstone, market cross |
-| Statues on a pedestal | knight statue, king statue, queen statue, woman statue, jug bearer, angel statue, lion statue |
+| Statues on a pedestal | knight statue, king statue, queen statue, woman statue, jug bearer, angel statue, lion statue, horse statue, unicorn statue, dolphin statue |
 | For a story | star chart, roasted chestnuts, bag of chestnuts, mittens, pearl, roasting spit |
 | Small things for a table | coin stacks, playing cards, dice |
 | Work | anvil, ladder, wheel, lever, bell, target, cage, pickaxe, shovel |

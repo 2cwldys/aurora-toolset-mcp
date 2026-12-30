@@ -1412,5 +1412,6 @@ import grown  # noqa: E402,F401  trees and hedges
 import handy  # noqa: E402,F401  and these
 import stately  # noqa: E402,F401  a piano, an organ, an idol, a grindstone, a market cross
 import statues  # noqa: E402,F401  a knight, a king, a queen, women, an angel and a lion on pedestals
+import beasts  # noqa: E402,F401  a horse, a unicorn and a dolphin beside them
 import drowned  # noqa: E402,F401  a cracked pillar, an amphora, nets that dry, a skull on a pole, an octopus idol, a boardwalk, water lilies
 import tales  # noqa: E402,F401  a star chart, chestnuts, mittens, a pearl, a roast on a spit

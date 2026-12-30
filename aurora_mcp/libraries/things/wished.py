@@ -230,7 +230,7 @@ ON_THIS = re.compile(rf"(?<![\w'’-])(?P<at>(?:up)?on\s+(?P<its>(?:an?|the)\s+{
 
 
 OF_STONE = r"(?:(?:white|black|gr[ae]y|green|red|pale|dark)\s+)?(?:stone|marble|granite|limestone|sandstone|bronze|alabaster|basalt|obsidian|jade|brass|copper|iron|gold(?:en)?|silver)"
-BEASTS = r"horses?|stallions?|dolphins?|eagles?|falcons?|ravens?|owls?|wolf|wolves|bears?|bulls?|boars?|dogs?|hounds?|cats?|panthers?|tigers?|leopards?|serpents?|snakes?|stags?|deer|elephants?|fish(?:es)?|swans?|frogs?|toads?|turtles?|rams?|griffins?|gryphons?|sphinx(?:es)?|unicorns?"
+BEASTS = r"eagles?|falcons?|ravens?|owls?|wolf|wolves|bears?|bulls?|boars?|dogs?|hounds?|cats?|panthers?|tigers?|leopards?|serpents?|snakes?|stags?|deer|elephants?|fish(?:es)?|swans?|frogs?|toads?|turtles?|rams?|griffins?|gryphons?|sphinx(?:es)?"  # of these we have no shape
 WHOM = "|".join(statues.WHO.values())
 METAL_FOLK = re.compile(r"(?:gold(?:en)?|silver|copper|brass|bronze|iron)$", re.I)  # "a golden lion" is a lion of that color, and "an iron guard" one of the Iron Guard: only a city's bronze stands on a square
 CARVED = re.compile(rf"(?<![\w'’-])(?P<what>(?:(?P<many>{A_FEW})\s+)(?:(?!(?:and|or|of|with|wood|wooden)\b)[a-z][\w'’-]*\s+){{0,2}}?(?P<of>{OF_STONE})\s+(?:(?:winged|old|great|roaring|sleeping|sitting|kneeling|praying|weeping|armou?red)\s+)?(?:(?P<whom>{WHOM})|(?P<beast>{BEASTS})))(?![\w'’-])"
@@ -247,7 +247,7 @@ def carved_as(what):
     noun = furniture.one_of((hit["whom"] or hit["beast"]).lower())
     many = demands.number(what, (hit["whom"] or hit["beast"]).lower())
     first = "a statue" if many == 1 else f"{many} statues"
-    return f"{first} of {'an' if noun[0] in 'aeiou' else 'a'} {noun}, of {hit['of'].lower()}"
+    return f"{first} of {'an' if re.match('(?!uni)[aeiou]', noun) else 'a'} {noun}, of {hit['of'].lower()}"
 
 
 def carved(wish, so_far=()):

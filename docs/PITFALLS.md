@@ -4322,3 +4322,5 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Six pillars for a temple stood in one heap** (`interiors.along`, `jobs.is_called`): many of the same thing go to open floor beside each other, as a crowd does. Four pillars or more stand in two rows from the way in to
   the head of the room, and "in two rows", "in a row" and "two rows of four pillars" are heard for all things. What a room can't hold in rows is put where there is floor. Tests: `test_pillars_stand_in_two_rows_along_the_room`,
   `test_things_in_rows`.
+- **"A bronze horse" was any statue** (`beasts.py`): the game has no horse, no unicorn and no dolphin of stone, so `furnish` put up what it calls a statue. They have shapes of their own now. A body goes up from its lower end in there,
+  since the picture on it is darkest where it begins: legs built from the haunch down left a dark patch in the middle of the horse. Tests: `test_beasts_of_stone_have_a_shape`, `test_a_horse_stands_on_three_legs_and_looks_ahead`.

@@ -159,6 +159,13 @@ class Wished(unittest.TestCase):
             self.assertEqual((said[1][0], said[1][1]), (at, said[0][0]))
         self.assertIn('what="An old clock in the corner"', wished.hears("An old clock stands in the corner.", (demands.Demand("x", "mood"),))[0].how)
 
+    def test_beasts_of_stone_have_a_shape(self):
+        """"A bronze horse" and "four stone dolphins" were any statue that the game has, and nobody saw a horse"""
+        for wish, how in (("A square with a bronze horse.", 'make_thing(what="a statue of a horse, of bronze", area="AREA")'), ("A plaza with four stone dolphins.", 'make_thing(what="4 statues of a dolphin, of stone", area="AREA")'),
+                          ("A temple with a marble unicorn.", 'make_thing(what="a statue of a unicorn, of marble", area="AREA")'), ("A square with a bronze eagle.", 'furnish(area="AREA", what="a statue")')):
+            self.assertEqual([one.how for one in wished.carved(wish)], [how], wish)
+        self.assertEqual(wished.carved("A golden horse grazes in a meadow."), [])
+
     def test_things_in_rows(self):
         """"Two rows of pillars" were two of something, and of "six pillars in two rows" the rows were left over"""
         heard = lambda wish: [(one.words, one.many, one.about, re.search(r'what="([^"]+)"', one.how)[1]) for one in wished.lined_up(wish)]
