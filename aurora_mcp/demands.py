@@ -450,6 +450,16 @@ class Ledger:
 BY_SOMEBODY = re.compile(r'^furnish\([^\n]*?what="[^"]*?\b(?:behind|before|beside|next to|near|in front of|above|over)\s+(?:(?:the|an?|his|her|their)\s+)?([^",]+)"', re.I)  # "a painting behind the judge"
 
 
+KEEPS = re.compile(r"\s+(?:(?:who|also|now|still)\s+)*(?:sells?|offers?|trades?|deals?|keeps?|runs?|has|have)\b")
+
+
+def made_with(one):
+    """By which words somebody is known whom this brings along, in small letters: a person, or whoever keeps a new shop, "the merchant Ada sells wool" """
+    if one.kind == "shop" and (who := KEEPS.split(one.words, maxsplit=1)[0]) != one.words:
+        return {word.lower() for word in known_by(who)}
+    return {word.lower() for word in known_as(one)} if one.kind == "person" else set()
+
+
 def in_order(some):
     """As they are made: the kinds one after another, and in each as they were said. What nobody knows comes last, and a cellar comes after the house in which it is"""
     own = lambda one: (KINDS.index(one.kind) if one.kind in KINDS else len(KINDS), one.start)
@@ -463,7 +473,7 @@ def in_order(some):
         first = one.how.split("\n")[0]
         if one.kind in KINDS and (hit := re.search(r'next_to"?\s*[:=]\s*"([^"]+)"', first) or BY_SOMEBODY.match(first)) and one.kind != "person":
             said = {hit[1].lower()} | ({" ".join(hit[1].lower().split()[-n:]) for n in (1, 2)} if hit.re is BY_SOMEBODY else set())  # "before Judge Harrow" is before Harrow, too
-            who = next((each for each in some if each.kind == "person" and each.many and said & {word.lower() for word in known_as(each)}), None)
+            who = next((each for each in some if each.many and said & made_with(each)), None)
             if who and own(who) > own(one):
                 beside[one] = who
 

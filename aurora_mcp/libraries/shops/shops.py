@@ -522,9 +522,14 @@ def may_be_made(site, offer):
     return bool(SOMEBODY_NEW.match(offer.who) or trading.somebody(offer.who) and not elsewhere(site, offer.who))
 
 
+WITH_NAME = re.compile(r"(?P<who>(?:[a-z][\w'-]*\s+)+)(?<!from )(?<!of )(?<!in )(?<!at )(?<!near )(?<!called )(?<!named )(?P<name>[A-ZÀ-Þ][\w'-]*(?:\s+[A-ZÀ-Þ][\w'-]*)*)")
+
+
 def as_new(who):
+    """How somebody is asked for who is still to be made: "the smith" is a smith, and "the merchant Ada" is Ada, a merchant"""
     who = re.sub(r"^(?:the|his|her|their|our|my)\s+", "a ", who, flags=re.I)
-    return re.sub(r"^a\s+(?=[aeiou])", "an ", who, flags=re.I)
+    who = re.sub(r"^a\s+(?=[aeiou])", "an ", who, flags=re.I)
+    return f"{hit['name']}: {hit['who'].strip()}" if (hit := WITH_NAME.fullmatch(who[:1].lower() + who[1:])) else who
 
 
 def those_new(before, now):

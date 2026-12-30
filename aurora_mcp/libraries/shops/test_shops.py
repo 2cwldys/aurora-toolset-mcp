@@ -471,6 +471,13 @@ class OnPaper(unittest.TestCase):
         for one in homemade.THINGS:
             self.assertTrue(not one.said and any(other.said and other.kind == one.kind for other in homemade.THINGS) or any(re.fullmatch(one.said, word, re.I) for word in (one.kind, one.kind.split(" and ")[0], one.name)), one)
 
+    def test_the_merchant_ada_is_ada(self):
+        """She was called Merchant Ada, and nothing could hang behind Ada"""
+        for said, asked in (("The merchant Ada", "Ada: a merchant"), ("the old apple seller Rosa Brown", "Rosa Brown: an old apple seller"), ("the smith", "a smith"), ("A merchant from Waterdeep", "A merchant from Waterdeep"),
+                            ("a man called Ada", "a man called Ada"), ("Ada", "Ada"), ("Old Marta: a fat innkeeper", "Old Marta: a fat innkeeper"), ("three merchants", "three merchants")):
+            with self.subTest(said):
+                self.assertEqual(shops.as_new(said), asked)
+
     def test_whoever_is_missing_is_made(self):
         with paper.opened(world()) as module:
             module.call("new_area", name="Keep", tileset="tkeep", rooms="a hall")

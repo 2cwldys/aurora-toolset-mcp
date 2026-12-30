@@ -106,6 +106,9 @@ class Demands(unittest.TestCase):
         some = [Demand("a merchant", "person", start=0, state=demands.MISSING), Demand("wool", "thing", start=17, how=cloth, state=demands.MISSING), Demand("a wolf", "person", start=30, state=demands.MISSING),
                 Demand("a cart", "thing", start=40, state=demands.MISSING), Demand("red", "looks", start=50, about="a wolf", state=demands.MISSING)]
         self.assertEqual([one.words for one in demands.in_order(some)], ["a cart", "a merchant", "a wolf", "wool", "red"])
+        shop = demands.Demand("The merchant Ada sells wool", "shop", 1, "", 0, how='make_shop(area="AREA", what="The merchant Ada sells wool")')  # whoever keeps a shop comes with it
+        shield = demands.Demand("A shield", "thing", 1, "", 29, how='furnish(area="AREA", what="A shield hangs behind Ada")')
+        self.assertEqual([one.words for one in demands.in_order([shop, shield])], ["The merchant Ada sells wool", "A shield"])
         self.assertEqual([one.words for one in demands.next_ones(some)], ["a cart"])
         self.assertEqual([one.words for one in demands.next_ones(some[:1] + some[2:3] + some[1:2])], ["a merchant", "a wolf"])
 

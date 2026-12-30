@@ -1299,6 +1299,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **Whoever keeps a shop is a person, too** (`demands.in_order`, `demands.made_with`): the shield behind Ada was asked for three times before her shop, for only a demand of the kind "person" was taken
+  for somebody. What stands beside, behind or before a shopkeeper waits for the shop. Test: `test_goods_wait_for_their_merchant`.
+- **"The merchant Ada sells wool" made somebody called Merchant Ada** (`shops.as_new`), and a shield "behind Ada" found nobody. Who is told by a trade and a name gets that name, and the trade says
+  what they are. Test: `test_the_merchant_ada_is_ada`.
 - **"A spell Ice Burst: shards of ice fly ..." was made as Arcane Burst** (`spellbook.name_in`): only a name at the very beginning or behind "called" was one, and most people say what it is first. "A
   new spell Ice Burst, ..." and "make a cold spell Ice Burst that ..." have it now, too. "New spell: a ball of fire" has none, for these two words aren't a name. Test:
   `test_which_sentences_are_spells`.
