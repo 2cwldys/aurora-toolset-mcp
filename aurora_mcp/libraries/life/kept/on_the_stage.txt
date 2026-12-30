@@ -1,0 +1,127 @@
+# the mayor stands on the boards of a stage, and is named once the stage is gone
+world: test_smallgame.world
+call: new_area(name="Market Hall", tileset="tkeep", width=6, height=6, rooms="a market hall with a fireplace")
+call: make_thing(what="a wooden stage in the middle", area="Market Hall")
+call: make_person(area="Market Hall", who="the mayor stands on the stage")
+call: set_properties(what="Market Hall > Wooden Stage", values={"Remove": True})
+call: review_area(area="Market Hall")
+shows: equipment wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, life tilesense.REMARKS, people shelf.FOLK, rooms shelf.PLANNERS, things shelf.MAKERS
+accepted: after update 626, 2026-12-30, 49deea99: the first one
+---
+said 1
+  - Made and saved: markethall (Market Hall), Keep, 6 x 6 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 25, y 5, to 2
+  - 2: Market hall, about 5 x 4 tiles, middle at x 25, y 40, to 1
+  - Exit 1 at tile (2, 0), turned 3x
+  - Doors: in 1 doorways
+  - Room 2 is furnished as a shop, plain: 1 counter, 2 bookcases, 1 chest, 2 sideboards, 2 side tables, 2 cloths, 2 crates, 2 pots, 1 barrel, 2 sacks, 1 weapon rack, 1 rug, 3 shields, 4 torches, 1 fireplace. Spots: counter 7.7, 40; fireplace 18.2, 24.8; open floor 20 x 28 m around 18.2, 40.4
+  - Every room can be reached on foot.
+  - Players begin in Market Hall at 25.0, 5.0, looking east
+  - 1 door in Market Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (21.0, 5.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Placed in markethall and saved, nothing more to do: OK: placeable Wooden Stage at (25, 40) m.
+  - Made 'Wooden Stage', blueprint wooden_stage, scenery, 3.00 x 3.00 x 0.80 m. Platform, 3.00 x 3.00 x 0.80 m, of wooden, pattern planks. Size 3.00 x 3.00 x 0.80 m (wide, deep, tall), 624 triangles. People walk around it, and whom make_person puts "on the stage" stands on it. placeables.2da row 228, blueprint wooden_stage, static.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - To change it: make_thing again with name='Wooden Stage'. To go on by hand in Blender: HOME/data/for_blender/things/wooden_stage.glb, then make_placeable.
+  picture: 990 x 346
+    | #333947 #333846 #333846 #333947
+    | #574d48 #55473d #50443d #3e3b3f
+    | #403e44 #373943 #383a43 #363a47
+    | #313744 #313643 #313643 #303542
+said 3
+  - Made 'Mayor', blueprint mayor: Human man, Commoner 1, True Neutral. Chosen or said: head 5; skin fair; hair auburn; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Dark Blue Doublet and Gray Trousers.
+  - In markethall and saved, nothing more to do:
+  - Mayor: stand on the stage, (25.9, 40.0)
+  - new item dark_blue (Dark Blue Doublet and Gray Trousers), put together from pieces of the game
+said 4
+  - Set and saved: Wooden Stage is gone from Market Hall
+said 5
+  - IMPORTANT: mayor at (25.9, 40.0): 0.8 m above the ground, and no stage is below any more. make_person with "... stands on the stage" puts them on it, any other place back on the ground
+  - Maybe: Corridor ends in the open on tile (3, 2): lead it to a building, another path or the border, or give the end a reason, such as a camp or a ruin.
+  - Maybe: The same tile lies beside itself 5 times (walls up to 3 m). Another look in between: do "look" with "varied".
+  - Tiles with buildings and features 3%, roads, streams and walls 11%, bare ground 53%, trees 0%, water 0%, rocks 0%.
+  - Nothing at all is heard in it: no music, no background, no sound.
+  picture: 1095 x 1100
+    | #a08b75 #a08b75 #a08b75 #a08b75
+    | #a68e74 #a68e74 #a68e74 #a68e74
+    | #5c534e #5c534e #635952 #635952
+    | #20242f #252832 #55504e #2d2f36
+module
+  au_barred.nss: as in libraries/life/scripts
+  au_life.nss: as in libraries/life/scripts
+  dark_blue.uti
+    fields: BaseItem 2, Cloth1Color 21, Cloth2Color 25, Identified 1, Leather1Color 25, Leather2Color 21, LocalizedName "Dark Blue Doublet and Gray Trousers", Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 8, LFArm 8, LFoot 6, LHand 2, LShin 3, LThigh 8, Neck 1, Pelvis 26, RBicep 8, RFArm 8, RFoot 6, RHand 2, RShin 3, RThigh 8, Torso 50
+  markethall.are: "Market Hall", tileset tkeep, 6 x 6 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 2 0, turned 3
+    tiles, north on top: number/turns^height
+      | 6/1 14/0 14/0 14/0 6/0 0/3
+      | 14/1 33/3 33/2 33/1 14/3 0/0
+      | 14/1 33/2 33/1 33/0 14/3 0/0
+      | 6/2 14/2 14/2 15/2 6/3 0/0
+      | 0/0 0/1 0/2 3/0 0/2 0/0
+      | 0/3 0/2 39/3 2/1 0/1 0/1
+    lights: a is 4 14 3 3
+  markethall.git
+    creature mayor: at 25.9 40.0, 270°, moved 0.00 0.00 0.80, ScriptHeartbeat au_life
+      VarTable: AU_DO stand, AU_HIGH 0.80
+    door nw_door_normal: at 21.0 5.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable plc_barrel: at 27.9 26.1, 188°
+    placeable plc_bltofcloth: at 19.5 25.5, 180°
+    placeable plc_bltofcloth: at 44.5 40.8, 270°
+    placeable plc_bookshelf: at 5.3 40.0, 90°
+    placeable plc_bookshelf: at 5.3 41.5, 90°
+    placeable plc_box1: at 38.5 54.5, 0°
+    placeable plc_box4: at 27.5 25.5, 180°
+    placeable plc_cabinet: at 25.0 54.5, 0°
+    placeable plc_cabinet: at 40.5 25.5, 180°
+    placeable plc_chest1: at 34.4 23.2, 90°
+    placeable plc_sacks: at 37.5 54.5, 350°
+    placeable plc_sacks: at 38.0 53.7, 8°
+    placeable plc_table: at 29.0 33.4, 90°
+    placeable plc_table: at 29.0 46.6, 90°
+    placeable plc_weaponrack: at 44.5 39.8, 270°
+    placeable tm_pl_basket01: at 29.0 46.6, 0.9 up, 311°
+    placeable tm_pl_btlclear: at 29.0 33.4, 0.9 up, 10°
+    placeable tm_pl_candle05: at 7.7 40.8, 0.9 up, 336°
+    placeable tm_pl_fireplace2: at 18.2 24.8, 180°, 0.62 times as large
+    placeable tm_pl_mugbrnfl: at 29.0 32.8, 0.9 up, 232°
+    placeable tm_pl_mugbrnfl: at 29.0 47.2, 0.9 up, 322°
+    placeable tm_pl_potclaymed: at 26.6 25.3, 186°
+    placeable tm_pl_potclaymed: at 28.5 25.3, 192°
+    placeable x0_hangshield: at 19.5 25.3, 180°
+    placeable x0_hangshield: at 40.5 25.3, 180°
+    placeable x0_hangshield: at 44.7 40.0, 270°
+    placeable x0_ruglarge: at 29.0 40.0, 180°
+    placeable x0_scales: at 7.7 39.4, 0.9 up, 59°, 0.60 times as large
+    placeable x3_plc_table001: at 7.7 40.0, 90°, LocName "Counter"
+      VarTable: AU_GOES_FOR counter
+    placeable x3_plc_torch003: at 24.2 54.6, 0°
+    placeable x3_plc_torch003: at 35.6 23.2, 270°
+    placeable x3_plc_torch003: at 42.0 25.4, 180°
+    placeable x3_plc_torch003: at 44.6 41.0, 270°
+  mayor.utc
+    fields: Appearance_Head 5, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Mayor", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 6, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: dark_blue
+    FeatList: 0
+    SkillList
+  module.ifo: Mod_Entry_Area markethall, Mod_Entry_Dir_X 1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 25.00, Mod_Entry_Y 5.00
+    Mod_HakList: my_things
+  wooden_stage.utp: Appearance 228, CurrentHP 15, Faction 1, HP 15, Hardness 5, LocName "Wooden Stage", Static 1
+hak my_things
+  placeables.2da: 229 rows
+    row 228, new: Label "Wooden Stage", ModelName wooden_stage
+  wooden_stage.dds: 1024 x 1024
+    | #805a34 #825b35 #624426 #644627
+    | #825b35 #855e37 #5f4225 #644627
+    | #654628 #634527 #74502e #7b5531
+    | #77532f #7b5531 #7b5531 #7b5531
+  wooden_stage.mdl: 624 triangles, 3.00 x 3.00 x 0.80 m
+    pictures: wooden_stage 624 triangles
+  wooden_stage.pwk: 8 triangles, 3.00 x 3.00 x 0.00 m, ground 7 8 triangles
