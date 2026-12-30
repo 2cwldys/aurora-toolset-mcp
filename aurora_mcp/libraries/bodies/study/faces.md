@@ -44,6 +44,17 @@ make_person(who="thinner eyebrows and a smaller nose", name="Marta")
 
 <img src="../../../../docs/images/faces_wreaths.webp" alt="Four people side by side: a woman with red hair and a wreath of daisies, a dwarf in a green coat with violets, a man in white with a golden laurel wreath, an elven lady in blue with white roses" width="100%">
 
+**6. Children look like children.** They have large eyes low in a round face, a small nose and full cheeks. The game has two of them, a boy and a girl of one piece who are the same everywhere. These have a face each, for every people of the game, and clothes in the colors you say: a smock, or a shirt with trousers.
+
+<img src="../../../../docs/images/faces_children.webp" alt="Seven children side by side on a village green, before a tree in bloom and a stone cross: a girl with blond braids in red, an elf boy in green, a dwarf boy with red hair in brown, a gnome girl with long blond hair in blue, a halfling boy in yellow, a half-elf girl with two dark braids in purple, a half-orc boy with black hair in gray" width="100%">
+
+```python
+make_person(who="an elf boy with brown hair in a green shirt", area="The Gilded Goose")
+make_person(who="three children who laugh", area="The Gilded Goose")
+```
+
+*"The game's own girl"* brings the one that you know. A child takes one to two seconds, for its face is painted anew.
+
 <details><summary><b>All words for a face</b></summary>
 
 | | Words |
@@ -57,7 +68,7 @@ make_person(who="thinner eyebrows and a smaller nose", name="Marta")
 | Jaw and chin | a strong or narrow jaw; a pointed, strong or weak chin |
 | Cheeks and forehead | high cheekbones, hollow cheeks; a high, low or sloping forehead |
 | One eye | *"with one eye"*, *"a blind eye"*, *"an eye patch over her right eye"*: a black patch on a band, for men, women and children. Without a side it is the left eye |
-| Children | *"a girl with braids"*, *"a boy with an eye patch"*: they get a young head, and the hair that you say grows on it |
+| Children | *"a girl with braids"*, *"a gnome girl"*, *"a boy with an eye patch"*: a child's face of that people, and the hair that you say grows on it |
 | Skin | freckles, stubble, scars, war paint, painted lips and eyelids |
 | Ears | big, pointed |
 
