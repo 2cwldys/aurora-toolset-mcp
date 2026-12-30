@@ -56,6 +56,7 @@ make_person(who="thinner eyebrows and a smaller nose", name="Marta")
 | Mouth | full or thin lips, a wide or small mouth |
 | Jaw and chin | a strong or narrow jaw; a pointed, strong or weak chin |
 | Cheeks and forehead | high cheekbones, hollow cheeks; a high, low or sloping forehead |
+| One eye | *"with one eye"*, *"a blind eye"*: a patch on a band, for men and for women |
 | Skin | freckles, stubble, scars, war paint, painted lips and eyelids |
 | Ears | big, pointed |
 

@@ -32,7 +32,7 @@ export async function gallery(back, wish, at = '') {
 
   async function about_(name) {
     const top = cards.scrollTop, { title, about, picture, address, says } = await read('choices', `gallery ${name}`);
-    const list = element('ul', undefined, { className: 'says' });
+    const list = element('ul', undefined, { className: 'speeches' });
     for (const [words, what] of says) {
       const row = element('li'), take = (label, hint, does) => { const button = element('button', label, { type: 'button', title: hint }); button.addEventListener('click', does); return button; };
       row.append(element('q', words), ...(what ? [element('span', what)] : []), take('Copy', 'To say it to your agent', async (event) => { await copied(words); event.target.textContent = 'Copied'; }),

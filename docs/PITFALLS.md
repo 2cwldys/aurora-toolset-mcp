@@ -528,6 +528,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **What a test makes after its made-up game is closed is made with the real one** (`test_farmyard.py`): two pigs were made one line below the `with paper.opened(...)`. Here that was green, for the
+  game is installed; on GitHub there was no picture for their skin. Whoever asks for something that takes pictures, models or tables does it inside of the block. As GitHub sees it:
+  `workflow_harness/as_github.py . windows FILE`. Test: `test_pigs_in_a_farmyard_are_alive`.
+- **A text field whose text was just put in has its caret at the end** (`with_used.mjs`): a click test waited for `selectionStart > 0`, took that for the line that should be marked, and read an empty
+  text. It was green for days and red on a busy computer. Whoever waits for a marked line waits for `selectionEnd > selectionStart`. Test: `test_where_it_is_used_and_a_click_goes_there`.
 - **A test asked that the very same browser goes on drawing, and GitHub's computer was too slow for it** (`test_page.py`): one that waits for the next picture and doesn't say within five seconds that it
   has heard is replaced. That is right, for else a picture is waited for in vain. But the test compared what an old browser and a fresh one draw, so a replaced one was a failure there. Whoever tests
   what a part does over some time gives its clocks a time of their own (`mock.patch.multiple(browser, HEARS=300, IDLE=900, roomy=...)`), and tests the replacing in a test for just that.
@@ -3221,6 +3226,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A door that shuts itself after 0.3 seconds was shut before the test had knocked** (`toolset/test_home.py`), once on GitHub and never here: one door had to do for both questions, whether the code
+  of before is refused and whether the door shuts itself, and the first `fetch` of a Node that has just begun took longer than the door stayed open. What has to stay open gets its real time, and what
+  has to end is another door with a short one, for which the test waits until it is over, not for a fixed time (`test_a_code_grows_old_and_a_door_through_which_nobody_came_shuts_itself`).
+- **In a small window one button stands in a row of its own** (`look.css`): the row was measured with the short word "Show", and it says "Show (cut at 2 m)" as soon as walls are cut off. Whoever
+  measures whether a row fits first lets each button say the longest that it can say. Test: `test_by_hand.ByHand.test_the_window_fits_at_each_size_and_all_of_it_is_in_the_menus`.
+- **What a script says is squeezed into a column as narrow as the seconds** (`look.css`): two parts of the page had the class `says`, a list of sentences and a line that is spoken, and the rules of
+  the one held for the other. No test saw it, for the words were all there. A class that has rules of its own without a place before it (`.says span`) gets a name that no other script of the page
+  gives, and a test measures where the words begin. Test: `test_by_hand.ByHand.test_a_script_is_written_compiled_and_mended`.
 - **The window opened in the same small size each time, however somebody had left it** (`window.mjs: keep`). A browser remembers that by the address, and ours has another secret word in it each time.
   The page tells its size, and `window.json` keeps it. Test: `test_it_opens_large_and_later_as_somebody_left_it`.
 - **The bar at the top pushed all of the page to the right in a narrow window** (`look.css: body`). A grid without columns becomes as wide as what can't shrink in it. `minmax(0, 1fr)` holds it, for
@@ -3787,6 +3800,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A check that was red after ten minutes had to run on for an hour** (`harness.py`): what was green was only written down at its end, so whoever stopped it to begin again with the mend had to do
   three hundred parts once more. They are written down every half minute now, in one piece, so that nobody finds half a file. A test file that has a second half with the game counts only after both:
   before that nobody knows whether it is green. Test: `test_what_was_green_is_kept_though_the_check_is_stopped`.
+- **The small checks before a push were green, and three jobs on GitHub red**: a list of the files that may work in windows (`test_editors.py`), a wish that is heard in another way than before
+  (`test_listened.py`), and a test that needed the game's pictures. None of these files had been changed, or none was run as GitHub runs it. Whoever adds a file to the engine runs all tests that look
+  at the engine as a whole, and whoever changes how wishes are heard runs `libraries/*/test_*.py` of all who hear them. Test: `test_only_a_few_files_work_in_windows`.
 - **A file that a page newly imports has to stand in the line `# covers:` of each job that names the page** (`checks.yml`, the job docs): all tests were green, and the whole check was still red after
   half an hour, for `wikipage.js` had begun to use `copied.js`. A test of a few seconds follows the imports now. Test: `test_whoever_looks_at_a_page_file_looks_at_what_it_imports`.
 - **The check before a push took half of the processor, and somebody was playing** (`turns.py`: `fill_the_screen`): a game was known by the folder of a shop, by Windows' own list, or by its name in

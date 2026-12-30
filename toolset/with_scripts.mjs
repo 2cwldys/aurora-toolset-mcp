@@ -100,6 +100,7 @@ drive(async ({ call, run, shot }) => {
   await keys('F9'); // it is saved, compiled and played, without the game
   await until("document.querySelector('#read .trial .says')");
   const trial = () => run("return [...document.querySelectorAll('#read .trial li')].map((one) => one.innerText.trim())");
+  out.wide = await run("const all = [...document.querySelectorAll('#read .trial li')]; return all.map((one) => Math.round(one.lastChild.getBoundingClientRect().left - all[0].lastChild.getBoundingClientRect().left))");
   out.tried = [await trial(), await run("return [...document.querySelectorAll('#read .trial label')].map((one) => one.innerText.trim())")];
   await run("document.querySelector('#read .trial label input').click()");
   await until("document.querySelector('#read .trial .good')");

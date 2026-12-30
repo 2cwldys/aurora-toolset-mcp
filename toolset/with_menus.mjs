@@ -27,6 +27,8 @@ drive(async ({ call, run, shot }) => {
       }
     }
     const [note, side, list] = ['notice', 'right', 'left'].map((one) => at($(one)));
+    const rows = new Set([...document.querySelectorAll('#tools > button')].filter((one) => one.checkVisibility()).map((one) => Math.round(at(one).top)));
+    if (rows.size !== 1) all.push('the buttons below the picture stand in ' + rows.size + ' rows');
     if (note.right > side.left || note.left < list.right) all.push('the message hides what is beside the picture');
     if (document.documentElement.scrollWidth > document.documentElement.clientWidth) all.push('the page is wider than the window');
     return all;`);
@@ -35,6 +37,10 @@ drive(async ({ call, run, shot }) => {
   await until("document.querySelector('#tree [data-key^=\"thing:hall/creature/\"]')");
   await run("document.querySelector('#tree [data-key^=\"thing:hall/creature/\"]').click()");
   await until("$('right').dataset.of?.startsWith('thing:hall/creature/') && $('does').checkVisibility()");
+  await calm();
+  await run("$('layered').click(); [...document.querySelectorAll('#layers button')].find((one) => one.innerText === '2 m').click()");
+  await until("/2 m/.test($('layered').innerText)"); // its longest words
+  await run("if (!$('layers').hidden) $('layered').click()");
   await calm();
   for (const [wide, high] of [[1280, 800], [1480, 900], [1920, 1000], [2560, 1350], [3840, 2050]]) {
     await window_(wide, high);

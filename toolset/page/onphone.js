@@ -37,7 +37,7 @@ export function onPhone(back) {
       parts.push(box);
     } else parts.push(element('p', now.phones.length ? 'The code has been used. Each phone needs one of its own.' : 'The code is too old now.'));
     if (now.phones.length) {
-      const list = element('ul', undefined, { className: 'inside' });
+      const list = element('ul', undefined, { className: 'points' });
       for (const { name, since } of now.phones) list.append(element('li', `${name}, since ${new Date(since).toTimeString().slice(0, 5)}`));
       parts.push(element('h3', 'In here now'), list);
     }

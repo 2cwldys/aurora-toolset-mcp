@@ -22,6 +22,7 @@ OPEN, CLOSE = aurora_mcp.open_module, aurora_mcp.close_toolset  # as they are fo
 # Where the engine works in the windows of the Aurora toolset. Everything else asks its session and its jobs
 BY_HAND = {"aurora_mcp", "background", "compiler", "driver", "file_window", "forms", "jobs", "tables", "toolset"}
 STANDS_IN = {"byfiles", "rehearsal", "sheets", "triage"}  # they have something in the place of the windows
+THE_GAMES_OWN = {"gametour"}  # it photographs and closes the window of the game that it started itself: no editor has anything to do with that
 
 
 def names_in(kind):
@@ -63,7 +64,7 @@ class TheLine(unittest.TestCase):
     def test_only_a_few_files_work_in_windows(self):
         """Whoever needs a window somewhere else asks the session or the jobs. So another editor has only these to do in its own way"""
         by_hand = {path.stem for path in HERE.glob("*.py") if not path.stem.startswith("test_") and shelving.by_hand(path.read_text("utf-8"))}
-        self.assertEqual(by_hand, BY_HAND | STANDS_IN)
+        self.assertEqual(by_hand, BY_HAND | STANDS_IN | THE_GAMES_OWN)
 
 
 class AThirdOne(unittest.TestCase):
