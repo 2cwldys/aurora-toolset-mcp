@@ -19,6 +19,8 @@ You need no Blender for that, no table of the game and no editor for haks. Shape
 | *"A signpost pointing to Millbrook, Old Mine and Harbor"* | A post with a board for each |
 | *"A golden goblet on the Long Table"* | It stands on the table, where nothing else stands yet |
 | *"A dozen barrels"* | One barrel of your own, twelve times, in rows |
+| *"A hedge around the garden"*, *"a low fence around the well"* | It closes the place in, piece by piece, with one gap to come in. The answer names the spot of the gap |
+| *"Three trees"* | Three trees where nothing else stands. *"Among the trees"* means the wood that is there |
 | *"The chest shall be of black iron, with silver bands"* | The same chest looks different now, wherever it stands |
 | *"Make that gravestone half as large again, and turn it to the well"* | Only this one changes, all others stay |
 | *"I want the Crow Chest in my other module, too"* | It comes over, with its lock and its script |
