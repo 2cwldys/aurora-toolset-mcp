@@ -447,6 +447,9 @@ class Ledger:
         self.seen = None
 
 
+BY_SOMEBODY = re.compile(r'^furnish\([^\n]*?what="[^"]*?\b(?:behind|before|beside|next to|near|in front of|above|over)\s+(?:(?:the|an?|his|her|their)\s+)?([^",]+)"', re.I)  # "a painting behind the judge"
+
+
 def in_order(some):
     """As they are made: the kinds one after another, and in each as they were said. What nobody knows comes last, and a cellar comes after the house in which it is"""
     own = lambda one: (KINDS.index(one.kind) if one.kind in KINDS else len(KINDS), one.start)
@@ -457,8 +460,10 @@ def in_order(some):
 
     beside = {}  # what stands next to somebody comes after them: "a merchant sells wool"
     for one in some:
-        if one.kind in KINDS and (hit := re.search(r'next_to"?\s*[:=]\s*"([^"]+)"', one.how.split("\n")[0])) and one.kind != "person":
-            who = next((each for each in some if each.kind == "person" and each.many and hit[1].lower() in (word.lower() for word in known_as(each))), None)
+        first = one.how.split("\n")[0]
+        if one.kind in KINDS and (hit := re.search(r'next_to"?\s*[:=]\s*"([^"]+)"', first) or BY_SOMEBODY.match(first)) and one.kind != "person":
+            said = {hit[1].lower()} | ({" ".join(hit[1].lower().split()[-n:]) for n in (1, 2)} if hit.re is BY_SOMEBODY else set())  # "before Judge Harrow" is before Harrow, too
+            who = next((each for each in some if each.kind == "person" and each.many and said & {word.lower() for word in known_as(each)}), None)
             if who and own(who) > own(one):
                 beside[one] = who
 

@@ -2011,6 +2011,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A knight "in runed steel plate" wears the plate of the game, dyed, and "a jeweled longsword" is a plain one** (`armory.py`, `smithy.py`): our own names say "Runed", "Jeweled" and "Gold Trimmed",
   and nobody had looked whether these words are understood when somebody says them back. Tests give each name back to the library that made it; `paintbox.RUNED` is the one list of such words for
   runes.
+- **A painting is asked for before the judge is there, behind whom it hangs** (`demands.in_order`): things are made before people. What waits is what the first line of its call puts next to a
+  person, by `known_as`; "behind the counter" and "the guard post" keep their turn. Test: `test_what_hangs_behind_somebody_waits_for_them`.
 
 ## People and their things
 - **"Cora sweeps in the Old Mill", and she stood in the hall** (`libraries/life/living.py: read`): the area's own name was known, and then the sentence was read a second time without it. That went
