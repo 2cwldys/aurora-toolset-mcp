@@ -16,6 +16,7 @@ import naming
 import rooms
 import roomsense
 import ships
+import signs
 from demands import Demand
 
 NOUNS = rf"(?:{insides.PUBLIC}|{insides.WORKS}|{insides.SKY.pattern[2:-2]}|{insides.ROOF.pattern[2:-2]}|{rooms.KINDS.pattern[2:-2]}|(?:{'|'.join(words for words, _ in insides.ELSE)})|schools?|academ(?:y|ies)|universit(?:y|ies)|monaster(?:y|ies)|abbeys?|pass|squares?|gates?|arenas?|shores?|coasts?|hideouts?|hide-outs?|mills?|lairs?|dens?|dungeons?|lighthouses?|outposts?|{insides.FORT}|{insides.OTHER_WORDS})"
@@ -362,8 +363,9 @@ def houses(wish, main):
             continue
         start, end = phrase(wish, noun)
         name, words = CALLED.match(wish, end), wish[start:end]
-        if not KNOWN.search(wish[:start]) and (own or name or re.search(rf"\b(?:under|underneath|below|beneath|above)\s+the\s+{re.escape(noun[0])}\b", wish[end:], re.I) or HOLDS.match(wish, end)):
-            out.append(Site(name["name"][:1].upper() + name["name"][1:MOST] if name else titled(words), start, name.end() if name else end, words, f"{main.name} > {doorway(words)}"))
+        said = name["name"] if name else signs.of(wish, start)
+        if not KNOWN.search(wish[:start]) and (own or said or re.search(rf"\b(?:under|underneath|below|beneath|above)\s+the\s+{re.escape(noun[0])}\b", wish[end:], re.I) or HOLDS.match(wish, end)):
+            out.append(Site(said[:1].upper() + said[1:MOST] if said else titled(words), start, name.end() if name else end, words, f"{main.name} > {doorway(words)}"))
     return out
 
 
@@ -615,7 +617,7 @@ def call(wish, site, mine, doors=()):
         parts = [site.words]
     if site.of and re.search(r"\bruins?$", site.words, re.I):
         roof = "tdr01"  # there is one of the game's own for them
-    given = {"name": site.name, "tileset": roof or wild, "rooms": ", ".join(parts), "mood": light, "inside_of": site.of}
+    given = {"name": site.name, "tileset": roof or wild, "rooms": signs.bare(", ".join(parts), wish), "mood": light, "inside_of": site.of}
     return f"new_area({', '.join(f'{key}={quoted(value)}' for key, value in given.items() if value)})"
 
 
@@ -666,7 +668,7 @@ def settles(wish, some):
     some = [one._replace(kind="", how="", why=demands.UNHEARD) if one is land else one for one in some]
     place = belongs(wish, those)
     # A number is where in the wish somebody is found again: another place than the one where they are named first
-    at = lambda one: place(int(one.place)) if one.place.isdigit() else next((site.name for site in those if not site.level and site.start <= one.start < site.end and len(those) > 1), place(one.start))
+    at = lambda one: next((site.name for site in those if len(those) > 1 and not site.level and site.start == int(one.place)), "") or place(int(one.place)) if one.place.isdigit() else next((site.name for site in those if not site.level and site.start <= one.start < site.end and len(those) > 1), place(one.start))
     placed = [one._replace(place=at(one)) for one in some if one.kind in ("area", "mood") or one.kind == "room" and one.start == those[0].start and not any(other.kind == "area" and other.start == one.start for other in some) or one.kind == "looks" and CALLED.match(wish, one.start) or not any(site.start <= one.start and one.end <= site.end and site.start < site.end and not (one.kind == "person" and LIVES_IN.search(wish[site.start:one.start])) for site in those)]  # "a school" of "a school of magic". The name of an inn stands on its sign, too
     known = lambda one: any(other.kind == "room" and other.start < one.start and other.place == one.place and is_same(one.words, other.words) for other in placed) or any(site is not those[0] and site.start < one.start and is_same(one.words, site.words) for site in those)
     placed = [one for one in placed if not (one.kind == "room" and re.match(r"(?:the|his|her|their|its)\s", one.words, re.I) and known(one))]  # "in the library a ghost" after "a library"
@@ -752,15 +754,16 @@ def by_its_name(wish, main, placed):
     green = next((hit for hit in GREEN.finditer(wish) if hit.start("what") == main.start), None)
     full = main.words + (re.match(r"(?:\s+(?:(?:of|the)\s+)*[A-Z][\w'’-]*)*", wish[main.end:]) or [""])[0]
     hit = OWN_NAME.search(wish[:main.start]) or CALLED.match(wish, main.end) or BY_NAME.match(main.words) or BY_NAME.match(full) or TOWN_OF.match(full) or HELD_THERE.search(main.words) and IN_TOWN.match(wish, main.end) or green
-    name = re.sub(r"^the\s", "The ", " ".join(hit["name"].split()))[:MOST].strip() if hit else ""
+    said = signs.of(wish, main.start) or (hit["name"] if hit else "")
+    name = re.sub(r"^the\s", "The ", " ".join(said.split()))[:MOST].strip()
     if not name or name == main.name:
         return placed
-    bare = lambda words: re.sub(r"\s+of(?:\s+[A-Z][\w'’-]*)*(?=,|$)", "", words) if hit.re is TOWN_OF else words  # "an old city of Karsk" is an old city
-    out, what = [], re.sub(rf"^(?:{demands.FIRST}\s+)+", "", bare(main.words.removesuffix(hit["name"])), flags=re.I)
+    bare = lambda words: re.sub(r"\s+of(?:\s+[A-Z][\w'’-]*)*(?=,|$)", "", words) if hit and hit.re is TOWN_OF else words  # "an old city of Karsk" is an old city
+    out, what = [], re.sub(rf"^(?:{demands.FIRST}\s+)+", "", bare(signs.bare(main.words, wish).removesuffix(said)), flags=re.I)
     for one in placed:
         how = one.how.replace(f'inside_of="{main.name} > ', f'inside_of="{name} > ').replace(f'place(area="{main.name}"', f'place(area="{name}"')
         if made_so := re.search(rf'new_area\(name="{re.escape(main.name)}"(?P<file>, tileset="[^"]*")?(?:, rooms="(?P<rooms>[^"]*)")?', how):
-            has = bare((made_so["rooms"] or "").replace(hit["name"], ""))
+            has = bare((made_so["rooms"] or "").replace(said, ""))
             has = has if what.lower() in has.lower() else ", ".join(filter(None, (f"{'an' if what[:1].lower() in 'aeiou' else 'a'} {what}", has)))  # the name says no more what it is
             has = f"{has}, a {water['what'].lower()}" if (water := BY_WATER.search(wish[:main.start])) and water["what"].lower() not in has.lower() else has
             how = f'{how[:made_so.start()]}new_area(name="{name}"{made_so["file"] or ""}, rooms="{has}"{how[made_so.end():]}'

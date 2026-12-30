@@ -4317,3 +4317,5 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   nothing if it has no answer. A name that the palette doesn't have is told of where it is placed. Test: `test_what_the_palette_does_not_have_is_no_error_yet`.
 - **An amphora stood in a ring 8 cm too wide, and the blossoms of the water lilies hovered 4 cm over the pond** (`drowned.py`): seen from above, no picture shows it. `test_loose.py` measures it for each shape, so run
   that one, too, whenever a shape is new. What is meant to lie by itself, as fallen boards, goes into its MEANT with the reason. Test: `test_no_shape_has_a_piece_that_touches_nothing`.
+- **"The Stone Lion is a tavern" put somebody called The Stone Lion into a tavern without a name** (`rooms/signs.py`): only "called" and "named" were known. A name before "is a tavern", behind "an inn," or in "the Stone
+  Lion Inn" is that of the place now, and in "Bruno is a tavern keeper" it stays his. What is told to those who plan rooms leaves it out: they would look for the lion. Test: `test_signs.py`.
