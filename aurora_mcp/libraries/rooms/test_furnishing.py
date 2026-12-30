@@ -1296,6 +1296,48 @@ class Tools(unittest.TestCase):
         self.assertTrue(layout.closes(arrange.cells(8, 9, 1, 0.6), (8, 8)))  # who sits there would be behind it, too
         self.assertFalse(layout.closes(arrange.cells(8, 3, 1, 0.6), (8, 2)))
 
+    def test_the_quick_look_finds_what_a_walk_through_the_room_finds(self):
+        """A walk through a hall for each spot of a desk took 15 seconds. What is kept in mind instead has to say the same after each piece that comes or goes"""
+        deal, room = random.Random(4), SimpleNamespace(spot=lambda cell: ((cell[0] + 0.5) * space.STEP, (cell[1] + 0.5) * space.STEP))
+        room.away = space.Room.distances({(x, y): 0.0 for x in range(60) for y in range(48)})
+        walked, things, seen = arrange.Walked(room), [], collections.Counter()
+
+        def walk_through(solid):
+            """The parts of the floor, each looked for from its first cell"""
+            shut, out = {(x + dx, y + dy) for x, y in solid for dx in range(-2, 3) for dy in range(-2, 3)}, []
+            left = {cell for cell, far in room.away.items() if far >= 0.5} - shut
+            while left:
+                todo = [left.pop()]
+                for x, y in todo:
+                    near = {(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)} & left
+                    left -= near
+                    todo += near
+                out.append(frozenset(todo))
+            return out
+        under = lambda thing: arrange.cells(thing.x, thing.y, thing.piece.wide, thing.piece.deep, thing.turn)
+        for n in range(90):
+            if n % 9 == 8:
+                del things[deal.randrange(len(things))]
+            else:
+                things.append(SimpleNamespace(x=deal.uniform(0, 15), y=deal.uniform(0, 12), turn=deal.choice((0, 90, 0, 90, 30)), low=0, piece=SimpleNamespace(wide=deal.uniform(0.5, 5), deep=deal.uniform(0.4, 1), flat=False)))
+            things = things[-14:]
+            walked.follow(things)
+            solid, parts = set().union(*map(under, things)), collections.defaultdict(set)
+            for cell, number in walked.of.items():
+                parts[number].add(cell)
+            self.assertEqual({frozenset(part) for part in parts.values()}, {*walk_through(solid)}, n)
+            self.assertEqual({number: len(part) for number, part in parts.items()}, {number: many for number, many in walked.size.items() if many}, n)
+            new = arrange.cells(deal.uniform(1, 14), deal.uniform(1, 11), deal.uniform(0.5, 4), 0.8, deal.choice((0, 90, 45)))
+            its = walked.parts(new)
+            whole, after = its.whole(), walk_through(solid | new)
+            for part, start in zip(whole, [run for _, run in its.starts] if len(whole) == len(its.starts) else ()):
+                real = next(one for one in after if start[0] in one)
+                self.assertEqual((its.size(part), its.near(part, room.spot(start[0]), 0.1)), (len(real), True), n)
+                seen[len(whole)] += 1
+            self.assertEqual(len(whole), len({one for one in after for _, run in its.starts if run[0] in one}), n)
+        self.assertGreater(seen[2] + seen[3], 9, seen)
+        self.assertEqual(walked.parts(set()).whole(), [])  # something so small that it covers nothing
+
     def test_the_same_words_twice_bring_nothing_twice(self):
         """An agent that wasn't sure sent its call again, and there were two of everything"""
         self.court(rooms="a storage room, a bedroom")

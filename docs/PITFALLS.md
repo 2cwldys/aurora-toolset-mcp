@@ -2565,7 +2565,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   as new. Two of the same in one call are two. Test: `test_the_same_words_twice_bring_nothing_twice`.
 - **A pupil whom nobody could reach** (`arrange.closes`, `interiors.asked_for`): six desks were put where there was floor, and one of them closed the gap between the globe and the wall. A piece that is asked for takes no spot now that
   cuts off a part of the room, on a way of 1 m, and a desk none where its chair is cut off. If there is no other spot it comes all the same, and the answer names the chairs that nobody gets to. Measure with what stands there
-  (`solid`): `.taken` has the free ring around a round table, too. Tests: `test_nothing_that_is_asked_for_cuts_off_a_part_of_the_room`, `test_a_full_room_says_what_is_wrong`.
+  (`Walked`): `.taken` has the free ring around a round table, too. To walk the whole floor for each spot took 15 s in a hall: keep the parts of the floor in mind, look once around the piece, and search from all sides at once,
+  so that the small corner is known first (`Parts.whole`). Tests: `test_nothing_that_is_asked_for_cuts_off_a_part_of_the_room`, `test_the_quick_look_finds_what_a_walk_through_the_room_finds`, `test_a_full_room_says_what_is_wrong`.
 - **A girl with feelers** (`heads.is_stick`): head 8 of the halflings has the youngest face, and two sticks in its bun that are as long as the head. They are loose pieces of its mesh, long and thin, and stayed when braids grew on it.
   They go with the old hair, and from a head of that body that is made anew they always go. They were in the measures of the skull, too: braids sit closer without them. The game's own head keeps them. Test:
   `test_the_sticks_in_a_bun_go_with_it_and_from_a_girl_always`.
