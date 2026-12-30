@@ -187,10 +187,10 @@ class People(base.WithToolset):
     def test_a_barrel_is_nobody(self):
         """"A barrel stands beside the bar" made a man called Barrel, and a roast boar one called Roast"""
         who = self.society()
-        for sentence, what in (("a barrel stands beside the bar", "a barrel"), ("a roast boar lies on the table", "a roast boar"), ("an old chest", "an old chest")):
+        for sentence, what in (("a barrel stands beside the bar", "a barrel"), ("a roast boar lies on the table", "a roast boar"), ("an old chest", "an old chest"), ("A barrel stands beside the bar", "A barrel"), ("A cow bell hangs at the gate", "A cow bell"), ("a witch hat", "a witch hat")):
             with self.assertRaisesRegex(ValueError, f"'{what}' is a thing and nobody: furnish"):
                 who(sentence)
-        for sentence in ("a cook at the stove", "Barrel: a fat man", "a chair maker sits by the fire", "a stout miller in a chair"):
+        for sentence in ("a cook at the stove", "Barrel: a fat man", "a chair maker sits by the fire", "a stout miller in a chair", "A cow at the gate"):
             self.assertTrue(who(sentence).title, sentence)
 
     def test_two_with_clothes_of_their_own_are_two(self):

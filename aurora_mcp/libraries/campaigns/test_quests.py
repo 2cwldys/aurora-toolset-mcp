@@ -88,6 +88,10 @@ class Words(unittest.TestCase):
         self.assertIn("Marta in Salt Harbor has lost an amulet and asks for it back. It must be with the bandits in Salt Harbor.", said["10"])
         self.assertIn("by the well in the Old Crypt", questlines.words_of(quest._replace(spot="well"), "Fort Elm", "Old Crypt", "Marta", questing.in_words(quest._replace(spot="well"), "by"))["asks"])
 
+    def test_her_cow_bell_does_not_walk_home(self):
+        for words, goal in (("Marta wants her cow bell back", "fetch"), ("Marta wants her cow back", "home"), ("Marta has lost her dog collar", "fetch")):
+            self.assertEqual(as_said(words)["goal"], goal, words)
+
     def test_who_asks_for_what(self):
         for words, giver, goal, what, more in (
                 ("a quest: Marta has lost her ring in the Old Crypt, for 200 gold", "Marta", "fetch", "Marta's ring", {"where": "Old Crypt", "gold": 200}),

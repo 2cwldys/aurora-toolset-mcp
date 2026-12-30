@@ -59,6 +59,7 @@ THINGS = tuple(Plain(*row) for row in (
     ("flowers", r"(?:fresh |cut |wild )?flowers?|roses?|bouquets?", "Flower", SMALL, 3, 1, "It was cut this morning."),
     ("candles", r"(?:beeswax |wax |tallow )?candles?", "Candle", TALL, 32, 1, "It stands on a small plate."),
     ("lanterns", r"lanterns?|lamps?", "Lantern", TALL, 36, 8, "It is made of brass. It gives no light as long as it lies in a bag."),
+    ("bells", r"(?:(?:cow|goat|sheep|hand|dinner|sleigh|small|little|brass|silver) )?bells?", "Small Bell", SMALL, 48, 3, "It has a clear sound."),
     ("ropes", r"(?:hemp |linen )?ropes?", "Coil of Rope", WIDE, 103, 1, "Fifty feet of it."),
     ("firewood", r"(?:fire ?)?wood|logs?", "Bundle of Firewood", TALL, 31, 1, "Dry sticks, bound together."),
     ("coal", r"(?:char)?coal", "Piece of Coal", SMALL, 36, 1, "It makes black fingers."),

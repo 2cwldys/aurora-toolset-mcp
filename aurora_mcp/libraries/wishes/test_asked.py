@@ -114,6 +114,12 @@ class Asked(unittest.TestCase):
                 more = [one for one in demands.heard(wish) if one.words == "Ten more"]
                 self.assertEqual([(one.many, line in one.how) for one in more], [(10, True)], wish)
 
+    def test_the_bell_of_a_cow_is_no_cow(self):
+        """"A cow bell hangs at the gate" put a cow there, and a king size bed a king"""
+        for wish in ("A cow bell hangs at the gate.", "A dog collar lies on the floor.", "A bedroom with a king size bed.", "A cat basket and a horse saddle lie there."):
+            self.assertEqual(self.heard(wish), [], wish)
+        self.assertEqual([one[0] for one in self.heard("Two guards saddle the horses.")][:1], ["Two guards"])
+
     def test_who_counts_money_is_no_count(self):
         self.assertEqual([one[0] for one in self.heard("Five thieves drink and count money")], ["Five thieves"])
         self.assertEqual([one[0] for one in self.heard("A count drinks there")], ["A count"])

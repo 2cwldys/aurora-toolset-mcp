@@ -2484,6 +2484,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_who_stands_in_the_air_is_named_once_the_stage_is_gone`.
 - **A barrel became a man called Barrel** (`people.no_person`): a sentence without anybody is given its own words as a name. What begins with a piece of furniture is refused, with the call that puts it there. Test:
   `test_a_barrel_is_nobody`.
+- **"A cow bell hangs at the gate" put a cow there** (`nearest.THEIRS`): what belongs to an animal or is called after somebody is a thing: bells, collars, baskets, hats, "a king size bed". A wish, a quest and make_person ask the
+  same list. "Two guards saddle the horses" is somebody all the same. A pattern without `re.I` let "A barrel" through, for all tests had begun small. Tests: `test_the_bell_of_a_cow_is_no_cow`,
+  `test_her_cow_bell_does_not_walk_home`, `test_a_barrel_is_nobody`.
 - **"Mira wears a green dress, Jorin a blue coat" was one Mira** (`groups.each_dressed`): the second verb is left out, as people do. It is put back before anything else reads the sentence, in a wish and in make_person.
   Test: `test_two_with_clothes_of_their_own_are_two`.
 

@@ -1164,6 +1164,7 @@ def book(b, w, d, h):
     b.block(0.06 * w, 0.1 * d, h * 0.5, b.trim, (w * 0.5, 0, 0.25 * h), edge=0.003)
 
 
+@shape("cow bell", "(?:cow|goat|sheep|hand|dinner|sleigh) ?bells?", (0.15, 0.15, 0.19), "iron", "leather", "", "tools", top=None, unit=0.2)  # the large one hung at the gate like that of a church
 @shape("bell", "bells?|gongs?", (0.8, 0.8, 1.0), "bronze", "", "bands", "tools", top=None, unit=0.8)
 def bell(b, w, d, h):
     r, z = w / 2, 0.08 * h

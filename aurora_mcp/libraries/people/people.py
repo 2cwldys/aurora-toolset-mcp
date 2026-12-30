@@ -1780,9 +1780,11 @@ def is_somebody(words, items, creatures, files, haks=()):
 
 def no_person(sentence, items, creatures, files, haks=()):
     """The furniture that a sentence is about, where it names nobody: "a barrel stands beside the bar" made a man called Barrel, and "a roast boar lies on the table" one called Roast. Else "" """
-    if not (hit := re.match(r"\s*(?:(?:an?|the|some|another)\s+)(?P<what>(?-i:[a-z][\w'’-]*)(?:\s+(?-i:[a-z][\w'’-]*)){0,3}?)(?=\s+(?:(?:is|are|with|in|on|at|by|beside|behind|before|near|under|next|stands?|lies?|hangs?|burns?|turns?)\b)|\s*[,.;]|\s*$)", str(sentence))):
+    if not (hit := re.match(r"\s*(?:(?:an?|the|some|another)\s+)(?P<what>(?-i:[a-z][\w'’-]*)(?:\s+(?-i:[a-z][\w'’-]*)){0,3}?)(?=\s+(?:(?:is|are|with|in|on|at|by|beside|behind|before|near|under|next|stands?|lies?|hangs?|burns?|turns?)\b)|\s*[,.;]|\s*$)", str(sentence), re.I)):
         return ""
     what, words = hit["what"], hit[0].strip()
+    if re.search(rf"\s{nearest.THEIRS}$", what, re.I):  # "a cow bell hangs at the gate" made a cow
+        return words
     roles = [(role, what[:start]) for start, end, role in furniture.spans(what) if end == len(what)]
     if not roles or re.match(r"(?:living|animated|enchanted|talking|haunted|cursed)\b", what, re.I) or re.search(rf"\b(?:{beings(haks)})\b", roles[0][1], re.I):
         return ""
@@ -1797,7 +1799,7 @@ def understood(sentence, items, creatures, files, haks=(), given="", there=None,
     one = Sentence(sentence, items, creatures, files, haks, given, there, meant=meant)
     one.sentence = " ".join(str(whole or sentence).split())
     if not one.old and not given and (thing := no_person(sentence, items, creatures, files, haks)):
-        raise ValueError(f"{thing!r} is a thing and nobody: furnish(area=..., what=\"{' '.join(str(sentence).split())}\") puts it there. If somebody is called so, say it: \"Barrel: a fat man\". Nothing was made")
+        raise ValueError(f"{thing!r} is a thing and nobody: furnish(area=..., what=\"{' '.join(str(sentence).split())}\") puts it there, or make_thing makes it. If somebody is called so, say it: \"Barrel: a fat man\". Nothing was made")
     person = one.again() or one.settle()
     if person.unused and person.base and not given and not one.name:  # "King Aldric the Wise, in royal robes"
         odd, sentence = " ".join(person.unused).split(), str(sentence)

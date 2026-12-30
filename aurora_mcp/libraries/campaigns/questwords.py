@@ -4,6 +4,7 @@ import re
 from typing import NamedTuple
 
 import naming
+import nearest
 import questlines
 
 Q = r"(?:\"([^\"]+)\"|“([^”“]+)[”“]|(?<!\w)['‘]((?:[^'’‘\n]|(?<=\w)['’](?=\w))+)['’](?!\w))"
@@ -33,7 +34,8 @@ GATHER = re.compile(r"^(?:collect|gather|pick|harvest|hunt for)\s+(?P<what>.+)$"
 TALK = re.compile(r"^(?:(?:talk|speak)\s+(?:to|with)|visit|see|warn|question|meet|greet|find out from|carry a message to|bring a message to|bring word to|send word to)\s+(?P<to>.+)$", re.I)
 REACH = re.compile(r"^(?:(?:go|travel|walk|ride|get|find (?:the|a) way|climb)\s+(?:in)?to|explore|reach|scout(?: out)?|look at|look around in|enter|investigate|search|discover|find)\s+(?P<where>.+)$", re.I)
 LEAD = re.compile(r"^(?:escort|lead|guide|accompany|free|rescue|save|protect)\s+(?P<what>.+)$", re.I)
-PERSON = re.compile(r"\b(?:daughter|son|child(?:ren)?|wife|husband|brother|sister|father|mother|friend|boy|girl|prisoner|baby|kid|niece|nephew|uncle|aunt|cousin|apprentice|servant|dog|cat|horse|cow|sheep|goat|donkey|pony)s?\b(?!['’])", re.I)  # her mother's ring is a ring
+THEIRS = re.compile(rf"\s{nearest.THEIRS}$", re.I)  # her cow bell walked home, where there was a cow
+PERSON = re.compile(r"\b(?:daughter|son|child(?:ren)?|wife|husband|brother|sister|father|mother|friend|boy|girl|prisoner|baby|kid|niece|nephew|uncle|aunt|cousin|apprentice|servant|dog|cat|horse|cow|sheep|goat|donkey|pony)s?\b(?!['’]|\s+" + nearest.THEIRS + r"\b)", re.I)  # her mother's ring is a ring
 HOME = re.compile(r"^(?P<what>.+?)(?:\s+(?:safely\s+)?(?:(?:back\s+)?home|back|out of there))?(?:\s+(?:safely\s+)?(?:back\s+)?to\s+(?P<to>.+))?$", re.I)
 AND_BACK = re.compile(r"[\s,]*\b(?:and|then)\s+(?:to\s+)?(?:bring|take|return|get|give|lead|carry)\s+(?:it|them|her|him|this|that|those)\b(?:\s+(?P<how>home|back))?(?:\s+to\s+(?P<to>[\w' -]+))?", re.I)
 PRONOUN = re.compile(r"(?:him|her|them|it|me|himself|herself|themselves)(?:\s+again)?", re.I)
@@ -200,7 +202,7 @@ def read(what, places=(), somebody=lambda words: False):
                 thing, to = hit["what"], hit["to"] or to
             if back:
                 to = back["to"] or to
-        person = PERSON.search(re.split(r"\s+(?:of|for|from|with)\s", thing)[0]) or somebody(bare(thing))  # the amulet of her mother is none
+        person = PERSON.search(re.split(r"\s+(?:of|for|from|with)\s", thing)[0]) or not THEIRS.search(bare(thing)) and somebody(bare(thing))  # the amulet of her mother is none
         if goal == "lead" or goal in ("carry", "fetch") and person:
             goal = "home"
         elif goal == "carry":
