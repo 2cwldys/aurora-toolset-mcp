@@ -107,15 +107,44 @@ class Things(base.WithToolset):
         self.assertEqual([maker.understood(text).shape for text in ("a tub", "a bowl", "a sign post", "a tree trunk chest")], ["open box", "bowl", "signpost", "chest"])  # as before
 
     def test_a_stone_lion_is_no_stone(self):
-        """It became a boulder, and "I did not use these words: lion" stood at the end of the answer"""
-        for sentence in ("a stone lion", "a huge stone lion with golden eyes", "a stone angel at the gate"):
+        """A stone lion became a boulder, and "I did not use these words: lion" stood at the end of the answer"""
+        for sentence in ("a stone griffin", "a huge stone griffin with golden eyes", "a stone troll at the gate"):
             with self.assertRaisesRegex(ValueError, "No shape is known in"):
                 maker.understood(sentence)
+        self.assertEqual(maker.understood("a stone lion").shape, "lion statue")  # it has a shape of its own now
         for sentence, name in (("a mossy stone", "boulder"), ("a large stone with runes", "boulder"), ("a stone in the ground", "boulder"), ("a stone, 2 m high", "boulder"), ("a flat stone to sit on", "boulder"), ("a stone wall", "wall")):
             self.assertEqual(maker.understood(sentence).shape, name, sentence)
         for there in (True, False):  # nobody hears of a tool that isn't there
             with mock.patch.dict(maker.shelf.SHELF, {"sculpting": None} if there else {}, clear=True):
-                self.assertEqual("sculpt('a stone lion')" in maker.unknown("a stone lion"), there)
+                self.assertEqual("sculpt('a stone griffin')" in maker.unknown("a stone griffin"), there)
+
+    def test_what_is_in_it_and_what_it_carries(self):
+        """ "I did not use these words: beer" stood behind a barrel of beer, and a hay cart was made of hay, wheels and all"""
+        for words, shape, title, main in (("a barrel of beer", "barrel", "Barrel Of Beer", ""), ("two kegs of dark ale", "barrel", "Keg Of Dark Ale", ""), ("a barrel full of water", "barrel", "Barrel Of Water", ""),
+                                          ("a sack of flour", "sack", "Sack Of Flour", ""), ("a hay cart", "cart", "Hay Cart", ""), ("a wagon loaded with hay", "cart", "Hay Wagon", ""),
+                                          ("a cart of oak", "cart", "Oak Cart", "oak"), ("a barrel of oak with iron bands", "barrel", "Oak Barrel", "oak")):
+            with self.subTest(words):
+                wish = maker.understood(words)
+                self.assertEqual((wish.shape, maker.title_of(wish), wish.main, wish.unused), (shape, title, main, ""))
+                self.assertEqual(wish.goods, "hay" if title.startswith("Hay") else "")
+        pictures, swatches, *_ = self.materials()
+        with pictures, swatches:
+            high = {words: glb.box(maker.made(words)[0])[1][2] for words in ("a cart", "a hay cart")}
+        self.assertGreater(high["a hay cart"], high["a cart"] + 0.5)
+
+    def test_a_palisade_is_higher_than_a_man_and_pointed(self):
+        """It was the garden fence of 1.2 m"""
+        for words, shape in (("a palisade", "palisade"), ("a log wall", "palisade"), ("a wooden stockade", "palisade"), ("a wooden fence", "fence"), ("a stone wall", "wall")):
+            self.assertEqual(maker.understood(words).shape, shape, words)
+        pictures, swatches, *_ = self.materials()
+        with pictures, swatches:
+            for words, wide in (("a palisade", 3), ("a palisade 6 m long", 6)):
+                parts = maker.made(words)[0]
+                low, top = glb.box(parts)
+                self.assertAlmostEqual(top[0] - low[0], wide, delta=0.1)
+                self.assertAlmostEqual(top[2], 2.8, delta=0.15)
+                tips = {round(p[0], 1) for part in parts for p in part.spots if p[2] > 2.55}
+                self.assertGreater(len(tips), 3.5 * wide)
 
     def test_what_is_written_on_a_thing(self):
         pictures, swatches, *_ = self.materials()

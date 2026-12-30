@@ -338,7 +338,11 @@ class Company:
         """-> [Target] of the things and buildings with such a name"""
         thing_at = {(round(float(thing.x), 1), round(float(thing.y), 1)): thing for _, thing in self.things}
         inside = [(name, x, y) for name, x, y in self.named if whereto.fits(said, name) and self.near_floor(x, y)]
-        return [Target(x, y, None, *((thing.piece.wide, thing.piece.deep) if (thing := thing_at.get((round(x, 1), round(y, 1)))) else (self.wide.get((round(x, 1), round(y, 1)), 0.9),) * 2), f"the {said}") for name, x, y in inside]
+        out = [Target(x, y, None, *((thing.piece.wide, thing.piece.deep) if (thing := thing_at.get((round(x, 1), round(y, 1)))) else (self.wide.get((round(x, 1), round(y, 1)), 0.9),) * 2), f"the {said}") for name, x, y in inside]
+        if not doing.IS_KEYED.search(said):
+            return out
+        near = lambda goal: min((thing for _, thing in self.things if math.dist(goal[:2], (thing.x, thing.y)) < 0.3), key=lambda thing: math.dist(goal[:2], (thing.x, thing.y)), default=None)
+        return [Target(thing.x, thing.y, thing.turn, thing.piece.wide, thing.piece.deep, goal.name, thing=thing) if (thing := near(goal)) else goal for goal in out]  # one plays before its keys, and not at its side
 
     def farther_off(self, words):
         """-> [Target] of the buildings with such a name in other parts of a village, each at a free spot before it. Nobody else is sent so far, but a patrol goes there as it goes to another room"""
@@ -743,6 +747,9 @@ class Company:
                 return self.settled(one, Place(*caught[:3], at="in the cage", low=act.do in ("sit", "rest") and not one.beast, cage=caught[3]))
             self.note(f"no room is left in {goal.name} for {title}: {'they stand' if one.many > 1 else 'stands'} beside it. furnish(area, 'a cage') brings one more", True)
             act, low = act._replace(how="beside", do="rest" if act.do == "sit" else act.do), act.do == "sit"
+        if act.do == "play" and goal and not one.beast and (seat := self.at_the_keys(goal)):
+            self.used.append(seat)
+            return Place(*self.beside(seat), seat.turn, seat, f"at {goal.name}")
         if act.do == "sit" and one.beast:  # a stray cat was given a stool at the bar
             act = act._replace(do="stand", how="next to" if act.how in ("on", "in", "upon", "at") else act.how)
         if act.do == "sit":
@@ -879,6 +886,18 @@ class Company:
         if one.trade == "ruler":
             self.rulers.append((place.x, place.y, place.turn))
         return place
+
+    def at_the_keys(self, goal):
+        """The bench that is one piece with an organ or a piano, as things/stately.py makes them, or None. Who sits there looks at the keys, and not where the front of it looks"""
+        if goal.thing is None or not doing.IS_KEYED.search(goal.name):
+            return None
+        piece, turn = goal.thing.piece, math.radians(goal.thing.turn)
+        board, under = (self.layout.store.face(piece, 0.1, low, low + 0.015) for low in (0.395, 0.2))  # from its middle to the front, at the height of a seat and between the legs of the bench
+        if board is None or under is not None and board - under < 0.3:
+            return None
+        far = board - 0.16
+        seat = Seat(goal.thing.x + far * math.sin(turn), goal.thing.y - far * math.cos(turn), goal.thing.turn % 360, goal.thing, None, False, "bench")
+        return None if seat in self.used else seat
 
     def beside(self, seat):
         """Where somebody stands before sitting down: behind the seat or beside it"""

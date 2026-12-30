@@ -11,16 +11,19 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
 - **A shape** (needed), the first or the main word:
   - to keep things in: box, lidded box, open box, crate, chest, barrel, cabinet, sack
   - furniture: table, round table, bench, stool, chair, throne, bed, shelf, bookcase, mirror, weapon rack, blackboard, stuffed owl
-  - buildings and graves: post, pillar, broken pillar, obelisk, pedestal, altar, sarcophagus, coffin, gravestone, grave cross, painted cross, fence, gate, wall, arch, stairs, platform,
+  - buildings and graves: post, pillar, broken pillar, obelisk, pedestal, altar, sarcophagus, coffin, gravestone, grave cross, painted cross, fence, palisade (pointed logs, 2.8 m), gate, wall, arch, stairs, platform,
     barricade, well, fountain, tent, market stall (with vegetables, fruit, bread, cheese, fish, cloth or flowers on it)
   - signs: sign, signpost, noticeboard, banner, rug
   - light: brazier, campfire, lamp post, lantern, torch, candle, candelabra
   - vessels: cauldron, pot, pan, urn, bowl, goblet, bottle, bucket, trough
+  - what is in it is part of its name: "a barrel of beer", "a sack of flour". "A hay cart" carries a load of hay
   - tools: ladder, cage, wheel, cart, anvil, lever, bell, cow bell, target, pickaxe, shovel
   - a feast, a farm, a stage: maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery (a stage forest), flower arch (a rose arch), winch, wig, herbs, sledge, hammock
   - a yard, a harbor, a house: barrier (across a road), boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock, mantel clock,
     grindstone, market cross, pool, bathtub, cradle, trapdoor, parcel, pillow
-  - a hall, a temple: piano, grand piano, organ (with pipes), idol. A certain god or beast ("an idol of a snake god") is for sculpt
+  - a hall, a temple: piano, grand piano, organ (with pipes), each with its bench, idol. An organ or a piano goes to a wall by itself, and "an old man plays the organ" seats him at the keys. A certain god or beast ("an idol of a snake god") is for sculpt
+  - statues on a pedestal, 2.6 m high: knight statue (closed helmet, both hands on the sword), king statue, queen statue, woman statue (a goddess), jug bearer (a woman with a jug), angel statue, lion statue.
+    "A bronze statue of the old king Harald" gets that name. Anybody else, such as a dragon or a wizard, is for sculpt
   - for a story: star chart, roasted chestnuts, bag of chestnuts, mittens, pearl, roasting spit (a boar on a spit over a fire)
   - on a table: coin stacks, playing cards, dice. "some playing cards on the round table" puts them on it
   - nature and magic: log pile, hay bale, haystack, crystal, gem, boulder, ore, stalagmite, mushroom, heap, portal, orb, book
@@ -57,7 +60,7 @@ a wooden sign called "The Crooked Goose"
 
 ## Read the answer
 - It says what was understood. "I did not use these words" names the rest: say it another way, or give `material`, `pattern`, `trim`, `size=[wide, deep, high]` in meters, `use`.
-- An unknown shape gives the whole list and changes nothing. Take the nearest shape, or build it from parts. An animal, a figure or whatever has grown ("a stone lion"): `sculpt` with the same words.
+- An unknown shape gives the whole list and changes nothing. Take the nearest shape, or build it from parts. An animal, a figure or whatever has grown ("a stone griffin"): `sculpt` with the same words.
 - **To change it,** call it again with the same `name` and a new sentence. All places where it stands show the new one, and what it got since stays: its lock, its script, its tag (`edit_blueprint` gives them, for its blueprint lies in the module). A new name makes a second thing.
 - The hak is `my_things` unless you name another. Players need it, too.
 

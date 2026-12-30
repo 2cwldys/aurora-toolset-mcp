@@ -4267,3 +4267,16 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **What was skipped counts as green** (`what_changed.py`): only a commit whose runs have all ended, with no red job, is one to compare with.
 - **A test that makes a thing was green here and would have been red at GitHub** (`test_stately.py`, `test_tales.py`, `test_grown.py`, `test_things.py`): it asked the installed game for bark, bronze and
   brick, and GitHub has no game. Such a test takes `self.materials()` or the small made-up game. `as_github.py . linux FILE` shows it here, before anything is pushed.
+- **"A statue of a knight" was no shape, though "a knight statue" was one** (`things/statues.py`): the words are cut at each "of" and "with", so a statue lost whom it shows, and one of a woman with a jug
+  her jug. `plain` turns it around before anything is cut, and keeps the name: "Statue Of The Old King Harald". Test: `test_whom_they_show`.
+- **An arm of two pipes looks put on** (`things/statues.py: limb`): each piece has its own light, and one saw where they met. An arm, a tail or the bone of a wing is one body along a soft line, and the shoulders
+  go from arm to arm. A face is one body, too, whose corners stand closer together in front.
+- **An organ stood in the middle of the hall** (`jobs.py: at_a_wall`, `furniture.AT_WALL`): a thing of which nobody says where it stands went to the most open spot. An organ, an upright piano, a bookcase, a
+  cabinet or a tall clock goes to a wall now and looks into the room. What it was made of counts as well as its name, for a piano may be called Old Bess. Test: `test_what_has_its_back_to_a_wall`.
+- **Whoever played the piano stood at its side** (`life/company.py: at_the_keys`, `things/stately.py: played`): what was found by its name alone had no front. The instruments of ours have their bench, all in one
+  piece, and an unseen seat on it makes somebody sit there and look at the keys. Test: `test_an_organ_stands_at_the_wall_and_who_plays_it_sits_at_the_keys`.
+- **furnish knew no cart, though the game has one** (`interiors.SO_CALLED`): the palette calls a hand cart "Wagon", and a fence "Rural Fence". What people call it is asked only if no name of the palette is in
+  the words. A palisade the game has not, and a fence around something is a ring: both answers name the call of make_thing. Test: `test_a_cart_and_a_fence_have_other_names_in_the_palette`.
+- **"Two carts beside the inn" made an inn** (`interiors.wished`): a room was looked for before the palette was, so forty stools and a bar came. What stands before "beside" and is in the palette counts first.
+  Test: the same.
+- **A hay cart was made of hay, wheels and all** (`maker.HAY`, `maker.HOLDS`): what something carries or holds is no material. It belongs to its name: "Barrel Of Beer". Test: `test_what_is_in_it_and_what_it_carries`.

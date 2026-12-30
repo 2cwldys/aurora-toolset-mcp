@@ -26,8 +26,25 @@ def pages(b, wide, high, at, lean=-14):
 
 
 # ---- music ----
-@shape("piano", rf"(?:upright |old |tavern |saloon |parlou?r )?(?:pianos?|pianofortes?|spinets?|clavichords?){NOT}", (1.5, 0.7, 1.3), "polished dark oak", "brass", "", "furniture", top=None)
+def played(b, w, d, own, long, build, *more):
+    """An instrument at the back of its room, and before its keys the bench of whoever plays. own: how deep the instrument is; long: the bench. life/company.py finds that by its height"""
+    with b.put((0, (d - own) / 2, 0)):
+        build(b, w, own, *more)
+    y, deep, high = d / 2 - own - 0.4, 0.32, 0.47
+    b.block(long, deep, 0.04, b.main, (0, y, high - 0.09))
+    b.block(0.96 * long, 0.94 * deep, 0.05, b.look("red velvet"), (0, y, high - 0.05), edge=0.02)
+    for x in (-1, 1):
+        for q in (-1, 1):
+            b.turned([(0.022, 0), (0.026, 0.03), (0.018, 0.06), (0.026, 0.6 * high), (0.026, high - 0.08)], b.main, (x * (long / 2 - 0.05), y + q * (deep / 2 - 0.05), 0), sides=8)
+        b.block(0.025, deep - 0.1, 0.03, b.main, (x * (long / 2 - 0.05), y, 0.14))
+
+
+@shape("piano", rf"(?:upright |old |tavern |saloon |parlou?r )?(?:pianos?|pianofortes?|spinets?|clavichords?){NOT}", (1.5, 1.3, 1.3), "polished dark oak", "brass", "", "furniture", top=None)
 def piano(b, w, d, h):
+    played(b, w, d, 0.54 * d, 0.62, upright, h)
+
+
+def upright(b, w, d, h):
     deep, front, bed = 0.42 * d, -d / 2, 0.5 * h
     wall = d / 2 - deep  # the front of its body
     b.block(w, deep, 0.94 * h, b.main, (0, d / 2 - deep / 2, 0), without=("bottom",))
@@ -52,18 +69,22 @@ def piano(b, w, d, h):
 WING = [(-0.5, -0.5), (0.5, -0.5), (0.5, -0.12), (0.47, 0.0), (0.38, 0.1), (0.24, 0.18), (0.12, 0.27), (0.05, 0.38), (-0.04, 0.46), (-0.16, 0.5), (-0.36, 0.5), (-0.46, 0.46), (-0.5, 0.38)]  # from above
 
 
-@shape("grand piano", rf"(?:grand|concert) (?:pianos?|pianofortes?){NOT}|harpsichords?{NOT}", (1.5, 2.2, 1.5), "polished dark oak", "brass", "", "furniture", top=None)
+@shape("grand piano", rf"(?:grand|concert) (?:pianos?|pianofortes?){NOT}|harpsichords?{NOT}", (1.5, 2.8, 1.5), "polished dark oak", "brass", "", "furniture", top=None)
 def grand_piano(b, w, d, h):
+    played(b, w, d, 0.786 * d, 0.7, wing, h)
+
+
+def wing(b, w, d, h):
     """Its lid stands open, so all of its height is that of the lid"""
     low, high, front = 0.42 * h, 0.62 * h, -d / 2
     body = 0.86 * d  # behind the keys
     flat = {"axes": ((1, 0, 0), (0, 0, -1), (0, 1, 0))}  # an outline as one sees it from above
-    wing = lambda much=1.0: [(much * x * w, much * y * body) for x, y in WING]
+    outline = lambda much=1.0: [(much * x * w, much * y * body) for x, y in WING]
     middle = d / 2 - body / 2
     with b.put((0, middle, (low + high) / 2), **flat):
-        b.plate(wing(), high - low, b.main, rim=b.main)
+        b.plate(outline(), high - low, b.main, rim=b.main)
     with b.put((0, middle, high), **flat):
-        b.plate(wing(0.93), 0.012, b.trim, rim=b.trim)
+        b.plate(outline(0.93), 0.012, b.trim, rim=b.trim)
     for n in range(13):  # its strings
         x = -0.42 * w + n * 0.066 * w
         end = next(max(0.0, y) for (x2, y), (x1, y1) in zip(WING[1:], WING[2:]) if x1 * 0.93 * w <= x <= x2 * w * 0.93 or x1 == -0.36)
@@ -82,15 +103,19 @@ def grand_piano(b, w, d, h):
         b.block(0.045, 0.16, 0.014, b.trim, (s * 0.04, front + 0.22 * d, 0.05))
     lean = math.degrees(math.asin(min(0.7, (h - high) / w)))
     with b.put((-w / 2, middle, high + 0.015), (0, -lean, 0)), b.put((w / 2, 0, 0.012), **flat):
-        b.plate(wing(), 0.022, b.main, rim=b.main)
+        b.plate(outline(), 0.022, b.main, rim=b.main)
     up = math.tan(math.radians(lean))
     b.rod([(0.4 * w, middle - 0.3 * body, high), (0.36 * w, middle - 0.3 * body, high + 0.015 + 0.86 * w * up)], 0.022, b.main, sides=6)
     b.block(0.5 * w, 0.03, 0.03, b.main, (0, middle - 0.42 * body, high + 0.002))
     pages(b, 0.44, 0.24, (0, middle - 0.425 * body, high + 0.02))
 
 
-@shape("organ", rf"(?:church |pipe |temple |cathedral |great |chapel )?(?:pipe )?organs?{NOT}", (3.2, 1.3, 4.2), "dark oak", "silver", "", "furniture", top=None)
+@shape("organ", rf"(?:church |pipe |temple |cathedral |great |chapel )?(?:pipe )?organs?{NOT}", (3.2, 1.9, 4.2), "dark oak", "silver", "", "furniture", top=None)
 def organ(b, w, d, h):
+    played(b, w, d, 0.684 * d, 1.0, with_pipes, h)
+
+
+def with_pipes(b, w, d, h):
     deep, low = 0.62 * d, 0.36 * h
     back, front = d / 2, d / 2 - deep  # front: of its case
     stack_at = lambda wide, thick, high, z, look=None: b.block(wide, thick, high, look or b.main, (0, back - thick / 2, z))
@@ -100,7 +125,7 @@ def organ(b, w, d, h):
     for s in (-1, 1):  # the panels beside its keys
         for x in (0.27, 0.4):
             b.block(0.11 * w, 0.02, 0.2 * h, b.main, (s * x * w, back - 0.92 * deep - 0.006, 0.1 * h), edge=0.008)
-    desk, wide = 0.17 * h, 0.42 * w
+    desk, wide = min(0.17 * h, 0.72), 0.42 * w  # however large it is, somebody has to reach its keys
     reach = (front - 0.02) - (-d / 2)
     b.block(wide, reach + 0.1, 0.04 * h, b.main, (0, -d / 2 + (reach + 0.1) / 2, desk))
     for s in (-1, 1):

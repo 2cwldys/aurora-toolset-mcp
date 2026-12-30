@@ -382,6 +382,8 @@ def fitted_out(plan, area, words, where="", anew=False):
     if not recipe and not asks and (name := roomsense.name_in(words)) and where and (n := plan.room_called(area, where)[0]):  # nobody knows what stands in "the hall of the chief", but one of the rooms may be it
         plan.name_room(area, n, name)
         return [f"Room {n} is called {name!r} now, so whoever is wanted \"in the {name}\" gets there. Say what shall stand in it, such as \"a throne and two braziers\", or what kind of room it is"]
+    if not recipe and not asks and interiors.FENCED.search(words):  # the game has none, or it goes around something
+        raise ValueError(f"The game has no such piece. make_thing(what=\"{words}\", area=\"{plan.shown(area)}\") makes it, also all around a place, with a gap to come in. Nothing was changed.")
     if not recipe and not asks:
         raise ValueError(f"No furniture and no kind of room is known in {words!r}. Say it such as \"a kitchen\", \"two bookcases and a desk in the corner\". Names in the palette work, too: find_blueprints. "
                          f"make_thing makes what nobody has. Nothing was changed.")

@@ -41,11 +41,12 @@ A good sentence says what it is, what it is made of, and what is special about i
 | A room | table, round table, bench, stool, chair, throne, bed, shelf, bookcase, mirror, weapon rack, blackboard, stuffed owl, rug, banner |
 | Light and fire | torch, candle, candelabra, lantern, lamp post, brazier, campfire |
 | The kitchen, and the witch | cauldron, pot, pan, urn, bowl, goblet, bottle, bucket, trough |
-| Village and road | well, fountain, market stall (a stall with vegetables, fruit, bread, cheese, fish, cloth or flowers), tent, cart, sign, signpost, noticeboard, fence, gate, wall, arch, stairs, platform, barricade |
+| Village and road | well, fountain, market stall (a stall with vegetables, fruit, bread, cheese, fish, cloth or flowers), tent, cart, sign, signpost, noticeboard, fence, palisade, gate, wall, arch, stairs, platform, barricade |
 | Graves and temples | altar, pedestal, obelisk, pillar, broken pillar, sarcophagus, coffin, gravestone, grave cross, painted cross |
 | A feast, a farm, a stage | maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery, rose arch, winch, wig, herbs, sledge, hammock |
 | A yard, a harbor, a house | barrier, boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock, mantel clock, pool, bathtub, cradle, trapdoor, parcel, pillow |
 | A hall, a temple, a market | piano, grand piano, organ, idol, grindstone, market cross |
+| Statues on a pedestal | knight statue, king statue, queen statue, woman statue, jug bearer, angel statue, lion statue |
 | For a story | star chart, roasted chestnuts, bag of chestnuts, mittens, pearl, roasting spit |
 | Small things for a table | coin stacks, playing cards, dice |
 | Work | anvil, ladder, wheel, lever, bell, target, cage, pickaxe, shovel |
@@ -81,7 +82,7 @@ For a village green: *"a market cross"*, *"a hedge with white flowers"*, *"an ap
 <img src="../../../../docs/images/things_hall.webp" alt="A hall with a plank floor: a man with white hair in black stands at the keys of a large organ with silver pipes, before him a dark blue chart of the stars on a stand, a golden idol with green eyes, and three people at a grand piano" width="100%">
 </div>
 
-For a chapel, a hall or a temple: *"an organ"*, *"a grand piano"*, *"a golden idol with green eyes"*, *"a star chart"*. Somebody can use them: *"An old man plays the organ"* puts him before its keys. The game has no sound of an organ or a piano, so choose the music of the area for it.
+For a chapel, a hall or a temple: *"an organ"*, *"a grand piano"*, *"a golden idol with green eyes"*, *"a star chart"*. Somebody can use them: *"An old man plays the organ"* seats him at its keys. The game has no sound of an organ or a piano, so choose the music of the area for it.
 
 For a harvest festival, a wedding and a haunted theater, each from its own few words: *"a tall pole with ribbons"*, *"a pumpkin"*, *"a scarecrow"*, *"an arch of roses"*, *"a white wedding cake"*, *"a torn red curtain"*, *"playing cards"*, *"a hammock"*. The game has none of them.
 

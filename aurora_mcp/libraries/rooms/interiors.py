@@ -700,11 +700,17 @@ def shared_out(goal, recipes, name):
 BESIDE_IT = re.compile(r"\s+(?:(?:stands?|lies?|lie|sits?|hangs?|burns?|grows?|are|is)\s+)?(?:in an? (?:\w+ )?(?:circle|ring)\s+)?(?:around|round|beside|next to|near|before|in front of|behind)\s+(?=(?:an?|the|its|his|her|their)\s)")
 
 
+SO_CALLED = (("plc_emptywagon", r"(?:(?:hand|push|farm|wooden|empty|small|old) ?)?carts?"), ("x0_fencerural", r"(?:(?:wooden|rural|low|farm|garden) )?fences?(?! (?:all |goes |runs )*a?round)"))  # as people call it. The palette says "Wagon" and "Rural Fence"
+FENCED = re.compile(r"\b(?:(?:an?|the|some) )?(?:[\w'’-]+ )?(?:palisades?|stockades?|fences?|railings?)\b", re.I)
+
+
 def in_palette(part, rows):
     """The longest name of the palette that is in these words -> {its role: the words for it}, or {}"""
     names = {name: row["resref"].lower() for row in rows for name in (row["path"][-1].lower(), re.split(r"[,(]", row["path"][-1].lower())[0].strip()) if len(name) > 2}
     hits = [name for name in names if re.search(rf"\b{re.escape(name)}(?:e?s)?\b", part)]
-    return {f"{(name := max(hits, key=len))}={names[name]}": f"{re.escape(name)}(?:e?s)?"} if hits else {}
+    if hits:
+        return {f"{(name := max(hits, key=len))}={names[name]}": f"{re.escape(name)}(?:e?s)?"}
+    return next(({f"{furniture.one_of(hit[0].split()[-1])}={code}": said} for code, said in SO_CALLED if any(row["resref"].lower() == code for row in rows) and (hit := re.search(rf"\b(?:{said})\b", part))), {})
 
 
 def wished(words, rows=()):
@@ -718,6 +724,8 @@ def wished(words, rows=()):
         if not re.search(r"[a-z]{3}", part):
             continue
         room, more, there = next(((hit, one) for said, one in ROOMS if (hit := re.search(rf"\b(?:{said})\b", part))), None), {}, furniture.spans(part)
+        if room and not there and (at := BESIDE_IT.search(part)) and at.start() < room[0].start() and in_palette(part[:at.start()], rows):
+            room = None  # "two carts beside the inn" made an inn, with a bar and forty stools
         if room and not any(start < room[0].start() or start == room[0].start() and end >= room[0].end() or start == room[0].end() + 1 for start, end, _ in there):  # not "a chest for the kitchen", "a kitchen table", "a market stall"
             recipe, part = recipe or room[1], part[room[0].end():]
             there = furniture.spans(part)
