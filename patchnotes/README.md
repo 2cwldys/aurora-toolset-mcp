@@ -11,6 +11,9 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 655 | 2026-12-30 | [A gym is a training hall, and every corner of a room can be reached](0655-a-gym-is-a-training-hall-and-every-corner-of-a-roo.md) |
+| 654 | 2026-12-30 | [A village elder is somebody, and "the old women" are those who stand there](0654-a-village-elder-is-somebody-and-the-old-women-are.md) |
+| 653 | 2026-12-30 | [The well, the haystack and the stall come, too](0653-the-well-the-haystack-and-the-stall-come-too.md) |
 | 652 | 2026-12-30 | [What an agent has made always appears in the window](0652-what-an-agent-has-made-always-appears-in-the-windo.md) |
 | 651 | 2026-12-30 | [An eye patch sits on the eye, and a child has a young face](0651-an-eye-patch-sits-on-the-eye-and-a-child-has-a-you.md) |
 | 650 | 2026-12-30 | [Corners with a side, portraits with a name, and a cage goes to the prison](0650-corners-with-a-side-portraits-with-a-name-and-a-ca.md) |
