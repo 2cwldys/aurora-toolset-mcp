@@ -168,7 +168,7 @@ HAIR = rf"hair(?:ed|s)?|locks|mane|curls|pony ?tails?|braids?|plaits?|pigtails|d
 SHADED = {"blond": r"blonde?s?", "brown": r"brunettes?", "red": r"red ?heads?(?:ed)?", "ginger": r"gingers?", "raven black": r"raven", "gray": r"gr[ae]y(?= ?(?:wom[ae]n|m[ae]n|old))"}  # words for hair without the word hair
 NATURAL = {"Human": ("brown", "dark brown", "black", "blond", "dark blond", "auburn"), "Elf": ("blond", "brown", "black", "golden blond", "auburn"), "Half-Elf": ("brown", "blond", "dark brown", "auburn", "black"), "Dwarf": ("brown", "red", "black", "auburn", "dark brown"), "Gnome": ("brown", "white", "gray", "blond"),
            "Halfling": ("brown", "dark brown", "blond", "auburn"), "Half-Orc": ("black", "dark brown")}
-GRAYS = ("gray", "white", "light gray")
+GRAYS = ("gray", "white", "light gray")  # a gnome may have such hair at any age, but no child has
 TATTOOED = ("Left Bicep", "Right Bicep", "Left Forearm", "Right Forearm", "Left Thigh", "Right Thigh", "Left Shin", "Right Shin", "Torso")  # look 2 of these has them
 WINGS = (("Dragon", r"drag\w+|scal\w+"), ("Bat", r"bat|vampire"), ("Demon", r"dem\w+|devil\w*|fiend\w*|leather\w*|infernal"), ("Butterfly", r"butterfly|fairy|pixie|insect|gossamer"), ("Bird", r"bird|raven|crow|eagle|falcon|owl"),
          ("Angel", r"ange\w+|feather\w*|holy|celestial|white|swan|dove"))
@@ -1137,7 +1137,7 @@ class Sentence:
             out["Head"] = read.head
         elif fresh or kind or read.race or self.female != bool(int(self.old.get("Gender", 0))) or styled - {"old"}:
             there = heads_there(body, self.haks) or heads_there(f"{body[:3]}0", self.haks)
-            if self.build != self.race and body in faces.YOUNG:  # a child: hair that these have not is grown on them
+            if self.is_small() and body in faces.YOUNG:  # a child: hair that these have not is grown on them
                 there = [n for n in faces.YOUNG[body] if not there or n in there] or there
                 self.told += ["NOT bald: the game has no bald head for a child, so the hair stays"] * ("bald" in tags)
             out["Head"] = faces.head(body, tags - {"young"}, self.seed, there)
@@ -1150,7 +1150,7 @@ class Sentence:
             read.unused += read.dressed_heads.values()
         dark = {"black": "very dark"} if not kind and self.race in ("Human", "Half-Elf", "Halfling", "Gnome", "Dwarf") and not fresh else {}
         skin = dark.get(read.skin, read.skin) or usual.get("Skin") or (faces.pick(dict.fromkeys(("normal", "fair", "tan"), 1.0), self.seed) if fresh and self.race != "Half-Orc" else "half-orc" if fresh else "")
-        hair = read.hair or usual.get("Hair") or ("gray" if "old" in read.tags and (fresh or "hair" in read.tags) else faces.pick(dict.fromkeys(NATURAL[self.race], 1.0), self.seed) if fresh else "")
+        hair = read.hair or usual.get("Hair") or ("gray" if "old" in read.tags and (fresh or "hair" in read.tags) else faces.pick(dict.fromkeys((color for color in NATURAL[self.race] if not (color in GRAYS and self.is_small())), 1.0), self.seed) if fresh else "")
         out |= {name: color for name, color in (("Skin", skin), ("Hair", hair), ("Tattoo", read.tattoo)) if color}
         if read.tattoo:
             out |= dict.fromkeys(TATTOOED[:-1] if self.female else TATTOOED, "2")

@@ -541,6 +541,13 @@ class People(base.WithToolset):
         with mock.patch.object(people, "found_file", lambda name, haks=(): (model, "") if name == "pfa0_head200.mdl" else (_ for _ in ()).throw(ValueError(name))):
             self.assertEqual([people.childs_word(lia(race, head)["lia"]) for race, head in ((3, 200), (3, 1), (1, 1))], ["childhalfling", "", "child"])
 
+    def test_no_child_has_gray_hair_by_itself(self):
+        """A gnome may have gray hair, and "a gnome boy in a yellow shirt" had it, too"""
+        who, colors = self.with_children(), ("yellow", "blue", "green", "red", "brown", "black", "white", "gray", "purple", "orange")
+        self.assertIn("gray", {who(f"a gnome in a {color} shirt").values["Hair"] for color in colors})
+        self.assertFalse({who(f"a gnome {kid} in a {color} shirt").values["Hair"] for color in colors for kid in ("boy", "girl")} & {*people.GRAYS})
+        self.assertEqual(who("a gnome boy with white hair").values["Hair"], "white")  # but whoever says so gets it
+
     def test_a_child_has_a_young_face(self):
         """A boy with one eye had the face of a grown halfling, and one with long hair a full beard"""
         who = self.with_children()
@@ -549,6 +556,10 @@ class People(base.WithToolset):
                 self.assertIn(who(sentence).values["Head"], heads, sentence)
             self.assertIn("eyepatch", who("a boy with a ponytail and one eye").unused)
             self.assertIn("NOT bald", " ".join(who("a bald boy with an eye patch").told))
+            for sentence in ("a halfling boy in a yellow shirt", "Pip: a halfling boy with red hair", "a halfling boy"):  # each halfling has the body of a child, so the race of the body told nothing
+                self.assertEqual(who(sentence).values["Head"], 10, sentence)
+            self.assertIn(who("a halfling girl with long red hair").values["Head"], (1, 8))
+            self.assertNotEqual(who("a halfling cook in a yellow shirt").values["Head"], 10)  # a grown one has any
         self.assertNotIn("eyepatch", who("a guard who keeps one eye on the door").unused)
 
     def test_children_wear_closed_clothes_whatever_is_said(self):
