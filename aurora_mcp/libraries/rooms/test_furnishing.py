@@ -585,6 +585,16 @@ class Furnishing(unittest.TestCase):
             self.assertGreater(math.dist((one.x, one.y), (x, y)), 0.5 + 3.8 / 2 + 2.5)  # somebody sits between the fire and the tent
             self.assertLess(abs((one.turn - openair.to_heart(one.x, one.y, (x, y)) + 180) % 360 - 180), 1)  # and it opens towards the fire
 
+    def test_what_comes_later_leaves_a_way_into_a_camp(self):
+        """The weapon racks of an army stood right between its tents, and nobody got to the fire any more, nor to the four who sat there. Under the open sky nothing had asked for a way"""
+        plan, area, _ = self.planned("a very large hall", wide=9, high=9)
+        ground, tiles = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), plan.shaped.rooms[self.largest(plan)]
+        for tents in (6, 8):
+            layout = interiors.furnish(ground, tiles, [], "", store=furniture.Store(), recipe=False, asks=(("campfire", 1, ""), ("tent=my_tent", tents, "around campfire"), ("barrel", 4, "")), names={})
+            self.assertEqual([sum(thing.role == role for thing in layout.new) for role in ("tent=my_tent", "barrel")], [tents, 4])
+            layout.walked.follow(layout.things)
+            self.assertEqual(sum(size >= arrange.PART for size in layout.walked.size.values()), 1, tents)  # all the ground hangs together
+
     def test_food_finds_its_table(self):
         """"Food" and "wine" went into the room that has no table, and there was no room for them, though the table stood next door"""
         plan, area, _ = self.planned("two chambers, empty")

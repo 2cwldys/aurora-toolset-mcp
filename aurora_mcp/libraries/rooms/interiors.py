@@ -936,7 +936,7 @@ def at_his(a, role, him):
 
 def asked_for(a, role, many, where=""):
     """The same as extra, but where it cuts off no part of the room, if there is such a spot. a.tight: the roles for which there was none"""
-    a.guards, a.refused = a.sky is None, False
+    a.guards, a.refused = True, False
     done = extra(a, role, many, where)
     a.guards = False
     if done < many and a.refused and (more := extra(a, role, many - done, where)) > 0:

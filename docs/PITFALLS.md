@@ -2613,6 +2613,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **The weapon racks of an army closed its camp.** They stood right between the tents, and nobody got to the fire any more, nor to the four who sat there: only within walls was it asked whether a new
+  thing leaves a way of one meter (`arrange.Layout.guards`). It is asked under the open sky, too, now (`interiors.asked_for`). If a wish has no spot that leaves one, the thing still comes and the
+  answer says so. (`test_furnishing.Furnishing.test_what_comes_later_leaves_a_way_into_a_camp`)
 - **Four of eight tents had no room around the fire** (`rooms/interiors.py: extra`): the ring was as narrow as one of stools. How wide a ring is depends on how large the things are and how many, and
   somebody sits between them and the fire. Test: `test_furnishing.Furnishing.test_big_things_stand_in_a_wide_ring`.
 - **Six chairs stood around a table that wasn't there** (`rooms/housing.py: not_there_yet, brought_first`): "around a big table" says that there is to be one, "around the table" that there is one.
