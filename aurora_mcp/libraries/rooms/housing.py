@@ -269,13 +269,32 @@ def between_houses(plan, area):
     return [middle(a, b, part) for parts in ((0.5,), (0.33, 0.67)) for a, b in near for part in parts]
 
 
+BEFORE = re.compile(rf"\s*\b(?:hangs?|stands?|burns?|lies?|lie|glows?)?\s*(?:before|in front of|outside(?: of)?|at the doors? of) (?:the |all |all the |each of the |some )?(?:[a-z]+ )?{HOUSES}\b", re.I)  # "two torches before the houses"
+
+
+def before_houses(plan, area):
+    """[(x, y)] beside the doors of the houses, on the side where one comes out: one for each house first, and then the other side of each"""
+    root = load_gff(plan.drv.check.kept[f"{area}.git"])[0]
+    doors, out = [spot_of(one)[:2] for one in root.get("Door List") or ()], []
+    for b in plan.standing(area):
+        those = [(x, y) for x, y in doors if (int(x // TILE), int(y // TILE)) in {tuple(cell) for cell in b["covers"]}]
+        if NO_HOUSE.search(b["name"]) or not those:
+            continue
+        x, y = those[0]
+        at = (sum(x for x, _ in b["covers"]) / len(b["covers"]) + 0.5) * TILE, (sum(y for _, y in b["covers"]) / len(b["covers"]) + 0.5) * TILE
+        ahead = (math.copysign(1, x - at[0]), 0) if abs(x - at[0]) > abs(y - at[1]) else (0, math.copysign(1, y - at[1]))
+        out.append([(round(x + 1.6 * ahead[0] + side * 2.0 * ahead[1], 1), round(y + 1.6 * ahead[1] + side * 2.0 * ahead[0], 1)) for side in (-1, 1)])
+    return [pair[n] for n in (0, 1) for pair in out]
+
+
 NO_HOUSE = re.compile(r"\b(?:wells?|fountain|bridge|boat|ship|cave|field|garden|graveyard|camp|wagon|cart|exit|road|stream|market|stall)\b", re.I)
 
 
 def strung(plan, area, words):
-    """What shall be between the houses, one at each spot -> [what is told], or None if the words say nothing of it or there are no two houses"""
-    if not (hit := BETWEEN.search(words)) or plan.land(area).set.interior or not (spots := between_houses(plan, area)):
+    """What shall be between or before the houses, one at each spot -> [what is told], or None if the words say nothing of it or there are no such houses"""
+    if not (hit := BETWEEN.search(words) or BEFORE.search(words)) or plan.land(area).set.interior or not (spots := (between_houses if hit.re is BETWEEN else before_houses)(plan, area)):
         return None
+    how = "between" if hit.re is BETWEEN else "before"
     bare = " ".join(f"{words[:hit.start()]} {words[hit.end():]}".split())
     recipe, asks, lost = interiors.wished(bare, plan.blueprints("placeable"))
     if recipe or not asks:
@@ -294,7 +313,7 @@ def strung(plan, area, words):
             out.append(f"{left.pop(0)} near {x:g}, {y:g}")
     if not out:
         return None
-    return [f"OK, saved: between the houses of {plan.shown(area)}: {'; '.join(out)}", *([f"NO ROOM was left between them for {', '.join(placed.counted(role, many) for role, many in collections.Counter(left).items())}"] if left else []),
+    return [f"OK, saved: {how} the houses of {plan.shown(area)}: {'; '.join(out)}", *([f"NO ROOM was left {how} them for {', '.join(placed.counted(role, many) for role, many in collections.Counter(left).items())}"] if left else []),
             *([f"Not understood: {'; '.join(lost)}"] if lost else [])]
 
 
@@ -359,6 +378,8 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=
     inside = lambda x, y, tiles: (int(x // TILE), int(y // TILE)) in tiles
     if not goal.set.interior:  # nobody puts vases on a lawn
         asks = [("flower bed" if role == "flowers" and not its else role, many, its) for role, many, its in asks]
+        # nor does a torch hang in the air: out here it has a post of its own
+        asks = [("standing torch" if role == "torch" and not its.startswith(("behind", "above", "wall")) else role, many, its) for role, many, its in asks]
     along = []
     if not where and not recipe and asks and all(role in interiors.ON_TOP for role, many, _ in asks if many):  # food, wine and candles stand on a table, wherever it is
         tables = [thing for thing in there if thing.piece.top and not thing.up and thing.role in interiors.TOPS]

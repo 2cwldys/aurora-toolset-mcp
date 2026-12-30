@@ -18,7 +18,7 @@ DEEDS = {"stand": ("Stand", "stands"), "sit": ("Sit", "sits"), "guard": ("Stand 
          "talk": ("Talk", "talks"), "drink": ("Drink", "drinks"), "read": ("Read", "reads"), "play": ("Make music", "makes music"), "dance": ("Dance", "dances"), "cheer": ("Cheer", "cheers"),
          "laugh": ("Laugh", "laughs"), "beg": ("Beg", "begs"), "pray": ("Pray", "prays"), "worship": ("Worship", "worships"), "sway": ("Sway like a drunk", "sways"), "rest": ("Sit on the floor", "sits on the floor"), "sleep": ("Sleep", "sleeps")}
 GAME, HERE, REST, AWAY = "What the game can show", "At something here", "At something small, or at a wall", "In another area"
-LITTLE = {"shield", "trophy", "painting", "banner", "great banner", "torch", "candle", "plate", "cup", "bottle", "food", "books", "open book", "maps", "meat", "rug", "round rug", "runner", "flowers", "plant", "glass", "cloth", "pots",
+LITTLE = {"shield", "trophy", "painting", "banner", "great banner", "torch", "candle", "plate", "cup", "bottle", "food", "roast", "books", "open book", "maps", "meat", "rug", "round rug", "runner", "flowers", "plant", "glass", "cloth", "pots",
           "scroll", "urn", "orb", "globe", "wall map", "mirror", "skull pole", "wagon wheel", "log", "rock", "mushrooms", "birdcage", "scales"}  # roles of furniture.py that nobody names first
 NEAR = 1.6  # m from a spot to the thing that it belongs to
 MOST = 150  # things in the list

@@ -597,7 +597,7 @@ class Places(World):
             self.assertIn("no stage is below any more", words)
             root["Placeable List"] = gff.List([one for one in root["Placeable List"] if one is not stage])
             kept[file] = packed(root, kind)
-            self.assertIn("noble at (", said()[0][1])
+            self.assertIn("Noble at (", said()[0][1])  # as it is written
             self.settle(self.plan, self.area, Wish("stands at the door", entries=(0,), title="Noble"))
             self.assertEqual(said(), [])
         self.assertIn(living.in_the_air, [*tilesense.REMARKS])

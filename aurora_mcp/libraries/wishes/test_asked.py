@@ -84,6 +84,13 @@ class Asked(unittest.TestCase):
         for wish in ("a guard room with a table", "a guard tower", "a troll hide", "a camp of refugees"):
             self.assertEqual(self.heard(wish), [], wish)
 
+    def test_each_wears_what_is_said_of_them(self):
+        """"Jorin a blue coat" was what Mira wears, and nobody asked for Jorin"""
+        for wish in ("A tavern. Mira wears a green dress, Jorin a blue coat.", "A tavern. Mira in a green dress and Jorin in a blue coat sit at a table."):
+            those = [one for one in demands.heard(wish) if one.kind in ("person", "looks")]
+            self.assertEqual([one.words for one in those if one.kind == "person"], ["Mira", "Jorin"], wish)
+            self.assertEqual([(one.about, one.words[-9:]) for one in those if one.kind == "looks"], [("Mira", "een dress"), ("Jorin", "blue coat")], wish)
+
     def test_words_that_mean_nobody_make_nobody(self):
         """"Two clerks count money" made a Count, a letter to somebody's wife his wife, and roast boar a boar"""
         for wish, folk in (("Two clerks count money at a desk", ["Two clerks"]), ("A soldier writes a letter to his wife", ["A soldier"]), ("A hunter eats roast wolf, and dog heads hang on the walls", ["A hunter"]),

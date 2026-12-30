@@ -30,7 +30,11 @@ class Plain(NamedTuple):
 
 THINGS = tuple(Plain(*row) for row in (
     ("bread", r"(?:fresh |warm )?breads?|loa(?:f|ves)(?: of bread)?|buns?|rolls", "Loaf of Bread", WIDE, 13, 1, "It is round, with a dark crust."),
-    ("cakes and pies", r"cakes?|pies?|tarts?|past(?:ry|ries)|cakes and pies", "Sweet Pie", WIDE, 99, 3, "It is still warm."),
+    ("pies", r"(?:sweet |fruit |fresh )?(?:pies?|tarts?)", "Sweet Pie", WIDE, 99, 3, "It is still warm."),
+    ("apple pies", r"(?:sweet |fresh )?apple (?:pies?|tarts?)", "Apple Pie", WIDE, 99, 3, "It is still warm, and smells of apples."),
+    ("meat pies", r"meat pies?|past(?:y|ies)", "Meat Pie", WIDE, 99, 3, "Its crust is brown, and what is in it is hot."),
+    ("cakes", r"(?:sweet |fresh )?cakes?", "Cake", WIDE, 99, 3, "It is soft and sweet."),
+    ("honey cakes", r"(?:sweet |fresh )?honey[- ]?cakes?", "Honey Cake", WIDE, 99, 3, "It is brown and sticks to the fingers."),
     ("cheese", r"cheeses?", "Cheese in a Cloth", WIDE, 108, 3, "A whole small cheese, bound into a cloth."),
     ("butter", r"butter", "Butter in a Cloth", WIDE, 108, 2, "A piece of butter, bound into a wet cloth."),
     ("milk", r"milk", "Bottle of Milk", TALL, 4, 1, "It was filled this morning."),
@@ -62,7 +66,9 @@ THINGS = tuple(Plain(*row) for row in (
     ("toys", r"(?:(?:wooden|carved|painted|children's|small) )*(?:toys?|dolls?|playthings?)", "Rag Doll", SMALL, 6, 2, "Somebody has sewn a blue shirt for it."),
     ("toys", "", "Painted Ball", SMALL, 21, 1, "It is made of wood, blue and yellow."),
     ("silk", r"silks?", "Bale of Silk", WIDE, 155, 60, "It is thin, soft and purple."),
-    ("cloth", r"wools?|linens?|fabrics?|cloth|bales? of (?:wool|cloth|linen)", "Bale of Cloth", WIDE, 165, 8, "It is white and not yet dyed."),
+    ("cloth", r"fabrics?|cloth|bales? of cloth", "Bale of Cloth", WIDE, 165, 8, "It is white and not yet dyed."),
+    ("wool", r"(?:sheep's )?wools?|bales? of wool", "Bale of Wool", WIDE, 165, 6, "It is white and soft."),
+    ("linen", r"linens?|bales? of linen", "Bale of Linen", WIDE, 165, 9, "It is white and cool to the touch."),
     ("carpets", r"carpets?|rugs?|blankets?", "Folded Carpet", WIDE, 159, 30, "It is woven in red and black."),
     ("carpets", "", "Folded Green Carpet", WIDE, 160, 30, "It is woven in green with yellow spots, and red below."),
     ("furs", r"furs?|pelts?|hides?", "Fur", WIDE, 5, 12, "The fur of a large animal."),

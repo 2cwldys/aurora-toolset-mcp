@@ -82,7 +82,7 @@ def article(kind):
     return f"{'an' if kind[0] in 'aeiou' else 'a'} {kind}" if kind != "barracks" else kind
 
 
-SMALL = ("plate", "cup", "candle", "bottle", "food", "flowers", "open book", "books", "crystal ball", "scales")
+SMALL = ("plate", "cup", "candle", "bottle", "food", "roast", "flowers", "open book", "books", "crystal ball", "scales")
 
 
 def in_words(things):

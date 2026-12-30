@@ -7,6 +7,8 @@ call: set_properties(what="Market Hall > Wooden Stage", values={"Remove": True})
 call: review_area(area="Market Hall")
 shows: equipment wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, life tilesense.REMARKS, people shelf.FOLK, rooms shelf.PLANNERS, things shelf.MAKERS
 accepted: after update 626, 2026-12-30, 49deea99: the first one
+accepted: after update 626, 2026-12-30, 402b2561: the mayor is named as his name is written
+accepted: after update 626, 2026-12-30, 11dd0609: The small made-up game has one more piece of furniture, the torch that stands by itself, so a new thing gets the next number
 ---
 said 1
   - Made and saved: markethall (Market Hall), Keep, 6 x 6 tiles
@@ -21,7 +23,7 @@ said 1
   - 1 door in Market Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (21.0, 5.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
   - Placed in markethall and saved, nothing more to do: OK: placeable Wooden Stage at (25, 40) m.
-  - Made 'Wooden Stage', blueprint wooden_stage, scenery, 3.00 x 3.00 x 0.80 m. Platform, 3.00 x 3.00 x 0.80 m, of wooden, pattern planks. Size 3.00 x 3.00 x 0.80 m (wide, deep, tall), 624 triangles. People walk around it, and whom make_person puts "on the stage" stands on it. placeables.2da row 228, blueprint wooden_stage, static.
+  - Made 'Wooden Stage', blueprint wooden_stage, scenery, 3.00 x 3.00 x 0.80 m. Platform, 3.00 x 3.00 x 0.80 m, of wooden, pattern planks. Size 3.00 x 3.00 x 0.80 m (wide, deep, tall), 624 triangles. People walk around it, and whom make_person puts "on the stage" stands on it. placeables.2da row 229, blueprint wooden_stage, static.
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
   - To change it: make_thing again with name='Wooden Stage'. To go on by hand in Blender: HOME/data/for_blender/things/wooden_stage.glb, then make_placeable.
   picture: 990 x 346
@@ -37,7 +39,7 @@ said 3
 said 4
   - Set and saved: Wooden Stage is gone from Market Hall
 said 5
-  - IMPORTANT: mayor at (25.9, 40.0): 0.8 m above the ground, and no stage is below any more. make_person with "... stands on the stage" puts them on it, any other place back on the ground
+  - IMPORTANT: Mayor at (25.9, 40.0): 0.8 m above the ground, and no stage is below any more. make_person with "... stands on the stage" puts them on it, any other place back on the ground
   - Maybe: Corridor ends in the open on tile (3, 2): lead it to a building, another path or the border, or give the end a reason, such as a camp or a ruin.
   - Maybe: The same tile lies beside itself 5 times (walls up to 3 m). Another look in between: do "look" with "varied".
   - Tiles with buildings and features 3%, roads, streams and walls 11%, bare ground 53%, trees 0%, water 0%, rocks 0%.
@@ -113,10 +115,10 @@ module
     SkillList
   module.ifo: Mod_Entry_Area markethall, Mod_Entry_Dir_X 1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 25.00, Mod_Entry_Y 5.00
     Mod_HakList: my_things
-  wooden_stage.utp: Appearance 228, CurrentHP 15, Faction 1, HP 15, Hardness 5, LocName "Wooden Stage", Static 1
+  wooden_stage.utp: Appearance 229, CurrentHP 15, Faction 1, HP 15, Hardness 5, LocName "Wooden Stage", Static 1
 hak my_things
-  placeables.2da: 229 rows
-    row 228, new: Label "Wooden Stage", ModelName wooden_stage
+  placeables.2da: 230 rows
+    row 229, new: Label "Wooden Stage", ModelName wooden_stage
   wooden_stage.dds: 1024 x 1024
     | #805a34 #825b35 #624426 #644627
     | #825b35 #855e37 #5f4225 #644627

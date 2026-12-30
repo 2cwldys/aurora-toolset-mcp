@@ -5,11 +5,11 @@ call: sculpt(name="Black Chest", steps=["add a box called body, 1 x 0.6 x 0.5 m,
 call: make_thing(what="sculpted Black Chest", area="Hall")
 also: shown first, and made after a yes
 shows: rooms shelf.PLANNERS, sculpting sculpt, sculpting shelf.MAKERS
-accepted: after update 288, 2026-12-26, aea8fb64: they stood in the wall: the hall has rooms now, and nothing is put where there is no floor
 accepted: after update 383, 2026-12-27, eaa6c5f3: the small made-up game has one thing for each kind of furniture that is known: there are twelve more, so the row of our own thing comes later
 accepted: after update 383, 2026-12-27, 3c2fce9b: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 accepted: after update 464, 2026-12-27, ed0ee715: what is written into a file stands exactly where it was asked for, also where four tiles meet
 accepted: after update 598, 2026-12-29, 5f97dd6c: the made-up game knows six more things that rooms are furnished with, so the next free row of its placeables is another one
+accepted: after update 626, 2026-12-30, 1962dc9b: The small made-up game has one more piece of furniture, the torch that stands by itself, so a new thing gets the next number
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 4 x 4 tiles
@@ -31,7 +31,7 @@ said 2
   - Look at the picture: is it what was wanted? If not, sculpt again with name='Black Chest' and only the new steps ("undo" takes the last one back). Right? Then go on now, without a question to the user. The place that the wish names is an area: new_area, unless it is there. Bring it there, and only so: make_thing("sculpted Black Chest", area="NAME OF THE AREA").
 said 3
   - Placed in hall and saved, nothing more to do: OK: placeable Black Chest at (20, 20) m.
-  - Made 'Black Chest', blueprint black_chest, a container, 1.00 x 0.60 x 0.80 m, sculpted in 3 steps. Size 1.00 x 0.60 x 0.80 m (wide, deep, tall), 24 triangles. Its states: close, close2open, damage, dead, default, die, open, open2close. Moving objects: lid. People walk around it. It sounds like chest_large. The game opens and closes it by itself when somebody looks inside. placeables.2da row 228, blueprint black_chest, container.
+  - Made 'Black Chest', blueprint black_chest, a container, 1.00 x 0.60 x 0.80 m, sculpted in 3 steps. Size 1.00 x 0.60 x 0.80 m (wide, deep, tall), 24 triangles. Its states: close, close2open, damage, dead, default, die, open, open2close. Moving objects: lid. People walk around it. It sounds like chest_large. The game opens and closes it by itself when somebody looks inside. placeables.2da row 229, blueprint black_chest, container.
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
   - To change it: sculpt with name='Black Chest' and new steps, then make_thing("sculpted Black Chest") again.
   picture: 1020 x 184
@@ -41,7 +41,7 @@ said 3
     | #2b2e38 #2a2d37 #2b2e38 #2a2d37
 module
   au_barred.nss: as in libraries/life/scripts
-  black_chest.utp: AnimationState 2, Appearance 228, CurrentHP 15, Faction 1, HP 15, Hardness 5, HasInventory 1, LocName "Black Chest", Useable 1
+  black_chest.utp: AnimationState 2, Appearance 229, CurrentHP 15, Faction 1, HP 15, Hardness 5, HasInventory 1, LocName "Black Chest", Useable 1
   hall.are: "Hall", tileset tkeep, 4 x 4 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
     buildings
       Exit 1: at 3 0, turned 1
@@ -67,5 +67,5 @@ hak my_things
     pictures: black_chest 24 triangles
     movements: close 0.03 s, close2open 0.80 s, damage 0.20 s, dead 0.03 s, default 0.03 s, die 0.25 s, open 0.03 s, open2close 0.80 s
   black_chest.pwk: 2 triangles, 1.00 x 0.60 x 0.00 m, ground 7 2 triangles
-  placeables.2da: 229 rows
-    row 228, new: Label "Black Chest", ModelName black_chest
+  placeables.2da: 230 rows
+    row 229, new: Label "Black Chest", ModelName black_chest

@@ -26,7 +26,7 @@ import walk
 import whereto
 import whole
 import wiring
-from jobs import names_of, spot_of
+from jobs import full_names, names_of, spot_of
 from module_check import load_gff, packed, variables_of, with_variables
 from shelf import Hook, Wish, own_face
 from terrain import TILE, found_file
@@ -842,7 +842,7 @@ def in_the_air(files, haks, area, wish=""):
         if not (up := float(variables_of(entry).get("AU_HIGH", 0) or 0)):
             continue
         if abs(up - (boards := company.boards_at(stages, *spot_of(entry)))) > 0.1:
-            said = f"{next((name for name in names_of(entry)), '') or str(entry.get('Tag', ''))} at ({', '.join(f'{v:.1f}' for v in spot_of(entry))})"
+            said = f"{next(iter(full_names(entry)), '') or str(entry.get('Tag', ''))} at ({', '.join(f'{v:.1f}' for v in spot_of(entry))})"
             those.setdefault((round(up, 1), boards), []).append(said)
     return [(3, f"{', '.join(names)}: {up:.1f} m above the ground, and {f'the stage below is {boards:.1f} m high now' if boards else 'no stage is below any more'}. make_person with \"... stands on the stage\" puts them on it, any other place back on the ground")
             for (up, boards), names in those.items()]

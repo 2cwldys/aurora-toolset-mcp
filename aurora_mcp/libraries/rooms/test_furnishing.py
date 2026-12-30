@@ -437,6 +437,18 @@ class Furnishing(unittest.TestCase):
             self.assertEqual(len(load_gff(kept["green.git"])[0]["Placeable List"]), 2)  # and the one far away is not left behind
             self.assertIsNone(housing.strung(plan, "green", "two lanterns beside the well"))
 
+    def test_before_the_houses(self):
+        """"Two torches before the houses" was not to be had, for torches hang on walls"""
+        for words, role in (("two torches", "torch"), ("standing torches", "standing torch"), ("torches on poles", "standing torch"), ("lanterns on poles", "lantern"), ("a roast boar", "roast"), ("a boar head", "trophy")):
+            self.assertEqual([ask.role for ask in furniture.asked(words)], [role], words)
+        houses = [{"name": "House 1", "covers": [(3, 5)]}, {"name": "Cottage", "covers": [(6, 5), (6, 6)]}, {"name": "Well", "covers": [(8, 8)]}]
+        root = gff.Struct(0xFFFFFFFF, **{"Door List": gff.List([gff.Struct(8, X=gff.Float(x), Y=gff.Float(y)) for x, y in ((32.3, 57.0), (63.0, 52.3), (85.0, 85.0))])})
+        plan = mock.Mock(standing=lambda area: houses)
+        plan.drv.check.kept = {"green.git": packed(root, FileMagic(b"GIT "))}
+        self.assertEqual(housing.before_houses(plan, "green"), [(30.7, 59.0), (65.0, 50.7), (30.7, 55.0), (61.0, 50.7)])  # each house first, and no well
+        self.assertTrue(all(housing.BEFORE.search(words) for words in ("two torches before the houses", "lanterns burn in front of all the houses", "a bench outside the houses")))
+        self.assertFalse(any(housing.BEFORE.search(words) for words in ("a bench before the house of the mayor", "lanterns between the houses")))
+
     def test_a_stage_in_the_open_is_a_thing(self):
         """Its room brought 65 pews onto the village green"""
         for words, one in (("a stage", True), ("a small wooden stage with a curtain", True), ("a table beside the stage", False), ("benches before the stage", False), ("two torches", False)):

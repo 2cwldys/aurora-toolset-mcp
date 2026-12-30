@@ -10,6 +10,7 @@ import colors
 import crowds
 import dialogs
 import faces
+import furniture
 import groups
 import hakbox
 import levels
@@ -1532,7 +1533,7 @@ def lines_of(text, name=""):
     if len(lines) > 1 and sum(bool(re.match(rf"(?:{'|'.join(LABELS)})\s*:", line, re.I)) for line in lines) >= len(lines) - 1:
         return [", ".join(line.rstrip(".,;") for line in lines)]
     lines, told = [line for line in (re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", line).strip() for line in re.split(r"[\n;]+", str(text))) if line], None
-    lines = lines if name else one_line_each(lines)
+    lines = lines if name else one_line_each([groups.dressed_apart(line) for line in lines])
     if not name and any(groups.SENTENCE.search(line) for line in lines):
         told = story()
     some = [some for line in lines for sentence in (told.sentences(line) if told else [line]) for some in introduced(hers(sentence))]
@@ -1777,6 +1778,17 @@ def is_somebody(words, items, creatures, files, haks=()):
     return bool(hit := read.monster()) and (not (rest := read.text[hit[0].end():]).strip() or does_something(rest, article, read.text[hit[0].start():hit[0].end()].split()[-1]))
 
 
+def no_person(sentence, items, creatures, files, haks=()):
+    """The furniture that a sentence is about, where it names nobody: "a barrel stands beside the bar" made a man called Barrel, and "a roast boar lies on the table" one called Roast. Else "" """
+    if not (hit := re.match(r"\s*(?:(?:an?|the|some|another)\s+)(?P<what>(?-i:[a-z][\w'’-]*)(?:\s+(?-i:[a-z][\w'’-]*)){0,3}?)(?=\s+(?:(?:is|are|with|in|on|at|by|beside|behind|before|near|under|next|stands?|lies?|hangs?|burns?|turns?)\b)|\s*[,.;]|\s*$)", str(sentence))):
+        return ""
+    what, words = hit["what"], hit[0].strip()
+    roles = [(role, what[:start]) for start, end, role in furniture.spans(what) if end == len(what)]
+    if not roles or re.match(r"(?:living|animated|enchanted|talking|haunted|cursed)\b", what, re.I) or re.search(rf"\b(?:{beings(haks)})\b", roles[0][1], re.I):
+        return ""
+    return words if roles[0][0] == "roast" or not is_somebody(words, items, creatures, files, haks) else ""
+
+
 def understood(sentence, items, creatures, files, haks=(), given="", there=None, whole=None, meant=None):
     """-> Person. items and creatures: the rows of the palettes, files: those of the module, given: its name, there: the creatures of the module.
     The name of one of these means that one: it gets changed. whole: the sentence with what a library took out of it, which stands in their comment.
@@ -1784,6 +1796,8 @@ def understood(sentence, items, creatures, files, haks=(), given="", there=None,
     there = of_module(files) if there is None else there
     one = Sentence(sentence, items, creatures, files, haks, given, there, meant=meant)
     one.sentence = " ".join(str(whole or sentence).split())
+    if not one.old and not given and (thing := no_person(sentence, items, creatures, files, haks)):
+        raise ValueError(f"{thing!r} is a thing and nobody: furnish(area=..., what=\"{' '.join(str(sentence).split())}\") puts it there. If somebody is called so, say it: \"Barrel: a fat man\". Nothing was made")
     person = one.again() or one.settle()
     if person.unused and person.base and not given and not one.name:  # "King Aldric the Wise, in royal robes"
         odd, sentence = " ".join(person.unused).split(), str(sentence)

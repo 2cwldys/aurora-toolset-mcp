@@ -51,7 +51,7 @@ KINDS = tuple(Kind(*row) for row in (
     ("heavy armor", r"heavy armou?rs?|plate(?: ?mail| armou?r)?", r"^Armor > Heavy >"),
     ("light armor", r"light armou?rs?", r"^Armor > Light >"),
     ("helmets", r"helmets?|helms?|hats?", r"^Armor > Helmets >"),
-    ("clothes", r"cloth(?:es|ing)?|garments?|dress(?:es)?|robes?|outfits?|finery", r"^Armor > Clothing >"),
+    ("clothes", r"cloth(?:es|ing)|garments?|dress(?:es)?|robes?|outfits?|finery", r"^Armor > Clothing >"),
     ("gloves", r"gloves?|gauntlets?", r"> Gauntlet >"),
     ("necklaces", r"necklaces?|pendants?|amulets?", r"> Amulets >"),
     ("jewelry", r"jewel(?:le)?ry|jewels?|trinkets?", "", ("rings", "necklaces", "gems")),
@@ -70,7 +70,7 @@ KINDS = tuple(Kind(*row) for row in (
     ("ale", r"ales?|beers?", r"> Potions > Ale$"),
     ("wine", r"wines?", r"> Potions > Wine$"),
     ("spirits", r"spirits?|brandy|rum|whisk(?:e)?y|liquor|schnapps", r"> Potions > Spirits$"),
-    ("food", r"food|meals?|groceries|provisions|victuals", rf"> Other > (?:Fish|Meat|Garlic)$|^{homemade.FOLDER} > (?:bread|cheese|cakes and pies|fruit|sausages) >"),
+    ("food", r"food|meals?|groceries|provisions|victuals", rf"> Other > (?:Fish|Meat|Garlic)$|^{homemade.FOLDER} > (?:bread|cheese|cakes|pies|fruit|sausages) >"),
     ("herbs", r"herbs?|plants?", r"> Other > (?:Garlic|Belladonna)$"),
     ("tools for locks", r"(?:thie(?:f|ves)'?s?'? )?tools?(?: for (?:locks?|thieves))?|lock ?picks?|picks?", r"> Other > Thieves' Tools"),
     ("traps", r"traps?(?: kits?)?", r"> Kit > .*Trap Kit$"),
@@ -84,6 +84,7 @@ KINDS = tuple(Kind(*row) for row in (
     ("boots", r"boots?|shoes?|sandals?", r"> Boots >"),
     ("belts", r"belts?|sashes|girdles?", r"> Belts >"),
     *homemade.kinds(),
+    ("cakes and pies", r"cakes and pies|pies and cakes|past(?:ry|ries)", "", ("cakes", "pies")),
 ))
 KNOWN = {kind.title: kind for kind in KINDS}
 # What somebody sells who only has a trade: "a shop with a blacksmith". The first that fits counts
@@ -97,7 +98,7 @@ TRADES = tuple((re.compile(rf"\b(?:{said})\b", re.I), goods) for said, goods in 
     (r"inn ?keepers?|bar ?keep(?:er)?s?|bar ?tenders?|tavern ?keepers?|bar ?maids?|landlords?|landlad(?:y|ies)|brewers?|vintners?|taverns?|inns?", ("drinks", "food")), (r"fish ?mongers?|fisher(?:m[ae]n|wom[ae]n)", ("fish",)), (r"butchers?", ("meat",)),
     (r"bakers?|baker(?:y|ies)|confectioners?|pastry ?cooks?", ("bread", "cakes and pies", "sweets")), (r"grocers?|green ?grocers?|farmers?|market women", ("vegetables", "fruit", "eggs", "cheese", "butter", "milk", "honey", "flour")),
     (r"cooks?|chefs?", ("food",)), (r"bee ?keepers?", ("honey", "candles", "mead")), (r"(?:candle ?makers?|chandlers?)", ("candles", "lanterns", "ropes")), (r"toy ?makers?", ("toys",)), (r"potters?", ("pottery",)), (r"florists?|flower (?:girls?|sellers?|women)", ("flowers",)),
-    (r"spice (?:merchants?|traders?|sellers?)", ("spices", "salt", "sugar", "tea")), (r"(?:cloth|silk|wool) (?:merchants?|traders?|sellers?)", ("cloth", "silk")), (r"(?:carpet|rug) (?:merchants?|traders?|sellers?)", ("carpets",)), (r"wood ?cutters?|lumberjacks?", ("firewood",)), (r"miners?", ("coal", "iron")), (r"fences?|smugglers?|thie(?:f|ves)|black ?market(?:eer)?s?|crooks?", ("tools for locks", "traps", "daggers", "magic things")),
+    (r"spice (?:merchants?|traders?|sellers?)", ("spices", "salt", "sugar", "tea")), (r"(?:cloth|silk|wool) (?:merchants?|traders?|sellers?)", ("cloth", "wool", "linen", "silk")), (r"(?:carpet|rug) (?:merchants?|traders?|sellers?)", ("carpets",)), (r"wood ?cutters?|lumberjacks?", ("firewood",)), (r"miners?", ("coal", "iron")), (r"fences?|smugglers?|thie(?:f|ves)|black ?market(?:eer)?s?|crooks?", ("tools for locks", "traps", "daggers", "magic things")),
     (r"hunters?|trappers?|rangers?", ("bows", "ammunition", "traps", "light armor")), (r"bards?|minstrels?|musicians?", ("instruments",)), (r"merchants?|traders?|peddlers?|(?:shop|store) ?keepers?|vendors?|sellers?|quartermasters?|(?:general )?(?:shops?|stores?)", ("goods for every day",))))
 MAGIC, PLAIN = r"magic(?:al)?|enchanted|\+\d|bewitched|blessed", r"ordinary|plain|simple|common|mundane|normal|basic|everyday|honest|cheap|used|old|rusty"
 FINE = r"fine|finer|finest|best|better|rare|precious|masterwork|excellent|expensive|exquisite|powerful|exotic|valuable|legendary"
