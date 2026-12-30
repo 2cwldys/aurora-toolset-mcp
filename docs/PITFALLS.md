@@ -1161,6 +1161,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   library says `needs=("things",)`. A program of your own that opens all of them first doesn't show it, a test in a module does: `test_a_flock_stands_in_the_module`.
 
 ## Models from Blender
+- **An .fbx or .obj lies on its side, looks away or is a hundred times too large** (`foreign.mjs`): these files have their own axes and unit. SMAK turns them to +x forward and +z up and says how many
+  meters a unit is, and only `turned` brings that to ours, where a model looks to -y. Don't turn it anywhere else. An .obj says no unit, so the answer does. Tests:
+  `test_an_obj_stands_as_it_was_modeled`, `test_an_fbx_keeps_what_hangs_on_what`.
+- **The iron lid of a chest wears its wood** (`foreign.py`, `picture_for`): only one picture lay beside the model, so each material without one got it. A material that names no picture is a color, and
+  stays one, unless it is the only one. Whenever a picture is guessed, the answer says which and why. Test: `test_which_picture_is_meant`.
+- **A model without a layout looks as if it had one** (`glb.write`): a layout of nothing but zeros was written for it, and whoever read the file again took it for real, so nobody laid the picture.
+  What is `bare` is written without a layout. Test: `test_a_named_picture_is_laid_on_a_model_without_a_layout`.
+- **A lid turns around the middle of the world** (`glb.write`): the origins of the objects were lost on the way from the .fbx. `places` keeps them, and what hangs on what. Test:
+  `test_an_fbx_keeps_what_hangs_on_what`.
+- **A model names a picture in C:\Users\somebody, or a file outside its folder** (`foreign.py`, `beside`, `libraries`): only the last part of such a name counts, and it is looked for where the model lies
+  and the agent may go already. SMAK's own search climbs four folders up, so it isn't used. Test: `test_a_model_asks_for_no_folder_of_the_user`.
 - **Blender "doesn't start", although the computer has room** (`turns.beside`): it was started at low priority and with a limit. Windows puts what has a low priority on the small cores of a processor
   alone. A virus scanner had filled those, and the large ones stood idle: its bridge needed 42 seconds for a hello that takes a tenth of one. What has a limit gets no low priority any more.
 - **"A guard with boots from Ranger Boots.glb" are two people** (`filenames.py`: `as_one`): the words of a file name were read like all others, and "Ranger" is a trade. A name of a file with spaces

@@ -102,7 +102,7 @@ def build_into(base: str, hak: str, name: str, place: str, model: str, wide: int
                at: tuple[float, float, float] = (0, 0, 0), turn: float = 0, foundation: bool | str = True, keep_all: bool = False, code: str | None = None,
                title: str | None = None, repair: bool = True):
     """Set a building into a difficult place of a tileset (cliff, castle wall, water) as a new building of it in your hak; first
-    study_places, guide('tilesets') and guide('build_into'). model: a .glb modeled around the place, or a model of the game; at and turn (degrees) move it.
+    study_places, guide('tilesets') and guide('build_into'). model: a .glb, .fbx or .obj modeled around the place, or a model of the game; at and turn (degrees) move it.
     place, wide, front, behind as in study_places. Then add_haks([hak], on_top=True), and
     where_fits and place like any building.
 

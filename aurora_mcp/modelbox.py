@@ -14,6 +14,7 @@ from nwn.types import Gender, GenderedLanguage, Language
 
 import colors as chart
 import footprint
+import foreign
 import gamemodels
 import dyelayers
 import gamesounds
@@ -81,7 +82,9 @@ def pieces_of(path, repair=True, skip=None, **how):
     parts = [p for p in read(path) if not (skip and p.name.lower().startswith(skip))]
     if not parts:
         raise ValueError(f"There is nothing new in {path}: every object is called {' or '.join(skip)}...")
-    return mended(parts, repair, **how)
+    said = foreign.told(path) + foreign.painted(path, parts)
+    parts, told = mended(parts, repair, **how)
+    return parts, said + told
 
 
 def mended(parts, repair=True, **how):
@@ -114,6 +117,7 @@ def repaired(path, folder, most=None, below=False):
     page = mender.compared(own, out)
     said = [f"{many} triangles in {len({p.name for p in own})} objects.", *(["Repaired:", *(f"- {line}" for line in done)] if done else ["Nothing had to be repaired."]),
             *(["Left for you:", *(f"- {line}" for line in left)] if left else [])]
+    said = foreign.told(path) + said + foreign.drawn(path, own, folder)[1]
     if not done:
         return None, said, page
     folder.mkdir(parents=True, exist_ok=True)

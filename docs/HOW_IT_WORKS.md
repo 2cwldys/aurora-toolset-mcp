@@ -104,6 +104,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `rulebook.py`, `meanings.py` | What tables and columns mean, what is broken in a hak, and tables of several haks made one |
 | `modeltext.py` | Whole models of the game, binary or text, read, changed and written |
 | `glb.py` | Reads 3D models as Blender exports them, and draws them |
+| `foreign.py`, `foreign.mjs` | Makes a .glb of an .fbx or .obj once, so all that takes a .glb takes them, and gives a model without a layout a page to paint on. SMAK does the reading, if that submodule is there |
 | `blender.py` | A Blender of its own, without a window, for libraries that make models: started when one is needed, in the line of `turns.py`, ended after two idle minutes or when a game starts |
 | `modelbook.py` | The game's own models as a reference for new ones: which come nearest to a wish, how large they are, their pieces, colors and what opens, measured once |
 | `easel.py` | Paints somebody or something of the game as a picture, with all they wear, for pictures that become files of the game |
@@ -225,6 +226,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_pitfalls.py`, `test_slips.py`, `test_lookup.py`, `test_moonglow.py`, `test_growing.py`, `test_otherset.py`, `test_newmodule.py` | Tests of faults, refused calls, looking up, restarts, backups and the search, of areas that grow or get another tileset, and of new modules |
 | `test_catalog.py`, `test_plainwords.py`, `test_questions.py`, `test_reference.py` | Tests of what `look_up` understands and of the file that all servers share, also with three of them at once, some hundred real questions with the place that answers each, and the search in the game's scripts |
 | `test_meant.py`, `test_colors.py`, `test_nearest.py`, `test_ontop.py` | Tests of names as people write them, of the color that two words mean, of what the game has nothing of, and of small things that stand on others |
+| `test_foreign.py` | Tests of models in .fbx and .obj, made in the test itself: how they stand, how large they are, what is left out, and the page to paint on |
 | `test_ways.py` | Tests of the ways through an area: doorways, fences, how wide it is somewhere, and which course a way takes |
 | `test_held.py` | Tests of the stop and the yes that hold: what counts as an answer, what goes back, and that nobody answers in the user's place |
 | `test_worlds.py` | Tests of the palette of a world: sorting, replacing, forgetting, places with rules of their own |

@@ -58,3 +58,9 @@
 	branch = dev
 	shallow = true
 	ignore = dirty
+[submodule "submodules/smak"]
+	path = submodules/smak
+	url = https://github.com/Deoroot/smak.git
+	branch = main
+	shallow = true
+	ignore = dirty

@@ -14,3 +14,5 @@ aurora_mcp/libraries/gamescripts/test_talking.py: 2.1.1.1 | the same
 aurora_mcp/test_turns.py: C:\Users\Ann | a made-up person, whose chat program Windows takes for a game
 commits/36d8c1c0*: arelith | the same thanks, in the message of this commit
 commits/5edaccf6*: arelith | the same thanks, in the message of this commit
+LICENSE.md: deoroot | the owner's wish: the credits name who made SMAK, and nothing else does
+.gitmodules: deoroot | the address that git fetches the submodule smak from
