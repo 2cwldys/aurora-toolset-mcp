@@ -2503,6 +2503,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"Between two of the bigger boys sits a small girl" was heard as a girl, and no more** (`deeds.is_between`): "between" was no place. She sits between two if one is on each side of her, within 5 m. And "between two guards sits a girl" called for
+  who="two" (`asked.py`): of whom nothing else is said, the call has the whole name. Test: `test_somebody_sits_between_two_others`, `test_who_is_only_named_is_named_in_the_call`.
 - **A boy with one eye had two, and nobody said so** (`people.py`, `heads.NOUNS`, `proof.looks_so`): the game's own children are one whole model. For a patch or a scar they get the body of a halfling as for hair and clothes, and women get
   a patch, too, for whom the game has no such head. The check reads it from the made head. It took a yellow dress for a yellow scarf: the game has none, and that is said. Test: `test_one_eye_is_a_patch`,
   `test_a_patch_of_ours_and_a_scarf`.

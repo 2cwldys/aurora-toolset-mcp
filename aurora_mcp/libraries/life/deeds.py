@@ -29,7 +29,7 @@ OBJECT = re.compile(r"\s+hide[- ]and[- ]seek\b|\s+(?:(?:the|an?|his|her|its|thei
 SOME = re.compile(rf"(?P<many>{demands.NUMBER.pattern})(?:\s+of\s+them)?(?=\s+(?:{doing.WHERE})\s)", re.I)
 PART = re.compile(rf"(?<![\w'’-])(?P<many>one|{demands.NUMBER.pattern})\s+", re.I)
 JUST_BEFORE = re.compile(PART.pattern + "$", re.I)
-TURNED = re.compile(rf"(?:^|(?<=[.;,:!?\n])|\b(?:and|while|but)\b)\s*(?P<all>(?P<place>(?:{doing.WHERE}|among)\s+(?:(?!\b(?:and|who|that|which)\b)[^.;,:!?\n]){{2,40}}?)\s+(?P<does>{DEED.pattern}))\s*$", re.I)  # "In the corner sits an old man"
+TURNED = re.compile(rf"(?:^|(?<=[.;,:!?\n])|\b(?:and|while|but)\b)\s*(?P<all>(?P<place>(?:{doing.WHERE}|among|between)\s+(?:(?!\b(?:and|who|that|which)\b)[^.;,:!?\n]){{2,40}}?)\s+(?P<does>{DEED.pattern}))\s*$", re.I)  # "In the corner sits an old man"
 LED = re.compile(r"(?:^|(?<=[.;,:!?\n])|\b(?:and|while|but)\b)\s*(?P<all>(?P<place>(?:on|at|under|near|beside|behind|around|before|by|in\s+front\s+of|in(?=\s+the\s+(?:corner|middle|cent(?:er|re))\b))\s+the\s+(?:[\w'’-]+\s+)?[\w'’-]+))\s*,?\s*$", re.I)  # "On the bridge two trolls wait"
 TELLS = re.compile(r"\b(?:tells?|telling|speaks? of|talks? (?:of|about)|says? that|warns?|asks?(?: (?:(?:the |every )?(?:players?|visitors?|strangers?|guests?|travell?ers?)|(?:every|any)(?:body|one)))? for(?= (?:the|an?|their|his|her) " + demands.LET_IN + r"\b)|asks? for|(?:wants?|demands?)(?: to see| to hear)? (?:the|an?|their|his|her) " + demands.LET_IN + r"\b|complains?|explains?|confess(?:es)?|admits?|reveals?|whispers?(?= (?:to|that|of|about)\b)|suspects?|knows?(?= (?:of|about|that|what|which|when|where|how|who|why)\b)|(?:wants?|demands?)(?= [\w-]+ (?:gold|coins)\b))\b[^.;:!?\n]*", re.I)
 ALL_TALK = re.compile(r"\b(?:(?:every ?(?:body|one)|all(?: of them)?|they(?: all)?|each(?: of them)?) (?:has|have|shall have|should have) (?:something|a line|lines) to say|(?:do |write |with |and |has |have )?(?:(?:their|some|his|her|the) )?(?:own )?dialogues?|conversations?)\b", re.I)
@@ -303,6 +303,19 @@ def within(what, entry, area, files):
     return False
 
 
+BETWEEN = re.compile(r"\s+between\s+(?:(?:two|some)\s+of\s+)?(?P<what>(?:(?!\band\b)[^.;,:!?\n])+)$", re.I)
+
+
+def is_between(what, entry, area, files, areas, told):
+    """Whether two of those are beside somebody, not both on one side. None if nobody and nothing there is called so"""
+    those = [demands.spot(one)[:2] for where, one in demands.meant(what, files, areas) if where == area and one is not entry]
+    if len(those) < 2:
+        told.append(f"no two of {what} are there")
+        return False if those else None
+    x, y, _ = demands.spot(entry)
+    return any(max(math.dist((x, y), a), math.dist((x, y), b)) <= NEAR and (a[0] - x) * (b[0] - x) + (a[1] - y) * (b[1] - y) < 0 for a, b in itertools.combinations(those, 2))
+
+
 def is_near(place, entry, area, files, areas, told):
     """Whether somebody is where the words say. None if nothing in the files has that name, though it can be there"""
     how, what = place["how"].lower(), place["what"]
@@ -352,6 +365,7 @@ def deed(demand, files, areas):
     place = PLACE.search(f"{words[:over.start()]}{words[over.end():]}" if over else words) if not FAR_FROM.search(words) else None
     if place and (HIM.match(place["what"]) or re.fullmatch(r"it|them", place["what"].strip())):  # the call that brings it says who "him" is, and what "it" is
         place = PLACE.search(demand.how.partition('who="')[2], len(demand.about)) or place
+    amid = BETWEEN.search(words)
     noun = re.sub(r"\W+$", "", demand.about).split()[-1].lower()
     part = PART.match(words)
     many = min(demand.many, len(those)) if not verb else min(demands.number(part["many"], "x") if part else demands.number(demand.about, noun), len(those))
@@ -372,11 +386,11 @@ def deed(demand, files, areas):
         elif wanted and not its & {*FITS.get(wanted, ()), wanted}:
             wrong.append(f"{name} does {' and '.join(sorted(its))}")
             continue
-        near = is_near(place, entry, area, files, areas, told) if place and not wanted.startswith("*points") else True  # one points at what is far away
+        near = is_between(amid["what"], entry, area, files, areas, told) if amid else is_near(place, entry, area, files, areas, told) if place and not wanted.startswith("*points") else True  # one points at what is far away
         good, open_ = good + (near is True), open_ + (near is None)
         spots += [demands.spot(entry)[:2]] * (near is not False)
         if near is False:
-            wrong.append(f"{name} is not {place[0].strip()}")
+            wrong.append(f"{name} is not {(amid or place)[0].strip()}")
     if row and many > 1 and good + open_ >= many and not is_row(spots, many):
         return WRONG, "they don't stand in one row"
     if good >= many:

@@ -111,6 +111,13 @@ class Deeds(unittest.TestCase):
             self.assertEqual(self.heard(wish), [(wish[12:-1], "doing", "Three maids")])
             self.assertEqual([self.states(wish, three(*spots)) for spots in (((1, 1), (2, 2), (3, 3)), ((1, 1), (2, 1), (1.5, 2.5)), ((1, 1), (2, 1), (9, 1)))], [[THERE], [WRONG], [WRONG]])
 
+    def test_somebody_sits_between_two_others(self):
+        """"Between two of the bigger boys sits a small girl": the place and the verb were heard by nobody"""
+        wish = "Six boys stand there. Between two of the bigger boys sits a girl."
+        self.assertIn(("Between two of the bigger boys sits", "doing", "a girl"), self.heard(wish))
+        there = lambda *at: self.states(wish, area(*[somebody("Boy", *spot) for spot in ((1, 1), (3, 1), *((20 + n, 20) for n in range(4)))], somebody("Girl", *at, AU_DO="sit")))[-1]
+        self.assertEqual([there(2, 1.2), there(4, 1), there(12, 12)], [THERE, WRONG, WRONG])
+
     def test_the_reason_is_no_place(self):
         """"At the wall because": no wall of that name was there, and three more children were made"""
         self.assertEqual(self.heard("Three guards stand in a row at the wall because they were late"), [("stand in a row at the wall", "doing", "Three guards"), ("because they were late", "talk", "Three guards")])
