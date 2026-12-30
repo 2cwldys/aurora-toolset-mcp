@@ -1308,6 +1308,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A portrait of the king and his queen" asked for a queen who hangs behind the throne** (`wishes/cast.py`): the first one of the two was known as painted, and the second one was somebody. Nobody
+  whom a picture or a statue shows is there (`furniture.of_whom`), unless another sentence speaks of them. Test: `test_whoever_is_painted_is_not_there`.
 - **"Tells the way he was attacked" was a talk about the way, and "tells how he lost his leg" said "I was lost on the road".** Who tells what happened to them says it in the user's own words: "I was
   attacked by a bear", "I lost my leg". Whoever listens ("tells the children how ..") belongs to the place and not to the tale. Test:
   `test_settled.Settled.test_what_happened_to_them_in_their_own_words`.

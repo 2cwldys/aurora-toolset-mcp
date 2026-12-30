@@ -49,6 +49,13 @@ class Settled(unittest.TestCase):
     def calls(self, wish, kind):
         return [call for one in self.of(wish, kind) for call in ready.calls(one.how.split("\n")[0])]
 
+    def test_whoever_is_painted_is_not_there(self):
+        """"A portrait of the king and his queen" asked for a queen who "hangs behind the throne" """
+        people = lambda wish: [one.words for one in self.of(wish, "person")]
+        self.assertEqual(people("A throne hall. A portrait of the king and his queen hangs behind the throne."), [])
+        self.assertEqual(people("A hall with a portrait of a queen and her daughter above the fireplace, and a guard at the door"), ["a guard"])
+        self.assertEqual(people("A statue of the king stands in the middle. The king sits on the throne."), ["The king"])
+
     def test_what_happened_to_them_in_their_own_words(self):
         """"Tells the way he was attacked" was a talk about the way, and "tells how he lost his leg" said: I was lost on the road"""
         for wish, asks, says in (("The hunter tells the way he was attacked by a bear.", "How were you attacked?", "I was attacked by a bear."), ("A captain tells how he lost his leg.", "What happened to you?", "I lost my leg."),
