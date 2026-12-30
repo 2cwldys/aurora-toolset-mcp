@@ -2921,6 +2921,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Between the houses" is a place** (`housing.between_houses`): halfway from a house to its neighbor. All four lanterns had stood beside one house. Test: `test_between_the_houses`.
 - **Vegetables are no tables** (`furniture.ready_made`): a logbook is a book, for its name ends so. The same rule laid four tables for "a stall with vegetables". Test: `test_vegetables_are_no_tables`.
 - **A stage brought 65 pews onto the village green** (`housing.STAGE`): the word is a kind of room, too, and in the open it isn't. Test: `test_a_stage_in_the_open_is_a_thing`.
+- **A stall with vegetables was an empty stall** (`maker.SOLD`): what is sold is no material and no part, so the words were dropped. They are heard before the materials now, and only "red cloth" stays the
+  canopy. Test: `test_what_a_stall_sells_lies_on_its_boards`.
 - **A stall, an event and a trimming are named after something else.** "Two bakery stalls" became bakeries, "a pie contest" a pie, and "a maypole with red and white ribbons" got a red pole and a second
   thing called white ribbons. Look at the word behind (`homes.HOUSES`, `fittings.EVENT`) and at what belongs to a thing (`wished.TRIMMED`, `maker.RIBBONS`) before you take a word for a thing. Tests:
   `test_a_stall_is_no_building`, `test_a_ring_around_something_and_an_event`, `test_ribbons_belong_to_the_maypole`, `test_the_ribbons_of_a_maypole_have_the_color_and_not_its_pole`.

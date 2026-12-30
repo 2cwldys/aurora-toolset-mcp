@@ -15,12 +15,20 @@ import shelf
 import worlds
 from naming import MANY
 
-Wish = namedtuple("Wish", "shape main trim light lit other patterns fine size use solid unused says called", defaults=("", ""))  # light: what the patterns in lit glow in; other: the second
+Wish = namedtuple("Wish", "shape main trim light lit other patterns fine size use solid unused says called goods", defaults=("", "", ""))  # light: what the patterns in lit glow in; other: the second
 # color of stripes; says: what is written on it
 SAYS = re.compile(r"""[,;]?\s*\b(?:(?:that |which |it )?(?:says?|reads?|saying|reading)|(?:with|has|having|bearing|carrying) (?:the |an? |some )?((?:[a-z]+ ){0,3}?)(?:words?|text|name|inscription|writing|letters?|"""
                   r"""lettering)(?: (?:on it|of|that says|saying|reading))?|inscribed(?: with)?|labell?ed|written on it|pointing to(?: the)?)\s*:?\s*(?:["“«]([^"”»]+)["”»]|'(.+)'(?!\w)|((?-i:[A-Z])(?:[^,;.]|,(?= (?:and )?(?-i:[A-Z])))*))""", re.I)
 FIRE = r"flames?|fire|light|glow|coals?|embers?"
 RIBBONS = re.compile(r"\bwith\s+(?P<first>(?:[\w-]+(?:\s*,\s*|\s+and\s+|\s+)){0,6}?)ribbons?\b(?:\s+in\s+(?P<last>[\w-]+(?:(?:\s*,\s*|\s+and\s+|\s+)[\w-]+){0,5}))?", re.I)  # of a maypole: these have the color, and not its pole
+# what lies on the boards of a market stall: "a vegetable stall", "a stall with fresh bread"
+GOODS = (("vegetables", r"vegetables?|veg|cabbages?|carrots?|turnips?|greengrocer(?:'?s)?"), ("fruit", r"fruits?|apples?|pears?|oranges?|plums?"), ("bread", r"breads?|loaves|bakery|bakers?(?:'?s)?|baker'?s|buns?|pies?|cakes?|pastries"), ("cheese", r"cheeses?"),
+         ("fish", r"fish(?:es)?|fishmonger(?:'?s)?|fishy"), ("cloth", r"cloths?|fabrics?|silks?|textiles?|draper(?:'?s)?"), ("flowers", r"flowers?|florist(?:'?s)?|bouquets?"))
+STALL = r"(?:(?:market|merchant'?s?|trade) )?(?:stall|booth|stand)s?\b"
+MORE = rf"(?:(?:,? and|,) (?:(?!an?\b)[a-z]+ )?(?:{'|'.join(said for _, said in GOODS)})\b)*"
+# "with red cloth" is the canopy, "a stand with flowers" holds a vase: what lies there has to be sold or be plain goods
+SOLD = tuple((kind, re.compile(rf"\b(?:{said}) (?={STALL if kind != 'flowers' else STALL.replace('|stand', '')})|(?:(?<=stall)|(?<=stalls)|(?<=booth)|(?<=booths)) (?:{'of|for|' if kind == 'cloth' else 'with|full of|of|for|'}selling|that sells?) (?P<first>(?:an? )?(?:[a-z]+ ){{1,4}}?and )?(?P<goods>(?:(?!an?\b)[a-z]+ ){{0,2}}(?:{said})\b{MORE})", re.I))
+             for kind, said in GOODS)
 FILL = r"\b(hey|hi|please|can|could|would|you|we|us|me|my|i|i'd|i'll|want|wants|need|like|make|makes|create|build|give|get|let|lets|let's|have|placeables?|objects?|things?|models?|textures?|" \
        r"textured|its|it's|it|is|be|will|should|gonna|going|to|the|an?|some|properly|proper|nice(ly)?|good|beautiful(ly)?|cool|really|very|just|also|then|so|new|custom|own|made|done|for|" \
        r"looks?|looking|style|styled|kind|sort|type|this|that|which|has|there|on|in|at|as|or|and|with|of|from|out|all|over|every|each|sides?|front|back|top|surface|pattern(ed|s)?|material|" \
@@ -126,6 +134,13 @@ def understood(text, material="", pattern="", trim="", says=""):
         colors = re.findall(rf"\b(?:(?:dark|light|pale)\s+)?(?:{'|'.join(paintbox.known().colors)}|gold|silver)\b", f"{ribbons['first']} {ribbons['last'] or ''}", re.I)
         wish = understood(text[:ribbons.start()] + text[ribbons.end():], material, pattern, trim, says)
         return wish._replace(trim=trim or f"{colors[0].lower()} cloth", other="|".join(f"{color.lower()} cloth" for color in colors[1:])) if colors else wish
+    if (sold := next(((kind, hit) for kind, said in SOLD if (hit := said.search(str(text)))), None)):
+        kind, hit = sold
+        kinds = [kind, *(more for more, said in GOODS if more != kind and re.search(rf"\b(?:{said})\b", hit["goods"] or hit[0], re.I))]
+        bare = re.sub(rf"\b{STALL}", "market stall", f"{text[:hit.start('goods') if hit['first'] else hit.start()]}{text[hit.end():]}", count=1, flags=re.I)
+        wish = understood(bare, material, pattern, trim, says)
+        if wish.shape == "market stall":
+            return wish._replace(goods=" ".join(kinds), called=f"{re.sub("s$", "", kind)} stall")
     whole = paintbox.in_order(words(text))
     solid = False if re.search(r"\b(walk through|walks through|not solid|no collision)\b", whole) else None
     use = "container" if re.search(r"\b(containers?|holds? (items|loot|things)|with loot|lootable|loot|for loot|store items|has items)\b", whole) else \
@@ -300,7 +315,7 @@ def put_in(b, wish, shape, size, at, turn, number, mirror=""):
     b.main, b.trim = looks(wish, shape, unit)
     b.plain, b.prefix, b.others, b.light = b.main.with_(), f"p{number}_" if number > 1 else "", [paintbox.stuff(one) for one in wish.other.split("|") if one], wish.light
     b.other = b.others[0] if b.others else None
-    b.name, b.size = b.prefix + "body", max(size)
+    b.name, b.size, b.goods = b.prefix + "body", max(size), wish.goods.split()
     with b.put(at, turn, mirror):
         shape.build(b, *size)
 
@@ -448,7 +463,7 @@ def told_of(wish, shape, size):
     patterns = [p for p in wish.patterns if p != "text"] or ([p for p in paintbox.patterns_in(shape.pattern) if not wish.says or p not in ("runes", "flutes")]
                                                              if paintbox.stuff(main).kind == paintbox.stuff(shape.material).kind and not paintbox.stuff(main).busy else [])
     return (f"{shape.name}, {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f} m, of {main}" + (f", pattern {' and '.join(patterns)}" if patterns else "")
-            + (f", with {wish.trim}" if wish.trim else "") + (f", in {wish.light}" if wish.light else "") + (f", it says {wish.says!r}" if wish.says else "") + (f" (I did not use these words: {wish.unused})" if wish.unused else ""))
+            + (f", with {wish.trim}" if wish.trim else "") + (f", in {wish.light}" if wish.light else "") + (f", {' and '.join(wish.goods.split())} on its boards" if wish.goods else "") + (f", it says {wish.says!r}" if wish.says else "") + (f" (I did not use these words: {wish.unused})" if wish.unused else ""))
 
 
 def title_of(wish):

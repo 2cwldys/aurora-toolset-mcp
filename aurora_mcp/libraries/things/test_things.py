@@ -207,6 +207,27 @@ class Things(base.WithToolset):
                                      ("two handed greatsword", 1, None), ("a black box", 1, None), ("4 poster bed", 1, None), ("a dozen barrels", 12, "barrels"), ("fifteen old barrels", 15, "old barrels")):
             self.assertEqual(naming.how_many(sentence, maker.spread), (many, rest or sentence))
 
+    def test_what_a_stall_sells_lies_on_its_boards(self):
+        """"A stall with vegetables" was an empty one. Red cloth stays its canopy, and a stand with flowers no stall"""
+        with contextlib.ExitStack() as patched:
+            for one in (*self.materials(), mock.patch.object(shapebox.finished, "__defaults__", (96, 512))):
+                patched.enter_context(one)
+            for sentence, goods, main, trim, title in (
+                    ("a stall with vegetables", "vegetables", "", "", "Vegetable Stall"), ("a market stall with fresh bread and cheese", "bread cheese", "", "", "Bread Stall"), ("a fruit stand", "fruit", "", "", "Fruit Stall"),
+                    ("a stall full of apples, pears and cabbages", "fruit vegetables", "", "", "Fruit Stall"), ("a stall selling silks", "cloth", "", "", "Cloth Stall"),
+                    ("a stall with a red canopy and fresh vegetables", "vegetables", "", "red cloth", "Vegetable Stall"), ("an oak market stall with red cloth", "", "oak", "red cloth", "Oak Market Stall"), ("a market stall", "", "", "", "Market Stall")):
+                wish = maker.understood(sentence)
+                self.assertEqual((wish.shape, wish.goods, wish.main, wish.trim, wish.unused, maker.title_of(wish)), ("market stall", goods, main, trim, "", title), sentence)
+            self.assertEqual(maker.understood("a stand with a vase of flowers").shape, "pedestal")
+            box = lambda parts: [round(a, 3) for corner in glb.box(parts) for a in corner]
+            faces = lambda parts: sum(len(part.faces) for part in parts)
+            plain = maker.made("a market stall")[0]
+            for kind, _ in maker.GOODS:
+                with self.subTest(kind):
+                    full = maker.made(f"a {kind} stall")[0]
+                    self.assertTrue(faces(plain) + 600 < faces(full) < 5000)
+                    self.assertEqual(box(full), box(plain))  # nothing sticks out
+
     def test_the_ribbons_of_a_maypole_have_the_color_and_not_its_pole(self):
         """With "red and white ribbons" the pole was red, and the ribbons had all colors. And nobody danced around a "May Pole" """
         for sentence, main, trim, other in (("a maypole with red and white ribbons", "", "red cloth", "white cloth"), ("an oak maypole with ribbons in blue, green and gold", "oak", "blue cloth", "green cloth|gold cloth"),
