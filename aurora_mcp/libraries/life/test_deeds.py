@@ -154,6 +154,8 @@ class Deeds(unittest.TestCase):
             self.assertEqual(self.heard(wish)[-1][1:], ("doing", who), wish)  # these were unheard
 
     def test_him_is_who_was_spoken_of(self):
+        with_name = [one.how for one in demands.heard("The shepherd is Tobin, a pale young man. A pilgrim sits next to him.") if one.kind == "doing"]
+        self.assertEqual(["next to Tobin" in how for how in with_name], [True], with_name)  # it was "next to the shepherd is Tobin"
         how = [one.how for one in demands.heard("A king. The queen sits beside him") if one.kind == "doing"]
         self.assertEqual(how, ['make_person(area="AREA", who="The queen sits beside the king")'])
         for x, state in ((3, THERE), (30, WRONG)):

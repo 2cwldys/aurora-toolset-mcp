@@ -100,7 +100,10 @@ class Words(unittest.TestCase):
             had = as_said(words)
             self.assertEqual((had.get("who"), had.get("goods")), (who, sold), words)
         self.assertEqual(as_said("a merchant who sells ale, bread and lucky charms")["goods"], ["ale", "bread", "?lucky charms"])  # the last one was lost
-        self.assertEqual(as_said("a merchant who sells ale, bread and greets dwarves")["goods"], ["ale", "bread"])
+        self.assertEqual(as_said("a merchant who sells ale, bread and charms")["goods"], ["ale", "bread", "?charms"])  # one row with one "and": its last word is one of them
+        self.assertEqual(as_said("a witch who sells potions, herbs and dried frogs")["goods"][2:], ["?dried frogs"])
+        for others in ("ale, bread and greets dwarves", "ale, bread and sings", "ale and bread and gossips"):
+            self.assertEqual(as_said(f"a merchant who sells {others}")["goods"], ["ale", "bread"], others)
         self.assertEqual(as_said("a merchant who sells the Crown of Kings", own=(goods.Ware("crown", "Crown of Kings", "", 5000, True, 4, True),))["goods"], ["1 the Crown of Kings"])  # there is only one of what the user made
         self.assertIn("who sells", as_said("a guard who tells everybody that the smith sells swords").get("lost", "") + " who sells")  # gossip is no shop
         self.assertNotIn("goods", as_said("a guard who tells everybody that the smith sells swords"))

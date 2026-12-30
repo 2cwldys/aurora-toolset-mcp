@@ -199,7 +199,7 @@ def hears(wish, so_far=()):
             what, end = wish[hit.start():end] + before, mate.end if before else end
             what, begins = (f"{what}{(said := when(wish, hit.start()))[1]}", said[0])
             if (him := HIM.search(what)) and (other := next((other.words for other, _ in reversed(folk) if other.start < one.start and other.words != one.words and (other.many if isinstance(other, Demand) else 1) == 1), None)):
-                what = what[:him.start()] + re.sub(rf"^{demands.FIRST}\s+", "the ", other, flags=re.I)
+                what = what[:him.start()] + demands.the_one(other)  # "next to Tobin", and not "next to the shepherd is Tobin"
             some = JUST_BEFORE.search(wish, one.end, hit.start())  # "four guard the entrance" of the twelve: so many do it, and no more
             add(some.start("many") if some else begins if begins >= 0 and isinstance(one, Again) and free(begins, one.start) else begin(hit.start()), end, "doing", about, 1, whole or with_place(f'make_person(area="AREA", who="{who} {what}")', what))
         for hit in THEN_DOES.finditer(wish, one.end, till):

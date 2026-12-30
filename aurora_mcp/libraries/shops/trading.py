@@ -4,6 +4,7 @@ import itertools
 import re
 from typing import NamedTuple
 
+import demands
 import doing
 import furniture
 import goods
@@ -135,7 +136,7 @@ def as_goods(words, first, wares, own, surely=True):
 def unknown(words):
     """Whether these words among goods can be goods that nobody here knows: a few, and nobody who stands there, no furniture and nothing that is done"""
     return (len(words.split()) < 4 and not ONE_OF.match(words) and not re.match(rf"(?:\d+|{'|'.join(naming.MORE)})\s", words, re.I) and not NO_GOODS.match(words) and not DOES.match(words)
-            and not re.search(r"\w(?:ing|ed)\b", words) and not furniture.spans(words.lower().split()[-1]) and not somebody(words) and not re.search(rf"\b{FOLK}$", words, re.I))
+            and (not re.search(r"\w(?:ing|ed)\b", words) or MADE_SO.fullmatch(words)) and not furniture.spans(words.lower().split()[-1]) and not somebody(words) and not re.search(rf"\b{FOLK}$", words, re.I))
 
 
 def somebody(words):
@@ -158,12 +159,14 @@ def piece(text, at, wares=(), own=()):
 ABOUT_IT = re.compile(r"\s+(?:is|are|costs?|should|shall)\b", re.I)  # "and everything is 20 percent cheaper" has no goods in it
 
 
+MADE_SO = re.compile(r"[a-z]{2,}ed [a-z-]*[^\Ws]s")  # "dried frogs"
+IS_DONE = re.compile(rf"(?:{demands.ACTS}|{demands.STANDS})(?:e?s)?", re.I)  # "sings", "dances"
 KIND_OF = re.compile(r"(?!(?:give|tell|buy|sell|sing|have|make|offer|play|need|want|know|like|love|hate|do|see|hear|take|help|teach|fight|eat|drink|read|write|the|an?)\b)[a-z-]*[^\Ws] [a-z-]*[^\Ws]s", re.I)  # "lucky charms"
 
 
 def listed(text, at, wares, own, first=True, surely=True):
     """A row of goods from here on -> (where it ends, [Good]). It ends where something else begins: "swords and shields and greets dwarves" """
-    out, end, waiting, how = [], at, [], False
+    out, end, waiting, how, ands = [], at, [], False, 0
     while True:
         joint = JOINT.match(text, at) if out or waiting or how else None
         start = joint.end() if joint else at
@@ -176,11 +179,13 @@ def listed(text, at, wares, own, first=True, surely=True):
             at, how = stop, True
             continue
         last = bool(joint and (joint["last"] or joint["end"]))
+        ands += last
+        closes = last and ands == 1 and len(out) + len(waiting) > 1 and not IS_DONE.fullmatch(words)  # "wool, cheese and charms" is one row, but "ale and bread and sings" is something else
         if one := as_goods(words, first and not out, wares, own, surely):
             out, end, waiting = [*out, *waiting, one], stop, []
         elif out and unknown(words):
             waiting.append(goods.Good(words, "", lost=words))  # the game has none, but it stands among goods: "swords, lamp oil and ropes"
-            if last and (not re.search(r"[^s\W]s$", words) or A_NAME.fullmatch(words) or KIND_OF.fullmatch(words)):  # and at the end of them: "ropes and lamp oil". "swords and sings" is something else
+            if last and (closes or not re.search(r"[^s\W]s$", words) or A_NAME.fullmatch(words) or KIND_OF.fullmatch(words)):  # and at the end of them: "ropes and lamp oil". "swords and sings" is something else
                 out, end, waiting = [*out, *waiting], stop, []
         else:
             break

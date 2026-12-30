@@ -1301,6 +1301,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **Cloth was laid down for "wool" three times, and each time the check said "nothing there is one"** (`wishes/wares.py: checks`): the thing is called "Bolt of Cloth", and a check that looks for the
+  user's word doesn't find it. Whoever puts one thing there for the name of another has to say in the check which one it is.
+- **The last thing that a merchant sells was lost, and the merchant got it as clothes:** of "sells wool, cheese and charms" the shop kept two, and make_person was told "A merchant and charms". A word
+  with an s at the end of a row may also be what somebody does ("sells ale and bread and sings"), so it was left out. The commas decide: a row with one "and" ends with its last word
+  (`shops/trading.py: listed`), unless that word is something that people do. "Dried frogs" are goods, too, though "dried" looks like a deed.
 - **Whoever is named first got the place that the next sentence begins with** (`cast.py`): in "two monks kneel, in the corner of the chapel an old woman prays" the monks went to the corner, and she
   prayed anywhere. "In the middle a jester dances" was taken for the name of a room, "dances in the middle" lost its place because these words often begin the next thing, and in "At the end of the
   hall sits a king, and two guards wait at the door" he waited there with them. A place between two people belongs to the second one if it begins the clause, and stands right behind what they do,
