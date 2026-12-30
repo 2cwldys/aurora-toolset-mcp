@@ -156,7 +156,7 @@ ELDER = r"elders|elder(?!\s+(?!(?:of|in|at|on|by|from|with|without|who|that|and|
 OLD, YOUNG = r"old|elder(?! (?:brother|sister|son|daughter|tree)s?\b)|elderly|aged|ancient|wrinkled|aging|grizzled|venerable", r"young|youthful|teenaged?"
 LOOKS = {"bald": r"bald(?:[- ]headed)?|hairless|shaved head|shaven head", "shaven": r"clean[- ]?shaven|beardless", "beard": r"beard(?:ed|s)?", "moustache": r"mou?stach(?:e|ed|es|ioed)|mustached", "goatee": r"goatee|chin beard",
          "stubble": r"stubble|stubbly|unshaven", "sideburns": r"sideburns|mutton ?chops|side whiskers", "ponytail": r"pony ?tails?", "topknot": r"top ?knot", "mohawk": r"mohawk", "bun": r"(?:hair )?bun|updo|hair up|pinned[- ]up",
-         "braids": r"braid(?:s|ed)?|plaits?|pigtails", "dreadlocks": r"dread(?:lock|lock)?s|dreadlocked", "curly": r"curl(?:y|s|ed)|wavy", "bob": r"bob(?:bed)?", "slicked": r"slicked(?:[- ]back)?|greasy", "receding": r"receding|balding|thinning",
+         "braids": r"braid(?:s|ed)?|plaits?|pigtails", "dreadlocks": r"dread(?:lock|lock)?s|dreadlocked", "curly": r"curl(?:y|s|ed)|wavy", "bob": r"bob(?:bed)?(?:[- ]cut)?", "slicked": r"slicked(?:[- ]back)?|greasy", "receding": r"receding|balding|thinning",
          "bowl": r"bowl cut|tonsure", "messy": r"messy|unkempt|wild|tousled|dishevell?ed", "spiky": r"spiky", "straight": r"straight", "eyepatch": r"eye ?patch(?:es)?|one[- ]eyed", "scar": r"scar(?:s|red)?", "piercings": r"piercings?|pierced|nose ring",
          "horns": r"horn(?:s|ed)?", "fangs": r"fang(?:s|ed)?", "ears": r"pointed ears|pointy ears", "glasses": r"glasses|spectacles|monocle", "earrings": r"ear ?rings?", "headband": r"head ?band|bandan(?:n)?a", "tiara": r"tiara|circlet|diadem",
          "turban": r"turban", "veil": r"veil(?:ed)?|masked?|face scarf", "hat": r"hat|cap|beret", "feathers": r"feathers", "undead": r"undead|rotting|decaying", "hood": r"hood(?:ed|s)?|cowl(?:ed)?"}
@@ -164,11 +164,13 @@ LENGTHS = {"long": "long", "flowing": "long", "short": "short", "cropped": "shor
 HOW = (r"long|short|flowing|cropped|shoulder-length|medium|thick|thin|big|bushy|full|braided|curly|wavy|straight|spiky|messy|wild|unkempt|tousled|greasy|slicked|neat|fine|silky|shiny|dirty|trimmed|small|huge|magnificent|"
        r"pointed|forked|high|low")
 BEARDED = r"beard(?:ed|s)?|mou?stach(?:e|ed|es|ioed)|mustached|goatee|stubble|sideburns|eyebrows"
-HAIR = rf"hair(?:ed|s)?|locks|mane|curls|pony ?tails?|braids?|plaits?|pigtails|dreadlocks|mohawk|bun|top ?knot|{BEARDED}"
+HAIR = rf"hair(?:ed|s)?|locks|mane|curls|pony ?tails?|braids?|plaits?|pigtails|dreadlocks|mohawk|bun|bob(?:bed)?[- ]cut|top ?knot|{BEARDED}"
+DIM = {"dark": "dark brown", "light": "blond", "fair": "blond", "sandy": "dark blond"}  # of hair such a word is a color by itself
+DIMLY = re.compile(rf"(?<![\w-])({'|'.join(DIM)})(?=[\s-]+(?:(?:{HOW})[\s-]+)*(?:{HAIR})(?![\w-]))")
 SHADED = {"blond": r"blonde?s?", "brown": r"brunettes?", "red": r"red ?heads?(?:ed)?", "ginger": r"gingers?", "raven black": r"raven", "gray": r"gr[ae]y(?= ?(?:wom[ae]n|m[ae]n|old))"}  # words for hair without the word hair
 NATURAL = {"Human": ("brown", "dark brown", "black", "blond", "dark blond", "auburn"), "Elf": ("blond", "brown", "black", "golden blond", "auburn"), "Half-Elf": ("brown", "blond", "dark brown", "auburn", "black"), "Dwarf": ("brown", "red", "black", "auburn", "dark brown"), "Gnome": ("brown", "white", "gray", "blond"),
            "Halfling": ("brown", "dark brown", "blond", "auburn"), "Half-Orc": ("black", "dark brown")}
-GRAYS = ("gray", "white", "light gray")
+GRAYS = ("gray", "white", "light gray")  # a gnome may have such hair at any age, but no child has
 TATTOOED = ("Left Bicep", "Right Bicep", "Left Forearm", "Right Forearm", "Left Thigh", "Right Thigh", "Left Shin", "Right Shin", "Torso")  # look 2 of these has them
 WINGS = (("Dragon", r"drag\w+|scal\w+"), ("Bat", r"bat|vampire"), ("Demon", r"dem\w+|devil\w*|fiend\w*|leather\w*|infernal"), ("Butterfly", r"butterfly|fairy|pixie|insect|gossamer"), ("Bird", r"bird|raven|crow|eagle|falcon|owl"),
          ("Angel", r"ange\w+|feather\w*|holy|celestial|white|swan|dove"))
@@ -235,6 +237,13 @@ class Thing:
 def titled(words):
     small = ("of", "the", "and", "with", "in", "a", "an", "von", "van", "de", "la", "al", "el", "du", "da")
     return " ".join(w if n and w in small else re.sub(r"(^|-)([a-z])", lambda m: m[1] + m[2].upper(), w) for n, w in enumerate(words.split()))
+
+
+@functools.cache
+def hair_listed():
+    """The words before hair, with the commas between them: "long, dark, curly hair", but not "in red, blond hair\""""
+    words = "|".join([HOW, *map(re.escape, sorted(shades(), key=len, reverse=True))])
+    return re.compile(rf"(?<![\w-])(?<!\bin )(?<!\bof )(?:{words}),\s+(?:and\s+)?(?:(?:{words}),?\s+(?:and\s+)?)*(?=(?:{HAIR})(?![\w-]))")
 
 
 @functools.cache
@@ -844,7 +853,7 @@ class Sentence:
     def pieces(self):
         read = self.read
         self.able = {(hit[1] or hit[4]).title(): int(hit[2] or hit[3]) for hit in ABLE.finditer(self.text)}
-        self.text = ABLE.sub(" ", self.text)
+        self.text = DIMLY.sub(lambda hit: DIM[hit[1]], hair_listed().sub(lambda hit: hit[0].replace(",", ""), ABLE.sub(" ", self.text)))
         if foe := FOE.search(self.text):  # what stands behind "who" is cut off, for it is a deed
             read.side, self.text = "Hostile", f"{self.text[:foe.start()]} {self.text[foe.end():]}"
         self.text = re.sub(r"(?<=[\w'’])\s+(?=not (?:hostile|aggressive)\b)", ", ", self.text)  # "two trolls with clubs not hostile", once what stood between is taken out
@@ -1142,7 +1151,7 @@ class Sentence:
             out["Head"] = read.head
         elif fresh or kind and not self.known or read.race or self.female != bool(int(self.old.get("Gender", 0))) or styled - {"old"}:
             there = heads_there(body, self.haks) or heads_there(f"{body[:3]}0", self.haks)
-            if self.build != self.race and body in faces.YOUNG:  # a child: hair that these have not is grown on them
+            if self.is_small() and body in faces.YOUNG:  # a child: hair that these have not is grown on them
                 there = [n for n in faces.YOUNG[body] if not there or n in there] or there
                 self.told += ["NOT bald: the game has no bald head for a child, so the hair stays"] * ("bald" in tags)
             out["Head"] = faces.head(body, tags - {"young"}, self.seed, there)
@@ -1155,7 +1164,7 @@ class Sentence:
             read.unused += read.dressed_heads.values()
         dark = {"black": "very dark"} if not kind and self.race in ("Human", "Half-Elf", "Halfling", "Gnome", "Dwarf") and not fresh else {}
         skin = dark.get(read.skin, read.skin) or usual.get("Skin") or (faces.pick(dict.fromkeys(("normal", "fair", "tan"), 1.0), self.seed) if fresh and self.race != "Half-Orc" else "half-orc" if fresh else "")
-        hair = read.hair or usual.get("Hair") or ("gray" if "old" in read.tags and (fresh or "hair" in read.tags) else faces.pick(dict.fromkeys(NATURAL[self.race], 1.0), self.seed) if fresh else "")
+        hair = read.hair or usual.get("Hair") or ("gray" if "old" in read.tags and (fresh or "hair" in read.tags) else faces.pick(dict.fromkeys((color for color in NATURAL[self.race] if not (color in GRAYS and self.is_small())), 1.0), self.seed) if fresh else "")
         out |= {name: color for name, color in (("Skin", skin), ("Hair", hair), ("Tattoo", read.tattoo)) if color}
         if read.tattoo:
             out |= dict.fromkeys(TATTOOED[:-1] if self.female else TATTOOED, "2")
