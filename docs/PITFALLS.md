@@ -1330,6 +1330,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Six farmers sit at two long tables" asked for "tables".** The place of a deed was two words long at most, so *two long* was the place, and what was left of it was one table more or less, without
+  its chairs. A number stands before what something is like, so it is counted apart, as *the* and *a* are. Test: test_settled.Settled.test_a_number_and_what_it_is_like_belong_to_the_table.
 - **What a wish begins with is its place, though no list of rooms knows the word.** "Winter festival on the village green" was an area with the name Winter, "I want a caravan stop at the edge of the
   desert." was none, and "The ruins have two half buried rooms" went into the inn that was named before. A feast has its own name and lies on the green, a place that nobody knows lies in the land
   behind it (but "a sword in the desert" is no place), and ruins with rooms are below. "At the edge of" was never read as one, for the shorter "at" stood before it in the pattern: put the longer words
@@ -2667,6 +2669,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **An example on a page of the wiki did not work.** *"A caravan rests in the desert"* was written there because a test had *"a caravan stop in the desert"*. The first one became a cart that nobody
+  can make. Whatever a page shows as something to say is said once to the program before the page goes out. A caravan or a circus that rests somewhere is a place there, a dragon that rests is a
+  dragon. Test: test_sites.Sites.test_a_caravan_that_rests_is_a_place_and_a_dragon_is_not.
 - **Who sits on a rug or in a cell needs no chair.** In "sits in the first cell" the words for the room had become its number before anybody asked whether it is a cell, and so the prisoner stood. The
   storyteller on his rug was sent to a chair. And in a desert no rug found room, for it was only tried along the line from the way in to the far end. Tests:
   test_life.Places.test_who_has_no_seat_sits_on_the_ground, test_life.Words.test_who_sits_on_a_rug_needs_no_chair, test_furnishing.Furnishing.test_a_rug_lies_where_it_is_even.

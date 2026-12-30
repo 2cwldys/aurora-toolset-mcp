@@ -75,7 +75,9 @@ IN_TOWN = re.compile(r"(?i:\s+(?:in|at|of)\s+the\s+(?:[\w-]+\s+)?(?:village|town
 EVENT = re.compile(r"^\W*(?P<what>(?:(?:an?|the)\s+)?(?:(?!(?:and|with|on|in|at|who|that|which)\b)[\w'’-]+\s+){0,3}?(?:festivals?|festivit(?:y|ies)|fairs?|carnivals?|feasts?|celebrations?|weddings?|funerals?|markets?|bazaars?))\s+(?:on|in|at)\s+(?:the|an?)\s+"
                    r"(?P<there>(?:(?:village|town|city|market|castle|small|big|snowy|muddy|old)\s+){0,2}(?:green|square|common|meadow|market ?place|field))\b(?!\s+(?:of|in)\s+[A-Z])", re.I)  # "Winter festival on the village green": the name is that of the feast, and the land is the green
 LANDS = rf"\s+(?:in|on|at|by|near|beside)\s+(?:the\s+(?:edge|foot|end|shore|heart|middle|outskirts|border|side)\s+of\s+)?(?:the|an?)\s+(?:[\w'’-]+\s+){{0,2}}?{insides.SKY.pattern}"
-MADE_THERE = re.compile(rf"^\W*(?:please\s+)?(?:(?:(?:can|could|would) you\s+)?(?:please\s+)?(?:make|build|create|design|i(?:'d like| want| need))\s+(?:me\s+|us\s+)?)?(?P<what>(?:an?|the)\s+(?:(?!\b(?:and|who|that|which|where|with|in|on|at|by|of|for)\b)[\w'’-]+\s*?){{1,4}}?)(?={LANDS}\s*[.!\n])", re.I)  # "I want a caravan stop at the edge of the desert."
+ON_THE_WAY = r"(?:(?<=\bcaravan)|(?<=\bcircus)|(?<=\bconvoy)|(?<=\bexpedition))"  # they are a place while they rest: "a dragon rests in the desert" is one who does it
+RESTS = re.compile(rf"(?:{ON_THE_WAY}\s+(?:(?:is|has)\s+)?(?:resting|camped|stopped|halted|rests|camps|halts|stops)(?=\s))?", re.I)
+MADE_THERE = re.compile(rf"^\W*(?:please\s+)?(?:(?:(?:can|could|would) you\s+)?(?:please\s+)?(?:make|build|create|design|i(?:'d like| want| need))\s+(?:me\s+|us\s+)?)?(?P<what>(?:an?|the)\s+(?:(?!\b(?:and|who|that|which|where|with|in|on|at|by|of|for)\b)[\w'’-]+\s*?){{1,4}}?)(?={LANDS}\s*[.!\n]|{ON_THE_WAY}\s+(?:(?:is|has)\s+)?(?:resting|camped|stopped|halted|rests|camps|halts|stops){LANDS}\s*[.!\n])", re.I)  # "I want a caravan stop at the edge of the desert.", "A caravan rests in the desert."
 AN_ITEM = re.compile(r"\b(?:swords?|axes?|bows?|\w*hammers?|daggers?|maces?|spears?|staffs?|shields?|helmets?|helms?|crowns?|rings?|amulets?|necklaces?|cloaks?|boots|gloves|belts?|armou?r|robes?|wands?|rods?|books?|scrolls?|potions?|gems?|keys?|items?|weapons?|spells?|scripts?|traps?|fights?|quests?|boss|monsters?|creatures?)$", re.I)  # "I need a sword in the desert" is no place
 RUINS = re.compile(r"(?:^|(?<=[.;!?\n]))\s*(?:(?P<how>in|inside|below|under)\s+)?(?P<what>(?:the|these|those|its)\s+(?:[\w-]+\s+)?ruins?)\s*,?\s+(?:(?:has|have|holds?|contains?)\s+|(?:there\s+)?(?:is|are)\s+)(?=(?:an?|one|two|three|four|five|six|several|some)\s+(?:[\w-]+\s+){0,3}(?:rooms?|chambers?|halls?|cells?|vaults?|tombs?)\b)", re.I)  # "The ruins have two half buried rooms": one goes down into them
 BESIDE_IT_IS = re.compile(r"(?:^|(?<=[.;,!?\n]))\s*(?:and\s+)?(?:(?:on|to)\s+(?:the|its|your)\s+(?:left|right|other side)(?:\s+(?:hand|side))?|behind\s+(?:it|that|the \w+)|next to (?:it|that)|beyond(?: it| that)?|at the (?:back|far end))\s*,?\s+(?:there\s+)?(?:is|lies|opens)\s+"
@@ -621,7 +623,7 @@ def land_of(wish, site):
     """The tileset of the land in which a place lies, if its own words tell of another one or of none: "an excavation in the jungle", "a lumber camp at the edge of a wood", or "" """
     if fort := in_the_land(wish, site.words, site.end):
         return fort
-    lies = AROUND.match(wish, site.end)
+    lies = AROUND.match(wish, RESTS.match(wish, site.end).end())
     land = lies and re.match(r"(?:the|an?|some)\s+(?:[\w'’-]+\s+){0,2}?" + insides.SKY.pattern, wish[lies.end():], re.I)
     if not land or not (there := insides.fitting(titled(land[0]), "", "")) or insides.roofed(there[0]):
         return ""

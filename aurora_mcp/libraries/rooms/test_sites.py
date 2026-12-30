@@ -34,6 +34,12 @@ class Sites(unittest.TestCase):
     def places(self, wish):
         return {one.words: one.place for one in demands.heard(wish) if one.kind in ("person", "thing", "room")}
 
+    def test_a_caravan_that_rests_is_a_place_and_a_dragon_is_not(self):
+        for wish, call in (("A caravan rests in the desert. Two merchants sit at a fire.", ("Caravan", "ttd01", "a caravan")), ("A circus has stopped on the meadow. Two dwarves juggle.", ("Circus", "ttr01", "a circus")),
+                           ("A caravan stop in the desert. Two merchants sit at a fire.", ("Caravan Stop", "ttd01", "a caravan stop"))):
+            self.assertEqual([(one["name"], one["tileset"], one["rooms"]) for one in self.calls(wish).values()], [call], wish)
+        self.assertEqual(self.calls("A dragon rests in the desert. Six kobolds sit at a fire."), {})
+
     def test_a_building_and_its_inside_are_two_places(self):
         wish = "A frozen valley with a mill. A shepherd waits there. Inside the mill a miller sleeps."
         made = self.calls(wish)

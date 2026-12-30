@@ -39,6 +39,10 @@ def every(line):
 
 
 class Settled(unittest.TestCase):
+    def test_a_number_and_what_it_is_like_belong_to_the_table(self):
+        for wish, doing, thing in (("Six farmers sit at two long tables.", "sit at two long tables", ["two long tables"]), ("Six farmers sit at two tables and drink.", "sit at two tables", ["two tables"]), ("Two guards stand at two long tables.", "stand at two long tables", ["two long tables"])):
+            self.assertEqual((self.of(wish, "doing")[0].words, [one.words for one in self.of(wish, "thing")]), (doing, thing), wish)
+
     def test_who_fights_there_gets_the_level_of_the_wish(self):
         """Eight goblins of level 1 waited in a mine "for a party of level 5": they stood there before the levels came, so they were left alone"""
         self.enterContext(mock.patch.object(asked, "rows", lambda: [{"path": ["Monsters", name], "resref": name.lower(), "tab": "Standard"} for name in ("Goblin", "Ogre", "Wolf", "Troll", "Orc")]))

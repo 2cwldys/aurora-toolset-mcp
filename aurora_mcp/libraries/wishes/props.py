@@ -8,7 +8,7 @@ import furniture
 from demands import MISSING, THERE, Demand
 
 SEATS = {"table": "chairs", "desk": "chairs"}
-AT = re.compile(r"\b(?:at|on|in|around|beside|behind|over|before)\s+(?P<what>(?:an?|some|\w+ (?=\w+s\b))?\s*(?:(?:big|small|long|round|large|wooden|iron|old|low|simple)\s+)*(?P<noun>tables?|desks?|anvils?|forges?|bedrolls?|cages?|bench(?:es)?|stools?|chairs?|beds?|logs?|"
+AT = re.compile(r"\b(?:at|on|in|around|beside|behind|over|before)\s+(?P<what>(?:an?|some|\w+ (?=(?:(?:big|small|long|round|large|wooden|iron|old|low|simple)\s+)*\w+s\b))?\s*(?:(?:big|small|long|round|large|wooden|iron|old|low|simple)\s+)*(?P<noun>tables?|desks?|anvils?|forges?|bedrolls?|cages?|bench(?:es)?|stools?|chairs?|beds?|logs?|"
                 r"altars?|bars?|counters?|thrones?|cauldrons?|looms?|pillor(?:y|ies)|stages?|platforms?|podiums?))(?P<with>\s+with\s+(?:an?\s+)?(?:maps?|candles?|food|books?|papers?))?(?![\w'-])", re.I)
 # what one stands at that has no seat: "under an arch of roses", "around the fountain", "next to seven fresh graves"
 LANDMARK = re.compile(rf"\b(?:at|by|around|round|under|underneath|beneath|before|beside|next to|near|behind|in front of|into)\s+(?P<what>(?P<first>the|an?|{demands.NUMBER.pattern})\s+(?:(?!of\b)[\w-]+\s+){{0,2}}?"
