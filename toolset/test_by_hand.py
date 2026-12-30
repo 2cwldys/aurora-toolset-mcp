@@ -298,6 +298,9 @@ class ByHand(unittest.TestCase):
         with self.subTest("what an agent puts there at once is seen at once, and nobody is led away from what they look at"):
             self.assertEqual(said("placed"), [False, True, "area:hall", chests + 1, people])
             self.assertEqual(saw["placed"]["undo"], "Undo: place Chest (Hall) (Ctrl+Z)")
+        with self.subTest("the line below the picture says what is painted meanwhile, and all of it can be read"):
+            self.assertEqual(saw["paints"], ["The painter: Paints 3 pictures: a longsword with a... The local agent waits for the card and hears you then.", True,
+                                             "The painter: Paints 3 pictures: a longsword with a blue gem in its hilt and runes along the blade. The local agent waits for the card and hears you then."])
         with self.subTest("the agent hears what was done by hand"):
             self.assertRegex(saw["answers"][-1], r"In their own toolset the user has meanwhile changed this module: Chest, Name: The iron chest\.")
         with self.subTest("the button leads back to the page, and goes with the agent"):

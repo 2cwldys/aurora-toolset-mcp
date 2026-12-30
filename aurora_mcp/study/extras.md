@@ -118,5 +118,5 @@ Moonglow comes twice: as this program, and as its source in `submodules/moonglow
 - **You never start a script for them.** The first call fetches what is missing and says how far it is. Go on with something else, and call it again after a few minutes. Never wait in a loop.
 - **Offer it where it helps, and once:** in your own words, with its size. The page may have asked already, and the answer to your call tells you so.
 - **It isn't ready?** The answer says why. Tell the user in one sentence, and go on without it.
-- A local agent uses them just like Claude. The painter and its own model take turns on the graphics card.
+- A local agent uses them just like Claude. The painter and the natural voices share the graphics card with its own model: together if there is room for both, else in turns. What each needs is measured on the user's own card, see [The local agent](../../docs/LOCAL_AGENT.md#image-help-pictures-before-models).
 - To add another one, two files are enough: [tools](../../tools) and [docs/ENGINE.md](../../docs/ENGINE.md) say how.

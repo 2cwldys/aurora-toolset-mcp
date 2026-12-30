@@ -1,7 +1,7 @@
 // Somebody and their agent work in one module: the agent shows a cook, its page appears in the window of the toolset, they press "Make it" there, and she stands in the area
 // before them. They take her back, the agent puts a chest there, which is seen at once, give another chest a name by hand, and the agent hears of it. Tells what was seen, see test_by_hand.py
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
 import { Engine } from './engine.mjs';
 
@@ -92,6 +92,16 @@ drive(async ({ call, run, shot, go, says }) => {
   await until(async () => (await rows('placeable')).length > out.begins.chests);
   await calm();
   out.placed = await state();
+  const agents = join(dirname(where), 'agents'), local = join(agents, '1.json'), card = join(agents, 'card.json'), at = Date.now() / 1000; // a picture is painted, and the local agent needs the same graphics card
+  writeFileSync(local, JSON.stringify({ name: 'Local agent', wakes: true, does: '', module: 'yard', at, box: join(dirname(where), 'inbox', 'agent-1') }));
+  writeFileSync(card, JSON.stringify({ name: 'The painter', does: 'Paints 3 pictures: a longsword with a blue gem in its hilt and runes along the blade', beside: false, at: at + 600 }));
+  await until(page("$('toldso').innerText.includes('The painter')"));
+  const whole = "const one = $('toldso').querySelector('span'); return [one.innerText, one.scrollWidth <= one.clientWidth, one.title]";
+  await run("[...document.querySelectorAll('#towhom button')].find((one) => one.innerText === 'Local agent').click()");
+  out.paints = await run(whole);
+  await shot('with_agent_paints');
+  for (const file of [local, card]) rmSync(file, { force: true });
+  await until(page("!$('toldso').innerText.includes('The painter')"));
   await run("document.querySelector('[data-key=\"thing:hall/placeable/0\"]').click()");
   await until(page("document.querySelector('.fields [data-label=\"Name\"]')?.value === 'Chest'"));
   await calm();

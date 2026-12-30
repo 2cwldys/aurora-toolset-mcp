@@ -14,11 +14,13 @@ from pathlib import Path
 
 import extras  # first: it knows where the others lie
 import engine
+import graphics
 import turns
 from extras import NotThere, Piece, Problem
 from PIL import Image, ImageStat
 
 SIDE = 1024  # of a square picture. The sides of others are changed so that they have about as many points
+MEASURED = 5  # so many of the last measurements of a kind count: the largest of them
 TRIAL = "a wooden barrel with iron bands, plain light gray background"
 
 
@@ -27,14 +29,37 @@ def card():
     return next(iter(engine.cards()), None)
 
 
+def models_there():
+    """The models of the local agent that are loaded -> [(name, GB that they have of the graphics card)]"""
+    with contextlib.suppress(OSError, ValueError, KeyError):
+        if host := engine.address():
+            with urllib.request.urlopen(f"{host}/api/ps", timeout=5) as answer:
+                return [(one["name"], one.get("size_vram", 0) / 2**30) for one in json.load(answer)["models"]]
+    return []
+
+
+@contextlib.contextmanager
+def the_card(extra, name, does, kind, who, patience=600):
+    """The graphics card for one work of this extra, in its turn. The local model stays if both have room, else it leaves first and comes back with its next question. kind: what needs about the same memory, such as
+    "1024 x 1024": how much that is was measured the last times, and the first time nobody knows it, so then it has the card for itself. who: how it is called in the line"""
+    with turns.turn(turns.CARD, who, patience=patience):
+        known = extra.notes().get("needs", {})
+        there, before = models_there(), graphics.memory()
+        stays = bool(there) and graphics.room_for(max(known.get(kind, ()), default=0))
+        left = [] if stays or not there else language_model_rests()
+        alone = not there or bool(left) and graphics.became_free(sum(size for one, size in there if one in left), before)
+        with graphics.at_work(name, does, beside=stays) as work:
+            yield stays
+        if alone and work.peak:
+            extra.noted(needs=extra.notes().get("needs", {}) | {kind: [*known.get(kind, ()), work.peak][-MEASURED:]})
+
+
 def language_model_rests():
     """The model of the local agent leaves the graphics card, once it has answered what it is just asked. It comes back with the next question -> the names of those that left"""
     left = []
     with contextlib.suppress(OSError, ValueError, KeyError):
         if host := engine.address():
-            with urllib.request.urlopen(f"{host}/api/ps", timeout=5) as answer:
-                there = [one["name"] for one in json.load(answer)["models"]]
-            for name in there:
+            for name, _ in models_there():
                 asked = urllib.request.Request(f"{host}/api/generate", json.dumps({"model": name, "keep_alive": 0}).encode(), {"Content-Type": "application/json"})
                 urllib.request.urlopen(asked, timeout=120).close()
                 left.append(name)
@@ -117,9 +142,11 @@ class Painter(extras.Extra):
         before = {*into.glob("picture_*.png")}
         first = 1 + max((int(file.stem.split("_")[1]) for file in before if file.stem.split("_")[1].isdigit()), default=-1)  # it would paint over those that are there
         seed = random.randrange(1 << 31) if seed is None else seed
-        language_model_rests()
+        (wide, high), like = (side, side) if side else sides(shape), [*like][:4]
+        kind = f"{self.which()}, {max(wide, high)} x {min(wide, high)}{f' after {len(like)}' if like else ''}"
         try:
-            done = self.started(self.command(words, into, many, [*like][:4], shape, seed, folder, side, first, repeats), "a picture from words", timeout=timeout, folder=self.program(folder).parent, kind=turns.CARD, patience=patience)
+            with the_card(self, self.title, f"Paints {'a picture' if many == 1 else f'{many} pictures'}: {words}", kind, "a picture from words", patience):
+                done = self.started(self.command(words, into, many, like, shape, seed, folder, side, first, repeats), "a picture from words", timeout=timeout, folder=self.program(folder).parent, kind=turns.CARD, patience=patience)
         except subprocess.TimeoutExpired:
             raise Problem(f"After {timeout // 60} minutes no picture was there. The graphics card may be too busy or too small.") from None
         out = sorted({*into.glob("picture_*.png")} - before, key=lambda file: int(re.sub(r"\D", "", file.stem) or 0))

@@ -3,6 +3,7 @@ import json
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -12,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import extras  # first: it knows where the others lie
 import engine
 import extra_pictures
+import graphics
 import turns
 from PIL import Image
 
@@ -122,6 +124,47 @@ class Painter(unittest.TestCase):
         self.assertEqual(asked, [{"model": "qwen3.5:9b", "keep_alive": 0}])
         with mock.patch.object(engine, "address", lambda: "http://127.0.0.1:9"):
             self.assertEqual(extra_pictures.language_model_rests(), [])  # it has just gone: then the card is free
+
+    def shares(self, used, needs=None):
+        """What becomes of a language model of 7 GB on a card of 16, of which so many GB are used -> (the models that were sent away, what the others read meanwhile, what was measured in the end)"""
+        self.is_here()
+        if needs is not None:
+            self.painter.noted(needs=needs)
+        card, left, told = {"used": used}, [], []
+
+        def rests():
+            card["used"] -= 7
+            left.append("qwen3.5:9b")
+            return ["qwen3.5:9b"]
+
+        def paints(*given, **more):
+            told.append(graphics.now())
+            card["used"] += 4
+            time.sleep(0.1)
+            card["used"] -= 4
+            return self.painted(*given, **more)
+        with mock.patch.multiple(graphics, memory=lambda: (card["used"], 16.0), OFTEN=0.005), mock.patch.object(turns, "run", paints), mock.patch.object(turns, "main_folder", lambda: self.home.parent), \
+                mock.patch.multiple(extra_pictures, language_model_rests=rests, models_there=lambda: [("qwen3.5:9b", 7.0)] if card["used"] >= 7 else []):
+            self.painter.paint("a red box.", self.home / "out", 1)
+            self.assertIsNone(graphics.now())
+        return left, told[0], self.painter.notes().get("needs")
+
+    def test_the_first_time_the_card_is_for_the_painter_alone_and_what_it_needs_is_measured(self):
+        left, told, needs = self.shares(8.0)
+        self.assertEqual((left, told["beside"], told["does"], needs), (["qwen3.5:9b"], False, "Paints a picture: a red box.", {"large, 1024 x 1024": [4.0]}))
+
+    def test_the_language_model_stays_if_both_have_room(self):
+        known = {"large, 1024 x 1024": [3.9, 4.1]}
+        left, told, needs = self.shares(8.0, known)
+        self.assertEqual((left, told["beside"], needs), ([], True, known))  # nothing is measured beside it: it may load itself again meanwhile
+
+    def test_it_leaves_if_they_do_not_fit(self):
+        known = {"large, 1024 x 1024": [3.9, 4.1, 3.9, 3.9, 3.9]}
+        left, told, needs = self.shares(11.0, known)
+        self.assertEqual((left, told["beside"], needs), (["qwen3.5:9b"], False, {"large, 1024 x 1024": [4.1, 3.9, 3.9, 3.9, 4.0]}))  # the last five count
+
+    def test_another_size_needs_another_room(self):
+        self.assertEqual(self.shares(8.0, {"large, 512 x 512": [2.0]})[0], ["qwen3.5:9b"])
 
 
 if __name__ == "__main__":

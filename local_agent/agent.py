@@ -36,6 +36,7 @@ import closing
 import demands
 import dictation
 import engine
+import graphics
 import held
 import inbox
 import oldnames
@@ -294,9 +295,10 @@ class Model:
                 time.sleep(wait)
 
     def leaves_the_card(self, stop=None):
-        """Another agent on this computer has pictures painted, or a voice speaks: that needs most of the graphics card for a minute. A model that is loaded now would share its memory, and both would crawl"""
+        """Another agent on this computer has pictures painted, or a voice speaks: that needs much of the graphics card for a minute. A model that is loaded now would share its memory, and both would crawl. If both
+        have room, whoever works there says so (graphics.py), and this one goes on beside it"""
         until, before = time.monotonic() + PAINTS, None
-        while time.monotonic() < until and not (stop and stop.is_set()) and (who := turns.others(turns.CARD)):
+        while time.monotonic() < until and not (stop and stop.is_set()) and (who := turns.others(turns.CARD)) and not (graphics.now() or {}).get("beside"):
             told = self.status(f"Waits for the graphics card: {', '.join(who).replace('-', ' ')}")
             before = told if before is None else before
             time.sleep(0.5)

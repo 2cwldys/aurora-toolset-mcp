@@ -212,7 +212,7 @@ class Tests(unittest.TestCase):
         it, left = self.it, []
         it.on_leave = lambda: left.append(list(it.lines))
         it.program = mock.Mock(poll=lambda: 0)
-        with mock.patch.object(window, "memory_of_card", lambda: (10.61, 15.99)):
+        with mock.patch.object(window.graphics, "memory", lambda: (10.61, 15.99)):
             it.watch()
         self.assertEqual((left, it.lines), ([[]], ["/quit"]))  # first it stops, and then it leaves
         self.assertEqual(it.story.states["memory"], {"now": "memory", "used": 10.6, "all": 16.0})
@@ -220,7 +220,7 @@ class Tests(unittest.TestCase):
     def test_the_preview_comes_into_the_window(self):
         it, there = self.it, Path(self.enterContext(tempfile.TemporaryDirectory())) / "opens.txt"
         shown = lambda: it.story.states.get("preview")
-        with mock.patch.dict(os.environ, {"AURORA_OPENS": str(there)}), mock.patch.object(window, "memory_of_card", lambda: None):
+        with mock.patch.dict(os.environ, {"AURORA_OPENS": str(there)}), mock.patch.object(window.graphics, "memory", lambda: None):
             there.write_text("https://evil.example/", "utf-8")
             threading.Thread(target=it.watch, daemon=True).start()
             time.sleep(0.7)

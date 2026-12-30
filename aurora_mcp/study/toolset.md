@@ -1531,6 +1531,8 @@ Below the picture is a line that is always there: **What would you like changed?
 | The local agent | At once, also while it rests |
 | Nobody is there yet | Your words wait for an hour. The first agent that comes takes them. *Who can hear me?* opens the local agent |
 
+**The painter and the voices are seen there, too.** They are no agents, so you can't tell them anything, but they need the graphics card, and so does the local agent. The line says what is painted or spoken just now, and what your local agent does meanwhile: it goes on beside it if the card has room for both, or it waits and hears you right after that. More in [The local agent](../../docs/LOCAL_AGENT.md#image-help-pictures-before-models).
+
 What they make appears in your module without a click, and **Undo** takes it back. What they answer in words stands in their own window.
 
 ## Read the wiki, and try it at once

@@ -147,7 +147,7 @@ The painter is [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion
 | 4 to 9 GB | 5.3 GB |
 | 10 GB or more | 7.2 GB |
 
-- **It never fights with your local agent** for the graphics card: before something is painted, the model that talks to you leaves the card, and with its next answer it is back. Several agents take turns.
+- **It never fights with your local agent** for the graphics card: if there is room for both, both stay and your agent goes on while it is painted. If not, the model that talks to you leaves the card first, and with its next answer it is back. Several agents take turns. [Our own toolset](../../../study/toolset.md) shows below the picture what is painted just now.
 - **While a game runs nothing is painted.**
 - **It stays up to date:** once a week it looks for a newer painter, tries it beside the old one, and takes it only if it paints as well. `image updates: off` leaves it as it is.
 - You can also fetch it by hand, try it, or delete it: [Things to fetch besides](../../../study/extras.md).

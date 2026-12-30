@@ -190,7 +190,9 @@ Steps 2 and 3 are done by the agent's program itself, before its model begins to
 
 With more pictures, from the first card on the page to the finished tower: [Pictures before models](../aurora_mcp/libraries/pictures/study/pictures.md).
 
-**The two models never fight for the graphics card.** Before something is painted, the model that talks to you leaves the card, and it comes back with its next answer. While another agent on this computer has something painted, it waits.
+**The two models never fight for the graphics card.** If the card has room for both, both stay, and the model that talks to you goes on while something is painted. If not, they take turns: the model leaves the card before something is painted, and comes back with its next answer. While another agent on this computer has something painted, it waits.
+
+Nobody has to set that. How much memory a picture of each size needs is measured whenever the painter has the card for itself, and remembered in `tools/pictures/notes.json`. The first picture of a size therefore always gets the card alone. Before each one it is looked at how much is free just then, and 1.5 GB always stay free for everything else. The memory is read from the driver of an NVIDIA card on Windows. On other computers they take turns, as before.
 Nothing is painted while a game runs.
 
 **It keeps itself up to date.** Once a week it looks for a newer painter, tries it beside the old one, and takes it only if it paints as well. `image updates: off` in `settings.txt` leaves it as it is.
@@ -202,7 +204,7 @@ Claude and the local agent share them, and they speak English.
 **They are off until you turn them on,** in the same way as image help: with the card or the switch **Natural voices** on the preview page, with "turn natural voices on", or with `natural voices: on` in `settings.txt`. They are fetched once, 6.4 GB, into
 `tools\actors`, by your agent or with `tools\install_voices.cmd`. Without a graphics card of NVIDIA with 6 GB it takes smaller ones instead: [Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX), 379 MB, into `tools\voices`.
 
-**They share the graphics card with your model.** While they speak your model leaves it, and it comes back by itself with its next question. The first line takes about half a minute, because the voices are loaded first. After that four lines at once, 19 seconds of speech, took 10 seconds on our computer (RTX 5060 Ti).
+**They share the graphics card with your model**, just as the painter does: both stay if both have room, else your model leaves while they speak, and comes back by itself with its next question. The first line takes about half a minute, because the voices are loaded first. After that four lines at once, 19 seconds of speech, took 10 seconds on our computer (RTX 5060 Ti).
 The smaller ones speak on the processor and leave the card alone.
 
 ## Real instruments

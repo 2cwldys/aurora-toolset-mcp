@@ -13,7 +13,7 @@ export const hears = ({ wakes, busy, does }) => (does ? 'with its next step' : w
 export class AgentBar {
   /** about(): what is open and chosen, see agents.mjs. rest(): whoever is done typing goes on where they were */
   constructor({ about, rest }) {
-    Object.assign(this, { about, rest, there: [], said: [], who: '', starts: false, heard: new Map(), seen: new Set(), form: $('tells'), box: $('tell') });
+    Object.assign(this, { about, rest, there: [], said: [], card: null, who: '', starts: false, heard: new Map(), seen: new Set(), form: $('tells'), box: $('tell') });
     this.form.addEventListener('submit', (event) => { event.preventDefault(); this.sends(); });
     this.box.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); this.sends(); }
@@ -22,9 +22,9 @@ export class AgentBar {
     this.draw();
   }
 
-  /** What the server has seen: {there, said, starts} */
-  at({ there, said, starts = this.starts }) {
-    Object.assign(this, { there, said, starts });
+  /** What the server has seen: {there, said, card, starts} */
+  at({ there, said, card = null, starts = this.starts }) {
+    Object.assign(this, { there, said, card, starts });
     for (const one of said) for (const { id, heard } of one.to) if (heard && !this.seen.has(`${one.number}/${id}`)) {
       this.seen.add(`${one.number}/${id}`);
       this.heard.set(one.number, Date.now());
@@ -61,7 +61,7 @@ export class AgentBar {
     if (!back) notice('It was heard just now. Say what shall be different.', { long: 6000 });
   }
 
-  /** What is true of the last words, or of those who are there -> [words, its number if it can be taken back, way to look] */
+  /** What is true of the last words, or of those who are there -> [words, its number if it can be taken back, way to look, all of it if it was shortened] */
   line() {
     const waits = this.said.filter(({ to }) => to.some(({ heard, old }) => !heard && !old)), last = waits.at(-1), more = waits.length > 1 ? ` ${waits.length - 1} more ${waits.length > 2 ? 'wait' : 'waits'}, too.` : '';
     if (last) {
@@ -73,6 +73,19 @@ export class AgentBar {
     }
     const now = [...this.said].reverse().find(({ number }) => Date.now() - (this.heard.get(number) ?? 0) < STAYS);
     if (now) return [`${now.first || inRow(now.to.filter(({ heard }) => heard).map(({ name }) => name || 'Your agent'))} has heard it: "${short(now.text)}"`, 0, 'heard'];
+    if (this.card) return [this.onCard(40), 0, 'works', this.onCard(160)];
+    return this.rests();
+  }
+
+  /** The painter and the voices need the graphics card, and so does a local model: whether that waits meanwhile. most: letters for what they do, for the line has to have room for the rest, too */
+  onCard(most) {
+    const { name, does, beside } = this.card, [one] = this.to, mine = one?.wakes, [words] = this.rests(), begins = `${name}: ${short(does, most).replace(/([^.])[.:,\s]$/, '$1')}`;
+    const model = !this.there.some(({ wakes }) => wakes) ? '' : beside ? `The local agent goes on beside it${mine && !one.does ? ' and hears you at once' : ''}.` : `The local agent waits for the card${mine ? ' and hears you then' : ''}.`;
+    return [begins.endsWith('.') ? begins : `${begins}.`, model, one && !(mine && model.includes('hears')) ? words : ''].filter(Boolean).join(' ');
+  }
+
+  /** Whoever is there, when nothing was said */
+  rests() {
     const { to } = this, [one] = to;
     if (!one) return ['No agent is here yet. What you say waits an hour for whoever comes first.', 0, 'none'];
     if (to.length > 1) return ['All of them hear it, and whoever is first does it. So nothing is made twice.', 0, ''];
@@ -101,11 +114,11 @@ export class AgentBar {
       }), ...(all.length ? [] : [this.begins()]));
       this.box.placeholder = 'What would you like changed? (T)';
     }
-    const [words, number, look] = this.line(), line = $('toldso');
+    const [words, number, look, whole = words] = this.line(), line = $('toldso');
     if (line.dataset.now === `${words}/${number}`) return;
     line.dataset.now = `${words}/${number}`;
     line.className = look;
-    line.replaceChildren(element('span', words, { title: words }));
+    line.replaceChildren(element('span', words, { title: whole }));
     if (number) {
       const back = element('button', 'Take it back', { type: 'button' });
       back.addEventListener('click', () => this.back(number).catch((err) => notice(err.message, { bad: true })));

@@ -14,6 +14,7 @@ import extras  # first: it knows where the others lie
 import actors
 import engine
 import extra_actors
+import extra_pictures
 import turns
 from test_extra_voices import sound
 
@@ -31,7 +32,9 @@ class Actors(unittest.TestCase):
         self.enterContext(mock.patch.object(engine, "cards", lambda: [("NVIDIA GeForce RTX 5060 Ti", 15.9)]))
         self.enterContext(mock.patch.object(turns, "game", lambda: ""))
         self.enterContext(mock.patch.object(turns, "run", self.run_))
-        self.rested = self.enterContext(mock.patch.object(extra_actors, "language_model_rests"))
+        self.rested = self.enterContext(mock.patch.multiple(extra_pictures, models_there=lambda: [("qwen3.5:9b", 7.0)], language_model_rests=mock.DEFAULT))["language_model_rests"]
+        self.enterContext(mock.patch.object(extra_pictures.graphics, "memory", lambda: None))
+        self.enterContext(mock.patch.object(turns, "main_folder", lambda: self.home))
         for one in self.it.pieces():
             (self.home / one.into).mkdir(parents=True, exist_ok=True)
             if not one.packed:

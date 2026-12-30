@@ -172,6 +172,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `libraries/memory` | The story of a module: `chronicle.py` writes down what was wished, made and decided, in a text file for each module, tells the newest of it to whoever opens the module next, and finds the rest by words |
 | `outside.py` | Programs of Linux for this server, which runs through Wine there |
 | `turns.py` | The line for heavy programs, shared by all talks and agents on this computer, and how much of the processor each may use. The numbers are in `limits.ini` |
+| `graphics.py` | The memory of the graphics card: how full it is, whether two models fit side by side, what each kind of work needed the last times, and who works on it just now |
 | `ways.py` | Where one comes into an area, and how far each spot is from there on foot. So rooms have an order: the first, the second, the last. `before(files)` says the same of areas, and `between(...)` is the way from one spot to another, as straight as the walls let it be |
 | `walk.py` | Where a creature can stand, from the walk maps of the tiles and of what stands there, the nearest free spot, and how high the ground is |
 | `scenes.py` | Scenes for the preview page: things side by side, areas with their tiles, lamps and light |
@@ -230,6 +231,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_held.py` | Tests of the stop and the yes that hold: what counts as an answer, what goes back, and that nobody answers in the user's place |
 | `test_worlds.py` | Tests of the palette of a world: sorting, replacing, forgetting, places with rules of their own |
 | `test_turns.py` | Tests of the line for heavy programs, with real ones that wait, crash and want too much |
+| `test_graphics.py` | Tests of how the graphics card is shared, with a made-up card |
 | `kept.py`, `paper.py`, `digests.py` | Results of fixed wishes that are kept and compared: the whole server on files in memory, and what came of it as a short text. See [Quality](QUALITY.md) |
 | `roundtrip.py` | The judge of the true test: what is different about a module after a toolset has saved it, or after it only went through our own hands, field by field and to the last bit. What a toolset may change stands in it, one line for each, with how that is known |
 | `looks.py` | How the first picture of a preview looks, in a few numbers with limits: whether one sees the people, whether it is bright enough, whether a wall is right before the eye. Kept results can hold them |

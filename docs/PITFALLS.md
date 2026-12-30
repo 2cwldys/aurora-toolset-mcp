@@ -2852,6 +2852,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   built with fewer in the one, and refused in the other. Whatever is mended in the one has to be tried in the other. Test: `test_a_house_with_too_many_rooms_is_built_with_fewer`.
 
 ## Local models and other clients
+- **A model leaves the graphics card, and its room is waited for in vain** (`tools/extra_pictures.py: the_card`): how full the card was had been read after the model was told to go. It was gone by
+  then, so   nothing got any smaller, each picture came ten seconds later, and what the painter needs was never measured. Whoever waits for a change reads the state before they ask for it
+  (`graphics.became_free(size, before)`).   Test: test_the_first_time_the_card_is_for_the_painter_alone_and_what_it_needs_is_measured
 - **A call that is accepted can still get nowhere.** People who were asked for once more only changed their places, and the files were others each time. Count how often the same call was sent, not
   only whether it was refused or changed nothing.
 - **A refused call is right the second time only if what it needed was made in between.** The same `make_person` was sent four times, word for word, because "the desks" were not there. Keep what was
@@ -3257,6 +3260,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **"It waits for the graphics card. It hears you at once."** (`toolset/page/agentbar.js`): two sentences about the same agent came from two places, and each was right alone. Whoever puts a new state
+  in front of   an old sentence plays every pair of them once and reads the whole line. Test: test_the_line_says_whether_the_local_agent_waits_for_the_painter
 - **A folder of one's own was gone after the toolset had saved** (`folders.py: template_of`): it stood only in the module's list, `placeablepalcus.itp`. The Aurora toolset makes that list anew from
   the template `placeablepal.itp`, throws away each folder that the template doesn't have, with all that lay in it, and a blueprint's number alone keeps nothing. So the template goes into the module,
   too.

@@ -12,7 +12,6 @@ import argparse
 import asyncio
 import base64
 import contextlib
-import ctypes
 import http.server
 import json
 import os
@@ -34,6 +33,7 @@ import allowed
 import browser
 import engine
 import find_game
+import graphics
 import ownscripts
 import pageserver
 import settings
@@ -369,7 +369,7 @@ class Window(Screen):
                     self.story.now("preview", address=address)
             if turn % 4 == 0:
                 self.world()
-            if turn % 10 == 0 and (memory := memory_of_card()):
+            if turn % 10 == 0 and (memory := graphics.memory()):
                 self.story.now("memory", used=round(memory[0], 1), all=round(memory[1], 1))
             self.seen = time.time() if self.story.pages else self.seen
             if self.program and self.program.poll() is not None or self.program is None and self.opened and time.time() - self.seen > ALONE:
@@ -468,29 +468,6 @@ def modules(most=8):
         if name.lower().startswith(trial or ("",)):
             found[name] = max(found.get(name, 0), path.stat().st_mtime)
     return [[name, ago(when)] for name, when in sorted(found.items(), key=lambda one: -one[1])[:most]]
-
-
-class Memory(ctypes.Structure):
-    _fields_ = [("all", ctypes.c_ulonglong), ("free", ctypes.c_ulonglong), ("used", ctypes.c_ulonglong)]
-
-
-def memory_of_card(library=[]):
-    """(GB used, GB there) of the largest NVIDIA card, or None. Asked of its driver itself, so nothing has to be started for it"""
-    if sys.platform != "win32":
-        return None
-    try:
-        if not library:
-            library.append(ctypes.WinDLL(os.path.expandvars(r"%SystemRoot%\System32\nvml.dll")))
-            library[0].nvmlInit_v2()
-        nvml, number, found = library[0], ctypes.c_uint(0), []
-        nvml.nvmlDeviceGetCount_v2(ctypes.byref(number))
-        for card in range(number.value):
-            handle, memory = ctypes.c_void_p(), Memory()
-            if nvml.nvmlDeviceGetHandleByIndex_v2(card, ctypes.byref(handle)) == 0 and nvml.nvmlDeviceGetMemoryInfo(handle, ctypes.byref(memory)) == 0:
-                found.append((memory.used / 2**30, memory.all / 2**30))
-        return max(found, key=lambda one: one[1], default=None)
-    except (OSError, AttributeError):
-        return None
 
 
 def begun(port_file=OWN / "port.txt"):

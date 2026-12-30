@@ -86,7 +86,7 @@ At first the plain voice of your computer speaks. Everybody has that one, and it
 - **Everybody keeps their voice.** The first line that somebody says is kept with them in the module, as 2 to 4 KB of text. Each new line goes on from it. So the smith is still the smith a year later, for another agent and on another computer.
 - **Say it until you like it.** *"Grom: with a Norwegian accent, and tired of life"*, then *"deeper"*, then *"another voice"*. These voices understand any words, and what you said before still counts.
 - **A mood is acted.** `[whispers]`, `[angry]` or `[laughs]` in a line changes how it is spoken, and not only how loud.
-- **A short wait at first.** Loading takes about half a minute. Then four lines at once, 19 seconds of talk, took 10 seconds here. While they speak a local model leaves the graphics card, and beside a running game they wait.
+- **A short wait at first.** Loading takes about half a minute. Then four lines at once, 19 seconds of talk, took 10 seconds here. A local model leaves the graphics card while they speak, unless the card has room for both. Beside a running game they wait.
 - **The smaller ones** are mixed from 27 voices, two for each person, and speak on the processor. They know no accents and hardly a mood.
 - They only speak English. For a talk in another language turn them off.
 - Everything happens on your computer. None of your lines is sent anywhere.

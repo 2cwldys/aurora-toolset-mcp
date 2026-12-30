@@ -72,6 +72,14 @@ export class Agents {
     return all.map(({ called, ...one }) => ({ ...one, name: called ?? one.name }));
   }
 
+  /** Who works on the graphics card just now, such as the painter: {name, does, beside: the local model goes on meanwhile}, or null. See aurora_mcp/graphics.py */
+  async card() {
+    try {
+      const { name, does, beside, at } = JSON.parse(await readFile(join(this.files, 'card.json'), 'utf8'));
+      return this.clock() - at * 1000 < GONE && typeof name === 'string' ? { name: name.slice(0, 40), does: String(does).slice(0, 160), beside: beside === true } : null;
+    } catch { return null; }
+  }
+
   async #puts(box, name, text) {
     await mkdir(box, { recursive: true });
     await writeFile(join(box, `${name}.partial`), text);
@@ -132,7 +140,7 @@ export class Agents {
     const there = await this.there();
     for (const one of [...this.said]) await this.#follows(one, there);
     this.said = this.said.filter((one) => one.to.some(({ heard, old }) => !heard && !old) || this.clock() - one.at < STAYS).slice(-30);
-    return { there: there.map(({ box: _, at: __, ...one }) => one), said: this.said.slice(-8).map(({ number, text, to, first = '' }) => ({ number, text, first, to: to.map(({ path: _, ...one }) => one) })) };
+    return { card: await this.card(), there: there.map(({ box: _, at: __, ...one }) => one), said: this.said.slice(-8).map(({ number, text, to, first = '' }) => ({ number, text, first, to: to.map(({ path: _, ...one }) => one) })) };
   }
 
   async looks() {

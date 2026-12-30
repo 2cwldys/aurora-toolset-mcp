@@ -105,6 +105,39 @@ class Agents(unittest.TestCase):
         self.here(1, "Claude")
         self.assertEqual(self.does("await its.looks(); await its.looks(); await its.says({ text: 'a', to: ['1'] }); await its.looks(); out.push(told.length);"), [2])
 
+    def test_whoever_works_on_the_graphics_card_is_seen_too(self):
+        """The painter and the voices are no agents: nobody can say anything to them, but the page tells what they do"""
+        card = self.data / "agents" / "card.json"
+        looks = "out.push(await its.state());"
+        for text, seen in ((json.dumps({"name": "The painter", "does": "Paints a picture: a sword", "beside": True, "at": time.time(), "more": 1}), {"name": "The painter", "does": "Paints a picture: a sword", "beside": True}),
+                           (json.dumps({"name": "The painter", "does": "", "beside": False, "at": time.time() - 60}), None), ("{", None)):
+            card.write_text(text, "utf-8")
+            with self.subTest(text):
+                self.assertEqual(self.does(looks), [{"card": seen, "there": [], "said": []}])
+        card.unlink()
+        self.assertEqual(self.does(looks), [{"card": None, "there": [], "said": []}])
+
+    def test_the_line_says_whether_the_local_agent_waits_for_the_painter(self):
+        painter, there = {"name": "The painter", "does": "Paints 3 pictures: a sword.", "beside": False}, {"id": "1", "name": "Local agent", "wakes": True, "busy": True, "here": True, "does": ""}
+        claude = there | {"id": "2", "name": "Claude", "wakes": False, "does": "Makes a shop"}
+        waits = there | {"does": "Waits for the graphics card: a picture from words"}
+        cases = [({"card": None, "there": [there]}, "Local agent waits for you and hears you at once."),
+                 ({"card": painter, "there": []}, "The painter: Paints 3 pictures: a sword."),
+                 ({"card": painter, "there": [claude]}, "The painter: Paints 3 pictures: a sword. Claude is at work: Makes a shop"),
+                 ({"card": painter, "there": [there]}, "The painter: Paints 3 pictures: a sword. The local agent waits for the card and hears you then."),
+                 ({"card": painter, "there": [waits]}, "The painter: Paints 3 pictures: a sword. The local agent waits for the card and hears you then."),
+                 ({"card": painter, "there": [claude, waits]}, "The painter: Paints 3 pictures: a sword. The local agent waits for the card. Claude is at work: Makes a shop"),
+                 ({"card": painter | {"beside": True}, "there": [there]}, "The painter: Paints 3 pictures: a sword. The local agent goes on beside it and hears you at once."),
+                 ({"card": painter | {"beside": True}, "there": [there | {"does": "Makes a well"}]}, "The painter: Paints 3 pictures: a sword. The local agent goes on beside it. Local agent is at work: Makes a well"),
+                 ({"card": painter | {"does": "Paints a picture: a longsword with a blue gem in its hilt"}, "there": [there]}, "The painter: Paints a picture: a longsword with a... The local agent waits for the card and hears you then.")]
+        code = f"""import {{ registerHooks }} from 'node:module';
+            registerHooks({{ resolve: (name, about, next) => (name.startsWith('.') && about.parentURL?.endsWith('/agentbar.js') ? {{ url: 'data:text/javascript,export const $=0,element=0,notice=0,send=0,show=0', shortCircuit: true }} : next(name, about)) }});
+            const {{ AgentBar }} = await import({json.dumps((HERE / 'page' / 'agentbar.js').as_uri())});
+            console.log(JSON.stringify({json.dumps([case for case, _ in cases])}.map((case_) => Object.assign(Object.create(AgentBar.prototype), {{ said: [], heard: new Map(), who: '', ...case_ }}).line()[0])));"""
+        got = subprocess.run([NODE, "--input-type=module", "-e", code], capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL, timeout=60, creationflags=browser.NO_WINDOW)
+        self.assertEqual(got.returncode, 0, got.stderr[-1500:])
+        self.assertEqual(json.loads(got.stdout), [line for _, line in cases])
+
     def test_the_local_agent_opens_only_where_it_can(self):
         root = json.dumps(str(self.data))
         (self.data / "runtime").mkdir()

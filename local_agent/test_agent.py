@@ -270,6 +270,27 @@ class Tests(unittest.TestCase):
                 if not asked:
                     self.assertEqual(read[read.index("Waits for the graphics card: a picture from words") - 1], next(words for words in read[read.index("Waits for the graphics card: a picture from words"):] if "graphics" not in words))
 
+    def test_the_model_goes_on_beside_a_painter_if_both_have_room(self):
+        """Whoever paints has looked how full the card is, and says so"""
+        it, read, began, asked = self.make([[words("Hello.")]]), [], threading.Event(), threading.Event()
+        self.screen.status = lambda words="": (read.append(words), setattr(self.screen, "doing", words))
+
+        def paints():
+            with turns.turn(turns.CARD, "a picture from words"), agent.graphics.at_work("The painter", "Paints a picture", beside=True):
+                began.set()
+                asked.wait(120)
+        with mock.patch.dict(os.environ), mock.patch.object(turns, "main_folder", lambda: self.folder), mock.patch.object(agent.graphics, "memory", lambda: (8.0, 16.0)):
+            os.environ.pop(turns.WITHIN, None)
+            one = threading.Thread(target=paints)
+            one.start()
+            self.assertTrue(began.wait(30))
+            try:
+                asyncio.run(it.work("hello"))
+                self.assertEqual((len(self.ollama.asked), [words for words in read if "graphics card" in words], one.is_alive()), (1, [], True))
+            finally:
+                asked.set()
+                one.join(60)
+
     def test_a_small_model_gets_the_short_preview(self):
         shape = {"type": "object", "properties": {name: {"type": "string"} for name in ("what", "tool", "values", "wait")}}
         preview = SimpleNamespace(name="preview", description="Look.\nwhat: the sentence.\ntool with values: much more.\nwait: seconds.", input_schema=shape)
