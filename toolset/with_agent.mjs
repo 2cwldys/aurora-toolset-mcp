@@ -6,7 +6,7 @@ import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
 import { Engine } from './engine.mjs';
 
 const [url, command, where] = process.argv.slice(5);
-const agent = new Engine(JSON.parse(command), { env: { AURORA_HAND: '', AURORA_TRIAL: '', AURORA_PREVIEW: 'address' } });
+const agent = new Engine(JSON.parse(command), { name: 'claude-code', env: { AURORA_HAND: '', AURORA_TRIAL: '', AURORA_PREVIEW: 'address' } });
 // Everything on the preview page that one can see or press, with its place, but for the line that says for some seconds what is new
 const SEEN = `return [...document.querySelectorAll('body *')].filter((one) => one.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !one.closest('svg') && (one.matches('button, input, canvas') || !one.children.length) && one.id !== 'notice')
   .map((one) => { const { x, y, width, height } = one.getBoundingClientRect(); return [one.tagName, one.id, one.matches('canvas') ? '' : one.innerText.trim(), Math.round(x), Math.round(y), Math.round(width), Math.round(height)].join(' '); })`;
