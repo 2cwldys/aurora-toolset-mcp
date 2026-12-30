@@ -11,6 +11,14 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 647 | 2026-12-30 | [A check that is stopped keeps what was green](0647-a-check-that-is-stopped-keeps-what-was-green.md) |
+| 646 | 2026-12-30 | [Small things that were overheard: a clock, one eye, a scarf](0646-small-things-that-were-overheard-a-clock-one-eye-a.md) |
+| 645 | 2026-12-30 | ["Barred doors" are all doors of the house](0645-barred-doors-are-all-doors-of-the-house.md) |
+| 644 | 2026-12-30 | [Villages: no house on the road, and light before the doors](0644-villages-no-house-on-the-road-and-light-before-the.md) |
+| 643 | 2026-12-30 | [A merchant sells what you named, down to the last word](0643-a-merchant-sells-what-you-named-down-to-the-last-w.md) |
+| 642 | 2026-12-30 | [The dead lie dead, who quarrels stands together, and animals have voices](0642-the-dead-lie-dead-who-quarrels-stands-together-and.md) |
+| 641 | 2026-12-30 | [How a group stands: in a row, and one of them different](0641-how-a-group-stands-in-a-row-and-one-of-them-differ.md) |
+| 640 | 2026-12-30 | [Left and right in a room, and the place may come first](0640-left-and-right-in-a-room-and-the-place-may-come-fi.md) |
 | 639 | 2026-12-30 | [The toolset's window: larger, even, and with a menu for everything](0639-the-toolset-s-window-larger-even-and-with-a-menu-f.md) |
 | 638 | 2026-12-30 | [A village gets the plan whose road goes through](0638-a-village-gets-the-plan-whose-road-goes-through.md) |
 | 637 | 2026-12-30 | [Two locked iron doors are two, and each door knows its room](0637-two-locked-iron-doors-are-two-and-each-door-knows.md) |
