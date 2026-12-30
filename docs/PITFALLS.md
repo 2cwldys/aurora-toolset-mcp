@@ -2175,6 +2175,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **She slept on the floor beside her bed.** In the file somebody stands next to the bed, and the script lays them into it, as high as the bed is. The preview only knew how they lie, and not where: a
+  user who looks at that picture must think that the bed was missed. Whatever a script moves at once is shown where it will be. Test: test_life.Pictures.test_how_somebody_is_seen.
 - **Nobody could play the new organ.** A lute is in the hands of whoever plays it, and to an organ or a piano one has to go. "Plays the church organ" was "not used", and with the word added alone it
   had the sound of a lute. Whoever makes a new thing that somebody uses tries a sentence in which somebody uses it. Test: test_life.Words.test_who_plays_the_organ_goes_to_it.
 - **"A girl with two dark braids" was blond.** "Dark" only says how much there is of a color, so it was dropped, and the hair got any color. Of hair it is a color by itself, as light, fair and sandy

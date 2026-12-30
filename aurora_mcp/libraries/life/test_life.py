@@ -1622,6 +1622,9 @@ class Pictures(unittest.TestCase):
         self.assertEqual(living.pose_of(entry(AU_DO="sit", AU_AT="au_seat_1"), [chair]), ("sit", chair))
         self.assertEqual(living.pose_of(entry(AU_DO="sit", AU_AT="gone"), [chair]), ("", None))
         self.assertEqual((living.pose_of(entry(AU_DO="sleep")), living.pose_of(gff.Struct(4))), (("deadbck", None), ("", None)))
+        mark = gff.Struct(5, Tag=gff.CExoString("au_spot_1"), XPosition=gff.Float(7.0), YPosition=gff.Float(3.0), ZPosition=gff.Float(0.0), XOrientation=gff.Float(0.0), YOrientation=gff.Float(1.0))
+        pose, bed = living.pose_of(entry(AU_DO="sleep", AU_AT="au_spot_1", AU_UP=0.75), [chair, mark])  # she stands beside the bed in the file, and was seen on the floor there
+        self.assertEqual((pose, bed["X"], bed["Y"], bed["Z"], round(math.degrees(bed["Bearing"]) + 180) % 360), ("deadbck", 7.0, 3.0, 0.75, 0))
         self.assertEqual((scenes.alike("deadbck"), scenes.alike("getmid"), scenes.alike("")), (("deadbck", "cdeadbck", "cdead"), ("getmid", "cgetmid"), ()))  # an animal lies there in a movement of its own
 
 

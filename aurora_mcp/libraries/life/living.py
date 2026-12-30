@@ -870,11 +870,14 @@ POSES = {"sit": "sit", "talk": "tlknorm", "listen": "listen", "dance": "victoryf
 
 
 def pose_of(entry, things=()):
-    """How somebody who was placed is seen by day: (the name of a movement or "", the thing they sit on or None). things: the placeables of the area"""
+    """How somebody who was placed is seen by day: (the name of a movement or "", the thing they sit on, where they lie, or None). things: the placeables and waypoints of the area"""
     has = {str(one["Name"]): str(one["Value"]) for one in entry.get("VarTable") or ()}
     seat = next((thing for thing in things if str(thing.get("Tag", "")) == has["AU_AT"]), None) if has.get("AU_DO") == "sit" and has.get("AU_AT") else None
     if own := doing.own_movement(has.get("AU_DO")):
         return own[0], None
+    if has.get("AU_DO") in ("sleep", "dead") and (mark := next((one for one in things if str(one.get("Tag", "")) == has.get("AU_AT") and "XPosition" in one), None)):  # they stand beside the bed, and au_life lays them into it
+        turn = math.atan2(float(mark.get("YOrientation", 1)), float(mark.get("XOrientation", 0))) - 1.5 * math.pi
+        return POSES["sleep"], {"X": mark["XPosition"], "Y": mark["YPosition"], "Z": float(mark.get("ZPosition", 0)) + float(has.get("AU_UP") or 0), "Bearing": turn}
     return ("" if has.get("AU_DO") == "sit" and seat is None else POSES.get(has.get("AU_DO", ""), "")), seat
 
 

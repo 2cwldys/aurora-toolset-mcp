@@ -113,7 +113,7 @@ COMES = Hook("scenes.COMES")  # libraries that know who isn't there yet, but wil
 SHOWS = Hook("scenes.SHOWS", tools=False)  # libraries that let texts appear for a moment: shows(the fields of a .are, of its .git) -> [{"text", "how", "at", "seconds", "color": "#ff8800", "fades", "chat", "title", "when": in words, "spot": [x, y, z]}], the newest one last, see previewer/page/messages.js
 LINES = Hook("scenes.LINES")  # libraries that draw ways and spots onto an area when somebody asks to see them, "Old Crypt > patrols": lines(the words behind the >, the files, haks, the area) -> None if they mean something else, or
 # ([{"who", "said", "night", "stops": [[x, y, z, words, the way it points if that counts]], "ways": [[[x, y, z]]], "gaps": the same for where no way leads, "lost": [[x, y, z, words]]}], [what to say])
-POSERS = Hook("scenes.POSERS")  # libraries that know how somebody who was placed is seen: poser(entry, the placeables of the area) -> (the name of a movement or "", the thing they sit on or None)
+POSERS = Hook("scenes.POSERS")  # libraries that know how somebody who was placed is seen: poser(entry, the placeables and waypoints of the area) -> (the name of a movement or "", the thing they sit on or None, or {"X", "Y", "Z", "Bearing"} of where they lie)
 
 
 def lined(lines, are, room=12.0, least=40.0):
@@ -558,7 +558,7 @@ class Stage:
                    for n, entry in enumerate(git.get("Creature List", ())) if (its := strolls.get(f"creature/{n}"))]
         for kind, entry in placed(git):
             try:
-                things.append(self.standing(kind, entry, git.get("Placeable List", ()), next((moves for one, moves in walkers if one is entry), ())))
+                things.append(self.standing(kind, entry, [*git.get("Placeable List", ()), *git.get("WaypointList", ())], next((moves for one, moves in walkers if one is entry), ())))
             except (ValueError, KeyError, IndexError) as err:
                 notes.append(f"{palette_name(entry)}: {err}")
         later, tags, who, broken = self.coming(git) if coming and not stands else ([], [], [], [])
@@ -638,7 +638,7 @@ class Stage:
         return out
 
     def standing(self, kind, entry, around=(), moves=()):
-        """A placed creature, placeable or door where it stands. around: the things of the area: who sits on one of them is seen there. moves: what a creature does besides once somebody plays"""
+        """A placed creature, placeable or door where it stands. around: the things and marks of the area: who sits on one of them, or lies there, is seen there. moves: what a creature does besides once somebody plays"""
         at = [round(float(entry.get(name, entry.get(name[0], 0)) or 0), 3) for name in ("XPosition", "YPosition", "ZPosition")]
         name = palette_name(entry)
         if kind == "creature":
