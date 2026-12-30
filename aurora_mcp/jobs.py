@@ -612,6 +612,7 @@ class Jobs:
                 out.append([])
                 continue
             area, x, y, next_to, around, facing, _, rooms, lies, among = where
+            lies = lies or ("wall" if code and x is None and not next_to and self.at_a_wall(area, code[0]) else "")
             if isinstance(next_to, tuple):
                 number, next_to = next_to
                 if out[number]:
@@ -659,6 +660,13 @@ class Jobs:
             out.append([(*spot, facing or (self.comes_from(area, spot, paths) if people else None)) for spot in spots])
             ground.fill(spots, room, people)
         return out
+
+    def at_a_wall(self, area, code):
+        """Whether a blueprint is something that has its back to a wall, in an area with walls. Its name may be "Old Bess", so what it was made of counts, too"""
+        if not self.tileset(area).interior or not (data := self.drv.check.files().get(f"{code.lower()}.utp")):
+            return False
+        fields = load_gff(data)[0]
+        return any(furniture.AT_WALL.search(re.split(r"\b(?:with|of|on|that|which|and|for|before|beside)\b|[,.;:]", str(fields.get(name) or ""))[0]) for name in ("LocName", "Comment"))
 
     def all_around(self, area, ground, name, x, y, code):
         """[(x, y, where its front looks to)] of a hedge, a fence or a wall that closes a place in: a room or a garden, the whole area, a house or a thing. Its gap is where one comes to it"""

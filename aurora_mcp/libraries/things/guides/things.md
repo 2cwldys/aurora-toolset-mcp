@@ -20,7 +20,7 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
   - a feast, a farm, a stage: maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery (a stage forest), flower arch (a rose arch), winch, wig, herbs, sledge, hammock
   - a yard, a harbor, a house: barrier (across a road), boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock, mantel clock,
     grindstone, market cross, pool, bathtub, cradle, trapdoor, parcel, pillow
-  - a hall, a temple: piano, grand piano, organ (with pipes), idol. A certain god or beast ("an idol of a snake god") is for sculpt
+  - a hall, a temple: piano, grand piano, organ (with pipes), each with its bench, idol. An organ or a piano goes to a wall by itself, and "an old man plays the organ" seats him at the keys. A certain god or beast ("an idol of a snake god") is for sculpt
   - statues on a pedestal, 2.6 m high: knight statue (closed helmet, both hands on the sword), king statue, queen statue, woman statue (a goddess), jug bearer (a woman with a jug), angel statue, lion statue.
     "A bronze statue of the old king Harald" gets that name. Anybody else, such as a dragon or a wizard, is for sculpt
   - for a story: star chart, roasted chestnuts, bag of chestnuts, mittens, pearl, roasting spit (a boar on a spit over a fire)

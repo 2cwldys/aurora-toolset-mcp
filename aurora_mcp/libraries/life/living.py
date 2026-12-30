@@ -566,7 +566,7 @@ def settle(plan, area, wishes, placed=None):
         if nights[n]:
             line += f"; at night {SAYS.get(part.does.night.do, part.does.night.do)}{f' in {plan.shown(nights[n][0])}' if nights[n][0] != area else ''} {next((place.at for place in nights[n][1] if place), '')}".rstrip()
         told.append(line)
-        notes += [better for one in BETTER if part.does.day and (better := one(do, part.wish.who, part.title))]
+        notes += [better for one in BETTER if part.does.day and not (do == "play" and its[0].seat) and (better := one(do, part.wish.who, part.title))]  # the movement for a lute is none for a piano
     return told + [*dict.fromkeys(notes)] + writer.notes
 
 
@@ -700,6 +700,8 @@ class Writer:
         if not part.does.day and not says and not night:
             return
         act = part.does.day or doing.Act("stand")
+        if act.do == "play" and place.seat:  # at the keys of an organ
+            act = act._replace(do="sit")
         if act.do == "sit" and not place.seat:
             act = act._replace(do="rest" if place.low else "talk" if says else "stand")
         walks = act.do in doing.WALKS or night and part.does.night.do in doing.WALKS
@@ -708,6 +710,8 @@ class Writer:
         at, up = self.goal(self.area, place, entry, act, True)
         later, at_night = part.does.night, ""
         if night:
+            if later.do == "play" and night[1].seat:
+                later = later._replace(do="sit")
             if later.do == "sit" and not night[1].seat:
                 later = later._replace(do="stand")
             at_night, up_night = self.goal(night[0], night[1], entry, later, False)

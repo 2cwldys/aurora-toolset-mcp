@@ -80,7 +80,7 @@ For a village green: *"a market cross"*, *"a hedge with white flowers"*, *"an ap
 <img src="../../../../docs/images/things_hall.webp" alt="A hall with a plank floor: a man with white hair in black stands at the keys of a large organ with silver pipes, before him a dark blue chart of the stars on a stand, a golden idol with green eyes, and three people at a grand piano" width="100%">
 </div>
 
-For a chapel, a hall or a temple: *"an organ"*, *"a grand piano"*, *"a golden idol with green eyes"*, *"a star chart"*. Somebody can use them: *"An old man plays the organ"* puts him before its keys. The game has no sound of an organ or a piano, so choose the music of the area for it.
+For a chapel, a hall or a temple: *"an organ"*, *"a grand piano"*, *"a golden idol with green eyes"*, *"a star chart"*. Somebody can use them: *"An old man plays the organ"* seats him at its keys. The game has no sound of an organ or a piano, so choose the music of the area for it.
 
 For a harvest festival, a wedding and a haunted theater, each from its own few words: *"a tall pole with ribbons"*, *"a pumpkin"*, *"a scarecrow"*, *"an arch of roses"*, *"a white wedding cake"*, *"a torn red curtain"*, *"playing cards"*, *"a hammock"*. The game has none of them.
 

@@ -4245,3 +4245,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   her jug. `plain` turns it around before anything is cut, and keeps the name: "Statue Of The Old King Harald". Test: `test_whom_they_show`.
 - **An arm of two pipes looks put on** (`things/statues.py: limb`): each piece has its own light, and one saw where they met. An arm, a tail or the bone of a wing is one body along a soft line, and the shoulders
   go from arm to arm. A face is one body, too, whose corners stand closer together in front.
+- **An organ stood in the middle of the hall** (`jobs.py: at_a_wall`, `furniture.AT_WALL`): a thing of which nobody says where it stands went to the most open spot. An organ, an upright piano, a bookcase, a
+  cabinet or a tall clock goes to a wall now and looks into the room. What it was made of counts as well as its name, for a piano may be called Old Bess. Test: `test_what_has_its_back_to_a_wall`.
+- **Whoever played the piano stood at its side** (`life/company.py: at_the_keys`, `things/stately.py: played`): what was found by its name alone had no front. The instruments of ours have their bench, all in one
+  piece, and an unseen seat on it makes somebody sit there and look at the keys. Test: `test_an_organ_stands_at_the_wall_and_who_plays_it_sits_at_the_keys`.

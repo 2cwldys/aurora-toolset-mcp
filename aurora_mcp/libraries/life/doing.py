@@ -53,6 +53,7 @@ class Life(NamedTuple):
 
 
 KEYED = r"organs?|pianos?|harpsichords?|spinets?|clavichords?"  # one goes to such an instrument, and carries none
+IS_KEYED = re.compile(rf"\b(?:{KEYED})\b", re.I)
 KEYS = re.compile(rf"\b(play(?:s|ing)?)\s+(?:on\s+)?(?:the|an?|his|her|its|their)\s+((?:(?!of\b|for\b)[\w'-]+\s+){{0,2}}?(?:{KEYED}))(?![\w'-])", re.I)
 MUSIC = rf"{KEYED}|music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?|sing(?:s|ing)"
 ORDER = ("sleep", "sit", "guard", "patrol", "dance", "work", "sweep", "pray", "worship", "read", "play", "beg", "rest", "talk", "drink", "cheer", "laugh", "sway", "stand")  # what counts most if several are said
