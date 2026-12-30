@@ -2870,6 +2870,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The owl on the shelf looks into the wall** (`ontop.put`, `jobs.set_on`): whatever stands on something looked to the south. On a table that is all the same, on a shelf at the south wall it isn't. On a shelf,
   a chest of drawers and a chimney it looks the way they do now, unless another way was said, and north is 0 there, which is no "nothing said". Tests: `test_on_a_shelf_it_looks_the_way_the_shelf_does`,
   `test_the_way_of_the_shelf_goes_along_unless_another_is_said`.
+- **A painting in the next room counts as "behind the judge"** (`rooms/fittings.py: at_the_back`): it was near, and the wall between was not looked at. Both have to be in one room now, and what hangs on the line
+  between two belongs to the room that it looks into. Test: `test_behind_somebody_is_the_wall_they_turn_their_back_to`.
 
 ## Local models and other clients
 - **A call that is accepted can still get nowhere.** People who were asked for once more only changed their places, and the files were others each time. Count how often the same call was sent, not

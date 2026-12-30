@@ -1,5 +1,6 @@
 """Tests of what a wish says of rooms, furniture and doors, and of whether that is there. The areas are made up, neither the game nor the toolset is needed"""
 import io
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -138,6 +139,19 @@ class Fittings(unittest.TestCase):
         """How high it hangs no file tells: a painting has its height in its model"""
         for x, state in ((5, THERE), (9, WRONG)):
             self.assertEqual(self.states("a banner above the fireplace", area(thing("fireplace", 5, 5), thing("banner", x, 5)))[-1], ("above the fireplace", state), x)
+
+    def test_behind_somebody_is_the_wall_they_turn_their_back_to(self):
+        """Far away is fine, for that is where the wall is. In the next room it is not, on whichever side of the wall between them it hangs"""
+        judge = gff.Struct(4, FirstName=creatures.text("Judge Harrow"), LastName=creatures.text(""), Tag=gff.CExoString("J"), TemplateResRef=gff.ResRef("j"), XPosition=gff.Float(17), YPosition=gff.Float(5), ZPosition=gff.Float(0), XOrientation=gff.Float(1), YOrientation=gff.Float(0))
+        for x, y, way, state in ((0.1, 5, 90, THERE), (0.1, 9.5, 90, THERE), (19.8, 5, 270, WRONG), (-0.1, 5, 270, WRONG), (0.1, 5, 270, WRONG), (0.1, 25, 90, WRONG)):
+            painting = thing("painting", x, y)
+            painting["Bearing"] = gff.Float(math.radians(way))
+            files = area(painting)
+            root = demands.opened(files["hall.git"])
+            root["Creature List"], out = gff.List([judge]), io.BytesIO()
+            gff.write(out, root, b"GIT ")
+            demand = demands.Demand("behind the judge", "thing", about="A painting", start=1)
+            self.assertEqual(fittings.checks(demand, files | {"hall.git": out.getvalue()}, ("hall",))[0], state, (x, y))
 
     def test_the_table_that_somebody_sits_behind(self):
         """Nothing asked for it: "behind a high table" was only how the judge sits"""
