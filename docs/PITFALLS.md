@@ -4284,3 +4284,6 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   now; a dwarf king, the king's dog and a knight on a horse stay with furnish. The check takes either. Tests: test_a_statue_that_has_a_shape_is_made, test_either_statue_will_do
 - **"A statue of an angel stands behind the throne" was a marble stand** (`maker.STANDS`): "stands" is a word for a pedestal, too. Before a place it says what the thing does.
   Test: test_what_they_do_there_is_no_word_for_them
+- **"An organ, and a bard plays it" had no organ, and "A palisade." was an area** (`wished.stands`, `wished.played`): the words of the larger shapes were only heard in a list of things. An organ, a piano, a market
+  cross and a palisade mean nothing else, so they are heard anywhere, and before the library that knows places. Whoever plays the piano needs one. "Closes it in", "surrounds it" and "a camp behind a palisade" are
+  rings as well. Around a whole village no call goes: there "around it" stays open. Tests: test_an_organ_and_a_palisade_are_heard_anywhere, test_other_words_for_a_ring

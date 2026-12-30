@@ -77,6 +77,29 @@ class Wished(unittest.TestCase):
             self.assertEqual([state(garden(*around)), state(garden(*around[1:])), state(garden(around[0])), state(garden((5.0, 5.0), (8.0, 5.0), (11.0, 5.0), (14.0, 5.0))), state(garden(*around, well=(40.0, 40.0)))],
                              [THERE, THERE, MISSING, MISSING, MISSING])
 
+    def test_other_words_for_a_ring(self):
+        with mock.patch.object(demands, "WHOLE", [wished.closes]):
+            for wish, words, how in (("A camp. A palisade closes it in.", "A palisade closes it in", "A palisade around the camp"), ("A garden. A white fence surrounds it.", "A white fence surrounds it", "a white fence around the garden"),
+                                     ("A grave. Around the grave runs an iron fence.", "Around the grave runs an iron fence", "an iron fence around the grave"), ("A camp behind a palisade.", "behind a palisade", "a palisade around the camp"),
+                                     ("A yard. A palisade around the camp.", "A palisade around the camp", "a palisade around the camp")):
+                one = next((one for one in demands.heard(wish) if one.words == words), None)
+                self.assertIsNotNone(one, wish)
+                self.assertEqual(one.how.lower(), f'make_thing(what="{how}", area="AREA")'.lower())
+                self.assertEqual(wished.closed_in(one, {}, ())[0], MISSING)  # one that is looked for as a ring
+            self.assertEqual(wished.closes("A man hides behind a hedge."), [])
+
+    def test_an_organ_and_a_palisade_are_heard_anywhere(self):
+        """Only a list of things knew them: "a market cross" was a market, "A palisade." an area by that name, and an organ nobody heard"""
+        with mock.patch.object(demands, "WHOLE", [wished.closes, wished.stands]), mock.patch.object(demands, "HEARS", [wished.hears]):
+            told = lambda wish: [(one.words, one.many, one.about, one.how.partition('what="')[2].partition('"')[0]) for one in demands.heard(wish) if one.kind == "thing"]
+            for wish, those in (("An organ, and a bard plays it.", [("An organ", 1, "", "An organ")]), ("a grand piano and a man", [("a grand piano", 1, "", "a grand piano")]), ("A market with a market cross.", [("a market cross", 1, "", "a market cross")]),
+                                ("The market cross stands there.", [("The market cross", 1, "", "The market cross")]), ("A hall with two pianos and a harpsichord.", [("two pianos", 2, "", "two pianos"), ("a harpsichord", 1, "", "a harpsichord")]),
+                                ("A yard. A palisade.", [("A palisade", 1, "", "A palisade")]), ("A yard. A palisade around the camp.", [("A palisade around the camp", 1, "", "a palisade around the camp")]),
+                                ("A village with a palisade around it.", [("a palisade", 1, "", "a palisade"), ("around it", 1, "a palisade", "")]), ("A village. Around the village runs a palisade.", [("a palisade", 1, "", "a palisade")]),
+                                ("A bard plays the piano.", [("the piano", 1, "", "a piano")]), ("He sits at the organ.", [("the organ", 1, "", "an organ")]), ("An old man sits at the organ. An organ stands there.", [("An organ", 1, "", "An organ")]),
+                                ("Organ music fills the church.", []), ("The heart is an organ.", []), ("A piano player.", []), ("He builds an organ.", [])):
+                self.assertEqual(told(wish), those, wish)
+
     def test_a_snowman_is_a_thing(self):
         self.assertEqual([(one.words, one.kind, one.how) for one in demands.heard("There is a snowman.")], [("a snowman", "thing", 'make_thing(what="a snowman", area="AREA")')])
 
