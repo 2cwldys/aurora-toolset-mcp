@@ -4,7 +4,7 @@
 Double-click `toolset.cmd`, and a window opens in which you look after your module by yourself. It needs the game and nothing else: no Aurora toolset, no second editor, and nobody to talk to. Behind its fields stand the same tools that your agent uses, so both of you do the same things in the same way.
 
 <div align="center">
-<img src="../../docs/images/toolset_guard.webp" alt="The window of the toolset. Across the top a bar with big buttons, at the left everything in the module as a tree. In the middle a harbor village: a guard in chainmail and a red cloak stands in a golden ring beside a house, an old fisherman behind them. At the right are the guard's settings: name, tag, race, gender, faction, and buttons to hear their voice" width="100%">
+<img src="../../docs/images/toolset_guard.webp" alt="The window of the toolset. At the top the menus File, Edit, View, Make, Tools, Play and Help, below them a bar with big buttons, at the left everything in the module as a tree. In the middle a tavern: Rolf in a blue coat stands in a golden ring among tables and chairs. At the right are his settings: name, tag, race and gender, and buttons to hear his voice, to give him a quest or to shape his face" width="100%">
 </div>
 
 **It works in a copy.** Your module `Millbrook.mod` stays as it is. What you change goes into `Millbrook_agent.mod` beside it, until you hand it over with your own yes.
@@ -29,9 +29,9 @@ Here you say nothing, you click. This is what is there today:
 | Shape the ground | *Ground* in the bar: choose water, trees, a hill or a road, and paint with the mouse. *Buildings* has houses, bridges and mills |
 | Give one tile its own light | *Light and movement* at *Ground*, and a click on the tile. [More of it](#light-for-a-single-tile) |
 | Say where players begin | *Start* in the bar, and a click. The small flag can be dragged and turned |
-| Use a hak | *Haks* at the right end of the bar |
+| Use a hak | *Haks* in the bar, or **Tools > Haks, and their order** |
 | Lay a trigger or an encounter | *Triggers* or *Encounters* in the bar, then a click for each corner |
-| Make a new area | The + beside *Areas*, or Ctrl+Alt+A. A name is enough. Your own words, a mood, a tileset and a size are up to you |
+| Make a new area | *New area* in the bar, or Ctrl+Alt+A. A name is enough. Your own words, a mood, a tileset and a size are up to you |
 | See all that you can do with it | **The right mouse button** on it, in the picture or at the left. [More of it](#the-right-mouse-button) |
 | Move it | Click it, and drag it with the mouse |
 | Turn it | The keys , and . turn it by 15 degrees, or the two buttons below the picture |
@@ -49,12 +49,12 @@ Here you say nothing, you click. This is what is there today:
 | Take it away | Delete |
 | Take away a faction of your own | Choose it at the left, and press *Take away*. Who was in it belongs to the one it came from, and nobody else changes sides |
 | Change something | Choose it, and change its settings at the right. It is written at once. There is no Save button, because nothing is ever unsaved |
-| Write a conversation | The + beside *Conversations*. Then line by line, with *Add an answer* and *Add their reply* |
-| Write a script | The + beside *Scripts*. It is compiled as soon as you save it with Ctrl+S or go on to something else |
+| Write a conversation | *Conversations* in the bar, then *New conversation*. Line by line, with *Add an answer* and *Add their reply* |
+| Write a script | *Scripts* in the bar, then *New script*. [Write it yourself](#write-a-script), or [let a list write it](#let-a-list-write-your-script). It is compiled as soon as you save it with Ctrl+S or go on to something else |
 | Put color into a name or a text | Mark a word, and click a color above the box. Below it stands what players will see |
 | Take it back | **Undo**, or Ctrl+Z. Ctrl+Y does it again. Up to 200 steps |
 | Give the ground exact heights | Choose the area, *Heights*. [More of it](#heights-as-numbers) |
-| See who of you works on which area | *File > Who works where*. [More of it](#who-works-where) |
+| See who of you works on which area | *Tools > Who works where*. [More of it](#who-works-where) |
 | Look closely at one area | *Check*, then *This area*. [More of it](#a-close-look-at-one-area) |
 | Know what is wrong | **Check**, or F9. *Mend it* puts it right, and Undo takes that back |
 | Find words that are misspelled | It does that by itself, below each text. *Check* lists all of them. [More of it](#is-it-spelled-right) |
@@ -65,7 +65,9 @@ Here you say nothing, you click. This is what is there today:
 | Hear a conversation through | Choose it and press **Play** |
 | Walk around in your module and play it | **Play**, below the picture. [More of it](#play-it-while-it-is-still-being-built) |
 | Find a button by what it does | **Ctrl+K**, and type a word such as "night" or "compile". Enter does it |
-| Find out how something is done | **Help** at the top, and type. The page opens in the window, with [Try it here](#read-the-wiki-and-try-it-at-once) beside its examples |
+| See what there is, and where | [The menus](#the-menus) at the top, and *Help > Where everything is* |
+| Have larger or smaller letters | *View > Letters and buttons*. [More of it](#as-large-as-your-window) |
+| Find out how something is done | **Help > How do I ...?**, and type. The page opens in the window, with [Try it here](#read-the-wiki-and-try-it-at-once) beside its examples |
 | Tell your agent what you would like changed | The line below the picture, or **T**. [More of it](#say-it-to-your-agent-from-here) |
 | Play it in the game | **Hand over**, then **Play it in the game**. [More of it](#play-it-in-the-real-game) |
 
@@ -96,23 +98,59 @@ Many lines? Type a word into the field above the list, and only the lines that h
 
 ## What it can't do yet
 
-What is missing isn't shown as a gray button. Today you can't do this in this window:
+A gray line in a menu can't be done at this moment, and says why when the mouse rests on it. What is missing isn't there at all. Today you can't do this in this window:
 
 - find out how hard a fight is. You can [play your module](#play-it-while-it-is-still-being-built) right here, with its people, scripts, shops, quests and enemies, but whether you win is for you to say. For a fight with dice the window lays the module where the game finds it, and tells you what to click there.
+
+## The menus
+
+You can do all of it by yourself, with no agent. What the Aurora toolset and Moonglow let you do by hand is here, too: [267 of 268 things](../../docs/TOOLSET_PARITY.md), and the last one partly. **File, Edit, View, Make, Tools, Play** and **Help** hold it, with its key at the right.
+
+<div align="center">
+<img src="../../docs/images/toolset_menus.webp" alt="The whole window on a wide screen. At the top the menus File, Edit, View, Make, Tools, Play and Help, and the field What do you want to do. The menu Tools is open: Scripts, Conversations, Journal, Factions, Windows in the game, Haks and their order, then Check, Compile all scripts, What nobody uses, Does it survive a save and Who works where, each with its key. Below lies a tavern with its guests" width="100%">
+</div>
+
+- **Make** is for what is new: a script, a conversation, a quest, a faction, a window in the game, an area, or somebody from a few questions.
+- **Tools** opens what is there: your scripts, conversations, the journal, factions and haks. It also checks all of it.
+- **From Aurora?** Let the mouse rest on a line, and it says what the same is called there. The keys are the same: Ctrl+Alt+S for scripts, V for conversations, J for the journal, F for factions, C for a new creature, I for an item, P for a quest.
+- **With keys alone:** the arrows go through the menus, a letter jumps to the line that begins with it, and Esc shuts them.
+
+## Where everything is
+
+You know the Aurora toolset, and look for something? *Help > Where everything is* has all of it in one list, with the way to it and its name in Aurora:
+
+<div align="center">
+<img src="../../docs/images/toolset_everything.webp" alt="The window Where everything is, with a search. Below the heading The module and its file stand Save it under another name: File, Save under another name, in Aurora File, Save As. Bring in an .erf, Write an .erf, Begin a new module and more, each with its way" width="86%">
+</div>
+
+1. Type a word, such as `faction` or `save as`. Several words may stand in any order.
+2. Click the line. If a menu or a button has it, it opens. If it is a page or a field of what you have chosen, the window says the way.
+
+## As large as your window
+
+The first time the window fills your screen. Later it opens the way you left it. On a large screen letters, buttons and lists grow with it, and the picture of the area stays as sharp as before.
+
+Too small or too large for your eyes? *View > Letters and buttons*: **Smaller**, **As the window allows**, **Larger** or **Much larger**. It counts at once and stays so. The lists at both sides become wider when you drag the line beside them.
 
 ## The bar at the top
 
 <div align="center">
-<img src="../../docs/images/toolset_kit.webp" alt="The bar across the window: Choose, Ground, Buildings, Creatures, Placeables, Doors, Items, Shops, Waypoints, Sounds, Triggers, Encounters, Start, and at the right end New area and Haks. Below it the tree of the module, a tavern with a long table and three people in the middle, and the settings of the innkeeper at the right" width="100%">
+<img src="../../docs/images/toolset_kit.webp" alt="The bar across the window: Choose, Ground, Buildings, Creatures, Placeables, Doors, Items, Shops, Waypoints, Sounds, Triggers, Encounters and Start, and behind a line New area, Scripts, Conversations, Journal, Factions, Windows and Haks. Below it the tree of the module, a tavern, and the settings of Rolf at the right" width="100%">
 </div>
 
 Whatever one can put into an area has its button here. A click opens what there is of it at the left, with a search of its own. **Choose** lets go of what hangs at your mouse, like Esc. The tab *Palette* shows all kinds together, and P opens it.
+
+Behind the line stands what has no place in the picture. **Scripts**, **Conversations**, **Journal**, **Factions** and **Windows** each open a list of those that are there, with a new one on top.
+
+<div align="center">
+<img src="../../docs/images/toolset_scripts.webp" alt="The window Scripts: a large golden button New script, and below it six scripts, each with who runs it: a door that doesn't open, the module, and lines in the talks of Rolf and Hulda" width="70%">
+</div>
 
 No agent is needed for any of this. If one works with you, it builds in the same module, and you see what it does.
 
 ## See what you can make
 
-No idea yet, or no idea how to say it? *File > What you can make* shows all of it in pictures, and so does **See what you can make** on the first page, before a module is open:
+No idea yet, or no idea how to say it? *Help > What you can make* shows all of it in pictures, and so does **See what you can make** on the first page, before a module is open:
 
 <div align="center">
 <img src="../../docs/images/toolset_gallery.webp" alt="The window What you can make: a search, and below it cards with a picture, a title and a line each. See it first, Stay in control, The world you are building, Areas and the land, Ways and doors, Rooms that furnish themselves, People from one sentence, and Faces, hair and beards" width="100%">
@@ -131,7 +169,7 @@ No idea yet, or no idea how to say it? *File > What you can make* shows all of i
 
 ## All that you can do, in one list
 
-You know what you want, but not where its button is? Press **Ctrl+K** and type a word of it. The list holds everything that can be done right now, with its key, and what can't be done now isn't in it:
+You know what you want, but not where its button is? Press **Ctrl+K** and type a word of it. The list holds everything that can be done right now, with its key. The field *What do you want to do?* at the top opens the same list:
 
 1. Choose the chest by the door.
 2. **Ctrl+K**, type `cut`, **Enter**. The chest stays where it is for now.
@@ -139,9 +177,9 @@ You know what you want, but not where its button is? Press **Ctrl+K** and type a
 4. **Ctrl+K**, `paste`, **Enter**, and a click where it shall stand. Now it is in the attic, with its lock and all that lies in it, and it is gone below.
 5. One **Undo** takes all of that back.
 
-<img src="../../docs/images/toolset_list.webp" alt="Over the window lies the list What you can do now, with a search. First stand Cut and Copy, then a new door, shop, waypoint, sound, trigger and encounter of your own, Choose all that is in the area, Search and Turn left" width="100%">
+<img src="../../docs/images/toolset_list.webp" alt="Over the window lies the list What you can do now, with a search. First stand Cut and Copy, then a new creature, item, placeable, door, shop, waypoint, sound, trigger and encounter of your own, and Choose all that is in the area" width="100%">
 
-The arrow keys go through the list, and Esc shuts it. *File > All that you can do now* opens it, too.
+The arrow keys go through the list, and Esc shuts it. Below what can be done right now stands [everything else](#where-everything-is), with the way to it.
 
 **For an agent** moving something into another area is one call: `do_steps([{"tool": "set_properties", "what": "Inn > Chest", "values": {"Copy To": "Attic at 12, 8"}}, {"tool": "set_properties", "what": "Inn > Chest", "values": {"Remove": true}}])`.
 
@@ -167,7 +205,7 @@ Hold the button and move the mouse, and it moves the camera, as before. The key 
 
 ## The File menu
 
-Each step in the window is saved at once, so there is no button for that. **File**, beside the name of the module, has the rest:
+Each step in the window is saved at once, so there is no button for that. **File** has the rest. *All of File, and what each is for* shows this list, with some lines of the other menus:
 
 <img src="../../docs/images/toolset_files.webp" alt="Three windows. File: Save under another name, How it was earlier, Bring in an .erf, Give away as an .erf, Another module. Give away as an .erf: a list with the area Hall chosen, and below it Ada, a dress, a talk and scripts. How it was earlier: a state of Sunday 12:37, and below it Great Hall: called Hall before, with the button Go back to that" width="1218">
 
@@ -254,7 +292,7 @@ Everything is where it should be, and now you want to stand in it. One press, an
 
 <img src="../../docs/images/toolset_realgame.webp" alt="A small window of our toolset over the picture of an area. Play it in the game: Neverwinter Nights starts in a window of its own with this module as it is now, and it takes the first one of your characters unless you choose one. Three buttons: Back, Choose a character, Play it">
 
-1. Press **Hand over**, then **Play it in the game**. It also stands behind **File**.
+1. Press **Hand over**, then **Play it in the game**. It also stands in the menu **Play**.
 2. **Play it** takes the first one of your characters, and you are in. **Choose a character** shows you all of them first.
 3. **Go on building meanwhile.** What you change is in the game once the module is loaded anew: go back to its main menu, then *New Game > Other Modules*, and take it once more.
 
@@ -275,7 +313,7 @@ You don't have to walk through all of it yourself after each change. **Test it f
 
 ## Play it with others
 
-*File > Play it with others* gets a module ready for whoever plays along. Nothing goes online by itself, and no server is started:
+*Play > Play it with others* gets a module ready for whoever plays along. Nothing goes online by itself, and no server is started:
 
 <div align="center">
 <img src="../../docs/images/toolset_together.webp" alt="The window Friends get your haks by themselves: a field with the address of the web space, the buttons Get it ready, It doesn't work and Clean it up, and below them what was made and four numbered steps. The line that starts the server has a button Copy" width="100%">
@@ -1029,13 +1067,13 @@ A tileset that looks quite different works too, such as *City Exterior* for a vi
 
 ## Who works where
 
-Three of you build on one module, and two change the same tavern on the same evening. With **File > Who works where** that doesn't happen:
+Three of you build on one module, and two change the same tavern on the same evening. With **Tools > Who works where** that doesn't happen:
 
 <div align="center">
 <img src="../../docs/images/toolset_crew.webp" alt="The toolset with a tavern of six rooms seen from above. In the tree at the left stands Ben beside the Old Mill, Clara beside the Smugglers Cave, and you beside The Copper Kettle. At the right, below the name of the tavern, is the button I am done here" width="88%">
 </div>
 
-1. **Open *File > Who works where* and name a folder that all of you reach,** in your network, in a cloud folder or a cloned repository, and how the others know you. You are asked whether the toolset may use that folder: *Always this folder* keeps the names in your tree the next time, too.
+1. **Open *Tools > Who works where* and name a folder that all of you reach,** in your network, in a cloud folder or a cloned repository, and how the others know you. You are asked whether the toolset may use that folder: *Always this folder* keeps the names in your tree the next time, too.
 2. **Choose an area and press *I work here*.** The others see your name beside it in their tree within a minute.
 3. **Somebody is there already?** You are told who, and since when, before your name is put down.
 4. ***I am done here*** takes your name away.
@@ -1147,7 +1185,7 @@ A script has its number inside its code, and nobody changes your code without yo
 
 You want a lever that gives 50 experience, but only once for each player? You need no line of code for that.
 
-1. **The + beside *Scripts***, a name, and then *Something shall happen* below *I choose from a list*. For a line of a talk that is only said sometimes, take the other one.
+1. ***Make > A new script***, a name, and then *Something shall happen* below *I choose from a list*. For a line of a talk that is only said sometimes, take the other one.
 2. **When?** In a conversation, when somebody uses a thing, steps into a trigger, opens or unlocks a chest, or when a creature dies. And each time, or only once.
 3. **Add what happens:** give or take an item, gold or experience, write into the journal, open a shop or a door, bring the player somewhere, let a creature appear, heal, attack, and more. It happens from top to bottom.
 4. **But only if:** the player has an item, enough gold, a level, a class or a race, is good at a skill, has come so far in a quest, or it is night. All of these, or one of them. A tick turns one around.
@@ -1163,7 +1201,7 @@ The script grows at the right as you choose, with a line of explanation above ea
 
 ## Write a script
 
-1. **Begin one** with the + beside *Scripts*, or with *New* beside the field that shall run it. Say what it is for: an event, a condition of a talk, or a file of functions for others.
+1. **Begin one** with *Scripts* in the bar, with *Make > A new script*, or with *New* beside the field that shall run it. Say what it is for: an event, a condition of a talk, or a file of functions for others.
 2. **Type.** The names of functions finish themselves with Tab, and what a function wants stands above the text. *Functions* has all of them, with what they do.
 3. **Save it** with Ctrl+S or F7. It is compiled at once. What is wrong stands below with its line, and a click leads there. What doesn't compile is kept as you wrote it, and the module goes on with the last one that did.
 4. **Files that others include** can be changed, too. All scripts that take them in are compiled again, and you read which of them no longer go through.
@@ -1556,7 +1594,7 @@ What they make appears in your module without a click, and **Undo** takes it bac
 
 This wiki is in the window, too. You read how something is done, press a button beside it, and it is done in your own module.
 
-1. Press **Help** at the top and type a word, such as `tavern` or `shop`. The pages that fit are named while you type, and a slip such as `tavren` still finds them.
+1. Choose **Help > How do I ...?** and type a word, such as `tavern` or `shop`. The pages that fit are named while you type, and a slip such as `tavren` still finds them.
 2. Click a page. It opens right there, with its pictures and tables. A link in it goes on to the next page, and **Back** or Alt+Left leads the same way back.
 
 <img src="../../docs/images/toolset_wiki_page.webp" alt="The page People with something to do is open in a window over the toolset, with its large picture of a hall in which people sit at a table. Above it are the buttons Back and On GitHub" width="100%">
@@ -1596,7 +1634,7 @@ Is the window as narrow as a phone, or are you [on your phone](#on-your-own-phon
 | Find any file, choose a script from a list, read one of the game, set the options | The same windows as on a wide screen. What you tap in a list stands below it, and the page goes there by itself |
 | Put a message away | Tap on it |
 | Undo | The arrow at the top |
-| Check, hand over, get help | Above the tree |
+| Check, hand over, get help | Above the tree. There are no menus here: **File** has what stands in them on a wide screen |
 
 ## On your own phone, at home
 

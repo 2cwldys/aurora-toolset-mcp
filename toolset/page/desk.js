@@ -8,6 +8,8 @@ import { Everywhere } from './everywhere.js';
 import { RightClick } from './rightclick.js';
 import { roomy, sides } from './sides.js';
 import { Layers } from './layers.js';
+import { BOOKS, Menus, book, rows } from './menus.js';
+import { letters, sized } from './size.js';
 import { Check } from './check.js';
 import { Fields, forget } from './fields.js';
 import { joins } from './leads.js';
@@ -652,7 +654,7 @@ async function written(name) {
 
 async function enter(at = '') {
   await during('Reading the module', known());
-  $('desk').hidden = $('steps').hidden = $('doors').hidden = false;
+  $('desk').hidden = $('steps').hidden = $('menus').hidden = $('wants').hidden = $('doors').hidden = false;
   $('first').hidden = true;
   middle ??= await onceItDraws(() => new Middle((key, more) => (more ? gather(toggled(these(), key)) : alone(key)).catch(wrong)), (words) => (words ? notice(words, { long: 600000 }) : quieten()));
   ahead ??= new Ahead(middle.world, () => $('work').classList.contains('busy'));
@@ -695,7 +697,7 @@ async function make(name, area) {
 
 async function modules() {
   await play?.stop(false);
-  $('desk').hidden = $('steps').hidden = $('doors').hidden = $('elsewhere').hidden = $('found').hidden = true;
+  $('desk').hidden = $('steps').hidden = $('menus').hidden = $('wants').hidden = $('doors').hidden = $('elsewhere').hidden = $('found').hidden = true;
   beside.hide();
   module = null;
   $('module').textContent = '';
@@ -706,21 +708,38 @@ async function modules() {
 
 $('all').addEventListener('click', () => modules().catch(wrong));
 const filing = () => ({ name: module.name, does: more, open, back, modules, renew, all: every, areas: () => module.areas, crewed: () => crewed().catch(wrong), go: (key) => choose(key, true).catch(wrong), wish: (words) => side('palette').then(() => { $('wish').value = words; $('wish').focus(); }).catch(wrong) });
-/** All that one can do now, in one list */
-function every() {
+const pressed = (key, more = {}) => () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...more }));
+/** The scripts, the conversations and so on in a window of their own, with a new one above, see BOOKS in menus.js */
+function shelf(name) {
   if ($('ask').open) return;
   preview.front(false);
-  const pressed = (key, more = {}) => () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...more }));
+  book(tree.way(name)[0], BOOKS.find(([key]) => key === name), { go: (key) => choose(key, true).catch(wrong), added: () => tree.added(name) });
+}
+/** What the menus above offer, as it is at this moment */
+const offered = () => rows({
+  area: $('view').hidden || !$('read').hidden ? '' : middle?.area ?? '', many: module.areas.length, beside: Boolean(beside.area), chosen: Boolean(hands?.chosen()), kept: Boolean(hands?.kept), side: $('palette').hidden ? 'tree' : 'palette', letters: letters(), wizards: WIZARDS,
+  file: (words) => files(filing(), words), press: (key, more) => pressed(key, more)(), go: (key) => { hands?.free(); choose(key, true).catch(wrong); }, search: () => { narrow.to('left'); $('search').focus(); }, besides: () => besides(), shows: (name) => side(name).catch(wrong),
+  added: (name) => tree.added(name), own: (kind) => own(kind).catch(wrong), book: shelf, haks: () => { if (!$('ask').open) itsHaks(); }, words: () => filing().wish(''), every: () => every(), where: () => every(true),
+  sized: (name) => { sized(name); call('prefer', { what: 'letters', choice: name }).catch(wrong); },
+});
+const menus = new Menus($('menus'), offered, () => preview.front(false));
+menus.draw(['File', 'Edit', 'View', 'Make', 'Tools', 'Play', 'Help']);
+let everything = []; // all that the Aurora toolset or Moonglow can do, and where it is here
+/** All that one can do now, in one list. only: where all of it is, also what can't be done at this moment */
+function every(only) {
+  if ($('ask').open) return;
+  preview.front(false);
   const can = (words, key, letter) => [words, key, pressed(letter, { ctrlKey: true })];
   commands([...(hands?.chosen() ? [can('Cut', 'Ctrl+X, and Ctrl+V puts it elsewhere', 'x'), can('Copy, to put it elsewhere', 'Ctrl+C, and Ctrl+V puts another one', 'c')] : []), ...(hands?.kept ? [can('Paste', 'Ctrl+V', 'v')] : []),
     ...Object.entries(WIZARDS).map(([kind, { title }]) => [`${title} of your own`, 'From a few questions', () => own(kind).catch(wrong)]),
-    ...(middle.area && !$('view').hidden ? [can('Choose all that is in the area', 'Ctrl+A', 'a'), ['Point with the keys', 'M, and the arrows', pressed('m')]] : []), ...(script.box?.isConnected ? [['Mark this line, or take its mark away', 'Ctrl+F2 in the script', () => script.mark()], ['Go to the next marked line', 'F2 in the script', () => script.leap()], ['Print this script', 'Ctrl+P', () => print()]] : []), ...(module.areas.length > 1 && !small.matches ? [[beside.area ? 'Only one area again' : 'Another area beside this one', '', () => besides()]] : []), ['Search', '/', () => $('search').focus()]], filing());
+    ...(middle.area && !$('view').hidden ? [can('Choose all that is in the area', 'Ctrl+A', 'a'), ['Point with the keys', 'M, and the arrows', pressed('m')]] : []), ...(script.box?.isConnected ? [['Mark this line, or take its mark away', 'Ctrl+F2 in the script', () => script.mark()], ['Go to the next marked line', 'F2 in the script', () => script.leap()], ['Print this script', 'Ctrl+P', () => print()]] : []), ...(module.areas.length > 1 && !small.matches ? [[beside.area ? 'Only one area again' : 'Another area beside this one', '', () => besides()]] : []), ['Search', '/', () => $('search').focus()]], filing(), offered(), everything, only === true);
 }
 $('file').addEventListener('click', () => {
   if ($('ask').open) return;
   preview.front(false);
   files(filing());
 });
+$('wants').addEventListener('click', () => every());
 $('undo').addEventListener('click', () => step('undo'));
 $('redo').addEventListener('click', () => step('redo'));
 $('anew').addEventListener('click', () => anew().catch(wrong));
@@ -737,6 +756,7 @@ kit($('kit'), (kind) => {
   if (kind === 'start') into().then(() => hands.take({ key: 'put:start', kind, title: 'Players begin', things: [] })).catch(wrong);
   else if (kind) placing(kind).catch(wrong);
 }, [['area', 'New area', 'A new place in this module (Ctrl+Alt+A)', () => another().catch(wrong)],
+  ...BOOKS.map(([name, kind, words, title, aurora, letter]) => [kind, words, `${title}${letter ? ` (Ctrl+Alt+${letter})` : ''}`, () => shelf(name)]),
   ['hak', 'Haks', 'Custom content: what this module uses besides the game, and in which order', () => { if (!$('ask').open) itsHaks(); }]]);
 /** What is chosen is kept in the store, beside all modules, and stands in the palette from then on */
 async function keepSet() {
@@ -787,16 +807,18 @@ $('search').addEventListener('keydown', (event) => {
   if (event.key === 'ArrowDown') { list().place.focus(); event.preventDefault(); }
   if (event.key === 'Escape') { $('search').value = ''; texts.search(''); list().search(''); list().place.focus(); }
 });
+/** With Ctrl and Alt, as in the Aurora toolset */
+const LETTERS = { KeyA: () => another().catch(wrong), KeyC: () => own('creature').catch(wrong), KeyI: () => own('item').catch(wrong), KeyP: () => tree.added('quests'), ...Object.fromEntries(BOOKS.filter(([, , , , , letter]) => letter).map(([name, , , , , letter]) => [`Key${letter}`, () => shelf(name)])) };
 addEventListener('keydown', (event) => {
   if (event.target.matches('input:not([type=checkbox]), textarea, select') || !module || $('ask').open) return;
-  if (BESIDE && (['/', 'p', 'F9', 'h', 't'].includes(event.key) && !event.ctrlKey || event.ctrlKey && (event.key.toLowerCase() === 'k' || event.altKey && event.code === 'KeyA'))) { // these are for what is around both
+  if (BESIDE && (['/', 'p', 'F9', 'h', 't'].includes(event.key) && !event.ctrlKey || event.ctrlKey && (event.key.toLowerCase() === 'k' || event.altKey && LETTERS[event.code]))) { // these are for what is around both
     const { key, code, ctrlKey, altKey } = event;
     event.preventDefault();
     tell({ key: { key, code, ctrlKey, altKey } });
     return;
   }
   if (event.ctrlKey && event.key.toLowerCase() === 'k') { event.preventDefault(); every(); return; }
-  if (event.ctrlKey && event.altKey && event.code === 'KeyA') { event.preventDefault(); another().catch(wrong); return; }
+  if (event.ctrlKey && event.altKey && LETTERS[event.code]) { event.preventDefault(); LETTERS[event.code](); return; }
   if (event.ctrlKey && ['z', 'y'].includes(event.key.toLowerCase())) { event.preventDefault(); step(event.key.toLowerCase() === 'y' || event.shiftKey ? 'redo' : 'undo'); return; }
   if (!hands?.held && beside.has(shownFor(chosen)[1]) && middle.picked === '' && (event.ctrlKey ? /^[acdx]$/i : /^([,.]|Delete|Backspace|Escape)$/).test(event.key)) { // it stands in the other picture. The camera there goes by the keys that are pressed there
     const { key, code, ctrlKey, shiftKey } = event;
@@ -837,6 +859,7 @@ news.addEventListener('message', ({ data }) => {
   if (what.renewed) { stale = true; comesIn().catch(wrong); }
   if (what.opened && what.opened !== module?.name) { $('ask').close(); beside.hide(); inRow(() => enter()).catch(wrong); }
   if (what.plays) play.goesOn(what.plays);
+  if (what.letters) sized(what.letters);
   if (what.agents) agentBar.at(what.agents);
   if (what.outside?.names) script.lies(what.outside.names);
   if (what.outside?.back) inRow(async () => { await during('Showing what is new', renewed()); script.returned(what.outside.back, what.outside.said, what.outside.both); }).catch(wrong);
@@ -865,6 +888,8 @@ document.addEventListener('visibilitychange', async () => {
   comesIn().catch(wrong);
 });
 
+if (!BESIDE) read('where').then((all) => { everything = all; }, () => {}); // without it the list has what can be done now
+if (!BESIDE) read('choices', 'options').then(({ rows: all }) => sized(all.find(({ name }) => name === 'letters')?.now), () => {}); // without an answer they are as the window allows
 const { opened } = await during('Starting', read('modules')).catch(() => ({})); // an empty window without a word looks broken
 await (BESIDE ? enter(`area:${BESIDE}`) : opened ? enter() : modules()).catch(wrong);
 document.documentElement.dataset.ready = 'yes';

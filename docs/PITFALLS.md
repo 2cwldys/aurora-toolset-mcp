@@ -1301,6 +1301,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **Whoever is named first got the place that the next sentence begins with** (`cast.py`): in "two monks kneel, in the corner of the chapel an old woman prays" the monks went to the corner, and she
+  prayed anywhere. "In the middle a jester dances" was taken for the name of a room, "dances in the middle" lost its place because these words often begin the next thing, and in "At the end of the
+  hall sits a king, and two guards wait at the door" he waited there with them. A place between two people belongs to the second one if it begins the clause, and stands right behind what they do,
+  before anything else that the sentence goes on to. Test: `test_a_place_said_first_is_theirs_who_come_after_it`.
+- **A place that is said first went to the thing before it** (`furniture.asked`): in "on the left a statue, on the right three barrels" the statue came to the right and the barrels stood anywhere.
+  What stands between two things belongs to the second one if it begins the clause and no comma comes after it. The same words behind "to" are another thing once more: "to the right" is a side of the
+  room, "to the right of the bed" is beside the bed, and "kneels to the left" is no bow before somebody called "left". Tests: `test_a_place_said_first_belongs_to_what_comes_after_it`,
+  `test_which_do_not`, `test_what_is_no_reaction_is_left_alone`.
 - **"A stall with vegetables" was a plain stall, and "vegetables stand on the green" was heard by nobody.** The palette has a stall, so `furnish` was asked for it by its first word, and only
   make_thing knows what lies on its boards. `wares.laid_out` gives such a stall all of its words (test_settled.py, `test_what_lies_on_a_stall_is_on_it`). And of eight stalls that are alike only one
   was made at each try, for the same call stood in the list only once: the others are placed beside it now (`wares.stalls`; `test_several_stalls_of_one_kind_are_made_at_once`).
@@ -2515,6 +2523,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Two of them hold books" was a thing, and "One of them sleeps" nothing** (`deeds.OF_THEM`, `furniture.books_held`): a sentence that begins with a part of a group tells of those who were named before it, and the check counts only
   so many. No hand in the game holds a book: who has one shows "*turns a page*" now and then, and reads if nothing else is said. "A shelf with books" holds them for nobody. Test: `test_a_part_of_them_holds_books_or_sleeps`,
   `test_who_holds_a_book_reads`.
+- **"Three barrels on the right" were looked for beside a thing called "the right"** (`fittings.py`, `deeds.py`): there is none, so the wish counted as not met, the same call was made three times, and
+  there were nine barrels. A side of a room is a part of it, as its corners and its middle are, and nothing in the files has that name. Which side is the left one is asked in one place
+  (`leftright.py`), by whoever furnishes the room, whoever sends somebody there and whoever checks afterwards: as one sees it who comes in and looks to the far end. Where nobody can tell, as under the
+  open sky, the check says so instead of "wrong". Tests: `test_on_which_side_of_the_room_it_stands`, `test_left_is_left_for_whoever_comes_in`, `test_whether_they_are_on_that_side`.
 - **The road over a bridge ended two tiles before the road of the village** (`hamlet.one_road`): the bridge brings a piece of road of its own, and nobody led it on. It is joined with the nearest other one, or the answer says why not. In a
   forest one walks on what is called forest: there is no meadow to paint, and asking for one made every road fail. Test: `test_the_road_over_the_bridge_and_that_of_the_village_are_one`.
 - **A lodge was put onto the road of the village, and cut it in two** (`hamlet.beside_bridges`): `place` clears what a building stands on, and only bridges were kept. Each side of a road that crosses to the next tile has to be
@@ -3188,6 +3200,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **The window opened in the same small size each time, however somebody had left it** (`window.mjs: keep`). A browser remembers that by the address, and ours has another secret word in it each time.
+  The page tells its size, and `window.json` keeps it. Test: `test_it_opens_large_and_later_as_somebody_left_it`.
+- **The bar at the top pushed all of the page to the right in a narrow window** (`look.css: body`). A grid without columns becomes as wide as what can't shrink in it. `minmax(0, 1fr)` holds it, for
+  the bars below the picture, too, which were cut at the edge. Test: `test_the_window_fits_at_each_size_and_all_of_it_is_in_the_menus`.
+- **A page that is drawn larger with `zoom` counts in two ways** (`size.js: scaled`). `clientX`, `innerWidth` and `getBoundingClientRect()` are pixels of the screen, `style.left` and `offsetWidth`
+  those of the element. A browser enlarges `vh` and `vw` as well, so 60vh became 80: all of them are written as `calc(60 * var(--vh))`. The picture of the area takes the zoom back, for whatever counts
+  its pixels. Test: `test_the_window_fits_at_each_size_and_all_of_it_is_in_the_menus`.
+- **With seven more buttons in the bar those on a phone were 36 pixels wide** (`narrow.css: #kit button`). In the wide window they share the row, on a phone they go sideways under the finger and need
+  44. Whoever changes a bar runs the tests with a phone, too. Test: `test_a_phone_can_do_what_the_wide_window_can`.
+- **The message in the second of two areas was as narrow as a word, reached from top to bottom, and took each click** (`look.css: #notice`). A rule put it between the two lists at the sides, and a
+  second area is a frame that has none: the width that was left was below zero. A rule that counts with what stands beside it holds only where that stands: `:root:not([data-beside])`, and not on a
+  phone. Tests: `test_two_areas_beside_each_other_are_worked_in_together`, `test_the_window_fits_at_each_size_and_all_of_it_is_in_the_menus`.
 - **"Test it for me" photographed the back of the mayor instead of the girl with the wreath.** The best place to look from was chosen by the free ground alone, and the camera stands two meters behind
   the player: right there somebody else stood. People don't take ground away in our counting, but they fill a picture. `gametour.in_the_way` counts who stands between the camera and what it looks at.
   (`test_gametour.py`: `test_nobody_else_stands_between_the_camera_and_whom_it_looks_at`)
@@ -3737,6 +3761,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **"Something isn't committed yet", said the queue, and all was** (`push_queue.py`): a worktree has no folders for the submodules unless somebody fetches them, and git calls each of them deleted. So
+  main wasn't merged in, and the branch was held back. Whoever asks git whether somebody's work is open adds `--ignore-submodules=all`. Test: `test_empty_folders_of_submodules_are_no_open_work`.
+- **A check that was red after ten minutes had to run on for an hour** (`harness.py`): what was green was only written down at its end, so whoever stopped it to begin again with the mend had to do
+  three hundred parts once more. They are written down every half minute now, in one piece, so that nobody finds half a file. A test file that has a second half with the game counts only after both:
+  before that nobody knows whether it is green. Test: `test_what_was_green_is_kept_though_the_check_is_stopped`.
 - **A file that a page newly imports has to stand in the line `# covers:` of each job that names the page** (`checks.yml`, the job docs): all tests were green, and the whole check was still red after
   half an hour, for `wikipage.js` had begun to use `copied.js`. A test of a few seconds follows the imports now. Test: `test_whoever_looks_at_a_page_file_looks_at_what_it_imports`.
 - **The check before a push took half of the processor, and somebody was playing** (`turns.py`: `fill_the_screen`): a game was known by the folder of a shop, by Windows' own list, or by its name in

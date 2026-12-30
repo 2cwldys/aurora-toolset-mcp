@@ -399,7 +399,7 @@ You can also look at what the game already has: *"Show me the troll and the ogre
 
 ### Or change it with your own hands
 
-<img src="docs/images/toolset_guard.webp" alt="The window of the toolset. Across the top a bar with big buttons, at the left everything in the module as a tree. In the middle a harbor village: a guard in chainmail and a red cloak stands in a golden ring beside a house, an old fisherman behind them. At the right are the guard's settings: name, tag, race, gender, faction, and buttons to hear their voice" width="100%">
+<img src="docs/images/toolset_guard.webp" alt="The window of the toolset. At the top the menus File, Edit, View, Make, Tools, Play and Help, below them a bar with big buttons, at the left everything in the module as a tree. In the middle a tavern: Rolf in a blue coat stands in a golden ring among tables and chairs. At the right are his settings: name, tag, race and gender, and buttons to hear his voice, to give him a quest or to shape his face" width="100%">
 
 **`toolset.cmd`** opens a toolset of our own.<br>
 Your module stands there as a tree, its areas in 3D, and beside them every setting of what you click on.<br>

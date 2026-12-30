@@ -192,6 +192,27 @@ class Deeds(unittest.TestCase):
         how = next(one.how for one in demands.heard("Four guards: two beside the throne") if one.kind == "doing").split("\n")
         self.assertEqual(how, ['make_person(area="AREA", who="two guards\\ntwo guards stand beside the throne")', 'furnish(area="AREA", what="a throne") if it isn\'t there yet, then make_person(area="AREA", who="two of the guards stand beside the throne")'])
 
+    def test_a_place_said_first_is_theirs_who_come_after_it(self):
+        """The monks went to the corner, the jester of the middle danced anywhere, and a king whom two guards followed waited at the door with them"""
+        calls = lambda wish: [one.how.split("\n")[0].partition('who="')[2][:-2] for one in demands.heard(wish) if one.kind == "person"]
+        for wish, those in (("Two monks kneel, in the corner of the chapel an old woman prays, and a banner hangs at the right wall.", ["Two monks kneel", "an old woman prays in the corner of the chapel"]),
+                            ("Six guests eat at the long table, in the middle a jester dances.", ["Six guests eat at the long table", "a jester dances in the middle"]),
+                            ("A jester dances in the middle.", ["A jester dances in the middle"]),
+                            ("In the middle of the hall the jester Pip dances.", ["Pip: the jester dances in the middle of the hall"]),
+                            ("At the end of the hall sits a king, and two guards wait at the door.", ["a king sits at the end of the hall", "two guards wait at the door"]),
+                            ("To the right of the altar two monks kneel, on the left side of the chapel an old woman prays.", ["two monks kneel to the right of the altar", "an old woman prays on the left side of the chapel"]),
+                            ("A knight stands there, and to the right a priest kneels.", ["A knight stands there", "a priest kneels to the right"])):
+            self.assertEqual(calls(wish), those, wish)
+
+    def test_whether_they_are_on_that_side(self):
+        """"On the left" is no thing that stands somewhere: the room says where that is"""
+        two, side = area(somebody("Guard", 5, 9, "stand"), somebody("Priest", 5, 2, "pray")), lambda plan, area, x, y: "left" if y > 7 else "right" if y < 5 else "middle"
+        with mock.patch.object(deeds.leftright, "lies", side):
+            self.assertEqual(self.states("A guard stands on the left, and a priest prays on the right", two), [THERE, THERE])
+            self.assertEqual(self.states("A guard stands on the right, and a priest prays on the left", two), [WRONG, WRONG])
+        with mock.patch.object(deeds.leftright, "lies", lambda *_: None):  # outdoors nobody can tell
+            self.assertEqual(self.states("A guard stands on the left", two), [OPEN])
+
     def test_whether_they_do_it_and_there(self):
         wish, table = "two guests sit at the long table", thing("Long Table", 5, 5)
         self.assertEqual(self.states(wish, area(table, *[somebody("Guest", 5 + n, 6, "sit") for n in range(2)])), [THERE])
@@ -313,6 +334,11 @@ class Reactions(unittest.TestCase):
                             ("A king sleeps, and beside him stand two guards.", [("sleeps", "A king"), ("beside him stand", "two guards")]),
                             ("Behind the bar stands a barmaid, and at the table sit four guards.", [("Behind the bar stands", "a barmaid"), ("at the table sit", "four guards")])):
             self.assertEqual([(one.words, one.about) for one in demands.heard(wish) if one.kind == "doing"], those, wish)
+        for wish, those in (("On the left stand two guards.", [("On the left stand", "two guards")]), ("A knight stands there, and to the right a priest kneels.", [("stands", "A knight"), ("to the right", "a priest"), ("kneels", "a priest")]),
+                            ("To the left of the throne stands a knight.", [("To the left of the throne stands", "a knight")]), ("A knight stands to the left of the throne.", [("stands to the left of the throne", "A knight")]),
+                            ("On the right side of the hall two knights wait.", [("On the right side of the hall", "two knights"), ("wait", "two knights")])):
+            self.assertEqual([(one.words, one.about) for one in demands.heard(wish) if one.kind == "doing"], those, wish)
+        self.assertEqual([deeds.in_order(words) for words in ("To the left stands", "To the right", "kneels to the left")], ["stands on the left", " on the right", "kneels on the left"])
         self.assertEqual([deeds.in_order(words) for words in ("In the corner sits", "On the bridge", "sits there")], ["sits in the corner", " on the bridge", "sits there"])
 
     def test_the_call_says_who(self):

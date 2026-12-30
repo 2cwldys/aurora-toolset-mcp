@@ -101,7 +101,7 @@ def spelled(many):
 def trimmed(text):
     """Without the joints that are left at both ends"""
     text = re.sub(r":\s*(?:he|she|it|they)$", "", re.sub(r"\s+", " ", text).strip(" ,;:"), flags=re.I)  # "the wolf that takes a lamb every night: he asks you ..."
-    while (short := re.sub(r"^(?:and|but|while|then)\s+|,?\s+and\s+(?:his|her|their|its)$|,\s+for\s+(?:\w+\s+)?players?\b.*$|,\s+the only one who\b.*$|[\s,]*\b(?:and|but|while|with|who|that|which|is|are|to|for|then|gives?|who gives?|at the end|in the middle|among them)$", "", text, flags=re.I).strip(" ,;:")) != text:
+    while (short := re.sub(r"^(?:and|but|while|then)\s+|,?\s+and\s+(?:his|her|their|its)$|,\s+for\s+(?:\w+\s+)?players?\b.*$|,\s+the only one who\b.*$|[\s,]*\b(?:and|but|while|with|who|that|which|is|are|to|for|then|gives?|who gives?|among them)$|(?:\s*,|\s+and)\s+(?:and\s+)?(?:at the end|in the middle)$", "", text, flags=re.I).strip(" ,;:")) != text:
         text = short
     return text
 
@@ -226,6 +226,7 @@ def figures(wish, folk, talks=(), things=()):
     skip, names = set(), named(wish, spots)
     front = [wish.rindex(hit["name"], 0, one[0]) if (hit := before_them(wish, *one[:2])) else one[0] for one in spots]  # "a cook sleeps, and Tom, a farmer, sits": the cook ends before Tom
     front = [min(at, begin + hit.start("place")) if (hit := TURNED.search(wish[(begin := sentence(wish, one[0])[0]):one[0]])) else at for at, one in zip(front, spots)]  # "a barmaid stands there, and at the table sit four sailors": she ends before the table
+    front = [min(at, begin + hit.start("place")) if (hit := ASIDE.search(wish[(begin := sentence(wish, one[0])[0]):one[0]])) else at for at, one in zip(front, spots)]  # "a knight stands there, and to the right a priest kneels"
     for n, (start, end, what) in enumerate(spots):
         if n in skip:
             continue
@@ -286,7 +287,7 @@ def figures(wish, folk, talks=(), things=()):
             text = text if re.search(r"\s(?:at|in|on|beside|near)\s+(?:the|an?)\s|\bwho\b", text[len(said):]) else f"{text} {here(wish, begin, start)}"
         else:
             text, k = wish[start:till] if not title else wish[start2:till], n
-            while k + 1 < len(spots) and spots[k + 1][0] < stop and re.fullmatch(r"\s*(?:,|and|,\s*and)\s*", wish[spots[k][1]:spots[k + 1][0]], re.I) and not title:  # "three wolves and a bigger one guard him": all of them do
+            while k + 1 < len(spots) and spots[k + 1][0] < stop and re.fullmatch(r"\s*(?:,|and|,\s*and)\s*", wish[spots[k][1]:spots[k + 1][0]], re.I) and not title and not TURNED.search(wish[begin:start]):  # "three wolves and a bigger one guard him": all of them do
                 k += 1
             if k > n:
                 more = [front[j] for j in range(k + 1, len(spots)) if spots[j][0] < stop and not objects[j]]
@@ -304,11 +305,13 @@ def figures(wish, folk, talks=(), things=()):
                     crowd.setdefault(a, f"stand beside {title or 'the ' + single(what)}")
                     continue
                 text = text.replace(wish[a:b] + own, f"the {noun}", 1) if not re.match(r"(?:her|his|their)\s", wish[a:b], re.I) else text.replace(wish[a:b] + own, "", 1)
-            lead = re.search(r"(?:^|[,;:]|\band\b)\s*(?:at|in|inside|on|near|beside|behind|under|around|before)\s+the\s+([\w'-]+(?:\s+[\w'-]+)?)\s*,?\s*$", wish[begin:start], re.I)  # "in the kitchen two servants"
-            text += f" in the {lead[1]}" if lead and ROOMS.search(lead[1]) else ""
-            if lead and not ROOMS.search(lead[1]) and (at := re.search(r"\b(?:on|at|under|near|beside|behind|around|before)\s+the\s+(?!(?:first|second|third|next|last|same|other|morning|evening|night|day|afternoon|weekend|moment|end)\b)[^,]+", lead[0], re.I)) and re.match(rf"\s+{DOES}\b", text[len(said):], re.I) \
-                    and not re.search(r"\s(?:in|on|at|under|near|beside|behind|around|before|by|to|into|over|along|through)\s", text[len(said):], re.I):
-                text = f"{trimmed(text)} {at[0].strip().lower()}"  # "On the bridge two trolls wait"
+            lead = re.search(rf"(?:^|[,;:]|\band\b)\s*(?:{furniture.NEXT_TO}|at|in|inside|on|near|beside|behind|under|around|before|{furniture.TO_A_SIDE})\s+the\s+([\w'-]+(?:\s+[\w'-]+)?)(?:{furniture.OF_ITS_ROOM})?\s*,?\s*$", wish[begin:start], re.I)  # "in the kitchen two servants"
+            inside = lead and ROOMS.search(lead[1]) and not re.match(r"(?:corner|middle|cent(?:er|re))\b", lead[1], re.I)
+            text += f" in the {lead[1]}" if inside else ""
+            its = re.split(rf"(?=,?\s+and\s+(?:an?|the|{NUMBER.pattern})\s)", trimmed(text)[len(said):], maxsplit=1, flags=re.I)[0]  # "... a woman prays, and a banner hangs at the wall": the wall isn't hers
+            if lead and not inside and (at := re.search(rf"\b(?:{furniture.NEXT_TO}|on|at|under|near|beside|behind|around|before|{furniture.TO_A_SIDE}|in(?=\s+the\s+(?:corner|middle|cent(?:er|re))\b))\s+the\s+(?!(?:first|second|third|next|last|same|other|morning|evening|night|day|afternoon|weekend|moment|end(?!\s+of\s+the))\b)[^,]+", lead[0], re.I)) and re.match(rf"(?:\s*,\s+(?:whose|who|that)\s[^,.;:]*,)?\s+{DOES}\b", its, re.I) \
+                    and not re.search(r"\s(?:in|on|at|under|near|beside|behind|around|before|by|to|into|over|along|through)\s", re.sub(r"\bpoints?\s+at\b", "", its, flags=re.I), re.I):
+                text = f"{trimmed(said + its)} {at[0].strip().lower()}{text[len(said + its):]}"  # "On the bridge two trolls wait"
         if same:
             dead = re.fullmatch(r"ghosts|spirits|skeletons|zombies", same[2], re.I)
             text = f"{said[:-len(what)]}{naming.singular(same[2].lower()) + ' ' if dead else ''}{what}{wish[same[1]:till]}"
@@ -521,7 +524,8 @@ def here(wish, begin, start):
     return ""
 
 
-TURNED = re.compile(rf"(?:^|[,;:]|\b(?:and|where))\s*(?P<place>there|here|(?:(?:right|just|deep)\s+)?(?:in front of|on top of|next to|in|on|at|behind|beside|under|near|before|by|around|among|against|inside|between|above|below)\s+[\w'’-]+(?:\s+(?!and\b)[\w'’-]+){{0,4}}?)\s+(?P<does>{demands.STANDS})\s+$", re.I)
+ASIDE = re.compile(rf"(?:^|[,;:]|\b(?:and|while|but)\b)\s*(?P<place>(?:on|at|{furniture.TO_A_SIDE})\s+the\s+{furniture.UNNAMED}(?:\s+of\s+the\s+[\w'’-]+)?(?:\s*,)?|{furniture.LIES}{furniture.OF_ROOM})\s*$", re.I)
+TURNED = re.compile(rf"(?:^|[,;:]|\b(?:and|where))\s*(?P<place>there|here|(?:(?:right|just|deep)\s+)?(?:{furniture.TO_A_SIDE}|{furniture.NEXT_TO}|in front of|on top of|next to|in|on|at|behind|beside|under|near|before|by|around|among|against|inside|between|above|below)\s+[\w'’-]+(?:\s+(?!and\b)[\w'’-]+){{0,4}}?)\s+(?P<does>{demands.STANDS})\s+$", re.I)
 BOTH_DO = re.compile(r"(?:^|[\s,])(?P<does>(?:stand|sit|wait|dance|sleep|kneel|walk|lie|talk|drink|eat|play|work|argue|sing|hide|pray|rest|fight|watch|guard)\b(?!s\b)[^,.;]*)", re.I)
 
 

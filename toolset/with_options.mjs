@@ -3,14 +3,11 @@ import { drive } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
 drive(async ({ call, run, shot }) => {
-  const { until, calm, begin } = atHand({ call, run, shot }, 'with_options');
+  const { until, calm, begin, menu } = atHand({ call, run, shot }, 'with_options');
   const out = {};
-  const press = (words, where) => run(`[...document.querySelectorAll('${where} button')].find((one) => one.innerText.startsWith('${words}')).click()`);
   const opened = async () => {
-    await press('File', '#bar');
-    await until("$('ask').open && document.querySelector('#ask .ways')");
-    await press('Options', '#ask .ways');
-    await until("document.querySelector('#ask .options label')");
+    await menu('File', 'Options');
+    await until("$('ask').open && document.querySelector('#ask .options label')"); // what was in it before stands there until something new does
   };
   const row = (name) => run(`const box = document.querySelector('#ask .options [name="${name}"]'); return [box.value, box.disabled, box.closest('label').querySelector('small').innerText]`);
   const choose = async (name, value) => {

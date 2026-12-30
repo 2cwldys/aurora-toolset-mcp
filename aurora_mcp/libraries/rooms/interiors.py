@@ -7,6 +7,7 @@ import re
 import zlib
 
 import furniture
+import leftright
 import openair
 import space
 import whereto
@@ -763,6 +764,7 @@ def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=Non
         layout.ways_to(("altar", "throne"))
         layout.in_rows = {role: (many, int(where.split()[1])) for role, many, where in asks if where.startswith("rows ") and many}
         layout.guests, layout.only, layout.at, layout.him, layout.strayed = guests, [*said.values()], at and layout.frame.of(*at), him, []
+        layout.doors = doors
         layout.sky = None if names is None else openair.Scene(layout, names)
         for role, many, where in ahead:  # what found no place, or not enough of them, comes first in the second try
             if not tableless(layout, role, where):
@@ -914,6 +916,9 @@ def extra(a, role, many, where=""):
         return done
     f, before, had = a.frame, len(a.things), sum(thing.role == role for thing in a.things)
     spots = {"head": (f.long, 0), "door": (0.3, 0) if role not in FREE and "table" not in role else (3.0, 3.2), "middle": (f.long / 2, 0)}
+    walls = SIDES
+    if where in ("left", "right"):
+        spots[where], walls = f.of(*leftright.spot(a.room, a.doors, where)), (leftright.wall(a.room, a.doors, where),)
     if a.at and where in ("", "middle"):
         spots |= {"": a.at, "middle": a.at}
     relation, _, other = where.partition(" ")
@@ -953,7 +958,7 @@ def extra(a, role, many, where=""):
         a.hang(role, SIDES, many - (len(a.things) - before), apart=1.5, near=back)
         a.strayed += [(role, where, far) for thing in a.things[before:] if thing.role == role and (far := math.dist(f.of(thing.x, thing.y), back)) > ASTRAY]
     elif role in HANGING:
-        a.hang(role, ("head",) if where == "head" else ("entry",) if where == "door" else SIDES, many, apart=1.5, near=spots.get(where))
+        a.hang(role, ("head",) if where == "head" else ("entry",) if where == "door" else walls, many, apart=1.5, near=spots.get(where))
     elif role in ("rug", "round rug", "runner"):
         for n in range(many):
             u, v = spots.get(where) or (f.long * (n + 0.5) / many, 0)
@@ -990,7 +995,7 @@ def extra(a, role, many, where=""):
         while left > 0 and (heaped := a.heap([role], min(left, HEAP), near=spots.get(where))):  # thirty barrels are three heaps
             left -= len(heaped)
     else:
-        a.at_wall(role, many=many, before=0.5, near=spots.get(where))
+        a.at_wall(role, walls, many, before=0.5, near=spots.get(where))
         if len(a.things) - before < many:
             a.near(role, *(spots.get(where) or (f.long / 2, 0)), many - (len(a.things) - before), a.facing("back"))
         if role == "desk":

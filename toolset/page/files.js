@@ -15,21 +15,23 @@ const lower = (words) => words[0].toLowerCase() + words.slice(1);
 const note = (words) => element('p', words, { className: 'note' });
 
 /** A list with a search above it. rows: [[value, name, more words]], picked(row, its button) */
-export function listed(rows, picked, words, empty) {
+export function listed(rows, picked, words, empty, most = MOST) {
   const box = element('div', undefined, { className: 'haks pick' });
   const find = element('input', undefined, { type: 'search', placeholder: words, autocomplete: 'off', spellcheck: false });
   find.setAttribute('aria-label', words);
   const draw = () => {
-    const asked = find.value.trim().toLowerCase();
-    const those = rows.filter((row) => `${row[1]} ${row[2]}`.toLowerCase().includes(asked));
-    box.replaceChildren(...those.slice(0, MOST).map((row) => {
+    const asked = find.value.trim().toLowerCase().split(/\s+/);
+    const those = rows.filter((row) => asked.every((word) => `${row[1]} ${row[2]}`.toLowerCase().includes(word)));
+    box.replaceChildren(...those.slice(0, most).flatMap((row, n) => {
       const one = element('button', undefined, { type: 'button' });
       one.dataset.value = row[0];
-      one.append(element('b', row[1]), element('span', row[2]));
+      const [more, ...below] = row[2].split('\n'), its = element('span', more);
+      its.append(...below.map((line) => element('i', line)));
+      one.append(element('b', row[1]), its);
       one.addEventListener('click', () => picked(row, one));
       picked(row, one, true);
-      return one;
-    }), ...(those.length > MOST ? [note(`And ${those.length - MOST} more. Type a part of the name.`)] : those.length ? [] : [note(rows.length ? 'Nothing is called so.' : empty)]));
+      return row[3] && row[3] !== those[n - 1]?.[3] ? [element('h3', row[3]), one] : [one];
+    }), ...(those.length > most ? [note(`And ${those.length - most} more. Type a part of the name.`)] : those.length ? [] : [note(rows.length ? 'Nothing is called so.' : empty)]));
   };
   find.addEventListener('input', draw);
   draw();

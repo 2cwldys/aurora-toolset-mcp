@@ -325,12 +325,12 @@ class Room:
                 best = at
         return best
 
-    def frame(self, taken=()):
-        """The rectangle that is most of the floor, as whoever comes in sees it -> Frame"""
+    def frame(self, taken=(), door=None):
+        """The rectangle that is most of the floor, as whoever comes in sees it -> Frame. door: one of .doors instead of the first"""
         x1, y1, x2, y2 = main_box(set(self.high) - set(taken))
         low, high = (x1 * STEP, y1 * STEP), ((x2 + 1) * STEP, (y2 + 1) * STEP)
         middle, wide, deep = tuple((a + b) / 2 for a, b in zip(low, high)), high[0] - low[0], high[1] - low[1]
-        door = self.doors[0] if self.doors else None
+        door = door or (self.doors[0] if self.doors else None)
         if door and max(wide, deep) < 1.25 * min(wide, deep):
             ahead = door[2]
         else:

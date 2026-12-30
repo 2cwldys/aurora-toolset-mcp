@@ -16,6 +16,8 @@ KNOWN = {
     "web": ({"ask": "you are asked when nothing here answers a question", "offline": "it never looks on the web, and doesn't ask"}, "Looking up on the web how something is done"),
     "play": ({"calm": "people live their day, and a fight begins only when you attack", "frozen": "nobody moves and no script runs, as in any toolset, while you walk about and build. The key F does it, too",
               "as in the game": "enemies who see you come at you"}, "How the world behaves while somebody plays in our own toolset"),
+    "letters": ({"as the window allows": "the larger the window, the larger they are", "smaller": "more of everything fits into it", "larger": "a little larger than the window would have them",
+                 "much larger": "to be read from afar"}, "How large letters, buttons and lists are in our own toolset"),
     "game folder": (r"[^\n]{0,300}", "Only if your game isn't found by itself: its folder, the one that holds bin and data"),
     "user folder": (r"[^\n]{0,300}", "Only if it isn't found by itself: your folder Neverwinter Nights, the one that holds modules and hak"),
 }

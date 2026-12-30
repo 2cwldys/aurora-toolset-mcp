@@ -348,6 +348,19 @@ class Page(Running):
         got = subprocess.run([NODE, "--input-type=module", "-e", asks], capture_output=True, text=True, creationflags=NO_WINDOW)
         at = "http://127.0.0.1:1/x/"
         self.assertEqual(json.loads(got.stdout or "null"), [["C:\\P\\Microsoft\\Edge\\Application\\msedge.exe", f"--app={at}", "--user-data-dir=own"], ["explorer.exe", at], ["xdg-open", at], False], got.stderr)
+    def test_it_opens_large_and_later_as_somebody_left_it(self):
+        with tempfile.TemporaryDirectory(prefix="window_") as folder:
+            asks = f"""import {{ command, keep }} from {json.dumps((HERE / 'window.mjs').as_uri())};
+                import {{ writeFileSync }} from 'node:fs';
+                const folder = {json.dumps(folder)}, out = [], says = () => out.push(command('x', folder, {{ platform: 'win32', env: {{ ProgramFiles: 'C:' }}, there: () => true }}).filter((one) => /size|maximized/.test(one)));
+                says();
+                for (const what of [{{ wide: 1300.4, high: 800, large: false }}, {{ wide: 2560, high: 1400, large: true }}, {{ wide: 1100, high: 700, large: false }}, {{ wide: 'a', high: 5 }}]) {{ keep(folder, what); says(); }}
+                writeFileSync(folder + '/window.json', 'no json');
+                says();
+                console.log(JSON.stringify(out));"""
+            got = subprocess.run([NODE, "--input-type=module", "-e", asks], capture_output=True, text=True, creationflags=NO_WINDOW)
+        first = ["--window-size=1480,940", "--start-maximized"]
+        self.assertEqual(json.loads(got.stdout or "null"), [first, ["--window-size=1300,800"], ["--window-size=1300,800", "--start-maximized"], ["--window-size=1100,700"], first, first], got.stderr)
 
 
 @unittest.skipUnless(NODE, "Node.js is not here")

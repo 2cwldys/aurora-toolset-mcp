@@ -84,6 +84,19 @@ class Page(unittest.TestCase):
                     else:
                         self.assertIn(name, tools)
 
+    def test_each_way_in_the_window_is_there(self):
+        """"Where in our window": the menus have such a row, and the page, or what the engine tells it, has a button, a page or a field that is called so"""
+        page = {path: path.read_text("utf-8") for folder in ("toolset/page", "previewer/page") for path in (ROOT / folder).glob("*.*") if path.suffix in (".js", ".html")}
+        code = "\n".join([*page.values(), *(path.read_text("utf-8") for path in (ROOT / "aurora_mcp").glob("*.py") if not path.name.startswith("test_"))])
+        menus = "\n".join(page[ROOT / "toolset" / "page" / name] for name in ("menus.js", "wizards.js", "size.js")).lower()
+        for row in ROWS:
+            with self.subTest(row.what):
+                self.assertTrue(row.where, "how somebody gets to it")
+                for words in re.findall(r"\*([^*]+)\*", row.where):
+                    self.assertRegex(code, rf"['\"`>(\[]\s*{re.escape(words)}\s*['\"`<.,:(|]")
+                for words in re.findall(r"(?:File|Edit|View|Make|Tools|Play|Help) > ([^,:*]+?(?:, and their order)?)(?=,|:| and |$)", row.where):
+                    self.assertIn(words.lower(), menus)
+
     def test_who_says_yes_names_what_does_it(self):
         for row in ROWS:
             by_hand = [name for name in named(row) if ": " in name]

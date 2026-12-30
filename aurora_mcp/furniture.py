@@ -275,17 +275,29 @@ STYLE_OF = {style: {code.partition("@")[0] for styles in ROLES.values() for code
 ROLE_OF = {code.partition("@")[0]: role for role, styles in reversed(ROLES.items()) for codes in styles.values() for code in codes}
 CODES_OF = {role: {code.partition("@")[0] for codes in styles.values() for code in codes} for role, styles in ROLES.items()}
 ROLES_OF = {code: tuple(role for role, codes in CODES_OF.items() if code in codes) for code in ROLE_OF}  # all that it is used as: the same chair is an armchair at a fire and a throne in a hall
+# "on the left", "at the right wall", "on the left-hand side of the hall": a side of the room, as whoever comes in sees it. "To the right of the door" and "the left hand" are something else
+SIDE = (r"(?P<side>left|right)(?:[ -]hand(?=\s+(?:side|wall)\b))?(?:\s+(?:side|wall))?(?=\s*(?:$|[^\w\s]|of\s+(?:the|this|that|its)\s+(?:[\w'’-]+\s+)?(?:room|hall|chamber|chapel|church|temple|tavern|inn|kitchen|cellar|cave|cavern|"
+        r"library|shop|cell|crypt|tomb|barn|stable|house|hut|smithy|court(?:room)?)\b|(?:and|or|but|while|with|who|that|which|where|there|in|on|at|by|near|beside|behind|before|under|for|from|to|as|is|are|an?|the|his|her|its|their|"
+        r"some|several|many|one|two|three|four|five|six|seven|eight|nine|ten|\d+|stands?|lies?|hangs?|leans?|rests?|burns?|sits?|kneels?|waits?|sleeps?|works?|talks?|plays?|reads?|weeps?|prays?)\b))")
+UNNAMED = SIDE.replace("?P<side>", "?:")  # for a pattern that has it more than once
+NEXT_TO = rf"(?:to|on|at) the (?!{UNNAMED})(?:left|right)(?:[ -]hand)?(?: side)? of"  # "to the right of the bed" is beside it: which side of a bed is its right one nobody agrees on
+TO_A_SIDE = rf"to(?=\s+the\s+{UNNAMED})"  # "to the left stands a guard": as "on the left"
+LEFT_OR_RIGHT = re.compile(rf"\b{SIDE}", re.I)
 # ways to say where something stands
-WHERE = (("corner", r"corners?"), ("door", r"(?:doors?|doorways?|entrances?|ways? in)"), ("head", r"(?:head|end|back|far (?:end|side|wall))"), ("middle", r"(?:middle|cent(?:er|re))"), ("top", r"(?:tables?|desks?|altars?|bar|counters?)"), ("wall", r"walls?"))
+WHERE = (("corner", r"corners?"), ("door", r"(?:doors?|doorways?|entrances?|ways? in)"), ("head", r"(?:head|end|back|far (?:end|side|wall))"), ("middle", r"(?:middle|cent(?:er|re))"), ("top", r"(?:tables?|desks?|altars?|bar|counters?)"), ("left", rf"(?=left){UNNAMED}"), ("right", rf"(?=right){UNNAMED}"), ("wall", r"walls?"))
 
-LIES = (r"\b(?:all )?(?:along|against|at|by|near|beside|next to|close to|(?:on|at) (?:both|either|each) sides? of|in|around|before)\s+(?:(?:the|its|all|each|every|both|an?|one|two|four|far|back|side|long|opposite|other)\s+)*(?:walls?|corners?|middle|cent(?:er|re)|doors?|doorways?|entrances?|way in|head|end)"
+LIES = (rf"(?:\b(?:on|to|at|along|against|by)\s+(?:the|its)\s+(?:(?:far|very)\s+)?{UNNAMED}|"
+        r"\b(?:all )?(?:along|against|at|by|near|beside|next to|close to|(?:on|at) (?:both|either|each) sides? of|in|around|before)\s+(?:(?:the|its|all|each|every|both|an?|one|two|four|far|back|side|long|opposite|other)\s+)*(?:walls?|corners?|middle|cent(?:er|re)|doors?|doorways?|entrances?|way in|head|end))"
         r"(?![\w'’-])")  # how something shall lie in a room, whichever room that is
+PLACE_AHEAD = re.compile(rf"(?:^|[,;:.]|\b(?:and|while|but)\b)\s*(?P<place>{LIES})(?:\s+(?!(?:and|or|with|both|each)\b)[\w'’-]+){{1,6}}\s+$")  # "in the middle of the room stands a large"
 
 
 AT_REST = r"(?:stands?|lies?|lay|hangs?|leans?|rests?|burns?|is|are)"
-OF_ROOM = r"(?:\s+of\s+(?:the|this|that|its|his|her|their)\s+(?:(?!(?:and|with|where|while|that|which|who)\b)[\w'’-]+\s+)?[\w'’-]+)?"  # "in the middle of the great hall"
+OF_ROOM = r"(?:\s+of\s+(?:the|this|that|its|his|her|their)\s+(?:(?!(?:and|with|where|while|that|which|who)\b)[\w'’-]+\s+)?(?!" + AT_REST + r"\b)[\w'’-]+)?"  # "in the middle of the great hall"
+OF_ITS_ROOM = "(?:" + "|".join(rf"(?<={part})" for part in "side wall left right corner middle center centre end head back".split()) + r")\s+of\s+the\s+[\w'’-]+"  # behind "in the middle" and its like: only whose middle it is
 LISTED = (r"(?:(?:an?|some|several|many|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(?:(?!(?:and|with)\b)[\w'’-]+\s+){0,2}?(?!(?:and|with)\b)[\w'’-]+(?:\s*,\s*(?:and\s+)?|\s+and\s+))*$")  # "in the corner stand a barrel and a chest"
-BEFORE_IT = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)\s*(?P<at>(?:(?:up)?on\s+(?:(?:the|its|all|each|every|both|one|far|back|side|long|opposite|other|four)\s+)*(?:walls?|floors?|ground)(?![\w'’-])|{LIES}){OF_ROOM})\s*,?\s+(?:there\s+)?{AT_REST}\s+{LISTED}", re.I)
+BEFORE_IT = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)\s*(?P<at>(?:(?:up)?on\s+(?:(?:the|its|all|each|every|both|one|far|back|side|long|opposite|other|four)\s+)*(?:walls?|floors?|ground)(?![\w'’-])|{LIES}){OF_ROOM})(?:\s*,?\s+(?:there\s+)?{AT_REST}\s+|\s+)"
+                       rf"{LISTED}", re.I)  # "on the left stands a fountain", and then "on the right a statue"
 AFTER_IT = re.compile(rf"(?:\s+with\s+(?:(?!\b{AT_REST}\b)[^.;,:!?\n])+?\s+(?={AT_REST}\b)|\s+)(?:(?:who|that|which)\s+)?(?:{AT_REST}\s+)?(?P<at>{LIES}(?:{OF_ROOM}(?=\s*(?:$|[.;,:!?\n]|\b(?:and|with|where|while|that|which|who|but)\b)))?)", re.I)
 
 
@@ -358,9 +370,11 @@ def rows_said(before):
 def asked(words, more=None):
     """The furniture that these words name: [Ask]. more: {role: what it is called} of others, a role such as "gong=plc_gong" is that blueprint"""
     text, out = str(words).lower().replace("_", " ").replace("-", " "), []
+    text = re.sub(rf"\b{NEXT_TO}\b", "beside", text)
     kept = spans(text, more)
+    ahead = [PLACE_AHEAD.search(text[:start], kept[n - 1][1] if n else 0) for n, (start, _, _) in enumerate(kept)] + [None]  # "on the left a statue, on the right a chest": each has its place before it
     for n, (start, end, role) in enumerate(kept):
-        rest = text[end:kept[n + 1][0] if n + 1 < len(kept) else None]
+        rest = (ahead[n]["place"] + ", " if ahead[n] else "") + text[end:ahead[n + 1].start() if ahead[n + 1] else kept[n + 1][0] if n + 1 < len(kept) else None]
         where = next((where for where, said in WHERE if re.search(rf"\b(?:in|at|on|by|near|along|against|beside|next to|flanking|around|each|every|to)\b[^,;]*?\b{said}\b", rest)), "")
         if beside := re.search(r"\b(beside|next to|flanking|near|by|before|in front of|behind|around|above|over)\b (?:the |a |an |each )?(\w+(?: \w+)?)", rest):
             other = next((role for role, said in (*sorted(CALLED.items(), key=lambda one: -len(one[1])), (SOMEBODY, SOMEBODY)) if re.match(rf"(?:{said})\b", beside[2])), None)

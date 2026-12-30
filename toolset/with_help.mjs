@@ -3,9 +3,9 @@ import { drive } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
 drive(async ({ call, run, shot }) => {
-  const { until, begin } = atHand({ call, run, shot }, 'with_help');
+  const { until, begin, menu } = atHand({ call, run, shot }, 'with_help');
   await begin(process.argv[5]);
-  await run("[...document.querySelectorAll('header button, #bar button, button')].find((one) => one.innerText.trim() === 'Help').click()");
+  await menu('Help', 'How do I ...?');
   await until("document.activeElement?.tagName === 'INPUT' && document.activeElement.closest('dialog')");
   await call('Input.insertText', { text: 'tavren' });
   await until("document.activeElement.closest('dialog').querySelector('a')");

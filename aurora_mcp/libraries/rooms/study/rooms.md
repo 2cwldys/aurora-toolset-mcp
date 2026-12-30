@@ -19,6 +19,7 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 | *"A mine with four chambers, a chest in each, three in the last"* | One chest in each and three in the last. A number that you say holds, also where a room brings many by itself: *"a treasury with three chests"*, *"a guest room with two beds"*, *"a tavern with ten stools"* |
 | *"Two statues beside the thrones, a gong in the corner"* | More in a room that is there, without moving the rest |
 | *"In the middle of the hall stands a statue"*, *"a barrel and a chest in the corner"*, *"hammocks along the wall"* | They stand there. If no room is left in the middle, they stand elsewhere in that hall, and the count says so |
+| *"On the left stands a cage, on the right three barrels"*, *"a banner at the left wall"* | Left and right as you see them when you come in and look to the far end of the room, where the throne or the altar is |
 | *"Above the fireplace hangs a portrait"*, *"on the table lies a book"* | The place may come first or last in your sentence |
 | *"Beds in the guest rooms, a locked chest and a barrel in the storeroom"* | Each thing in the room you named for it, and the barrel doesn't block the chest |
 | *"A poor bedroom, clear it first"* | The plain furniture goes and new comes |
@@ -68,6 +69,16 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 
 > [!TIP]
 > **Which room?** Say it as you would: *"the last chamber"*, *"the largest hall"*, *"the second cell"*, *"the kitchen"*, *"each cell"*, *"room 3"*. It works for furniture, people, things and sounds, and for what a room is: *"a mine with three chambers, a camp in the last chamber"*. A room also keeps the name that you gave it: after *"a guard room and a hall behind it"* you can say *"four goblins in the guard room, their chief in the hall behind it"*, or *"the guards' room"*.
+
+### Left and right
+
+<div align="center">
+<img src="../../../../docs/images/rooms_sides.webp" alt="A courtroom from above, seen from behind its rows of benches: on the left an iron cage, a priest who kneels and a baker with a white apron, on the right a woman in a green dress, two guards with shields and three barrels, and at the far end the judge behind a high table with a boy before it" width="90%">
+</div>
+
+*"A courtroom: on the left stands an iron cage, and on the right three barrels. The boy Wick stands before the judge. On the left the baker Oda points at Wick and shouts, on the right his mother Lene weeps. To the left a priest kneels, and to the right two guards wait"*. Left and right are yours when you come in and look to the far end of the room, where the judge, the altar or the throne is. That holds for things and for people, and the count at the end looks whether they are on that side.
+
+*"To the right of the bed"* means beside the bed. Under the open sky nobody can tell where left is: name a thing that stands there, as in *"beside the well"*.
 
 ### Under the open sky
 

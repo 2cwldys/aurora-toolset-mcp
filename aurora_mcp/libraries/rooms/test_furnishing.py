@@ -28,6 +28,7 @@ import handover
 import housing
 import interiors
 import jobs
+import leftright
 import openair
 import placed
 import plans
@@ -206,6 +207,16 @@ class Furnishing(unittest.TestCase):
         self.assertEqual(found, {(0.0, -1.1): 0, (3.2, 3.2): 180})  # the second one has its back in the north
 
     # ---- what belongs where ---------------------------------------------------------------------------------------
+    def test_on_the_left_and_on_the_right(self):
+        """As whoever comes in sees it, in a room that is wide and in one that is deep. A banner hangs on the wall of its side"""
+        for name in ("Test", "Other", "Third", "Fourth"):
+            plan, area, layout, _ = self.hall("a hall with a fountain on the left, three barrels on the right and a bookcase at the left wall", name=name)
+            self.well(layout)
+            sides = {role: [leftright.lies(plan, area, thing.x, thing.y) for thing in layout.things if thing.role == role] for role in ("fountain", "barrel", "bookcase")}
+            self.assertEqual(sides, {"fountain": ["left"], "barrel": ["right"] * 3, "bookcase": ["left"]}, name)
+            shelf, frame = next(thing for thing in layout.things if thing.role == "bookcase"), layout.room.frame()
+            self.assertGreater(abs(frame.of(shelf.x, shelf.y)[1]), frame.broad / 2 - 2, name)  # and it does stand at the wall
+
     def test_the_hall_of_a_king(self):
         plan, area, layout, said = self.hall()
         self.well(layout)

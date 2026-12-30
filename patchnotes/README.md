@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 639 | 2026-12-30 | [The toolset's window: larger, even, and with a menu for everything](0639-the-toolset-s-window-larger-even-and-with-a-menu-f.md) |
 | 638 | 2026-12-30 | [A village gets the plan whose road goes through](0638-a-village-gets-the-plan-whose-road-goes-through.md) |
 | 637 | 2026-12-30 | [Two locked iron doors are two, and each door knows its room](0637-two-locked-iron-doors-are-two-and-each-door-knows.md) |
 | 636 | 2026-12-30 | [Market stalls with goods on them, and lanterns from house to house](0636-market-stalls-with-goods-on-them-and-lanterns-from.md) |

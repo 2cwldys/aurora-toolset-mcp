@@ -24,6 +24,7 @@ import evenings
 import furniture
 import footprint
 import jobs
+import leftright
 import living
 import openair
 import people
@@ -106,6 +107,10 @@ class Words(unittest.TestCase):
                 ("a fat king who sits on the throne in a red robe", "a fat king in a red robe", ("sit", "on", "throne")),
                 ("the king sits on the throne", "the king", ("sit", "on", "throne")),
                 ("two guards at the door in chainmail", "two guards in chainmail", ("", "at", "door")),
+                ("a knight who stands to the left", "a knight", ("stand", "on", "left")),
+                ("a cook who sleeps on the right side", "a cook", ("sleep", "on", "right side")),
+                ("a knight who stands to the left of the throne", "a knight", ("stand", "beside", "throne")),
+                ("a knight with a sword in his left hand", "a knight with a sword in his left hand", None),
                 ("a guard guarding the door", "a guard", ("guard", "at", "door")),
                 ("a knight stands guard beside the throne", "a knight", ("guard", "beside", "throne")),
                 ("a dancing jester", "a jester", ("dance", "", "")),
@@ -443,6 +448,12 @@ class Places(World):
             self.assertFalse(under & room.layout.taken, entry["Tag"])
             for other in those[:n]:
                 self.assertGreater(math.dist(spot_of(entry), spot_of(other)), 0.45)
+
+    def test_on_the_left_and_on_the_right(self):
+        plan, area, *_ = self.hall()
+        said = self.settle(plan, area, ("a guard who stands on the left", "guard"), ("two guests who sit on the right", "noble", 2, "Guest"), ("a farmer who sleeps to the left", "commoner"))
+        sides = [leftright.lies(plan, area, float(entry["XPosition"]), float(entry["YPosition"])) for entry, _ in self.people()]
+        self.assertEqual(sides, ["left", "right", "right", "left"], said)
 
     def test_natural_distance_unless_a_crowd_was_wanted(self):
         plan, area, layout, _ = self.hall()
