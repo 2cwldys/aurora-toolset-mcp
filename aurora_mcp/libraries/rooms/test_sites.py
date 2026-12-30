@@ -277,6 +277,14 @@ class Sites(unittest.TestCase):
             self.assertEqual({at: one.get("rooms") for at, one in self.calls(wish).items()}, {name: rooms}, wish)
         self.assertEqual([*self.calls("A mill stands in a valley. Later the hero dances on the village green of Applewick.")], ["Mill"])  # the wish has a place of its own
 
+    def test_the_town_of_somebody_is_called_so(self):
+        """"The small town of Hollenfels" was a Winter Market, and nobody found Hollenfels in the module"""
+        for wish, name in (("Please build a winter market in the small town of Hollenfels. Two guards stand at a fire.", "Hollenfels"), ("I want the old city of Karsk Hollow with a well. A beggar waits there.", "Karsk Hollow"),
+                           ("A tavern in the town of Karsk. A bard sings there.", "Tavern")):
+            self.assertEqual([*self.calls(wish)], [name], wish)
+        self.assertEqual(self.calls("I want the old city of Karsk Hollow with a well.")["Karsk Hollow"]["rooms"], "an old city, a well")
+        self.assertIn("market", self.calls("A winter market in the town of Hollenfels. Two guards stand there.")["Hollenfels"]["rooms"])
+
     def test_a_fort_in_the_hills_is_no_house(self):
         """Nobody knew the word, so nothing was built. And a fort alone is the inside of one, but not with the land around it"""
         for wish, name, given in (("Fort Kilgore, a border fort in the hills. Four guards stand at the gate.", "Fort Kilgore", {"tileset": "tno01", "rooms": "a border fort"}),
