@@ -39,6 +39,8 @@ room is, the plan knows the rest: beds with their heads to the wall, chairs at t
 - "no rugs", "without statues" leaves something out. "another throne" puts one beside the first: king and queen.
 - A better piece takes the place of a plain one: a throne that of the chair at the head of the table. The answer says "Made way for it".
 
+- **The same words twice bring nothing twice.** The answer then says where it stands since the first time, and what is gone since comes again. For one more say so: "another cage", "two more chairs". Other words always bring something.
+
 ## Where things are
 - The answer ends with **Spots**: "throne 35.7, 35; bar 12, 8; open floor 8 x 24 m around 27.5, 34.8". Those are meters for `place` and `make_person`: the king to the throne, dancers to the open floor.
 - **The room may stand in the words themselves:** `furnish("Den", "a bed in the chief's hall, a chest in the corner of the last chamber")`. The name that the user gave it in `rooms` counts first. What comes after a comma with a room of its own is a wish of its own: in "a tavern with a bar, beds in the guest rooms, a chest in the storeroom" the bar stays in the tavern. A room that isn't there is refused, and nothing is placed.

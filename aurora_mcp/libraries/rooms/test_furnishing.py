@@ -4,6 +4,7 @@ import collections
 import io
 import itertools
 import math
+import os
 import random
 import re
 import sys
@@ -1294,6 +1295,36 @@ class Tools(unittest.TestCase):
         self.assertEqual(layout.cut_off([chair]), [chair])
         self.assertTrue(layout.closes(arrange.cells(8, 9, 1, 0.6), (8, 8)))  # who sits there would be behind it, too
         self.assertFalse(layout.closes(arrange.cells(8, 3, 1, 0.6), (8, 2)))
+
+    def test_the_same_words_twice_bring_nothing_twice(self):
+        """An agent that wasn't sure sent its call again, and there were two of everything"""
+        self.court(rooms="a storage room, a bedroom")
+        self.added("a cage")
+        with self.assertRaisesRegex(ValueError, "No room is left"):  # "has that already", it said of another one
+            for _ in range(9):
+                aurora_mcp.furnish("thecourt", "another cage")
+        self.court(rooms="an empty cave with one chamber")
+        before = dict(self.there)
+        said, first = self.added("a cage and two chests")
+        self.assertEqual(collections.Counter(one[0] for one in first), {"cage": 1, "chest": 2}, said)
+        for words in ("a cage and two chests", "A cage  and two chests"):
+            said, new = self.added(words)
+            self.assertEqual(new, [], said)
+            self.assertIn("nothing to do", said)
+            self.assertIn(f"cage at {first[0][1]:.1f}, {first[0][2]:.1f}" if first[0][0] == "cage" else "cage at ", said)
+        for words, many in (("another cage", 1), ("another cage", 1), ("two more chests", 2), ("a cage", 1)):  # and other words are another wish
+            said, new = self.added(words)
+            self.assertEqual(len(new), many, (words, said))
+        self.there["thecourt.git"] = before["thecourt.git"]  # it was undone, or only shown
+        self.assertEqual(len(self.added("a cage and two chests")[1]), 3)
+        root, kind = load_gff(self.there["thecourt.git"])
+        root["Placeable List"].remove(next(one for one in root["Placeable List"] if furniture.ROLE_OF.get(str(one["TemplateResRef"])) == "chest"))
+        self.there["thecourt.git"] = packed(root, kind)
+        said, new = self.added("a cage and two chests")
+        self.assertEqual([one[0] for one in new], ["chest"], said)  # only what is gone
+        self.assertEqual(self.added("a cage and two chests")[1], [])
+        with mock.patch.dict(os.environ, {"AURORA_HAND": "1"}):
+            self.assertEqual(len(self.added("a cage and two chests")[1]), 3)
 
     def test_a_full_room_says_what_is_wrong(self):
         self.assertEqual(housing.barred(SimpleNamespace(cut=[], tight=[])), [])

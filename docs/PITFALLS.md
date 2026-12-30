@@ -2560,6 +2560,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   measured long ago. How far the open floor reaches says it for both (`leftright.py: in_part`). What a check of things can tell, one of people can, too: look there before you write "nobody can tell".
 - **"Between two of the bigger boys sits a small girl" was heard as a girl, and no more** (`deeds.is_between`): "between" was no place. She sits between two if one is on each side of her, within 5 m. And "between two guards sits a girl" called for
   who="two" (`asked.py`): of whom nothing else is said, the call has the whole name. Test: `test_somebody_sits_between_two_others`, `test_who_is_only_named_is_named_in_the_call`.
+- **The same furniture twice** (`housing.said_before`): an agent that is not sure whether a call went through sends it again, and the jail had two cages. The server keeps in mind what each call brought, and counts whether it still stands
+  there: what was only shown, undone or refused is not there, and comes. "Another" and "more" always add, and so does whoever presses a button in our own toolset twice. Nothing is noted in the module, so after a restart the words count
+  as new. Two of the same in one call are two. Test: `test_the_same_words_twice_bring_nothing_twice`.
 - **A pupil whom nobody could reach** (`arrange.closes`, `interiors.asked_for`): six desks were put where there was floor, and one of them closed the gap between the globe and the wall. A piece that is asked for takes no spot now that
   cuts off a part of the room, on a way of 1 m, and a desk none where its chair is cut off. If there is no other spot it comes all the same, and the answer names the chairs that nobody gets to. Measure with what stands there
   (`solid`): `.taken` has the free ring around a round table, too. Tests: `test_nothing_that_is_asked_for_cuts_off_a_part_of_the_room`, `test_a_full_room_says_what_is_wrong`.
