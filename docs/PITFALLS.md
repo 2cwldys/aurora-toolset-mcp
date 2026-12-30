@@ -1333,6 +1333,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A jester at his feet" stood anywhere in the hall.** whoswho.told() takes away what is worn ("a sword at his side"), and took "at his feet" away from people and dogs, too. Now the words stay when
+  somebody stands before them (`cast.THERE_AT_HIS_FEET`), and the line says whom: "a jester beside the king". Whoever lies at somebody's feet is never the next "he": of "a jester at his feet. A dog
+  sleeps at his feet" both are the king's. Each `at his feet` belongs to the nearest person before it, so "with a squire at his side" is no place of the knight's own. The first try counted 20 of 20
+  while two children stood beside the wrong person: the check read the same wrong call. Look at who stands where, not only at the count (test_settled.Settled.test_who_is_at_somebodys_feet,
+  test_deeds.Deeds.test_whose_feet_they_are_at).
 - **"A mother shows her son the stars" made somebody called "a son the stars".** Whoever gets something was read as the next one who acts, so what they get stuck to them, and of "tells her son a story
   and stirs the soup" the son stirred it. `whereto.those_who_get` finds them for *give, hand, bring, offer, serve, show, teach, tell* and *read*, in both orders. The giver stands with them and holds
   it out as a line, for no hand of the game takes anything, and no cup lies on the floor for it. The player gets nothing that way: that is a task or a talk. Tests:
@@ -2693,6 +2698,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **An old woman who "sits by the fire" sat eleven meters away from it.** `Company.seat_for` takes the free seats near the goal, "or free": any other seat of the room. That is right for "sits in the
+  hall", and wrong for a thing or a person that was named. `Company.sits_far` asks how far that seat is, and beyond four meters they sit down on the ground right there. Tables, desks and bars keep
+  their old way, for nobody sits on the ground at a table (test_life.Places.test_nobody_goes_far_away_for_a_seat).
 - **A hedge around the second well was "there already".** The area had a hedge, around the first one. The same call that comes twice shall make nothing twice, but the same thing around another place
   is another one: a ring finds out by itself whether it stands. Test: test_grown.Grown.test_a_hedge_around_a_place_leaves_a_way_in.
 - **An example on a page of the wiki did not work.** *"A caravan rests in the desert"* was written there because a test had *"a caravan stop in the desert"*. The first one became a cart that nobody

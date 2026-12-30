@@ -39,6 +39,20 @@ def every(line):
 
 
 class Settled(unittest.TestCase):
+    def test_who_is_at_somebodys_feet(self):
+        """"A jester at his feet" stood anywhere in the hall: these words were taken for something that is worn, as "a sword at his side" is"""
+        for wish, lines in (("A king on the throne, a jester at his feet.", ["A king on the throne", "a jester beside the king"]),
+                            ("A queen sits on the throne, with a dog at her feet.", ["A queen sits on the throne", "a dog beside the queen"]),
+                            ("A knight stands there with a squire at his side.", ["A knight stands there", "a squire beside the knight"]),
+                            ("A king sits on the throne, a jester at his feet. A dog sleeps at his feet.", ["A king sits on the throne", "a jester sits beside the king", "A dog sleeps beside the king"]),
+                            ("An old woman sits by the fire with two children at her feet.", ["An old woman sits by the fire", "two children beside the woman"])):
+            self.assertEqual(self.lines(f"A hall. {wish}"), lines, wish)
+        self.assertEqual(len(self.lines("A hall. A knight stands at the door, a sword at his side.")), 1)
+
+    def test_what_a_bard_plays_when_he_plays_it(self):
+        """The organ stood in the sentence before "and a bard plays it", and the bard fiddled in the middle of the hall"""
+        self.assertEqual(self.lines("A hall. An organ stands at the wall, and a bard plays it."), ["a bard plays the organ"])
+
     def test_who_gets_something_is_nobody_who_acts(self):
         """"A mother shows her son the stars" made "a son the stars", and of "tells her son a story and stirs the soup" the son stirred it"""
         self.assertEqual(self.lines("A tower. A mother shows her son the stars."), ["A mother shows the son the stars", "a son stands beside the mother"])

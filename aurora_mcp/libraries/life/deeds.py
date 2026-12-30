@@ -159,6 +159,9 @@ ONLY_THERE = re.compile(r"\s+(?P<how>at|on|by|beside|behind|before|near|under|ne
                         r"(?!(?:way|time|hour|light|hand|name|order|moment|beginning|run|hunt|lookout|ready|age|cost|mercy|command|request|verge|brink|edge of|other|same|first|second|third|next|last|morning|evening|night|day|afternoon|weekend|feet|foot|side|back|head|heels|own|end|(?:[\w'’-]+\s+)?(?:stalls?|booths?|counters?))\b)[a-z]", re.I)  # what stands on a stall and behind it, wares.py knows
 
 
+AT_HIS_FEET = re.compile(r"\s*,?\s+(?P<at>at\s+(?:his|her)\s+(?:feet|side))\b", re.I)  # "a king on the throne, a jester at his feet"
+
+
 def with_place(call, words):
     """The call, and as another way what it needs: nobody can stand beside a throne that isn't there"""
     place = PLACE.search(words)
@@ -210,6 +213,9 @@ def hears(wish, so_far=()):
             add(begin(hit.start()), end, "talk", one.words, 1, WRITE.format(who=who, more=""))
         if isinstance(one, Demand) and not demands.TOLD_OF.search(wish[:one.start]) and ONLY_THERE.match(wish, one.end, till) and (place := PLACE.match(wish, one.end, till)):
             add(place.start("how"), place.end(), "doing", about, one.many, with_place(f'make_person(area="AREA", who="{who} {"sit" if place["how"].lower() == "on" and SEATED.search(place["what"]) else "stand"}{"s" * (one.many == 1)}{place[0]}")', place[0]))
+        lord = next((other.words for other, ends in reversed(folk) if other.start < one.start and other.words != one.words and (other.many if isinstance(other, Demand) else 1) == 1 and not ((at := AT_HIS_FEET.search(wish, other.end, ends)) and not any(other.end < third.start < at.start() for third, _ in folk))), None)  # "a jester at his feet. A dog sleeps at his feet": both lie at the king's
+        if (at := AT_HIS_FEET.match(wish, one.end, till)) and (other := lord):
+            add(at.start("at"), at.end(), "doing", about, getattr(one, "many", 1), f'make_person(area="AREA", who="{who} beside {demands.the_one(other)}")')
         for hit in SOME.finditer(wish, one.end, till):
             if place := PLACE.match(wish, hit.end(), till):
                 add(hit.start(), place.end(), "doing", one.words, demands.number(hit["many"], "x"), with_place(f'make_person(area="AREA", who="{hit["many"]} of {who} stand{place[0]}")', place[0]))
@@ -243,6 +249,8 @@ def hears(wish, so_far=()):
                         end = tail.end()
             what, end = wish[hit.start():end] + before, mate.end if before else end
             what, begins = (f"{what}{(said := when(wish, hit.start()))[1]}", said[0])
+            if lord:
+                what = AT_HIS_FEET.sub(f" beside {demands.the_one(lord)}", what)
             if (him := HIM.search(what)) and (other := next((other.words for other, _ in reversed(folk) if other.start < one.start and other.words != one.words and (other.many if isinstance(other, Demand) else 1) == 1), None)):
                 what = what[:him.start()] + demands.the_one(other)  # "next to Tobin", and not "next to the shepherd is Tobin"
             some = JUST_BEFORE.search(wish, one.end, hit.start())  # "four guard the entrance" of the twelve: so many do it, and no more
@@ -419,6 +427,8 @@ def in_full(demand):
 def deed(demand, files, areas):
     demand = in_full(demand)
     told, words = [], in_order(doing.sided(demand.words))
+    if AT_HIS_FEET.search(f" {words}") and (whom := re.search(r"( beside [^\"]+)\"", demand.how)):  # the call says who "he" is
+        words = AT_HIS_FEET.sub(whom[1], f" {words}")
     row = doing.IN_A_ROW.search(words)
     words = f"{words[:row.start()]}{words[row.end():]}" if row else words
     those = demands.meant(demand.about, files, areas)

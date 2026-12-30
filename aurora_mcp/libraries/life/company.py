@@ -264,6 +264,12 @@ class Company:
             return not has_table[id(seat)], alone, beside, round(far + (0 if one.talks or one.huddle else 0.4 * abs(v))), abs(v)
         return min(free, key=worth)
 
+    def sits_far(self, seat, goal, act):
+        """Whether that seat is nowhere near the thing or the person it was named beside: the ground there is better. A table has its own chairs, and who sits "in the hall" may sit anywhere"""
+        if not goal or goal.kind not in ("thing", "somebody") or act.how in ("on", "in", "upon") or goal.thing is not None and (goal.thing.role in furniture.AT_IT or goal.thing.role in SOFT):
+            return False
+        return math.dist((seat.x, seat.y), (goal.x, goal.y)) > max(goal.wide, goal.deep) / 2 + 4
+
     # ---- what was named --------------------------------------------------------------------------
     def door_targets(self):
         return [Target(x, y, (degrees(way) + 180) % 360, 2.4, 0.3, "the door", "door") for x, y, way in self.room.doors]
@@ -756,7 +762,9 @@ class Company:
             if goal and one.many > 1 and goal.kind == "thing" and goal.thing is not None and goal.thing.role in ("table", "round table", "desk"):  # "around the tables"
                 goal = next((other for other in goals if self.seat_for(one, other) and math.dist(self.seat_for(one, other)[:2], other[:2]) < max(other.wide, other.deep) / 2 + 1.2), goal)
             seat = self.seat_for(one, goal)
-            if seat and self.rulers and one.trade == "consort" and not goal and math.dist((seat.x, seat.y), self.rulers[0][:2]) > 4:  # a queen sat on a bench at the wall, 12 m away from her king
+            if seat and self.sits_far(seat, goal, act):  # "an old woman sits by the fire" was given a bench eleven meters away from it
+                act, seat, low = act._replace(do="rest", how="beside"), None, True
+            elif seat and self.rulers and one.trade == "consort" and not goal and math.dist((seat.x, seat.y), self.rulers[0][:2]) > 4:  # a queen sat on a bench at the wall, 12 m away from her king
                 self.note(f"no seat is free beside the throne for {title}: stands there{' instead' if act != doing.usual(one.trade) else ''}. furnish(area, 'a second throne') brings one", act != doing.usual(one.trade))
                 x, y, turn = self.rulers[0]
                 act, goal = act._replace(how="next to"), Target(x, y, (turn + 180) % 360, 1.2, 1.2, "the throne", "somebody")

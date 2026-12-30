@@ -58,6 +58,16 @@ class Deeds(unittest.TestCase):
     def states(self, wish, files):
         return [one.state for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind in ("doing", "talk")]
 
+    def test_whose_feet_they_are_at(self):
+        """The beggar of "a jester at his feet. A beggar sleeps at his feet" lay down beside the jester, and the squire of a knight went to the king"""
+        wish = "A king sits on the throne, a jester at his feet. A beggar sleeps at his feet. A knight stands at the door with a squire at his side."
+        hows = {one.words: one.how for one in demands.heard(wish) if one.kind == "doing"}
+        for words, whom in (("at his feet", "beside the king"), ("sleeps at his feet", "sleeps beside the king"), ("at his side", "beside the knight")):
+            self.assertIn(f'{whom}"', hows[words], words)
+        for x, state in ((2, THERE), (30, WRONG)):
+            there = area(somebody("King", 1, 1, "sit"), somebody("Beggar", x, 1, "sleep"))
+            self.assertEqual([one.state for one in demands.checked(demands.heard("A king. A beggar sleeps at his feet."), there, ("hall",)) if one.kind == "doing"], [state], x)
+
     def test_who_gives_something_is_beside_them(self):
         """The maids who serve cake "do talk", said the check, and that wasn't what it waited for"""
         for wish in ("Two maids serve cake to the guests. Three guests.", "Two maids tell the guests a story. Three guests."):

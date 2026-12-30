@@ -429,6 +429,16 @@ class Speech(unittest.TestCase):
 
 
 class Places(World):
+    def test_nobody_goes_far_away_for_a_seat(self):
+        """An old woman who "sits by the fire" sat on a bench eleven meters away from it, and a jester at the other end of the hall from his king"""
+        fire = company.Target(5, 5, None, 1.2, 1.2, "the fire", "thing", SimpleNamespace(role="fireplace"))
+        for how, x, role, low in (("by", 16, "fireplace", True), ("by", 8, "fireplace", False), ("at", 16, "table", False), ("on", 16, "fireplace", False)):
+            there = company.Company.__new__(company.Company)
+            there.notes, there.inside, there.rulers, there.used, there.mates = [], True, [], [], {}
+            seat, goal = company.Seat(x, 5, 0, None), fire._replace(thing=SimpleNamespace(role=role))
+            with mock.patch.multiple(there, named_target=lambda *_: [goal], seat_for=lambda *_: seat, at_target=lambda *_: (5, 6, 0), beside=lambda seat: seat[:2], table_of=lambda _: None, settled=lambda one, place: place, create=True):
+                self.assertEqual(there.place_one(company.Someone("commoner", doing.Act("sit", how, role), 1, "Old Woman"), 0, []).low, low, (how, x, role))
+
     def test_what_others_keep_on_somebody_stays_there(self):
         """The variables of a quest, of a text for when somebody dies and of a ghost begin with AU_ as well. Whoever got something to do lost them all, and the scripts that read them stayed without"""
         plan, area, *_ = self.hall()

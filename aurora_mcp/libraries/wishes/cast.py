@@ -71,6 +71,9 @@ NOWHERE = -2  # they are only told of
 ANOTHER = r"\b(?:whose|tells?|telling|speaks?|talks?|says?|warns?|asks?|looks? for|(?:of|for|about|with) (?:the|an?|his|her|their|its))\b"  # after these it is something else that is gone: "a captain tells of a ship that never came back"
 
 
+AT_HIS_FEET = re.compile(r"\s+at\s+(?:his|her)\s+(?:feet|side)\b", re.I)
+THERE_AT_HIS_FEET = re.compile(r"(?:dog|hound|mastiff|pupp|wol[fv]|cat|kitten|bear|lion|tiger|panther|lamb|falcon|raven|servant|child)(?:s|y|ies|es|ren)?|(?:sit|lie|sleep|kneel|stand|rest|play|crouch|wait|doze|snore|curl)(?:e?s|ing)?|lying|dozing|up", re.I)  # what stands before "at his feet" when somebody is there, and not "a sword at his side"
+INSTRUMENT = re.compile(r"\b(?:organs?|(?:grand\s+)?pianos?|harpsichords?|spinets?|clavichords?|harps?|lutes?|lyres?|drums?|fiddles?|violins?|flutes?|pipes?|horns?|bagpipes?|bells?)\b", re.I)
 BEFORE_WHOM = re.compile(r"(?:\b(?:stands?|waits?|kneels?|sits?)\s+|(?<=[\w'’-]\s))(?:in front of|before|behind|beside|next to)\s+(?P<who>(?:the|an?)\s+[\w'’-]+(?:\s+[\w'’-]+)?)\s+(?P<there>(?:under|underneath|beneath|at|by|near)\s+(?:the|an?)\s+[^,.;:\n]+)$", re.I | re.M)
 
 
@@ -303,7 +306,9 @@ def figures(wish, folk, talks=(), things=()):
                 text += f" who stands {group.line.split('stand ')[-1]}"
             room = re.match(r"\s*(?:in|inside)\s+(?:the|an?)\s+((?:[\w-]+\s+)?[\w-]+?)\s*,?\s+(?:the|an?|his|her|one|two|three|four)\s", wish[begin:start], re.I)
             text += f" in the {room[1]}" if room and ROOMS.search(room[1]) and re.search(r"\bwho\s+\w+\s+(?:at|on|beside)\s+[\w-]+(?:\s+[\w-]+)?\s*$", text, re.I) else ""  # "In the classroom she speaks to six pupils who sit at desks"
-            text = text if re.search(r"\s(?:at|in|on|beside|near)\s+(?:the|an?)\s|\bwho\b", text[len(said):]) else f"{text} {here(wish, begin, start)}"
+            at_feet = AT_HIS_FEET.match(wish, end)
+            text = f"{text} at her feet" if at_feet else text
+            text = text if at_feet or re.search(r"\s(?:at|in|on|beside|near)\s+(?:the|an?)\s|\bwho\b", text[len(said):]) else f"{text} {here(wish, begin, start)}"
         else:
             text, k = wish[start:till] if not title else wish[start2:till], n
             while k + 1 < len(spots) and spots[k + 1][0] < stop and re.fullmatch(r"\s*(?:,|and|,\s*and)\s*", wish[spots[k][1]:spots[k + 1][0]], re.I) and not title and not TURNED.search(wish[begin:start]):  # "three wolves and a bigger one guard him": all of them do
@@ -333,7 +338,7 @@ def figures(wish, folk, talks=(), things=()):
             inside = lead and ROOMS.search(lead[1]) and not re.match(r"(?:corner|middle|cent(?:er|re))\b", lead[1], re.I)
             text += f" in the {lead[1]}" if inside else ""
             its = re.split(rf"(?=,?\s+and\s+(?:an?|the|{NUMBER.pattern})\s)", trimmed(text)[len(said):], maxsplit=1, flags=re.I)[0]  # "... a woman prays, and a banner hangs at the wall": the wall isn't hers
-            if lead and not inside and (at := re.search(rf"\b(?:{furniture.NEXT_TO}|on|at|under|near|by(?=\s+the\s+(?!(?:way|time|hour|light|hand|name|order|thousands?|dozens?)\b))|beside|behind|around|before|{furniture.TO_A_SIDE}|in(?=\s+the\s+(?:corner|middle|cent(?:er|re))\b))\s+the\s+(?!(?:first|second|third|next|last|same|other|morning|evening|night|day|afternoon|weekend|moment|end(?!\s+of\s+the))\b)[^,]+", lead[0], re.I)) and re.match(rf"(?:\s*,\s+(?:whose|who|that)\s[^,.;:]*,)?\s+{DOES}\b", its, re.I) \
+            if lead and not inside and not AT_HIS_FEET.match(wish, end) and (at := re.search(rf"\b(?:{furniture.NEXT_TO}|on|at|under|near|by(?=\s+the\s+(?!(?:way|time|hour|light|hand|name|order|thousands?|dozens?)\b))|beside|behind|around|before|{furniture.TO_A_SIDE}|in(?=\s+the\s+(?:corner|middle|cent(?:er|re))\b))\s+the\s+(?!(?:first|second|third|next|last|same|other|morning|evening|night|day|afternoon|weekend|moment|end(?!\s+of\s+the))\b)[^,]+", lead[0], re.I)) and re.match(rf"(?:\s*,\s+(?:whose|who|that)\s[^,.;:]*,)?\s+{DOES}\b", its, re.I) \
                     and not re.search(r"\s(?:in|on|at|under|near|beside|behind|around|before|by|to|into|over|along|through)\s", re.sub(r"\bpoints?\s+at\b", "", its, flags=re.I), re.I):
                 text = f"{trimmed(said + its)} {at[0].strip().lower()}{text[len(said + its):]}"  # "On the bridge two trolls wait"
         if many == 1 and not title and not objects[n] and text.startswith(said):  # "a fiddler and a drummer play": each of them plays
@@ -390,7 +395,7 @@ def figures(wish, folk, talks=(), things=()):
                 deed = deed.replace(wish[a:b], f"the {noun}", 1)
             crowd[start] = deed
         text = re.sub(r"\s*,?\s+for\s+\d+\s+(?:gold|gp|coins?)\b.*$", "", text, flags=re.I | re.S)  # what the player gets
-        if start in crowd and not re.search(rf"\b{DOES}\b", text, re.I):
+        if start in crowd and not AT_HIS_FEET.search(text) and not re.search(rf"\b{DOES}\b", text, re.I):
             text = f"{trimmed(text)} {re.sub(r'^([a-z]+)', lambda hit: hit[0] + 's' * (many == 1), crowd[start])}"
         if many > 1 and not re.match(rf"{NUMBER.pattern}\b|(?:some|many|several|a few|all|both|the|his|her|their|an?)\b", text.strip(), re.I):  # "chickens": two at least
             text = f"{spelled(many)} {text.strip()}"
@@ -408,7 +413,11 @@ def figures(wish, folk, talks=(), things=()):
             lines = [re.sub(rf"\s+{re.escape(title)}(?![\w'’-])", "", line, count=1) for line in lines]
         if re.match(WHOSE, said, re.I) and lines and lines[0].startswith(said[:8]):  # "the bride's fat uncle" is no bride
             lines = [re.sub(rf"^{WHOSE}", "the " if many == 1 else "", line, flags=re.I) for line in lines]
-        lines = [called(line, last, out) for line in lines]
+        feet = AT_HIS_FEET.search(wish, end, stop)
+        theirs_is_it = feet and any(end < one[0] < feet.start() for one in spots)  # "a knight stands there with a squire at his side": the squire is there, not the knight
+        lines = [called(AT_HIS_FEET.sub("" if theirs_is_it else " beside him", line), last, out) for line in lines]
+        if of_it := [hit[0].lower() for hit in INSTRUMENT.finditer(wish, begin, start)] if start > begin else []:  # "an organ, and a bard plays it"
+            lines = [re.sub(r"\b(play(?:s|ing)?)\s+it\b", rf"\1 the {of_it[-1]}", line, flags=re.I) for line in lines]
         if objects[n] and "him" in last and SOUGHT.search(wish[begin:start]):  # nobody has to look for a son who stands beside her
             lines = [line.removesuffix(f" stands beside {known_as(last['him'])}") for line in lines]
         if whose:
@@ -435,7 +444,8 @@ def figures(wish, folk, talks=(), things=()):
         if LAID.search(said) and figure.line and not re.search(rf"\b{DOES}\b", figure.line, re.I):  # whoever is wounded or dead doesn't stand around
             figure = figure._replace(line=f"{figure.line} {'sleeps' if many == 1 else 'sleep'} on the ground")
         out.append(figure)
-        last["them" if many > 1 else "him"] = figure
+        if many > 1 or "him" not in last or not feet or theirs_is_it:  # who sits at the feet of a king isn't the next "he"
+            last["them" if many > 1 else "him"] = figure
     return counted(wish, with_theirs(wish, before_whom(some_are(wish, each_named(wish, out)))))
 
 

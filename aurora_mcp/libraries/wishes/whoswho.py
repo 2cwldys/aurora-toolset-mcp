@@ -119,8 +119,12 @@ def told(wish, somebody):
     for hit in [*IS_ONE.finditer(out.text)][::-1]:
         if someone(hit["what"], len(re.match(r"an?\s+", hit["what"])[0]), somebody) and not re.search(rf"\b{cast.DOES}\b", hit["what"], re.I) and (hit["sub"] in ("He", "She") or hit["sub"] in hit["name"].split()):
             out = out.put(*hit.span("end"), ", ").put(*hit.span("is"), ", ")
-    while hit := WHERE.search(out.text):
-        out = out.put(*hit.span())
+    at = 0
+    while hit := WHERE.search(out.text, at):
+        if cast.AT_HIS_FEET.match(hit[0]) and (who := re.search(r"[\w'’-]+$", out.text[:hit.start()])) and (somebody(who[0].lower()) or cast.THERE_AT_HIS_FEET.fullmatch(who[0])):  # "a jester at his feet" is somewhere, "a sword at his side" is worn
+            at = hit.end()
+        else:
+            out = out.put(*hit.span())
     return out, titled
 
 
