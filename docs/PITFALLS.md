@@ -2154,9 +2154,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A child had the face of a halfling who is thirty** (`facewords.CHILDREN`, `growths.playmates`): only that body is as small as a child, and all its heads are those of grown people. Ours has large eyes
   below the middle of the head, a short nose, round cheeks and no hard jaw. No image painter gets to make it, whatever is said. The others of a group have faces, too: what is made for the first one
   alone gives three sisters one head, and the brothers a head of the game.
+- **The head was that of a child, and the body that of a grown woman** (`kidwear.py`): only a halfling is as small as a child, and every piece that the game has for that body has the chest, the shoulders
+  and the arms of grown people. A robe can hide all of them, so a child's smock and its shirt with trousers are a robe from the collar to the ankles and are its body, too: flat in front, narrow, with thin
+  arms and hands of their own. `kidwear.fitted` looks at everybody with such a body once more, last of all, and exchanges whatever isn't from there, also nothing at all; a new library that dresses
+  people needs to do nothing. Nobody grown may wear it, for they would be a head and two feet in it. Tests: `test_no_child_has_the_body_of_a_grown_one`, `test_kidwear.py`
+- **A trade made grown people of children** (`people.py: is_called_child`): "a beggar boy", "three pupils" and "a girl with black hair, a wizard" were as tall as men, for only who has no trade was looked at;
+  and "a woman with a child's doll" was a child, for the word stood somewhere. What counts is what somebody is called: the words before "with", "who", "of", and each "a boy ..." behind a comma. Test:
+  `test_who_is_a_child_and_who_only_has_to_do_with_one`
+- **What looks right on somebody who stands may be open when they sit** (`kidwear.py: built, swings`): the hem of a skirt was a loop in the air, with the knees through the cloth. Below the hips the cloth
+  hangs on the thighs alone, ends at the knee, and is closed from below. Look at everything new that is worn in `sit`, `sitcross`, `kneel`, `run` and `bow`, from the front, too.
 - **The game's clothes for women are cut low, so children never get them.** "A girl in a yellow dress" had the dress of a lady at a ball. The game's own girl is one whole model with closed clothes; as
-  soon as a child has clothes or hair of its own, `people.py: closed` gives it the long robe that is closed up to the neck, in the color that was asked for, whatever garment was named, and the answer
-  says so. "A schoolgirl" was a man with a beard, for the word was known as a trade and not as a child. Look at a picture of whoever is new in a list of words, not at the text of the answer.
+  soon as a child has clothes or hair of its own, `people.py: closed` gives it closed ones of its own size, in the color that was asked for, whatever garment was named, and the answer
+  says so. Young people who are no children any more, such as an apprentice, get the game's long robe that is closed up to the neck. "A schoolgirl" was a man with a beard, for the word was known as a trade and not as a child. Look at a picture of whoever is new in a list of words, not at the text of the answer.
   A plain "blue robe" got past it: `closed` let every robe be, and `dressed` made it the Conjurer's Robe later on. Name what is known to be closed, and exchange all the rest.
   So did the girls of "four children": the first of them is a boy, and `crowds.turned` makes a dress of a boy's shirt. Whatever is changed for one person is looked at in a group of boys and girls, too.
 - **What the game has not is said, and the nearest is made.** A wig is their own hair in that color, a shepherd's crook is a quarterstaff, a brooch hangs at the neck as an amulet; the answer names it.
