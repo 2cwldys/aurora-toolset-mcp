@@ -1306,6 +1306,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Tells the way he was attacked" was a talk about the way, and "tells how he lost his leg" said "I was lost on the road".** Who tells what happened to them says it in the user's own words: "I was
+  attacked by a bear", "I lost my leg". Whoever listens ("tells the children how ..") belongs to the place and not to the tale. Test:
+  `test_settled.Settled.test_what_happened_to_them_in_their_own_words`.
+- **"A sailor tells of the storm that sank his ship": the tavern had a storm, a ship stood in it, and the sailor was silent.** The word "storm" was taken for the mood of the place, so nobody else
+  heard the talk around it. What is told is no part of the place: a mood in a tale never is (`demands.tales`), and people, rooms and things aren't either when it was long ago ("was", "sank", "is
+  dead", "that killed his sheep"). "Warns of the troll under the bridge" is about one who waits there, so that troll is still made. Test: `test_deeds.Deeds.test_what_is_told_is_not_there`.
 - **"Three monks in brown kneel beside the king, and one of them holds a book": that one went off to read at a statue** (`wishes/cast.py: there_too`). What one of a group has or wears is added to what
   all of them do, but the words for their clothes stood between "monks" and "kneel", and then nothing was added. Try such a sentence with clothes, too, and with the part in the same sentence and in
   the next.
@@ -2089,6 +2095,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **"Begs for water": they begged, and nobody learned for what.** What is begged for shows nowhere but in words. They say them now, and may sit, kneel or lie meanwhile. Coins, food and alms stay as
+  they were: there a hand that is held out says enough. An animal whimpers. The check takes the words for the begging, whatever else they do. Tests:
+  `test_life.Words.test_who_begs_for_something_says_so`, `test_deeds.Deeds.test_who_sits_and_begs_does_both`.
+- **"A prisoner sits in a cage" stood beside the cage, or sat at the next table.** A closed cage of the game is one block, and nobody can be put into a block. The game's own campaigns build one of
+  four sides of bars (`x0_cagewall`) and a lid (`x0_cagetop`) around whoever is caught. `make_person` does the same: as soon as somebody shall be *in* a cage, the closed one makes way for these five
+  pieces, half a meter away from the wall, for they are wider. Up to nine fit in. If the cage is full or has no room to be opened, the answer says so. Test:
+  `test_life.Places.test_who_is_in_a_cage_is_behind_its_bars`.
 - **A fiddler played with a rapier in his hand.** Every bard got one, and the game always shows what is in a hand. Musicians and storytellers get none now, and neither does a bard who plays, sings or
   dances: `living.free_hands` adds "without a weapon", for whoever dresses them never hears what they do (test_responding.py, `test_who_makes_music_has_free_hands`).
 - **"Two travelers who sleep in their beds at night" slept in an inn with five beds, and one of them lay on the ground** (`living.where`, `living.a_bed_each`): everybody of one sentence went into the

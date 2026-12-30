@@ -9,6 +9,7 @@ from typing import NamedTuple
 
 from nwn import gff
 
+import cages
 import company
 import demands
 import doing
@@ -678,6 +679,9 @@ class Writer:
 
     def live(self, entry, part, place, night, says, group, every):
         """All that one of them needs. night: (area, Place) or None. How they react stays as it is"""
+        for area, its in ((self.area, place), *([night] if night else ())):
+            if its.cage:
+                self.git(area)["Placeable List"] = cages.opened(self.git(area)["Placeable List"], its.cage, self.plan.haks())
         held = wiring.off(entry)
         self.does(entry, part, place, night, says, group, every)
         if held:

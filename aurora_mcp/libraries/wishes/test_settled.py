@@ -49,6 +49,16 @@ class Settled(unittest.TestCase):
     def calls(self, wish, kind):
         return [call for one in self.of(wish, kind) for call in ready.calls(one.how.split("\n")[0])]
 
+    def test_what_happened_to_them_in_their_own_words(self):
+        """"Tells the way he was attacked" was a talk about the way, and "tells how he lost his leg" said: I was lost on the road"""
+        for wish, asks, says in (("The hunter tells the way he was attacked by a bear.", "How were you attacked?", "I was attacked by a bear."), ("A captain tells how he lost his leg.", "What happened to you?", "I lost my leg."),
+                                 ("A widow tells the guests how she was robbed.", "How were you robbed?", "I was robbed on the road."), ("A sailor tells of the storm that sank his ship.", "Tell me about the storm.", "the storm that sank my ship"),
+                                 ("The hag tells her daughter why the king never laughs.", "Do you know why the king never laughs?", "I know why the king never laughs")):
+            with self.subTest(wish):
+                talk = json.dumps(self.calls(f"A tavern. {wish}", "talk"))
+                self.assertIn(asks, talk)
+                self.assertIn(says, talk)
+
     def test_the_cloth_that_lies_there_for_the_wool_is_seen(self):
         """It is called "Bolt of Cloth", and nobody found any wool: three of them were laid down, one after the other"""
         wool = self.of("A merchant sells wool, cheese and lucky charms.", "thing")[0]

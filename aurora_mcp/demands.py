@@ -165,10 +165,25 @@ def heard(wish):
 def each_heard(wish, before):
     """What the libraries hear, each once, in the user's own words"""
     out, left = apart(wish, before)
+    long_ago, told = tales(before)
     for hears in HEARS:
         for one in heard_by(hears, left, before, wish, out):
+            if one.kind not in ("talk", "quest") and any(start <= one.start < end for start, end in (told if one.kind == "mood" else long_ago)):
+                continue
             out.append(one)
     return out
+
+
+TALE = re.compile(r"\b(?:tells?|telling|speaks?|talks?|sings?|dreams?|boasts?|complains?|remembers?|knows?|warns?|explains?|whispers?|confess(?:es)?)\b(?:\s+[\w'’-]+){0,4}?\s+(?P<tale>(?:of|about|how|why|when|where|who|what|that|the (?:way|day|night|time))\b.*)$", re.I | re.S)
+LONG_AGO = re.compile(r"\b(?:was|were|had|lost|sank|came|fell|died|drowned|killed|slew|stole|took|broke|burnt|fled|fought|found|went|left|ate|built|saw|once|long ago|years ago)\b|\b(?:is|are)\s+(?:dead|gone|missing|lost)\b"
+                      r"|\b(?:that|who|which|he|she|they|it|never|and)\s+(?!need|feed|breed|speed|bleed)[a-z]{2,}ed\b", re.I)
+
+
+def tales(some):
+    """Where somebody tells a story -> ([(start, end)] of what was long ago, [the same of each story]). Of "the storm that sank his ship" is nothing in the tavern where it is told, not even the ship. "Warns of the
+    troll under the bridge" is about somebody who is there"""
+    told = [(one.start + hit.start("tale"), one.end, hit["tale"]) for one in some if one.kind == "talk" and (hit := TALE.search(one.words))]
+    return [(start, end) for start, end, words in told if LONG_AGO.search(words)], [(start, end) for start, end, _ in told]
 
 
 TOLD_OF = re.compile(r"\b(?:tells?|knows?|speaks?|talks?|whispers?|warns?|dreams?|asks?|confess(?:es)?|complains?)\s+(?:[\w'’]+\s+){0,3}?(?:of|about|for|where)\s+(?:(?:an?|the|his|her|their|my|its)\s+)?$", re.I)
