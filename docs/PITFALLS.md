@@ -2488,6 +2488,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   Test: `test_two_with_clothes_of_their_own_are_two`.
 
 ## A place, and who and what is in it
+- **"Two torches before the houses" was checked as if they stood anywhere** (`fittings.hears`): `furnish` knew the words and the wish did not, so its call said something else. A new place in `housing.py` goes into `hears` and
+  `thing_checked`, too. Test: `test_what_stands_before_the_houses`.
 - **Four lanterns "between the houses" stood in one row on the green.** `housing.strung` finds the spots halfway from house to house, but the wish gave furnish only "lanterns". "Between the houses"
   goes along now, whether it stands before or behind them, and the count looks for one of them at such a spot (test_fittings.py, `test_what_hangs_between_the_houses`).
 - **The bread of a baker beside the stage lay on its boards.** A stage is as high as a table, and `ontop.table_of` looks for a top of that height. `furniture.Store.standing` now gives it the role

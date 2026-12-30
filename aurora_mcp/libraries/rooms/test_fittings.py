@@ -242,6 +242,19 @@ class Fittings(unittest.TestCase):
             with given[0]:
                 self.assertEqual((fittings.thing_checked(place, plan, given[1], ["hall"]) or [None])[0], its)
 
+    def test_what_stands_before_the_houses(self):
+        """furnish put two torches beside the doors, and the wish asked for them in the middle of the green"""
+        for wish, words, where in (("Two torches burn before the houses.", "Two torches", "before the houses"), ("Lanterns in front of the houses.", "Lanterns", "in front of the houses"), ("Outside the houses stand barrels.", "barrels", "Outside the houses")):
+            said = {one.words: (one.about, one.how.split("\n")[0]) for one in fittings.hears(wish)}
+            how = f'furnish(area="AREA", what="{words} {where[0].lower()}{where[1:]}")'
+            self.assertEqual(said, {words: ("", how), where: (words, how)}, wish)
+        place = next(one for one in fittings.hears("Lanterns stand before the houses.") if one.about)
+        plan = SimpleNamespace(tileset=lambda area: SimpleNamespace(interior=False))
+        with mock.patch.object(fittings.housing, "before_houses", lambda *_: [(10, 10)]):
+            for spots, its in ((((12, 9),), THERE), (((30, 30),), WRONG), ((), MISSING)):
+                there = area(*[thing("lantern", *spot, name="Lantern") for spot in spots])
+                self.assertEqual(fittings.thing_checked(place, plan, there, ["hall"])[0], its)
+
 
 if __name__ == "__main__":
     unittest.main()
