@@ -2,6 +2,7 @@
 import itertools
 import math
 import random
+import re
 import sys
 import tempfile
 import unittest
@@ -11,6 +12,7 @@ from unittest import mock
 sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]  # the engine, and this library
 import faceforms
 import glb
+import facewords
 import growths
 import hairforms
 import hakbox
@@ -483,6 +485,28 @@ class Making(unittest.TestCase):
         self.assertRegex(told[0], "a round face of its own, .*full beard")
         self.assertRegex(told[0], "hair|ponytail|braid")
         self.assertNotRegex(self.dressed("a bald, clean-shaven dwarf with a round face", Appearance="Dwarf", Head=4)[1][0], "hair|ponytail|braid|beard")
+
+    def test_a_child_of_another_race_gets_the_face_of_one(self):
+        """Only human children had one. A halfling is a child by what it wears, for its body is that of the grown ones"""
+        for body, numbers in {"pma0": (2, 10), "pfa0": (1, 8)}.items():
+            for n in numbers:
+                self.game |= {f"{body}_head{n:03}.mdl": head(f"{body}_head{n:03}"), f"{body}_head{n:03}.plt": dyes()}
+        smock = ("blue child's smock",)
+        for race, wears, says in (("Elf", (), "a young elf's face"), ("Dwarf", (), "a young dwarf's face"), ("Half-Orc", (), "a young half-orc's face"), ("Gnome", (), "a young gnome's face"), ("Half-Elf", (), "a young half-elf's face"),
+                                  ("Halfling", smock, "a young halfling's face"), ("Human", smock, "a child's face"), ("Halfling", ("blue robe",), "")):
+            with self.subTest(race, wears=wears):
+                kid = {"Appearance": "Halfling", "Race": race, "Gender": "Female", "Head": 1, "Skin": "3", "Hair": "5"}
+                self.one = growths.Shelf("mine", lambda name: self.fail(name), self.game.get, self.folder / "kept")
+                told = growths.dressed({}, kid, None, wears, self.one)[1]
+                self.assertEqual((len(told), says in " ".join(told)), (int(bool(says)), True), told)
+                if says:
+                    growths.playmates({}, kid, 3, "Girl", wears, self.one)
+                    notes = [data.split(b"\n")[0].decode() for name, data in self.one.files.items() if name.startswith("pfa0_head") and name.endswith(".mdl")]
+                    self.assertEqual({re.search(r"face ([a-z]+)", note)[1] for note in notes}, {facewords.CHILD_OF[race]})  # a sister of an elf is an elf
+                    self.assertEqual(len(notes), 3)
+                    for n in range(6):
+                        growths.playmates({}, kid | {"Skin": str(n)}, 4, "Girl", wears, self.one)
+                    self.assertLessEqual(sum(name.startswith("pfa0_head") and name.endswith(".mdl") for name in self.one.files), growths.PLAYMATES if race == "Human" else growths.OF_OTHERS)
 
     def test_each_child_of_a_group_gets_a_face(self):
         """Three girls had one and the same head, and of boys and girls each second one the face of a halfling who is thirty"""

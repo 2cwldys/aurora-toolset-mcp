@@ -85,7 +85,7 @@ def before(person, wishes, old, tools):
     if "horns" in person.unused:  # the game has no such head
         wishes.setdefault("horns", growths.Wish())
         person = person._replace(unused=[word for word in person.unused if word != "horns"])
-    small = growths.is_child(values, old)
+    small = growths.is_child(values, old, person.wears)
     if not small and not kidwear.is_needed(values, old, person.wears) and not growths.concerns(wishes, values, old, person.wears):
         return person._replace(values=values), files, {}, []
     tools.also.update(files)
