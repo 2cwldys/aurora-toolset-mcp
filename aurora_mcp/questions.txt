@@ -298,6 +298,7 @@ guide module ~ makes a quest: quest log; quest entries; quest diary; xp for a qu
 guide module ~ Of an area, or of something in it: set a variable on an object; what are variables; plot; number or text on a chest
 guide module ~ Of the module itself: variable of the module; global variable; a value that all areas know; setting for all scripts; remember something for every area; remember that it was destroyed
 guide module ~ Testing: play the module; start the game; open the game with my module; test module button; try it out; test my area quickly; how do I see it in the game
+guide module ~ Does it work in the real game: test the module by itself; test your own work in the game; does everything appear in the real game; check my work in the game; walk through the module and take pictures; is everything there when the game loads it
 guide module ~ show_in_game("now"): change is not visible in the game; without restarting the game; reload while playing; live changes
 guide module ~ development` wins: old files in the development folder; turn off the override
 guide module ~ on every server: use my sword in every module; override folder; for my whole game
@@ -519,6 +520,7 @@ lesson toolset ~ Read the wiki, and try it at once: read the wiki inside the too
 lesson asking ~ The page and the call, in one look: which wiki page and which call; index of the wiki for other programs; find.json; can another agent read the wiki's index; search the wiki by a program
 lesson toolset ~ On your own phone, at home: open the toolset on my phone; use the toolset from the sofa; scan the code with my phone; build on my tablet; the phone doesn't find the toolset; same module on the computer and on the phone; is it safe to open it for my phone
 lesson toolset ~ Play it while it is still being built: play the module without starting the game; walk around in my module; test my quest inside the toolset; talk to my people while I am still building; does the change appear while I play; walk through a door into the next area
+lesson toolset ~ Test it for me: let the toolset test my module in the real game; button that tests the module for me; the game walks through my module and closes again
 lesson toolset ~ All of it without a mouse: work without a mouse; put things down with the keyboard only; I can't use a mouse; move a chest with the arrow keys; the white cross on the floor
 lesson toolset ~ Give a quest: quest from a form in our toolset; plot wizard; make a quest by hand without an agent
 

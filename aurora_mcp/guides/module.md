@@ -69,7 +69,10 @@ Conversations test state in "Text Appears When". The Plot Wizard generates quest
 ## Testing
 `save_module`, then `show_in_game("play")`: the user's own game starts with the open module and takes the first one of their characters; with `"choose"` they pick one. It opens on their screen, so it
 gives you the question for them each time, and starts only after their yes. It says so if the game is open already, or if a hak is missing. Never start it another way.
-In the Aurora toolset Build > Test Module or F9 does the same. F9 is unreliable for combat and AI timing. Don't save from the F9 prompt.
+**Does it work in the real game? `show_in_game("check")` tests it for you:** the game starts once, goes through a copy by itself and closes again, in a minute or two and without a sound. It goes first to the areas that
+are new or changed since the user's own module, at most twelve places, and at the end to a merchant and to somebody who talks. You get what the game itself says is there, each line with WRONG for what is missing,
+and all its pictures on one sheet. Look at each picture yourself: only an eye sees what floats, looks away or is too dark. Mend it, save, and go through it once more. The user is asked before each start here, too.
+In the Aurora toolset Build > Test Module or F9 starts the module as well. F9 is unreliable for combat and AI timing. Don't save from the F9 prompt.
 Build > Build Module compiles all scripts and palettes, recalculates creature CR and reports missing or unused resources.
 Run it before handing over (it can take over a minute); read every error. "Missing blueprint" means a placed or encounter creature has no source.
 The user has the game open while you change a hak: next part.

@@ -405,12 +405,15 @@ class ByHand(unittest.TestCase):
 
     def test_the_module_is_played_in_the_real_game(self):
         def around(folder):
-            (folder / "game.py").write_text("import json, sys\nfrom pathlib import Path\nwith open(Path(__file__).with_name('begun.txt'), 'a', encoding='utf-8') as out:\n    out.write(json.dumps(sys.argv[1:]) + chr(10))\n", "utf-8")
+            (folder / "nwscript.nss").write_bytes(test_smallgame.functions()["nwscript.nss"])
+            walks = [str(HERE.parent / "tools" / "pretend_game.py"), str(folder / "nwscript.nss")]
+            (folder / "game.py").write_text(f"import runpy, sys\nfrom pathlib import Path\nif 'au_tour' in sys.argv:\n    sys.argv = [*{walks}, 'breaks' if Path(__file__).with_name('breaks.txt').exists() else 'well', *sys.argv[1:]]\n"
+                                            "    runpy.run_path(sys.argv[0], run_name='__main__')\n    sys.exit()\n" "import json, sys\nfrom pathlib import Path\nwith open(Path(__file__).with_name('begun.txt'), 'a', encoding='utf-8') as out:\n    out.write(json.dumps(sys.argv[1:]) + chr(10))\n", "utf-8")
             return {"AURORA_GAME": json.dumps([sys.executable, "-X", "utf8", str(folder / "game.py")])}
         saw, folder = self.seen("with_realgame.mjs", around=around)
         self.assertEqual(saw["errors"], [])
         self.assertRegex(saw["hand"], r"(?s)^Hand over\n.*\nPlay it in the game\nGood$")
-        self.assertRegex(saw["asks"], r"(?s)^Play it in the game\n+Neverwinter Nights starts in a window of its own, with yard_agent as it is now\..*\n+Back\nChoose a character\nPlay it$")
+        self.assertRegex(saw["asks"], r"(?s)^Play it in the game\n+Neverwinter Nights starts in a window of its own, with yard_agent as it is now\..*\n+Back\nTest it for me\nChoose a character\nPlay it$")
         self.assertEqual((saw["first"], saw["second"]), ("The game starts with yard_agent. It takes the first one of your characters.", "The game starts with yard_agent. There you choose a character."))
         self.assertTrue(saw["phone"])
         for _ in range(100):  # the last one may still be on its way
@@ -419,6 +422,13 @@ class ByHand(unittest.TestCase):
                 break
             time.sleep(0.1)
         self.assertEqual(begun, [["+TestNewModule", "yard_agent"], ["+LoadNewModule", "yard_agent"]])
+        with self.subTest("it goes through the module by itself, and tells what it found"):
+            tests, breaks = saw["tests"], saw["breaks"]
+            self.assertRegex(tests["said"], r"(?s)^All of it is there\n+Neverwinter Nights went through a copy of yard_agent in \d+ seconds, to \d places, and was closed again\..*\nBack\nGood$")
+            self.assertEqual((tests["wrong"], tests["own"], tests["fits"], saw["small"]), ([], 0, True, True))
+            self.assertRegex("\n".join(tests["well"]), r"(?s)Hall: all is there.*Ada talks to the player\.")
+            self.assertEqual(breaks["wrong"], ["The game ended by itself."])
+            self.assertTrue(breaks["fits"])
 
     def test_the_same_module_is_built_on_a_phone(self):
         home = json.dumps([{"name": "Home", "address": "127.0.0.1", "netmask": "255.0.0.0"}])  # only this computer itself: a real network would ask the firewall

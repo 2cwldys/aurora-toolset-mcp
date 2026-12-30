@@ -25,7 +25,7 @@ WORDS = {"more_tools": "Takes out more tools: {group}", "furnish": "Furnishes {a
          "choose_cell": "Table: {row} {value}", "type_text": "Types: {text}", "press_key": "Presses {keys}", "wait": "Waits",
          "click_world": "Places it in the area", "fit_view": "Brings {area} into view", "move_camera": "Moves the camera: {move}",
          "place": "Places things in {area}", "make_thing": "Makes {what}", "make_person": "Makes {name} {who}", "preview": "Shows {what} {area} in the browser", "make_it": "Makes what the preview showed", "look_at_tags": "Looks at your tags",
-         "show_in_game": "The running game: {how} {haks}", "make_release": "Packs the module for others {version}",
+         "show_in_game": "Neverwinter Nights: {how} {haks}", "make_release": "Packs the module for others {version}",
          "prefer": "Keeps in mind: {what} {choice}", "world": "The palette of your world: {says}", "color_chart": "Looks at the colors for {what}", "set_properties": "Settings of {what}", "new_area": "New area {name} {rooms} {inside_of}",
          "shape_terrain": "Shapes the ground of {area}", "where_fits": "Looks where {what} fits in {area}", "area_map": "Reads the map of {area}",
          "list_tilesets": "Looks through the tilesets", "review_area": "Looks over the finished area {area}", "describe_tiles": "Looks at what tiles show", "describe_tileset": "Looks at the tileset {tileset}",

@@ -3914,7 +3914,7 @@ def gone_through():
     said, well = gametour.told(done, stops, files)
     head = f"{'ALL OF IT IS THERE' if well else 'LOOK AT THIS'}: Neverwinter Nights went through a copy of {file.stem} in {done.seconds:.0f} seconds, to {len(stops)} places, and was closed again."
     more = "Look at each picture yourself: only an eye sees what stands wrongly, floats or is too dark." if done.pictures else "There are no pictures of it."
-    return ["\n".join([head, *said, more]), *([picture(gametour.sheet(done, stops))] if done.pictures else [])]
+    return ["\n".join([head, *said, more]), *([picture(gametour.sheet(done, stops, files))] if done.pictures else [])]
 
 
 def before_us(file):

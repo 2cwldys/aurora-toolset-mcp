@@ -22,6 +22,7 @@ import realgame
 import terrain
 import test_panels
 import test_smallgame
+from creatures import text  # noqa: E402
 from module_check import load_gff, packed, variables_of
 from nwn.nwscript.comp import Compiler
 from PIL import Image
@@ -36,10 +37,17 @@ def module():
     files = dict(modfile.read(test_panels.yard()).files)
     root, kind = load_gff(files["hall.git"])
     root["Creature List"].clear()
-    return {**files, "cellar.are": files["hall.are"], "cellar.git": packed(root, kind), "cellar.gic": files["hall.gic"]}
+    below, its = load_gff(files["hall.are"])
+    below["Name"] = text("Wine Cellar")
+    return {**files, "cellar.are": packed(below, its), "cellar.git": packed(root, kind), "cellar.gic": files["hall.gic"]}
 
 
 class Planned(unittest.TestCase):
+    def test_areas_are_told_by_the_name_that_people_know(self):
+        """"hall: all is there" is the name of a file. And of two halls each one has to be told from the other"""
+        self.assertEqual(gametour.titles(module()), {"hall": "Hall", "cellar": "Wine Cellar"})
+        self.assertEqual(gametour.titles({**module(), "cellar.are": module()["hall.are"]}), {"hall": "Hall (hall)", "cellar": "Hall (cellar)"})
+
     def setUp(self):
         self.enterContext(paper.opened(test_panels.game()))
 
@@ -87,8 +95,8 @@ class Walked(unittest.TestCase):
         done, said, well = self.walk()
         self.assertEqual([(row["what"], row["stop"]) for row in done.rows], [("began", 0), ("area", 1), ("seen", 1), ("seen", 2), ("area", 3), ("seen", 3), ("seen", 4), ("seen", 5), ("seen", 6), ("over", 7)], said)
         self.assertEqual((well, done.why, sorted(done.pictures)), (True, "", [1, 2, 3, 4, 5, 6]), said)
-        self.assertIn("hall: all is there: 1 creature, 2 doors, 1 store, 2 things that only stand there.", said)
-        self.assertEqual(said[-2:], ["Stop 5, hall: The smithy opens the shop.", "Stop 6, hall: Ada talks to the player."])
+        self.assertIn("Hall: all is there: 1 creature, 2 doors, 1 store, 2 things that only stand there.", said)
+        self.assertEqual(said[-2:], ["Stop 5, Hall: The smithy opens the shop.", "Stop 6, Hall: Ada talks to the player."])
         self.assertFalse(self.home.exists())  # nothing of it is left behind
 
     def test_what_is_missing_in_the_game_is_wrong(self):
@@ -98,7 +106,7 @@ class Walked(unittest.TestCase):
         stops[2] = stops[2]._replace(area="attic")
         done, said, well = self.walk(stops=stops, picture=Image.new("RGB", (64, 36)))
         self.assertFalse(well)
-        self.assertIn("WRONG: Stop 2, hall: The king isn't there.", said)
+        self.assertIn("WRONG: Stop 2, Hall: The king isn't there.", said)
         self.assertIn("WRONG: attic: the player never came there.", said)
         self.assertIn("WRONG: Stop 4: nothing can be seen on its picture.", said)
 
@@ -139,7 +147,7 @@ class Asked(unittest.TestCase):
             said, shot = aurora_mcp.show_in_game("check")
             self.assertEqual({one.area for one in walks.call_args.args[2]}, {"cellar"})  # the hall is in their own module already
             self.assertTrue(said.startswith("ALL OF IT IS THERE: Neverwinter Nights went through a copy of millbrook_agent in "), said)
-            self.assertIn("Stop 2, cellar: Chest.", said)
+            self.assertIn("Stop 2, Wine Cellar: Chest.", said)
             self.assertGreater(len(shot.data), 1000)
             self.assertIn("NOTHING WAS STARTED YET", aurora_mcp.show_in_game("check"))  # one yes is for one walk
         self.assertFalse((self.folder / "data" / "walk").exists())
@@ -156,7 +164,7 @@ class Seen(unittest.TestCase):
         for many, size in ((1, (560, 339)), (2, (1128, 339)), (3, (1128, 686)), (9, (1696, 1033))):
             done = gametour.Walk([], {n: Image.new("RGB", (1280, 720), "#406080") for n in range(1, many + 1)}, "", 1.0)
             with self.subTest(many):
-                self.assertEqual(gametour.sheet(done, stops).size, size)
+                self.assertEqual(gametour.sheet(done, stops, module()).size, size)
 
 
 class Written(unittest.TestCase):

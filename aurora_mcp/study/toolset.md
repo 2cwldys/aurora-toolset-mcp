@@ -262,7 +262,16 @@ Everything is where it should be, and now you want to stand in it. One press, an
 - If it is open already, no second one starts. The window says where your module stands in it.
 - If a hak is missing, the game would let nobody in. So you read which one it is before anything starts.
 
-**For an agent** the same is `show_in_game("play")`, or `show_in_game("choose")` for a character that the user picks. It asks the user before each start.
+### Test it for me
+
+You don't have to walk through all of it yourself after each change. **Test it for me** stands beside *Play it*: Neverwinter Nights starts, goes through a copy of your module by itself, takes pictures and closes again. It takes a minute or two and makes no sound.
+
+- **It asks the game, not us.** The game itself counts who and what is in each area. What your module has and the game doesn't show stands in red at the top.
+- **It goes where you worked:** first to the areas that are new or changed, to at most twelve places. At the end it opens a shop, and lets somebody talk.
+- **All pictures come back on one sheet.** Look at each one: a program counts well, but only you see that a chair looks at the wall.
+- Your characters, your settings and your module stay as they are. The walk has a folder and a character of its own, and both are away again afterwards.
+
+**For an agent** it is `show_in_game("play")`, `show_in_game("choose")` for a character that the user picks, and `show_in_game("check")` for the walk. That one brings the lines and the sheet, so an agent can test its own work in the real game, mend it and test once more. Each start asks the user first.
 
 ## Play it with others
 

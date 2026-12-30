@@ -496,6 +496,10 @@ dialog .answers button.first { border-color: var(--gold); }
 dialog.hand { width: min(600px, 92vw); max-width: none; }
 dialog.hand ul { margin: 10px 0 14px; padding-left: 20px; }
 dialog.hand li { margin: 5px 0; }
+dialog.hand.walk { width: min(980px, 96vw); }
+dialog.hand .walked { display: block; width: 100%; margin: 6px 0 14px; border: 1px solid var(--line); border-radius: 9px; }
+dialog.hand .wrong li { color: var(--bad); }
+dialog.hand .well { max-height: 24vh; overflow-y: auto; padding-right: 14px; font-size: 13px; color: var(--soft); }
 dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; background: var(--over); }
 dialog p + p { margin-top: 8px; }
 .tries > button, .tries .spells button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; margin: 5px 0; padding: 7px 11px; border: 1px solid var(--edge); border-radius: 7px; text-align: left; font-size: 13.5px; }

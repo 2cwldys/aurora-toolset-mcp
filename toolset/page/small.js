@@ -123,11 +123,12 @@ export async function lookOf(kind, code) {
 /** This page among all that show the same module: another one hears what is done here, and this one needn't. The frame beside.js has the name of the page around it */
 export const ME = new URLSearchParams(globalThis.location?.search ?? '').get('page') ?? Math.random().toString(36).slice(2, 12);
 /** Something is done to the module, with a tool of the engine -> what it says. It throws what went wrong */
-export async function call(tool, given = {}, more = {}) {
-  const { text, wrong } = await got(await fetch('call', { method: 'POST', body: JSON.stringify({ tool, given, page: ME, ...more }) }).catch(lost));
+export async function answerOf(tool, given = {}, more = {}) {
+  const { text, wrong, pictures } = await got(await fetch('call', { method: 'POST', body: JSON.stringify({ tool, given, page: ME, ...more }) }).catch(lost));
   if (wrong) throw new Error(text.replace(/^Error executing tool \w+: (?:\w+Error: )?/, ''));
-  return text;
+  return { text, pictures };
 }
+export const call = async (...all) => (await answerOf(...all)).text;
 /** A file of this computer goes to the engine as it is, with others of the same pile -> {folder: where they lie} */
 export const put = async (pile, file) => got(await fetch(`put/${pile}/${encodeURIComponent(file.name)}`, { method: 'POST', body: file }).catch(lost));
 /** do: 'open' lays a script into the person's own editor, 'end' takes it back from there, see outside.mjs */

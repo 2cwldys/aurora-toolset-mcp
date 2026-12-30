@@ -231,7 +231,7 @@ async function known(uri) {
 
 /** A person did something. first: it is said in words, and wants to be shown before it is made. Everything else a person does with their own hand */
 async function called({ tool, given = {}, said = '', hand = '', first = false, page = '' }, far = false) {
-  if (far && tool === 'show_in_game' && ['play', 'choose'].includes(given.how)) throw new Error('That opens the game on your computer. Press it there.');
+  if (far && tool === 'show_in_game' && ['play', 'choose', 'check'].includes(given.how)) throw new Error('That opens the game on your computer. Press it there.');
   if (tool !== 'open_module' || given.back_to) await again();
   const got = await engine.call(tool, given, { ...(first === true ? {} : { hand: hand || String(tool).replaceAll('_', ' ') }), ...(said ? { said } : {}) });
   if (tool === 'open_module' && !got.wrong) {

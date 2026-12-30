@@ -5,7 +5,7 @@ Nothing of the user's is changed: not their module, not their characters, not th
     planned(files, haks)            -> [Stop]: the best places to look from, a merchant and somebody to talk to
     walks(files, haks, stops, ...)  -> Walk: the rows that the script wrote, the pictures, and why it ended early if it did
     told(walk, stops, files)        -> lines about what is there, and what isn't
-    sheet(walk, stops)              -> all its pictures on one"""
+    sheet(walk, stops, files)       -> all its pictures on one"""
 import contextlib
 import math
 import os
@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections import Counter
 from pathlib import Path
 from typing import NamedTuple
 
@@ -24,6 +25,7 @@ import hakbox
 import modfile
 import module_check
 import owntext
+import palette
 import progress
 import realgame
 import scenes
@@ -294,18 +296,26 @@ def walks(files, haks, stops, folder, begins=BEGINS, each=EACH, stopped=lambda: 
     return Walk(rows, pictures, "" if any(row["what"] == "over" for row in rows) else why, time.monotonic() - began)
 
 
+def titles(files):
+    """{an area: the name that people know}. With its file behind it if two have the same one, and only its file if it has none"""
+    out = {name[:-4]: palette.spoken(module_check.load_gff(data)[0].get("Name")) or name[:-4] for name, data in files.items() if name.endswith(".are")}
+    many = Counter(out.values())
+    return {area: title if many[title] == 1 else f"{title} ({area})" for area, title in out.items()}
+
+
 def counted(git):
     """How many of each kind a script of the game can find in an area. What is static is only a picture to it"""
     return {kind: sum(not (kind == "placeable" and entry.get("Static")) for entry in git.get(word, ())) for kind, word in COUNTED.items()}
 
 
-def sheet(done, stops, wide=560):
+def sheet(done, stops, files, wide=560):
     """The pictures side by side, each with its number and what it is about"""
+    names = titles(files)
     rows, across = [], 1 if len(done.pictures) == 1 else 2 if len(done.pictures) < 7 else 3
     for n, image in sorted(done.pictures.items()):
         page = Image.new("RGB", (wide, round(wide * image.height / image.width) + 24), "#14161c")
         page.paste(image.resize((wide, page.height - 24), Image.LANCZOS), (0, 24))
-        ImageDraw.Draw(page).text((6, 4), f"{n}  {stops[n - 1].called or stops[n - 1].tag}, {stops[n - 1].area}", "#e8dcc0", ImageFont.load_default(14))
+        ImageDraw.Draw(page).text((6, 4), f"{n}  {stops[n - 1].called or stops[n - 1].tag}, {names.get(stops[n - 1].area, stops[n - 1].area)}", "#e8dcc0", ImageFont.load_default(14))
         rows.append(page)
     high = max(page.height for page in rows)
     whole = Image.new("RGB", (across * wide + 8 * (across - 1), -(-len(rows) // across) * (high + 8) - 8), "#000000")
@@ -327,26 +337,28 @@ def told(done, stops, files):
     lines, wrong = [], [f"{done.why}."] if done.why else []
     if first:
         lines.append(f"Version {first['words'].rpartition(' ')[2]} of the game loaded the module and let a player in.")
-    many = lambda one, n: f"{n} {one}{'s' * (n != 1)}"
+    many, names = lambda one, n: f"{n} {one}{'s' * (n != 1)}", titles(files)
     for row in done.rows:
+        area = row["area"] if row["what"] != "seen" else stops[row["stop"] - 1].area
+        place = names.get(area, area)
         if row["what"] == "area":
             has = {kind: int(n) for kind, n in re.findall(r"(\w+) (\d+)", row["words"])}
             should = counted(module_check.load_gff(files[f"{row['area']}.git"])[0]) if f"{row['area']}.git" in files else {}
             fewer = [f"{many(kind, n)}, but only {has.get(kind, 0)} there" for kind, n in should.items() if has.get(kind, 0) < n]
             still = sum(bool(entry.get("Static")) for entry in module_check.load_gff(files[f"{row['area']}.git"])[0].get("Placeable List", ())) if should else 0
             here = [many(kind, n) for kind, n in should.items() if n] + [f"{many('thing', still)} that only stand{'s' * (still == 1)} there"] * bool(still)
-            (wrong if fewer else lines).append(f"{row['area']}: " + (f"the module has {'; '.join(fewer)}." if fewer else f"all is there: {', '.join(here) or 'nothing stands in it'}."))
+            (wrong if fewer else lines).append(f"{place}: " + (f"the module has {'; '.join(fewer)}." if fewer else f"all is there: {', '.join(here) or 'nothing stands in it'}."))
         elif row["what"] == "never":
             wrong.append(f"{row['words']}: the player never came there.")
         elif row["what"] == "seen":
             stop = stops[row["stop"] - 1]
             who = stop.called or stop.tag or "the place"
             if stop.tag and not row["there"]:
-                wrong.append(f"Stop {row['stop']}, {stop.area}: {who} isn't there.")
+                wrong.append(f"Stop {row['stop']}, {place}: {who} isn't there.")
             elif stop.act == "talk" and not row["talks"]:
-                wrong.append(f"Stop {row['stop']}, {stop.area}: {who} doesn't talk.")
+                wrong.append(f"Stop {row['stop']}, {place}: {who} doesn't talk.")
             else:
-                lines.append(f"Stop {row['stop']}, {stop.area}: {who}" + {"talk": " talks to the player", "shop": " opens the shop"}.get(stop.act, "") + ".")
+                lines.append(f"Stop {row['stop']}, {place}: {who}" + {"talk": " talks to the player", "shop": " opens the shop"}.get(stop.act, "") + ".")
             if row["stop"] in done.pictures and dark(done.pictures[row["stop"]]):
                 wrong.append(f"Stop {row['stop']}: nothing can be seen on its picture.")
     return [*lines, *(f"WRONG: {one}" for one in wrong)], bool(first) and not wrong
