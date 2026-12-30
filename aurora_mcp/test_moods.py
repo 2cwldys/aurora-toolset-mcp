@@ -35,6 +35,9 @@ class Skies(unittest.TestCase):
     def fields(self, words, **now):
         return moods.mood(words, True, {"DayNightCycle": 1, "SkyBox": 1, **now}).fields
 
+    def test_noon_heat_and_nightfall(self):
+        self.assertEqual((moods.mood("noon, very hot", True).unknown, moods.mood("it is getting dark", True).told), ([], ["light as in Scheme3"]))  # the third is that of a sunset
+
     def test_the_sky_goes_with_the_weather(self):
         for words, now, sky in (("overcast and gloomy", 1, 2), ("a thunderstorm", 1, 2), ("a sunny day", 2, 1), ("rain", 3, None), ("snow", 1, 4), ("sunset", 1, None), ("a clear sky", 0, 1), ("overcast", 0, None), ("no sky, dark", 1, 0), ("without a sky", 1, 0)):
             self.assertEqual(self.fields(words, SkyBox=now).get("SkyBox"), sky, words)
