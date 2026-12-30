@@ -5,11 +5,11 @@ call: make_person(who="King Aldric: an old king with a white beard in a crimson 
 call: make_thing(what="a golden goblet with a red gem", name="Goblet of Aldric", area="Royal Hall", next_to="King Aldric")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, things shelf.MAKERS
-accepted: after update 383, 2026-12-27, 15c3b08c: the small made-up game has one thing for each kind of furniture that is known: there are twelve more, so the row of our own thing comes later
 accepted: after update 383, 2026-12-27, de3ad0f6: white hair is seen in the portrait first now: of the two men that the small game has, the gray one is taken and not the blond one. In the installed game it is an old man with a white beard
 accepted: after update 520, 2026-12-28, c6f31356: White hair is row 17 of the game's palette now: it is white and still has shadows, row 16 is one white blot
 accepted: after update 598, 2026-12-29, 5f2614a9: the made-up game knows six more things that rooms are furnished with, so the next free row of its placeables is another one
 accepted: after update 626, 2026-12-30, 0fe69651: The small made-up game has one more piece of furniture, the torch that stands by itself, so a new thing gets the next number
+accepted: after update 647, 2026-12-30, 1a372cad: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Keep, 8 x 8 tiles
@@ -205,7 +205,7 @@ module
     placeable x3_plc_bench003: at 20.2 11.8, 0°, 0.80 times as large
     placeable x3_plc_bench003: at 20.2 18.2, 180°, 0.80 times as large
     placeable x3_plc_bench003: at 20.2 20.4, 0°, 0.80 times as large
-    placeable x3_plc_statuec: at 5.6 12.5, 90°
+    placeable x3_plc_statuec: at 5.6 11.8, 90°
     placeable x3_plc_statuec: at 5.6 17.0, 90°
     placeable x3_plc_statuec: at 11.2 5.6, 180°
     placeable x3_plc_statuec: at 11.2 24.4, 0°
@@ -213,7 +213,7 @@ module
     placeable x3_plc_statuec: at 16.2 24.4, 0°
     placeable x3_plc_statuec: at 24.4 9.5, 270°
     placeable x3_plc_statuec: at 24.4 20.5, 270°
-    placeable x3_plc_torch003: at 5.4 11.2, 90°
+    placeable x3_plc_torch003: at 5.4 10.5, 90°
     placeable x3_plc_torch003: at 5.4 18.2, 90°
     placeable x3_plc_torch003: at 9.0 5.4, 180°
     placeable x3_plc_torch003: at 9.0 24.6, 0°

@@ -1087,6 +1087,31 @@ class Furnishing(unittest.TestCase):
         done, go = job([area], {**whole.area_files(plan.drv.check.kept, area), f"{area}.git": plan.drv.check.kept[f"{area}.are"]})
         self.assertEqual((go(), done), ([], [("folder", names)]))
 
+    def test_what_a_room_brings_by_itself_leaves_a_way_too(self):
+        """In one room of six the recipe shut a corner off: the bench of a judge from wall to wall, a row of chests"""
+        ground = SimpleNamespace(ground=SimpleNamespace(haks=()), tile=lambda col, row: ("hall", 0, 0.0) if (col, row) == (0, 0) else None, walls=lambda *_: [])
+        with mock.patch.object(space, "floor", lambda *_: [0.0] * space.CELLS ** 2):
+            seen = []
+            def recipe(a):
+                a.stand("bookcase", 3, 6)
+                seen.append((a.guards, a.stand("long table", 5, 5) is None, a.surely(lambda: a.stand("long table", 5, 5)), a.guards))
+            with mock.patch.object(arrange.Layout, "closes", lambda self, those, seat=None: setattr(self, "refused", True) or True), mock.patch.object(space, "Space", lambda ground: ground):  # nothing leaves a way
+                layout = interiors.furnish(ground, {(0, 0)}, [(5.0, 0.0)], "a study", recipe=recipe, store=furniture.Store())
+        guarded, refused, table, still = seen[0]
+        self.assertEqual((guarded, refused, still, layout.guards), (True, True, True, False))
+        self.assertEqual([thing.role for thing in layout.new], ["long table"])  # what the room is about comes all the same
+        self.assertIs(layout.new[0], table)
+        for words in ("a tavern", "a treasury", "a courtroom", "a classroom", "a prison"):
+            _, _, layout, _ = self.hall(words)
+            before, after = arrange.Walked(layout.room), arrange.Walked(layout.room)
+            before.follow([])
+            after.follow(layout.things)
+            starts = [(x + 2 * way[0], y + 2 * way[1]) for x, y, way in layout.room.doors]
+            near = lambda walked: {number for cell, number in walked.of.items() if any(math.dist(layout.room.spot(cell), start) < 1.3 for start in starts)}
+            was, now = near(before), {-1, *near(after)}
+            lost = collections.Counter(after.of[cell] for cell, number in before.of.items() if number in was and after.of.get(cell, -1) not in now)
+            self.assertLess(max(lost.values(), default=0), arrange.PART, words)
+
 
 class Tools(unittest.TestCase):
     """The server's own tools with the shelf as it is: only the module and what the game would give are made up"""
@@ -1207,9 +1232,10 @@ class Tools(unittest.TestCase):
     def test_above_the_fireplace(self):
         """It hung at the other end of the hall, and a second fireplace was built"""
         self.court(rooms="a study")
-        said, new = self.added("a portrait of the late master Corwin hangs above the fireplace")
-        fires, (picture,) = [one for one in self.stands() if one[0] == "fireplace"], [one for one in new if one[0] == "painting"]
+        said, _ = self.added("a portrait of the late master Corwin hangs above the fireplace")
+        fires = [one for one in self.stands() if one[0] == "fireplace"]
         self.assertEqual(len(fires), 1, said)
+        picture = min((one for one in self.stands() if one[0] == "painting"), key=lambda one: math.dist(one[1:3], fires[0][1:3]))  # one that hangs there already is it, too
         self.assertLess(math.dist(picture[1:3], fires[0][1:3]), 1.5)
         self.assertNotIn("NOT as said", said)
 

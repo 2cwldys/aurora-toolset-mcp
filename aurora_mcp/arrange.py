@@ -364,10 +364,10 @@ class Layout:
         return (far, along, degrees(bay.way)) if bay.way[0] else (along, far, degrees(bay.way))
 
     # ---- floor -------------------------------------------------------------------------------------
-    def free(self, those, at_wall=False):
+    def free(self, those, at_wall=False, guarded=True):
         """Whether nothing stands on these cells and nobody has to pass there. at_wall: some of them may be beyond the floor"""
         inside = those & self.room.high.keys()
-        return bool(inside) and (at_wall or len(inside) == len(those)) and not inside & self.ways and not those & self.taken and not those & self.reach and not inside & self.aisle and self.level(inside) and not (self.guards and self.closes(those))
+        return bool(inside) and (at_wall or len(inside) == len(those)) and not inside & self.ways and not those & self.taken and not those & self.reach and not inside & self.aisle and self.level(inside) and not (guarded and self.guards and self.closes(those))
 
     def closes(self, those, seat=None):
         """Whether something on these cells cuts off a part of the room to which one could walk before, on a way of 1 m: one where somebody can be, or where a seat stands. seat: (x, y) where somebody will
@@ -479,7 +479,7 @@ class Layout:
                         continue
                     for along, off in self.along(bay, piece.wide):
                         x, y, turn = self.at_bay(bay, piece, along)
-                        if not self.free(cells(x, y, piece.wide, piece.deep, turn), at_wall=True):
+                        if not self.free(its := cells(x, y, piece.wide, piece.deep, turn), at_wall=True, guarded=False):
                             continue
                         ahead = (piece.deep + before) / 2
                         strip = cells(x - bay.way[0] * ahead, y - bay.way[1] * ahead, piece.wide * 0.8, before, turn)
@@ -487,8 +487,8 @@ class Layout:
                             continue
                         worth = self.worth(self.frame.of(x, y), [self.frame.of(thing.x, thing.y) for thing in out], near, apart)
                         if worth is not None and (best is None or worth - 0.8 * off + 0.2 * min(bay.end - bay.start, 5) > best[0]):
-                            if self.guards and role == "desk" and self.closes(cells(x - bay.way[0] * 0.5, y - bay.way[1] * 0.5, piece.wide, piece.deep + 1.0, turn), (x - bay.way[0] * 1.2, y - bay.way[1] * 1.2)):  # with its chair
-                                continue
+                            if self.guards and (self.closes(its) or role == "desk" and self.closes(cells(x - bay.way[0] * 0.5, y - bay.way[1] * 0.5, piece.wide, piece.deep + 1.0, turn), (x - bay.way[0] * 1.2, y - bay.way[1] * 1.2))):
+                                continue  # a desk with its chair. Asked for each spot of a wall, and not only for the best one, it took as long as all the rest
                             best = worth - 0.8 * off + 0.2 * min(bay.end - bay.start, 5), x, y, turn
             best = best or not self.walls and self.at_edge(piece, near)
             if not best:
@@ -732,7 +732,18 @@ class Layout:
 
     def key(self, role, u, v, turn=None, more=0.0):
         """What a room is about: as near to this spot of the frame as there is room -> it or None"""
-        return next(iter(self.near(role, u, v, 1, turn, more=more)), None)
+        return next(iter(self.surely(lambda: self.near(role, u, v, 1, turn, more=more))), None)
+
+    def surely(self, some):
+        """What a room is about comes also where it leaves only a narrow way, if there is no better spot: no council without its table. some: puts it there -> what that gives"""
+        self.refused, guards = False, self.guards
+        if (made := some()) or not guards or not self.refused:
+            return made
+        self.guards = False
+        try:
+            return some()
+        finally:
+            self.guards = guards
 
     def own_tables(self, chair="stool"):
         """The tables that the tileset has put into the room get two to four seats each and something to drink -> how many"""
