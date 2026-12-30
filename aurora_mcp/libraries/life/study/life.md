@@ -53,6 +53,7 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"A bard plays the lute"* | With free hands. A bard who only sits there has a rapier |
 | *"on the bridge", "next to the smithy", "on the green"* | Where in a village: the bridge is where the road crosses the stream, the smithy the place with the anvil, and the green the open middle between the houses |
 | *"by day ... at night sleeps in the inn"*, *"in the Old Mill"* | A day and a night place. The night may be in another area by its name, and if doors lead there, they walk |
+| *"works at noon and sleeps at night"*, *"hides by day behind the barrels"* | The time belongs to what stands beside it, before or behind it. Afterwards each half is looked for where it belongs: the day where they stand, the night where they go |
 | *"Tobin sleeps in the hut at night"* | Only the night is said, so his day stays as it is. If the hut has no inside yet, it gets one, with a bed |
 | *"lurks at the edge of the wood"*, *"hides among the trees"* | The tiles know where trees stand. Four of them or more together are a wood, one tree at a campfire isn't |
 | *"greets dwarves with ...", "runs away when attacked"* | How they react to players |
