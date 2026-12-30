@@ -58,6 +58,19 @@ class Deeds(unittest.TestCase):
     def states(self, wish, files):
         return [one.state for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind in ("doing", "talk")]
 
+    def test_guarded_by_is_a_deed_that_can_be_checked(self):
+        """"The well is guarded by two beggars": "guarded by" was left over, and nobody knew whether it had been done"""
+        well, two = thing("Well", 10, 10), lambda x, does: [somebody("Beggar", x + n, 11, does) for n in (0, 1)]
+        for wish in ("The well is guarded by two beggars.", "The well, guarded by two beggars, is deep."):
+            self.assertEqual(self.states(wish, area(well, *two(10, "guard"))), [THERE], wish)
+            self.assertEqual(self.states(wish, area(well, *two(40, "guard"))), [WRONG], wish)
+            self.assertEqual(self.states(wish, area(well, *two(10, "sleep"))), [WRONG], wish)
+        wish = "A thief followed by two beggars waits."
+        thief = somebody("Thief", 10, 10, "stand")
+        self.assertEqual(self.heard(wish), [("followed by", "doing", "two beggars"), ("waits", "doing", "A thief")])
+        self.assertEqual(self.states(wish, area(thief, *two(11, "stand"))), [THERE, THERE])
+        self.assertEqual(self.states(wish, area(thief, *two(40, "stand"))), [WRONG, THERE])
+
     def test_whom_somebody_does_it_to_is_somebody_too(self):
         """The merchant whom a bandit robs ended the words of the deed, and "brushes" of a groom was looked for above his head, though he is seen working"""
         groom, bandit = "A groom brushes a horse.", "A bandit robs a merchant."

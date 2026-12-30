@@ -178,14 +178,27 @@ THERE_THEN = re.compile(rf"(?:(?:{groups.AT})\s+)?(?:the|an?|his|her)\s+(?:[\w'�
 
 @functools.lru_cache(16)
 def retold(wish):
-    return whoswho.told(wish, somebody)
+    beasts = functools.cache(lambda: {naming.singular(row["path"][-1].lower().split()[-1]) for row in with_ours(wish, rows()) if row["path"][-1].split()})
+    return whoswho.told(wish, somebody, lambda noun: naming.singular(noun.lower()) in beasts())
 
 
 VERB_BEFORE = re.compile(r"(?:(?<![\w'’-])(?!(?:them|these|those)\b)(?:[A-ZÀ-Þ][\w'’-]+|he|she|they)\s+|\band\s+)(?:wears?|ha(?:s|ve)|carr(?:ies|y)|holds?|(?:is|are)\s+(?:wearing|carrying|holding|dressed\s+in|clad\s+in))\s+$", re.I)
 
 
+def put_back(wish, so_far):
+    """A wish with the words of each thing that somebody guards: demands.apart took "a pearl on a pedestal" out of it, and of "a temple with a pearl on a pedestal, guarded by two lizardmen" the temple was left to be guarded"""
+    for by in whereto.DONE_BY.finditer(wish):
+        till = by.start("all")
+        for one in sorted((one for one in so_far if one.kind == "thing" and one.start >= 0), key=lambda one: -one.start):  # "a pearl", "on" and "a pedestal" may be three
+            end = one.start + len(one.words)
+            if end <= till and wish[one.start:end].isspace() and re.fullmatch(r"[\s,]*(?:(?:on|in|under|behind|beside|before|near|that|which|is|are|stands?|lies?)\s+)*", wish[end:till]):
+                wish, till = wish[:one.start] + one.words + wish[end:], one.start
+    return wish
+
+
 def hears(wish, so_far=()):
     """[Demand] about people, in the user's own words: whoswho.py brings what they said into one form, and here it goes back into theirs"""
+    wish = put_back(wish, so_far)
     plain, titled = retold(wish)
     before, words, out = [], {}, []
     for one in so_far:

@@ -46,6 +46,7 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"A sailor tells of the storm that sank his ship"*, *"an old soldier tells how he lost his leg"* | A talk about it. What is only told is not there: no storm in the tavern, and no ship |
 | *"The sheep bleat"*, *"the cows moo"*, *"a horse neighs"* | One reads it above them now and then, and hears it where the game has such a sound |
 | *"At his feet sits a jester, and at his side stands a queen"* | Beside the one you spoke of last, and close to him |
+| *"A merchant followed by a dog greets the guests"*, *"the king, accompanied by two knights, sits on the throne"*, *"a chest guarded by a troll"* | Whoever comes behind *by* stands beside or around the first one, and the rest of the sentence is about the first one: it is the merchant who greets |
 | *"A servant brings the king a cup of wine"*, *"a priest tells the children a story"* | They go to whoever gets it, turn to them, and one reads what they hold out |
 | *"And a fourth keeps watch"* | One more of those you spoke of |
 | *"Mira sits at the bar, Jorin at the table"* | Both sit. The second one does what the first one does, somewhere else |

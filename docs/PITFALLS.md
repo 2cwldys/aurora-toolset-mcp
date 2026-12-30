@@ -1342,6 +1342,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A merchant followed by a dog greets the guests" was a place called "Merchant Followed" with a dog that greets.** In "guarded by", "followed by", "accompanied by", "served by" and "surrounded by"
+  those who do something stand behind it, and the sentence goes on with whoever stood before. So whereto.DONE_BY names these words, and whoswho.by_them turns the sentence around before anybody else
+  reads it: "A merchant greets the guests, a dog stands beside the merchant". Each of several gets a deed of their own. demands.the_doer tells whose deed stands behind such words, for reactions, talks
+  and deeds alike: use it instead of "whoever was named last". A noun that no creature or trade is called stays as it is ("a pond surrounded by willows"). (test_whoswho,
+  WhosWho.test_what_somebody_behind_by_does_is_said_of_them, and test_settled, Settled.test_who_is_followed_by_a_dog_does_the_rest)
 - **"A cart with hay" was a cart and a heap of hay beside it, and "an organ beside the altar" stood anywhere.** make_thing knows both, what lies in a thing and what stands behind it, but the wish had
   been cut at "with" and at "stands" before it got there. Goods stay with their cart, barrel or sack, and a place with what stands there (`wished.LADEN`, `wished.BEHIND_IT`;
   test_wished.Wished.test_what_is_in_it_and_where_it_stands_belong_to_it).

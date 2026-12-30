@@ -18,6 +18,7 @@ import rooms
 import roomsense
 import ships
 import terrain
+import whereto
 from demands import Demand
 from shelf import bench
 
@@ -65,7 +66,7 @@ MADE = re.compile(r"^\W*(?:please\s+)?(?:(?:can|could|would) you\s+)?(?:please\s
                   r"(?=\s*:|\s+(?:with|after|before|for|full of|where|in|on|at|near|under|during|by)\b(?=[^.;!?\n]*:))", re.I)  # "make a hospital after a battle: ten beds": whatever stands before the list is the place
 FETCHED = re.compile(r"\b(?:carr(?:y|ies|ying)|bring(?:s|ing)?|drink(?:s|ing)?|fetch(?:es|ing)?|pours?|beg(?:s|ging)? for|asks? for|buckets? of|full of|hear(?:s|ing)?)\s+(?:(?:the|some|fresh|cold|hot)\s+)*$", re.I)  # two nurses who carry water need no lake
 CHAMBERS = re.compile(rf"\b(?P<many>{demands.NUMBER.pattern})\s+(?:[\w-]+\s+)?(?:chambers|rooms|halls|caves|caverns|cells)(?:\s+in\s+a\s+(?:row|line|circle|ring))?\b", re.I)
-BEGINS = re.compile(r"^\W*(?:please\s+)?(?P<what>(?:an?|the)\s+(?:(?!\b(?:and|who|that|which|where|with|in|on|at|by|of|for)\b)[\w'’-]+\s*?){1,4}?)(?=\s*:|\s+(?:with|where|in|on|at|by|near|under|during|full of)\b)", re.I)  # whatever a wish begins with is its place, if it names no other one
+BEGINS = re.compile(rf"^\W*(?:please\s+)?(?P<what>(?:an?|the)\s+(?:(?!\b(?:and|who|that|which|where|with|in|on|at|by|of|for)\b|{whereto.BY})[\w'’-]+\s*?){{1,4}}?)(?=\s*:|\s+(?:with|where|in|on|at|by|near|under|during|full of)\b|\s+{whereto.BY})", re.I)  # whatever a wish begins with is its place, if it names no other one
 ALL_ALONE = re.compile(r"^\W*(?P<what>(?:an?|the)\s+(?:(?!\b(?:and|who|that|which|where|with|in|on|at|by|of|for)\b)[\w'’-]+\s*?){1,3}?)\s*[.!\n](?=\s*\S)(?P<there>(?=[^.!?\n]*\b(?:there|here|inside|in it)\b))?", re.I)  # a whole sentence of its own
 NEARBY = re.compile(rf"(?:\s+(?:by|near|beside)\s+(?:the|an?)\s+(?:[\w'’-]+\s+){{0,2}}?{NOUNS}(?![\w'’-]))?", re.I)  # "a frobnicary by the pond" is no pond
 DOING = re.compile(rf"^(?:an?|the)\s.*\s(?!\w*(?:works|barracks|gallows|ss|us|is)\b)\w+s(?:\s+(?:here|there|alone|together|now|still|always|again|upstairs|outside|inside))?$|\s{demands.STANDS}$", re.I)  # "a king sits at the table", "an old miller lives here with": it begins with somebody who does something

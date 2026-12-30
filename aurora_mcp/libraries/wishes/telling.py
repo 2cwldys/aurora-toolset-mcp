@@ -398,7 +398,7 @@ def settles(wish, some):
             talk.first.append(f"{capital(begs['what'].strip())}! Please, only a little {begs['what'].strip()}!")
             talk.replies.append(line("I'll see what I can do.", line("Bless you.")))
     for one in folk:
-        if GREETS.search(re.split(r"[.;!?\n]", wish[one.end:])[0]) and not any(other.start > one.start and other.start < one.end + GREETS.search(wish[one.end:]).start() for other in folk):
+        if (hello := GREETS.search(re.split(r"[.;!?\n]", wish[one.end:])[0])) and demands.the_doer(wish, folk, one.end + hello.start()) is one:
             talk_of(one)
     asked = {n: favor(wish, some, talk_of, folk, one) for n, one in enumerate(some) if one.kind == "quest" and not tasks.QUEST.search(one.words)}
     quests = [n for n, one in enumerate(some) if one.kind == "quest" and n not in asked and not ready.calls(one.how)]  # one that is all in its own words has its call already

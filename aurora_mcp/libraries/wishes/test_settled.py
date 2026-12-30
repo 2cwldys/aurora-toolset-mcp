@@ -39,6 +39,26 @@ def every(line):
 
 
 class Settled(unittest.TestCase):
+    def test_what_was_heard_as_a_whole_is_guarded_too(self):
+        """The two who guard a pearl guarded the temple: the words of the pearl were gone from the wish"""
+        wish = "A temple with a pearl on a pedestal, guarded by two guards with tridents. A priestess prays at the altar."
+        self.assertEqual(self.lines(wish), ["two guards with tridents guard the pearl", "A priestess prays at the altar"])
+
+    def test_who_is_followed_by_a_dog_does_the_rest(self):
+        """The dog greeted the guests, the wizard who guards a chest stood in the hall instead of the chest, and a merchant who greets shared a line with whoever came behind him"""
+        folk = lambda wish: [(one.words, one.about) for one in self.of(wish) if one.kind in ("doing", "talk")]
+        wish = "A merchant followed by a dog greets the guests."
+        self.assertEqual(self.lines(wish), ["A merchant waits", "a dog stands beside the merchant"])
+        self.assertEqual(folk(wish), [("followed by", "a dog"), ("greets the guests", "A merchant"), ("greets the guests", "A merchant")])
+        self.assertIn('speaker="merchant"', self.hows(wish, "talk")[0])
+        self.assertEqual(self.of(wish, "area"), [])
+        wish = "A chest guarded by a knight and a wizard stands in the hall."
+        self.assertEqual(self.lines(wish), ["a knight guards the chest", "a wizard guards the chest"])
+        self.assertEqual(folk(wish), [("guarded by", "a knight")])
+        self.assertEqual(self.lines("The gate is guarded by two soldiers with halberds and a dog."), ["two soldiers with halberds guard the gate", "a dog guards the gate"])
+        self.assertEqual(self.lines("A merchant greets the guests, and a dog sleeps."), ["A merchant waits", "a dog sleeps"])
+        self.assertEqual(folk("The hall is guarded by a troll, and a merchant waits before it."), [("guarded by", "a troll"), ("waits before it", "a merchant")])
+
     def test_at_his_feet_may_come_first(self):
         """Of "at his feet sits a jester, and a servant brings the king wine" it was the jester who brought it, and "at his side stands a queen" asked for a market stall"""
         wish = "A throne room. A king sits on the throne. At his feet sits a jester, and a servant brings the king a cup of wine."

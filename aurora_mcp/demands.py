@@ -10,6 +10,7 @@ from typing import NamedTuple
 import colortext
 import furniture
 import naming
+import whereto
 from module_check import load_gff
 from shelf import Hook
 
@@ -223,6 +224,8 @@ def tales(some):
 TOLD_OF = re.compile(r"\b(?:tells?|knows?|speaks?|talks?|whispers?|warns?|dreams?|asks?|confess(?:es)?|complains?)\s+(?:[\w'’]+\s+){0,3}?(?:of|about|for|where)\s+(?:(?:an?|the|his|her|their|my|its)\s+)?$", re.I)
 
 
+ONE_ALONE = re.compile(r"(?:^|[.;!?\n]\s*)(?:an?\s+(?:[a-z-]+\s+){0,4}?(?!(?:who|that|which|and|or)\b)[\w'’-]+|(?-i:[A-ZÀ-Þ][\w'’-]+))\s+$", re.I)
+AND_ANOTHER = re.compile(rf"\s*(?:,|,?\s*\band\b)\s*(?:an?|the|his|her|their|{NUMBER.pattern})\s", re.I)  # "A merchant greets the guests, a dog sleeps": without a word between them both would sleep
 SUBJECT = re.compile(r"(?:^|[.;!?\n]\s*)(?:the|his|her|their|our|my)\s+(?:[a-z-]+\s+){0,3}?[\w'’-]+\s+$", re.I)  # "The mayor greets everybody": without anything that he does he would be somebody who is only spoken of
 
 
@@ -247,7 +250,7 @@ def apart(wish, before=()):
             if one.kind == "thing" and TOLD_OF.search(wish[:one.start]):
                 continue  # "a monk knows of a hidden door" asks for his words, and for no door
             out.append(one)
-            does = "waits" if one.kind in ("talk", "doing") and len(one.words) > 6 and SUBJECT.search(left[:one.start]) else ""
+            does = "waits" if one.kind in ("talk", "doing") and len(one.words) > 6 and (SUBJECT.search(left[:one.start]) or ONE_ALONE.search(left[:one.start]) and AND_ANOTHER.match(wish, one.end)) else ""
             ends = "." if re.search(r"[.!?]['\"”’]$", one.words) and re.match(r"\s+[A-ZÀ-Þ]", wish[one.end:]) else " "  # 'greets everybody with "Welcome!" Berta is a baker'
             if (at := who_is_greeted(one, wish)) > 6:
                 left = left[:one.start] + "beside".ljust(at) + left[one.start + at:]
@@ -276,6 +279,27 @@ def without(text, some):
             before += ","
         text = before + after
     return text.strip() if any(word.lower() not in SMALL for word in re.findall(r"[^\W_][\w'’-]*", text)) else ""  # not "please" alone
+
+
+def the_doer(wish, folk, at):
+    """The one of these who does what stands at this place: whoever is told of last before it, and in "a merchant followed by a dog greets the guests" the merchant. None if nobody is"""
+    those = [one for one in folk if one.start < at]
+    if those and not re.search(r"[^\s,]", re.sub(r"^\s+(?:with|in)\s+[^.,;:!?\n]*", "", wish[those[-1].end:at])) and (first := behind_by(wish, those)) and first[0]:
+        return first[0]
+    return those[-1] if those else None
+
+
+def behind_by(wish, those):
+    """(who is told of before "followed by" or None,) if the last one of these stands behind such a word: what comes next is no longer said of the dog. "A chest guarded by a knight and a wizard" has nobody before it.
+    None if the last one is told of for himself"""
+    first = len(those) - 1
+    while first >= 0 and not (by := whereto.by_whom(wish, those[first].start)):
+        if not first or not re.fullmatch(r"(?:\s+(?:with|in)\s+[^.,;:!?\n]*?)?\s*(?:,\s*(?:and\s+)?|\band\s+)", wish[those[first - 1].end:those[first].start], re.I):
+            return None
+        first -= 1
+    if first < 0 or by["is"]:  # "it is guarded by a troll, and a merchant waits": that sentence is over
+        return None
+    return those[first - 1] if first and not re.search(r"[.;:!?\n]", wish[those[first - 1].end:by.start()]) else None,
 
 
 def heard_by(hears, text, before, wish, so_far):

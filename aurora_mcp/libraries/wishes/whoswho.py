@@ -7,6 +7,7 @@ from typing import NamedTuple
 import cast
 import demands
 import groups
+import whereto
 
 ONE = rf"(?!{cast.NO_NAME}\b)[A-ZÀ-Þ](?:[\w-]|['’](?!s\b))*[a-zà-ÿ]"
 NAME = rf"(?:(?:Mrs?|Dr|St)\.\s+)?{ONE}(?:\s+(?:(?:the|of|von|van|de)\s+)?{ONE})*(?![\w'’-])"
@@ -56,6 +57,12 @@ WITH_RANK = re.compile(rf"(?:{RANK}|{'|'.join(CLERGY)})\s+(?P<name>{ONE})")  # "
 WHERE = re.compile(r"\s+(?:around|round|on|at|in|over|upon)\s+(?:his|her|their|its)\s+(?:neck|head|(?:left |right )?hands?|shoulders?|face|feet|belt|back|collar|waist|hips?|side|arms?|fingers?|chest|brow)(?![\w-])", re.I)
 # "At his feet sits a jester": as "a jester sits at his feet"
 FEET_FIRST = re.compile(rf"{START}(?P<a>at)(?P<place>\s+(?:his|her)\s+(?:feet|side))\s+(?P<does>{demands.STANDS})\s+(?P<who>(?:(?!\b(?:and|but|while|who|that)\b)[^.,;:!?\n])*[\w'’-](?:\s+and\s+(?:an?|two|three|his|her)\s+(?:[\w-]+\s+)?[\w-]+(?=\s*(?:[.,;!?\n]|$)))?)", re.I)
+DEEDS = rf"(?!(?:hammers?|bows?|drums?|flutes?|lutes?)\b)(?:{cast.DOES}|is|are|hangs?|leads?)"
+WITH_THEM = re.compile(rf"\s+(?:with|in)\s+(?:(?!\b(?:who|that|which)\b)[^.,;:!?\n])+?(?=\s*(?:[.,;:!?\n]|$)|\s+and\s+(?:{demands.FIRST}|{DEEDS})\s"  # "with long swords in their hands", "in brown robes": as far as the next deed
+                       rf"|\s+{DEEDS}(?:\s*(?:[.,;:!?\n]|$)|\s+(?:{demands.FIRST}|at|in|on|by|to|near|beside|behind|under|from|around|through|with|over|into|every\w+|people|all|alone|there|here|\w+ly)\b)|\s+[a-z]+s\s+(?:an?|the|his|her|their|every(?:body|one)|all|people|those)\b)", re.I)
+THE_REST = re.compile(r"\s*,?(?P<rest>\s+(?!(?:and|or|but|who|that|which|with|in|on|at|of|from|while|where)\b)[a-z]+s?\b(?:(?!,?\s+(?:and|but|while)\s+(?:an?|the|two|three|his|her|their|it|he|she|they)\b)[^.,;:!?\n])*)")
+ITS_NOUN = re.compile(rf"(?<![\w'’-])(?P<first>an?|the|his|her|its|their|{demands.NUMBER.pattern})\s+(?P<noun>(?:(?!(?:and|or|of|with|in|on|at|by|as|that|which|who|to|for|from|behind|beside|under|near|is|are|stands?|lies?|hangs?|leads?|full|big|an?|the)\b)[\w'’-]+\s+){{0,3}}?(?!(?:and|or)\b)[\w'’-]+)(?=\s*(?:$|[.,;:!?\n]|(?:and|or|of|with|in|on|at|by|as|that|which|who|to|for|from|behind|beside|under|near|is|are|stands?|lies?|hangs?|leads?|full|big)\b))", re.I)
+BEHIND_A_WORD = re.compile(r"\b(?:on|in|at|of|as|by|under|near|beside|behind|from|to|before|over|around|against)\s+$", re.I)
 HAS = r"has(?!\s+(?:been|never|not|just|already|to|no|nothing|something|somebody|lost|found|gone|taken|stolen|hidden|come|seen|heard|fled|left|become|got|won|made|sworn|fallen|broken|forgotten|run|given|died|escaped|disappeared|vanished|arrived|returned|killed|worked|lived|waited|promised|refused|decided)\b)"  # "She has lost her slate" is nothing that she wears
 LATER = re.compile(rf"(?:^|(?<=[.!?;\n]))\s*(?:(?:But|And|Also),?\s+)?(?P<sub>{ONE}|He|She)\s+(?P<does>(?:wears|{HAS}|carries|holds|is\s+(?:wearing|carrying|holding|dressed\s+in|clad\s+in))\s+[^.!?;\n]+)", re.M)
 # "Marla stirs the soup and has red hair"
@@ -94,14 +101,16 @@ class Told(NamedTuple):
         return (there[0], there[-1] + 1) if there and there[-1] - there[0] < 2 * (end - start) else None
 
 
-def told(wish, somebody):
-    """The Told of a wish, and {a name: the same with its title}. somebody(noun) says whether that is a trade or a kind of people: "the village, Oakford, is a quiet place" tells of nobody"""
+def told(wish, somebody, beast=lambda noun: False):
+    """The Told of a wish, and {a name: the same with its title}. somebody(noun) says whether that is a trade or a kind of people: "the village, Oakford, is a quiet place" tells of nobody. beast(noun): whether it is an animal or a monster"""
     out = Told(wish, (*range(len(wish)),))
     for start, end, pieces in groups.each_apart(wish, somebody):  # "Mira wears a green dress, Jorin a blue coat", "Mira sits at the bar, Jorin at the table"
         out = out.put(start, end, *pieces)
     for hit in [*FEET_FIRST.finditer(out.text)][::-1]:
         if any(somebody(word) or cast.THERE_AT_HIS_FEET.fullmatch(word) for word in re.findall(r"[\w'’-]+", hit["who"].lower())):  # and not "at his side hangs a sword"
             out = out.put(*hit.span(), hit.span("who"), " ", hit.span("does"), " a", (hit.start("a") + 1, hit.end("a")), hit.span("place"))
+    for hit in [*whereto.DONE_BY.finditer(out.text)][::-1]:
+        out = by_them(out, hit, somebody, beast)
     out, titled = she_or_he(name_behind(out, somebody), somebody), {}
     for hit in [*HE_IS.finditer(out.text)][::-1]:  # "A smith works in the forge. He is Borin, an old dwarf"
         if one := only_one(out.text[:hit.start("sub")], somebody):
@@ -132,6 +141,61 @@ def told(wish, somebody):
         else:
             out = out.put(*hit.span())
     return out, titled
+
+
+def all_of_one(text, start, likes):
+    """The same as someone(), with every word for somebody that follows: "a skeleton knight" is one"""
+    end = someone(text, start, likes)
+    while end and (more := re.match(r"\s+([\w-]+)(?![\w'’-])", text[end:])) and likes(more[1]):
+        end += more.end()
+    return end
+
+
+def by_them(out, hit, somebody, beast):
+    """"A pearl on a pedestal, guarded by two lizardmen" as "a pearl on a pedestal, two lizardmen guard the pearl", and "a merchant followed by a dog greets them" as "a merchant greets them, a dog stands beside the merchant" """
+    likes, those_there = lambda noun: somebody(noun) or beast(noun), []
+    end = all_of_one(out.text, hit.end() + len(re.match(r"(?:(?:an?|the|one|his|her|its|their)\s+)?", out.text[hit.end():], re.I)[0]), likes)
+    begins = max((one.end() for one in re.finditer(r"[.;!?\n]\s*", out.text[:hit.start()])), default=0)
+    those = [one for one in ITS_NOUN.finditer(out.text[begins:hit.start()])]
+    if not end or not those and not re.search(r"\bit\s*$", out.text[begins:hit.start()], re.I):
+        return out
+    if those:
+        its = next((one for one in reversed(those) if not BEHIND_A_WORD.search(out.text[begins:begins + one.start()])), those[-1])
+        noun = its["noun"]
+    else:  # "It is guarded by ..": what the sentence before began with
+        before = [one for one in ITS_NOUN.finditer(out.text[:begins])]
+        last = max((one.end() for one in re.finditer(r"[.;!?\n]\s*", out.text[:max(begins - 2, 0)])), default=0)
+        its = next((one for one in before if one.start() >= last), None)
+        if not its:
+            return out
+        noun = its["noun"]
+    if cast.THEIR_ROOM.search(out.text[begins:hit.end()]):  # "the armory is guarded by two guards": they stand in it
+        return out
+    begun = hit.end()
+    while True:
+        if more := WITH_THEM.match(out.text, end) or re.compile(r"\s+(?:who|that|which)\s+[^.,;:!?\n]*[\w'’-]").match(out.text, end):
+            end = more.end()
+        those_there.append((begun, end))
+        joined = re.compile(rf"(?:\s*,\s*(?:and\s+)?|\s+and\s+){demands.FIRST}\s+", re.I).match(out.text, end)
+        another = all_of_one(out.text, joined.end(), likes) if joined else 0
+        after = another and (more.end() if (more := WITH_THEM.match(out.text, another)) else another)
+        if not another or (hit["is"] or "," in joined[0]) and re.match(rf"(?:\s+who)?\s+{DEEDS}\b", out.text[after:]):  # "it is guarded by a troll and a merchant waits": he is somebody else
+            break
+        begun, end = another - len(out.text[joined.start():another].lstrip(" ,").removeprefix("and").lstrip()), another
+    who = []
+    for a, b in those_there:  # each with a deed of their own: "two soldiers with halberds and a dog guard the gate" would be read as a dog who guards it
+        said = out.text[a:b]
+        many = demands.number(said, "x") if re.match(demands.NUMBER.pattern, said, re.I) else 1 if re.match(r"(?:an?|the|one|his|her)\s", said, re.I) and not re.search(r"[^s]s$", re.split(r" (?:with|in|who) ", said)[0]) else 2
+        who += [", ", (a, b), f" {whereto.done_by(hit['all'], many)} the {noun}"]
+    if way := re.compile(r"\s+to\s+[^.,;:!?\n]*[\w'’-]").match(out.text, end):  # "a prisoner escorted by two guards to the gallows"
+        return out.put(hit.start(), way.end(), " walk" if re.search(r"[^s]s$", noun) else " walks", way.span(), *who) if somebody(noun.split()[-1].lower()) else out.put(hit.start(), way.end(), way.span(), *who)
+    if hit["is"] and re.fullmatch(r"is\s+|are\s+", hit["is"], re.I) and "," not in hit["joint"] and not re.search(r"that|which|who", hit["joint"], re.I):
+        if those and somebody(noun.split()[-1].lower()):
+            return out.put(hit.start(), end, *who)
+        return out.put(begins, end, *who[1:])
+    rest = THE_REST.match(out.text, end)
+    alone = those and not hit["is"] and re.match(r"\s*,?\s*(?:[.;:!?\n]|$)", out.text[end:]) and not re.search(rf"[\w'’]\s+{re.escape(its[0])}$", out.text[begins:begins + its.end()]) and somebody(noun.split()[-1].lower())
+    return out.put(hit.start(), rest.end() if rest else end, *([rest.span("rest")] if rest else [" wait" if re.search(r"[^s]s$", noun) else " waits"] if alone else []), *who)  # what greets the guests may be cut out already, and "a merchant, a dog stands beside him" would be one line for both
 
 
 def name_behind(out, somebody):

@@ -54,6 +54,7 @@ NEAR = 5
 WRITE = "Write that talk yourself, with write_conversation and speaker=\"{who}\"{more}"
 # What happened to somebody before they stood there: nothing shows it but what they say. The words for it, and others that say the same
 PAST = {r"fled|escaped|got away|ran away": r"\b(?:fled|flee\w*|ran|run\w*|escap\w+|got (?:away|out))\b", r"survived": r"\b(?:surviv\w+|alive|lived)\b", r"lost (?:\w+ )?\w+": r"\b(?:lost|lose|gone)\b", r"(?:was|were) (?:robbed|attacked|betrayed|cursed|captured)": r"\b(?:rob\w*|stole\w*|attack\w*|betray\w*|curs\w+|captur\w+|caught)\b"}
+WITH_THEM = re.compile(rf"(?:\s+(?:with|in)\s+(?:(?!\b(?:who|that|which)\b|\b(?:{DEED.pattern}))[^.,;:!?\n])+?)?\s*,?\s+(?=(?P<does>)(?!(?:and|or|but|who|that|which|with|in|on|at|of|from|while|where)\b)[a-z]+s?\b)", re.I)
 HAPPENED = re.compile(rf"\bwho\s+(?:(?:had|have|has|just|barely)\s+)*(?:{'|'.join(PAST)})\b", re.I)
 CHOICE = re.compile(r"\b(?:the |a )?players? (?!(?:may|can|could)(?: not| never)? rest\b)(?:may|can|could|shall|should|must|has to|have to|is able to|decides?|chooses?)\b[^.;:!?\n]*|\b(?:the )?[\w-]+ (?:lets?|frees?|spares?|pardons?|helps?|gives?)\b[^.;:!?\n]*\bor not\b", re.I)
 SMALL_TALK = re.compile(r"(?:tells?|telling|speaks?|talks?|says?|warns?|asks?|begs?|the|an?|of|about|that|who|what|for|player|players|them|him|her|his|their|its|is|are|was|were|and|to|from|in|on|at|never|came|has|have|with|happened|explains?|complains?|me|you|us|how|why|where|not|or|lets?|may|can|could|shall|should|must|gives?|if|whether|but|this|than|then|there|whose|because|they|she|once)$", re.I)
@@ -109,6 +110,10 @@ def spoken_of(wish, so_far):
         till = min((start for start, _ in ends if start >= one.end), default=len(wish))  # "Four guards: two at the door" goes on
         if later := [turned.get(other.start, other.start) for other in folk if one.end <= other.start < till and not TOWARDS.search(wish[one.end:other.start]) and not any(a <= other.start < b for a, b in gets)]:
             till = min(later)
+        if isinstance(one, Demand) and (does := WITH_THEM.match(wish, one.end, till)) and (before := demands.behind_by(wish, [other for other in folk if other.start <= one.start])):  # "a chest guarded by two skeletons stands in the crypt": it is the chest that stands there
+            if before[0]:
+                out.append((Again(before[0].words, does.end(), does.end()), demands.its_end(wish, does.end(), till)))
+            till = does.start("does")
         out.append((one, demands.its_end(wish, one.end, till)))
     return out
 
@@ -209,6 +214,8 @@ def hears(wish, so_far=()):
         begin = lambda at: one.start if isinstance(one, Again) and not wish[one.end:at].strip() else at  # with their name, which nobody else hears a second time
         if isinstance(one, Demand) and (hit := TURNED.search(wish[:one.start]) or LED.search(wish[:one.start])) and (hit["place"].lower() in one.how.lower() or re.search(r"\s(?:him|her)$", hit["place"], re.I) or AT_HIS_FEET.fullmatch(f" {hit['place']}") and " beside " in one.how) and not any(hit.start("all") < other.end and other.start < one.start for other in so_far if other.kind in ("person", "talk", "quest")):
             add(*hit.span("all"), "doing", about, 1, one.how)
+        if isinstance(one, Demand) and (hit := whereto.by_whom(wish, one.start)):
+            add(*hit.span("all"), "doing", about, one.many, one.how)
         for hit in HAPPENED.finditer(wish, one.end, till):
             add(hit.start(), hit.end(), "talk", one.words, 1, WRITE.format(who=who, more=f", where they say that they {re.sub(r'^who ', '', hit[0], flags=re.I)}"))
         for hit in whereto.TOLD_TO.finditer(wish, one.end):  # "tells the children a story": the children are the next to be spoken of, and still a part of what this one does
@@ -468,6 +475,10 @@ def deed(demand, files, areas):
     told, words = [], in_order(doing.sided(demand.words))
     if AT_HIS_FEET.search(f" {words}") and (whom := re.search(r"( beside [^\"]+)\"", demand.how)):  # the call says who "he" is
         words = AT_HIS_FEET.sub(whom[1], f" {words}")
+    if whereto.DONE_BY.fullmatch(f" {words} ") and (whom := re.search(r"\b((?:guards?|stands? (?:beside|around)) the [^\",.]+)", demand.how)):  # "guarded by": the call says what they guard
+        words = re.sub(r"^guards? the ", "guard at the ", whom[1])
+    elif whereto.DONE_BY.fullmatch(f" {words} ") and (room := re.search(r"\bin the [^\",.]+", demand.how)):  # "the armory is guarded by two guards"
+        words = f"stand {room[0]}"
     words = doing.tied(doing.shaded(words), doing.is_beast(demand.about))
     row = doing.IN_A_ROW.search(words)
     words = f"{words[:row.start()]}{words[row.end():]}" if row else words

@@ -228,6 +228,24 @@ _IT = r"(?:(?:an?|the|some|his|her|their|its|two|three)\s+)?(?:(?!(?:who|that|wh
 _ITS_END = r"(?=\s*(?:[.,;:!?\n]|$|\b(?:and|while|who|at|in|on|by|beside|near|behind|with)\b))"
 GIVEN_TO = re.compile(rf"(?<!\bto )\b(?P<does>gives?|giving|hands?|handing|brings?|bringing|offers?|offering|serves?|serving|shows?|showing|teach(?:es)?|teaching)\s+(?:(?P<what2>{_IT})\s+to\s+(?P<whom2>{LISTENERS})|(?P<whom>{LISTENERS})\s+(?P<what>"
                       rf"(?!(?:home|back|over|out|inside|away|up|down|off|cold|hot|warm|fresh|well|daily|there|here|at|in|on|by|with|beside|near|behind|from|into|for|who|while|and|or|if|when|once|as|every|[\w-]+ly)\b){_IT})){_ITS_END}", re.I)  # "brings the king a cup of wine", "gives bread to the beggars". Whether that is somebody, who asks has to know
+BY_THEM = {"guard": r"(?:well |heavily |closely )?(?:guarded|watched(?:\s+over)?|protected|defended)", "stand beside": r"accompanied|followed|escorted|attended|flanked|joined|served", "stand around": r"surrounded|encircled|ringed"}
+BY = rf"\b(?:{'|'.join(BY_THEM.values())})(?:\s+(?:only|always|usually|day\s+and\s+night))?\s+by\b"
+# "a pearl, guarded by two lizardmen", "the king, accompanied by two knights": what those do who stand behind it. Whoever reads it says it the other way around
+DONE_BY = re.compile(rf"(?P<joint>\s*,?\s*(?:\b(?:that|which|who)\s+)?)(?P<is>\b(?:is|are|stands?|lies?|sits?)\s+)?(?P<all>{BY})\s+", re.I)
+
+
+def by_whom(wish, at):
+    """Where "guarded by" stands in a wish, right before somebody who is told of at this place, or None"""
+    return next((hit for hit in DONE_BY.finditer(wish) if hit.end() == at), None)
+
+
+def done_by(said, many):
+    """What "guarded by" is when those who stand behind it are told of: "guard" for several, "guards" for one"""
+    does = next(does for does, words in BY_THEM.items() if re.match(rf"(?:{words})\b", said, re.I))
+    first, _, rest = does.partition(" ")
+    return f"{first}{'' if many > 1 else 's'}{' ' * bool(rest)}{rest}"
+
+
 TOLD_TO = re.compile(rf"\b(?P<does>tells?|telling|reads?|reading)\s+(?:(?P<whom>{LISTENERS})\s+(?P<what>(?:an?|the|his|her|their|some|old|many)\s+(?:[\w'’-]+\s+){{0,2}}?{STORIES})|(?P<what2>(?:an?|the|his|her|their|some|old|many)\s+(?:[\w'’-]+\s+){{0,2}}?{STORIES})\s+to\s+(?P<whom2>{LISTENERS}))(?![\w'’-])", re.I)  # "tells the children a story": somebody stands before them and tells it
 
 
