@@ -820,7 +820,7 @@ class Insides(unittest.TestCase):
 
     def test_one_building_is_its_inside_and_several_stand_outside(self):
         """"A harbor tavern with a bar" became a harbor quarter with forty doors, and "three cottages around a well" the inside of one"""
-        for rooms, file in (("a harbor tavern with a bar", "tin01"), ("a village church", "tic01"), ("a snowy forest cabin with a stove", "tin01"), ("a dock warehouse with crates", "tin01"), ("a smithy, a living room, a bedroom", "tin01"),
+        for rooms, file in (("a harbor village by the sea with a smithy", "ttr01"), ("a fishing village with a harbor", "ttr01"), ("a harbor town with a smithy", "tcn01"), ("a harbor tavern with a bar", "tin01"), ("a village church", "tic01"), ("a snowy forest cabin with a stove", "tin01"), ("a dock warehouse with crates", "tin01"), ("a smithy, a living room, a bedroom", "tin01"),
                             ("a tavern and its cellar", "tin01"), ("a captain's cabin, two cabins, a galley", "tin01"), ("a cave with three chambers, a lake", "tdm01"), ("a church with two towers", "tic01"), ("a camp in a cave", "tdm01"),
                             ("a harbor with a tavern", "tcn01"), ("a market square with an inn", "tcn01"), ("a village market place", "ttr01"), ("a village inn, a smithy and a well", "ttr01"), ("three cottages around a well", "ttr01"),
                             ("a mill, a barn, fields", "ttr01"), ("a forest hut, a well, a camp", "ttf01"), ("a farm with a barn and a mill", "ttr01"), ("a haunted house, a graveyard", "ttr01"), ("a house in the woods", "ttf01"),

@@ -2017,6 +2017,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_the_table_that_somebody_sits_behind`.
 - **A painting is asked for before the judge is there, behind whom it hangs** (`demands.in_order`): things are made before people. What waits is what the first line of its call puts next to a
   person, by `known_as`; "behind the counter" and "the guard post" keep their turn. Test: `test_what_hangs_behind_somebody_waits_for_them`.
+- **"Port Elm, a harbor village with a smithy" became a city with thirty barred doors, called Port** (`insides.fitting`, `sites.by_its_name`): "harbor" stands before "village" in the list of what
+  is a city, and the port in the name was taken for the place. A village stays in the country whatever it has, and a place is called as the user calls it, also in `inside_of` of what lies behind
+  its doors. Its kind goes into `rooms` then, for the name no longer says it. Tests: `test_a_place_has_the_name_that_the_user_gives_it`,
+  `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
 - **"Cora sweeps in the Old Mill", and she stood in the hall** (`libraries/life/living.py: read`): the area's own name was known, and then the sentence was read a second time without it. That went

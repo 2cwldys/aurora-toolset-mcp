@@ -50,6 +50,17 @@ class Sites(unittest.TestCase):
         self.assertEqual([*self.calls("A village with a tavern and a well. Two guards drink at a table.")], ["Village"])
 
     @mock.patch.object(palette, "rows", lambda kind, *_: [GHOUL] if kind == "creature" else [])
+    def test_a_place_has_the_name_that_the_user_gives_it(self):
+        """Port Elm was made as "Port", Elmwood as "Small Village" """
+        for wish, name, rooms in (("Port Elm, a harbor village by the sea with a smithy. A smith works there.", "Port Elm", ("a harbor village", "a smithy")), ("Elmwood, a small village by a river.", "Elmwood", ("a small village", "a river")),
+                                  ("A village called Birch Hill, with an inn.", "Birch Hill", ("a village", "an inn")), ("Please, a village with an inn.", "Village", ("an inn",))):
+            made = self.calls(wish)
+            self.assertEqual([*made], [name], wish)
+            for what in rooms:
+                self.assertIn(what, made[name]["rooms"], wish)
+        wish = "The Silver Stag, a tavern in a harbor town. A cat sleeps there."
+        self.assertTrue(all("Tavern >" not in given.get("inside_of", "") for given in self.calls(wish).values()), self.calls(wish))
+
     def test_a_courtroom_behind_a_door_is_one(self):
         """It had the name and nothing else, and became a living room"""
         self.assertEqual(self.calls("A courtroom in a rich town. A judge sits there.")["Courtroom"]["rooms"], "a courtroom")

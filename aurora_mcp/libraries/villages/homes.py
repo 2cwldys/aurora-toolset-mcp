@@ -49,7 +49,8 @@ def hears(wish, so_far=()):
         out.append(Demand(wish[start:end], kind, 0 if no else demands.number(wish[start:end], hit[0].lower()), start=start, how="" if no else how(one)))
 
     for hit in TOWNS.finditer(wish):
-        add(hit, "area", lambda one: "")
+        if not (hit[0][:1].isupper() and re.match(r"(?:\s+[A-Z][\w'’-]*){1,2}\s*,\s+an?\s", wish[hit.end():])):  # "Port Elm, a harbor village" is one place
+            add(hit, "area", lambda one: "")
     for hit in HOUSES.finditer(wish):
         many = min(demands.number(wish[demands.whole(wish, hit.start()):hit.end()], hit[0].lower()), hamlet.LARGEST)
         add(hit, "room", lambda one: f"place(area=\"AREA\", things={json.dumps([{'kind': 'building', 'what': one}] * many)})")

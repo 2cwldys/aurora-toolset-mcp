@@ -58,6 +58,7 @@ BEGINS = re.compile(r"^\W*(?:please\s+)?(?P<what>(?:an?|the)\s+(?:(?!\b(?:and|wh
 NEARBY = re.compile(rf"(?:\s+(?:by|near|beside)\s+(?:the|an?)\s+(?:[\w'’-]+\s+){{0,2}}?{NOUNS}(?![\w'’-]))?", re.I)  # "a frobnicary by the pond" is no pond
 DOING = re.compile(rf"^(?:an?|the)\s.*\s(?!\w*(?:works|barracks|gallows|ss|us|is)\b)\w+s(?:\s+(?:here|there|alone|together|now|still|always|again|upstairs|outside|inside))?$|\s{demands.STANDS}$", re.I)  # "a king sits at the table", "an old miller lives here with": it begins with somebody who does something
 HOUSES = re.compile(r"\b(?:house|hut|cottage|cabin|inn|tavern|barn|temple|church|cave|cavern|crypt|mausoleum|farmhouse|stable)s?$", re.I)  # what a land has with a doorway
+OWN_NAME = re.compile(r"^\s*(?!(?:Please|Hello|Hi|Hey|Now|Next|First|Then|Well|Okay|OK|Yes|No|Thanks|So|Also|Aurora|Claude)\b)(?P<name>[A-Z][\w'’-]*(?:\s+(?:(?:of|the|and)\s+)*[A-Z][\w'’-]*){0,3})\s*,\s*$")  # "Port Elm, a harbor village"
 CALLED = re.compile(r"""\s*,?\s*(?:called|named)\s+["'“]?(?P<name>(?:[Tt]he\s+)?[A-Z][\w'’-]*(?:\s+(?:(?:of|and|the)\s+)*[A-Z][\w'’-]*)*)["'”]?""")  # "a tavern called The Salt Lantern"
 INDOORS = re.compile(r"\b(?:(?:the|a|its)\s+(?:bar|counter|hearth|fireplace)|at\s+(?:a|the|one)\s+table)\b", re.I)  # nobody stands behind a bar in the middle of a village
 UNDER = re.compile(r"\b(?:tunnels?|passage|sewers?|mines?|dungeons?|tombs?|catacombs?|lairs?|dens?|hideouts?|pits?|caverns?|vaults?|cellars?)\b", re.I)
@@ -161,6 +162,8 @@ def first_place(wish, some):
     folk = [(one.start, one.end) for one in some if one.kind in ("person", "looks", "thing", "loot", "talk", "rule")]  # what a letter tells of is no place here, and "a kitchen table" is no kitchen
     for begin, end in sentences(wish):
         for hit in NOUN.finditer(wish, begin, end):
+            if hit[0][:1].isupper() and re.match(r"(?:\s+[A-Z][\w'’-]*){1,2}\s*,\s+an?\s", wish[hit.end():]):
+                continue  # "Port Elm, a harbor village": the port is a part of its name
             if all(hit.end() <= a or hit.start() >= b for a, b in folk) and not re.match(r"['’]", wish[hit.end():]):
                 start, end = phrase(wish, hit)
                 if KNOWN.search(wish[:start] + wish[start:hit.start()]) and not re.search(r"\bof\s+an?\s", wish[start:end], re.I):
@@ -592,7 +595,24 @@ def settles(wish, some):
             placed = [one for one in placed if not (one.kind == "thing" and site.start <= one.start < site.end)]
             things = json.dumps([{"kind": "placeable", "what": code, "next_to": door}] * 3)
             placed.append(Demand(hides[0], "way", start=site.start + hides.start(), place=home, how=f'place(area="AREA", things={things})'))
-    return fading(placed, those)
+    return fading(by_its_name(wish, those[0], placed), those)
+
+
+def by_its_name(wish, main, placed):
+    """The place that a wish begins with is called as the user calls it: "Port Elm, a harbor village" was made as "Harbor Village", and nobody found Port Elm in the module again"""
+    hit = OWN_NAME.search(wish[:main.start]) or CALLED.match(wish, main.end)
+    name = re.sub(r"^the\s", "The ", " ".join(hit["name"].split()))[:MOST].strip() if hit else ""
+    if not name or name == main.name:
+        return placed
+    out, what = [], re.sub(rf"^(?:{demands.FIRST}\s+)+", "", main.words, flags=re.I)
+    for one in placed:
+        how = one.how.replace(f'inside_of="{main.name} > ', f'inside_of="{name} > ').replace(f'place(area="{main.name}"', f'place(area="{name}"')
+        if made_so := re.search(rf'new_area\(name="{re.escape(main.name)}"(?P<file>, tileset="[^"]*")?(?:, rooms="(?P<rooms>[^"]*)")?', how):
+            has = made_so["rooms"] or ""
+            has = has if what.lower() in has.lower() else ", ".join(filter(None, (f"{'an' if what[:1].lower() in 'aeiou' else 'a'} {what}", has)))  # the name says no more what it is
+            how = f'{how[:made_so.start()]}new_area(name="{name}"{made_so["file"] or ""}, rooms="{has}"{how[made_so.end():]}'
+        out.append(one._replace(how=how, place=name if one.place == main.name else one.place))
+    return out
 
 
 def fading(placed, those):

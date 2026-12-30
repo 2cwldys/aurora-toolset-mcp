@@ -199,6 +199,8 @@ def fitting(name, rooms="", mood=""):
             return None
     if not roof:
         file = next((file for those in (OPEN, ELSE) for part in (name, rooms, mood) for words, file in those if said(words, part)), "ttr01")
+        if file == "tcn01" and said(r"villages?|hamlets?", f"{name}, {rooms}") and not said(r"city|cities|towns?|streets?|alleys?|plaza|slums|district|quarter", f"{name}, {rooms}"):
+            file = "ttr01"  # a harbor or a market makes no city of a village
         if file in ("ttr01", "tcn01"):  # what the weather and the trees are like may be said later than the village
             file = next((cold for words, cold in OPEN[1:4] if said(words, text)), file)
         if file == "ttr01" and said(r"forests?|woods|woodlands?", text) and not said(r"village|hamlet|farms?|farmland|fields?|meadows?|graveyard|cemetery", name):
