@@ -43,6 +43,9 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"Three prisoners sit in a cage and beg for water"* | They sit behind the bars, and say what they beg for. A closed cage of the game is one block, so it makes way for four sides of bars and a lid. Up to nine have room in it |
 | *"A sailor tells of the storm that sank his ship"*, *"an old soldier tells how he lost his leg"* | A talk about it. What is only told is not there: no storm in the tavern, and no ship |
 | *"The sheep bleat"*, *"the cows moo"*, *"a horse neighs"* | One reads it above them now and then, and hears it where the game has such a sound |
+| *"At his feet sits a jester, and at his side stands a queen"* | Beside the one you spoke of last, and close to him |
+| *"A servant brings the king a cup of wine"*, *"a priest tells the children a story"* | They go to whoever gets it, turn to them, and one reads what they hold out |
+| *"And a fourth keeps watch"* | One more of those you spoke of |
 | *"Mira sits at the bar, Jorin at the table"* | Both sit. The second one does what the first one does, somewhere else |
 | *"The mayor stands on the stage"* | On the boards of a stage of your own, and players talk to them from below. Whoever goes away at night stands before it, for nobody gets down from there |
 | *"A bard plays the lute"* | With free hands. A bard who only sits there has a rapier |
@@ -78,6 +81,12 @@ One sentence is enough for all of them, and for the one who is different: *"The 
 </div>
 
 Whether it came out as you said is measured afterwards: whether they stand on one line, whether that is at the wall, and whether one of them has the book. What can't be measured is left to your eyes, and the answer says what that is.
+
+*"A king sits on the throne. At his feet sits a jester, and at his side stands a queen in a red gown. A servant brings the king a cup of wine."* is one small scene, and each of them stands where the sentence puts them:
+
+<div align="center">
+<img src="../../../../docs/images/life_feet.webp" alt="A king in purple on a golden throne: a servant stands before him and looks at him, a queen in a long red gown stands at his side, and a jester in many colors sits on the carpet beside them" width="85%">
+</div>
 
 *"A cage stands in the prison, and three prisoners in rags sit in it"* puts them behind bars that one can look through:
 
