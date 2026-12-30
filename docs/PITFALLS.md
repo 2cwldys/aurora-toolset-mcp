@@ -859,6 +859,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **Three children took seventeen times as long as before.** They got faces of their own, each of them right, and all tests were green: none of them asks for the time. It only showed when the same ten
+  calls were run on the old and on the new code, in turns. A face has 65,536 dots, and for each of them every hill of the face was climbed, from the chin to the crown, although most of them are
+  nowhere near. Work out once what a row or a column shares, skip what is far away, and compare each dot with the plain way. Test: test_visages.Shapes.test_the_fast_way_to_the_skin_is_the_plain_one.
 - **A stone well took five seconds, and half of it for its stones.** Each of two hundred stones was laid over the whole picture of the wall, dot by dot, and each of its thirty pieces brought the same
   stone to its size again. A pattern is drawn only in the box where it is now, and a material is scaled once for each size (`paintbox.in_its_size`). The pictures are the same as before to the last
   dot. Whoever makes something quicker compares the pictures before and after as bytes. (`test_things.Things.test_a_pattern_is_drawn_only_where_it_is`,

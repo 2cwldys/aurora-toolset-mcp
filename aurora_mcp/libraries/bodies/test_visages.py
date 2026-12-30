@@ -168,6 +168,15 @@ class Shapes(unittest.TestCase):
             self.assertLess(eyes, 0.37, face)
             self.assertLess(jaw, eyes * (1.02 if face.woman else 1.25 if face.muzzle else 1.12), face)  # an orc has a jaw
 
+    def test_the_fast_way_to_the_skin_is_the_plain_one(self):
+        turns, rows = [visages.turned((n + 0.5) / 32) for n in range(32)], [n / 40 for n in range(40)]
+        for face in (visages.Face(), visages.Face(child=1.0, eyes=0.5, wide=0.4), visages.Face(woman=1.0, lips=0.5, smile=0.4, slant=0.3), visages.Face(age=0.9, hollow=0.7, brow=0.5, slope=0.6, bridge=0.8, square=0.7, muzzle=0.3)):
+            surface = visages.Surface(face)
+            for t, row in zip(rows, surface.skin(turns, rows)):
+                for turn, dot in zip(turns, row):
+                    for one, other in zip(dot, surface.place(turn, t, True)):
+                        self.assertAlmostEqual(one, other, 9, (face, turn, t))
+
     def test_it_is_seen_from_outside(self):
         spots, laid, faces = visages.net(Surface(Face()))
         self.assertEqual(len(spots), len(laid))
