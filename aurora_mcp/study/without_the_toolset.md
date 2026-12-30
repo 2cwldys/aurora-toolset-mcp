@@ -77,6 +77,20 @@ Afterwards both files were compared field by field, and nothing was lost.
 
 The second village of a talk is there in 5 seconds instead of 6.5: by then the tables of your game are at hand. A script is compiled in about a hundredth of a second.
 
+**Shapes, pictures and faces of your own** take longest, for each dot of them is worked out. On 2026-12-30 the same things were made three times with the version from before and three times with this one, in turns:
+
+| What you say | Before | Now |
+|---|---|---|
+| "A stone well" | 5.0 seconds | 3.0 seconds |
+| "A mossy oak chest with iron bands" | 3.4 seconds | 2.7 seconds |
+| "A small oak table" | 2.0 seconds | 1.4 seconds |
+| "A stone bench" | 1.6 seconds | 1.2 seconds |
+| "Hilda, a dwarven blacksmith with a red braid" | 1.3 seconds | 1.0 seconds |
+| "An old priest with a white beard" | 0.6 seconds | 0.4 seconds |
+| "A guard with a gaunt face, a hooked nose and thin lips" | 2.4 seconds | 1.6 seconds |
+
+A village takes as long as before, and so does a group of villagers. Nothing looks different: the faces are the same to the last dot.
+
 ## What it can't do
 
 It has no windows to show you. Whatever takes a click there is refused, and the agent is told which tool does it instead.
