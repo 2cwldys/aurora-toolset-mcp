@@ -933,11 +933,16 @@ class Sentence:
         read, old = self.read, self.old
         kind = KINDS.get(read.kind)
         fresh, people = not old, not read.beast and (not old or wardrobe.body(old, {}, self.haks)[1] or int(old.get("Race", 99)) <= 6)
-        self.race = read.race if kind and kind.race == "Human" and read.race else kind.race if kind else read.race or next((name for name in RACES if old and levels.race_name(int(old.get("Race", 6)), self.rules).lower() == name.lower()), "Human")
+        letters = lambda name: re.sub(r"[\W_]", "", name.lower())  # the tables of the game write "Half-orc", "Half_Orc" and "HalfOrc"
+        was = next((name for name in RACES if old and letters(name) == letters(levels.race_name(int(old.get("Race", 6)), self.rules))), "")
+        self.race = read.race if kind and kind.race == "Human" and read.race else kind.race if kind else read.race or was or "Human"
         look = wardrobe.body(old, {}, self.haks)[0] if old and people else ""
-        self.build = look if look in LETTER and not read.race and not kind else self.race  # whose body it is: a child has that of a halfling
-        if look == "Halfling" and childs_word(old, self.haks) and not kind and not re.search(r"(?<![\w-])(?:grown(?:[ -]?up)?|adult|(?:wo)?m[ae]n)(?![\w-])", self.text, re.I):  # "Lia: an elf girl in a red dress" was a woman, once there was a Lia
-            self.build, read.race = look, None if read.race and levels.race_name(int(old["Race"]), self.rules).lower() == self.race.lower() else read.race  # said once more, it is no wish for another face
+        look = next((name for name in LETTER if letters(name) == letters(look)), look)
+        grown = re.search(r"(?<![\w-])(?:grown(?:[ -]?up)?|adult|(?:wo)?m[ae]n)(?![\w-])", self.text, re.I)
+        if look in LETTER and not kind and read.race and was == self.race and (look == self.race or not grown):
+            read.race = ""  # "Bodo: a halfling man in a red tunic" got another head, once there was a Bodo: a race said once more is no wish for anything
+        self.build = look if look in LETTER and not kind and (not read.race or look == "Halfling" and childs_word(old, self.haks) and not grown) else self.race  # whose body it is: a child has that of a halfling, and keeps it
+        self.known = bool(old and kind and titled(read.kind or read.subrace) and titled(read.kind or read.subrace) == str(old.get("Subrace", "")))  # and so is "a drow" of a drow
         whole = self.whole
         for part in self.beyond:  # "a bard sings for the queen" is no woman because of her, but "a bard sings her song" is one
             whole = whole.replace(part, " ".join(re.findall(r"(?<![\w-])(?:he|she|his|hers?(?=\s+\w))(?![\w-])", part)), 1)
@@ -1121,8 +1126,8 @@ class Sentence:
 
     def looks(self, kind, fresh):
         read, out = self.read, {}
-        usual = dict(kind.values) if kind else {}
-        tags = set(read.tags) | set(kind.head.split() if kind else ())
+        usual = dict(kind.values) if kind and not self.known else {}
+        tags = set(read.tags) | set(kind.head.split() if kind and not self.known else ())
         for gone, tag in (("horn", "horns"), ("hood", "hood"), ("hat", "hat"), ("fang", "fangs"), ("eyepatch", "eyepatch")):
             if gone in read.without:
                 tags.discard(tag)
@@ -1135,7 +1140,7 @@ class Sentence:
         styled, body = tags - {"hair", "young"}, f"p{'f' if self.female else 'm'}{LETTER[self.build]}{2 if read.stout else 0}"
         if read.head is not None:
             out["Head"] = read.head
-        elif fresh or kind or read.race or self.female != bool(int(self.old.get("Gender", 0))) or styled - {"old"}:
+        elif fresh or kind and not self.known or read.race or self.female != bool(int(self.old.get("Gender", 0))) or styled - {"old"}:
             there = heads_there(body, self.haks) or heads_there(f"{body[:3]}0", self.haks)
             if self.build != self.race and body in faces.YOUNG:  # a child: hair that these have not is grown on them
                 there = [n for n in faces.YOUNG[body] if not there or n in there] or there
