@@ -2507,6 +2507,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   forest one walks on what is called forest: there is no meadow to paint, and asking for one made every road fail. Test: `test_the_road_over_the_bridge_and_that_of_the_village_are_one`.
 - **A lodge was put onto the road of the village, and cut it in two** (`hamlet.beside_bridges`): `place` clears what a building stands on, and only bridges were kept. Each side of a road that crosses to the next tile has to be
   there afterwards, too, else the building goes to the nearest free spot beside it. Test: `test_no_house_stands_on_the_road`.
+- **"No room for: Lodge, a road", above the line with the road that was laid** (`plans.py`): the line was dropped only if all of its parts were built after all. Each part is looked at by itself now, and a road counts where a line
+  begins with "Road from tile" or "Road from the way in". Test: `test_a_road_that_was_laid_afterwards_had_room`.
 - **"A village with a road, five houses" made no area at all** (`rooms.lead`): a house stood on the tile at the border where the road began, and the whole plan was refused. A road begins beside the houses at the way out. Test:
   `test_a_road_begins_beside_the_house_at_the_way_out`.
 - **"Two torches before the houses" was checked as if they stood anywhere** (`fittings.hears`): `furnish` knew the words and the wish did not, so its call said something else. A new place in `housing.py` goes into `hears` and

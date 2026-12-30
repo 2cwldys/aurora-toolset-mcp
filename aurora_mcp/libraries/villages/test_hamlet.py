@@ -261,6 +261,14 @@ class Hamlet(unittest.TestCase):
             told = self.plan.begin("Skerry", "tgreen", 12, 12, "a crooked lighthouse, a purple zeppelin")[1]
         self.assertIn("Not understood: a purple zeppelin", told)
 
+    def test_a_road_that_was_laid_afterwards_had_room(self):
+        """"No room for: Lodge, a road" stood in the answer, above the road that was laid after all"""
+        for name, built, lost in (("Skerry", ["Road from the way in at tile (0, 5) to House 1, 9 tiles"], ["No room for: Lodge"]), ("Holm", ["Lodge at tile 3, 3", "Road from tile (0, 5) to (9, 5)"], []), ("Tarn", ["Buildings from the words: Railroad House"], ["No room for: Lodge, a road"])):
+            self.plan.shape = lambda area, steps: ["", "No room for: Lodge, a road"]
+            with mock.patch.object(jobs, "MORE", [lambda plan, area, words: built]):
+                told = self.plan.begin(name, "tgreen", 12, 12, "a lodge at a road")[1]
+            self.assertEqual([line for line in told if "No room" in line], lost, built)
+
     def test_no_house_stands_on_the_road(self):
         """A lodge was put onto the road of a village, and cut it in two"""
         self.plan = plans.Plan({}, (), lambda name: ROADS)

@@ -175,7 +175,8 @@ class Plan(Jobs):
             built = "\n".join(added)
             told = ["Not understood: " + "; ".join(left) if line.startswith("Not understood: ") and (left := [part for part in line.removeprefix("Not understood: ").split("; ") if not any(
                 len(word) > 3 and word in built.lower() for word in part.lower().split()[-1:])]) else "" if line.startswith("Not understood: ") else line for line in told]
-            told = ["" if line.startswith("No room for: ") and all(part in built for part in line.removeprefix("No room for: ").split(", ")) else line for line in told]  # the others found room for it
+            has_room = lambda part: part in built or bool((road := re.fullmatch(r"an? (\w+)", part)) and re.search(rf"^{road[1]} from (?:tile|the way in)\b", built, re.I | re.M))  # the others found room for it: a house, or a road
+            told = [line if not line.startswith("No room for: ") else "No room for: " + ", ".join(left) if (left := [part for part in line.removeprefix("No room for: ").split(", ") if not has_room(part)]) else "" for line in told]
         bare = [] if rooms or piece or not (ground := self.ground(area)).bare() else [self.no_room(area, ground)]  # and its picture is only black
         return area, ["Made and saved: " + self.made_as, *chosen, *filter(None, told), *added, *bare]
 
