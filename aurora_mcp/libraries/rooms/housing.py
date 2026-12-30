@@ -363,6 +363,9 @@ def fitted_out(plan, area, words, where="", anew=False):
     if not him and where and NEXT_TO.match(str(where)):  # furnish(what="a painting", where="behind the judge")
         said_so, him, who = somebody(plan, area, f"{words} {where}")
         where = "" if him else where
+    came = [] if him or anew else brought_first(plan, area, words, where)
+    if came:  # it stands there now
+        return came + fitted_out(plan, area, NEXT_TO.sub(lambda hit: re.sub(r"\san?(?=\s)", " the", hit[0], count=1, flags=re.I), words, count=1), where)
     unknown = "" if him else words
     if him:
         words = said_so
@@ -442,6 +445,21 @@ def said_before(plan, key, there, asks):
     return before._replace(things=left), [(role, many, next((its for one, _, its in asks if one == role), "")) for role, many in lost.items()]
 
 
+def brought_first(plan, area, words, where):
+    """ "Six statues around a well", and there is no well: the well first, if the palette has one -> [what is told], or [] """
+    hit = NEXT_TO.search(words)
+    who = re.match(r"an?\s+[\w'’-]+(?:\s+[\w'’-]+)?", hit["who"], re.I) if hit and re.search(r"[a-z]", words[:hit.start()], re.I) else None
+    if not who or furniture.spans(who[0].lower()):  # of furniture into_room knows by itself what is missing
+        return []
+    asks = interiors.wished(who[0], plan.blueprints("placeable"))[1]
+    return into_room(plan, area, who[0], where, False, None, asks, []) if len(asks) == 1 and "=" in asks[0][0] else []
+
+
+def not_there_yet(words, role):
+    """Whether the words speak of one that nobody has seen: "six chairs around a big table", and not "around the table" """
+    return role in furniture.CALLED and bool(re.search(rf"\b(?:beside|next to|around|round|near|before|in front of)\s+an?\s+(?:[\w'’-]+\s+){{0,2}}?(?:{furniture.CALLED[role]})\b", words, re.I))
+
+
 def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=""):
     """One room of those above. It gets the name in these words if it has none, or if all in it is new"""
     kept = plan.drv.check.kept
@@ -471,7 +489,7 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=
     if him and not where:
         n, tiles, _ = plan.room_called(area, f"{him.x}, {him.y}")
         near = None  # what is asked for has a place already: next to them
-    lacks = {its.partition(" ")[2] for role, many, its in asks if many and role in interiors.HANGING and its.startswith(("above ", "behind "))} - {furniture.SOMEBODY, *(role for role, many, _ in asks if many)}
+    lacks = {its.partition(" ")[2] for role, many, its in asks if many and (role in interiors.HANGING and its.startswith(("above ", "behind ")) or its.startswith(("beside ", "before ", "around ")) and not_there_yet(words, its.partition(" ")[2]))} - {furniture.SOMEBODY, *(role for role, many, _ in asks if many)}
     for role in sorted(role for role in lacks if not any(interiors.near_it(thing, [("", 1, f"above {role}")]) for thing in there)):  # a picture above the fireplace needs one
         asks, along = [(role, 1, ""), *asks], [*along, f"No {role} was there, so one came along"]
     out, those = along, [thing for thing in there if not recipe and interiors.near_it(thing, asks)]
@@ -521,11 +539,11 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=
         plan.name_room(area, n, called)
     middle = tuple((sum(v) / len(tiles) + 0.5) * TILE for v in zip(*tiles))
     out.insert(0, f"OK, saved: {f'room {n} of ' if n else ''}{name}, middle at x {middle[0]:.0f}, y {middle[1]:.0f}, has {'now' if anew else 'more'}, {made.style}: {placed.in_words(made.new)}. Spots: {placed.spots(made)}")
-    if near and not recipe and (far := min(math.dist((thing.x, thing.y), near) for thing in made.new)) > 2.5:
+    if near and not recipe and not any(its.startswith("around ") for *_, its in asks) and (far := min(math.dist((thing.x, thing.y), near) for thing in made.new)) > 2.5:
         out.append(f"NO ROOM right at {near[0]:g}, {near[1]:g}: it stands {far:.0f} m from there")
     for role, many, its in asks:  # "two bookcases behind the desk", and there is no desk
         relation, _, other = its.partition(" ")
-        if many and relation in ("beside", "before", "behind", "above") and other != furniture.SOMEBODY and not any(interiors.near_it(thing, [("", 1, its)]) for thing in made.things):
+        if many and relation in ("beside", "before", "behind", "above", "around") and other != furniture.SOMEBODY and not any(interiors.near_it(thing, [("", 1, its)]) for thing in made.things):
             out.append(f"NOT as said: no {other} is there, so {placed.counted(role, many)} {relation} it was not possible. It stands where there was room")
     for role, its, far in made.strayed:
         out.append(astray(role, its, far, who))

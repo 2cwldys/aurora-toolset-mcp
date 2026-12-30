@@ -6,6 +6,7 @@ import re
 from typing import NamedTuple
 
 import colortext
+import creatures
 import demands
 import furniture
 import insides
@@ -563,7 +564,7 @@ def checks(demand, files, areas):
         for area in areas:
             root = demands.opened(files[f"{area}.git"]) if f"{area}.git" in files else {}
             doors = [(float(one["X"]), float(one["Y"])) for one in root.get("Door List") or () if re.search("secret|hidden", str(one.get("Tag", "")), re.I)]
-            things = [(float(one["X"]), float(one["Y"])) for one in root.get("Placeable List") or () if re.search(hides[1][:5], f"{colortext.title(one['LocName'])} {one.get('TemplateResRef', '')}", re.I)]
+            things = [(float(one["X"]), float(one["Y"])) for one in root.get("Placeable List") or () if re.search(hides[1][:5], f"{creatures.called(one)} {one.get('TemplateResRef', '')}", re.I)]
             if any(math.dist(door, thing) <= 5 for door in doors for thing in things):
                 return demands.THERE, ""
         return demands.MISSING, "nothing stands before that door"
@@ -628,13 +629,15 @@ def settles(wish, some):
         else:
             placed.append(Demand(wish[site.start:site.end], "area", start=site.start, place=site.name, how=how))
         if (hides := re.search(r"\bbehind\s+(?P<what>crates|barrels|boxes|rocks)\b", site.words, re.I)) and " > " in site.of:
-            code = {"crates": "plc_crate1", "boxes": "plc_crate1", "barrels": "plc_barrel", "rocks": "x0_rock2"}[hides["what"].lower()]
             home = site.of.partition(" > ")[0]
             door = "_to_".join(re.sub(r"\W+", "", name.lower())[:14] for name in (home, site.name))
             placed = [one for one in placed if not (one.kind == "thing" and site.start <= one.start < site.end)]
-            things = json.dumps([{"kind": "placeable", "what": code, "next_to": door}] * 3)
+            things = json.dumps([{"kind": "placeable", "what": code, "next_to": door} for code in HIDES[hides["what"].lower()]])
             placed.append(Demand(hides[0], "way", start=site.start + hides.start(), place=home, how=f'place(area="AREA", things={things})'))
     return hung_at_once(fading(by_its_name(wish, those[0], placed), those))
+
+
+HIDES = {"crates": ("plc_box1",) * 3, "boxes": ("plc_box1",) * 3, "barrels": ("plc_barrel",) * 3, "rocks": ("plc_boulder", "nw_plc_rock1", "nw_plc_rock2")}  # what stands before a secret door. One boulder: three leave no way
 
 
 def hung_at_once(placed):

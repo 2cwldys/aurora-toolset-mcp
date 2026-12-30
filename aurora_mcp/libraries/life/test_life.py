@@ -912,6 +912,13 @@ class Places(World):
             stall.named = [("Fish Stall", x, y + 0.5), *stall.named]  # a stall that somebody made and that is called so, and not the market of the tileset
             self.assertEqual(stall.named_target("fish stall")[0][:2], (x, y + 0.5))
 
+    def test_who_works_without_a_trade_works_at_what_the_room_is_for(self):
+        """"A gnome works in the laboratory": he stood eight meters from the apparatus, in the open"""
+        plan, area, layout, _ = self.hall("a laboratory")
+        self.assertIn("work at the alchemy", self.settle(plan, area, ("a gnome who works", "", 1, "Gnome")))
+        plan, area, layout, _ = self.hall("a plain bedroom")
+        self.assertNotIn(" at the ", self.settle(plan, area, ("a gnome who works", "", 1, "Gnome")).replace(" at the desk", ""))  # no bed for it
+
     def test_without_a_throne_the_next_best_and_it_is_told(self):
         plan, area, layout, _ = self.hall("a plain tavern")
         said = self.settle(plan, area, ("the king sits on the throne", "noble", 1, "King"))

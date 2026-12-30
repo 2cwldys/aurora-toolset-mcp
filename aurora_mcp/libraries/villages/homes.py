@@ -109,8 +109,17 @@ def meant_by(words, files, areas):
             rows = [(one["name"], one["covers"]) for one in plan.standing(area)] + [("Bridge", tiles) for tiles in plan.bridges(area)]
             for name, covers in plan.called_so(area, furniture.one_of(noun), rows):
                 x, y = ((sum(v) / len(covers) + 0.5) * TILE for v in zip(*covers))
-                out.append((area, {"Tag": name, "X": x, "Y": y, "Z": 0.0, "Building": True}))
+                out.append((area, {"Tag": name, "X": x, "Y": y, "Z": 0.0, "Building": True, "Covers": covers}))
     return out
+
+
+PAVED = re.compile(r"cobble|plaza|street|floor|building", re.I)
+
+
+def is_quay(land):
+    """Whether paving meets water somewhere: a city has no other word for its quay"""
+    wet = terrain.wet(land.set)
+    return any(any(name in wet for name, _ in corners) and any(PAVED.search(str(name)) for name, _ in corners) for corners in (land.corners_of(*tile) for tile in land.tiles()))
 
 
 def checks(demand, files, areas):
@@ -134,7 +143,7 @@ def checks(demand, files, areas):
             good = any(high for land in lands for _, high in land.corner.values())
         else:
             good = any(re.search(said, str(name).lower()) for land in lands for name in (*("water" if corner in terrain.wet(land.set) else corner for corner, _ in land.corner.values()), *land.edge.values()))
-        good = good or bool(demands.meant(hit[0], files, areas))
+        good = good or bool(demands.meant(hit[0], files, areas)) or bool(re.match("quay|dock|whar", hit[0])) and any(map(is_quay, lands))
         return ((WRONG, "it is still there") if good else (THERE, "")) if demand.many == 0 else (THERE, "") if good else (MISSING, "the ground has none")
     if demand.kind == "room" and outside and (hit := HOUSES.search(low) or OTHERS.search(low)):
         have = sum(bool(one.get("Building")) for _, one in demands.meant(hit[0], files, areas)) or signs(furniture.one_of(hit[0]), files, outside)

@@ -446,6 +446,13 @@ class People(base.WithToolset):
                 self.assertEqual([word for word in one.unused if word != "spear"], [], sentence)
                 self.assertIn("is only in its name", " ".join(one.told), sentence)
 
+    def test_another_is_one_more_and_nobodys_name(self):
+        """The second one was called "Another Knight", so nobody who asked for the knights found them"""
+        who = self.society()
+        for sentence in ("another knight", "a second knight", "another knight with a spear", "the other knight", "a third knight"):
+            self.assertEqual((who(sentence).title, who(sentence).many), ("Knight", 1), sentence)
+        self.assertEqual(who("another storm knight").title, "Storm Knight")
+
     def test_an_animal_has_one_coat_and_the_answer_says_which_others_there_are(self):
         """"A brown wolf" was a gray one, with "Not used: 'brown'" and no word of the wolves in other colors"""
         self.society()

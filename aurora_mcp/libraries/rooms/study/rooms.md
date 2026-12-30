@@ -109,6 +109,16 @@ A garden or a clearing has no walls that say what belongs together, so it gets a
 
 *"A garden of a manor with an arch of roses and two benches"*, and then who comes: *"The bride Elena and the groom Tomas stand in front of a priest under the arch, eight guests sit on benches, among them a fat uncle, who snores. Marek stands apart"*. The couple stands side by side, the uncle has a place on a bench like all guests, musicians play together at one side, and whoever stands apart is some meters away from everybody.
 
+### In a ring around something
+
+<div align="center">
+<img src="../../../../docs/images/rooms_tents.webp" alt="Eight tents in a wide ring in a clearing, each open toward the big campfire in its middle, sleeping mats between them, soldiers sitting around the fire and a captain in armor standing beside it" width="90%">
+</div>
+
+*"Eight tents around a big campfire"*, and then *"Six soldiers in chainmail sit around the campfire, and Captain Aldric in full plate stands beside it"*. The ring is as wide as its things need: tents stand far enough away for people to sit in between, stools stand close. Each of them looks at the middle. This works with whatever the palette has: *"six statues around a well"*, *"four braziers around the altar"*.
+
+What stands in the middle comes along if you say **a** and it isn't there yet. *"Six chairs around **a** big table"* brings the table, too. *"Six chairs around **the** table"* speaks of one that you have, and if there is none, the answer says so.
+
 ### A gorge with one bridge
 
 <div align="center">
@@ -144,6 +154,8 @@ Once the rooms stand, say the place and the number in the same breath as the thi
 | *"Two barrels in the corner of room 3"* | Two of them, each in a corner of that room |
 | *"A cage"*, *"an anvil"*, *"an altar"*, and no word about the room | It comes to where it belongs: the prison or the guard room, the smithy, the chapel. What belongs nowhere in particular comes into a room that is still empty, or else into the largest one |
 | *"A torch in every chamber but the first"* | One on a wall of each other chamber |
+| *"A gnome works in the laboratory with potions"* | The potions stand in the laboratory, where the gnome works |
+| *"Three ways out: to the beach, up into a barn, and a secret one behind crates"* | Three crates stand before the secret way, and one can still get past them |
 | *"Three skeletons in the chapel"* | Three who walk and fight, and not a heap of bones |
 | *"A rat in each of the last two chambers"* | One in each of these two, and nowhere else |
 | *"A ghoul in room 9"*, where there are six | Nothing is placed, and the answer lists the rooms there are |
