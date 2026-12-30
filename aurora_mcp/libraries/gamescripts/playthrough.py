@@ -11,7 +11,7 @@ from typing import NamedTuple
 import gamesounds
 import talkbook
 from comrades import Comrades
-from enacting import NOBODY, Place, World, key_of
+from enacting import SOON, NOBODY, Place, World, key_of
 from fought import HAVE, Fights, Wounded
 from machine import Trouble
 from module_check import LISTS, load_gff, variables_of
@@ -27,7 +27,7 @@ LEVEL_ASKED = "Which level do you have?"
 PURSE = 100  # gold with which one begins, unless "What if?" says otherwise
 KNOWN = {"is": "are", "has": "have", "does": "do", "goes": "go", "was": "were", "dies": "die", "lies": "lie"}
 COINS = "nw_it_gold001"  # a pile of these is gold as soon as somebody has it
-DEEDS = ("begins", "steps", "leaves", "uses", "closes", "takes", "buys", "says", "ends", "fights", "opens")  # what a player can do, and last what somebody else does on their way
+DEEDS = ("begins", "steps", "leaves", "uses", "closes", "takes", "buys", "says", "ends", "fights", "opens", "waits")  # what a player can do, and last what somebody else does on their way
 HELLO = 34  # the place of the greeting in the voice set of a creature, as VOICE_CHAT_HELLO
 SILENT = (3, 4)  # TALKVOLUME_SILENT_TALK, TALKVOLUME_SILENT_SHOUT
 NOISES = {"gold": "it_coins", "item": "it_pickup", "journal": "gui_journaladd", "done": "gui_quest_done"}  # files of the game that tell a player of it
@@ -40,6 +40,8 @@ EVENTS = {  # what hangs where, and how the constants for GetCurrentlyRunningEve
     "creature": {"ScriptSpawn": "SPAWN_IN", "ScriptDialogue": "DIALOGUE", "ScriptAttacked": "MELEE_ATTACKED", "ScriptDamaged": "DAMAGED", "ScriptDeath": "DEATH"},
     "placeable": {"OnOpen": "OPEN", "OnClosed": "CLOSED", "OnUsed": "USED", "OnUnlock": "UNLOCK", "OnInvDisturbed": "INVENTORYDISTURBED", "OnTrapTriggered": "TRAPTRIGGERED", "OnMeleeAttacked": "MELEEATTACKED", "OnDamaged": "DAMAGED", "OnDeath": "DEATH"},
     "door": {"OnOpen": "OPEN", "OnClosed": "CLOSE", "OnUnlock": "UNLOCK", "OnFailToOpen": "FAIL_TO_OPEN", "OnClick": "CLICKED", "OnTrapTriggered": "TRAPTRIGGERED", "OnMeleeAttacked": "MELEE_ATTACKED", "OnDamaged": "DAMAGE", "OnDeath": "DEATH"}}
+TURNS, PATIENT = 60, 600.0  # so often time is stopped with one deed because they are somewhere else, and so many seconds they wait at most
+VEILS = {"FadeToBlack": True, "BlackScreen": True, "FadeFromBlack": False, "StopFade": False}  # {what a script calls: whether the screen of the player is dark then}
 LATER = 1.0  # seconds: who is gone only then still says the next line
 LEADS_TO = {None: ("waypoint", "door"), 1: ("door",), 2: ("waypoint",)}  # LinkedToFlags: what is meant by LinkedTo
 HOSTILE = 1  # the faction of the enemies in each module
@@ -70,7 +72,9 @@ class Played(Wounded, Comrades, World):
         self.keys = {one.number: place for place, one in self.places.items()}
         self.states, self.changes, self.came = {}, [], []  # {key: {"open": .., "locked": .., "gone": ..}}, [[when, key, the same]] since the last deed, [who was made by a script]
         self.along = []
+        self.lingers = True
         self.begun = self.shop = self.went = None  # what a script has opened: (who speaks, the talk), a store, another place
+        self.veils = []  # [[when, whether the screen gets dark, how many seconds that takes]] since the last deed
         self.sounds, self.greets = [], True  # [[when, the key of what is heard as hearing.py knows it, where or None, the area of that place or ""]] since the last deed, whether the talk that begins has a greeting before it
         self.stocked, self.targets = set(), {}
         self.purse, self.rung = (0, 0), set()  # what the player had at the last look, and what of it was heard since the last deed
@@ -119,7 +123,11 @@ class Played(Wounded, Comrades, World):
                 self.hears(f"file:{NOISES[what]}.wav")
 
     def call(self, its, given):
+        had = len(self.lines)
         out = super().call(its, given)
+        if its.name in VEILS and given and given[0] == self.player.number:
+            self.lines[had:] = [(at, "The screen gets dark" if VEILS[its.name] else "The screen gets bright again", kind) for at, _, kind in self.lines[had:]]
+            self.veils.append([self.now, VEILS[its.name], round(min(6.0, 1 / 60 / max(0.001, given[1])), 1) if len(given) > 1 else 0.0])  # so much of it with each picture
         self.rings()
         return out
 
@@ -444,7 +452,7 @@ class Game(Fights):
     # ---- doing ---------------------------------------------------------------------------------------------------
     def do(self, deed):
         world = self.world
-        world.lines, world.changes, world.sounds, world.begun, world.shop, world.went, self.start, self.wrong = [], [], [], None, None, None, world.now, ""
+        world.lines, world.changes, world.sounds, world.veils, world.begun, world.shop, world.went, self.start, self.wrong = [], [], [], [], None, None, None, world.now, ""
         world.events, world.died = 0, False
         if self.scene:
             self.scene.mark = None  # what they said last stands in the window by now
@@ -456,7 +464,11 @@ class Game(Fights):
         self.fades()
         try:
             source = self.held or self.shop and self.shop[0]
+            if world.goes_on:
+                world.goes_on, world.until = bool(world.waits), world.now
             self.catches_up()
+            if world.goes_on:
+                world.until = world.now + SOON
             if not (deed[0] in ("steps", "leaves", "uses", "fights", "opens") and world.player.area and (one := world.places.get(str(deed[1]))) and one.area is not world.player.area):  # else they have gone on meanwhile, through a door that was still opening
                 getattr(self, f"_{deed[0]}")(*deed[1:])
             self.settles()
@@ -467,6 +479,8 @@ class Game(Fights):
                 self.settles()  # the first line of a talk can kill, too, or lead away. And there somebody else may begin to talk
                 if not world.begun and not world.shop:
                     break
+            if world.goes_on:
+                self.flows()
             if self.scene and (self.scene.left() or self.scene.who.dead) and self.scene.open:
                 self.scene.open = []
                 world.tell(f"the talk ends here, for {self.scene.who} is gone", "note")
@@ -483,6 +497,7 @@ class Game(Fights):
         heard["lines"] += sorted(([round(max(0.0, at - since), 2), plainly(words), kind] for at, words, kind in world.lines), key=lambda one: one[0])
         heard["changes"] += [[round(max(0.0, at - since), 2), key, what] for at, key, what in world.changes]
         heard["went"] = heard["went"] if world.went is None else round(max(0.0, world.went - since), 2)
+        heard["veils"] += [[round(max(0.0, at - since), 2), *more] for at, *more in world.veils]
         heard["wrong"] = self.wrong or heard["wrong"]
 
     def catches_up(self):
@@ -493,9 +508,28 @@ class Game(Fights):
         if self.fight:
             self.fight["at"] = self.fight["over"] = 0.0
 
+    def flows(self):
+        """While something longer is going on: what is due until then happens, and after each way into another area first what waits there"""
+        world = self.world
+        for _ in range(TURNS):
+            world.rest()
+            self.settles()
+            self.opens()
+            if not world.goes_on or not world.waits or world.waits[0][0] > world.until:
+                break
+        if world.goes_on:
+            world.now = max(world.now, world.until)
+
+    def _waits(self, long=60.0):
+        """They do nothing for so many seconds"""
+        world = self.world
+        world.goes_on, world.until = True, world.now + max(0.0, min(float(long), PATIENT))
+        self.flows()
+        world.goes_on = bool(world.waits)
+
     def silence(self):
         """What was told before isn't told again"""
-        self.heard = {"lines": [], "changes": [], "sounds": [], "went": None, "door": False, "wrong": "", "fight": None}  # what the page wasn't told yet
+        self.heard = {"lines": [], "changes": [], "sounds": [], "veils": [], "went": None, "door": False, "wrong": "", "fight": None}  # what the page wasn't told yet
 
     def opens(self):
         """What a script has begun"""
@@ -930,7 +964,7 @@ class Game(Fights):
         world, you, gold = self.world, self.world.player, self.gold()  # which is one of the questions
         here = you.area.resref if you.area else ""
         scene, store = self.scene, self.shop
-        return {"area": here, "title": you.area.name if you.area else "", "at": [round(v, 2) for v in you.at], "turn": round(you.facing, 1), **self.heard, "asked": [*world.asked.values()], "foes": self.foes(), "left": self.left(), "along": [world.key(one) for one in world.along], "gold": gold, "xp": you.xp, "items": [[item.name or item.tag or item.resref, getattr(item, "many", 1)] for item in you.items if not item.gone],
+        return {"area": here, "title": you.area.name if you.area else "", "at": [round(v, 2) for v in you.at], "turn": round(you.facing, 1), **self.heard, "asked": [*world.asked.values()], "foes": self.foes(), "left": self.left(), "lasted": round(world.now - self.start, 2), **({"more": round(max(0.0, world.waits[0][0] - world.now), 2)} if world.goes_on and world.waits else {}), "along": [world.key(one) for one in world.along], "gold": gold, "xp": you.xp, "items": [[item.name or item.tag or item.resref, getattr(item, "many", 1)] for item in you.items if not item.gone],
                 "quests": self.quests(),
                 "talk": {"file": scene.name, "key": world.key(scene.who), "who": str(scene.who), "says": scene.says, "open": [{"way": one["way"], "words": one["words"]} for one in scene.open if one["shown"]],
                          "hidden": sum(not one["shown"] for one in scene.open)} if scene else None,

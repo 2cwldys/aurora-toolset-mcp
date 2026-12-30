@@ -2956,6 +2956,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A voyage of two minutes never arrived while somebody played without the game.** All that scripts put off was played for 60 seconds at once, and what came later was named and thrown away. Now it
+  stays, and time goes on with what the player does, with `["waits", seconds]`, and by itself in the window (toolset/page/passing.js), which asks when the next thing is due. Whoever comes into another
+  area on the way finds first what is there: `rest()` stops at that moment. A new field or method of `World` gets a name that no part of it has yet: `keeps` and `kept` were taken, and the scripts
+  "lost track of their own values".
 - **An agent that has ended is still shown at work for some seconds** (`aurora_mcp/present.py`): Windows refuses to put a new file in place of one that somebody reads at that moment, and the page
   reads it all the time. What was refused waited for the next sign of life, five seconds later, and could be refused again. Whatever tells others how things stand is written again at once until it
   stands there, a limited number of times, and only then waits for its next turn.

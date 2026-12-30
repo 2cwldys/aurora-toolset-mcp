@@ -18,9 +18,10 @@ from hakbox import apart
 from machine import Later, Trouble
 from module_check import LISTS, load_gff, variables_of
 from palette import game_text, spoken
+from playbase import NOBODY, Databases
 
-NOBODY = 1
 LONG = 60.0  # seconds that are played. What comes later is only named
+SOON = 3.0  # seconds that go by with one deed while something longer is going on, such as a voyage
 MANY = 400  # pieces that wait for their time, and lines
 OWN = ("X0_", "X2_")  # what the game's spells remember for themselves. Whoever casts one doesn't want to read that
 MOST_ASKED = 40  # questions in the list. Others are answered with what is usual, and nobody is asked
@@ -105,7 +106,7 @@ def seconds(at):
     return f"{at:g}"
 
 
-class World:
+class World(Databases):
     """files: {name: bytes} of the module, find(name) -> bytes of a file of the module, its haks or the game, or None. answers: {the key of a question: what somebody has answered}"""
     def __init__(self, files, find, answers=None):
         self.files, self.find, self.answers = files, find, answers or {}
@@ -224,6 +225,7 @@ class World:
             self.machine = old or self.machine
 
     long = LONG  # so far what comes later is played, too
+    lingers, goes_on, until = False, False, 0.0  # for somebody who plays: whether what comes still later waits for them, whether it does so now, and up to when time has gone by. See Game.flows
     slain = None  # by whom a script has killed the player, until the module has said what happens then, see fought.py
     events = 0  # how many scripts have begun because of others, with one deed
 
@@ -238,12 +240,18 @@ class World:
         began, hears = self.now, [getattr(self, one) for one in HEARS]
         mine = getattr(self, "machine", None)  # none if the script isn't there
         while self.waits and not self.slain:  # whoever is dead by now dies first, and the rest goes on after it
-            if self.waits[0][0] > began + self.long and self.long < LONG:
+            at = self.waits[0][0]
+            if at > began + self.long and self.long < LONG or self.goes_on and at > self.until:
                 break  # it comes with what happens next
-            at, order, later, who, runs, heard = heapq.heappop(self.waits)
-            if at > began + LONG:
-                self.tell(f"more is to come later, the next at {at - began:g} seconds. That isn't played here", "note")
+            if at > began + LONG and self.lingers and not self.goes_on:
+                self.goes_on, self.until = True, began + LONG
                 break
+            if at > began + LONG and not self.goes_on:
+                self.tell(f"more is to come later, the next at {at - began:g} seconds. That isn't played here", "note")
+                heapq.heappop(self.waits)
+                break
+            here = self.player.area
+            at, order, later, who, runs, heard = heapq.heappop(self.waits)
             self.now, self.me, self.machine = at, who, runs or mine
             for name, value in zip(HEARS, heard):  # what was so when it was put off
                 setattr(self, name, value)
@@ -251,6 +259,11 @@ class World:
                 was, who.gone = who.gone, False
                 self.machine.run(later) if isinstance(later, Later) else later()
                 who.gone = who.gone or was
+            if self.lingers and self.player.area is not here:  # they are somewhere else now: what is there comes first, and what is to come later finds them there
+                if not self.goes_on and self.long >= LONG and any(one[0] > self.now + SOON for one in self.waits):
+                    self.goes_on, self.until = True, self.now + SOON
+                if self.goes_on:
+                    break
         self.now = max(self.now, began)  # what was put off before may have been due while something else took its time, and no clock goes back
         for name, value in zip(HEARS, hears):
             setattr(self, name, value)
@@ -503,6 +516,22 @@ class World:
         near = self.everyone.get(who) or self.me
         those = sorted((one for one in self.everyone.values() if near.area and one.area is near.area and one is not near and not one.gone and NUMBER.get(one.kind, 0) & kinds), key=lambda one: math.dist(one.at, near.at))
         return those[n - 1].number if 0 < n <= len(those) else NOBODY
+
+    def listed(self, what, those):
+        """The first one of a list that a script goes through, and then the next"""
+        self.lists = getattr(self, "lists", {}) | {what: iter([one.number for one in those])}
+        return next(self.lists[what], NOBODY)
+
+    def _GetFirstObjectInArea(self, its, area=NOBODY, kinds=32767):
+        home = self.everyone.get(area) or self.me.area or (self.me if self.me.kind == "area" else None)
+        return self.listed("area", [one for one in self.everyone.values() if home and one.area is home and not one.gone and NUMBER.get(one.kind, 0) & kinds])
+
+    def _GetNextObjectInArea(self, its, *_):
+        return next(getattr(self, "lists", {}).get("area", iter(())), NOBODY)
+
+    def _CreateArea(self, its, resref, *_):
+        self.tell(f"the game makes a second area like {resref} here, and removes it when it isn't needed any more. Here only the one that was built is played", "note")
+        return NOBODY
 
     def _GetNearestCreature(self, its, first, value, who=0, n=1, *_):
         if n > 1:

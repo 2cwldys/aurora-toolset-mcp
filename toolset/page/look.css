@@ -828,6 +828,8 @@ dialog pre.answer { max-height: 46vh; margin: 8px 0 0; padding: 10px 12px; overf
 dialog.form textarea.code { font: 12.5px/1.5 ui-monospace, Consolas, monospace; }
 
 /* ---- somebody plays, see play.js ---- */
+.veil { position: absolute; inset: 0; z-index: 1; background: #000; opacity: 0; pointer-events: none; transition: opacity 1s linear; }
+.veil.on { opacity: 1; }
 #game { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 14px 64px; pointer-events: none; color: #ece7db; font-size: 13.5px; }
 #game > * { pointer-events: auto; }
 [data-plays] :is(#over, #does, #signs, #hint, #near, #home, #tools i) { display: none; }

@@ -20,6 +20,7 @@ THE = re.compile(r"^(?:the|a|an|my|his|her|their)\s+", re.I)
 FIRST = ((r"with (\d+) gold", playthrough.PURSE_ASKED), (r"(?:with|at|on|of|as)? ?(?:a )?level (\d+)", playthrough.LEVEL_ASKED))  # what is said before the first step -> the question that it answers
 BEGIN = r"(?:begin|start|be|stand)? ?(?:in|at) (.+)"
 DEEDS = (  # what a step says -> what is done. The first that fits counts
+    (r"(?:(?:wait|pause)(?: for)?|(?:let )?time pass(?:es)?(?: for)?)(?: (?:(?:about |another )?(\d+|an?|one|two|three|four|five|ten|half an?)?(?: more)? ?(seconds?|minutes?|s|min)?|a (?:while|moment|bit)|until .+))?", "wait"),
     *((words, "gold") for words, _ in FIRST), (BEGIN, "begin"), (r"(?:talk|speak) (?:to|with) (.+)", "talk"), (r"(?:say |answer )?(\d+)", "number"), (r"(?:say|answer) (.+)", "say"),
     (r"(?:take|loot) (?:all|everything)(?: .+)?", "all"), (r"buy (.+)", "buy"), (r"(?:close|leave|end|bye|goodbye|say goodbye)(?: (?:it|now|the (?:(shop|store)|talk|conversation)))?", "leave"), (r"(?:close|shut) (.+)", "close"),
     (r"(?:go|walk|travel) (?:to|into|in|through|down to|up to|back to) (.+)", "go"), (r"(?:leave|exit) (.+)", "nowhere"),
@@ -395,6 +396,11 @@ class Steps:
             raise Undone(f'the shop has no "{said}", only: {", ".join(name for name, _ in shop["goods"]) or "nothing"}')
         self.deed("buys", n)
 
+    def wait(self, many=None, of=None):
+        """Time goes by, and what scripts have put off happens"""
+        size = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "ten": 10, "half a": 0.5, "half an": 0.5}.get((many or "").lower()) or float(many or 0)
+        self.deed("waits", size * (60 if (of or "").lower().startswith("m") else 1) if size else 60)
+
     def leave(self, shop=None):
         """shop: the word for it, if that is what they leave. A talk beside it goes on then"""
         if not any(self.now.get(one) for one in ("talk", "holds", "shop")):
@@ -505,6 +511,8 @@ class Steps:
         now, asked = self.now, [one for one in self.now["asked"]]
         out = [f"Now: in {now['title'] or now['area']} with {now['gold']} gold" + (f" and {now['xp']} experience" if now["xp"] else "") + f". Bag: {', '.join(f'{name} ({many})' if many > 1 else name for name, many in now['items']) or 'empty'}."]
         out += [f"Journal: {name}{' (done)' if over else ''}: {words}" for name, words, over in now["quests"]]
+        if now.get("more") is not None:
+            out.append(f"More comes, the next in {now['more']:g} s: \"play on: wait 30 seconds\", or let them do something meanwhile.")
         if asked:
             out.append("Taken for granted: " + "; ".join(f"{one['words']} {({0: 'no', 1: 'yes'}.get(one['now'], one['now'])) if one['kind'] == 'yes' else one['now']}" for one in asked[:10]) + ".")
         return out

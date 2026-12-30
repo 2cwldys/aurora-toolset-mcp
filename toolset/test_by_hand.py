@@ -139,6 +139,24 @@ def plays(files):
     return files
 
 
+def cellar(files):
+    """Behind the gate of the hall in which one plays is the cellar, which looks as the hall does and has nothing in it but the way back"""
+    root, form = load_gff(files["hall.git"])
+    gate = root["Door List"][1]
+    gate.update(LinkedTo=gff.CExoString("BACK"))
+    files["hall.git"] = packed(root, form)
+    root, form = load_gff(files["hall.git"])
+    back = gff.Struct(8, **{**gate, "Tag": gff.CExoString("BACK"), "LocName": creatures.text("Way back"), "LinkedTo": gate["Tag"]})
+    files["cellar.git"] = packed(gff.Struct(0xFFFFFFFF, **{**{name: gff.List([]) if isinstance(value, gff.List) else value for name, value in root.items()}, "Door List": gff.List([back])}), form)
+    are, form = load_gff(files["hall.are"])
+    files["cellar.are"] = packed(gff.Struct(0xFFFFFFFF, **{**are, "Name": creatures.text("The cellar"), "Tag": gff.CExoString("cellar"), "ResRef": gff.ResRef("cellar")}), form)
+    files["cellar.gic"] = files["hall.gic"]
+    root, form = load_gff(files["module.ifo"])
+    root["Mod_Area_list"] = gff.List([*root["Mod_Area_list"], gff.Struct(6, Area_Name=gff.ResRef("cellar"))])
+    files["module.ifo"] = packed(root, form)
+    return files
+
+
 def rounds(files):
     """The same hall, and Ada walks from one end of it to the other"""
     root, form = load_gff(plays(files)["hall.git"])
@@ -1189,27 +1207,41 @@ class ByHand(unittest.TestCase):
             self.assertEqual((saw["wakes"], saw["again"]), ([40, 22], ["Attack Old rat"]))
             self.assertIn("You are alive again", saw["last"])
 
+    def test_a_passage_takes_its_time_while_somebody_plays(self):
+        def with_a_boat(files):
+            """Whoever uses the boat is in the cellar a moment later, and hears after ten seconds that there is land"""
+            root, form = load_gff(plays(files)["hall.git"])
+            files["boat_sails.nss"] = b"""void main() {
+                object oPC = GetLastUsedBy();
+                FadeToBlack(oPC, FADE_SPEED_FAST);
+                AssignCommand(oPC, DelayCommand(1.5, JumpToObject(GetObjectByTag("BACK"))));
+                DelayCommand(4.0, FadeFromBlack(oPC, FADE_SPEED_FAST));
+                DelayCommand(10.0, SendMessageToPC(oPC, "Land ahead!")); }"""
+            files["boat_sails.ncs"] = Compiler((files | test_smallgame.functions()).get, debug_info=False).compile("boat_sails")[0]
+            root["Placeable List"][1].update(LocName=creatures.text("Boat"), Useable=gff.Byte(1), HasInventory=gff.Byte(0), Static=gff.Byte(0), OnUsed=gff.ResRef("boat_sails"))
+            files["hall.git"] = packed(root, form)
+            return cellar(files)
+        saw, _ = self.seen("with_play_passage.mjs", before=with_a_boat)
+        self.assertEqual((saw["errors"], saw["before"]["dark"]), ([], False))
+        with self.subTest("it gets dark while they are still here, and bright again when they are there"):
+            self.assertEqual((saw["leaves"]["title"], saw["leaves"]["dark"]), ("Hall", True))
+            self.assertEqual((saw["comes"]["title"], saw["comes"]["dark"]), ("The cellar", False))
+            self.assertEqual(saw["seen"], [[True, "Hall"], [False, "The cellar"]])
+        with self.subTest("what comes much later comes by itself, and not before its time"):
+            self.assertFalse([one for one in saw["comes"]["told"] if "Land" in one])
+            self.assertGreater(saw["lands"]["at"] - saw["leaves"]["at"], 8000)
+        self.assertEqual(saw["veils"], 0)  # and nothing of it stays when they have stopped
+
     def test_somebody_comes_along_while_somebody_plays(self):
         def with_a_friend(files):
-            """Whoever speaks to Ada takes her along, or leaves her where she is. Behind the gate is the cellar, which looks as the hall does and has nothing in it but the way back"""
+            """Whoever speaks to Ada takes her along, or leaves her where she is"""
             root, form = load_gff(plays(files)["hall.git"])
             files["ada_comes.nss"] = b"void main() { if (GetMaster() == GetFirstPC()) RemoveHenchman(GetFirstPC()); else AddHenchman(GetFirstPC()); }"
             files["ada_comes.ncs"] = Compiler((files | test_smallgame.functions()).get, debug_info=False).compile("ada_comes")[0]
             root["Creature List"][0]["ScriptDialogue"] = gff.ResRef("ada_comes")
             root["Placeable List"][1].update(LocName=creatures.text("Far chest"), Useable=gff.Byte(1), HasInventory=gff.Byte(1), Static=gff.Byte(0))
-            gate = root["Door List"][1]
-            gate.update(LinkedTo=gff.CExoString("BACK"))
             files["hall.git"] = packed(root, form)
-            root, form = load_gff(files["hall.git"])
-            back = gff.Struct(8, **{**gate, "Tag": gff.CExoString("BACK"), "LocName": creatures.text("Way back"), "LinkedTo": gate["Tag"]})
-            files["cellar.git"] = packed(gff.Struct(0xFFFFFFFF, **{**{name: gff.List([]) if isinstance(value, gff.List) else value for name, value in root.items()}, "Door List": gff.List([back])}), form)
-            are, form = load_gff(files["hall.are"])
-            files["cellar.are"] = packed(gff.Struct(0xFFFFFFFF, **{**are, "Name": creatures.text("The cellar"), "Tag": gff.CExoString("cellar"), "ResRef": gff.ResRef("cellar")}), form)
-            files["cellar.gic"] = files["hall.gic"]
-            root, form = load_gff(files["module.ifo"])
-            root["Mod_Area_list"] = gff.List([*root["Mod_Area_list"], gff.Struct(6, Area_Name=gff.ResRef("cellar"))])
-            files["module.ifo"] = packed(root, form)
-            return files
+            return cellar(files)
         saw, _ = self.seen("with_play_comrades.mjs", before=with_a_friend)
         self.assertEqual((saw["errors"], saw["joins"]), ([], True))
         with self.subTest("she walks behind the player"):

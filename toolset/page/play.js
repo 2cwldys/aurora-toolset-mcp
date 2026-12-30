@@ -9,6 +9,7 @@ import { Fights } from './fights.js';
 import { Floor, inside } from './floor.js';
 import { Hunters } from './hunters.js';
 import { timeOf } from '../view/earshot.js';
+import { Passing } from './passing.js';
 import { Rounds } from './rounds.js';
 import { $, KINDS, element, lookOf, notice, read, thingsOf } from './small.js';
 import { happened, question } from './try.js';
@@ -26,6 +27,7 @@ const OPENS = { true: ['opening1', 'close2open', 'opened1', 'open'], false: ['cl
 const CLOSE = 1.2; // meters: nearer to them the camera doesn't come
 const HOLDS = 1.3; // so long the camera stays close after something was between, or it would sway under each beam
 const SIDE = 1.05; // in a fight one looks from so far beside them, in radians
+const SLOW = 4; // seconds at most before a script that leads them away does so, or they would stand there and couldn't do anything
 const ICE = 'The world is frozen. F lets it go on.';
 const LINES = 7; // so many of what has happened last stand in the picture
 
@@ -81,6 +83,7 @@ export class Play {
       Object.assign(this, { on: true, area: middle.area, floor, id: Math.random().toString(36).slice(2, 10), deeds: [], told: 0, answers: {}, now: null, log: [], behind: [], open: '', front: false, seen: new Set(), known: new Map(), far: FAR, near: 0, way: null, heads: null, acts: false, down: false, wins: true, still: false, unseen: false, spots: new Map(), was: 'calm', froze: at, how: rows.find(({ name }) => name === 'play')?.now ?? 'calm' });
       this.comrades = new Comrades(this, [WALKS, RUNS]);
       this.hunters = new Hunters(this);
+      this.passing = new Passing(this, this.box);
       this.rounds = new Rounds({ model: (key) => this.modelOf(`${this.area}/${key}`), opens: (door, who) => this.deed('opens', `${this.area}/${door}`, `${this.area}/${who}`) });
       this.homes = this.placed();
       this.rounds.begin(this.area, floor);
@@ -109,6 +112,7 @@ export class Play {
     this.wait.clear();
     world.moving = true;
     this.lasts?.();
+    this.passing.over();
     this.fights.bodies.clear();
     for (const one of [this.body, ...this.came.values()]) one?.gone?.();
     this.came.clear();
@@ -491,6 +495,7 @@ export class Play {
   /** One after the other, as they were done */
   deed(...what) {
     if (this.how === 'frozen' && what[0] !== 'begins' && !this.busy) { this.says(ICE, 'no'); return Promise.resolve(); }
+    if (what[0] !== 'waits') this.passing.does();
     this.deeds.push(what.map((one) => (typeof one === 'number' ? Math.round(one * 100) / 100 : one)));
     this.row = this.row.then(() => this.tell()).catch((err) => { if (this.on) this.wrong(err); });
     return this.row;
@@ -506,7 +511,7 @@ export class Play {
       if (!this.on || id !== this.id) return;
       if (said.lost !== undefined) { known = Math.max(known, this.told); this.told = said.lost; continue; } // the engine was started anew meanwhile, and hears all of it once more
       this.told += some.length;
-      await this.shows(old ? { ...said, lines: [], sounds: [], changes: [], wrong: '', went: null, fight: null, anew: true } : said); // and what a player has read and heard once isn't told again
+      await this.shows(old ? { ...said, lines: [], sounds: [], changes: [], veils: [], wrong: '', went: null, fight: null, anew: true } : Passing.since(said, some)); // and what a player has read and heard once isn't told again
     }
   }
 
@@ -524,9 +529,11 @@ export class Play {
     this.comrades.shows(said.along);
     const from = this.area, hears = (here) => { for (const [seconds, key, place, area] of said.sounds ?? []) if ((!area || area === from) === here) at(seconds, () => { if (!area || area === this.area) this.heard(key, place); }); }; // whoever has gone on by then hears nothing of it
     hears(true);
-    if (said.fight && (said.fight.won === false || said.talk)) { // they lie there before they stand somewhere else, and whoever gives up talks when the last blow has fallen
+    this.passing.shows(said.veils);
+    const first = said.fight && (said.fight.won === false || said.talk) ? (said.fight.won === false ? said.fight.over : said.fight.at) : Math.min(said.went ?? 0, SLOW);
+    if (first > 0.05) { // they lie there before they stand somewhere else, whoever gives up talks when the last blow has fallen, and it gets dark before a ship sails
       this.unseen = true;
-      await new Promise((done) => { this.lasts = done; this.later(said.fight.won === false ? said.fight.over : said.fight.at, done); });
+      await new Promise((done) => { this.lasts = done; this.later(first, done); });
       if (!this.on || id !== this.id) return;
       this.unseen = false;
     }
@@ -536,14 +543,16 @@ export class Play {
     if (said.talk) this.faces(said.talk.key); else this.faces('');
     this.draw();
     if (this.front && !front) this.held.clear(); // whoever ran into it stands still now
+    this.passing.goesOn(said);
   }
 
-  /** In so many seconds, if they still play then */
+  /** In so many seconds, if they still play then -> what waits */
   later(seconds, run) {
     if (seconds < 0.05 && !this.still) { run(); return; }
     const one = { run, left: seconds * 1000 };
     this.wait.add(one);
     if (!this.still) this.starts(one);
+    return one;
   }
 
   starts(one) {
