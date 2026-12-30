@@ -74,8 +74,8 @@ def spots(work, area):
     if not tileset.interior:
         return out
     rooms = work.rooms_in(area)
-    kinds = [kind for _, kind in rooms.values()]
-    called = {number: f"the {kind}" if kind and kinds.count(kind) == 1 else f"room {number}{f' ({kind})' if kind else ''}" for number, (_, kind) in rooms.items()}
+    kinds = {number: rooms.names.get(number) or kind for number, (_, kind) in rooms.items()}  # as the user called it: the ready-made piece of a storeroom is a "kitchen room"
+    called = {number: f"the {kind}" if kind and [*kinds.values()].count(kind) == 1 else f"room {number}{f' ({kind})' if kind else ''}" for number, kind in kinds.items()}
     return [one._replace(rooms=tuple(dict.fromkeys(called[n] for tile in sorted(sides(one)) for n, (tiles, _) in rooms.items() if tile in tiles))) for one in out]
 
 

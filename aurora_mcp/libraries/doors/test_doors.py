@@ -2,6 +2,7 @@
 picture of a door is only one color, so it takes no time"""
 import json
 import math
+import re
 import sys
 import unittest
 import zlib
@@ -158,6 +159,10 @@ class Words(unittest.TestCase):
                                     ("two double iron doors", 2, 2), ("the door between the two halls is locked", 1, None), ("a locked door with two traps", 1, None)):
             wish = read(text)
             self.assertEqual((wish.many, wish.plan and wish.plan.leaves, wish.unused), (many, leaves_, ""), text)
+
+    def test_the_doors_of_several_rooms_are_all_meant(self):
+        for text, every in (("the doors of the guest rooms are locked", True), ("the doors to the cells are iron doors", True), ("the doors to the great hall are locked", False), ("the door to the guest room is locked", False), ("two doors to the cells are locked", False)):
+            self.assertEqual(read(text).every, every, text)
 
     def test_several_doors_in_one_sentence(self):
         self.assertEqual(doorwords.apart("the front door is a red curtain, and the door to the cellar is locked"), ["the front door is a red curtain", "the door to the cellar is locked"])
@@ -370,6 +375,17 @@ class Whole(unittest.TestCase):
         self.assertEqual(text.count("Locked, difficulty"), 2, text)
         self.assertEqual(sum(int(door["Locked"]) for door in load_gff(self.M.files()["oldkeep.git"])[0]["Door List"]), 2)
         self.assertEqual([one.state for one in demands.checked([one for many in ("two", "three") for one in demands.heard(f"a keep with {many} locked iron doors") if one.how.startswith("make_door")], self.M.files(), ("oldkeep",))], [demands.THERE, demands.MISSING])
+
+    def test_a_door_is_told_by_the_name_that_the_room_has(self):
+        """The piece of a storeroom is called "Kitchen Room", and its door was one between "room 3 (kitchen room)" and the tavern"""
+        self.keep()
+        work = making.bench.jobs()
+        rooms = work.rooms_in("oldkeep")
+        rooms.names = {n: "guest room" for n in [*rooms][:-1]} | {[*rooms][-1]: "storeroom"}
+        with mock.patch.object(type(work), "rooms_in", lambda *_: rooms), mock.patch.object(doorways, "sides", lambda spot: {min(tiles) for tiles, _ in rooms.values()}):
+            told = doorways.spots(work, "oldkeep")[0].rooms
+        self.assertIn("the storeroom", told)
+        self.assertTrue(len(rooms) < 3 or any(re.fullmatch(r"room \d+ \(guest room\)", one) for one in told), told)
 
     def test_of_several_doors_the_first_one_on_foot_is_meant(self):
         """In a straight line another one may be nearer. While a place is only shown and isn't the first of its module, nobody knows yet where players come in: then it counts from its way out"""

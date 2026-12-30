@@ -82,6 +82,7 @@ SPOT = re.compile(r"\b(?:at|near|by|on)\s+(?:x\s*=?\s*)?\(?\s*(\d{1,3}(?:\.\d+)?
 SIDES = r"front|main|back|rear|side|outer|outside|inner|street|entrance|entry|first|last|north(?:ern|east|west)?|south(?:ern|east|west)?|east(?:ern)?|west(?:ern)?|left|right"
 
 
+OF_ALL = re.compile(r"\b(?:trap ?doors|doors|gates)\s+(?:of|to|in)\s+(?:the|all|both|these|those)\s+(?:[\w'-]+\s+){0,3}?(?:[a-z]*(?:rooms|chambers|cells|houses|cottages|cabins|dormitories|offices|towers|tombs|crypts|cellars))\b", re.I)  # "the doors of the guest rooms"
 COUNT = re.compile(rf"^(?P<before>\s*(?:(?:with|the|these|those|all|all the)\s+)?)(?!(?:a )?pair )(?P<many>{'|'.join(sorted(map(re.escape, naming.MORE), key=len, reverse=True))}|\d{{1,2}})\s+(?=(?:(?!(?:and|or|with|of|to|in|at|is|are)\b)[\w'-]+,?\s+){{0,5}}(?:trap ?doors|doors|gates|portcullis(?:es)?|hatches)\b)", re.I)  # "two locked iron doors". A pair of doors hangs in one doorway
 NEXT = re.compile(rf"(?:[.;,]\s*(?:and\s+|but\s+)?|\s+and\s+)(?=(?:the|all|every|each)\s+(?:[\w'-]+\s+){{0,3}}{DOOR}\b(?:\s+(?:to|of|into|at|in|on|between|behind)\s[^,.;]*?)?\s+(?:is|are|becomes?|has|have|gets?|says?|opens?|leads?|slides?|looks?|shall|should|must|needs?|stands?|turns?|sinks?|rises?)\b)", re.I)
 
@@ -371,6 +372,7 @@ def read(sentence):
     sure = bool(NO_PICK.search(text))
     key, who, text = key_in(text)  # first, or the door would be looked for "in the desk", where its key is
     goals, every, now, rest = which_one(text)
+    every = every or many < 2 and bool(OF_ALL.search(text))
     lock, rest = lock_in(rest, key, who, sure)
     trap, gone, rest = trap_in(rest)
     firm, rest = cut(FIRM, rest)
