@@ -143,7 +143,7 @@ class Made(unittest.TestCase):
             self.assertIn("roots in the earth", str(module.call("make_monster", hak="my_things", code="pig", name="Pig")[0]))
             module.call("make_person", who="three pink pigs", area="Hall")
             self.assertEqual([(creatures.called(one), int(one["Race"])) for one in load_gff(module.files()["hall.git"])[0]["Creature List"]], [("Pink Pig", farmyard.ANIMAL)] * 3)
-        tall = [farmyard.animal(farmyard.KINDS["Pig"], words).size for words in ("a sow", "a piglet")]
+            tall = [farmyard.animal(farmyard.KINDS["Pig"], words).size for words in ("a sow", "a piglet")]  # as long as the made-up game is open: its skin is a picture of the game
         self.assertEqual(tall, [1.0, 0.42])
 
     def test_whoever_names_a_donor_gets_its_bones(self):

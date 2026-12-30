@@ -528,6 +528,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **What a test makes after its made-up game is closed is made with the real one** (`test_farmyard.py`): two pigs were made one line below the `with paper.opened(...)`. Here that was green, for the
+  game is installed; on GitHub there was no picture for their skin. Whoever asks for something that takes pictures, models or tables does it inside of the block. As GitHub sees it:
+  `workflow_harness/as_github.py . windows FILE`. Test: `test_pigs_in_a_farmyard_are_alive`.
 - **A text field whose text was just put in has its caret at the end** (`with_used.mjs`): a click test waited for `selectionStart > 0`, took that for the line that should be marked, and read an empty
   text. It was green for days and red on a busy computer. Whoever waits for a marked line waits for `selectionEnd > selectionStart`. Test: `test_where_it_is_used_and_a_click_goes_there`.
 - **A test asked that the very same browser goes on drawing, and GitHub's computer was too slow for it** (`test_page.py`): one that waits for the next picture and doesn't say within five seconds that it
@@ -3705,6 +3708,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **The small checks before a push were green, and three jobs on GitHub red**: a list of the files that may work in windows (`test_editors.py`), a wish that is heard in another way than before
+  (`test_listened.py`), and a test that needed the game's pictures. None of these files had been changed, or none was run as GitHub runs it. Whoever adds a file to the engine runs all tests that look
+  at the engine as a whole, and whoever changes how wishes are heard runs `libraries/*/test_*.py` of all who hear them. Test: `test_only_a_few_files_work_in_windows`.
 - **A file that a page newly imports has to stand in the line `# covers:` of each job that names the page** (`checks.yml`, the job docs): all tests were green, and the whole check was still red after
   half an hour, for `wikipage.js` had begun to use `copied.js`. A test of a few seconds follows the imports now. Test: `test_whoever_looks_at_a_page_file_looks_at_what_it_imports`.
 - **The check before a push took half of the processor, and somebody was playing** (`turns.py`: `fill_the_screen`): a game was known by the folder of a shop, by Windows' own list, or by its name in

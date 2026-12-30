@@ -39,7 +39,8 @@ class Listened(unittest.TestCase):
         self.assertEqual(self.heard("There is soft music"), ["soft music"])
         self.assertEqual(self.heard("fog, and war drums far away"), ["fog", "war drums far away"])  # and no drums to put there
         self.assertEqual(self.heard("a cook who hears everything"), [])
-        self.assertEqual(self.heard("a bard who plays music"), ["music"])
+        self.assertEqual(self.heard("a bard who plays music"), [])  # the bard is heard in the hall: nobody shall change the music of the whole area for it
+        self.assertEqual([one.words for one in demands.heard("a bard who plays music") if one.kind == "doing"], ["plays music"])
 
     def test_how_it_is_brought(self):
         self.assertEqual([one.how for one in demands.heard("dripping water") if one.kind == "mood"], ['make_sound(area="AREA", what="dripping water, everywhere")'])
