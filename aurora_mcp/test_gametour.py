@@ -1,5 +1,6 @@
 """Tests of gametour.py: a stand-in of the game (tools/pretend_game.py) loads the module, plays the script au_tour in our own world, and writes what it finds into a file as the game does"""
 import contextlib
+import copy
 import functools
 import hashlib
 import json
@@ -62,6 +63,24 @@ class Planned(unittest.TestCase):
         x, y = (float(ada[f"{axis}Position"]) for axis in "XY")
         self.assertAlmostEqual(math.degrees(math.atan2(y - stop.y, x - stop.x)) % 360, stop.way, delta=1)
         self.assertGreater(math.cos(math.radians(stop.way + 180) - math.atan2(float(ada["YOrientation"]), float(ada["XOrientation"]))), 0.5)
+
+    def test_nobody_else_stands_between_the_camera_and_whom_it_looks_at(self):
+        import math
+        free = gametour.planned(module())[1]
+        behind = [free.x - 1.6 * math.cos(math.radians(free.way)), free.y - 1.6 * math.sin(math.radians(free.way))]  # where the camera would be
+        files = module()
+        root, kind = load_gff(files["hall.git"])
+        people = root["Creature List"]
+        ada = people[0]
+        other = copy.deepcopy(ada)
+        other["XPosition"], other["YPosition"], other["Tag"] = type(ada["XPosition"])(behind[0]), type(ada["YPosition"])(behind[1]), type(ada["Tag"])("BRAN")
+        people.append(other)
+        files["hall.git"] = packed(root, kind)
+        x, y = (float(ada[f"{axis}Position"]) for axis in "XY")
+        self.assertEqual(gametour.in_the_way([behind], x, y, free.x, free.y), 1)
+        stop = next(one for one in gametour.planned(files) if one.tag == "ADA" and one.act == "look")
+        self.assertEqual(gametour.in_the_way([behind], x, y, stop.x, stop.y), 0)
+        self.assertEqual(gametour.in_the_way([(x, y), (x + 0.3, y)], x, y, free.x, free.y), 0)  # whoever stands right beside them belongs to the picture
 
     def test_the_copy_runs_what_the_module_did_before_and_the_module_itself_stays(self):
         files = module()

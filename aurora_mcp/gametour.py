@@ -43,6 +43,7 @@ NAME = "au_tour"  # of the copy, its database and its table
 AREAS, LOOKS, MOST = 3, 2, 12  # so many areas, looks at something in each of them after one at all of it, and stops in all
 BEGINS, EACH = 180, 45  # seconds until the player has to be there, and that a stop may take. A long way there is a loading picture
 SETTLES = 1.2  # seconds after a row until the picture is taken: the row comes before what it tells of is drawn
+BEHIND, NEAR = 2.0, 0.7  # meters: of the camera behind the player, and how near to its line somebody hides what it looks at
 FACES = {"creature": 2.5, "placeable": 3.5, "door": 4.0}  # meters between each and the player. The camera is a little farther away
 WIDE = {"far": 14.0, "down": 58.0}  # of the camera, for a look at all of it
 HEROES = ("fighter.bic", "ranger.bic", "cleric.bic")  # of those that come with the game
@@ -86,7 +87,7 @@ class Stop(NamedTuple):
     y: float
     z: float
     way: float  # as a facing of the game: degrees counterclockwise from the east
-    far: float = 2.0  # of the camera behind the player, who can't be seen
+    far: float = BEHIND  # of the camera behind the player, who can't be seen
     down: float = 78.0  # 0 looks straight down, 89 straight ahead
     seconds: float = 2.0  # until the row is written
     act: str = "look"
@@ -105,8 +106,18 @@ class Walk(NamedTuple):
     seconds: float
 
 
-def before(ground, x, y, facing=None, far=5.0):
-    """The best place to look at something from -> (x, y, height, the facing of who looks). facing: where it looks to itself, for a face is seen from the front"""
+def in_the_way(others, x, y, a, b, behind=BEHIND):
+    """How many of the others [(x, y)] stand between the camera, that many meters behind the player at a, b, and what is looked at at x, y. Who stands right at it belongs to it"""
+    long = math.dist((x, y), (a, b)) or 1
+    along, count = ((a - x) / long, (b - y) / long), 0
+    for one, two in others:
+        away = (one - x) * along[0] + (two - y) * along[1]
+        count += NEAR < away < long + behind + NEAR and abs((one - x) * along[1] - (two - y) * along[0]) < NEAR
+    return count
+
+
+def before(ground, x, y, facing=None, far=5.0, others=()):
+    """The best place to look at something from -> (x, y, height, the facing of who looks). facing: where it looks to itself, for a face is seen from the front. others: where people stand, who would be in the picture"""
     spots = []
     for step in (0, 1, -1, 2, -2, 3):
         for turn in range(0, 360, 15):
@@ -114,7 +125,7 @@ def before(ground, x, y, facing=None, far=5.0):
             if far + step >= 1.5 and ground.up(a, b, free=True) is not None:
                 way, reach = turn + 90, max(1, round(far + step) - 1)  # to it, as walk counts: degrees counterclockwise from north
                 aside = abs((turn - facing + 180) % 360 - 180) if facing is not None else 0
-                spots.append((6 * (ground.open_for(a, b, way, reach) - reach) + 5 * min(3, ground.open_for(a, b, way + 180, 4)) - 3 * abs(step) - aside / 6, a, b, way))
+                spots.append((6 * (ground.open_for(a, b, way, reach) - reach) + 5 * min(3, ground.open_for(a, b, way + 180, 4)) - 3 * abs(step) - aside / 6 - 12 * in_the_way(others, x, y, a, b), a, b, way))
     if not spots:
         a, b, z, way = ground.look_out(x, y)
         return a, b, z, (way + 90) % 360
@@ -142,11 +153,12 @@ def planned(files, haks=(), areas=()):
         ground = walk.Walk(files[f"{area}.are"], tilebook.read(str(module_check.load_gff(files[f"{area}.are"])[0]["Tileset"])), haks, files[f"{area}.git"])
         there = [(kind, entry, *(float(entry.get(f"{axis}Position", entry.get(axis, 0))) for axis in "XY")) for kind, entry in scenes.placed(git)]
         tags = [str(entry.get("Tag", "")) for _, entry, *_ in there]
+        people = [(x, y) for kind, _, x, y in there if kind == "creature"]
 
         def stop(kind, entry, x, y, **more):
             facing = math.degrees(math.atan2(float(entry["YOrientation"]), float(entry["XOrientation"]))) if kind == "creature" and "XOrientation" in entry else None
             tag = str(entry.get("Tag", ""))
-            return Stop(area, *before(ground, x, y, facing, FACES[kind]), tag=tag if tags.count(tag) == 1 and not (kind == "placeable" and entry.get("Static")) else "", called=scenes.palette_name(entry), **more)
+            return Stop(area, *before(ground, x, y, facing, FACES[kind], people), tag=tag if tags.count(tag) == 1 and not (kind == "placeable" and entry.get("Static")) else "", called=scenes.palette_name(entry), **more)
         spots = viewpoint.tour(git)[1] or [there[0][2:]] * bool(there)
         middle = spots[-1] if spots else (ground.width * 5, ground.height * 5)
         looks.append(Stop(area, *before(ground, *middle), **WIDE, called="All of it"))
@@ -156,7 +168,7 @@ def planned(files, haks=(), areas=()):
             talk = next((stop(*one, act="talk", seconds=3.0) for one, tag in zip(there, tags) if one[0] == "creature" and str(one[1].get("Conversation", "")) and tags.count(tag) == 1), None)
         if not shop and (store := next((one for one in git.get("StoreList", ()) if str(one.get("Tag", ""))), None)):
             x, y = float(store["XPosition"]), float(store["YPosition"])
-            shop = Stop(area, *before(ground, x, y), seconds=3.0, act="shop", tag=str(store["Tag"]), called=scenes.palette_name(store))
+            shop = Stop(area, *before(ground, x, y, others=people), seconds=3.0, act="shop", tag=str(store["Tag"]), called=scenes.palette_name(store))
     last = [one for one in (shop, talk) if one]  # the talk is the very last one, for a jump doesn't end every talk
     return looks[:MOST - len(last)] + last
 
