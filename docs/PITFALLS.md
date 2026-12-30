@@ -1301,6 +1301,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Look yourself: 'Pip'"** (`demands.py: unheard`): a name that is said again before what somebody wants ("Pip has lost her slate") was left over and told as something that no library can check, and
+  so was the "three" of "three of them stand in a row". The user then looks for a mistake where there is none. A name that was asked for already and stands right before what was heard is no demand of
+  its own (`is_named`), and the number of a part belongs to what that part does (`life/deeds.py: JUST_BEFORE`).
 - **Cloth was laid down for "wool" three times, and each time the check said "nothing there is one"** (`wishes/wares.py: checks`): the thing is called "Bolt of Cloth", and a check that looks for the
   user's word doesn't find it. Whoever puts one thing there for the name of another has to say in the check which one it is.
 - **The last thing that a merchant sells was lost, and the merchant got it as clothes:** of "sells wool, cheese and charms" the shop kept two, and make_person was told "A merchant and charms". A word

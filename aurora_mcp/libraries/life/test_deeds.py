@@ -182,6 +182,11 @@ class Deeds(unittest.TestCase):
         for wish, who in (("A bard sits by the fire. He plays the lute.", "A bard"), ("Two guards stand at the gate. They play dice.", "Two guards"), ("A king and a queen sit there. She reads a book.", "a queen")):
             self.assertEqual(self.heard(wish)[-1][1:], ("doing", who), wish)  # these were unheard
 
+    def test_so_many_of_them(self):
+        """The number was left over as something that nobody can check"""
+        those = [one for one in demands.heard("Seven children sit at the desks, and three of them stand at the wall.") if one.kind == "doing" or not one.kind]
+        self.assertEqual([(one.words, one.kind) for one in those], [("sit at the desks", "doing"), ("three of them stand at the wall", "doing")])
+
     def test_him_is_who_was_spoken_of(self):
         with_name = [one.how for one in demands.heard("The shepherd is Tobin, a pale young man. A pilgrim sits next to him.") if one.kind == "doing"]
         self.assertEqual(["next to Tobin" in how for how in with_name], [True], with_name)  # it was "next to the shepherd is Tobin"

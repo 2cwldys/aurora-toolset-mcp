@@ -57,6 +57,13 @@ class Settled(unittest.TestCase):
         with mock.patch.object(demands, "opened", lambda one: one):
             self.assertEqual((wares.checks(wool, lies("plc_bltofcloth"), ("yard",)), wares.checks(wool, lies("plc_chest1"), ("yard",))), ((demands.THERE, ""), None))
 
+    def test_a_name_said_again_is_nothing_new(self):
+        """ "Pip has lost her slate" left "Pip" over, which no library can check. What Borin hates still is left over"""
+        left = lambda wish: [one.words for one in demands.heard(wish) if not one.kind]
+        with mock.patch.object(asked, "rows", lambda: ROWS):
+            self.assertEqual(left("A tiny girl called Pip sits there. Pip has lost her slate and gives you 20 gold if you find it."), [])
+            self.assertEqual(left("A smith called Borin works there. Borin hates mornings."), ["Borin hates mornings"])
+
     # ---- cast.py: who comes, in whole lines
     def test_each_of_a_group_gets_what_is_said_of_them(self):
         self.assertEqual(self.lines("Six robbers live there. Three play dice at a round table, one sleeps on a bedroll, one works at an anvil."),
