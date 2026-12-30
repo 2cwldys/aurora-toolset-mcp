@@ -17,6 +17,7 @@ That sentence made all of it: the mill and the houses in places where they fit, 
 |---|---|
 | *"A village with a pond, a mill, three houses and a well"* | An area of that size, with all of it, and doors on the houses |
 | *"Make me a map of the tavern for my players"* | [A picture from straight above](#a-map-to-hand-out), without people and monsters on it |
+| *"A harvest festival on the village green of Applewick, in the middle a maypole with red and white ribbons"* | [The village with this name](#a-festival-on-the-green), and all of it on its green |
 | *"A small village"* | A green with houses around it. You say how many, or it takes three or four and tells you so |
 | *"A village with a road, a bridge over a stream, an inn and a temple"* | The road comes in on one side and leaves on the other. The stream runs from border to border, and the bridge is where they cross. *"A guard on the bridge"* finds it later |
 | *"A snowy pass with pines and rocks, an empty clearing in the middle"* | A way through with two ends, in the wood that the tileset has. The rocks lie at the rim, and the clearing stays empty |
@@ -64,6 +65,16 @@ This is Ridgeford: a road that climbs a hill, a lake, a wood, a house and a well
 | Before: 8 x 8 | After *"four more in the east, with water"*: 12 x 8 |
 |---|---|
 | <img src="../../docs/images/areas_before.webp" alt="Ridgeford from far above, a small square of land with a road, a lake and a wood" width="400"> | <img src="../../docs/images/areas_after.webp" alt="The same land, now wider: a broad water lies on its east side" width="400"> |
+
+### A festival on the green
+
+<div align="center">
+<img src="../../docs/images/areas_festival.webp" alt="A village green with a tall maypole whose red and white ribbons hang down to the grass, children who dance around it, benches in a ring, two market stalls, lanterns on poles and the mayor in a purple dress on a wooden stage" width="100%">
+</div>
+
+> *"A harvest festival on the village green of Applewick. In the middle stands a maypole with red and white ribbons, and three children dance around it. The mayor Orla Finch stands on a stage and greets everybody with 'Welcome to the harvest festival!' Two bakery stalls stand on the green. Benches stand in a circle around the maypole."*
+
+The place comes first: a village, called as you call it. *"Port Elm, a harbor village"*, *"the small town of Hollenfels"* and *"Fort Kilgore, a border fort in the hills"* get their names in the same way. Then come the things, and then [the people](../libraries/life/study/life.md), who find the maypole and the stage because they are there.
 
 ## When it goes wrong
 
