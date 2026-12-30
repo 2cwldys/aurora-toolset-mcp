@@ -38,6 +38,9 @@ def away(thing, spot):
 HIGH = 4.2  # m: up to here somebody may have put something with a ladder
 
 
+FRONT = ("bookcase", "sideboard", "fireplace")  # people see these from one side
+
+
 def top_of(thing):
     """(height, box) of what things are put on: the top of a table, and that of a case, a chest of drawers or a shelf where nothing lower is free above. None without any"""
     if thing.role not in ("bookcase", "sideboard"):
@@ -75,10 +78,11 @@ def table_of(things, spot, piece):
 
 
 def put(thing, piece, things, near=None, many=1):
-    """So many of a Piece on top of a Thing, each where it is free -> [Thing], fewer if there is no more room"""
+    """So many of a Piece on top of a Thing, each where it is free -> [Thing], fewer if there is no more room. On a shelf or a chimney they look the same way as it does, on a table to the south"""
+    turn = thing.turn if thing.role in FRONT else (360 - piece.turn) % 360
     out = []
     for _ in range(many):
         if not (spot := free_spot(thing, piece, [*things, *out], near)):
             break
-        out.append(Thing(piece, "", *spot, thing.floor, thing.up + top_of(thing)[0] - piece.box[2], (360 - piece.turn) % 360))
+        out.append(Thing(piece, "", *spot, thing.floor, thing.up + top_of(thing)[0] - piece.box[2], turn))
     return out

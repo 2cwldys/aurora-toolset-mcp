@@ -2867,6 +2867,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"A stuffed owl stands on the shelf" makes a shelf and no owl** (`whereto.furnished`, `ontop.top_of`): nothing there was called shelf, for furnish calls it a bookcase, so the place stayed in
   the sentence and was taken for the thing. A case has its boards inside; what stands on it stands on its highest one. If there is no shelf, that is told and none is made. Tests:
   `test_a_thing_says_itself_what_it_stands_on`, `test_a_case_carries_things_on_its_top`.
+- **The owl on the shelf looks into the wall** (`ontop.put`, `jobs.set_on`): whatever stands on something looked to the south. On a table that is all the same, on a shelf at the south wall it isn't. On a shelf,
+  a chest of drawers and a chimney it looks the way they do now, unless another way was said, and north is 0 there, which is no "nothing said". Tests: `test_on_a_shelf_it_looks_the_way_the_shelf_does`,
+  `test_the_way_of_the_shelf_goes_along_unless_another_is_said`.
 
 ## Local models and other clients
 - **A call that is accepted can still get nowhere.** People who were asked for once more only changed their places, and the files were others each time. Count how often the same call was sent, not

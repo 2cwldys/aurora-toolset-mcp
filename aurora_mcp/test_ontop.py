@@ -11,6 +11,7 @@ import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import gff
 
 import furniture
+import jobs
 import ontop
 import placed
 import walk
@@ -82,6 +83,25 @@ class OnTop(unittest.TestCase):
         self.assertEqual(self.on("Berta"), (None, []))  # she has none
         self.assertEqual(self.on("King Aldric", "statue"), (None, []))  # it stands beside him
         self.assertEqual(self.on("Long Table"), (None, []))  # beside it is beside it
+
+    def test_on_a_shelf_it_looks_the_way_the_shelf_does(self):
+        """The owl looked to the south from a shelf at the south wall: into the wall"""
+        case = flat("case", 1.6, 0.5, 2)._replace(tops=((1.9, (-0.7, -0.2, 0.7, 0.2)),))
+        for turn, looks in ((180, 0), (0, 180), (90, 270)):  # degrees of the model, and where people would say that its front looks to: 0 is the north
+            with mock.patch(f"{__name__}.HALL", [at(case, "bookcase", 5, 5, turn)]):
+                (_, _, up, way), = self.on("on the Statue")[0]
+            self.assertEqual((up, way), (1.9, looks))
+        self.assertEqual([one.turn for one in ontop.put(at(case, "bookcase", 5, 5, 180), GOBLET, [], many=2)], [180, 180])
+        self.assertIsNone(self.on("on the Long Table")[0][0][3])  # people sit around it
+
+    def test_the_way_of_the_shelf_goes_along_unless_another_is_said(self):
+        for said, looks in ((None, 0), ("", 0), ("east", "east"), (0, 0), (90, 90)):
+            work, did = Pretend({"hall.git": an_area()}), []
+            work.set_on, work.objects, work.right_kind, work.on_ground = lambda *_: [(5, 5, 1.9, 0)], lambda area, kind: [], lambda kind, what: kind, lambda *_: 0.0
+            work.put_down = lambda area, kind, what, spots, wishes, exact, at: did.append(exact) or what
+            work.drv = types.SimpleNamespace(check=types.SimpleNamespace(fields=lambda name, *keys: 4))
+            jobs.Jobs.place_one(work, "hall", {"kind": "placeable", "what": "Owl", "next_to": "on the shelf"} | ({} if said is None else {"facing": said}))
+            self.assertEqual(did, [{"facing": looks, "z": 1.9}], said)
 
     def test_on_the_table_means_on_it(self):
         spots, notes = self.on("on the Long Table")

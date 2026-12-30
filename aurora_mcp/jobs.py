@@ -1309,8 +1309,8 @@ class Jobs:
             return self.outlined(area, thing)
         beside, *spot, up = whereto.handle(thing.get("next_to") or "") if kind != "building" else ("", None, None, 0)
         if beside and (up_there := self.set_on(area, thing["next_to"], thing["what"], thing.get("x"), thing.get("y")) if kind == "placeable" else None):
-            (x, y, up), = up_there
-            thing = {**thing, "z": up + float(thing.get("z") or 0)}
+            (x, y, up, looks), = up_there
+            thing = {**thing, "z": up + float(thing.get("z") or 0)} | ({"facing": looks} if looks is not None and thing.get("facing") in (None, "") else {})
         elif beside:
             x, y = self.next_to(area, thing["next_to"], thing.get("x"), thing.get("y"), self.room_of(kind, thing["what"]))
         elif spot[0] is not None:  # "30.5, 41.2, 0.8 m up": exactly there
@@ -1766,7 +1766,7 @@ class Jobs:
         return min((b for _, b in hits), key=lambda b: math.dist(middle(b), (x, y)) if x is not None and y is not None else 0)
 
     def set_on(self, area, said, what, x=None, y=None, many=1):
-        """Small things stand on something: "on the altar", and what is beside somebody with a table before them on that -> [(x, y, meters up)], or None if it belongs on the floor"""
+        """Small things stand on something: "on the altar", and what is beside somebody with a table before them on that -> [(x, y, meters up, where its front looks to, or None if that is all the same)], or None if it belongs on the floor"""
         asked, name = whereto.says_on(said), whereto.handle(said)[0]
         files = self.drv.check.files()
         try:
@@ -1791,7 +1791,7 @@ class Jobs:
         where = [one.told() for one in out]
         before = f"the {on.role or 'table'} before " if somebody else ""
         self.notes.append(f"{row['path'][-1]} stands on {before}{name}")
-        return [(one["x"], one["y"], round(one["z"] - self.on_ground(area, one["x"], one["y"]), 2)) for one in where]
+        return [(one["x"], one["y"], round(one["z"] - self.on_ground(area, one["x"], one["y"]), 2), (one["turn"] + 180) % 360 if on.role in ontop.FRONT else None) for one in where]
 
     def middle_of_room(self, area, name):
         """The middle in meters of the room that is called so, or of the largest one if the whole area is, else None"""
