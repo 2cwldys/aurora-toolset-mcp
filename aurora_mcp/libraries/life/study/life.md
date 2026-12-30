@@ -34,6 +34,8 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"at the bar", "in the corner", "next to the well"* | Where |
 | *"on the bridge", "next to the smithy", "on the green"* | Where in a village: the bridge is where the road crosses the stream, the smithy the place with the anvil, and the green the open middle between the houses |
 | *"by day ... at night sleeps in the inn"*, *"in the Old Mill"* | A day and a night place. The night may be in another area by its name, and if doors lead there, they walk |
+| *"Tobin sleeps in the hut at night"* | Only the night is said, so his day stays as it is. If the hut has no inside yet, it gets one, with a bed |
+| *"lurks at the edge of the wood"*, *"hides among the trees"* | The tiles know where trees stand. Four of them or more together are a wood, one tree at a campfire isn't |
 | *"greets dwarves with ...", "runs away when attacked"* | How they react to players |
 | *"whoever steals from the baker is attacked by the guards"* | Who helps whom: the baker calls, and the guards who hear it come |
 | *"if somebody opens her chest, she yells 'Thief!'"* | The chest beside her tells her, unless the thief is hidden |
