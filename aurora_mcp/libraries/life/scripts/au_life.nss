@@ -1,6 +1,6 @@
 // au_life: heartbeat (every 6 seconds) of somebody who does something. Made by the Aurora toolset MCP, GPLv3.
 // It reads these variables of the creature. Change them in its properties under Advanced > Variables:
-//   AU_DO     sit, talk, listen, dance, drink, work, sweep, pray, worship, sleep, rest, read, play, beg, cheer, laugh, sway, stand, guard, patrol, follow, lead
+//   AU_DO     sit, talk, listen, dance, drink, work, sweep, pray, worship, sleep, rest, read, play, beg, cheer, laugh, sway, stand, guard, patrol, follow, lead, dead
 //             or "move63 hammer": the movement ANIMATION_LOOPING_CUSTOM41 (63) of a hak, all the time. "move64 2.8 yawn": now and then, for 2.8 seconds. The word behind it is only for people
 //   AU_AT     tag of the seat, thing or waypoint for it, or of the one it follows. Without one: where the creature was placed
 //   AU_DO_N, AU_AT_N   the same from dusk to dawn, if that is something else
@@ -12,7 +12,7 @@
 //   AU_GROUP  those with the same word talk with each other, never two at once. AU_EVERY: seconds between two lines
 //   AU_SOUND, AU_SOUNDS   sound of the work without its number, and how many of them there are
 //   AU_HIGH   meters that somebody stands above the ground, for a stage
-//   AU_UP     meters that a sleeper lies above the floor, for a bed
+//   AU_UP     meters that a sleeper or a dead one lies above the floor, for a bed
 //   AU_NEXT   the heartbeat script it had before, which runs first. Without one: that of the game
 // Guards and patrols walk by the rules of the game: waypoints WP_<tag>_01, _02 ... or one POST_<tag>.
 
@@ -84,6 +84,13 @@ void Show(string sLine, int bSits)
         else if (Has(sLine, "cartwheel") || Has(sLine, "somersault") || Has(sLine, "tumble") || Has(sLine, "dodge")) nMove = ANIMATION_FIREFORGET_DODGE_SIDE;
         else if (Has(sLine, "jump") || Has(sLine, "spin") || Has(sLine, "juggle") || Has(sLine, "dance")) nMove = ANIMATION_FIREFORGET_VICTORY2;
         else if (Has(sLine, "taunt") || Has(sLine, "mock") || Has(sLine, "face")) nMove = ANIMATION_FIREFORGET_TAUNT;
+        else if (Has(sLine, "barks")) sSound = "as_an_dogbark" + IntToString(Random(7) + 1);
+        else if (Has(sLine, "howls")) sSound = "as_an_wolfhowl" + IntToString(Random(2) + 1);
+        else if (Has(sLine, "growls")) sSound = "as_an_bearwolf" + IntToString(Random(3) + 1);
+        else if (Has(sLine, "meows")) sSound = "as_an_catmeow" + IntToString(Random(4) + 1);
+        else if (Has(sLine, "moos")) sSound = "as_an_cow" + IntToString(Random(2) + 1);
+        else if (Has(sLine, "neighs")) sSound = "c_horse_bat" + IntToString(Random(2) + 1);
+        else if (Has(sLine, "clucks")) sSound = "as_an_chickens1";
     }
     else
     {
@@ -326,7 +333,7 @@ void main()
     location lAt = bThere ? GetLocation(oAt) : GetLocalLocation(oSelf, "AU_HOME");
     int bWaypoint = !bThere || GetObjectType(oAt) == OBJECT_TYPE_WAYPOINT;
     float fFar = GetDistanceBetweenLocations(GetLocation(oSelf), lAt);
-    float fBed = sDo == "sleep" ? GetLocalFloat(oSelf, "AU_UP") : 0.0;
+    float fBed = sDo == "sleep" || sDo == "dead" ? GetLocalFloat(oSelf, "AU_UP") : 0.0;
     if (!GetLocalInt(oSelf, "AU_STILL") && fFar > (bWaypoint ? (sDo == "sweep" ? 5.0 : 1.5) : 3.0))
     {
         if (GetCurrentAction() == ACTION_MOVETOPOINT) return;
@@ -337,7 +344,7 @@ void main()
     }
     int nOwn = GetStringLeft(sDo, 4) == "move" ? StringToInt(GetSubString(sDo, 4, 2)) : 0;
     float fOnce = nOwn > 0 ? StringToFloat(GetSubString(sDo, 7, 6)) : 0.0;
-    int bLong = sDo == "sleep" || sDo == "pray" || sDo == "rest" || nOwn > 0 && fOnce == 0.0;
+    int bLong = sDo == "sleep" || sDo == "dead" || sDo == "pray" || sDo == "rest" || nOwn > 0 && fOnce == 0.0;
     if (GetLocalInt(oSelf, "AU_STILL") || !bSeen && !bLong)
     {
         if (bSeen && (sDo == "rest" || nOwn > 0)) Speak(TRUE, FALSE);
@@ -362,7 +369,7 @@ void main()
         }
         else if (bWaypoint) ActionDoCommand(SetFacing(GetFacingFromLocation(lAt)));
         else ActionDoCommand(SetFacingPoint(GetPositionFromLocation(lAt)));
-        ActionPlayAnimation(nOwn > 0 ? nOwn : sDo == "sleep" ? ANIMATION_LOOPING_DEAD_BACK : sDo == "rest" ? ANIMATION_LOOPING_SIT_CROSS : ANIMATION_LOOPING_MEDITATE, 1.0, 36000.0);
+        ActionPlayAnimation(nOwn > 0 ? nOwn : sDo == "sleep" || sDo == "dead" ? ANIMATION_LOOPING_DEAD_BACK : sDo == "rest" ? ANIMATION_LOOPING_SIT_CROSS : ANIMATION_LOOPING_MEDITATE, 1.0, 36000.0);
         return;
     }
     if (sDo == "dance") { Dance(oPlayer); return; }

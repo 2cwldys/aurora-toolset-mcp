@@ -24,6 +24,7 @@ class Act(NamedTuple):
     what: str = ""  # the place or thing, in the words of the sentence
     to: str = ""  # with whom
     stations: tuple = ()  # of a patrol
+    dead: bool = False  # it "sleeps" for good: the same place, and nobody breathes, snores or talks
 
 
 class Doing(NamedTuple):
@@ -132,7 +133,8 @@ GESTURES = {"*bows*": rf"bow(?:s|ing)?(?=\s+(?:to|before|deeply|low|down)\b)(?:\
             "*greets everybody*": rf"(?:greet(?:s|ing)?|welcom(?:es?|ing)){WHOM}", "*yawns*": r"yawn(?:s|ing)?|(?:is |are )?half[- ]asleep|(?:is |are )?(?:very )?(?:sleepy|drowsy)(?=\s*(?:[,.;]|$))", "*coughs*": r"cough(?:s|ing)?", "*whistles*": r"whistl(?:es?|ing)", "*weeps*": r"weep(?:s|ing)?|cr(?:ies|ying)|sob(?:s|bing)?",
             "*shivers*": r"shiver(?:s|ing)?|trembl(?:es?|ing)", "*murmurs*": r"(?:murmur|mutter|mumbl)(?:e?s|ing|e)?", "*hums*": r"hum(?:s|ming)?(?: (?:an?|the|his|her) (?:[\w'-]+ )?(?:tune|song|melody|lullaby))?",
             "*shouts*": r"(?:(?:shout|yell)(?:s|ing)?|call(?:s|ing)? out|cr(?:y|ies|ying) out|announc(?:es?|ing)|proclaim(?:s|ing)?)(?: (?:loudly|angrily))?(?: (?:the|his|her|their) (?:[\w'-]+ )?(?:news|hours?|time|wares|goods|names?))?",
-            "*howls*": r"howl(?:s|ing)?(?: at the moon)?", "*growls*": r"(?:growl|snarl)(?:s|ing)?|(?:fight|squabbl|quarrel)(?:e?s|ing|e)? over (?:an?|the|some) [\w'-]+", "*scratches the head*": r"scratch(?:es|ing) (?:his|her|their|its) (?:heads?|chins?|beards?|necks?|ears?)", "*thinks*": rf"(?:think|ponder|brood)(?:s|ing){ENDS}(?: (?:about|over) (?:the|his|her|an?) [\w'-]+)?",
+            "*howls*": r"howl(?:s|ing)?(?: at the moon)?", "*growls*": r"(?:growl|snarl)(?:s|ing)?|(?:fight|squabbl|quarrel|bicker)(?:e?s|ing|e)? over (?:an?|the|some) [\w'-]+(?: of [\w'-]+)?", "*barks*": r"bark(?:s|ing)?", "*bleats*": r"bleat(?:s|ing)?", "*moos*": r"moo(?:s|ing)?", "*neighs*": r"neigh(?:s|ing)?|whinn(?:y|ies|ying)", "*clucks*": r"cluck(?:s|ing)?", "*meows*": r"(?:meow|miaow|mew)(?:s|ing)?",
+            "*purrs*": r"purr(?:s|ing)?", "*scratches the head*": r"scratch(?:es|ing) (?:his|her|their|its) (?:heads?|chins?|beards?|necks?|ears?)", "*thinks*": rf"(?:think|ponder|brood)(?:s|ing){ENDS}(?: (?:about|over) (?:the|his|her|an?) [\w'-]+)?",
             "*nods*": rf"nod(?:s|ding)(?! off){WHOM}", "*shrugs*": r"shrug(?:s|ging)?(?: (?:his|her|their) shoulders)?", "*smokes a pipe*": r"smok(?:es|ing) (?:an?|his|her|their) (?:[\w'-]+ )?pipes?", "*{}*": r"points?(?= (?:at|to|towards?)\b) (?:at|to|towards?) (?:(?:the|an?|his|her|their) )?[\w'-]+", "*stretches*": r"stretch(?:es|ing)(?! (?:from|along|to)\b)"}
 WATER = r"(?:piers?|docks?|quays?(?:ide)?|whar(?:f|fs|ves)|jett(?:y|ies)|shores?|harbou?r|water(?:front|side)?)(?:['’]?s edge)?"  # the edge of the water, where a tile shows them and no thing has that name
 AT_WATER = r"fisher|sailor|angler|ferrym[ae]n"  # who works there, if nobody says where
@@ -177,6 +179,12 @@ HELD = re.compile(rf"(?P<does>\s+(?:who\s+|that\s+)?(?:stands?|sits?|waits?|(?:g
 
 
 APART = "apart"
+DEAD = r"(?:dead|slain|lifeless|murdered)"
+LIES_DEAD = re.compile(rf"\b(?:(?P<one>is|lies|lying)|are|lie)\s+(?:there\s+)?{DEAD}(?![\w-]|\s+(?:drunk|tired|asleep|set|silent|certain|sure|serious|against|by|wrong|right)\b)", re.I)  # "the king is dead", "lies dead before the throne"
+A_DEAD = re.compile(rf"^(?P<before>\W*(?:[^:]*:)?\W*(?:(?:an?|the|some|old|young|poor|{whereto.COUNTS})\s+){{0,3}}){DEAD}\s+(?!(?:tired|drunk|end|weight|wood|trees?|leaves)\b)(?!(?:[\w-]+\s+){{0,2}}[\w-]+['’])(?=[\w])", re.I)
+UNDEAD = re.compile(r"\b(?:ghosts?|spirits?|undead|skeletons?|zombies?|phantoms?|wraiths?|specters?|spectres?|ghouls?)\b", re.I)  # these are dead and walk
+QUARRELS = re.compile(r"\b(?:fight|squabbl|quarrel|bicker)(?P<ending>e?s|ing|e)?\s+over\s+(?:(?:an?|the|some|this|that|their|his|her)\s+)+(?P<what>(?:[\w'-]+\s+){0,2}?[\w'-]+(?:\s+of\s+[\w'-]+)?)(?=\s*(?:$|[,.;:!?]|\b(?:and|who|while|with|at|in|on|by|near|next|beside|before|behind|under)\b))", re.I)
+GROWLS = re.compile(r"\b(?:dogs?|hounds?|wol(?:f|ves)|cats?|rats?|bears?|lions?|tigers?|panthers?|boars?|foxes|fox|badgers?|beasts?|creatures?|monsters?|worgs?|hyenas?)\b", re.I)  # all others find words for it
 AWAY = re.compile(r"\b(?:stand|wait|sit|watch|keep|linger|lurk)(?:e?s|ing)?\s+(?P<how>(?:a little |far |well )?(?:apart|aside|off to (?:the|one) side|at a distance|away)(?: from (?:the |all (?:the )?)?(?:others?|rest|crowd|guests|party))?)(?=\s*(?:$|[,.;:]|\b(?:and|with|in|who)\b))", re.I)
 SEAT = r"(?:bench|chair|armchair|stool|pew|couch|throne)(?:e?s)?"
 
@@ -185,6 +193,7 @@ def understood(sentence, names=(), speech=True, here=()):
     """-> (the sentence without all that, Doing). names: of what stands in the area, which can be meant as well. speech: also take what it says, in quotes or between stars. here: words for buildings
     that do stand there: "a beggar at the inn" may mean no more than whose beggar it is"""
     text, says, huddle = HELD.sub(r"\g<arms>\g<does>", timely(with_its_edge(INTO.sub(r"\g<looks> at ", str(sentence))))), [], False  # "he stands at the fire with a crossbow": it is in his hands, and nobody he stands with
+    text, dead = lying_dead(text)
     if speech:
         says += [hit.strip() for hit in re.findall(r"\*[^*]+\*", text) if hit.strip("* ")]
         text = re.sub(rf"{LINK}\*[^*]+\*", " ", text)
@@ -192,6 +201,11 @@ def understood(sentence, names=(), speech=True, here=()):
         for hit in re.finditer(heard, text, re.I):
             says += [one.strip('"“” ') for one in re.findall(QUOTE, hit[1])]
         text = re.sub(heard, " ", text, flags=re.I)
+    if over := QUARRELS.search(covered(text)):  # two beggars, each with a line of small talk, stood 20 m apart
+        huddle, beast = True, GROWLS.search(text[:over.start()])
+        what, many = over["what"], furniture.one_of(over["what"]) != over["what"] and " of " not in over["what"]
+        says += ["*growls*"] if beast else [f"The {what} {'are' if many else 'is'} mine!", "I saw it first!" if not many else "I saw them first!", "Let go!"] if not says else []
+        text = f"{text[:over.start()].rstrip(' ,') if beast else text[:over.start()] + ('argues' if over['ending'] in ('s', 'es') else 'arguing' if over['ending'] == 'ing' else 'argue')} {text[over.end():].lstrip()}"
     for line, said in GESTURES.items():
         hit = re.search(rf"{LINK}(?<![\w'-])(?P<it>{said})(?![\w'-])", covered(text), re.I)
         if hit and not re.search(A_NOUN, text[:hit.start("it")], re.I):  # "she watches the waves"
@@ -280,11 +294,24 @@ def understood(sentence, names=(), speech=True, here=()):
     text = re.sub(r"\s+([,.;:])", r"\1", " ".join(text.split()))
     text = re.sub(r"(?:[\s,;]+(?:and|who|that|which|while|then|also|he|she|they|is|are))+[\s,;.]*$|[\s,;]+$", "", re.sub(r"^[\s,;]+", "", re.sub(r",\s*(?=[,.])", "", text)))
     does = settled(acts, says, huddle)
+    if dead:
+        return text, does._replace(day=(does.day or Act("sleep"))._replace(do="sleep", dead=True), night=None, says=(), also=())
     if away and does.day and not does.day.what and not does.day.stations:
         does = does._replace(day=does.day._replace(how=APART))
     if does.day and does.day.do == "sleep" and re.fullmatch(SEAT, does.day.what):  # who falls asleep on a bench sits there: lying down they would be on the ground beside it
         does = does._replace(day=does.day._replace(do="sit"), says=(*does.says, "*snores*"))
     return text, does
+
+
+def lying_dead(text):
+    """-> (the sentence as if they slept, whether they are dead): "the king is dead", "a slain guard at the gate". Somebody dead who sits or walks stays as it was said, and so does a ghost"""
+    if UNDEAD.search(text):
+        return text, False
+    if hit := LIES_DEAD.search(covered(text)):
+        return f"{text[:hit.start()]}{'sleeps' if hit['one'] else 'sleep'}{text[hit.end():]}", True
+    if (hit := A_DEAD.match(text)) and not any(re.search(rf"\b(?:{said})(?!\w)", text[hit.end():], re.I) for do, said in VERBS.items() if do != "sleep"):
+        return text[:hit.end("before")] + text[hit.end():], True
+    return text, False
 
 
 def shore(words, named):

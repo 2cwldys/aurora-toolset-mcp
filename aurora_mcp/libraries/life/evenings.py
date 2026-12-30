@@ -7,7 +7,7 @@ import ratings
 from module_check import variables_of
 
 WALKS = "", "guard", "patrol", "follow", "lead"  # then they are where the game's own walk leads them, or somebody else does
-ON_IT = "sit", "sleep"  # whoever does it is on the thing itself and not before it
+ON_IT = "sit", "sleep", "dead"  # whoever does it is on the thing itself and not before it
 
 
 def place(root, who, does, at):
@@ -21,7 +21,7 @@ def place(root, who, does, at):
             return None
         _, kind, goal = min(those, key=lambda one: one[0])
         turn = looks(goal) if kind == "WaypointList" else math.degrees(float(goal.get("Bearing", 0) or 0)) + 180 if does == "sit" else None  # before a thing they look at it
-    up = float(has.get("AU_UP", 0) or 0) if does == "sleep" else 0.0
+    up = float(has.get("AU_UP", 0) or 0) if does in ("sleep", "dead") else 0.0
     return [*(round(value, 2) for value in spot(goal)), None if turn is None else round((turn + 180) % 360 - 180, 1), {"does": living.POSES.get(does, ""), "on": does in ON_IT and bool(at), "up": round(up, 2)}]
 
 

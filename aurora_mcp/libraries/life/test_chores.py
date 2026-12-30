@@ -67,7 +67,12 @@ class Chosen(Hall):
         for word, (_, verb) in chores.DEEDS.items():
             with self.subTest(word):
                 rest, does = doing.understood(f"Ada {verb}")
-                self.assertEqual((rest, does.day.do), ("Ada", word))
+                self.assertEqual((rest, "dead" if does.day.dead else does.day.do), ("Ada", word))
+
+    def test_who_lies_dead_does_so_at_night_too(self):
+        self.assertNotIn("dead", [row[0] for row in self.boxes()["night"]["rows"]])
+        says, _ = self.does(day="dead", night="sleep")
+        self.assertEqual((says, self.now()), ("Ada: lie dead by day", {"day": "dead"}))
 
     def test_whoever_gets_something_to_do_stays_where_they_stand(self):
         _, spot, turned = self.ada()

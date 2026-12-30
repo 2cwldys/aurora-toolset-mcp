@@ -2488,6 +2488,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   same list. "Two guards saddle the horses" is somebody all the same. A pattern without `re.I` let "A barrel" through, for all tests had begun small. Tests: `test_the_bell_of_a_cow_is_no_cow`,
   `test_her_cow_bell_does_not_walk_home`, `test_a_barrel_is_nobody`.
 - **Honey cakes in a quest were a quartz crystal** (`questing.looks_like`): the game has none, and the shops had made theirs long ago. Ask `shops/homemade.py` before taking the last resort. Test: `test_plain_goods_look_like_what_they_are`.
+- **"The king is dead" stood there in his crown and breathed** (`doing.lying_dead`): the dead lie where a sleeper would, on their back, without a breath, a snore or a word, by night too. A ghost of somebody dead walks, and "dead tired"
+  is alive. For the game they are still alive: they can be fought. Tests: `test_the_dead_lie_where_they_are_said_to_be`, `test_who_lies_dead_does_so_at_night_too`.
+- **"They bleat" was heard by nobody** (`doing.GESTURES`): barking and howling were known, sheep and cows were not. The game has no sound for sheep, goats and pigs, so those only show it. Test: `test_animals_have_voices`.
+- **Two dogs fought over one bone from 29 m apart** (`doing.QUARRELS`): who fights over a thing stands close together. People argue and find words for it, animals growl. What they fight over is no place for
+  the check, either: "Dog is not over a bone". Tests: `test_who_fights_over_something_stands_together`, `test_the_dead_the_quarrels_and_the_voices_of_animals_are_heard`.
 - **"Mira wears a green dress, Jorin a blue coat" was one Mira** (`groups.each_dressed`): the second verb is left out, as people do. It is put back before anything else reads the sentence, in a wish and in make_person.
   Test: `test_two_with_clothes_of_their_own_are_two`.
 
