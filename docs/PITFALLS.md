@@ -3007,6 +3007,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **Bright again before the other place is there** (`toolset/page/passing.js: turns`): a script makes the screen dark, sends somebody away and makes it bright after four seconds. A slow computer still
+  draws the new area then, and for a moment one sees where one comes from. So "bright" waits until they have arrived. GitHub's computer found it. Test:
+  `test_it_stays_dark_until_the_other_place_is_there`.
 - **Frozen, and everybody moved on for one more picture** (`toolset/page/play.js: goesOn`): the click only noted that the world is to stand still, and the next picture did it, after it had moved
   everybody. On a fast computer nobody sees that. The test found it in a browser that was slowed down six times (`AURORA_SLOW_BROWSER=6`). What a click stops is stopped in the click.
 - **A voyage of two minutes never arrived while somebody played without the game.** All that scripts put off was played for 60 seconds at once, and what came later was named and thrown away. Now it

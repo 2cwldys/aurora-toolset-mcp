@@ -36,10 +36,15 @@ export class Passing {
 
   turns(dark, long = 0) {
     if (this.dark) { clearTimeout(this.dark.timer); this.play.wait.delete(this.dark); this.dark = null; }
+    this.light = !dark && this.play.travels ? long : null; // where they are going isn't there yet: a slow computer still draws it, and they would see for a moment where they come from
+    if (this.light !== null) return;
     this.veil.style.transitionDuration = `${long}s`;
     this.veil.classList.toggle('on', dark);
     if (dark) this.dark = this.play.later(DARK, () => { this.dark = null; this.turns(false, 1); this.play.says('In the game the screen stays dark here, for no script makes it bright again', 'wrong'); });
   }
+
+  /** The area to which they went stands around them */
+  arrived() { if (typeof this.light === 'number') this.turns(false, this.light); }
 
   over() { this.veil.remove(); }
 }
