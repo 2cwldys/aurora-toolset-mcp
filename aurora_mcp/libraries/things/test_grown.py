@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import test_harness as base  # noqa: E402  (first: it keeps the tests away from the user's own files)
 
+import demands  # noqa: E402
 import maker  # noqa: E402
 import paper  # noqa: E402
 import test_smallgame  # noqa: E402
@@ -34,6 +35,17 @@ class Grown(base.WithToolset):
         for words in ("a willow basket", "a tree house", "a palm tree", "a coat tree", "a family tree", "a hedge maze", "a hedge witch"):
             with self.subTest(words), self.assertRaises(ValueError):
                 maker.understood(words)
+
+    def test_a_hedge_around_a_place_leaves_a_way_in(self):
+        """One came in nowhere, or it was a single hedge beside the garden"""
+        with paper.opened(test_smallgame.world()) as module:
+            module.call("new_area", name="Keep", tileset="Keep", rooms="an empty hall")
+            told = str(module.call("make_thing", what="a hedge around the hall", area="Keep")[0])
+            self.assertRegex(told, r"It goes all around the hall, \d+ pieces\. One comes in through a gap of 2 m on the \w+ side, at \(")
+            pieces = [spot for spot in map(demands.spot, demands.opened(module.files()["keep.git"])["Placeable List"])]
+            self.assertGreater(len(pieces), 8)
+            module.call("make_thing", what="a hedge around the hall", area="Keep")
+            self.assertEqual(len(demands.opened(module.files()["keep.git"])["Placeable List"]), len(pieces))  # the same call again makes no second one
 
     def test_a_color_is_that_of_the_leaves(self):
         def colors(words):

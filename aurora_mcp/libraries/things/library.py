@@ -11,5 +11,6 @@ here = Library(__file__, "1.0", "new placeables from a plain sentence, without B
                        "inside": lambda old, new: any(map(new.inside, new.areas))})])
 MAKERS.append(workshop.MAKER)
 demands.HEARS.append(wished.hears)
-demands.WHOLE.append(wished.grows)
+demands.WHOLE += [wished.grows, wished.closes]
 demands.CHECKS.append(wished.checks)
+demands.CHECKS.insert(0, wished.closed_in)  # before those that take the inn for the fence around it

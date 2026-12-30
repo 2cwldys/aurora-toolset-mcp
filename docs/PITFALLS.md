@@ -2754,6 +2754,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   tells neither that somebody is a child nor of which people. The word in the note of the head does ("childelf", "childdwarf"): it stays when a nose or the hair is changed, and the others of a group are
   chosen by it. A halfling's child is known by the clothes it gets, and later by its face. Whoever sees only `Race` and `Appearance_Type` asks `childs_word`. Tests: `test_a_child_of_each_people_is_a_child_of_that_people`,
   `test_a_child_of_another_race_gets_the_face_of_one`, `test_a_child_that_is_changed_does_not_grow_up`.
+- **"A hedge around the garden" was one hedge of 3 m** (`enclosing.py`, `jobs.py: all_around`, `whereto.CLOSES`): "around" meant a circle of several things, so a single one lost its place. What closes in is a ring of
+  pieces now, on the first line around the place on which all have room, with a gap where the way from the entrance crosses it. A side is never shorter than one piece and the gap, or a grave would have a fence without a way
+  in. The check looks for a ring, and in front of all others: those took the inn for "a fence around the inn". Tests: `test_enclosing.Rings.test_it_is_closed_but_for_one_gap`,
+  `test_grown.Grown.test_a_hedge_around_a_place_leaves_a_way_in`, `test_wished.Wished.test_a_hedge_around_the_garden_goes_all_around_it`.
 - **"There are three trees" was a wood, and "an apple tree" an apple** (`things/wished.py: grows`, `villages/homes.py: FEW_TREES`): one library knew trees as ground, another one the first of two words. What is counted, or
   said with "a", stands there one by one, up to twelve; "the trees", "among the trees" and "many trees" are the wood. A name of two words whose first is a thing, too, is heard in `demands.WHOLE`, before all others.
   `demands.NUMBER` matches "the", so ask for that apart. Tests: `test_wished.Wished.test_counted_trees_stand_there_and_the_trees_are_the_wood`, `test_homes.Homes.test_a_few_trees_are_no_wood`.

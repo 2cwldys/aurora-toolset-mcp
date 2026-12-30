@@ -54,6 +54,29 @@ class Wished(unittest.TestCase):
                          "An old man sits under a tree.", "A family tree."):
                 self.assertEqual(told(wish), [], wish)
 
+    def test_a_hedge_around_the_garden_goes_all_around_it(self):
+        """It was one hedge of 3 m, and "the fence around the inn" was there as soon as there was an inn"""
+        with mock.patch.object(demands, "WHOLE", [wished.closes]):
+            for wish, words, how in (("A hedge around the garden.", "A hedge around the garden", "a hedge around the garden"), ("A grave. There is an iron fence around it.", "an iron fence around it", "an iron fence around the grave"),
+                                     ("A low stone wall runs around the inn.", "A low stone wall runs around the inn", "a low stone wall runs around the inn")):
+                one = next(one for one in demands.heard(wish) if one.words == words)
+                self.assertEqual((one.kind, one.how), ("thing", f'make_thing(what="{how}", area="AREA")'))
+            for wish in ("A palisade around the village.", "A town with a wall around it.", "A man with a cloak around him."):
+                self.assertEqual(wished.closes(wish), [], wish)  # the wall of a town is ground
+            wish = demands.heard("A hedge around the well.")
+
+        def garden(*spots, well=(20.0, 20.0)):
+            root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
+            root["Placeable List"] = gff.List([gff.Struct(9, LocName=creatures.text(name), Tag=gff.CExoString("X"), Appearance=gff.Dword(1), X=gff.Float(x), Y=gff.Float(y)) for name, (x, y) in [("Well", well), *(("Hedge", spot) for spot in spots)]])
+            gff.write(out, root, b"GIT ")
+            return {"mine.git": out.getvalue()}
+        around = [(x, y) for x in (17.0, 20.0, 23.0) for y in (17.0, 20.0, 23.0) if (x, y) != (20.0, 20.0)]
+        well = lambda words, files, areas: [("mine", one) for one in demands.opened(files["mine.git"])["Placeable List"] if creatures.called(one) == "Well"]
+        with mock.patch.object(demands, "CHECKS", [wished.closed_in]), mock.patch.object(demands, "MEANT", [well]):
+            state = lambda files: demands.checked(wish, files, ("mine",))[0].state
+            self.assertEqual([state(garden(*around)), state(garden(*around[1:])), state(garden(around[0])), state(garden((5.0, 5.0), (8.0, 5.0), (11.0, 5.0), (14.0, 5.0))), state(garden(*around, well=(40.0, 40.0)))],
+                             [THERE, THERE, MISSING, MISSING, MISSING])
+
     def test_a_snowman_is_a_thing(self):
         self.assertEqual([(one.words, one.kind, one.how) for one in demands.heard("There is a snowman.")], [("a snowman", "thing", 'make_thing(what="a snowman", area="AREA")')])
 
