@@ -46,6 +46,7 @@ class Face(NamedTuple):
     dark: float = 0.0  # painted eyes and lips
     stubble: float = 0.0  # 0 to 1: a beard of three days
     soft: float = 0.0  # 1: round and soft, no bone is to be seen; -1: all corners and edges
+    child: float = 0.0  # 0 to 1: large eyes low on the face, a high round forehead, full cheeks, a small nose, hardly any jaw. Measured on the two children of the game
 
 
 def through(stops, t):
@@ -82,14 +83,14 @@ class Surface:
     """The skin of a face. All lengths are shares of the height of the head"""
     def __init__(self, face):
         f = self.face = face
-        self.sides = 1 + 0.17 * f.wide - 0.03 * f.woman
-        self.bony = max(0.0, 1 - 0.8 * f.soft - 0.5 * f.woman)  # how much of the bones is to be seen
-        self.eye_at = 0.121 + 0.02 * f.apart + 0.01 * f.wide  # to the side
-        self.eye_wide = 0.052 * (1 + 0.24 * f.eyes + 0.24 * f.woman)
+        self.sides = 1 + 0.17 * f.wide - 0.03 * f.woman + 0.15 * f.child
+        self.bony = max(0.0, 1 - 0.8 * f.soft - 0.5 * f.woman - f.child)  # how much of the bones is to be seen
+        self.eye_at = 0.121 + 0.02 * f.apart + 0.01 * f.wide + 0.018 * f.child  # to the side
+        self.eye_wide = 0.052 * (1 + 0.24 * f.eyes + 0.24 * max(f.woman, f.child) + 0.5 * f.child)
         self.lips = 1 + 0.5 * f.lips + 0.5 * f.woman - 0.3 * f.age
-        self.wide_mouth = 0.094 * (1 + 0.25 * f.mouth - 0.06 * f.woman)
+        self.wide_mouth = 0.094 * (1 + 0.25 * f.mouth - 0.06 * f.woman - 0.16 * f.child)
         self.eye, self.mouth = 0.56 - 0.005 * f.woman, 0.218 + 0.028 * f.lower - 0.01 * f.woman  # heights, 0 is the chin and 1 the crown
-        self.nose_low = 0.344 + 0.014 * f.lower - 0.028 * f.nose + 0.004 * f.woman
+        self.nose_low = 0.344 + 0.014 * f.lower - 0.028 * f.nose + 0.004 * f.woman + 0.022 * f.child
 
     def lip(self, x):
         """How much higher or lower the line between the lips lies there"""
@@ -99,7 +100,7 @@ class Surface:
         """The real height for a row: the lower edge rises from the chin to the ear"""
         rise = 0.215 * max(0.0, min(1.0, (abs(turn) - 26) / 64)) ** 1.15 * (1 - 0.2 * max(0.0, (abs(turn) - 110) / 70))
         t = rise + t * (1 - rise)
-        longer, tall, s = 1 + 0.1 * self.face.long, 1 + 0.08 * self.face.forehead, (t - self.eye + 0.12) / 0.24
+        longer, tall, s = 1 + 0.1 * self.face.long - 0.11 * self.face.child, 1 + 0.08 * self.face.forehead + 0.14 * self.face.child, (t - self.eye + 0.12) / 0.24
         return longer * t + (tall - longer) * 0.24 * (0.0 if s <= 0 else s ** 3 - s ** 4 / 2 if s < 1 else s - 0.5)  # both meet without a crease
 
     def far(self, turn, t, fine=False):
@@ -109,8 +110,9 @@ class Surface:
         s, c = abs(math.sin(a)), math.cos(a)
         front, side, back = through(FRONT, real), through(SIDES, real) * self.sides, through(BACK, real)
         low = 1.25 * max(0.0, 1 - real / 0.6) ** 1.7
-        side *= 1 + low * (0.2 * f.jaw - 0.2 * f.woman + 0.1 * f.square) + (0.045 + 0.05 * f.square) * self.bony * hill(real - 0.16, 0.11)  # the corner of the jaw
+        side *= 1 + low * (0.2 * f.jaw - 0.2 * max(f.woman, f.child) + 0.1 * f.square) + (0.045 + 0.05 * f.square) * self.bony * hill(real - 0.16, 0.11)  # the corner of the jaw
         front -= 0.09 * f.slope * max(0.0, real - 0.6) / 0.3 if real > 0.6 else 0
+        front += 0.018 * f.child * hill(real - 0.8, 0.1)  # a round forehead
         n = 2.1 + (0.45 * f.square + 0.12 * f.jaw - 0.15 * f.woman + 0.25 * self.bony) * low + (0.2 + 0.3 * self.bony) * hill(real - 0.6, 0.2)
         depth = front if c > 0 else back
         if side <= 1e-6 or depth <= 1e-6:
@@ -128,7 +130,7 @@ class Surface:
         """What makes a face of an egg. x: to the side, z: how high"""
         f, out = self.face, 0.0
         # brow and eyes
-        out += (0.013 + 0.008 * self.bony + 0.023 * f.brow - 0.009 * f.woman) * hill(z - self.eye - 0.066 - 0.012 * hill(x - 0.13, 0.06), 0.03) * (1 - hill(x, 0.03) * 0.35) * even((0.28 - x) / 0.12)
+        out += (0.013 + 0.008 * self.bony + 0.023 * f.brow - 0.009 * max(f.woman, 1.3 * f.child)) * hill(z - self.eye - 0.066 - 0.012 * hill(x - 0.13, 0.06), 0.03) * (1 - hill(x, 0.03) * 0.35) * even((0.28 - x) / 0.12)
         dx, dz = x - self.eye_at, z - self.eye - 0.35 * f.slant * (x - self.eye_at)
         out -= (0.034 + 0.03 * f.deep + 0.01 * f.age) * hill(dx, 0.075) * hill(dz - 0.004, 0.05)
         ball = 1 - (dx / (self.eye_wide * 1.05)) ** 2 - (dz / (self.eye_wide * 0.72)) ** 2
@@ -137,14 +139,14 @@ class Surface:
         top, low = self.eye + 0.055, self.nose_low
         if low - 0.055 < z < top + 0.05:
             down = max(0.0, min(1.0, (top - z) / (top - low)))
-            ridge = (0.022 + 0.09 * down ** 1.2 * (1 - 0.13 * max(0.0, down - 0.86) / 0.14) + 0.045 * f.bridge * math.sin(math.pi * min(1, down * 1.35)) - 0.022 * max(0, -f.bridge) * math.sin(math.pi * down)) * (1 + 0.3 * f.nose) * (1 - 0.22 * f.woman)
+            ridge = (0.022 + 0.09 * down ** 1.2 * (1 - 0.13 * max(0.0, down - 0.86) / 0.14) + 0.045 * f.bridge * math.sin(math.pi * min(1, down * 1.35)) - 0.022 * max(0, -f.bridge) * math.sin(math.pi * down)) * (1 + 0.3 * f.nose) * (1 - 0.48 * f.child) * (1 - 0.22 * f.woman)
             fall = max(0.0, 1 - ((low - z) / 0.042) ** 1.6) if z < low else 1.0 if z < top else (1 - (z - top) / 0.05) ** 2
             thick = (0.026 + 0.017 * down) * (1 + 0.4 * f.nostrils * down - 0.2 * f.woman)
             out += ridge * fall * hill(x, thick * 1.35)
-            out += 0.028 * (1 + 0.42 * f.nostrils) * hill(x - 0.044 * (1 + 0.38 * f.nostrils), 0.02) * hill(z - low - 0.018, 0.024)
+            out += 0.028 * (1 + 0.42 * f.nostrils) * (1 - 0.3 * f.child) * hill(x - 0.044 * (1 + 0.38 * f.nostrils), 0.02) * hill(z - low - 0.018, 0.024)
         # cheeks and temples
         out += (0.007 + 0.008 * self.bony + 0.013 * f.bones + 0.002 * f.woman) * hill(x - 0.225, 0.06) * hill(z - self.eye + 0.095 - 0.25 * (x - 0.2), 0.055) * even((c - 0.08) / 0.5)
-        out -= (0.005 + 0.009 * self.bony + 0.024 * f.hollow + 0.01 * f.age) * hill(x - 0.19, 0.07) * hill(z - 0.29, 0.115) * even((c - 0.05) / 0.5)
+        out -= (0.005 + 0.009 * self.bony + 0.024 * f.hollow + 0.01 * f.age - 0.03 * f.child) * hill(x - 0.19, 0.07) * hill(z - 0.29, 0.115) * even((c - 0.05) / 0.5)
         out -= (0.004 + 0.014 * self.bony + 0.01 * f.age) * hill(x - 0.31, 0.05) * hill(z - self.eye - 0.11, 0.09)
         # mouth and chin
         out += 0.17 * f.muzzle * hill(x, 0.15) * hill(z - 0.285, 0.14)
@@ -172,11 +174,11 @@ class Surface:
         old, man = f.age, 1 - f.woman
         fold = 0.052 + 0.5 * max(0.0, self.nose_low + 0.02 - z) ** 0.9
         if self.mouth - 0.03 < z < self.nose_low + 0.03:  # from the nose to the corner of the mouth
-            out -= (0.0035 + 0.011 * old + 0.002 * man) * hill(x - fold, 0.011) * min(1.0, (self.nose_low + 0.03 - z) / 0.03)
+            out -= (0.0035 + 0.011 * old + 0.002 * man) * (1 - 0.8 * f.child) * hill(x - fold, 0.011) * min(1.0, (self.nose_low + 0.03 - z) / 0.03)
         dx, dz = x - self.eye_at, z - self.eye - 0.35 * f.slant * (x - self.eye_at)
         lid = self.eye_wide * 0.5 * max(0.0, 1 - (dx / (self.eye_wide * 1.25)) ** 2) ** 0.6
         out -= 0.009 * hill(dz - lid - 0.012, 0.005) * (abs(dx) < self.eye_wide * 1.3)  # above the lid
-        out -= (0.003 + 0.007 * old) * hill(dz + lid + 0.016, 0.006) * hill(dx, self.eye_wide * 1.1)  # below the eye
+        out -= (0.003 + 0.007 * old) * (1 - 0.7 * f.child) * hill(dz + lid + 0.016, 0.006) * hill(dx, self.eye_wide * 1.1)  # below the eye
         if old:
             for n, high in enumerate((0.71, 0.75, 0.79)):  # the forehead
                 out -= 0.0045 * old * hill(z - high - 0.008 * math.cos(x * 22 + n), 0.0045) * max(0.0, 1 - x / 0.2)
@@ -346,7 +348,7 @@ def graded(light, face):
             at = k * SIDE + n
             row[n] = v + 0.25 * (v - wide[0][at]) + 0.15 * (v - wide[1][at])
     seen = sorted(v for k in range(int(0.18 * SIDE), int(0.93 * SIDE)) for v in light[k][:int(0.63 * SIDE)])
-    stops = [(seen[int(len(seen) * share / 100)], a + (b - a) * face.woman) for share, a, b in zip(TONES, MAN, WOMAN)]
+    stops = [(seen[int(len(seen) * share / 100)], a + (b - a) * max(face.woman, face.child)) for share, a, b in zip(TONES, MAN, WOMAN)]
     stops = [(stops[0][0] - 60, 4.0), *stops, (stops[-1][0] + 60, 226.0)]
     for row in light:
         for n, v in enumerate(row):
@@ -389,6 +391,7 @@ def cloud(seed, cell):
 def features(surface, light, dye, turns, rows, spots):
     """Eyes, brows, lips, stubble and what is rough. As in the game an eye is narrow and lies in the shadow of its lid: a round white one with a dark rim stares like a doll's"""
     f, chance, half = surface.face, random.Random(3), surface.eye_wide
+    young = max(f.woman, f.child)  # as fine as a woman's
     patches, clouds = cloud(5, 3), cloud(7, 10)
     for k, t in enumerate(rows):
         for n, turn in enumerate(turns):
@@ -404,31 +407,31 @@ def features(surface, light, dye, turns, rows, spots):
             # the socket: dark beside the nose and below the brow
             tone *= 1 - (0.22 + 0.14 * f.deep) * hill(dx + 0.052, 0.03) * hill(dz - 0.012, 0.03) - (0.16 + 0.12 * f.deep) * hill(dx, 0.075) * hill(dz - 0.03, 0.018)
             if abs(e) < 1.4:
-                over = half * (0.36 + 0.09 * f.eyes + (0.12 - 0.05 * f.woman) * f.open + 0.08 * f.woman) * max(0.0, 1 - (0.9 * e + 0.1) ** 2) ** 0.65 * (1 - 0.15 * f.age)
-                under = -half * (0.22 + 0.05 * f.open) * max(0.0, 1 - (0.92 * e - 0.08) ** 2) ** 0.8
+                over = half * (0.36 + 0.09 * f.eyes + (0.12 - 0.05 * f.woman) * f.open + 0.08 * young + 0.07 * f.child) * max(0.0, 1 - (0.9 * e + 0.1) ** 2) ** 0.65 * (1 - 0.15 * f.age)
+                under = -half * (0.22 + 0.05 * f.open + 0.06 * f.child) * max(0.0, 1 - (0.92 * e - 0.08) ** 2) ** 0.8
                 inside = soft(over - dz, 0.008) * soft(dz - under, 0.009) * soft(1.0 - abs(e), 0.16)
-                iris = math.hypot(dx + 0.001, dz - 0.0045) / (half * 0.4)
+                iris = math.hypot(dx + 0.001, dz - 0.0045) / (half * (0.4 + 0.05 * f.child))
                 ball = (166 + 14 * f.woman - 62 * e * e) * (1 - 0.5 * hill(over - dz, 0.012))  # in the shadow of the lid
                 ball += (36 - ball) * soft(1 - iris, 0.4)  # nearly black, as in the game: a light one with a rim stares
                 ball += (13 - ball) * soft(0.5 - iris, 0.3)
                 ball += (190 - ball) * 0.85 * soft(0.005 - math.hypot(dx + 0.007, dz - 0.0105), 0.005)
                 tone += (ball - tone) * inside
-                tone += (26 - tone) * min(1.0, 0.92 * hill(dz - over - 0.0005, 0.0062 + 0.0028 * f.dark + 0.0022 * f.woman) * soft(1.12 - abs(e), 0.3))  # the upper lashes
+                tone += (26 - tone) * min(1.0, (0.92 - 0.27 * f.child) * hill(dz - over - 0.0005, 0.0062 + 0.0028 * f.dark + 0.0022 * f.woman) * soft(1.12 - abs(e), 0.3))  # the upper lashes
                 tone *= 1 - (0.16 + 0.3 * f.dark + 0.1 * f.woman) * hill(dz - under + 0.001, 0.0055) * soft(1.0 - abs(e), 0.4)
                 tone *= 1 - (0.2 + 0.16 * f.age) * hill(dz - over - 0.0165, 0.006) * soft(1.15 - abs(e), 0.4)  # the fold of the lid
                 tone *= 1 - 0.42 * f.dark * hill(dz - over - 0.008, 0.012) * soft(1.15 - abs(e), 0.3)
-            ends = 1.62 - 0.24 * f.woman + 0.1 * f.brows  # one that goes on to the temple is a line drawn on
+            ends = 1.62 - 0.24 * f.woman + 0.1 * f.brows - 0.45 * f.child  # one that goes on to the temple is a line drawn on
             if f.brows > -1 and -1.4 < e < ends and turn < 56:
                 run = (e + 1.4) / (1.4 + ends)
-                thick = (0.0165 - 0.0078 * f.woman) * (1 + 0.5 * f.brows) * (1.05 - 0.68 * run ** 1.5) * min(1.0, 0.45 + run * 4) * (0.02 + even((56 - turn) / 14))
-                line = 0.043 + 0.009 * f.woman - 0.006 * f.brow + (0.011 + 0.01 * f.woman) * math.sin(math.pi * min(1.0, run * 1.15)) - 0.01 * run + (0.024 - 0.01 * f.woman) * f.frown * (run - 0.45)
+                thick = (0.0165 - 0.0078 * young) * (1 + 0.5 * f.brows) * (1.05 - 0.68 * run ** 1.5) * min(1.0, 0.45 + run * 4) * (0.02 + even((56 - turn) / 14))
+                line = 0.043 + 0.009 * f.woman + 0.024 * f.child - 0.006 * f.brow + (0.011 + 0.01 * f.woman) * math.sin(math.pi * min(1.0, run * 1.15)) - 0.01 * run + (0.024 - 0.01 * f.woman) * f.frown * (run - 0.45)
                 near = abs(dz - line) / thick
                 if near < 1.6:  # soft, or they look glued on
                     hairs = 0.88 + 0.12 * math.sin(x * 330 - dz * (200 + 500 * run)) + 0.1 * chance.gauss(0, 1)
-                    tone *= 1 - soft(1.0 - near, 1.1) * min(0.86, (0.8 - 0.1 * f.woman) * hairs)
+                    tone *= 1 - soft(1.0 - near, 1.1) * min(0.86, (0.8 - 0.1 * f.woman - 0.28 * f.child) * hairs)
             # nostrils: small, and nothing below them
             hole = math.hypot((x - 0.024 * (1 + 0.42 * f.nostrils)) / 0.0145, (z - surface.nose_low + 0.004) / 0.0075)
-            tone += (24 - tone) * 0.85 * soft(1 - hole, 0.8)
+            tone += (24 - tone) * (0.85 - 0.3 * f.child) * soft(1 - hole, 0.8)
             # lips
             wide = 1 - (x / surface.wide_mouth) ** 2
             if wide > 0:
@@ -436,8 +439,8 @@ def features(surface, light, dye, turns, rows, spots):
                 over = (0.022 + 0.006 * hill(x - 0.022, 0.014) - 0.004 * hill(x, 0.008)) * full * wide ** 0.8
                 under = 0.03 * full * wide ** 0.7
                 dm = z - surface.mouth - surface.lip(x)
-                tone *= 1 - (0.22 + 0.16 * f.woman + 0.26 * f.dark) * soft(over - dm, 0.01) * soft(dm, 0.008)
-                tone *= 1 - (0.1 + 0.18 * f.woman + 0.28 * f.dark) * soft(-dm, 0.008) * soft(dm + under, 0.012)
+                tone *= 1 - (0.22 + 0.16 * f.woman * (1 - f.child) + 0.26 * f.dark) * soft(over - dm, 0.01) * soft(dm, 0.008)
+                tone *= 1 - (0.1 + 0.18 * f.woman * (1 - f.child) + 0.28 * f.dark) * soft(-dm, 0.008) * soft(dm + under, 0.012)
                 tone += 11 * hill(dm + 0.55 * under, 0.007) * hill(x, 0.045)
                 tone += (30 - tone) * (0.6 + 0.2 * hill(x - surface.wide_mouth * 0.9, 0.014)) * hill(dm, 0.0042) * soft(wide, 0.3)
             if f.stubble > 0:
@@ -449,7 +452,7 @@ def features(surface, light, dye, turns, rows, spots):
     for k in range(SIDE):
         for n in range(SIDE):
             near = sum(rough[(k + i) % SIDE][(n + j) % SIDE] for i in (0, 1) for j in (0, 1))
-            light[k][n] += ((1.0 + 1.0 * f.age + 1.5 * f.rough) * near + 2.6 * patches[k][n] + 3.4 * clouds[k][n]) * (1 - 0.6 * f.woman)
+            light[k][n] += ((1.0 + 1.0 * f.age + 1.5 * f.rough) * near + 2.6 * patches[k][n] + 3.4 * clouds[k][n]) * (1 - 0.6 * young)
     for _ in range(int(260 * f.freckles)):  # over the nose and the cheeks
         n, k = int(abs(chance.gauss(0.09, 0.09)) * SIDE), int((0.17 + 0.81 * chance.gauss(surface.eye - 0.12, 0.055)) * SIDE)
         if 0 < n < SIDE - 1 and 0 < k < SIDE - 1:

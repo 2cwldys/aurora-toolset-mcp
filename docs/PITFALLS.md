@@ -978,6 +978,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   from below. Test it: the forehead has to be lighter than what is under the chin. A picture that looks strange everywhere has one reason, not ten.
 - **A dwarf's bare chin was to be seen below his beard** (`hairforms.under`): looked at from the front all was well, and a player looks up at a tall man and down at a dwarf. What is put on a body is
   looked at from the front, from the side and from below, and gets a back where one can see behind it. Test: test_nobody_sees_a_bare_chin_below_a_beard
+- **A thin strand hung out under the neck** (`Skull.lowest` in `libraries/bodies/hairforms.py`): parted, tousled and swept hair ends lower at the nape than the neck of most heads does. The ray to such a
+  place meets the underside of the neck or nothing at all, and the corner lay in the middle of the neck. The edge stops now where the neck is still as wide as further up.
 - **A new beard sat on the face like a mask** (`libraries/bodies/hairforms.py`): it had a straight edge on the cheek, and it ended before the ear as if it was cut off. Real ones begin flat, follow the
   jaw, thin out into stubble on the skin, and run into the hair or fade before the ear of a bald head. All of that is read from the head it grows on: where the ear is, where the jaw ends (a level ray
   below it meets the neck, that is nearer: one strip of the beard hung far behind the others), and whether it has hair. The stubble is painted onto the head's own picture (`heads.roots_of`), as war
@@ -2237,9 +2239,25 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   stars, and a check that wanted "points at the thief" to be a place beside him made the baker three times.
 - **"On his head" is no place.** A shepherd with a wreath on his head went to the head of the table. Whoever looks for "on the head, at the end, in the hand" as a place has to leave out what is a part
   of the body that is meant: his, her, their.
+- **A child had the face of a halfling who is thirty** (`facewords.CHILDREN`, `growths.playmates`): only that body is as small as a child, and all its heads are those of grown people. Ours has large eyes
+  below the middle of the head, a short nose, round cheeks and no hard jaw. No image painter gets to make it, whatever is said. The others of a group have faces, too: what is made for the first one
+  alone gives three sisters one head, and the brothers a head of the game.
+- **The head was that of a child, and the body that of a grown woman** (`kidwear.py`): only a halfling is as small as a child, and every piece that the game has for that body has the chest, the shoulders
+  and the arms of grown people. A robe can hide all of them, so a child's smock and its shirt with trousers are a robe from the collar to the ankles and are its body, too: flat in front, narrow, with thin
+  arms and hands of their own. `kidwear.fitted` looks at everybody with such a body once more, last of all, and exchanges whatever isn't from there, also nothing at all; a new library that dresses
+  people needs to do nothing. This holds for "a girl" of whom nothing else is said, too, and it needs our hak: who wants none says "the game's own girl", one whole model without other clothes. Nobody grown may wear it, for they would be a head and two feet in it. Tests: `test_no_child_has_the_body_of_a_grown_one`, `test_kidwear.py`
+- **A trade made grown people of children** (`people.py: is_called_child`): "a beggar boy", "three pupils" and "a girl with black hair, a wizard" were as tall as men, for only who has no trade was looked at;
+  and "a woman with a child's doll" was a child, for the word stood somewhere. What counts is what somebody is called: the words before "with", "who", "of", and each "a boy ..." behind a comma. Test:
+  `test_who_is_a_child_and_who_only_has_to_do_with_one`
+- **"A ten year old boy" had gray hair and was called Old** (`people.py: in_years`): the word "old" in it was read by itself. A number of years becomes a word before anybody else reads the sentence: a child up to
+  thirteen, old from sixty on, and nothing between them. Test: `test_how_old_somebody_is_makes_a_child_or_an_old_one`
+- **What looks right on somebody who stands may be open when they sit** (`kidwear.py: built, swings`): the hem of a skirt was a loop in the air, with the knees through the cloth. Below the hips the cloth
+  hangs on the thighs alone, ends at the knee, and is closed from below. Look at everything new that is worn in `sit`, `sitcross`, `kneel`, `run` and `bow`, from the front, too.
 - **The game's clothes for women are cut low, so children never get them.** "A girl in a yellow dress" had the dress of a lady at a ball. The game's own girl is one whole model with closed clothes; as
-  soon as a child has clothes or hair of its own, `people.py: closed` gives it the long robe that is closed up to the neck, in the color that was asked for, whatever garment was named, and the answer
-  says so. "A schoolgirl" was a man with a beard, for the word was known as a trade and not as a child. Look at a picture of whoever is new in a list of words, not at the text of the answer.
+  soon as a child has clothes or hair of its own, `people.py: closed` gives it closed ones of its own size, in the color that was asked for, whatever garment was named, and the answer
+  says so. Young people who are no children any more, such as an apprentice, get the game's long robe that is closed up to the neck. "A schoolgirl" was a man with a beard, for the word was known as a trade and not as a child. Look at a picture of whoever is new in a list of words, not at the text of the answer.
+  A plain "blue robe" got past it: `closed` let every robe be, and `dressed` made it the Conjurer's Robe later on. Name what is known to be closed, and exchange all the rest.
+  So did the girls of "four children": the first of them is a boy, and `crowds.turned` makes a dress of a boy's shirt. Whatever is changed for one person is looked at in a group of boys and girls, too.
 - **What the game has not is said, and the nearest is made.** A wig is their own hair in that color, a shepherd's crook is a quarterstaff, a brooch hangs at the neck as an amulet; the answer names it.
  
 - **"Marta in a green dress" put a second Marta there** (`people.py: Sentence`): only "Marta: ..." and "Marta wears ..." were about her. A name at the beginning of a sentence means the one who has it,
@@ -2816,6 +2834,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **An empty walk map is no missing one** (`walk.py: floor`): the deep water of the sewers has a walk map without one triangle, which says that nobody walks there. It was taken for "not known", and a
   fence with two rats stood at the bottom of the basin.
 - **A thing without a walk map counts as free ground** (`recipes.py: solid`): people were placed in the pole of a maypole. Only what one can walk through is made without one.
+- **Nobody could walk under a willow** (`modelbox.py: GIVES_WAY, together`): all that is lower than 1.8 m made the walk map, so a fir closed a ring of 5 m and an apple tree one more spot below each low
+  apple. The material of leaves (`_leaf`) and the object of boughs (`boughs`) give way now. A hedge still blocks: below its leaves it has a body. Who hangs something low that nobody bumps into calls its object
+  so. Parts of one material became one part, and the name of the object was gone before anybody asked for it. Test: `test_grown.Grown.test_only_the_trunk_is_in_the_way_and_a_hedge_is`.
+- **"A tree with red leaves" had a red trunk** (`things/maker.py: understood, GROWN`): a color goes to the main material of a thing. For what grows it belongs to the leaves, and flowers on a hedge leave the
+  hedge green. Test: `test_grown.Grown.test_a_color_is_that_of_the_leaves`.
+- **A new shape takes the words of others** (`things/grown.py: ALONE, NOT`, `maker.py: PLACED`): "a willow basket" became a tree and "a bench under a tree" was refused. Whoever adds a word that is also a
+  material or a place lets the same list of sentences run before and after. Test: `test_grown.Grown.test_what_is_made_of_a_tree_or_stands_under_one_is_no_tree`.
+- **"A market cross" became a stall, and "a stone cross on steps" stairs** (`things/stately.py`): where no shape knows the whole phrase, one that knows a word of it is taken, and nothing is left over that would tell. Whoever
+  adds a shape asks for its usual names first and looks at what they give until now. Test: `test_stately.Stately.test_words_become_them_and_nobody_who_plays_them`.
+- **"A pearl on a marble pedestal" lost its marble** (`things/tales.py`): the two had become one shape, whose words swallowed what stood between them. `maker.made` puts one thing on another by itself, as soon as both have a
+  shape: whoever wants "X on a Y" adds only X. Test: `test_tales.Tales.test_a_pearl_lies_on_its_pedestal`.
 - **Hearing an area took four seconds before it began** (`earshot.py`, `scenes.py: sound`): the long background sounds of the game are packed (IMA ADPCM), and Python unpacked 25 s of rain number by
   number. The page does that itself now (`earshot.js: unpacked`), and a test holds both to the same numbers.
 - **A script that only a button of a window runs would be thrown out as unused** (`filenames.py: in_window`): what a window runs, opens and shows stands in a file with no fields. `in_window` tells it

@@ -127,6 +127,23 @@ class Skins(unittest.TestCase):
         a, b = (skins.laid(self.face, one)[0] for one in (clean, both))
         self.assertLess(max(abs(p - q) for one, other in zip(a, b) for p, q in zip(one, other)), 12)
 
+    def test_no_painter_makes_the_face_of_a_child(self):
+        for words in ("child", "child freckles", "child realistic"):
+            self.assertEqual(skins.of(Shelf(), words, "pfa0", 3), (None, ""))
+        self.assertEqual(self.painter.asked, [])
+
+    def test_our_own_paint_is_worked_out_once(self):
+        """It takes a second, and a school has twelve children. From the disk it is the same picture, and half a file is worked out anew"""
+        with mock.patch.object(skins.visages, "painted", side_effect=skins.visages.painted) as painted:
+            first = skins.visages.sheet(*skins.own(self.face))
+            self.assertEqual(skins.visages.sheet(*skins.own(self.face)), first)
+            self.assertEqual(painted.call_count, 1)
+            kept, = (skins.bench.data / "faces" / "own").iterdir()
+            kept.write_bytes(kept.read_bytes()[:900])
+            self.assertEqual(skins.visages.sheet(*skins.own(self.face)), first)
+            self.assertEqual(painted.call_count, 2)
+        self.assertEqual(first, skins.visages.sheet(*skins.visages.painted(self.face)))
+
     def guide(self):
         skins.front(self.face).save(file := self.bench_folder() / "front.png")
         return file

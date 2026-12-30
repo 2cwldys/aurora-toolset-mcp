@@ -142,6 +142,10 @@ LADIES = (r"(?!(?:luca|joshua|ezra|elia|nikita|attila|garona|kota|barda|kava|sas
           r"sarah|scarlett|sharwyn|sigrid|solveig|sophie|susan|sylvie|tess|violet|vivienne|willow|winifred|yvonne|zoe")
 PUPILS = r"pupils?|students?|(?:school|choir) ?(?:girls?|children)|apprentices?|teenagers?|youths?"
 CHILD = r"child(?:ren)?|(?:school|choir) ?(?:boys?|girls?|child(?:ren)?)|grand(?:child(?:ren)?|sons?|daughters?)|kids?|(?:little|small|young)? ?(?:girls?|boys?)|toddlers?|orphans?"
+LITTLE = rf"{CHILD}|pupils?|urchins?|bab(?:y|ies)|infants?"  # whoever is called that is as small as a child, whatever trade they have
+AGES = "none one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+OF_THE_GAME = r"\b(?:game['’]?s?(?: own)?|original|standard|bioware['’]?s?)\s+(?=(?:model of (?:an? |the )?)?(?:\w+ )?(?:child|boy|girl|kid))"  # "the game's own girl"
+BESIDES = r"(?<![\w-])(?:with|who|whose|that|which|and|in|of|for|from|to|near|behind|beside|at|on|under|by|wearing|holding|carrying|looking|teaching|like)(?![\w-])"  # what follows is about something else
 BODY = r"skins?|hairs?|beards?|wings?|tails?|eyes?|horns?|heads?|faces?|hands?|ears?|noses?|legs?|arms?|teeth|fangs?|scars?|tattoos?"  # never something to wear
 KIN = r"wi(?:fe|ves)|husbands?|(?:step)?(?:daughters?|sons?)|(?:grand|step|god)?(?:mothers?|fathers?)|sisters?|brothers?|uncles?|aunts?|cousins?|nephews?|nieces?|spouses?"  # what one is to somebody else, and no trade
 TITLES = r"captains?|commanders?|generals?|chiefs?|chieftains?|leaders?|lieutenants?|sergeants?|boss(?:es)?|overlords?"
@@ -766,13 +770,27 @@ def in_hair(hit):
     return f"{'with ' if hit['joint'] else ''}{how.strip()} hair"
 
 
+def in_years(text):
+    """What a number of years says, as a word: "a ten year old boy" was an old man called Old. Up to thirteen it is a child, from sixty on somebody old, and between them it can't be seen"""
+    def said(hit):
+        years = AGES.index(hit["years"].lower()) if hit["years"].lower() in AGES else int(hit["years"]) if hit["years"].isdigit() else 60 if re.match("sixty|seventy|eighty|ninety", hit["years"], re.I) else 40
+        before, next_ = hit["before"] or "", (re.match(r"[\w-]+", hit["after"]) or [""])[0]
+        if years > 13:
+            return f"{before}{'old ' if years >= 60 and next_ else 'an old person' * (years >= 60 and not before)}{hit['after']}"
+        if re.fullmatch(LITTLE, next_, re.I):
+            return before + hit["after"]
+        noun = next_ and not re.fullmatch(BESIDES, next_, re.I)
+        return f"{before or ('' if noun else 'a ')}child{' ' if hit['after'] else ''}{hit['after']}"
+    return re.sub(rf"(?P<before>(?<![\w-])an?\s+)?(?<![\w-])(?P<years>\d+|{'|'.join(AGES)}|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[- ]\w+)?)[- ]years?[- ]old\b\s*(?P<after>[\w-]*)", said, text, flags=re.I)
+
+
 class Sentence:
     """Puts together what the reader found: all that is said, and for what is not said something that fits"""
     def __init__(self, sentence, items, creatures, files, haks=(), given="", there=None, home=True, meant=None):
         self.read, self.haks, self.files, self.rules = Reader(items, creatures, files, haks), haks, files, levels.Rules(haks)
         self.there, self.sentence = there or {}, " ".join(str(sentence).split())
         self.meant = meant or (lambda alike: next(iter(alike), ""))  # of those who were made from the same words
-        said, pictures = without_pictures(spoken(sentence))
+        said, pictures = without_pictures(in_years(spoken(sentence)))
         said, wig = WIG.subn(in_hair, ONE_EYE.sub(lambda hit: f"{'and' if hit[1].lower() == 'and' else 'with'} an eye patch", said))
         self.read.unused += pictures
         name, text = name_in(unfolded(said, self.read.thing_in), self.read.thing_in, haks)
@@ -794,7 +812,7 @@ class Sentence:
         if self.old and not given and self.is_another(name, text):
             self.code, self.old = "", None
         self.new_name = name if self.old and given and name[:1].isupper() and not self.known_as(name) else ""  # "called Martha", said about Marta
-        self.whole = lowered(text if self.old else f"{given or name} {sentence}")
+        self.whole = lowered(in_years(text if self.old else f"{given or name} {sentence}"))
         self.only = bool(self.old) and self.known_as(spoken(sentence)) == self.code  # nothing but its name
         if not self.only:
             self.pieces()
@@ -922,7 +940,7 @@ class Sentence:
             whole = whole.replace(part, " ".join(re.findall(r"(?<![\w-])(?:he|she|his|hers?(?=\s+\w))(?![\w-])", part)), 1)
         named = rf"|\s*(?:[\w'’-]+\s+){{0,2}}?{re.escape(self.first_name().lower())}(?![\w-])" if self.first_name() else ""
         whole = re.sub(rf"^((?:[^:.,;]{{1,40}}:{named})?\s*)(?:his|her)\s+(?=[\w-])", r"\1", whole, flags=re.I)  # "Pim: her son" and "her son Pim" are no woman: "her" is somebody else there
-        said = [(m.start(), female, m[0]) for female, words in ((True, WOMAN), (False, MAN)) if (m := re.search(rf"(?<![\w-])(?:{words})(?![\w-])", whole))]
+        said = [(m.start(), female, m[0]) for female, words in ((True, WOMAN), (False, MAN)) if (m := re.search(rf"(?<![\w-])(?:{words})(?![\w-]|['’]s?\s+(?:daughter|son|wife|widow|husband|mother|father|sister|brother|child)s?\b)", whole))]  # "a king's daughter" was a man
         said = said or [(0, True, "") for _ in re.findall(r"(?<![\w-])(?:mermaids?|sirens?)(?![\w-])", whole)[:1]]  # what she is called says it
         said = said or [(0, True, "woman") for t in read.things if t.kind == "dress" and not old]
         if not old and not said and re.fullmatch(LADIES, self.first_name(), re.I):
@@ -930,15 +948,20 @@ class Sentence:
         self.female = min(said)[1] if said else bool(old and int(old.get("Gender", 0)))
         self.sexed, values = bool(said), {}
         kid = ""
-        if not old and not read.job and not read.classes and not read.beast and (hit := re.search(rf"(?<![\w-])(?:{CHILD})(?![\w-])", self.text)):  # the game has models of its own for them
+        if fresh and people and not kind and (read.job or read.classes) and self.is_called_child():
+            code = "nw_femalekid01" if self.female else "nw_malekid01"
+            kid, self.build = next((code for r in read.creatures if r["resref"].lower() == code), ""), "Halfling"
+            self.told.append(f"{'they have' if self.many > 1 else 'she has' if self.female else 'he has'} the body of a halfling, which is as tall as a child")
+        if not old and not read.job and not read.classes and not read.beast and (hit := self.is_called_child()):  # the game has models of its own for them
             code = "nw_femalekid01" if self.female else "nw_malekid01"
             read.beast = next((r for r in read.creatures if r["resref"].lower() == code), None)
-            if read.beast and (read.hair or read.skin or read.tattoo or read.head is not None or read.tags & {*faces.STYLES, "eyepatch", "scar"} or any(t.kind in (*WORN, "cloak", "helmet") for t in read.things)):
-                # on these no hair and no clothes can be changed, and a girl in a red dress was a woman. A halfling's body has the size of a child and shows both
-                kid, read.beast, self.build, read.called = code, None, "Halfling", singular(re.sub(r"children$", "child", hit[0].split()[-1].lower()))
-                self.told.append(f"the game's own {'girl' if self.female else 'boy'} is one whole model, on which no hair and no clothes show, so {'they have' if self.many > 1 else 'she has' if self.female else 'he has'} the body of a halfling, which is as tall as a child")
-            else:
-                people, read.called = not read.beast, read.called if read.beast else "child"
+            if read.beast and re.search(OF_THE_GAME, self.whole):  # one whole model, on which no hair and no clothes can be changed
+                people = False
+                read.unused = [rest for one in read.unused if (rest := " ".join(re.sub(rf"{OF_THE_GAME}|\b(?:the|game['’]?s?|own|original)\b", " ", one, flags=re.I).split()))]
+            else:  # a girl in a red dress was a woman. A halfling's body has the size of a child
+                kid, read.beast, self.build, read.called = code if read.beast else "", None, "Halfling", singular(re.sub(r"children$", "child", hit[0].split()[-1].lower())) if read.beast else "child"
+                self.told.append(f"{'they have' if self.many > 1 else 'she has' if self.female else 'he has'} the body of a halfling, which is as tall as a child"
+                                 + (f". The game's own {'girl' if self.female else 'boy'}, a whole model without other clothes or hair, comes with \"the game's own {'girl' if self.female else 'boy'}\"" if kid else ""))
             read.unused = [rest for one in read.unused if (rest := " ".join(re.sub(rf"(?<![\w-])(?:{CHILD}|play(?:s|ing)?)(?![\w-])", " ", one).split()))]  # who they are, and what children do
         title = self.new_name or self.titled()
         if fresh or self.new_name:
@@ -986,7 +1009,7 @@ class Sentence:
             values["Tag"] = code.upper()
         values["Comment"] = f"{note} | {self.sentence}" if note else MARK + self.sentence
         if self.many > 1 and people and is_mixed(self.text, title) and not is_name(title, self.sentence, self.haks):
-            self.told.append(f"placed, the {self.many} are {'boys and girls' if kid else 'men and women, young and old'}, each with a face of their own{'' if read.things else ' and clothes of their own'}; say {"'boys' or 'girls'" if kid else "'men' or 'women'"} for only these")
+            self.told.append(f"placed, the {self.many} are {'boys and girls' if self.is_small() else 'men and women, young and old'}, each with a face of their own{'' if read.things else ' and clothes of their own'}; say {"'boys' or 'girls'" if self.is_small() else "'men' or 'women'"} for only these")
         inner = [word for one in read.unused for word in one.split() if re.fullmatch(CHARACTER, word)]  # "his loyal servants" had a word that was "not used", as if something were missing
         if inner:
             read.unused = [" ".join(word for word in one.split() if word not in inner) for one in read.unused]
@@ -1190,7 +1213,9 @@ class Sentence:
             worn[0].extras += more
         elif more:
             out.append(f"armor: {self.colored_so('', more)}")
-        worn = [self.closed(thing) if self.female and self.is_young() else thing for thing in worn]
+        for thing in () if self.is_small() else worn:  # those have only the size of a child, and a grown body in them would not be seen
+            thing.what, thing.look = (" ".join(re.sub(r"\bchild(?:ren)?['’]?s?(?![\w-])", " ", words, flags=re.I).split()) for words in (thing.what, thing.look))
+        worn = [self.closed(thing) if self.is_small() or self.female and self.is_young() else thing for thing in worn]
         if over := next((t for t in worn if re.fullmatch(OVER, t.what)), None):  # "a green dress with a white apron" is an apron over a dress
             below = next((t for t in worn if t is not over and t.kind in ("dress", "robe", "tunic")), None)
             if below and wardrobe.cut_for(both := " ".join(f"{over.look} {over.what} over a {below.look} {below.what}".split())):
@@ -1316,20 +1341,52 @@ class Sentence:
                 self.read.unused.append(extra)
         return f"{words} with {' and '.join(kept)}" if kept and words else " and ".join(kept) or words
 
+    def is_called_child(self):
+        """The word that says that somebody is a child, as a match, or None. "A teacher of children" and "a woman with a child's doll" are none, "a beggar boy" and "a girl with black hair, a wizard" are"""
+        text = re.sub(r"\b(?:one|group|pair|bunch|line|class|row|gang|crowd|circle|choir|(?:young|old|eld|small|tall)est) of (?:the )?|^\s*of (?:the )?", "", self.text)
+        for n, (sign, clause) in enumerate(zip(["", *re.findall("[:,;]", text)], re.split("[:,;]", text))):  # "Ada: a girl", "a prince, a boy of nine"
+            who = re.split(BESIDES, clause)[0]
+            hit = re.search(rf"(?<![\w-])(?:{LITTLE})(?![\w-]|['’]s?(?![\w-])|\s+(?:dragon|blue|pink|faced?)\b)", who)
+            if hit and (n == 0 or sign == ":" or re.match(rf"\s*(?:an?|the|two|three|four|five|six|\d+|{LITTLE})(?![\w-])", who)):
+                return hit
+        return None
+
     def is_young(self):
         """Whether it is a child, or somebody at school"""
         old = self.old or {}
         return bool(re.search(rf"(?<![\w-])(?:{CHILD}|{PUPILS})(?![\w-])", f"{self.text} {self.read.called or ''} {called(old) if old else ''}", re.I)) or bool(old) and str(old.get("Race")) == "6" and str(old.get("Appearance_Type")) == "3"
 
+    def is_small(self):
+        """Whether it has the body of a halfling and is none, or is called a child: a halfling girl has the body of a grown one, too"""
+        old = self.old or {}
+        return self.build == "Halfling" and (self.race != "Halfling" or not old and bool(self.is_called_child())) or bool(old) and str(old.get("Race")) in "012456" and str(old.get("Appearance_Type")) == "3"
+
     def closed(self, thing):
-        """The same for a child: the game's dresses, tunics and vests for women are cut low, and its long robe is closed up to the neck. Mail and plate are closed as well"""
-        if re.search(r"\b(?:mail|plate|chain|scale|splint|banded|chainmail|robe)\b", thing.what, re.I) and not re.search(r"\b(?:conjurer|wizard|sorcerer|mage)", thing.what, re.I):
+        """The same for a child: the game's dresses, tunics and vests for women are cut low, and its long robe is closed up to the neck. Mail and plate are closed as well. Whoever is as small as a child gets clothes of
+        the library bodies, for all that the game has is made for grown people"""
+        if self.is_small() and wardrobe.cut_for("child's smock"):
+            return self.small(thing)
+        if re.search(r"\b(?:mail|plate|chain|scale|splint|banded|chainmail)\b|\bpriest'?s robe\b", thing.what, re.I):  # of a plain "robe" the game has one that is cut low
             return thing
         color = next((word for word in re.findall(r"#[0-9a-f]{6}|[a-z]+", f"{thing.look} {thing.what}".lower()) if color_of(word)), "")
         new = Thing("priest's robe", color_of(thing.look) or color or faces.pick(DYED, self.text), "", "clothes")
         new.extras, new.name = [one for one in thing.extras if "trim" in one], thing.name
         if any(thing is one for one in self.read.things):
             self.told.append(f"{thing.phrase()!r}: a child gets it closed up to the neck, so it is the game's long robe in that color")
+        return new
+
+    def small(self, thing):
+        """The same for a child, as a smock or a shirt and trousers"""
+        words = f"{thing.look} {thing.what}".lower()
+        color = color_of(thing.look) or next((word for word in re.findall(r"#[0-9a-f]{6}|[a-z]+", words) if color_of(word)), "")
+        hard = re.search(r"\b(?:mail|plate|chain\w*|scale|splint|banded|armou?r|breastplate)\b", words)
+        smock = re.search(r"\b(?:dress|gown|robe|frock|skirt|smock|habit|cassock|vestment|toga|kimono)", words) or self.female and not re.search(r"\b(?:trousers|breeches|pants|leggings|shirt|tunic|vest|jerkin)\b", words)
+        legs = re.search(r"\band ([a-z ]+?) (?:trousers|breeches|pants|leggings)\b", words)
+        color = color or ("gray" if hard else faces.pick(DYED, self.text))
+        new = Thing("child's smock" if smock else f"child's shirt{f' and {legs[1]} trousers' if legs and color_of(legs[1]) else ''}", color, "", "clothes")
+        new.extras, new.name = [one for one in thing.extras if "trim" in one], thing.name
+        if any(thing is one for one in self.read.things):
+            self.told.append(f"{thing.phrase()!r}: what the game has is made for grown people, so a child gets {'a smock' if smock else 'a shirt and long trousers'} of its own size in that color, closed up to the neck" + (", which is no armor" if hard else ""))
         return new
 
     def usual(self, cls):
@@ -1437,6 +1494,23 @@ def heads_there(body, haks=()):
     return frozenset(int(n[-7:-4]) for names in (hakbox.all_names(*haks), game()) for n in names if n.startswith(begin) and re.fullmatch(r"\d{3}\.mdl", n[len(begin):]))
 
 
+def childs_heads(body, girl, fields, said, haks=()):
+    """The heads with the face of a child that were made for this body, with all that has grown on the head of the first one of them: an eye patch, and its hair, if that was said. girl: whether that one is"""
+    import heads
+    import modelpack
+
+    def grown(of, number):
+        try:
+            first = modelpack.beginning(found_file(f"{of}_head{number:03}.mdl", haks)[0]).split(b"\n")[0].decode("latin-1")
+        except ValueError:
+            return None
+        its = re.findall(r"(?:# | & )([a-z]+) ([^&]*?)(?= & | on \d+)", first)
+        return {what: form for what, form in its if what != "face" and (what != "hair" or styled)} if any(what == "face" and form.startswith("child") for what, form in its) else None
+    styled = "hair" in heads.heard(said, {}, lambda words: "")
+    like = grown(f"p{'f' if girl else 'm'}a0", int(fields.get("xAppearance_Head") or fields.get("Appearance_Head") or 0))
+    return [] if like is None else sorted(n for n in heads_there(f"{body[:3]}0", haks) if n >= 200 and grown(f"{body[:3]}0", n) == like)
+
+
 LAMP = re.compile(r"\b(lanterns?|lamps?)$", re.I)
 BODIES = ("Dwarf", "Elf", "Gnome", "Halfling", "Half-Elf", "Half-Orc", "Human")  # the first rows of appearance.2da, which are made of parts
 
@@ -1487,7 +1561,7 @@ def another(fields, nth, haks=(), files=None):
     race, was, mixed = BODIES[look], bool(int(fields.get("Gender", 0))), is_mixed(said, title)
     female, turn = was ^ bool(mixed and nth % 2), nth // 2 if mixed else nth  # turn: which of the men, or of the women
     body = f"p{'f' if female else 'm'}{LETTER[race]}{int(fields.get('Phenotype', 0))}"
-    aged = re.search(r"\b(?:old|gray|grey|elderly|aged)\b", said)
+    aged, kid = re.search(r"\b(?:old|gray|grey|elderly|aged)\b", said), race == "Halfling" and int(fields.get("Race", -1)) == 6
     old, out = mixed and not aged and turn % 3 == 2 and not re.search(rf"\b(?:{CHILD}|{YOUNG}|pupils?|students?|apprentices?|school)\b", said), {}  # of twelve four are old
 
     def give(field, number):
@@ -1514,6 +1588,8 @@ def another(fields, nth, haks=(), files=None):
             bearded = lambda words: bool(words & {"beard", "moustache", "goatee"}) if dwarf and not female else "beard" in words if "beard" in wanted else words & named & faces.BEARDS == wanted & faces.BEARDS
             return sorted(int(n) for n, words in heads.items() if int(n) in there and bearded(words) and words & named - faces.BEARDS == wanted - faces.BEARDS)
         some = fits(its) + (fits(its | {"scar"}) if "old" in its else [])  # few heads are old
+        if kid:
+            some = childs_heads(body, was, fields, said, haks) or [n for n in faces.YOUNG.get(f"{body[:3]}0", ()) if n in there]
         next_of(some or (fits(its - {"old"}) or fits(its & {"old"}) or fits(frozenset()) if female != was or old else []), "Appearance_Head", turn // 3 if old else turn)
     if not re.search(r"hair|beard|m(?:o)?ustache|blond|brunette|redhead", said):
         shades = [colors.number("Hair", color, haks) for color in (GRAYS if old or aged else NATURAL[race])]
@@ -1530,7 +1606,7 @@ def another(fields, nth, haks=(), files=None):
         if number is not None:
             give(field, number)
     kind = crowds.of_kind(trade) or (crowds.PLAIN if not trade and is_commoner(fields, haks) else "")
-    return out | crowds.worn(fields, said, kind if free else "", female, turn, haks, files)
+    return out | crowds.worn(fields, said, kind if free else "", female, turn, haks, files, kid or bool(re.search(rf"(?<![\w-])(?:{CHILD}|{PUPILS})(?![\w-])", said)), kid)
 
 
 LABELS = {"name": "called", "race|species|kind|type|class(?:es)?|gender|sex|job|trade|role|occupation|profession|alignment|faction|side|age|build|look|appearance|description": "", "level|levels?|lvl": "level", "deity|god": "worships",

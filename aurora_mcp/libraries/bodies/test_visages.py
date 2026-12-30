@@ -30,7 +30,7 @@ class Words(unittest.TestCase):
 
     def test_every_word_is_found_by_its_own_title(self):
         for key, word in facewords.WORDS.items():
-            if word.title:
+            if word.title and key != "child":  # nobody asks for that one: growths.py gives it to children
                 self.assertIn(key, self.keys(f"somebody with {word.title} and a face of their own" if word.title.split()[0] in ("a", "an") or word.title.endswith("s") or key == "stubble" else f"a {word.title} face"), word.title)
 
     def test_every_measure_is_there(self):
@@ -50,7 +50,7 @@ class Words(unittest.TestCase):
             self.assertEqual(self.keys(said), set(wanted.split()), said)
         for said in ("a shop with a 50% discount", "a sword that does 20% more damage", "he pays 30% of the nose"):
             self.assertIsNone(facewords.heard(said), said)
-        self.assertEqual({*facewords.MEASURES}, {*Face._fields} - {"woman"})
+        self.assertEqual({*facewords.MEASURES}, {*Face._fields} - {"woman", "child"})  # nobody makes a child of a grown man
         for name, (*_, words) in facewords.MEASURES.items():  # its own words mean it and no other one
             for one in words.replace(" ?", " ").replace("?", "").split("|"):
                 self.assertEqual(self.keys(f"{one} 40%"), {f"{name}=40"}, one)
@@ -78,6 +78,19 @@ class Words(unittest.TestCase):
 
 class Shapes(unittest.TestCase):
     ALL = [facewords.face_of("", f"p{sex}{race}0", seed) for sex in "mf" for race in facewords.PEOPLES for seed in range(1, 13)]
+
+    def test_a_child_has_the_face_of_a_child(self):
+        """The body of a halfling came with the face of a halfling who is thirty: small eyes high up, a long nose and a hard jaw"""
+        for body in ("pma0", "pfa0"):
+            some = [facewords.face_of("child", body, seed) for seed in range(1, 9)]
+            for n, one in enumerate(some):
+                kid, grown = Surface(one), Surface(facewords.face_of("", body, n + 1))
+                self.assertLess(kid.eye_at / kid.eye, 1.6, (body, n))
+                self.assertGreater(kid.eye_wide, grown.eye_wide, (body, n))
+                self.assertGreater(kid.nose_low, grown.nose_low, (body, n))  # a short nose
+                self.assertLessEqual(max(one.bones, one.square, one.frown), 0.5, (body, n))
+            for one, other in itertools.combinations(some, 2):
+                self.assertGreater(sum(abs(getattr(one, name) - getattr(other, name)) for name in visages.TRAITS), 1.5, body)
 
     def test_everybody_is_somebody_else(self):
         """All had the same skull and the same eyes at first, and only the paint differed"""

@@ -22,6 +22,7 @@ OUTFITS = {PLAIN: ("brown vest over a cream shirt and dark brown trousers", "dar
 DRESSES = {PLAIN: (("brown", "beige", ""), ("dark green", "tan", ""), ("burgundy", "dark brown", ""), ("dark blue", "white", ""), ("beige", "brown", ""), ("gray", "dark blue", ""), ("dark brown", "dark green", ""), ("olive", "brown", ""),
                    ("tan", "burgundy", "")),
            FINE: (("purple", "purple", "gold"), ("burgundy", "black", "gold"), ("dark blue", "dark blue", "silver"), ("dark green", "black", "gold"), ("black", "dark red", "silver"))}
+CLOSED = "nw_cloth007", 3  # the long robe of the game that is closed up to the neck, and the number of its shape
 DRESS, CHEST = "nw_cloth012", 2  # the dress of the game, and where somebody wears it
 # who comes in what they have. All others wear what their work asks for, so of them each wears the same
 FREE = (r"people|persons?|folks?|towns(?:folk|people)|villagers?|citizens?|commoners?|locals?|inhabitants?|residents?|settlers?|refugees?|peasants?|farmers?|shepherds?|fisherfolk|pilgrims?|patrons?|customers?|travell?ers?|visitors?|"
@@ -57,9 +58,9 @@ def child(fields, said, nth, haks=()):
     return {field: other[field] for field in ("Appearance_Type", "Gender", "PortraitId", "SoundSetFile") if field in other}
 
 
-def worn(fields, said, kind, female, turn, haks=(), files=None):
+def worn(fields, said, kind, female, turn, haks=(), files=None, young=False, small=False):
     """What the copy of somebody has on instead of what the blueprint has: {"Equip_ItemList": ...}, or {} if it is the same. kind: PLAIN or FINE if each comes in clothes of their own, female: this
-    one, turn: which of the men or of the women it is"""
+    one, turn: which of the men or of the women it is, young: a child or a pupil, small: who has the body of a child"""
     things, files = list(fields.get("Equip_ItemList", ())), files or {}
     place = next((n for n, one in enumerate(things) if one.struct_id == CHEST), None)
     if place is None:
@@ -71,7 +72,11 @@ def worn(fields, said, kind, female, turn, haks=(), files=None):
         return {}
     names, was = [cut[1].title for phrase in OUTFITS.get(kind, ()) if (cut := wardrobe.cut_for(phrase))], bool(int(fields.get("Gender", 0)))
     first = names.index(called({"FirstName": item.get("LocalizedName")})) if called({"FirstName": item.get("LocalizedName")}) in names else 0
-    if kind and not re.search(DRESSED, said):
+    if small and wardrobe.cut_for(called({"FirstName": item.get("LocalizedName")})) and "Child's" in called({"FirstName": item.get("LocalizedName")}):
+        own = None if re.search(r"\b(?:robe|smock|habit|cassock|vestment|toga)s?\b", said) and "Smock" in called({"FirstName": item.get("LocalizedName")}) else childs(item, code, haks, female)  # pupils in robes all have one
+    elif young and female and (female != was or kind and not re.search(DRESSED, said)):  # the dress of the game is cut low
+        own = None if int(item.get("ArmorPart_Robe", 0)) == CLOSED[1] or protects(item, haks) else closed(item, haks)
+    elif kind and not re.search(DRESSED, said):
         own = dress(DRESSES[kind][(first + turn) % len(DRESSES[kind])], haks) if female and kind in DRESSES else of_words(OUTFITS[kind][(first + turn) % len(OUTFITS[kind])], code, haks, female)
     elif female != was:
         own = turned(item, code, female, haks, bool(re.search(DRESSED, said)))
@@ -106,6 +111,24 @@ def dress(dyes, haks=(), numbers=None):
     wishes = {"Cloth 1": skirt, "Cloth 2": bodice, "Leather 1": "brown", "Leather 2": "brown", "Metal 1": trim or "iron", "Metal 2": trim or "iron"}
     item |= {f"{layer.replace(' ', '')}Color": gff.Byte(colors.number(layer, color, haks)) for layer, color in wishes.items()} | (numbers or {}) | {"LocalizedName": text("Dress")}
     return named(DRESS, item)
+
+
+def childs(item, code, haks, female):
+    """The smock of a sister of somebody in a child's shirt, or the other way round, in the same colors, or None if it is that already"""
+    if ("Smock" in called({"FirstName": item.get("LocalizedName")})) == bool(female):
+        return None
+    new = of_words("child's smock" if female else "child's shirt", code, haks, female)
+    return named(code, {**new, **{field: item[field] for field in item if re.fullmatch(r"(?:Cloth|Leather|Metal)[12]Color", field)}})
+
+
+def closed(item, haks=()):
+    """The long robe that is closed up to the neck, in the color of the shirt, with the trim in that of the trousers"""
+    try:
+        robe = dict(wardrobe.blueprint(CLOSED[0], {}, haks))
+    except ValueError:
+        return None
+    of = lambda field: gff.Byte(int(item.get(field, 0)))
+    return named(CLOSED[0], robe | {field: of(like) for field, like in (("Cloth1Color", "Cloth2Color"), ("Leather1Color", "Cloth2Color"), ("Cloth2Color", "Cloth1Color"), ("Leather2Color", "Cloth1Color"))})  # the first is that of the trousers
 
 
 def turned(item, code, female, haks=(), said=False):

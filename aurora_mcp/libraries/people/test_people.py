@@ -23,6 +23,7 @@ import paper  # noqa: E402
 import people  # noqa: E402
 import plans  # noqa: E402
 import shelf  # noqa: E402
+import terrain  # noqa: E402
 import test_smallgame  # noqa: E402
 import wardrobe  # noqa: E402
 import whereto  # noqa: E402
@@ -509,7 +510,11 @@ class People(base.WithToolset):
     def test_a_child_in_clothes_of_its_own_stays_a_child(self):
         """No clothes and no hair show on the game's own children, so a girl in a red dress got the body of a woman, and her red hair was "not possible" """
         who = self.with_children()
-        self.assertEqual((who("a girl").base, who("a girl").values.get("Appearance")), ("nw_femalekid01", None))
+        for sentence, base, look in (("a girl", "nw_femalekid01", "Halfling"), ("a boy", "nw_malekid01", "Halfling"), ("the game's own girl", "nw_femalekid01", None), ("two of the game's own children", "nw_malekid01", None), ("Tom: the game's own boy", "nw_malekid01", None)):
+            self.assertEqual((who(sentence).base, who(sentence).values.get("Appearance")), (base, look), sentence)
+            self.assertEqual(who(sentence).unused, [], sentence)
+            self.assertEqual(bool(who(sentence).wears), bool(look), sentence)
+        self.assertIn("comes with \"the game's own girl\"", " ".join(who("a girl").told))
         for sentence, base, title, more in (("a girl in a red dress", "nw_femalekid01", "Girl", {}), ("a boy with black hair", "nw_malekid01", "Boy", {"Hair": "black"}), ("Lia: a girl with red braids", "nw_femalekid01", "Lia", {"Hair": "red"}),
                                             ("three children in blue clothes", "nw_malekid01", "Child", {}), ("a boy with one eye", "nw_malekid01", "Boy", {}), ("a girl with a scar", "nw_femalekid01", "Girl", {})):
             with self.subTest(sentence):
@@ -536,13 +541,44 @@ class People(base.WithToolset):
         who = self.with_children()
         for sentence, color in (("a girl in a red dress", "red"), ("a little girl in a blue gown with black hair", "blue"), ("a girl with red hair", ""), ("a girl in a white tunic", "white"), ("Lia: a girl in a green vest", "green"), ("a schoolgirl in a brown dress", "brown"), ("a pupil, a girl", ""), ("a girl in leather armor", "")):
             one = who(sentence)
-            self.assertRegex(one.wears[0].lower(), rf"{color}.*priest's robe", sentence)
-        self.assertEqual([(who(sentence).base, who(sentence).values.get("Appearance")) for sentence in ("a schoolgirl", "a choir boy")], [("nw_femalekid01", None), ("nw_malekid01", None)])  # she was a man with a beard
+            self.assertRegex(one.wears[0].lower(), rf"^{color}.*child's (?:smock|shirt)", sentence)
+        self.assertEqual([(who(sentence).base, who(sentence).values.get("Appearance")) for sentence in ("a schoolgirl", "a choir boy")], [("nw_femalekid01", "Halfling"), ("nw_malekid01", "Halfling")])  # she was a man with a beard
         self.assertIn("closed up to the neck", " ".join(who("a girl in a red dress").told))
+        for words in ("a girl in a blue robe", "a girl in a wizard's robe", "a schoolgirl in a long black robe", "a girl in a green gown", "a girl in a white blouse"):
+            self.assertRegex(" ".join(who(words).wears).lower(), "child's (?:smock|shirt)", words)
         self.assertNotIn("closed up to the neck", " ".join(who("a girl with red hair").told))  # nobody named her clothes
-        self.assertIn("chainmail", who("a girl in chainmail").wears[0].lower())
-        for sentence in ("a woman in a red dress", "a boy in a red tunic"):
-            self.assertNotIn("priest", who(sentence).wears[0].lower(), sentence)
+        self.assertIn("which is no armor", " ".join(who("a girl in chainmail").told))
+        self.assertNotIn("child", who("a woman in a red dress").wears[0].lower())
+        self.assertNotIn("child", who("a man in a child's smock").wears[0].lower())  # it has the size of a child, and he would be a head and two hands in it
+
+    def test_who_is_a_child_and_who_only_has_to_do_with_one(self):
+        """A trade made grown people of a beggar boy and of a girl who is a wizard, and a woman with a child's doll was a child"""
+        who = self.with_children()
+        for sentence in ("a beggar boy in rags", "a girl with black hair, a wizard", "a shepherd boy with brown hair", "three pupils", "a street urchin in rags", "an orphan thief", "Mia, nine years old, with red hair", "a prince, a boy with golden hair",
+                         "an elf girl in a green dress", "a halfling girl in a red dress", "the youngest of the girls in a blue dress"):
+            one = who(sentence)
+            self.assertEqual(one.values["Appearance"], "Halfling", sentence)
+            self.assertRegex(" ".join(one.wears).lower(), "child's (?:smock|shirt)", sentence)
+        for sentence in ("a teacher of children in a blue robe", "a woman with red hair and a child's doll", "a nanny who looks after three children", "a man with a baby face", "a girl's mother in a red dress", "a young woman in a red dress",
+                         "an apprentice with black hair", "a toy seller for children"):
+            one = who(sentence)
+            self.assertEqual(one.values["Appearance"], "Human", sentence)
+            self.assertNotIn("child's", " ".join(one.wears).lower(), sentence)
+
+    def test_how_old_somebody_is_makes_a_child_or_an_old_one(self):
+        """"A ten year old boy" had gray hair and was called Old"""
+        for said, meant in (("a ten year old boy", "a boy"), ("Mia, nine years old, with red hair", "Mia, a child, with red hair"), ("a six-year-old with braids", "a child with braids"), ("a nine year old princess", "a child princess"), ("a 40 year old smith", "a smith"),
+                            ("an 80 year old woman", "an old woman"), ("a twenty-five year old smith", "a smith"), ("an old man", "an old man"), ("a boy of ten", "a boy of ten")):
+            self.assertEqual(people.in_years(said), meant)
+        boy = self.with_children()("a ten year old boy")
+        self.assertEqual((boy.title, boy.values["Appearance"], boy.unused), ("Boy", "Halfling", []))
+        self.assertNotIn("gray", boy.values.get("Hair", ""))
+        self.assertEqual([self.with_children()(said).title for said in ("Mia, nine years old, with red hair", "Berta, seventy years old")], ["Mia", "Berta"])
+
+    def test_a_kings_daughter_is_no_man(self):
+        """"king" came first, and she was a man in a white gown"""
+        who = self.society()
+        self.assertEqual([who(sentence).values["Gender"] for sentence in ("a king's daughter in a white gown", "a queen's son in a red tunic", "a king in a red robe")], ["Female", "Male", "Male"])
 
     def test_how_large_a_rat_is_makes_nobody_a_rat(self):
         """The palette has a "Rat - Small", and a small girl in rags became one"""
@@ -752,6 +788,46 @@ class Crowds(unittest.TestCase):
         self.assertNotIn("Not used", self.crowd("a female merchant")[0])  # her tunic is a noble's where the palette has one, and nobody said that
         said, there = self.crowd("in a dark red cloak", name="Farmer")  # "in Dark Red Cloak" was its name
         self.assertIn("dark_red_cloak (Dark Red Cloak)", said)
+
+    def test_no_child_has_the_body_of_a_grown_one(self):
+        """All pieces that the game has for the small body are made for grown people, with their chest, their shoulders and their arms. Whatever is said, a child wears clothes that hide each of them"""
+        import kidwear
+        self.opened()
+        hidden = {*kidwear.MIDDLE, *(f"HIDE{part}{side}" for part in kidwear.HIDDEN for side in "RL")}
+        for who, many in (("four children in brown clothes", 4), ("three pupils in blue robes", 3), ("four children", 4), ("a girl in a red dress", 1), ("a girl with red hair in a low cut gown", 1), ("a boy in chainmail", 1), ("a girl in a leather vest", 1),
+                          ("a boy with blond hair and no clothes", 1), ("a girl with brown hair in a bikini", 1), ("a beggar boy in rags", 1), ("a girl with black hair, a wizard", 1), ("an elf girl in a green dress", 1), ("a boy in a brown coat", 1)):
+            before = len(module_check.load_gff(self.module.files()["hall.git"])[0].get("Creature List", ()))
+            _, there = self.crowd(who)
+            self.assertEqual(len(there) - before, many, who)
+            haks = tuple(shelf.bench.module_haks())
+            for one in there[before:]:
+                item, = (item for item in one["Equip_ItemList"] if item.struct_id == crowds.CHEST)
+                item = item if "ArmorPart_Robe" in item else wardrobe.blueprint(str(item["EquippedRes"]), self.module.files(), haks)
+                self.assertEqual(int(one["Appearance_Type"]), 3, who)
+                self.assertIn(kidwear.cut_of(item, haks), kidwear.CUTS, who)
+        self.assertEqual({int(one["Gender"]) for one in there[:4]}, {0, 1})
+        table = hakbox.Table(terrain.found_file("parts_robe.2da", haks)[0])
+        for number in kidwear.numbers_of(kidwear.finder(haks))[0].values():
+            self.assertEqual([column for column in hidden if table.rows[number][table.column(column)] != "1"], [])
+
+    def test_the_girls_of_a_group_of_children_wear_closed_clothes(self):
+        """The first of "four children in brown clothes" is a boy, and his sisters got the low cut dress that a woman wears for a man's shirt"""
+        robe = paper.prints("item", {"nw_cloth007": "Priest's Robe"}, BaseItem=gff.Int(16), ArmorPart_Torso=gff.Byte(50), ArmorPart_Robe=gff.Byte(3), **{f"{layer}Color": gff.Byte(9) for layer in ("Leather1", "Leather2", "Cloth1", "Cloth2")})
+        self.module = self.enterContext(paper.opened(test_smallgame.world().with_files({"nw_cloth007.uti": robe["nw_cloth007.uti"]})))
+        self.module.call("new_area", name="Hall", tileset="tkeep", width=6, height=6, rooms="an empty hall")
+        for who, many in (("four children in brown clothes", 4), ("three pupils", 3), ("four children", 4)):
+            _, there = self.crowd(who)
+            some = there[-many:]
+            self.assertEqual({int(one["Gender"]) for one in some}, {0, 1}, who)
+            for one in some:
+                self.assertRegex(self.worn(one)[0], "Child's Smock$" if int(one["Gender"]) else "Child's Shirt and Trousers$", who)
+        self.assertEqual(self.worn(there[-3])[1], self.worn(there[-4])[1])  # her smock has the color of his shirt, not that of his trousers
+        for one in self.crowd("three pupils in blue robes")[1][-3:]:  # each of them has one
+            self.assertRegex(self.worn(one)[0], "Child's Smock$")
+        mail = wardrobe.blueprint("nw_aarcl004", {}, ())
+        fields = {"Gender": gff.Byte(0), "Equip_ItemList": gff.List([gff.Struct(crowds.CHEST, EquippedRes=gff.ResRef("nw_aarcl004"))])}
+        if crowds.protects(mail):
+            self.assertEqual(crowds.worn(fields, "two children in chainmail", "", True, 0, young=True), {})  # mail is closed
 
     def test_a_dress_is_no_robe(self):
         """The game's dress is called Conjurer's Robe there, so "a baker in a brown dress" had a "Brown Conjurer's Robe" on"""

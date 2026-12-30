@@ -5,9 +5,11 @@ import re
 import faceshape
 import growths
 import heads
+import kidwear
 import races
 import shelf
 import skins
+import wardrobe
 from shelf import Giver, Library, Shape
 
 here = Library(__file__, "1.0", "tails, wings, horns and crowns for people, in the colors of their skin and hair, with movements of their own",
@@ -83,12 +85,17 @@ def before(person, wishes, old, tools):
     if "horns" in person.unused:  # the game has no such head
         wishes.setdefault("horns", growths.Wish())
         person = person._replace(unused=[word for word in person.unused if word != "horns"])
-    if not growths.concerns(wishes, values, old, person.wears):
+    small = growths.is_child(values, old)
+    if not small and not kidwear.is_needed(values, old, person.wears) and not growths.concerns(wishes, values, old, person.wears):
         return person._replace(values=values), files, {}, []
     tools.also.update(files)
     one = growths.Shelf(tools.hak, tools.table, tools.find, tools.folder / "sway", tools.also)
+    if small or kidwear.is_needed(values, old, person.wears):
+        kidwear.ready(one)
     monster = tools.find(f"{person.base}.utc") if person.base and "Appearance" not in values else None  # "a skeleton with a long white beard" has no head of its own to choose
     more, told = growths.dressed(wishes, values, old, person.wears, one, person.unused, tools.opened(monster) if monster else None)
+    if person.many > 1 and not old and small:
+        growths.playmates(wishes, values, person.many, person.title, person.wears, one, person.unused)
     values = values | more
     if kind:
         person, told = person._replace(ready=False), [f"it has {races.KINDS[kind.form].title}", *told]
@@ -117,7 +124,20 @@ def told(wishes):
     return ""
 
 
+def give(fields, wishes, files, haks, title):
+    """shelf.Giver.give: a child that has something else on gets clothes from here"""
+    was = kidwear.fitted(fields, files, tuple(shelf.bench.module_haks()))  # not haks: those are from before the first child brought its clothes along
+    return [] if was is None else [f"{title} wears clothes for a child{f' instead of {was}' if was else ''}: what the game has for the body is made for grown people"]
+
+
+def seen(fields, wishes, on):
+    """shelf.Giver.seen: the same for a preview"""
+    if kidwear.fitted(fields, {**on.own, **on.pictures.files}, on.haks) is not None:
+        on.own.update(kidwear.needed(fields, on.haks))
+
+
+wardrobe.CUTS.insert(0, kidwear.CUT)  # before those that would take "blue child's" for a color
 shelf.SLIDERS.append(faceshape.SLIDERS)
 shelf.HELPED.append(("image help", skins.fits, skins.then))
 shelf.SHAPES.append(Shape(races.heard, shaped))
-shelf.GIVERS.append(Giver(heard, lambda fields, gift, files, haks, title: [], told, growths.given_to, before))
+shelf.GIVERS.append(Giver(heard, give, told, growths.given_to, before, seen=seen, needs=lambda fields: kidwear.needed(fields, tuple(shelf.bench.module_haks()))))

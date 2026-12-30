@@ -201,7 +201,7 @@ def as_file(page):
 def pictures():
     """{name: bytes}: one for the ground, the walls and each material that the engine knows, and the charts of all dyes: 16 hues in each row, darker from row to row"""
     files = {f"keep_{name}.tga": picture(color) for name, color in {"floor": (130, 110, 90), "wall": (140, 130, 120), "water": (40, 90, 150), "wood": (110, 60, 30)}.items()} | {"keep_black.tga": as_file(Image.new("RGB", (8, 8)))}
-    for n, (_, name, _, color, *_) in enumerate(paintbox.STUFF):
+    for n, (_, name, _, color, *_) in enumerate((*paintbox.STUFF, *(row for row in paintbox.known().stuff if row[1] not in {one[1] for one in paintbox.STUFF}))):
         files.setdefault(f"{name}.tga", picture(color or (120, 110, 100), seed=n))
     page = Image.new("RGBA", (256, 176))
     page.putdata([(*(round(255 * part * (0.4 + 0.6 * x / 255)) for part in colorsys.hsv_to_rgb(n % 16 / 16, 0.85, 1 - n // 16 / 13)), 255) for n in range(176) for x in range(256)])

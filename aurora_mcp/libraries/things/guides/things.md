@@ -15,13 +15,17 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
     barricade, well, fountain, tent, market stall (with vegetables, fruit, bread, cheese, fish, cloth or flowers on it)
   - signs: sign, signpost, noticeboard, banner, rug
   - light: brazier, campfire, lamp post, lantern, torch, candle, candelabra
-  - vessels: cauldron, pot, urn, bowl, goblet, bottle, bucket, trough
+  - vessels: cauldron, pot, pan, urn, bowl, goblet, bottle, bucket, trough
   - tools: ladder, cage, wheel, cart, anvil, lever, bell, cow bell, target, pickaxe, shovel
   - a feast, a farm, a stage: maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery (a stage forest), flower arch (a rose arch), winch, wig, herbs, sledge, hammock
   - a yard, a harbor, a house: barrier (across a road), boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock, mantel clock,
-    pool, bathtub, cradle, trapdoor, parcel, pillow
+    grindstone, market cross, pool, bathtub, cradle, trapdoor, parcel, pillow
+  - a hall, a temple: piano, grand piano, organ (with pipes), idol. A certain god or beast ("an idol of a snake god") is for sculpt
+  - for a story: star chart, roasted chestnuts, bag of chestnuts, mittens, pearl, roasting spit (a boar on a spit over a fire)
   - on a table: coin stacks, playing cards, dice. "some playing cards on the round table" puts them on it
   - nature and magic: log pile, hay bale, haystack, crystal, gem, boulder, ore, stalagmite, mushroom, heap, portal, orb, book
+  - what grows: tree (an oak), birch tree, willow tree, apple tree, fir tree, blossom tree, autumn tree, bare tree, hedge. A color is that of the leaves: "a tree with red leaves", "a hedge
+    with white flowers". One walks under a tree up to its trunk; a hedge is in the way, so leave a gap of 2 m between two of them where people pass
   - plain bodies: cylinder, cone, ball, dome, pyramid, ring, ramp, roof, prism
 - **What it is made of:** black metal, iron, steel, silver, gold, brass, bronze, copper, lead; oak, walnut, mahogany, pine, driftwood, ebony, bamboo, wicker, bark; stone, granite,
   sandstone, limestone, slate, basalt, marble, black marble, jade, obsidian, brick, cobblestone, plaster, clay, porcelain; velvet, silk, linen, canvas, burlap, leather, parchment;
