@@ -4313,3 +4313,5 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"An idol with the head of an octopus" brought an octopus, and "The Green Frog" a frog** (`farmyard.wanted`): a name in capitals, a part of an animal and a picture of one are none. Test: `test_who_is_still_missing`.
 - **Water lilies lay on the grass, and an octopus sat there** (`jobs.afloat`, `jobs.wading`, `walk.lakes`): a place was only ever looked for on the ground. What floats goes to the nearest water that one sees, at its
   height, and an octopus to where one can stand in it. The walk map knows nothing of deep water, so the model of the tile is asked. The answer says so if there is none. Test: `test_afloat.py`.
+- **A crate was not placed, for nobody could tell whether it floats** (`jobs.known_as`): that question read the palette before the thing was placed, and an error there ended all of it. A question that only helps says
+  nothing if it has no answer. A name that the palette doesn't have is told of where it is placed. Test: `test_what_the_palette_does_not_have_is_no_error_yet`.

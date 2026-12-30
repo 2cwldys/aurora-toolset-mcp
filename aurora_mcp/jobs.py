@@ -1451,7 +1451,7 @@ class Jobs:
             x, y, spots = slot["x"], slot["y"], into_doorway(slot)
         if kind == "creature":
             ground = self.ground(area)
-            if WADES.search(f"{thing['what']} {self.choice(kind, thing['what'])['path'][-1]}") and not ground.wet(x, y):
+            if WADES.search(self.known_as(kind, thing["what"])) and not ground.wet(x, y):
                 if there := self.wading(area, x, y):
                     x, y = there
                     spots = [(x, y, self.on_ground(area, x, y))] * 2
@@ -1469,7 +1469,7 @@ class Jobs:
             self.notes.append(f"At ({x:g}, {y:g}) m {thing['what']} would lie deep below the ground beside it, as under water, so it is at the nearest spot where one can stand. To have it down there: give z as well.")
             x, y = spot
             spots = [(x, y, self.on_ground(area, x, y))] * 2
-        if kind == "placeable" and thing.get("z") is None and FLOATS.search(f"{thing['what']} {self.choice(kind, thing['what'])['path'][-1]}"):
+        if kind == "placeable" and thing.get("z") is None and FLOATS.search(self.known_as(kind, thing["what"])):
             if spot := self.afloat(area, x, y):
                 x, y, thing = *spot[:2], {**thing, "z": spot[2]}
                 spots = [(x, y, self.on_ground(area, x, y))] * 2
@@ -1574,6 +1574,13 @@ class Jobs:
             return str(self.source(kind, what).get("Tag") or "") or None
         except Exception:  # it was placed, so this only helps to tell it from the others
             return None
+
+    def known_as(self, kind, what):
+        """What was asked for and its name in the palette. One that isn't there is told of when it is placed, not here"""
+        try:
+            return f"{what} {self.choice(kind, what)['path'][-1]}"
+        except Exception:
+            return what
 
     def tag_beside(self, tag):
         """A tag of its own for one more creature with this one, or "" if it needs none. The game finds somebody's post and rounds by the tag, so two with the same share them"""

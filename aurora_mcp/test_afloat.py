@@ -50,6 +50,15 @@ class Afloat(unittest.TestCase):
         self.assertIsNone(jobs.Jobs.afloat(work(dry), "hall", 5, 5))
         self.assertIsNone(jobs.Jobs.wading(work(dry), "hall", 5, 5))
 
+    def test_what_the_palette_does_not_have_is_no_error_yet(self):
+        """Whether something floats was asked of the palette, for each thing that was placed: where that could not be read nothing was placed at all, not even a crate"""
+        def choice(kind, what):
+            if what != "pond_01":
+                raise ValueError("No placeable is called that")
+            return {"path": ["Custom", "Water Lilies"]}
+        palette = types.SimpleNamespace(choice=choice)
+        self.assertEqual([jobs.Jobs.known_as(palette, "placeable", what) for what in ("pond_01", "a crate")], ["pond_01 Water Lilies", "a crate"])
+
     def test_who_that_is(self):
         for name in ("Water Lily", "water_lily2", "Pink Water Lily", "Lotus Flower"):
             self.assertTrue(jobs.FLOATS.search(name), name)
