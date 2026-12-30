@@ -332,6 +332,13 @@ class Played(Wounded, Comrades, World):
             self.voiced(scene.who, HELLO)
         self.greets = True
 
+    in_talk = staticmethod(lambda: None)  # who speaks with the player just now, see Game
+
+    def _IsInConversation(self, its, who):
+        """Whoever speaks with the player, and the player. What others say to one another isn't played"""
+        other = self.begun[0] if self.begun else self.in_talk()
+        return int(bool(other) and who in (other.number, self.player.number))
+
     def _OpenStore(self, its, store, who, dearer=0, cheaper=0):
         one = self.everyone.get(store)
         if not one:
@@ -429,6 +436,7 @@ class Game(Fights):
         self.world = Played(files, find, answers)
         self.files, self.find = files, find
         self.scene = self.held = self.shop = None  # the talk, the chest and the shop that are open
+        self.world.in_talk = lambda: self.scene and self.scene.who
         self.wrong, self.start, self.been = "", 0.0, set()
         self.untold = False  # whether it was said that nothing is done when an item is lost
         self.place, self.had = None, set()  # the area whose OnEnter has run, the numbers of the items whose OnAcquireItem has run

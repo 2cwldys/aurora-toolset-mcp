@@ -381,7 +381,7 @@ FUNCTIONS = {
         "GetDistanceBetween(object,object) StringToFloat(string)",
     "location": "GetStartingLocation() GetLocalLocation(object,string) GetLocation(object) GetSpellTargetLocation() Location(object,vector,float)",
     "vector": "GetPosition(object) GetPositionFromLocation(location) Vector(float=0.0f,float=0.0f,float=0.0f)"}
-NUMBERS = ("VFX_IMP_MAGICAL_VISION=141 "
+NUMBERS = ("VFX_IMP_MAGICAL_VISION=141 CAMERA_TRANSITION_TYPE_SNAP=0 "
            "DAMAGE_POWER_ENERGY=6 EVENT_SCRIPT_DOOR_ON_FAIL_TO_OPEN=10014 EVENT_SCRIPT_MODULE_ON_MODULE_LOAD=3002 EVENT_SCRIPT_MODULE_ON_PLAYER_TARGET=3018 MOUSECURSOR_MAGIC=29 MOUSECURSOR_NOMAGIC=31 "
            "SKILL_BLUFF=23 SKILL_PERFORM=11 "
            "ABILITY_CHARISMA=5 ACTION_MOVETOPOINT=0 AC_DEFLECTION_BONUS=4 AC_DODGE_BONUS=0 AC_NATURAL_BONUS=1 AC_VS_DAMAGE_TYPE_ALL=4103 ANIMATION_FIREFORGET_BOW=105 ANIMATION_FIREFORGET_DODGE_DUCK=115 "
@@ -424,7 +424,9 @@ void main()
 """
 
 
-LATER = [("void", "SetTransitionTarget(object,object) SetWeather(object,int)"), ("object", "GetTransitionTarget(object)")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
+LATER = [("void", "SetTransitionTarget(object,object) SetWeather(object,int)"), ("object", "GetTransitionTarget(object)"),
+         ("void", "ActionInteractObject(object) SetCameraFacing(float,float=-1.0,float=-1.0,int=0) SetCutsceneMode(object,int=TRUE,int=FALSE) SqlBindFloat(sqlquery,string,float) SqlBindInt(sqlquery,string,int)"),
+         ("int", "GetPlayerBuildVersionMajor(object) GetPlayerBuildVersionMinor(object)")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
 
 
 def functions():

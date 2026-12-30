@@ -113,12 +113,13 @@ import pitfalls
 import plans
 from jobs import COMPASS, ENDINGS, Jobs, NotAsPlanned, lacking, listed  # noqa: F401  Jobs: the tests change one of its jobs
 from land import Land
-from module_check import digest, load_gff, normal_code, objects_in, packed, read_once
+from module_check import digest, load_gff, normal_code, objects_in, packed, read_module, read_once
 import popups
 import present
 import preview as pictures_of
 import progress
 import reading
+import gametour
 import realgame
 import reference
 import rehearsal
@@ -557,7 +558,7 @@ def click_for(name, given, words=None, anew=False):
     """What the user is asked before this, if only their own click counts: "" if nothing has to be asked, or if it is shown first and gets its click there. words: see still_by_hand. anew: they have not
     been asked yet, for a client is asked in two rounds, and this is called in both"""
     own = library_tool(name)
-    if name == "show_in_game" and given.get("how") in realgame.WAYS:
+    if name == "show_in_game" and given.get("how") in STARTS:
         return may_play(saved_one("").stem, given["how"]) if session and not hold.on and not realgame.why_not(saved_one("").stem, module_haks()) else ""
     if not held.only_click() or hold.on or isinstance(session, rehearsal.OnStage) or changes_nothing(name, given, own):
         return ""
@@ -3876,7 +3877,13 @@ def after_hak(path):
 asked_to_play = {}  # {module: when the user was asked whether the game may start with it}
 
 
+STARTS = (*realgame.WAYS, "check")  # what starts the user's own game
+
+
 def may_play(name, how):
+    if how == "check":
+        return (f"Shall Neverwinter Nights start on your screen and go through a copy of {name} by itself? It takes a minute or two, makes no sound, takes pictures of what was made, and closes again. "
+                "Your characters, your settings and the module stay as they are.")
     return f"Shall Neverwinter Nights start on your screen with {name}? {'It takes the first one of your characters.' if how == 'play' else 'There you choose a character.'}"
 
 
@@ -3886,26 +3893,46 @@ def plays(how):
     if why := realgame.why_not(name, module_haks()):
         raise ToolError(why)
     asked = asked_to_play.pop(name, -1e9)
+    starts = lambda: gone_through() if how == "check" else realgame.starts(name, how)
     if themselves or their_word == "Yes":
-        return realgame.starts(name, how)
+        return starts()
     if their_word is not None:
         raise ToolError(f"NOTHING WAS STARTED. {said_no()}")
     if held.SOON["yes"] <= time.monotonic() - asked < 1800:
-        return realgame.starts(name, how)
+        return starts()
     asked_to_play[name] = time.monotonic()
     beside = f" {turns.game()} runs just now, so say that, too." if turns.game() else ""
     return f'NOTHING WAS STARTED YET. Ask the user this and end your turn: "{may_play(name, how)}"{beside} After their yes call it once more.'
 
 
-@tool
-def show_in_game(how: Literal["", "now", "every module", "off", "play", "choose"] = "", haks: list[str] | None = None) -> str:
-    """The user's own game. "play" starts it with the open module, "choose" with a character that they pick. Haks: "now": loose in its folder development, so a running game shows each
-    change. "every module": also on servers, only looks and sounds. "off": away again. "": what is there. Without haks: those of the open module made here.
+def gone_through():
+    """The game goes through a copy of the open module by itself, see gametour.py -> what is there and what isn't, and all its pictures on one sheet"""
+    file, haks = saved_one(""), module_haks()
+    files = read_module(file)
+    stops = gametour.planned(files, haks, gametour.newest(files, before_us(file)))
+    done = gametour.walks(files, haks, stops, DATA / "walk", stopped=lambda: hold.on)
+    said, well = gametour.told(done, stops, files)
+    head = f"{'ALL OF IT IS THERE' if well else 'LOOK AT THIS'}: Neverwinter Nights went through a copy of {file.stem} in {done.seconds:.0f} seconds, to {len(stops)} places, and was closed again."
+    more = "Look at each picture yourself: only an eye sees what stands wrongly, floats or is too dark." if done.pictures else "There are no pictures of it."
+    return ["\n".join([head, *said, more]), *([picture(gametour.sheet(done, stops))] if done.pictures else [])]
 
-    play: it asks the user before each start, and says what it asks. Save first: the game reads the module as it is in its file. It never closes the game.
+
+def before_us(file):
+    """The files of the user's own module, if this is the agent's copy of one"""
+    own = Original(file, DATA, OPT_OUT)
+    return read_module(own.original) if own.original != file and own.original.is_file() else {}
+
+
+@tool
+def show_in_game(how: Literal["", "now", "every module", "off", "play", "choose", "check"] = "", haks: list[str] | None = None) -> list | str:
+    """The user's own game. "play" starts it with the open module, "choose": they pick the character, "check": it goes through a copy by itself, with pictures, and tells what is missing.
+    "now": haks loose in development, so a running game shows each change. "every module": also on servers, only looks and sounds. "off": away again. "": what is there.
+
+    Without haks: those of the open module made here. play, choose, check: it asks the user before each start, and says what it asks. Save first: the game reads the module as it is in its file. What it
+    started with play or choose it never closes. check has a folder and a character of its own, goes first to the areas that are new or changed, and at the end to a merchant and to somebody who talks.
     What is on the screen already changes when the area loads anew: go out and come back. Tables (.2da) count when the module is loaded anew. What lies in development wins over every module,
     every server and the toolset, so use "off" when the user is done. prefer("development", "on") does it with every hak from then on."""
-    if how in realgame.WAYS:
+    if how in STARTS:
         return plays(how)
     if how == "off":
         taken, stay = ingame.away()

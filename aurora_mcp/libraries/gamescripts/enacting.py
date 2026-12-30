@@ -529,6 +529,12 @@ class World(Databases):
     def _GetNextObjectInArea(self, its, *_):
         return next(getattr(self, "lists", {}).get("area", iter(())), NOBODY)
 
+    def _GetFirstArea(self, its):
+        return self.listed("areas", [one for one in self.everyone.values() if one.kind == "area"])
+
+    def _GetNextArea(self, its):
+        return next(getattr(self, "lists", {}).get("areas", iter(())), NOBODY)
+
     def _CreateArea(self, its, resref, *_):
         self.tell(f"the game makes a second area like {resref} here, and removes it when it isn't needed any more. Here only the one that was built is played", "note")
         return NOBODY

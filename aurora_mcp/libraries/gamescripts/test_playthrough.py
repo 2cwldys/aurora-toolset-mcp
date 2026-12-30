@@ -32,6 +32,7 @@ THEIRS = {
 }
 
 
+ALL_AROUND = b"int IsInConversation(object oObject);\nobject GetFirstArea();\nobject GetNextArea();\nstring GetResRef(object oObject);\n"
 PLACES = b"location GetLocation(object oObject);\nobject CreateObject(int nObjectType, string sTemplate, location lLocation, int bUseAppearAnimation=FALSE, string sNewTag=\"\");\n"
 
 
@@ -95,6 +96,26 @@ class Plays(unittest.TestCase):
         self.assertEqual([at for at, words, _ in paid["lines"] if "Upstairs!" in words], [2.0])  # she says it two seconds later
         self.play(["ends"])
         self.assertEqual([one["words"] for one in self.play(["uses", "hall/creature/0", 5, 4])["talk"]["open"]], ["Who are you?"])  # 40 gold are too few by now
+
+    def runs(self, name, code):
+        """Another script in the place of one that hangs somewhere already"""
+        self.now["nwscript.nss"] = self.files["nwscript.nss"] + ALL_AROUND
+        self.now[f"{name}.nss"] = code.encode()
+        self.now[f"{name}.ncs"] = comp.Compiler(self.now.get, debug_info=False).compile(name)[0]
+
+    def test_a_script_knows_who_is_in_a_talk(self):
+        """au_life lets nobody walk away while somebody speaks with them, and here they walked"""
+        self.runs("sells", 'void main() { if (IsInConversation(OBJECT_SELF) && IsInConversation(GetPCSpeaker()) && !IsInConversation(GetObjectByTag("CAT"))) SpeakString("Only we two talk."); }')
+        self.runs("warns", 'void main() { if (!IsInConversation(GetObjectByTag("KEEPER"))) SpeakString("Nobody talks."); }')
+        self.now["bed.dlg"] = gff_of(b"DLG ", EntryList=gff.List([gff.Struct(0, Text=in_words("Look around."), Script=gff.ResRef("sells"), RepliesList=gff.List([]))]), ReplyList=gff.List([]),
+                                     StartingList=gff.List([gff.Struct(0, Index=gff.Dword(0), Active=gff.ResRef(""))]))
+        self.assertIn("Hulda says: Only we two talk.", self.words(self.play(["uses", "hall/creature/0", 5, 4])))
+        self.assertTrue(any("Nobody talks." in words for words in self.words(self.play(["steps", "hall/trigger/0", 5, 5]))))
+
+    def test_a_script_goes_through_all_areas(self):
+        self.runs("warns", 'void main() { object o = GetFirstArea(); while (o != OBJECT_INVALID) { SpeakString("There is " + GetResRef(o)); o = GetNextArea(); } }')
+        said = self.words(self.play(["steps", "hall/trigger/0", 5, 5]))
+        self.assertEqual([words.rpartition(" ")[2] for words in said if "There is" in words], ["cellar", "hall"])
 
     def test_a_chest_stays_locked_until_one_has_its_key(self):
         shut = self.play(["uses", "hall/placeable/0", 5, 4])

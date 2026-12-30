@@ -34,8 +34,8 @@ def usual():
         return None
 
 
-def command(name, how):
-    """What is started. name: the module's, without .mod"""
+def command(name, how, home=None):
+    """What is started. name: the module's, without .mod. home: another folder than the user's own for all that the game reads and writes, see gametour.py"""
     if told := os.environ.get("AURORA_GAME"):  # another program, for tests
         first = json.loads(told)
     elif os.environ.get("AURORA_TRIAL") or os.environ.get("AURORA_PREVIEW") == "address":
@@ -44,7 +44,7 @@ def command(name, how):
         raise ValueError(f"The game isn't here: no {PROGRAMS['windows'][0].rpartition('/')[2]} in the folder that is known. setup finds it, or its folder stands in settings.txt.")
     else:
         first = [str(found)]
-    home, linux = Path(environ.get_user_directory()), outside.here() and not first[0].endswith(".exe")
+    home, linux = Path(home or environ.get_user_directory()), outside.here() and not first[0].endswith(".exe")
     apart = [] if (own := usual()) and own.is_dir() and own.resolve() == home.resolve() else ["-userdirectory", outside.name_of(home) if linux else str(home)]
     return [outside.name_of(first[0]) if linux else first[0], *first[1:], WAYS[how], name, *apart]
 
