@@ -45,11 +45,11 @@ class Nearest(unittest.TestCase):
         self.assertFalse([name for name in self.module.files() if name.endswith(".utp")])
         self.assertNotIn("REFUSED", self.told("make_thing", what="a bale of straw"))
 
-    def test_a_cat_is_nobody_of_that_name(self):
-        """"A black cat" was a man in a green shirt, called Black Cat"""
-        said = self.told("make_person", who="a black cat")
+    def test_a_donkey_is_nobody_of_that_name(self):
+        """"A gray donkey" was a man in a green shirt, called Gray Donkey. (It was "a black cat" until there was one of our own)"""
+        said = self.told("make_person", who="a gray donkey")
         self.assertIn("REFUSED", said)
-        self.assertIn("The game has no cat.", said)
+        self.assertIn("The game has none of these.", said)
         self.assertFalse([name for name in self.module.files() if name.endswith(".utc")])
         self.assertIn("Made 'Odo Fox'", self.told("make_person", who="Odo Fox: a guard"))
 

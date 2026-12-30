@@ -350,7 +350,7 @@ void main()
         if (bSeen && (sDo == "rest" || nOwn > 0)) Speak(TRUE, FALSE);
         else if (bSeen && sDo == "sleep" && Random(3) == 0)
         {
-            PlaySound("as_pl_snoring" + (GetGender(oSelf) == GENDER_FEMALE ? "f1" : "m" + IntToString(Random(2) + 1)));
+            if (GetRacialType(oSelf) != RACIAL_TYPE_ANIMAL) PlaySound("as_pl_snoring" + (GetGender(oSelf) == GENDER_FEMALE ? "f1" : "m" + IntToString(Random(2) + 1)));
             ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect(VFX_IMP_SLEEP), oSelf);
         }
         if (bSeen && nOwn > 0 && Random(2) == 0) WorkSound();

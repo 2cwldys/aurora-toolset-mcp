@@ -395,6 +395,8 @@ def deed(demand, files, areas):
         name = creatures.called(entry) or str(entry.get("Tag", ""))
         if wanted == "beg" and (asks := doing.BEGS.search(words)) and any(name.startswith("AU_SAY_") and stems(asks["what"]) & stems(str(value)) for name, value in has.items()):
             its = {*its, "beg"}  # sits in the cage, and it can be read what is begged for
+        if wanted == "sit" and doing.is_beast(name):  # it sits by itself, and no chair is for it
+            its = {*its, "sit"}
         if wanted == "sit" and "rest" in its and not (place and SEATED.search(place["what"].strip())):  # around a fire, in a cage
             its = {*its, "sit"}
         if wanted.startswith("*"):

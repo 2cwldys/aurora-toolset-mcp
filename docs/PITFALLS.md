@@ -848,6 +848,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **An animal that sleeps stood in the preview** (`scenes.py`): "deadbck" is a movement of people. A creature that is one whole model has its own, "cdead", and `scenes.alike` names them all. Whoever
+  shows what somebody does asks it for the names. Test: `test_how_somebody_is_seen`.
 - **The deck of the small ship lay under water.** A ship of the game has its origin where it likes: one at its keel, another on the line of the water. How deep each of them sinks was measured from its
   model (how high the deck lies above the origin) and stands beside its row in `seaports.AFLOAT`. How high the water of an area lies tells `walk.Walk.surface(x, y)`: it is the water that one sees, not
   the ground below it.
@@ -2102,6 +2104,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   four sides of bars (`x0_cagewall`) and a lid (`x0_cagetop`) around whoever is caught. `make_person` does the same: as soon as somebody shall be *in* a cage, the closed one makes way for these five
   pieces, half a meter away from the wall, for they are wider. Up to nine fit in. If the cage is full or has no room to be opened, the answer says so. Test:
   `test_life.Places.test_who_is_in_a_cage_is_behind_its_bars`.
+- **"A stray cat" was refused, with a cougar as the nearest** (`monsters/farmyard.py`): the game has only wild cats. The house cat is one of our own now, as the pig is: it sits, licks a paw and wipes
+  its ear. Whoever makes an animal that sits: the knees behind go up before it (`Pose.knees`). With the hocks of a walking animal they were 6 cm below the ground, and no test of feet sees that. Tests:
+  `test_a_cat_sits_and_washes`, `test_a_cat_is_there_and_looks_as_it_is_called`.
 - **A fiddler played with a rapier in his hand.** Every bard got one, and the game always shows what is in a hand. Musicians and storytellers get none now, and neither does a bard who plays, sings or
   dances: `living.free_hands` adds "without a weapon", for whoever dresses them never hears what they do (test_responding.py, `test_who_makes_music_has_free_hands`).
 - **"Two travelers who sleep in their beds at night" slept in an inn with five beds, and one of them lay on the ground** (`living.where`, `living.a_bed_each`): everybody of one sentence went into the
@@ -2540,6 +2545,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **A cat was given a bar stool, and it snored like a man** (`life/company.py`, `life/scripts/au_life.nss`): what holds for a guest was done for whoever "sits" or "sleeps". An animal sits where it is
+  (`doing.is_beast`, by the last word of who is meant: "Odo Fox: a guard" is a man), takes no seat from anybody, and only people snore. Tests: `test_an_animal_takes_no_chair`,
+  `test_an_animal_does_not_snore_like_a_man`.
 - **Six guards stood at the wall in a row, and the check left them to the user** (`life/deeds.py: is_near`): no file lists a wall, so "at the wall" was open for people, while for things it was
   measured long ago. How far the open floor reaches says it for both (`leftright.py: in_part`). What a check of things can tell, one of people can, too: look there before you write "nobody can tell".
 - **"Between two of the bigger boys sits a small girl" was heard as a girl, and no more** (`deeds.is_between`): "between" was no place. She sits between two if one is on each side of her, within 5 m. And "between two guards sits a girl" called for
@@ -3231,6 +3239,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **What an agent had made never appeared in the window** (`toolset/page/desk.js`): the page asks every few seconds what is new, and the engine tells it once. When the reading right after that failed,
+  for the file was just being written on a busy computer, the page had crossed it off and went on showing the old tree until the next change. A renewal that fails is tried again with the next turn, up
+  to five times. Whoever asks for something that is told only once keeps in mind that it is still to be shown. Test: `test_what_an_agent_shows_and_makes_appears_there`, where one answer fails.
 - **A door that shuts itself after 0.3 seconds was shut before the test had knocked** (`toolset/test_home.py`), once on GitHub and never here: one door had to do for both questions, whether the code
   of before is refused and whether the door shuts itself, and the first `fetch` of a Node that has just begun took longer than the door stayed open. What has to stay open gets its real time, and what
   has to end is another door with a short one, for which the test waits until it is over, not for a fixed time (`test_a_code_grows_old_and_a_door_through_which_nobody_came_shuts_itself`).

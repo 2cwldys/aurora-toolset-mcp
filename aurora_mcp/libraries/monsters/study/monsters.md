@@ -10,9 +10,10 @@ A new creature does not start from nothing. It takes the bones and the movements
 The blue one is a troll in a new color. The small one is the same troll at half its size. The violet drake is the red dragon at 0.6 of its size.
 
 <a id="sheep-goats-and-pigeons"></a>
+<a id="sheep-goats-pigs-and-pigeons"></a>
 
-## Sheep, goats, pigs and pigeons
-The game has none of these, so they are ready here. Each has bones, a body and 42 movements of its own: it grazes, roots in the earth or pecks, looks around, walks, flees, falls and dies.
+## Sheep, goats, pigs, cats and pigeons
+The game has none of these, so they are ready here. Each has bones, a body and 42 movements of its own: it grazes, roots in the earth, washes itself or pecks, looks around, walks, flees, falls and dies.
 
 <div align="center">
 <img src="../../../../docs/images/monsters_flock.webp" alt="A ram with curled horns, a grazing white sheep, a black sheep that walks, a lamb, a brown and a gray goat, a white dove and two pigeons, one of them in the air" width="100%">
@@ -23,7 +24,17 @@ make_person("six sheep graze on the hill", area="Hill")
 make_person("a boy herds two goats at the edge of the wood", area="Hill")
 ```
 
-One sentence is enough: whoever is still missing is made along with it. The boy gets his goats, and they stand beside him. The name says how it looks: *Black Sheep*, *Ram*, *Lamb*, *Billy Goat*, *Gray Goat*, *Pig*, *Black Pig*, *Piglet*, *White Dove*. They are animals with the abilities of a deer, a boar or a chicken, and wear and say nothing.
+One sentence is enough: whoever is still missing is made along with it. The boy gets his goats, and they stand beside him. The name says how it looks: *Black Sheep*, *Ram*, *Lamb*, *Billy Goat*, *Gray Goat*, *Pig*, *Black Pig*, *Piglet*, *Black Cat*, *Ginger Cat*, *Kitten*, *White Dove*. They are animals with the abilities of a deer, a boar or a chicken, and wear and say nothing.
+
+<div align="center">
+<img src="../../../../docs/images/monsters_cats.webp" alt="A black cat sleeps on the floorboards beside a fireplace of gray bricks, and a striped cat with a white breast, white paws and green eyes sits behind a bar and looks up" width="100%">
+</div>
+
+```python
+make_person("a black cat sleeps by the fire\na stray cat sits next to the innkeeper", area="Tavern")
+```
+
+A cat sits by itself: it licks a paw, wipes its ear with it and looks around. No animal takes a chair from a guest, and one that sleeps lies there without the snoring of a man.
 
 ## Say it like this
 
@@ -33,6 +44,7 @@ One sentence is enough: whoever is still missing is made along with it. The boy 
 | *"A troll whelp, half as large"* | The same creature with `size` 0.5 |
 | *"An ember golem, orange like coals"* | The stone golem repainted |
 | *"A black sheep"* | An animal of its own, for the game has no sheep |
+| *"A black cat sits by the fire"* | A cat of its own that sits, licks a paw and wipes its ear with it. A tabby has stripes and white paws, a black one is black all over |
 | *"A frost wolf"* | A new wolf. No donor was named, so the nearest one is taken from the name, and the answer says which |
 | *"It should lean back and lift an arm when it taunts"* | A movement of its own for `taunt`, all others stay the donor's |
 

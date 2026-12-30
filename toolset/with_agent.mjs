@@ -16,7 +16,7 @@ drive(async ({ call, run, shot, go, says }) => {
   const until = async (what, seconds = 60) => {
     for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if (await what()) return;
     await shot('with_agent_stuck');
-    throw new Error(`never: ${what}. The page says: ${await says('work', 'notice', 'ask')}. The agent heard: ${answers.join(' / ').slice(-1500)}`);
+    throw new Error(`never: ${what}. The agent heard: ${answers.join(' / ').slice(-700)}. The page says: ${await says('work', 'notice', 'ask')}, and has ${await run("return document.querySelectorAll('#tree .row').length")} rows`);
   };
   /** Does something in the page that the frame shows */
   const inside = async (what) => {
@@ -77,11 +77,17 @@ drive(async ({ call, run, shot, go, says }) => {
   await until(() => inside(asks));
   await inside("document.querySelector('#yes').click()");
   await sleep(1000); // the click is on its way to the agent's program
+  await run(`const asks = window.fetch; let fell = false; window.fetched = []; window.fetch = async (what, more) => { // once it reads what is new, one answer is no answer: the computer is busy
+    if (fell) { fell = false; window.fetch = asks; window.fetched.push(String(what)); return new Response(JSON.stringify({ trouble: 'yard.mod is being written' })); }
+    const got = await asks(what, more);
+    fell ||= String(more?.body ?? '').includes('open_module');
+    return got; };`);
   await does('make_it', {}); // without a word of theirs in the chat: the click is their yes
   await until(async () => (await rows('creature')).length > out.begins.people.length);
   await calm();
   await sleep(1500); // the camera is on its way
   out.made = await state();
+  out.fell = await run('return window.fetched');
   await shot('with_agent_2');
 
   await run("$('undo').click()");

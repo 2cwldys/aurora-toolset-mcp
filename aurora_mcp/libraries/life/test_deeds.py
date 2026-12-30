@@ -90,6 +90,13 @@ class Deeds(unittest.TestCase):
         self.assertEqual(self.states(wish, caught(AU_DO="rest", AU_SAY_1="Fine weather."))[1], WRONG)
         self.assertEqual(self.states("A guest sits at the table", area(somebody("Guest", 1, 1, AU_DO="rest"), thing("Table", 1, 2))), [WRONG])
 
+    def test_an_animal_sits_without_a_chair(self):
+        """"Cat does stand", said the check of a cat that sat next to the innkeeper: no script lets it do so, for it does by itself"""
+        there = area(somebody("Cat", 1, 1), somebody("Innkeeper", 2, 1))
+        self.assertEqual(self.states("A stray cat sits next to the innkeeper.", there), [THERE])
+        self.assertEqual(self.states("A stray cat sleeps next to the innkeeper.", there), [WRONG])
+        self.assertEqual(self.states("A guest sits next to the innkeeper.", area(somebody("Guest", 1, 1), somebody("Innkeeper", 2, 1))), [WRONG])
+
     def test_what_is_told_is_not_there(self):
         """In "tells of the storm that sank his ship" the talk was heard by nobody. The tavern had a storm, and a ship stood in it"""
         for wish, told, others in (("A tavern. A sailor tells of the storm that sank his ship.", "tells of the storm that sank his ship", ["A tavern", "A sailor"]),

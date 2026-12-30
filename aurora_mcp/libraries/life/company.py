@@ -55,6 +55,7 @@ class Someone(NamedTuple):
     leaves: str = ""  # why they can't be put on a stage, "he goes away at night": nobody gets down from it
     abreast: tuple = (0, 1)  # the number among so many who stand before the same: bride and groom are side by side
     row: bool = False  # all of them on one line
+    beast: bool = False  # an animal: no chair is for it, it sits where it is
 
 
 class Seat(NamedTuple):
@@ -734,9 +735,11 @@ class Company:
                 if caught[3]:  # the next one of them goes into the same
                     old_x, old_y, x, y, turn = caught[3]
                     self.things = [(m, cages.as_open(thing, x, y, self.layout.store) if (told := thing.told())["x"] == old_x and told["y"] == old_y else thing) for m, thing in self.things]
-                return self.settled(one, Place(*caught[:3], at="in the cage", low=act.do in ("sit", "rest"), cage=caught[3]))
+                return self.settled(one, Place(*caught[:3], at="in the cage", low=act.do in ("sit", "rest") and not one.beast, cage=caught[3]))
             self.note(f"no room is left in {goal.name} for {title}: {'they stand' if one.many > 1 else 'stands'} beside it. furnish(area, 'a cage') brings one more", True)
             act, low = act._replace(how="beside", do="rest" if act.do == "sit" else act.do), act.do == "sit"
+        if act.do == "sit" and one.beast:  # a stray cat was given a stool at the bar
+            act = act._replace(do="stand", how="next to" if act.how in ("on", "in", "upon", "at") else act.how)
         if act.do == "sit":
             if goal and one.many > 1 and goal.kind == "thing" and goal.thing is not None and goal.thing.role in ("table", "round table", "desk"):  # "around the tables"
                 goal = next((other for other in goals if self.seat_for(one, other) and math.dist(self.seat_for(one, other)[:2], other[:2]) < max(other.wide, other.deep) / 2 + 1.2), goal)

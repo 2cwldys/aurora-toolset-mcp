@@ -466,6 +466,17 @@ class Moves(unittest.TestCase):
         world = High({"name": "Bard", "vars": {"AU_DO": "move63 lute", "AU_STILL": 1}}, player(x=3.0))
         self.assertEqual([round(one[3], 2) for one in world.happens(BEAT, "au_life") if one[0] == "SetObjectVisualTransform"], [0.72])
 
+    def test_an_animal_does_not_snore_like_a_man(self):
+        """A cat that slept by the fire snored with the voice of a man"""
+        class Loud(self.Stage):
+            PlaySound = lambda self, name: self.did.append(("sounds", name))
+            EffectVisualEffect = ApplyEffectToObject = lambda self, *_: None
+            Random = lambda self, most: 0
+        for race, sounds in ((6, ["as_pl_snoringm1"]), (8, [])):
+            world = Loud({"name": "Sleeper", "race": race, "vars": {"AU_DO": "sleep"}}, player(x=3.0))
+            did = [one for _ in range(2) for one in [*world.happens(BEAT, "au_life"), *world.passes(6)]]  # it lies down, and then it sleeps
+            self.assertEqual([one[1] for one in did if one[0] == "sounds"], sounds)
+
     def test_it_goes_on_also_if_nobody_sees_it(self):
         self.assertEqual(self.plays("move63 hammer", 2, x=80.0), [("plays", 63, 36000.0)])
 

@@ -1117,6 +1117,17 @@ class Places(World):
         there.things = [(0, SimpleNamespace(role="bar", x=15, y=5, turn=0, piece=SimpleNamespace(wide=3, deep=1)))]
         self.assertEqual(tables(), [(5, 5)])
 
+    def test_an_animal_takes_no_chair(self):
+        """A stray cat "sits next to the innkeeper", and was given a stool at the bar"""
+        plan, area, *_ = self.hall("a tavern")
+        said = self.settle(plan, area, ("a stray cat sits at a table", "commoner", 1, "Stray Cat"), ("a guest who sits at a table", "commoner", 1, "Guest"))
+        (_, cat), (_, guest) = self.people()
+        self.assertEqual((str(cat.get("AU_DO", "stand")), "AU_AT" in cat, str(guest["AU_DO"]), "AU_AT" in guest), ("stand", False, "sit", True))
+        self.assertNotIn("no free seat", said)
+        for who, beast in {"a stray cat sits next to the innkeeper": True, "Rag: a dog": True, "two black kittens": True, "an old wolf that limps": True, "three ravens on the roof": True, "Odo Fox: a guard": False, "a man with a dog": False, "a cat burglar": False,
+                           "a horse trader": False, "the ruler": False, "a king and his dog": False, "": False}.items():
+            self.assertEqual(doing.is_beast(who), beast, who)
+
     def test_each_sleeper_has_a_bed_of_their_own(self):
         """Who came with the next call lay down in the first bed again, inside of somebody. And those for whom no bed was left stood where the first ones had stood"""
         plan, area, layout, _ = self.hall("a bedroom")
@@ -1561,6 +1572,7 @@ class Pictures(unittest.TestCase):
         self.assertEqual(living.pose_of(entry(AU_DO="sit", AU_AT="au_seat_1"), [chair]), ("sit", chair))
         self.assertEqual(living.pose_of(entry(AU_DO="sit", AU_AT="gone"), [chair]), ("", None))
         self.assertEqual((living.pose_of(entry(AU_DO="sleep")), living.pose_of(gff.Struct(4))), (("deadbck", None), ("", None)))
+        self.assertEqual((scenes.alike("deadbck"), scenes.alike("getmid"), scenes.alike("")), (("deadbck", "cdeadbck", "cdead"), ("getmid", "cgetmid"), ()))  # an animal lies there in a movement of its own
 
 
 if __name__ == "__main__":
