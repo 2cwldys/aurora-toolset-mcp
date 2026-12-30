@@ -55,6 +55,8 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"by day ... at night sleeps in the inn"*, *"in the Old Mill"* | A day and a night place. The night may be in another area by its name, and if doors lead there, they walk |
 | *"works at noon and sleeps at night"*, *"hides by day behind the barrels"* | The time belongs to what stands beside it, before or behind it. Afterwards each half is looked for where it belongs: the day where they stand, the night where they go |
 | *"Tobin sleeps in the hut at night"* | Only the night is said, so his day stays as it is. If the hut has no inside yet, it gets one, with a bed |
+| *"is tied to a post"*, *"are tied up beside the well"* | Beside it. A post that isn't there yet comes along |
+| *"in the shade of a sunshade"*, *"under an awning"* | Below the roof, with room for several, who look at each other. Under a tree they sit beside its trunk |
 | *"lurks at the edge of the wood"*, *"hides among the trees"* | The tiles know where trees stand. Four of them or more together are a wood, one tree at a campfire isn't |
 | *"greets dwarves with ...", "runs away when attacked"* | How they react to players |
 | *"greets everybody with 'Welcome to the fair!'"* | Their talk begins with these words |
@@ -96,6 +98,14 @@ Whether it came out as you said is measured afterwards: whether they stand on on
 <div align="center">
 <img src="../../../../docs/images/life_cage.webp" alt="A vault of gray stone from two sides: three prisoners sit on the floor behind the iron bars of a tall cage with a lid, straw and a grate beside it" width="100%">
 </div>
+
+A whole place works the same way: *"A caravan stop at the edge of the desert. It is noon and very hot. A well stands there. Three pack camels are tied up beside the well. Two merchants squat in the shade of a sunshade, and a camel driver in a white robe and a turban waters the camels."*
+
+<div align="center">
+<img src="../../../../docs/images/life_caravan.webp" alt="A sandy place below red cliffs at noon: three camels with bags stand around a stone well with their heads at it, a man in a white robe and a white turban stands beside them, and two merchants sit under a roof of palm leaves on four posts" width="100%">
+</div>
+
+The camels and the sunshade are [our own](../../monsters/study/monsters.md), for the game has none. *A camel driver*, *a goat herder* and *a horse thief* are people, not animals.
 
 ### 4. Change somebody who is there
 *"The king sits on the throne"* moves the king you have. What an earlier call made for them is cleared away.
