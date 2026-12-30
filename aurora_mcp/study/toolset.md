@@ -229,6 +229,8 @@ One module, all in one go: play, [say what is missing](#say-it-to-your-agent-fro
 <img src="../../docs/images/toolset_play_day.webp" alt="Two pictures of the same tavern while somebody plays. Left: a guard in mail with a halberd over her shoulder walks past the player. Right: at night a cook in a white dress lies in her bed, and the player stands beside it" width="100%">
 </div>
 
+**Time goes on.** What a script does later happens later here, too: a passage by ship takes its minute, a door falls shut again behind you, a storm comes up. You go on walking and talking meanwhile, and the screen gets dark and bright again where a script wants it. What scripts write into a database is there for as long as you play, and goes nowhere: neither your module nor your game keeps any of it.
+
 **Somebody comes along.** *"Hulda asks you to find her daughter in the Smugglers Cave and bring her home"*: talk to the daughter, say *Come with me.*, and she walks behind you, runs when you run, and goes through each door with you. Stand still, and so does she. Back with Hulda she stays.
 
 <div align="center">
