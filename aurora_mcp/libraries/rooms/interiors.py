@@ -722,6 +722,9 @@ def wished(words, rows=()):
                 lost.append(part)
         each = next((many for role, many, _ in reversed(asks) if role in TABLES), 1) if re.search(r"\beach\b(?! (?:side|end|corner|wall))|\bat each\b", part) else 1  # "two tables with four chairs each"
         asks += [(ask.role, wanted(ask, each if ask.role in furniture.SEATS else 1), ask.where or f"beside {ask.role}" * bool(re.search(r"\b(?:another|second)\b", ask.before))) for ask in furniture.asked(part, more) if not (of_animals and ask.role == "market stall")]
+    for role in dict.fromkeys(role for role, *_ in asks if role not in (*furniture.SEATS, *ON_TOP)):  # "two bakery stalls and a stall with bread" are three
+        if len(its := [ask for ask in asks if ask[0] == role and ask[1] and not ask[2]]) > 1:
+            asks = [(role, type(its[0][1])(sum(many for _, many, _ in its)), "") if ask is its[0] else ask for ask in asks if ask is its[0] or not any(ask is one for one in its)]
     return recipe, asks, lost
 
 
@@ -919,6 +922,10 @@ def extra(a, role, many, where=""):
             return extra(a, role, many)
         return done
     beside = getattr(a, "him", None) if other == furniture.SOMEBODY else next((thing for thing in a.things if other and (thing.role in (other, *furniture.ALIKE.get(other, ())) or furniture.serves(thing.piece.code, other))), None)
+    if relation == "around":
+        if beside and a.sky:
+            return a.sky.ring(role, many, (beside.x, beside.y), max(beside.piece.wide, beside.piece.deep) / 2 + 1.6)
+        where, relation = f"beside {other}", "beside"
     if beside:
         u, v = f.of(beside.x, beside.y)
         back = f.of(beside.x - math.sin(math.radians(beside.turn)), beside.y + math.cos(math.radians(beside.turn)))
@@ -975,7 +982,7 @@ def extra(a, role, many, where=""):
         a.corner(role, many)
         a.at_wall(role, many=many - (len(a.things) - before), before=0.3, near=(f.long, f.broad / 2)) if len(a.things) - before < many else None
     elif beside or role in FREE or where == "middle" or a.at and not where and role not in LYING and a.room.away.get(a.room.cell(*f.at(*a.at)), 0) > 1.5 and many < 3:  # not at a wall, if somebody has named a spot away from it
-        a.near(role, *(spots.get(where) or (f.long * 0.6, 0)), many, a.facing("back") if role != "throne" or where != "door" else None, beside)
+        a.near(role, *(spots.get(where) or (f.long * 0.6, 0)), many, a.facing("back") if role != "throne" or where != "door" else None, beside if relation == "beside" else None)
     elif role in LYING:
         a.loose(role, many, 0.1, near=(*spots[where], 4) if where in spots else None)
     elif many > 2 and role in ("barrel", "crate", "sacks", "pots", "keg"):

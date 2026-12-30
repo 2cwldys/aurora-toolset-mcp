@@ -335,7 +335,7 @@ def asked(words, more=None):
         where = next((where for where, said in WHERE if re.search(rf"\b(?:in|at|on|by|near|along|against|beside|next to|flanking|around|each|every|to)\b[^,;]*?\b{said}\b", rest)), "")
         if beside := re.search(r"\b(beside|next to|flanking|near|by|before|in front of|behind|around|above|over)\b (?:the |a |an |each )?(\w+(?: \w+)?)", rest):
             other = next((role for role, said in (*sorted(CALLED.items(), key=lambda one: -len(one[1])), (SOMEBODY, SOMEBODY)) if re.match(rf"(?:{said})\b", beside[2])), None)
-            where = f"{ {'before': 'before', 'in front of': 'before', 'behind': 'behind', 'above': 'above', 'over': 'above'}.get(beside[1], 'beside')} {other}" if other else where
+            where = f"{ {'before': 'before', 'in front of': 'before', 'behind': 'behind', 'above': 'above', 'over': 'above', **({'around': 'around'} if other == SOMEBODY else {})}.get(beside[1], 'beside')} {other}" if other else where
         before, rows = rows_said(text[kept[n - 1][1] if n else 0:start])
         out.append(Ask(role, before, bool(re.search(r"(?<!s)s$|benches|boxes|leaves|shelves|ies$", text[start:end])) and role not in ("drawers", "sacks", "pots", "bones", "skulls"), f"rows {rows}" if rows and where != "wall" else where))
     return out
@@ -385,6 +385,8 @@ def ready_made(sentence, placeables=()):
         if hit := next((name for name in those if re.search(rf"\b{re.escape(name)}s?$", text)), None):
             return hit
     last = one_of(words[-1]) if words else ""  # a logbook is a book
+    if last in ("vegetable", "constable"):  # and these are no tables
+        return ""
     return next((name for name in (*ROLES, *those) if len(name) > 3 and " " not in name and one_of(name) != last and last.endswith(one_of(name))), "")
 
 

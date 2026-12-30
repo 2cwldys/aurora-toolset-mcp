@@ -246,7 +246,59 @@ def somebody(plan, area, words):
                     turn = math.degrees(math.atan2(float(one.get("XOrientation", 0)), -float(one.get("YOrientation", 1))))
                     man = Thing(furniture.Piece(furniture.SOMEBODY, (-0.35, -0.35, 0.0, 0.35, 0.35, 1.8), ()), furniture.SOMEBODY, x, y, z, 0.0, turn % 360)
                     return f"{words[:hit.start('who')]}{furniture.SOMEBODY}{words[hit.start('who') + len(who):]}", man, who
+            if one := next((one for where, one in demands.meant(who, files, [area]) if where == area and "X" in one and "Appearance" in one and "FirstName" not in one), None):  # the maypole, or a stage of their own
+                store = furniture.Store(plan.haks(), files)
+                if (found := store.standing(one)) and one in (load_gff(files[f"{area}.git"])[0].get("Placeable List") or ()):
+                    x, y, z = demands.spot(one)
+                    man = Thing.placed(found[0], furniture.SOMEBODY, x, y, z, math.degrees(float(one.get("Bearing", 0))), z)
+                    return f"{words[:hit.start('who')]}{furniture.SOMEBODY}{words[hit.start('who') + len(who):]}", man, who
     return words, None, ""
+
+
+HOUSES = r"(?:houses|buildings|cottages|huts|homes)"
+BETWEEN = re.compile(rf"\s*\b(?:hangs?|stands?|burns?|lies?|lie|glows?|are strung|strung)?\s*(?:from house to house|(?:in )?between (?:the |all |all the |its |some )?(?:[a-z]+ )?{HOUSES})\b", re.I)  # "lanterns hang between the houses"
+
+
+def between_houses(plan, area):
+    """[(x, y)] halfway from each house to its neighbors, those that are nearest to each other first, and after these at a third of the way"""
+    those = [(sum(x for x, _ in b["covers"]) / len(b["covers"]) + 0.5, sum(y for _, y in b["covers"]) / len(b["covers"]) + 0.5) for b in plan.standing(area) if not NO_HOUSE.search(b["name"])]
+    those = [(x * TILE, y * TILE) for x, y in those]
+    pairs = sorted((math.dist(a, b), a, b) for n, a in enumerate(those) for b in those[n + 1:])
+    middle = lambda a, b, part: (round(a[0] + (b[0] - a[0]) * part, 1), round(a[1] + (b[1] - a[1]) * part, 1))
+    near = [(a, b) for far, a, b in pairs if far <= 6 * TILE and not any(math.dist(middle(a, b, 0.5), c) < far / 2 - 1 for c in those if c not in (a, b))]  # not across a third one
+    return [middle(a, b, part) for parts in ((0.5,), (0.33, 0.67)) for a, b in near for part in parts]
+
+
+NO_HOUSE = re.compile(r"\b(?:wells?|fountain|bridge|boat|ship|cave|field|garden|graveyard|camp|wagon|cart|exit|road|stream|market|stall)\b", re.I)
+
+
+def strung(plan, area, words):
+    """What shall be between the houses, one at each spot -> [what is told], or None if the words say nothing of it or there are no two houses"""
+    if not (hit := BETWEEN.search(words)) or plan.land(area).set.interior or not (spots := between_houses(plan, area)):
+        return None
+    bare = " ".join(f"{words[:hit.start()]} {words[hit.end():]}".split())
+    recipe, asks, lost = interiors.wished(bare, plan.blueprints("placeable"))
+    if recipe or not asks:
+        return None
+    out, left = [], [role for role, many, _ in asks for _ in range(many)]
+    for x, y in spots:
+        if not left:
+            break
+        before = plan.drv.check.kept[f"{area}.git"]
+        with contextlib.suppress(ValueError):  # there is no room between these two
+            into_room(plan, area, bare, f"{x}, {y}", False, None, [(left[0], 1, "")], [])
+            new = load_gff(plan.drv.check.kept[f"{area}.git"])[0]["Placeable List"][len(load_gff(before)[0].get("Placeable List") or ()):]
+            if not new or min(math.dist(spot_of(one)[:2], (x, y)) for one in new) > 4:  # it stands somewhere else
+                plan.drv.check.kept[f"{area}.git"] = before
+                continue
+            out.append(f"{left.pop(0)} near {x:g}, {y:g}")
+    if not out:
+        return None
+    return [f"OK, saved: between the houses of {plan.shown(area)}: {'; '.join(out)}", *([f"NO ROOM was left between them for {', '.join(placed.counted(role, many) for role, many in collections.Counter(left).items())}"] if left else []),
+            *([f"Not understood: {'; '.join(lost)}"] if lost else [])]
+
+
+STAGE = re.compile(r"\W*(?:(?:an?|the|one)\s+)?(?:(?!(?:chairs?|benches|seats)\b)[\w-]+\s+){0,2}stages?\s*(?:$|[,.;]|\b(?:with|for|of|on|in|at|where)\b)", re.I)  # its room has seats for a hundred, and they stood on the village green
 
 
 def fire_as(words, house):
@@ -257,6 +309,8 @@ def fire_as(words, house):
 def fitted_out(plan, area, words, where="", anew=False):
     """Furniture into a room that is there already, see interiors.wished. where: a room, see room_called, or several, "each cell", and how it lies there: "along the walls". anew: what stands in it goes
     first, if it has no script, no conversation and nothing in it -> [what is told]"""
+    if not where and not anew and (said := strung(plan, area, words)):
+        return said
     said_so, him, who = somebody(plan, area, words)
     if not him and where and NEXT_TO.match(str(where)):  # furnish(what="a painting", where="behind the judge")
         said_so, him, who = somebody(plan, area, f"{words} {where}")
@@ -268,6 +322,8 @@ def fitted_out(plan, area, words, where="", anew=False):
         return [line for what, room in those for line in fitted_out(plan, area, what, room, anew)]
     words, where = those[0] if not where and those else (words, where)
     ground = plan.land(area).set
+    if not ground.interior and STAGE.match(words):
+        raise ValueError(f"A stage is a thing out here: make_thing(what=\"{words}\", area=...) builds one, and benches before it come with furnish(what=\"benches\"). Nothing was changed.")
     words = fire_as(words, ground.interior and not rooms.NATURAL.search(ground.title))
     recipe, asks, lost = interiors.wished(words, plan.blueprints("placeable"))
     if not recipe and not asks and (name := roomsense.name_in(words)) and where and (n := plan.room_called(area, where)[0]):  # nobody knows what stands in "the hall of the chief", but one of the rooms may be it

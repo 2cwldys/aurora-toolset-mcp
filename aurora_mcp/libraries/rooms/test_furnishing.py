@@ -40,6 +40,7 @@ import tilesense
 import walk
 import worlds
 import whole
+from jobs import spot_of
 from module_check import load_gff, packed, read_module
 from terrain import TILE
 
@@ -92,6 +93,14 @@ def blueprint(name, haks=()):
     named = {"LocName": whole.words("Gong")} if code == "plc_gong" else {"OnDeath": gff.ResRef("nw_o2_barrel")} if "barrel" in code else {}
     gff.write(out, gff.Struct(0xFFFFFFFF, TemplateResRef=gff.ResRef(code), Tag=gff.CExoString(code.upper()), Appearance=gff.Dword(CODES.index(code)), Static=gff.Byte(1), **named), FileMagic(b"UTP "))
     return out.getvalue(), "pretend"
+
+
+def area_of(*spots):
+    """The .git of an area with a thing at each of these spots"""
+    root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
+    root["Placeable List"] = gff.List([gff.Struct(9, X=gff.Float(x), Y=gff.Float(y), Z=gff.Float(0)) for x, y in spots])
+    gff.write(out, root, FileMagic(b"GIT "))
+    return out.getvalue()
 
 
 class Pretend(world.Pretend):
@@ -385,6 +394,53 @@ class Furnishing(unittest.TestCase):
         self.assertEqual({round((thing.turn - altar.turn) % 360) for thing in of("bench")}, {180})  # they look at it
         self.assertFalse([thing for role in ("long table", "barrel") for thing in of(role) if cell(thing.x, thing.y) in before])
         self.well(layout)
+
+    def test_around_something_is_a_ring_around_it(self):
+        """Benches around a maypole of one's own stood somewhere, and "NOT as said" was told of them even where they stood right"""
+        plan, area, _ = self.planned("a very large hall", wide=14, high=14)
+        ground, tiles = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), plan.shaped.rooms[self.largest(plan)]
+        put = lambda *asks, **more: interiors.furnish(ground, tiles, [], "", store=furniture.Store(), recipe=False, asks=asks, names={}, **more)
+        x, y = openair.heart(put(("chest", 1, "")).room)
+        pole = arrange.Thing(furniture.Piece(furniture.SOMEBODY, (-1.5, -1.5, 0, 1.5, 1.5, 4.5), ()), furniture.SOMEBODY, x + 3, y, 0.0, 0.0, 0.0)
+        benches = [thing for thing in put(("bench", 4, "around somebody"), him=pole).new if thing.role == "bench"]
+        self.assertEqual(len(benches), 4)
+        for one in benches:
+            self.assertTrue(1.5 < math.dist((one.x, one.y), (pole.x, pole.y)) < 5, one)
+            self.assertLess(abs((one.turn - openair.to_heart(one.x, one.y, (pole.x, pole.y)) + 180) % 360 - 180), 1)
+        self.assertEqual([ask.where for ask in furniture.asked("benches around somebody")], ["around somebody"])
+
+    def test_vegetables_are_no_tables(self):
+        """A logbook is a book, and so a stall with vegetables got four tables with sixteen chairs"""
+        self.assertEqual((furniture.ready_made("fresh vegetables"), furniture.ready_made("a worn logbook")), ("", "books"))
+        for words, those in (("two bakery stalls and a stall with vegetables", [("market stall", 3)]), ("two market stalls", [("market stall", 2)]), ("a chest, a barrel and two chests", [("chest", 3), ("barrel", 1)])):
+            self.assertEqual([(role, int(many)) for role, many, _ in interiors.wished(words)[1]], those, words)
+
+    def test_between_the_houses(self):
+        """"Lanterns hang between the houses" stood all four beside one house"""
+        houses = [{"name": name, "covers": [(x, y)]} for name, x, y in (("House 1", 2, 2), ("House 2", 5, 2), ("Cottage", 8, 2), ("Well", 5, 5), ("Mill", 2, 13))]
+        plan = mock.Mock(standing=lambda area: houses, land=lambda area: mock.Mock(set=mock.Mock(interior=False)), blueprints=lambda kind: [], shown=lambda area: "Green")
+        spots = housing.between_houses(plan, "green")
+        self.assertEqual(spots[:2], [(40.0, 25.0), (70.0, 25.0)])  # each with its neighbor, and not the first with the last across the one in the middle, nor with the mill far away
+        self.assertEqual(len(spots), 6)
+        kept, there = {"green.git": area_of()}, []
+        plan.drv.check.kept = kept
+
+        def put(plan, area, words, where, *_):
+            x, y = map(float, where.split(", "))
+            there[:] = [spot_of(one)[:2] for one in load_gff(kept["green.git"])[0]["Placeable List"]] + [(x, y) if x < 60 else (x, y + 20)]  # at the second spot is no room, and it would stand far away
+            kept["green.git"] = area_of(*there)
+
+        with mock.patch.object(housing, "into_room", put):
+            said = "\n".join(housing.strung(plan, "green", "two lanterns hang between the houses"))
+            self.assertRegex(said, "lantern near 40, 25; lantern near ")
+            self.assertNotIn("near 70, 25", said)
+            self.assertEqual(len(load_gff(kept["green.git"])[0]["Placeable List"]), 2)  # and the one far away is not left behind
+            self.assertIsNone(housing.strung(plan, "green", "two lanterns beside the well"))
+
+    def test_a_stage_in_the_open_is_a_thing(self):
+        """Its room brought 65 pews onto the village green"""
+        for words, one in (("a stage", True), ("a small wooden stage with a curtain", True), ("a table beside the stage", False), ("benches before the stage", False), ("two torches", False)):
+            self.assertEqual(bool(housing.STAGE.match(words)), one, words)
 
     def test_what_is_asked_for_at_a_spot_stands_there(self):
         """Somebody clicks where a table with two stools shall be. The spot only said in which room: the table stood at its other end, and the stools somewhere else"""
@@ -1091,6 +1147,14 @@ class Tools(unittest.TestCase):
         self.assertEqual([one[0] for one in new], ["long table"], said)  # and no chairs for fourteen
         self.assertLess(math.dist(new[0][1:3], (x, y)), 3)
         self.assertLess(new[0][2], y)
+
+    def test_beside_a_thing_that_has_no_role(self):
+        """A gong, a maypole or a stage of one's own was "nobody and nothing there" """
+        x, y = self.somewhere()
+        gong = self.added("a gong", where=f"{x}, {y}")[1][0][1:3]
+        said, new = self.added("a barrel beside the gong")
+        self.assertNotIn("NOT as said", said)
+        self.assertLess(math.dist(new[0][1:3], gong), 3, said)
 
     def test_a_place_that_nobody_knows_is_told(self):
         self.court()
