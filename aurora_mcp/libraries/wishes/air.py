@@ -2,6 +2,7 @@
 module or of a preview, never what an agent said of its mood"""
 import re
 
+import colortext
 import demands
 import moods
 import plans
@@ -148,7 +149,9 @@ def bright(are):
 
 def checks(demand, files, areas):
     if demand.kind == "mood" and FADES.fullmatch(demand.words):
-        return fading(files, areas)
+        way = [name for name in re.findall(r'area="([^"]+)"', demand.how) if name != "AREA"]  # its own place is only the deepest of them
+        those = [name[:-4] for name in files if name.endswith(".are") and (title := demands.opened(files[name]).get("Name")) and colortext.title(title) in way]
+        return fading(files, tuple(those) if len(those) > 1 else areas)
     kind = kind_of(demand.words) if demand.kind == "mood" else None
     if not kind:
         return None  # a sound, which others know

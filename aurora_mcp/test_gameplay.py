@@ -1,4 +1,5 @@
 """Tests of gameplay.gear, and of what wardrobe.py knows about things that somebody wears"""
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -11,12 +12,14 @@ from nwn.types import FileMagic
 import gameplay
 import modelbox
 import paper
+import terrain
 import test_smallgame
 import wardrobe
 import whole
 from module_check import load_gff, packed
 
 GAME = bool(modelbox.game())
+OURS = {"as_it_is", "nw_death_temple", "nw_goblina_5", "nw_journal_entry"}  # look like a file of the game, but are an argument, a waypoint, and two examples of names
 MAGIC = {  # tables of properties with two rows, in numbers of the texts below
     "itempropdef.2da": test_smallgame.table("Name Label SubTypeResRef Cost CostTableResRef Param1ResRef GameStrRef Description", "1 Ability IPRP_ABILITIES 1.2 1 **** 5001 ****", "1 Armor **** 0.9 1 **** 5002 ****"),
     "iprp_abilities.2da": test_smallgame.table("Name Label", "5003 Str"), "iprp_costtable.2da": test_smallgame.table("Name Label ClientLoad", "IPRP_BASE1 Base1 0", "IPRP_BONUSCOST Bonus 0"),
@@ -52,6 +55,21 @@ class Ways(unittest.TestCase):
             door = gff.Struct(8, Tag=text("D_HOUSE"), LinkedTo=text(goal), LinkedToFlags=byte(2))
             links, problems = gameplay.transitions({"village.git": listed(Door_List=[door]), "forest.git": listed(TriggerList=[tree], WaypointList=spots)})
             self.assertEqual((len(links), problems), (2, wrong))
+
+
+class NamedInOurCode(unittest.TestCase):
+    @unittest.skipUnless(GAME, "needs the installed game")
+    def test_every_file_of_the_game_that_we_name_is_there(self):
+        """A shop that a guide says to copy, and the crates before a secret door, were files that the game never had"""
+        there = {name.lower().rpartition(".")[0] for name in terrain.game_files()}
+        begins = {name[:size] for name in there for size in range(4, len(name))}  # some are named without their number
+        folder, unknown = Path(__file__).resolve().parent, {}
+        for path in (*folder.glob("*.py"), *folder.glob("libraries/*/*.py"), *folder.glob("guides/*.md"), *folder.glob("libraries/*/guides/*.md")):
+            if not path.name.startswith("test_"):
+                for _, name in re.findall(r"""(["'`])((?:plc|nw|x[0-3]|tm_pl|dag|tnp|as_[a-z]{2}|al_[a-z]{2})_[a-z0-9_]*[a-z0-9])\1""", path.read_text("utf-8")):
+                    if name not in there and name not in begins and name not in OURS:
+                        unknown.setdefault(name, path.name)
+        self.assertEqual(unknown, {})
 
 
 class Gear(unittest.TestCase):

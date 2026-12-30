@@ -406,9 +406,10 @@ def asked(words, more=None):
         rest = (ahead[n]["place"] + ", " if ahead[n] else "") + text[end:ahead[n + 1].start() if ahead[n + 1] else kept[n + 1][0] if n + 1 < len(kept) else None]
         where = next((where for where, said in WHERE if re.search(rf"\b(?:in|at|on|by|near|along|against|beside|next to|flanking|around|each|every|to)\b[^,;]*?\b{said}\b", rest)), "")
         where = part_of(rest) if where == "corner" else where  # with its side, if it has one
-        if beside := re.search(r"\b(beside|next to|flanking|near|by|before|in front of|behind|around|above|over)\b (?:the |a |an |each )?(\w+(?: \w+)?)", rest):
-            other = next((role for role, said in (*sorted(CALLED.items(), key=lambda one: -len(one[1])), (SOMEBODY, SOMEBODY)) if re.match(rf"(?:{said})\b", beside[2])), None)
-            where = f"{ {'before': 'before', 'in front of': 'before', 'behind': 'behind', 'above': 'above', 'over': 'above', **({'around': 'around'} if other == SOMEBODY else {})}.get(beside[1], 'beside')} {other}" if other else where
+        if beside := re.search(r"\b(beside|next to|flanking|near|by|before|in front of|behind|around|above|over)\b (?:the |a |an |each )?(\w+(?: \w+){0,2})", rest):
+            called = lambda text: next((role for role, said in (*sorted(CALLED.items(), key=lambda one: -len(one[1])), (SOMEBODY, SOMEBODY)) if re.match(rf"(?:{said})\b", text)), None)
+            other = called(beside[2]) or called(beside[2].partition(" ")[2])  # "around a big campfire"
+            where = f"{ {'before': 'before', 'in front of': 'before', 'behind': 'behind', 'above': 'above', 'over': 'above', **({'around': 'around'} if other == SOMEBODY or other and not (role in SEATS and other in AT_IT) else {})}.get(beside[1], 'beside')} {other}" if other else where
         before, rows = rows_said(text[kept[n - 1][1] if n else 0:start])
         out.append(Ask(role, before, bool(re.search(r"(?<!s)s$|benches|boxes|leaves|shelves|ies$", text[start:end])) and role not in ("drawers", "sacks", "pots", "bones", "skulls"), f"rows {rows}" if rows and where != "wall" else where))
     return out

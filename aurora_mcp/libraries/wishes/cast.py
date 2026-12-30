@@ -336,7 +336,8 @@ def figures(wish, folk, talks=(), things=()):
         if what.lower().split()[-1] == "one" or said.lower() == "another":  # "a bigger one", "another sleeps"
             if not (before := next((one for one in reversed(out)), None)):
                 continue
-            text, what = re.sub(r"^another\b", f"another {single(before.what)}", re.sub(r"\bone\b", single(before.what), text, count=1), flags=re.I), single(before.what)
+            text = re.sub(r"\bone\b", single(before.what), text, count=1) if said.lower() != "another" else re.sub(r"^another\b", f"another {single(before.what)}", text, flags=re.I)
+            what = single(before.what)
             if re.match(r"(?:an?|the)\s+(?:bigger|larger|stronger)\b", text, re.I):  # not only by its name: stronger than those it is with
                 text = re.sub(r"\b(?:bigger|larger|stronger)\s+", "", trimmed(text), count=1, flags=re.I) + f", level {2 + int(party[1]) if (party := re.search(LEVEL_OF, wish, re.I)) else 5}"
         its = text[len(said):] if text.lower().startswith(said.lower()) else text  # "two guards" is no verb

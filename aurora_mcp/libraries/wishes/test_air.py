@@ -1,5 +1,6 @@
 """Tests of light, weather and the time of day in a wish. The areas are made up, neither the game nor the toolset is needed"""
 import io
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -9,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
 import find_game  # noqa: E402, F401  must come before nwn.environ is used
 from nwn import gff
 
+import creatures
 import demands
 import moods
 import shelf
@@ -99,6 +101,27 @@ class Air(unittest.TestCase):
         self.assertEqual(state(("land", level(20, "up", "down")), ("below", level(135, "down", "up"))), [WRONG])
         self.assertEqual(state(("land", level(135, "up", "out", [3, 3, 1, 0]))), [THERE])
         self.assertEqual(state(("land", level(135, "up", "out", [3, 0, 0, 3]))), [WRONG])
+
+    def test_darker_in_the_second_of_two_levels(self):
+        """The wish belongs to the lower level, so only that one was looked at: "as bright at the end as at the entrance" """
+        def level(name, light, tag, to):
+            root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
+            root["Door List"] = gff.List([gff.Struct(8, Tag=gff.CExoString(tag), LinkedTo=gff.CExoString(to), X=gff.Float(0), Y=gff.Float(5))])
+            gff.write(out, root, b"GIT ")
+            are = demands.opened(area((), **HOUSE | dict(MoonDiffuseColor=(light, light, light), Width=1))["land.are"])
+            are["Name"] = creatures.text(name)
+            made = io.BytesIO()
+            gff.write(made, are, b"ARE ")
+            return made.getvalue(), out.getvalue()
+        start = io.BytesIO()
+        gff.write(start, gff.Struct(0xFFFFFFFF, Mod_Entry_Area=gff.ResRef("above"), Mod_Entry_X=gff.Float(0), Mod_Entry_Y=gff.Float(5)), b"IFO ")
+        one = next(one for one in demands.heard("A mine on two levels. Above: the entrance. Below: tunnels. It gets darker the deeper one goes") if one.kind == "mood")
+        names = re.findall(r'area="([^"]+)"', one.how)
+        self.assertEqual(len(names), 2, one.how)
+        for light, state in ((20, THERE), (135, WRONG)):
+            both = {"above": level(names[0], 135, "up", "down"), "below": level(names[1], light, "down", "up")}
+            files = {"module.ifo": start.getvalue(), **{f"{name}.{kind}": data for name, two in both.items() for kind, data in zip(("are", "git"), two)}}
+            self.assertEqual(air.checks(one, files, ("below",))[0], state)
 
     def test_wind_is_heard_too(self):
         """It moved the grass, and nobody heard it"""
