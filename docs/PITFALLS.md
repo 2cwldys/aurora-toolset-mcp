@@ -1317,6 +1317,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Another one sleeps" put the first cook to bed** (`wishes/asked.py: ALSO`, `life/deeds.py: with_their_kind`): "another" was somebody, and "another one" wasn't. "One sleeps" was left of it, and
+  that was the cook who works at the stove. Test: `test_deeds.Deeds.test_who_another_is_the_call_says`.
 - **The gnome worked in the laboratory, and his potions stood in the library** (`wishes/props.py: into_rooms`): a thing got its room only from what is said behind it ("barrels in a side cave"). With
   "in the laboratory with potions" the room is said before. Test: `test_settled.Settled.test_what_one_works_with_stands_where_they_work`.
 - **One of eight merchants was there, though eight stood behind their stalls** (`wishes/proof.py: TITLES`): "somebody" is a fishmonger, a baker and a tailor, and only the call says so. They are

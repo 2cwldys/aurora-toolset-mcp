@@ -115,7 +115,7 @@ def with_their_kind(folk):
     """ "Three wolves and a bigger one": it is a bigger wolf, whoever asks who does something or who "he" is"""
     out = []
     for one in folk:
-        kind = re.search(r"[\w'’-]+$", out[-1].words) if out and re.search(r"\sone$", one.words, re.I) else None
+        kind = re.search(r"[\w'’-]+$", out[-1].words) if out and re.search(r"(?<!^another)\sone$", one.words, re.I) else None  # "another one" is "another", and the call for them says who that is
         out.append(one._replace(words=f"{one.words[:-3]}{furniture.one_of(kind[0].lower())}") if kind else one)
     return out
 
@@ -182,6 +182,8 @@ def hears(wish, so_far=()):
         who, about, whole = demands.the_one(one.words), one.words, ""  # they stand there already when this is asked for
         if re.fullmatch(r"the (?:more|others)", who) and (said := re.search(r'who="[\w\'’-]+ ([\w\'’-]+)', getattr(one, "how", ""))):
             who, about, whole = f"the {said[1]}", f"{one.words.split()[0]} {said[1]}", one.how  # "Ten more" are ten more villagers, and nobody is called More
+        if one.words.lower() == "another one":  # and "the one" would be nobody
+            whole = getattr(one, "how", "")
         if isinstance(one, Again) and OF_THEM.match(wish, one.start):  # the call for all of them says what each part does
             whole = next((other.how for other in so_far if other.kind == "person" and other.words == one.words), "")
         begin = lambda at: one.start if isinstance(one, Again) and not wish[one.end:at].strip() else at  # with their name, which nobody else hears a second time
@@ -390,7 +392,7 @@ def is_row(spots, many):
 
 def in_full(demand):
     """The same, with what "another" is: "a pupil reads, another sleeps". The call that brings them says it"""
-    kind = re.search(r'who="(?:[^":]*:\s*)?another\s+([^"\\]*?[\w-]+)', demand.how) if demand.about.lower() == "another" else None
+    kind = re.search(r'who="(?:[^":]*:\s*)?another\s+([^"\\]*?[\w-]+)', demand.how) if demand.about.lower() in ("another", "another one") else None
     return demand._replace(about=f"a {kind[1]}") if kind else demand
 
 

@@ -336,6 +336,8 @@ class Deeds(unittest.TestCase):
         self.assertNotIn(MISSING, self.states(wish, both))
         self.assertEqual(self.states("A pupil reads and another sleeps.", both), [THERE, THERE])
         self.assertEqual(self.states("A pupil reads and another sleeps.", area(somebody("Pupil", 1, 1, "read")))[1], WRONG)
+        self.assertEqual(self.states("A pupil reads and another one sleeps.", both), [THERE, THERE])  # the same in other words. It was the first pupil who should sleep, too
+        self.assertEqual([one.how for one in demands.heard("A pupil reads and another one sleeps.") if one.words == "sleeps"], ['make_person(area="AREA", who="another pupil sleeps")'])
 
     def test_who_greets_the_player_says_welcome(self):
         """"Welcome!" was "speaks, but not of that", for neither "greets" nor "player" was in it"""
