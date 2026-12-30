@@ -404,7 +404,7 @@ def grave_cross(b, w, d, h):
 
 
 # ---- things that divide places ----
-@shape("fence", "fences?|fencing|palisades?|railings?", (3.0, 0.16, 1.2), "old wood", "", "", "structures", top=None, free=True)
+@shape("fence", "fences?|fencing|railings?", (3.0, 0.16, 1.2), "old wood", "", "", "structures", top=None, free=True)
 def fence(b, w, d, h):
     posts = max(2, round(w / 1.5) + 1)
     metal = b.main.stuff.kind == "metal"
@@ -424,6 +424,25 @@ def fence(b, w, d, h):
         else:
             t, tall = 0.065, h * (0.88 + 0.05 * math.sin(n * 2.4))
             b.plate([(-t, 0.05), (t, 0.05), (t, tall - t), (0, tall), (-t, tall - t)], 0.028, b.plain, (x, -0.02, 0))
+
+
+@shape("palisade", "(?:log |stake )?palisades?|stockades?|(?:log|stake|spiked log) (?:walls?|fences?)", (3.0, 0.4, 2.8), "old oak", "burlap", "", "structures", top=None, free=True)
+def palisade(b, w, d, h):
+    """Logs with sharpened ends, side by side in the ground, tied to two bars behind them"""
+    chance, many = random.Random(9), max(3, round(w / 0.25))
+    wide = w / many
+    bark, cut = (b.look("dark brown bark"), b.look("pale pine")) if b.main.stuff.kind == "wood" else (b.main, b.main)
+    for n in range(many):
+        x, r, high = (n + 0.5) * wide - w / 2, 0.53 * wide * chance.uniform(0.94, 1.0), h * chance.uniform(0.93, 1.0)
+        at, tip = (x, -0.18 * d + chance.uniform(-0.012, 0.012), 0), 2.6 * r
+        b.turned([(1.04 * r, 0), (r, 0.3 * high), (0.94 * r, high - tip)], bark, at, sides=9)
+        b.turned([(0.94 * r, high - tip), (0.42 * r, high - 0.42 * tip), (0.0, high)], cut, at, sides=9)
+    for z in (0.3, 0.7):
+        b.rod([(-w / 2, 0.3 * d, z * h), (w / 2, 0.3 * d, z * h)], 0.13, bark, sides=8)
+        for n in range(0, many, 2):
+            x = (n + 0.5) * wide - w / 2
+            for s in (-1, 1):
+                b.rod([(x - s * 0.07, 0.3 * d + 0.075, z * h - 0.06), (x, 0.3 * d + 0.09, z * h), (x + s * 0.07, 0.3 * d + 0.075, z * h + 0.06)], 0.022, b.trim, sides=5)
 
 
 @shape("gate", "gates?|portcullis|grates?|bars|grille", (2.6, 0.2, 2.8), "iron", "", "", "structures", top=None, free=True)
@@ -827,6 +846,14 @@ def cart(b, w, d, h):
         b.beam((s * w * 0.27, d * 0.4, bed - 0.05), (s * w * 0.22, -d * 0.5, bed - 0.02), 0.075, look=b.plain, without=())
     b.block(w * 0.56, 0.07, 0.07, b.plain, (0, -d * 0.46, bed - 0.055))
     b.block(0.06, 0.06, bed - 0.05, b.plain, (0, -d * 0.46, 0), without=("bottom", "top"))  # under the bar between the shafts
+    if "hay" in getattr(b, "goods", ()):
+        straw, chance = b.look("straw"), random.Random(5)
+        with b.rough(0.05, 0.3, 4):
+            b.turned([(0.4 * w, bed + 0.4 * h), (0.46 * w, bed + 0.52 * h), (0.38 * w, bed + 0.78 * h), (0.2 * w, bed + 0.95 * h), (0, bed + 1.0 * h)], straw, (0, d * 0.17, 0), sides=18, squash=0.9 * deep / (0.8 * w), low=straw)
+        for n in range(26):  # stalks that hang over its boards
+            a = 2.4 * n
+            x, y, z = 0.43 * w * math.cos(a), d * 0.17 + 0.47 * deep * math.sin(a), bed + (0.5 + 0.2 * chance.random()) * h
+            b.rod([(0.8 * x, d * 0.17 + 0.8 * (y - d * 0.17), z + 0.1), (x, y, z), (1.12 * x, d * 0.17 + 1.1 * (y - d * 0.17), z - 0.16)], 0.014, straw, sides=3)
 
 
 @shape("tent", "tents?|pavilions?|yurts?", (3.0, 3.4, 2.3), "canvas", "", "", "structures", top=None, unit=1.4, free=True)

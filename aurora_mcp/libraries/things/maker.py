@@ -145,6 +145,11 @@ def understood(text, material="", pattern="", trim="", says=""):
     return wish._replace(unused=" ".join(re.sub(r"\b(?:leaves|leaf|foliage|needles|blossoms?|bloom|flowers|petals|full|autumn|fall)\b", " ", wish.unused).split()), main=wish.main if material or re.search(r"\b(?:bark|trunk|wood|wooden|stone|metal|iron|gold|silver|crystal|glass|ice)\b", said) else "")
 
 
+HOLDS = re.compile(r"\b(?P<it>barrels?|kegs?|casks?|sacks?|crates?) (?P<what>(?:full )?of (?:(?:dark|pale|strong|old|cheap|good|fine|sweet|red|white|spiced|fresh|salted) )?(?:beer|ale|mead|wine|cider|rum|whisk(?:e)?y|brandy|grog|milk|honey|oil|vinegar|water|flour|grain|wheat|"
+                   r"barley|oats|corn|salt|sugar|potatoes|turnips|carrots|onions|cabbages|apples|pears|fish|herrings?|gunpowder|powder|pitch|tar|nails))\b", re.I)  # of what is in it, and not of what it is made
+HAY = re.compile(r"\b(?:(?:hay|straw) ?(?P<one>carts?|wagons?)|(?P<two>carts?|wagons?) (?:(?:full |loaded |laden )?(?:of|with)|(?:that )?carr(?:ies|ying)) (?:some )?(?:hay|straw))\b", re.I)
+
+
 def heard(text, material="", pattern="", trim="", says=""):
     """The same, by what is said alone"""
     if said := SAYS.search(str(text)):  # "with golden letters 'Inn'": the letters are as runes would be
@@ -154,6 +159,13 @@ def heard(text, material="", pattern="", trim="", says=""):
         colors = re.findall(rf"\b(?:(?:dark|light|pale)\s+)?(?:{'|'.join(paintbox.known().colors)}|gold|silver)\b", f"{ribbons['first']} {ribbons['last'] or ''}", re.I)
         wish = heard(text[:ribbons.start()] + text[ribbons.end():], material, pattern, trim, says)
         return wish._replace(trim=trim or f"{colors[0].lower()} cloth", other="|".join(f"{color.lower()} cloth" for color in colors[1:])) if colors else wish
+    if hit := HOLDS.search(str(text)):
+        wish = heard(f"{text[:hit.end('it')]}{text[hit.end():]}", material, pattern, trim, says)
+        return wish._replace(called=f"{furniture.one_of(hit['it'].lower())} {hit['what'].lower().removeprefix('full ')}") if re.search(recipes.SHAPES[wish.shape].words, hit["it"].lower()) else wish
+    if hit := HAY.search(str(text)):  # it was made of hay, wheels and all
+        its = hit["one"] or hit["two"]
+        wish = heard(f"{text[:hit.start()]}{its}{text[hit.end():]}", material, pattern, trim, says)
+        return wish._replace(goods="hay", called=f"hay {furniture.one_of(its.lower())}") if wish.shape == "cart" else wish
     if (sold := next(((kind, hit) for kind, said in SOLD if (hit := said.search(str(text)))), None)):
         kind, hit = sold
         kinds = [kind, *(more for more, said in GOODS if more != kind and re.search(rf"\b(?:{said})\b", hit["goods"] or hit[0], re.I))]

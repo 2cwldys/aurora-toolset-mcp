@@ -4251,3 +4251,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   cabinet or a tall clock goes to a wall now and looks into the room. What it was made of counts as well as its name, for a piano may be called Old Bess. Test: `test_what_has_its_back_to_a_wall`.
 - **Whoever played the piano stood at its side** (`life/company.py: at_the_keys`, `things/stately.py: played`): what was found by its name alone had no front. The instruments of ours have their bench, all in one
   piece, and an unseen seat on it makes somebody sit there and look at the keys. Test: `test_an_organ_stands_at_the_wall_and_who_plays_it_sits_at_the_keys`.
+- **furnish knew no cart, though the game has one** (`interiors.SO_CALLED`): the palette calls a hand cart "Wagon", and a fence "Rural Fence". What people call it is asked only if no name of the palette is in
+  the words. A palisade the game has not, and a fence around something is a ring: both answers name the call of make_thing. Test: `test_a_cart_and_a_fence_have_other_names_in_the_palette`.
+- **"Two carts beside the inn" made an inn** (`interiors.wished`): a room was looked for before the palette was, so forty stools and a bar came. What stands before "beside" and is in the palette counts first.
+  Test: the same.
+- **A hay cart was made of hay, wheels and all** (`maker.HAY`, `maker.HOLDS`): what something carries or holds is no material. It belongs to its name: "Barrel Of Beer". Test: `test_what_is_in_it_and_what_it_carries`.

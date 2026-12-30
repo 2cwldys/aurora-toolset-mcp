@@ -341,6 +341,17 @@ class Furnishing(unittest.TestCase):
                 ("a blue unicorn", None, [], ["a blue unicorn"])):
             self.assertEqual(interiors.wished(words, rows), (recipe, asks, lost), words)
 
+    def test_a_cart_and_a_fence_have_other_names_in_the_palette(self):
+        rows = [{"resref": code, "path": ["Miscellaneous", name]} for code, name in (("PLC_EMPTYWAGON", "Wagon"), ("x3_plc_wagon", "Wagon"), ("x0_fencerural", "Rural Fence"))]
+        for words, asks, lost in (("a cart", [("cart=plc_emptywagon", 1, "")], []), ("three old carts", [("cart=plc_emptywagon", 3, "")], []), ("two handcarts beside the inn", [("handcart=plc_emptywagon", 2, "")], []),
+                                  ("a wagon", [("wagon=x3_plc_wagon", 1, "")], []), ("a fence", [("fence=x0_fencerural", 1, "")], []), ("a rural fence", [("rural fence=x0_fencerural", 1, "")], []),
+                                  ("a fence around the well", [], ["a fence around the well"]), ("a palisade", [], ["a palisade"]), ("a cartload of junk", [], ["a cartload of junk"])):
+            with self.subTest(words):
+                self.assertEqual(interiors.wished(words, rows), (None, asks, lost))
+        self.assertEqual(interiors.wished("a cart")[1:], ([], ["a cart"]))  # of a palette that has none
+        for words in ("a palisade", "a fence around the well", "some iron railings"):
+            self.assertTrue(interiors.FENCED.search(words), words)
+
     def test_what_rooms_without_a_name_become(self):
         goal = lambda title, said="", rooms_=3: mock.Mock(set=mock.Mock(title=title, called={}, terrains=("wall", "floor")), said=said, kinds={n: rooms.Kind("") for n in range(1, rooms_ + 1)},
                                                           rooms={n: set(range(n)) for n in range(1, rooms_ + 1)})
