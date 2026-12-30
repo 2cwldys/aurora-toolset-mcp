@@ -317,6 +317,18 @@ class Ask(NamedTuple):
 STABLED = re.compile(r"\b(?:stables?|barns?|byres?|horses?|pon(?:y|ies)|cows?|pigs?|cattle)\b")  # a stall in there is where an animal stands, and nothing is sold at it
 
 
+HOLDS_A_BOOK = re.compile(r"\b(?:(?P<holds>holds?|holding|carr(?:y|ies|ying))|with)\s+(?:(?:an?|the|his|her|their|some|two|three|many)\s+)?(?:(?!(?:and|or|in|on|at|of|full|for)\b)[\w'’-]+\s+){0,2}?books?(?![\w'’-])"
+                          r"(?:\s+of\s+(?:the\s+|an?\s+)?[\w'’-]+)?(?:\s+(?:in|under)\s+(?:his|her|their)\s+(?:hands?|arms?|laps?))?(?!\s+(?:that|which|about|to|for)\b)(?!\s*(?:,|,?\s*and)\s+(?:an?|his|her|the)\s)", re.I)
+
+
+def books_held(text, begin=0, end=None):
+    """The places where somebody holds a book, as matches. "A table with books" holds them for nobody, but who sits "at the table with a book" does"""
+    for hit in HOLDS_A_BOOK.finditer(text, begin, len(text) if end is None else end):
+        before = re.split(r"[.,;:!?\n]|\band\b", text[begin:hit.start()])[-1].lower().rstrip()
+        if not spans(before) and not (re.search(r"books\b", hit[0], re.I) and spans(f"a {before.split()[-1]}" if before else "")):
+            yield hit
+
+
 def spans(text, more=None):
     """Where these words name furniture: [(start, end, role)]"""
     found = []

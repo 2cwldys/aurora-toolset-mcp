@@ -211,6 +211,9 @@ def understood(sentence, names=(), speech=True, here=()):
         if hit and not re.search(A_NOUN, text[:hit.start("it")], re.I):  # "she watches the waves"
             says.append(line.format(re.sub(r"^point\b", "points", hit["it"])))
             text = f"{text[:hit.start()].rstrip(' ,')}{', ' if re.match(rf'{LINK}[a-z]', text[hit.end():]) and hit.start() else ' '}{text[hit.end():].lstrip(' ,')}"
+    if hit := next(furniture.books_held(covered(text)), None):  # a hand of the game holds no book, but who reads turns a page
+        says.append("*turns a page*")
+        text = f"{text[:hit.start()]}{'reads' if hit['holds'] else ''}{text[hit.end():]}"
     if hit := re.search(rf"\s+in (?:an?|the|their) (?:(?:long|straight|single|neat|tidy) )?(?:row|line|queue)(?=\s*(?:$|[,.;]|(?:{WHERE}|and|who)\b))", covered(text), re.I):  # side by side at one place, and not each at another wall
         huddle, text = True, text[:hit.start()] + text[hit.end():]
     if hit := re.search(TOGETHER, covered(text), re.I):

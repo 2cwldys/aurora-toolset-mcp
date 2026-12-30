@@ -85,6 +85,9 @@ def spoken_of(wish, so_far):
             if all(end <= a or start >= b for a, b in taken):
                 taken.append((start, end))
                 folk.append(Again(one.words, end, start))
+    for hit in OF_THEM.finditer(wish):  # "Three monks kneel in the hall. One of them sleeps"
+        if before := [one for one in folk if isinstance(one, Demand) and one.many > 1 and one.start < hit.start()]:
+            folk.append(Again(before[-1].words, hit.end(), hit.start()))
     folk.sort(key=lambda one: one.start)
     for hit in HE.finditer(wish):  # "A bard sits by the fire. He plays the lute"
         if (one := who_is(hit[0].lower(), wish, folk, hit.start())) and all(hit.end() <= a or hit.start() >= b for a, b in taken):
@@ -100,6 +103,7 @@ def spoken_of(wish, so_far):
     return out
 
 
+OF_THEM = re.compile(rf"(?:^|(?<=[.;!?\n]\s)|(?<=\n))(?P<many>one|{demands.NUMBER.pattern})\s+of\s+(?:them|these|those)(?=\s+[a-z])", re.I)
 HE = re.compile(r"(?<![\w'’-])(?<!\bthat )(?<!\bbecause )(?<!\bif )(?<!\bwhen )(?<!\buntil )(?<!\bwhether )(?<!\bwhat )(?<!\bhow )(?<!\bwhere )(?<!\bwhy )(?<!\bbefore )(?<!\bafter )(?<!\bthan )(?<!\bas )(?<!\bso )(?:he|she|they)(?=\s+[a-z])", re.I)
 A_MAN = re.compile(r"(?:\bm[ae]n|king|lord|\bboys?|father|\bsons?|brothers?|husbands?|grooms?|monks?|uncles?)$", re.I)
 
@@ -161,6 +165,8 @@ def hears(wish, so_far=()):
         who, about, whole = demands.the_one(one.words), one.words, ""  # they stand there already when this is asked for
         if re.fullmatch(r"the (?:more|others)", who) and (said := re.search(r'who="[\w\'’-]+ ([\w\'’-]+)', getattr(one, "how", ""))):
             who, about, whole = f"the {said[1]}", f"{one.words.split()[0]} {said[1]}", one.how  # "Ten more" are ten more villagers, and nobody is called More
+        if isinstance(one, Again) and OF_THEM.match(wish, one.start):  # the call for all of them says what each part does
+            whole = next((other.how for other in so_far if other.kind == "person" and other.words == one.words), "")
         begin = lambda at: one.start if isinstance(one, Again) and not wish[one.end:at].strip() else at  # with their name, which nobody else hears a second time
         if isinstance(one, Demand) and (hit := TURNED.search(wish[:one.start]) or LED.search(wish[:one.start])) and (hit["place"].lower() in one.how.lower() or re.search(r"\s(?:him|her)$", hit["place"], re.I)) and not any(hit.start("all") < other.end and other.start < one.start for other in so_far if other.kind in ("person", "talk", "quest")):
             add(*hit.span("all"), "doing", about, 1, one.how)
@@ -174,6 +180,9 @@ def hears(wish, so_far=()):
         for hit in SOME.finditer(wish, one.end, till):
             if place := PLACE.match(wish, hit.end(), till):
                 add(hit.start(), place.end(), "doing", one.words, demands.number(hit["many"], "x"), with_place(f'make_person(area="AREA", who="{hit["many"]} of {who} stand{place[0]}")', place[0]))
+        for hit in furniture.books_held(wish, one.end, till):
+            some = OF_THEM.match(wish, one.start)
+            add(begin(hit.start()), hit.end(), "doing", about, demands.number(some["many"], "x") if some else getattr(one, "many", 1), whole or getattr(one, "how", "") or f'make_person(area="AREA", who="{who} {hit[0]}")')
         for hit in DEED.finditer(wish, one.end, till):
             if any(other.start <= hit.start() < other.end for other in so_far if other.kind == "quest"):
                 continue  # "begs the player to find her son" is the quest, and nothing that she does besides
@@ -317,6 +326,8 @@ def deed(demand, files, areas):
         return MISSING, "nobody is there who could do it"
     verb = DEED.search(words) if not SOME.match(words) else None
     wanted = act_of(verb[0]) if verb else as_made(its[0]) if not SOME.match(words) and (its := re.search(rf"\b{re.escape(words.split()[-1])}\b[^\"]*", demand.how.partition('who="')[2].partition('"')[0]) if len(words.split()) < 2 else re.search(re.escape(words) + r"[^\"]*", demand.how) or [words]) else ""
+    if not verb and furniture.HOLDS_A_BOOK.search(words):
+        wanted = "*turns a page*"
     if over := doing.QUARRELS.search(words):  # over a bone is no place, and only animals growl
         wanted = "*growls*" if doing.GROWLS.search(demand.about) else "talk"
     place = PLACE.search(f"{words[:over.start()]}{words[over.end():]}" if over else words) if not FAR_FROM.search(words) else None
@@ -337,7 +348,7 @@ def deed(demand, files, areas):
         name = creatures.called(entry) or str(entry.get("Tag", ""))
         if wanted.startswith("*"):
             if not any(name.startswith("AU_SAY_") and wanted.strip("*").split()[0] in str(value) for name, value in has.items()):
-                wrong.append(f"{name} never {wanted.strip('*').split()[0]}")
+                wrong.append(f"{name} never {wanted.strip('*').split()[0]}" if wanted != "*turns a page*" else f"{name} holds no book")
                 continue
         elif wanted and not its & {*FITS.get(wanted, ()), wanted}:
             wrong.append(f"{name} does {' and '.join(sorted(its))}")

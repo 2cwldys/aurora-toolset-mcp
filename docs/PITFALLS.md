@@ -2503,6 +2503,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"Two of them hold books" was a thing, and "One of them sleeps" nothing** (`deeds.OF_THEM`, `furniture.books_held`): a sentence that begins with a part of a group tells of those who were named before it, and the check counts only
+  so many. No hand in the game holds a book: who has one shows "*turns a page*" now and then, and reads if nothing else is said. "A shelf with books" holds them for nobody. Test: `test_a_part_of_them_holds_books_or_sleeps`,
+  `test_who_holds_a_book_reads`.
 - **The road over a bridge ended two tiles before the road of the village** (`hamlet.one_road`): the bridge brings a piece of road of its own, and nobody led it on. It is joined with the nearest other one, or the answer says why not. In a
   forest one walks on what is called forest: there is no meadow to paint, and asking for one made every road fail. Test: `test_the_road_over_the_bridge_and_that_of_the_village_are_one`.
 - **A lodge was put onto the road of the village, and cut it in two** (`hamlet.beside_bridges`): `place` clears what a building stands on, and only bridges were kept. Each side of a road that crosses to the next tile has to be

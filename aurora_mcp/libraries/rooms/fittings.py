@@ -98,9 +98,11 @@ def hears(wish, so_far=()):
             words = hit["words"] + (roomsense.BEHIND_IT.match(wish, hit.end()) or [""])[0]
             out.append(Demand(words, "room", demands.number(words, "x"), start=hit.start("words"), how=f'furnish(area="AREA", what="{words}")'))
             taken.append((hit.start("words"), hit.start("words") + len(words)))
+    folk = [one for one in so_far if one.kind == "person" and one.many]
+    held = [hit.span() for hit in furniture.books_held(wish) if hit["holds"] and folk or any(one.end <= hit.start() and not re.search(r"[.;:!?\n]", wish[one.end:hit.start()]) for one in folk)]  # they are read, see life/doing.py
     known = set()
     for start, end in named(wish):
-        if not free(start, end):
+        if not free(start, end) or any(a < end and start < b for a, b in held):
             continue
         if re.fullmatch(demands.SHADES, wish[start:end], re.I) and not re.search(r"\bof\s+$", wish[:start], re.I):  # "banners in blue and gold"
             continue

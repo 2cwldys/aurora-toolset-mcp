@@ -281,6 +281,16 @@ class Words(unittest.TestCase):
         self.assertEqual(doing.trade_of("the queen", True), "consort")
 
 
+class Books(unittest.TestCase):
+    def test_who_holds_a_book_reads(self):
+        """"Not used: 'book'", and the monk who held one prayed"""
+        for words, do in (("a monk holds a book", "read"), ("two monks with books kneel in the hall", "pray"), ("an old scholar with a thick book sits there", "sit"), ("a priest carries a book of prayers in his hands", "read"), ("a clerk sits at the desk with a book", "sit")):
+            rest, does = doing.understood(words)
+            self.assertEqual((does.day.do, does.says, "book" in rest), (do, ("*turns a page*",), False), words)
+        for words in ("a monk beside a shelf with books", "a man with a sword", "a clerk who keeps the books"):
+            self.assertNotIn("*turns a page*", doing.understood(words)[1].says, words)
+
+
 class Scripts(unittest.TestCase):
     def test_the_game_walks_by_itself(self):
         spot = {"x": 1, "y": 2, "z": 0, "turn": 90}

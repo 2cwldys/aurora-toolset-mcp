@@ -89,6 +89,21 @@ class Deeds(unittest.TestCase):
         self.assertEqual([self.states("Two cats fight over a bone.", files) for files in (cats(AU_SAY_1="*growls*"), cats())], [[THERE], [WRONG]])
         self.assertEqual([self.states("A king is dead.", area(somebody("King", 1, 1, does))) for does in ("dead", "sleep", "sit")], [[THERE], [WRONG], [WRONG]])
 
+    def test_a_part_of_them_holds_books_or_sleeps(self):
+        """"Two of them hold books" was a thing that lay about, and that one of them sleeps was heard by nobody"""
+        wish = "Three monks kneel in the hall. Two of them hold books."
+        self.assertEqual(self.heard(wish), [("kneel in the hall", "doing", "Three monks"), ("Two of them hold books", "doing", "Three monks")])
+        self.assertFalse([one for one in demands.heard(wish) if one.kind == "thing"])
+        monks = lambda *each: area(*[somebody("Monk", n, 1, **one) for n, one in enumerate(each)])
+        kneels, reads, sleeps = {"AU_DO": "pray"}, {"AU_DO": "pray", "AU_SAY_1": "*turns a page*"}, {"AU_DO": "sleep"}
+        self.assertEqual([self.states(wish, monks(*those))[1] for those in ((kneels, reads, reads), (kneels, kneels, reads), (kneels,) * 3)], [THERE, WRONG, WRONG])
+        wish = "Three monks kneel in the hall. One of them sleeps."
+        self.assertEqual([self.states(wish, monks(*those))[1] for those in ((kneels, kneels, sleeps), (kneels,) * 3)], [THERE, WRONG])
+        self.assertEqual(self.heard("A monk holds a book."), [("holds a book", "doing", "A monk")])
+        for wish in ("A shelf with old books stands at the wall.", "A monk stands beside a table with books."):  # these hold them for nobody
+            self.assertTrue([one for one in demands.heard(wish) if one.kind == "thing" and "books" in one.words], wish)
+            self.assertFalse([words for words, *_ in self.heard(wish) if "books" in words], wish)
+
     def test_the_reason_is_no_place(self):
         """"At the wall because": no wall of that name was there, and three more children were made"""
         self.assertEqual(self.heard("Three guards stand in a row at the wall because they were late"), [("stand in a row at the wall", "doing", "Three guards"), ("because they were late", "talk", "Three guards")])
