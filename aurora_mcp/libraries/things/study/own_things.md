@@ -84,6 +84,12 @@ For a village green: *"a market cross"*, *"a hedge with white flowers"*, *"an ap
 
 For a chapel, a hall or a temple: *"an organ"*, *"a grand piano"*, *"a golden idol with green eyes"*, *"a star chart"*. Somebody can use them: *"An old man plays the organ"* seats him at its keys. The game has no sound of an organ or a piano, so choose the music of the area for it.
 
+<div align="center">
+<img src="../../../../docs/images/things_statues.webp" alt="Eight statues on square pedestals: a knight with his hands on a sword, a king and a queen with scepters, a woman with a jug on her shoulder, a woman with folded hands, an angel with spread wings, a sitting lion, and the knight once more in brown bronze" width="100%">
+</div>
+
+For a square, a garden or a tomb: *"a statue of a knight"*, *"a marble statue of an angel"*, *"a bronze statue of a king"*, *"a stone lion"*. Each stands on a pedestal, in the stone or metal you name. In a whole wish the same words are enough: *"A statue of a queen stands in the garden."*
+
 For a harvest festival, a wedding and a haunted theater, each from its own few words: *"a tall pole with ribbons"*, *"a pumpkin"*, *"a scarecrow"*, *"an arch of roses"*, *"a white wedding cake"*, *"a torn red curtain"*, *"playing cards"*, *"a hammock"*. The game has none of them.
 
 <details>
