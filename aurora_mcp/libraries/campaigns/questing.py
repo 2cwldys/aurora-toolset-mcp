@@ -13,6 +13,7 @@ import dialogs
 import fieldbook
 import goods
 import hoard
+import homemade
 import jobs
 import living
 import meant
@@ -157,6 +158,8 @@ def looks_like(name, wares):
     last = next((code for words, code in LIKE if re.search(rf"\b(?:{words})$", head)), "")
     if last and any(ware.code == last for ware in wares):
         return last, ""
+    if plain := next((one for said in (name, head, head.split()[-1]) for one in homemade.THINGS if one.said and re.fullmatch(one.said, said, re.I)), None):  # honey cakes had the look of a crystal
+        return plain.code, ""
     if exact := goods.called(head, wares):
         return exact[0], ""
     kind = goods.good(head.split()[-1], wares)
@@ -171,7 +174,8 @@ def thing(module, course, wares):
     quest, title = course.quest, questwords.capital(naming.singular(course.quest.what) if course.quest.many != 1 else course.quest.what)
     code = next((name[:-4] for name in sorted(module.files) if name.endswith(".uti") and str(load_gff(module.files[name])[0].get("Tag", "")) == course.tag), "") or meant.file_name(f"q {title}", {name[:-4] for name in module.files})
     like, near = looks_like(quest.what, wares)
-    root, kind = load_gff(module.files.get(f"{like}.uti") or found_file(f"{like}.uti", module.haks)[0])
+    plain = next((homemade.blueprint(one) for one in homemade.THINGS if one.code == like), None)
+    root, kind = load_gff(module.files.get(f"{like}.uti") or plain or found_file(f"{like}.uti", module.haks)[0])
     root |= {"LocalizedName": text(title), "Tag": gff.CExoString(course.tag), "TemplateResRef": gff.ResRef(code), "Plot": gff.Byte(1), "Identified": gff.Byte(1), "StackSize": gff.Word(1), "Comment": gff.CExoString(f"{OURS}{quest.title}"),
              "Description": text(""), "DescIdentified": text(f"{title}.")}
     if quest.goal in ("fetch", "gather"):
@@ -585,7 +589,7 @@ def made(module, quest, there, wares, tag=""):
             where = f"{'It lies' if quest.many == 1 else 'They lie'} {put_into(module, there.goal_at, code, quest.many, near_it(boxes_in(module, there.goal_at), spot)[:quest.many or 1] if how == 'by' else boxes_in(module, there.goal_at))} in {goal_title}{in_words(quest, how)[0]}"
             if not how and module.plan.ways(there.goal_at).guessed:
                 told.append(f"No way leads into {goal_title} yet, so nobody knows which end of it is the far one. After link_areas say the same quest once more: then it lies far from where players come in.")
-            if not how and quest.goal == "gather" and len(quest.what.split()) > 1:
+            if not how and quest.goal == "gather" and len(quest.what.split()) > 1 and not looks_like(quest.what, wares)[0].startswith(homemade.MARK):  # nobody is called honey
                 told.append(f"Nobody in {goal_title} is called {' '.join(quest.what.split()[:-1])}. If some come there, say the same once more, and then they carry it.")
     elif quest.goal == "kill":
         where = condemned(module, course, there, giver)

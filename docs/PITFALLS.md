@@ -2487,6 +2487,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"A cow bell hangs at the gate" put a cow there** (`nearest.THEIRS`): what belongs to an animal or is called after somebody is a thing: bells, collars, baskets, hats, "a king size bed". A wish, a quest and make_person ask the
   same list. "Two guards saddle the horses" is somebody all the same. A pattern without `re.I` let "A barrel" through, for all tests had begun small. Tests: `test_the_bell_of_a_cow_is_no_cow`,
   `test_her_cow_bell_does_not_walk_home`, `test_a_barrel_is_nobody`.
+- **Honey cakes in a quest were a quartz crystal** (`questing.looks_like`): the game has none, and the shops had made theirs long ago. Ask `shops/homemade.py` before taking the last resort. Test: `test_plain_goods_look_like_what_they_are`.
 - **"Mira wears a green dress, Jorin a blue coat" was one Mira** (`groups.each_dressed`): the second verb is left out, as people do. It is put back before anything else reads the sentence, in a wish and in make_person.
   Test: `test_two_with_clothes_of_their_own_are_two`.
 

@@ -375,6 +375,15 @@ class Played(unittest.TestCase):
         self.assertEqual(early.talks("Marta", questlines.YES)[-1], "You have found my ring! Thank you.")
         self.assertEqual((early.at("MARTAS_RING"), early.gold), (30, 200))
 
+    def test_plain_goods_look_like_what_they_are(self):
+        """Honey cakes and a bale of wool had the look of a quartz crystal, and "nobody is called honey" """
+        for words, code, icon in (("Marta wants three honey cakes", "q_honey_cake", 99), ("Marta wants a bale of wool", "q_bale_of_wool", 165), ("Marta wants a small bell", "q_small_bell", 48)):
+            with self.subTest(words):
+                said = self.quest(words)
+                self.assertNotRegex(said, "looks like|is called")
+                item = load_gff(self.module.files()[f"{code}.uti"])[0]
+                self.assertEqual((int(item["ModelPart1"]), int(item["Plot"]), str(item["Comment"])[:12]), (icon, 1, "make_quest: "))
+
     def test_somebody_else_has_it(self):
         """"From the bandits" was the name of an area that isn't there, and the quest was refused"""
         said = self.quest("Marta wants her husband's ring back from the goblins, 60 gold")

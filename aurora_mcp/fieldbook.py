@@ -379,7 +379,7 @@ def things_in(said, on):
 def laid(entries, on):
     """Gives each entry its place in the bag, from the left to the right and then further down, so that nothing lies on anything. entries: [(its entry, the fields of the item)]"""
     base = hakbox.read_table("baseitems", on.haks)[0]
-    size = lambda item: [max(1, int(cell)) if str(cell := base.rows[int(item["BaseItem"])][base.column(name)]).isdigit() else 1 for name in ("InvSlotWidth", "InvSlotHeight")]
+    size = lambda item: [max(1, int(cell)) if str(cell := base.rows[int(item["BaseItem"])][base.column(name)] if int(item["BaseItem"]) < len(base.rows) else "").isdigit() else 1 for name in ("InvSlotWidth", "InvSlotHeight")]
     taken, out = set(), []
     for n, (entry, item) in enumerate(entries):
         wide, high = size(item)
