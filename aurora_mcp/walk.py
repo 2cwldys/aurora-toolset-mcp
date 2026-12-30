@@ -52,10 +52,24 @@ def wet_parts(model, haks=()):
     try:
         if not any(int(kind) in water() for _, kind in triangles(found_file(f"{model}.wok", haks)[0].decode("latin1"))):
             return []  # most tiles have none, and their models are big
-        tile = modeltext.read(found_file(f"{model}.mdl", haks)[0])
+        return seen(model, haks)
     except ValueError:
         return []
-    out = []
+
+
+@functools.cache
+@while_same(".mdl")
+def lakes(model, haks=()):
+    """As pools, but of all water that one sees in a tile, however deep it is: the walk map of the sewers and of the sea knows nothing of it"""
+    try:
+        return [(corners, True) for picture, some in seen(model, haks) if flows(picture, haks) for corners in some]
+    except ValueError:
+        return []
+
+
+def seen(model, haks=()):
+    """[(picture, [three corners])] of all that one sees of a tile, in meters from its middle"""
+    tile, out = modeltext.read(found_file(f"{model}.mdl", haks)[0]), []
     for node, whole in tile.ways().items():
         if node.tables.get("faces") and node.numbers("render", (1,))[0]:
             spots = [whole(tuple(float(v) for v in row[:3])) for row in node.tables["verts"]]
@@ -303,8 +317,8 @@ class Walk:
         here = height(sheet(self.set.models.get(number, ""), self.haks, bool(free)).get((math.floor(a), math.floor(b)), ()), a, b)
         return None if here is None else here + self.levels[row * self.width + col]
 
-    def surface(self, x, y):
-        """(how high the water is that one sees at a spot, how high the ground that one walks on is there), in meters. Each None where there is none"""
+    def surface(self, x, y, pools=pools):
+        """(how high the water is that one sees at a spot, how high the ground that one walks on is there), in meters. Each None where there is none. pools=lakes counts water that nobody stands in, too"""
         col, row = int(x // TILE), int(y // TILE)
         if not (0 <= col < self.width and 0 <= row < self.height):
             return None, None

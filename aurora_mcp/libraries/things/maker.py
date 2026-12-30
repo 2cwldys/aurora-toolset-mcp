@@ -184,6 +184,7 @@ DROWNED = [(re.compile(rf"\b(?:{said})(?![\w'’-])", re.I), name) for said, nam
     (r"skulls? (?:(?:that (?:is|are) )?(?:stuck |impaled |set |placed )?(?:on|upon|atop) (?:an? |the |their )?(?:(?:tall|long|wooden|sharp|old|high) )*(?:poles?|stakes?|pikes?|spears?|posts?))|(?:poles?|stakes?|pikes?|spears?) with (?:an? )?skulls?(?: on (?:it|top|them))?", "skull pole"),
     (r"(?:(?:fishing|fish|fisher(?:man|men)['’]?s?) )?nets?,? (?:(?:that|which) )?(?:(?:is|are) )?(?:hung|hangs?|hanging|spread|drying|dry)(?: (?:up|out))?(?: (?:to dry|in the sun|on poles|between (?:two )?poles))*", "drying nets"),
     (r"(?:board ?walks?|plank paths?|causeways? of planks|planks|boards) (?:that (?:leads?|runs?|goes) )?over (?:the |some )?(?:wet|soft|muddy|swampy|boggy) (?:ground|earth|soil)", "boardwalk"))]
+AFLOAT = re.compile(r"\s+(?:(?:that\s+)?(?:float|swim|drift)(?:s|ing)?\s+)?(?:in|on)\s+(?:the|an?)\s+(?:[a-z]+\s+)?(?:water|pond|lake|pool|river|stream|moat)\b", re.I)  # where they are anyway, see jobs.Jobs.afloat
 LILIES = re.compile(r"\b(?P<color>(?:(?:dark|light|pale) )?(?:white|pink|yellow|red|purple|violet|blue|orange)) (?P<what>(?:water|pond) ?lil(?:y|ies)|lotus(?:es| flowers?)?)\b", re.I)
 SHADE = re.compile(r"\b(?:(?P<cloth>awnings?|canop(?:y|ies)(?! beds?\b| of\b)|sun ?sails?|cloth (?:sun ?)?shades?)|(?P<it>(?:palm[- ]?(?:roofed|leaf|thatched) |thatched |straw |reed )?(?:sun ?(?:shades?|roofs?)|shades?|(?:shade|shady) (?:roofs?|shelters?)|(?:palm(?:[- ]leaf)?|thatched|straw|reed) roofs?)"
                    r"(?= (?:on|with|over|held (?:up )?by) (?:\w+ ){0,2}(?:posts|poles)\b)))(?: (?:that (?:hangs|is|stands) )?(?:on|with|over|between|held (?:up )?by) (?:\w+ ){0,2}(?:posts|poles)\b)?", re.I)
@@ -219,6 +220,8 @@ def heard(text, material="", pattern="", trim="", says=""):
         if (hit := said.search(str(text))) and is_first(str(text)[:hit.start()]):
             wish = heard(f"{text[:hit.start()]}{name}{text[hit.end():]}", material, pattern, trim, says)
             return wish._replace(called=name)
+    if re.search(r"\b(?:lil(?:y|ies)|lotus)", str(text), re.I):
+        text = AFLOAT.sub("", str(text))
     if (hit := LILIES.search(str(text))) and not material:  # their leaves were pink
         return heard(f"{text[:hit.start()]}{hit['what']}{text[hit.end():]}", "", pattern, trim or f"{hit['color'].lower()} porcelain", says)
     if (hit := SHADE.search(str(text))) and is_first(str(text)[:hit.start()]):  # on four posts it was one of them, and an awning was of straw

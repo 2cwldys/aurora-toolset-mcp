@@ -90,6 +90,8 @@ KINDS = {"creature": ("tbCreatures", "Creatures"), "door": ("tbDoors", "Doors"),
 COUNTED = re.compile(r"\s*(\w+)/(\d+)\s*")  # "placeable/12": what stands there by its number in its list, as a window of our own counts them (panels.py). Not everything has a tag or a name
 COMPASS = {"north": 0, "northwest": 45, "west": 90, "southwest": 135, "south": 180, "southeast": 225, "east": 270, "northeast": 315}  # degrees as the toolset counts them
 SUNKEN = {"rock", "statue", "great statue", "fish", "plant", "skeleton", "bones", "skulls", "treasure", "mushrooms", "crystal", "pedestal", "fountain"}  # what may be meant to lie or stand in deep water
+FLOATS = re.compile(r"\bwater[ _]?lil|\blotus|\blily[ _]?pads?", re.I)  # nobody wants it on dry land
+WADES = re.compile(r"\b(?:octopus|kraken|squid|cuttlefish)", re.I)  # it stands in the water if there is any where one can stand
 WATERSIDE = re.compile(r"(?:(?:the|a|an|wooden|old|stone|fishing)\s+)*(?:piers?|docks?|quays?|whar(?:f|fs|ves)|jett(?:y|ies)|shores?|banks?|harbou?rs?|waterfront|waterside|sea|lake|river|pond|water|stream|brook|creek|canal|ford)(?:['’]?s? edge)?", re.I)
 A_TREE = re.compile(r"\b(?:trees?|oaks?|pines?|firs?|birch(?:es)?|willows?|beech(?:es)?|spruces?)\b", re.I)
 FLOWS = re.compile(r"\b(?:streams?|brooks?|creeks?|rivers?|canals?|ford)\b", re.I)  # a tileset lays them across its land, from tile to tile. A lake is land of its own kind
@@ -1449,6 +1451,12 @@ class Jobs:
             x, y, spots = slot["x"], slot["y"], into_doorway(slot)
         if kind == "creature":
             ground = self.ground(area)
+            if WADES.search(f"{thing['what']} {self.choice(kind, thing['what'])['path'][-1]}") and not ground.wet(x, y):
+                if there := self.wading(area, x, y):
+                    x, y = there
+                    spots = [(x, y, self.on_ground(area, x, y))] * 2
+                else:
+                    self.notes.append(f"No water in {area} is so shallow that anybody can stand in it, so {thing['what']} is on dry ground")
             if not (spot := ground.nearest(x, y)):
                 free = ground.somewhere(1)
                 raise ValueError(f"Nobody can stand at ({x:g}, {y:g}) m or near it. {f'There is open floor at ({free[0][0]:g}, {free[0][1]:g}) m.' if free else self.no_room(area, ground, walk.ROOM)} Nothing was placed there.")
@@ -1461,6 +1469,12 @@ class Jobs:
             self.notes.append(f"At ({x:g}, {y:g}) m {thing['what']} would lie deep below the ground beside it, as under water, so it is at the nearest spot where one can stand. To have it down there: give z as well.")
             x, y = spot
             spots = [(x, y, self.on_ground(area, x, y))] * 2
+        if kind == "placeable" and thing.get("z") is None and FLOATS.search(f"{thing['what']} {self.choice(kind, thing['what'])['path'][-1]}"):
+            if spot := self.afloat(area, x, y):
+                x, y, thing = *spot[:2], {**thing, "z": spot[2]}
+                spots = [(x, y, self.on_ground(area, x, y))] * 2
+            else:
+                self.notes.append(f"No open water was found in {area}, so {thing['what']} lies on the ground")
         if second := self.tag_beside(self.tag_of(kind, thing["what"])) if kind == "creature" and "Tag" not in wishes else "":
             wishes["Tag"] = second
         old, exact = self.objects(area, kind), {key: thing[key] for key in ("facing", "scale", "z") if thing.get(key) is not None}
@@ -1473,6 +1487,32 @@ class Jobs:
             self.new_ones.append((kind, (x, y), float(exact.get("z", 0)), old, wishes.get("Tag") or self.tag_of(kind, thing["what"])))
         return f"{kind} {name} at ({x:g}, {y:g}) m" + (f", {json.dumps(wishes | exact)}" if wishes or exact else ""), lambda: landed(
             old, self.objects(area, kind), (x, y), wishes.get("Tag"))
+
+    def afloat(self, area, x, y, room=0.8, apart=1.7):
+        """(x, y, meters above the ground) of the nearest open water, where something floats that is no wider than twice this room and that far from what was put there before. None if there is no water"""
+        ground = self.ground(area)
+        taken = [(one["x"], one["y"]) for one in self.standing_there(area)] + [new[1] for new in self.new_ones]
+
+        def level(a, b):
+            over, floor = ground.surface(a, b, walk.lakes)
+            return over if over is not None and (floor is None or over > floor + 0.05) else None
+        tiles = sorted(((col + 0.5) * TILE, (row + 0.5) * TILE) for col in range(ground.width) for row in range(ground.height))
+        for middle in sorted(tiles, key=lambda at: math.dist(at, (x, y))):
+            here = [(middle[0] + a, middle[1] + b) for a in range(-4, 5) for b in range(-4, 5)]
+            if math.dist(middle, (x, y)) < 0.8 * TILE:
+                here.insert(0, (x, y))
+            for a, b in sorted(here, key=lambda at: math.dist(at, (x, y))):
+                if min((math.dist(spot, (a, b)) for spot in taken), default=apart) >= apart and (up := level(a, b)) is not None and all(
+                        level(a + room * math.cos(n), b + room * math.sin(n)) is not None for n in range(6)):
+                    return a, b, round(up - self.on_ground(area, a, b) + 0.02, 3)
+        return None
+
+    def wading(self, area, x, y):
+        """The nearest spot where somebody stands in water, if there is one with water all around, or None: where it is deep nobody can be, not even a fish"""
+        ground = self.ground(area)
+        spots = ((col * TILE + a, row * TILE + b) for col in range(ground.width) for row in range(ground.height) for a in range(1, 10, 2) for b in range(1, 10, 2))
+        those = [spot for spot in sorted(spots, key=lambda at: math.dist(at, (x, y))) if ground.wet(*spot) and ground.free(*spot)]
+        return next((spot for spot in those if all(ground.wet(spot[0] + a, spot[1] + b) for a, b in ((1.3, 0), (-1.3, 0), (0, 1.3), (0, -1.3)))), those[0] if those else None)
 
     def above_water(self, area, x, y):
         """The nearest spot where one can stand, if nobody can stand here and the ground here is more than a meter lower, else None"""

@@ -4311,3 +4311,5 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A frog that leaps and an octopus that dies sank into the ground** (`pond.lowest`): legs that stretch and arms that go limp reach lower than the body was lifted for. How deep the lowest joint would be is
   added to the height of the body, so a frog pushes itself off and nothing has to be tuned for each movement. Test: `test_nothing_goes_into_the_ground`.
 - **"An idol with the head of an octopus" brought an octopus, and "The Green Frog" a frog** (`farmyard.wanted`): a name in capitals, a part of an animal and a picture of one are none. Test: `test_who_is_still_missing`.
+- **Water lilies lay on the grass, and an octopus sat there** (`jobs.afloat`, `jobs.wading`, `walk.lakes`): a place was only ever looked for on the ground. What floats goes to the nearest water that one sees, at its
+  height, and an octopus to where one can stand in it. The walk map knows nothing of deep water, so the model of the tile is asked. The answer says so if there is none. Test: `test_afloat.py`.
