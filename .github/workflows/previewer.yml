@@ -37,7 +37,7 @@ jobs:
           ONLY_BRANCH: ${{ github.base_ref || github.ref_name }}
         run: python3 workflow_harness/what_changed.py github
   draws:
-    # covers: previewer toolset docs/wiki_*.py aurora_mcp vendor setup.cmd workflow_harness/all_tests.py workflow_harness/harness.py !aurora_mcp/*study/*.md !aurora_mcp/*guides/*.md
+    # covers: previewer toolset docs/wiki_*.py aurora_mcp vendor setup.cmd tools/pretend_*.py workflow_harness/all_tests.py workflow_harness/harness.py !aurora_mcp/*study/*.md !aurora_mcp/*guides/*.md
     name: Servers, page and a real picture
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'draws')
@@ -59,7 +59,7 @@ jobs:
       - name: A real browser draws a room
         run: runtime\python.exe workflow_harness\all_tests.py aurora_mcp/test_page.py
   hands:
-    # covers: previewer toolset docs/wiki_*.py aurora_mcp vendor setup.cmd workflow_harness/all_tests.py workflow_harness/harness.py !aurora_mcp/*study/*.md !aurora_mcp/*guides/*.md
+    # covers: previewer toolset docs/wiki_*.py aurora_mcp vendor setup.cmd tools/pretend_*.py workflow_harness/all_tests.py workflow_harness/harness.py !aurora_mcp/*study/*.md !aurora_mcp/*guides/*.md
     name: Somebody changes a module by hand in the toolset
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'hands')

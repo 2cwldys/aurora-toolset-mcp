@@ -98,6 +98,7 @@ Fast mode
 
 Mobile mode
 - The user says that they are away from the PC or on their phone, in any words? Call `mobile_mode(true)`, and do what it answers. It stays on until they are back: `mobile_mode(false)`.
+  At home they can also open our own toolset itself on the phone: File > On my phone, and only they can press that. Your previews and their "Make it" are there, too.
 - An answer then has a line `PHONE: file | words` whenever something new was saved: send them that file at once. In fast mode there is only one, at the end.
 - `preview` makes a page for the phone as well, with pictures only: a finger turns the thing, by day and by night, it moves, and one walks through an area. You put it up as a private artifact and keep it up to date.
 - What is new or shown gets numbers by itself. "Make #3 bigger" is tag 3 for your tools, as below "Tags".

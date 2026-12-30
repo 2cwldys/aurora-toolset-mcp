@@ -64,7 +64,8 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 .trouble { margin-bottom: 22px; padding: 13px 16px; border: 1px solid var(--bad); border-radius: 12px; white-space: pre-line; }
 
 /* ---- what an agent shows ---- */
-#agent { border-color: var(--edge); }
+#agent, #phone { border-color: var(--edge); }
+#phone.in { border-color: var(--gold); }
 #agent[aria-pressed=true] { background: var(--press); color: var(--light); }
 #agent.new::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
 #shown { position: fixed; z-index: 2; inset: 46px 0 0; width: 100%; height: calc(100% - 46px); border: 0; background: #12151c; }
@@ -384,7 +385,7 @@ textarea { resize: vertical; line-height: 1.4; }
 #right textarea { field-sizing: content; min-height: 5.6em; max-height: 19em; } /* as high as what stands in it */
 
 /* ---- the line in which one says something to one's agent: agentbar.js. It is as high whatever stands in it, or the picture above would jump ---- */
-#tells { display: grid; grid-template: 17px 34px / auto minmax(120px, 1fr) auto auto; align-items: center; gap: 4px 7px; grid-row: 3; padding: 6px 12px 9px; border-top: 1px solid var(--line); background: #181c26; }
+#tells { position: relative; z-index: 1; display: grid; grid-template: 17px 34px / auto minmax(120px, 1fr) auto auto; align-items: center; gap: 4px 7px; grid-row: 3; padding: 6px 12px 9px; border-top: 1px solid var(--line); background: #181c26; }
 #toldso { grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; min-width: 0; font-size: 12.5px; line-height: 17px; color: var(--soft); }
 #toldso span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #toldso::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentcolor; opacity: .55; }
@@ -580,6 +581,12 @@ dialog p + p { margin-top: 8px; }
 #ask .sides b { min-width: 48px; }
 #ask .packed p { margin: 9px 0; }
 #ask h3 { margin-top: 14px; font-size: 16px; }
+#ask .scans { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 18px; align-items: center; margin: 14px 0; }
+#ask .scans svg { display: block; width: 100%; height: auto; border-radius: 8px; stroke: none; } /* a line around each square, as the signs of the buttons have it, and no camera reads it */
+#ask .address { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: 13.5px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
+@media (max-width: 720px) { #ask .scans { grid-template-columns: minmax(0, 1fr); } #ask .scans svg { max-width: 250px; margin: 0 auto; } }
+#ask .inside { margin: 6px 0; padding-left: 20px; }
+.copies { position: fixed; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; }
 #ask select { width: auto; margin-left: 4px; }
 .field.worn .row > span { flex: none; width: 82px; font-size: 13px; color: var(--soft); }
 .field.worn .choose { flex: 1; min-width: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

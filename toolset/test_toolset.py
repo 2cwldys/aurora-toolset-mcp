@@ -55,8 +55,8 @@ while one := hears():
 '''
 
 
-@unittest.skipUnless(NODE, "Node.js is not here")
-class Page(unittest.TestCase):
+class Running(unittest.TestCase):
+    """The toolset with a pretend engine and without a window, for the tests here and in test_home.py"""
     def setUp(self):
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="toolset_", ignore_cleanup_errors=True))).resolve()
         (self.folder / "engine.py").write_text(ENGINE, "utf-8")
@@ -111,6 +111,9 @@ class Page(unittest.TestCase):
         thread.start()
         return found, thread
 
+
+@unittest.skipUnless(NODE, "Node.js is not here")
+class Page(Running):
     def test_only_who_knows_the_address_gets_in(self):
         with self.running():
             code, page, headers = self.ask(f"/{self.word}/")

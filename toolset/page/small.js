@@ -60,6 +60,9 @@ export function notice(words, { bad = false, long = 5000 } = {}) {
 
 export const quieten = () => $('notice').classList.remove('on');
 
+/** Whether it is on a phone, which came in through the door of home.mjs. What opens something on the computer isn't offered there */
+export const FAR = globalThis.document?.documentElement?.dataset?.far === 'yes';
+
 let busy = 0;
 /** What is at work stands above as long as it takes. words: "Opening ..." */
 export async function during(words, work) {
@@ -74,14 +77,15 @@ export async function during(words, work) {
   }
 }
 
+export const GONE = FAR ? 'The toolset is out of reach. It was closed on your computer, or the way in for phones was shut there. Under File > On my phone it has another code.' : 'The toolset is not there any more. Close this window and start it again.';
 async function got(answer) {
   if (!answer.ok) console.warn(`${answer.status} for ${answer.url.slice(0, 300)}`);
-  if (!answer.ok) throw new Error('The toolset is not there any more. Close this window and start it again.');
+  if (!answer.ok) throw new Error(GONE);
   const what = await answer.json();
   if (what.trouble) throw new Error(what.trouble);
   return what;
 }
-const lost = (err) => { console.warn(`No answer: ${err}`); throw new Error('The toolset is not there any more. Close this window and start it again.'); };
+const lost = (err) => { console.warn(`No answer: ${err}`); throw new Error(GONE); };
 /** A question that changes nothing is asked again before the toolset counts as gone */
 export const asks = (path, more) => oncemore(() => fetch(path, more)).catch(lost);
 
@@ -116,9 +120,11 @@ export async function lookOf(kind, code) {
   return [...tiles.flatMap(({ model, spots }) => spots.map(([x, y, z, turns]) => ({ model, at: [x, y, z], turn: turns * 90 }))), ...things];
 }
 
+/** This page among all that show the same module: another one hears what is done here, and this one needn't. The frame beside.js has the name of the page around it */
+export const ME = new URLSearchParams(globalThis.location?.search ?? '').get('page') ?? Math.random().toString(36).slice(2, 12);
 /** Something is done to the module, with a tool of the engine -> what it says. It throws what went wrong */
 export async function call(tool, given = {}, more = {}) {
-  const { text, wrong } = await got(await fetch('call', { method: 'POST', body: JSON.stringify({ tool, given, ...more }) }).catch(lost));
+  const { text, wrong } = await got(await fetch('call', { method: 'POST', body: JSON.stringify({ tool, given, page: ME, ...more }) }).catch(lost));
   if (wrong) throw new Error(text.replace(/^Error executing tool \w+: (?:\w+Error: )?/, ''));
   return text;
 }

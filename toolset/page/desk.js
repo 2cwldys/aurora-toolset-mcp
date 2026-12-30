@@ -29,7 +29,8 @@ import { Play } from './play.js';
 import { Preview } from './preview.js';
 import { Script } from './script.js';
 import { onceItDraws } from '../view/world.js';
-import { $, call, during, element, notice, quieten, read, reply, several } from './small.js';
+import { $, GONE, ME, call, during, element, notice, quieten, read, reply, several } from './small.js';
+import { door } from './onphone.js';
 import { OwnHak } from './ownhak.js';
 import { Tables } from './tables.js';
 import { Steer } from './steer.js';
@@ -305,6 +306,7 @@ async function renewed(says = true) {
   if (says) tell({ changed: true });
 }
 async function renewal() {
+  stale = false;
   forget();
   check.changed();
   await known();
@@ -614,6 +616,16 @@ async function taken(words) {
   notice(`Your agent: ${words.join('; ')}`, { long: 9000 });
 }
 
+let stale = false;
+/** Something was done in another window of this toolset, or on the phone. It is shown here as soon as nobody is in the middle of something: whoever types or answers a question keeps what they see */
+async function comesIn() {
+  if (!stale || !module || document.hidden || $('ask').open || document.activeElement?.matches('#right input:not([type=checkbox]), #right textarea, #read textarea')) return;
+  stale = false;
+  await inRow(() => renew());
+}
+document.addEventListener('focusout', () => setTimeout(() => comesIn().catch(wrong)));
+$('ask').addEventListener('close', () => comesIn().catch(wrong));
+
 let looks = false;
 let again = false;
 /** What has happened to the module meanwhile. One look after the other */
@@ -717,7 +729,7 @@ check.here = () => middle?.area ?? '';
 $('hand').addEventListener('click', () => handOver().catch(wrong));
 if (!BESIDE) { // the frame hears of it from here
   addEventListener('focus', () => look().catch(() => {}));
-  setInterval(() => look().catch(() => {}), 5000);
+  setInterval(() => { look().catch(() => {}); comesIn().catch(wrong); }, 5000);
 }
 kit($('kit'), (kind) => {
   preview.front(false);
@@ -814,12 +826,16 @@ function question({ number, words, answers }) {
   if (!box.open) box.showModal();
 }
 
-const news = BESIDE ? new EventTarget() : new EventSource('news'); // a question is asked once
+const SILENT = 5000; // milliseconds without an answer after which the toolset counts as gone. A phone that changes its Wi-Fi is back sooner
+const news = BESIDE ? new EventTarget() : new EventSource(`news?page=${ME}`); // a question is asked once
 news.addEventListener('message', ({ data }) => {
   const what = JSON.parse(data);
   if (what.shown !== undefined) preview.at(what);
   if (what.said) inRow(() => answered(what.said)).catch(wrong);
   if (what.written) written(what.written).catch(wrong);
+  if (what.home) door(what.home);
+  if (what.renewed) { stale = true; comesIn().catch(wrong); }
+  if (what.opened && what.opened !== module?.name) { $('ask').close(); beside.hide(); inRow(() => enter()).catch(wrong); }
   if (what.plays) play.goesOn(what.plays);
   if (what.agents) agentBar.at(what.agents);
   if (what.outside?.names) script.lies(what.outside.names);
@@ -829,7 +845,25 @@ news.addEventListener('message', ({ data }) => {
   if (what.far && $('work').classList.contains('busy')) $('work').textContent = `${what.far.words || 'At work'}${what.far.done ? ` (${Math.round(what.far.done * 100)} %)` : ''}`;
   if (what.ended) { notice(what.ended, { bad: true, long: 15000 }); ahead?.fell(); }
 });
-news.addEventListener('error', () => { if (news.readyState === EventSource.CLOSED) notice('The toolset is not there any more. Close this window and start it again.', { bad: true, long: 60000 }); });
+let silent = 0; // since when nobody answers. A browser goes on trying, and says nothing about it
+const gone = () => notice(GONE, { bad: true, long: 3600000 });
+news.addEventListener('error', () => {
+  if (news.readyState === EventSource.CLOSED) { gone(); return; }
+  silent ||= Date.now();
+  setTimeout(() => { if (silent && Date.now() - silent >= SILENT) gone(); }, SILENT);
+});
+let listened = false;
+news.addEventListener('open', () => {
+  if (silent && $('notice').textContent === GONE) quieten();
+  silent = 0;
+  if (listened) { stale = true; comesIn().catch(wrong); } // a phone that slept: nobody told it what happened meanwhile
+  listened = true;
+});
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden) return;
+  if (news.readyState === EventSource.CLOSED) { if ((await fetch('read/now').catch(() => ({}))).ok) location.reload(); return; } // it gave up while it slept, and the toolset is there
+  comesIn().catch(wrong);
+});
 
 const { opened } = await during('Starting', read('modules')).catch(() => ({})); // an empty window without a word looks broken
 await (BESIDE ? enter(`area:${BESIDE}`) : opened ? enter() : modules()).catch(wrong);

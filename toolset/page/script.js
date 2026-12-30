@@ -1,6 +1,6 @@
 // A script in the middle: its code to be written, with colors, line numbers and the functions of the game at hand. It is written and compiled with F7 or Ctrl+S, and when one leaves it: then the lines that the
 // compiler doesn't understand stand below it, and a click goes there. What the compiler and the engine say of it comes from make_script, which an agent calls, too
-import { $, element, notice, outside, quieten, read } from './small.js';
+import { $, FAR, element, notice, outside, quieten, read } from './small.js';
 import { Trial } from './try.js';
 
 const WORDS = /\/\/.*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|\b\d+(?:\.\d+)?f?\b|#include\b|\b[A-Za-z_]\w*\b/g;
@@ -133,7 +133,7 @@ export class Script {
     this.goes.addEventListener('click', () => this.tries());
     const seek = element('button', 'Find', { type: 'button', title: 'Find and replace in this script (Ctrl+F, F3 for the next one). Ctrl+/ makes the marked lines a comment' });
     seek.addEventListener('click', () => this.seek(this.finder.hidden));
-    this.other = element('button', 'Other editor', { type: 'button' });
+    this.other = element('button', 'Other editor', { type: 'button', hidden: FAR }); // it opens on the computer
     this.other.addEventListener('click', () => this.lends().catch((err) => notice(err.message, { bad: true })));
     this.lies();
     bar.append(this.save, this.goes, seek, this.other, this.help);

@@ -1556,7 +1556,7 @@ Reading needs no net and sends nothing: the pages come from the copy of this pro
 
 ## On a narrow screen
 
-Is the window as narrow as a phone, one part fills it: the tree, the picture or the settings. The bar at the bottom changes between them, and below each name stands what is chosen. Whoever chooses something in the tree is led to the picture by itself. All that the wide window can is there, too:
+Is the window as narrow as a phone, or are you [on your phone](#on-your-own-phone-at-home), one part fills it: the tree, the picture or the settings. The bar at the bottom changes between them, and below each name stands what is chosen. Whoever chooses something in the tree is led to the picture by itself. All that the wide window can is there, too:
 
 <img src="../../docs/images/toolset_narrow.webp" alt="The toolset on a narrow screen, four times: a harbor seen from above between two bars that go sideways, a palette in which somebody looks for a well, the harbor with the button Put it here below it, and the settings of the area" width="100%">
 
@@ -1579,7 +1579,25 @@ Is the window as narrow as a phone, one part fills it: the tree, the picture or 
 | Undo | The arrow at the top |
 | Check, hand over, get help | Above the tree |
 
-The window still opens only on the computer it runs on: a phone in your hand doesn't reach it. When you are away, [mobile mode](previewer.md#on-your-phone) shows you pictures, and you say what shall change.
+## On your own phone, at home
+
+Build from the sofa. Your phone shows the same module as the window on your computer, with all that you can do there, and what one of the two changes is on the other one at once.
+
+<img src="../../docs/images/toolset_onphone.webp" alt="At the left the toolset on a computer with a small window On my phone: a square picture to scan, the address below it, and three buttons, Back, Shut it and Another code. At the right the same tavern on a phone, with the bar of things to put above it and the line for the agent below" width="100%">
+
+1. On your computer press **File**, then **On my phone**, then **Show the code**.
+2. Windows may ask once whether *Node.js* may be reached. Allow it for **private networks**, and only for those.
+3. Hold the camera of your phone over the code, and open what it finds. That is all: the phone is in.
+
+- **What your agent shows** is behind **Preview** on the phone, too, and **Make it** works from there.
+- **You go on where you are.** Nobody takes a word away that you are just writing: what the other one changed comes in once you are done with it.
+- **Phone** stands at the top of the window as long as a phone can get in. Press it to see who is in, for a second phone's code, or to **shut it**.
+- What opens something on your computer stays there: *Play it in the game*, *Other editor* and the start of the local agent.
+- Speaking works with the microphone on your phone's own keyboard.
+
+**Who can get in?** Only a device in your home network that has scanned the code. Each code lets in one phone, for ten minutes. From the internet nobody is answered, and in a network that Windows calls *public*, such as a hotel's, it doesn't open at all. It is shut when you start the toolset, and again when you close its window on your computer. The way between the two is not encrypted, as with most devices at home, so do it only where you trust the others in your Wi-Fi.
+
+Away from home? [Mobile mode](previewer.md#on-your-phone) shows you pictures in the chat, and you say what shall change.
 
 ## Armor and weapons from Blender
 
@@ -1613,6 +1631,15 @@ The Aurora toolset, Moonglow or another editor saved the same file. Nothing is w
 <summary><b>The window doesn't open</b></summary>
 
 `toolset.cmd` says an address in its own window. Open that in any browser: it is the same page. The address only works on this computer, and only as long as the toolset runs.
+</details>
+
+<details>
+<summary><b>The phone finds nothing under the code</b></summary>
+
+- **Are both in the same network?** A phone on mobile data isn't, and the Wi-Fi for *guests* of many routers keeps its devices apart.
+- **Did you say no when Windows asked about Node.js?** Then Windows keeps the phone out. In Windows: *Privacy & security > Windows Security > Firewall & network protection > Allow an app through firewall*, and there *Node.js*, with the tick at *Private*.
+- *"Windows calls the network public"*: at home, choose *Private network* in Windows under *Network & internet*, at your connection.
+- *"This code has been used already, or it is too old"*: press **Another code** on your computer.
 </details>
 
 ## For agents

@@ -1,11 +1,13 @@
 // The File window: the module under another name, how it was earlier, and .erf files in and out. Nothing is written before the last button of each
-import { call, during, element, notice, read, sayings } from './small.js';
+import { FAR, call, during, element, notice, read, sayings } from './small.js';
 import { whoWorks } from './crew.js';
 import { gallery } from './gallery.js';
 import { folder } from './gitfolder.js';
 import { together } from './together.js';
 import { show } from './handover.js';
 import { inTheGame } from './realgame.js';
+import { onPhone } from './onphone.js';
+import { copied as copies } from '../view/copied.js';
 import { options } from './options.js';
 
 const MOST = 150; // rows that are shown at once. The search finds the others
@@ -48,6 +50,7 @@ export const WAYS = [
   ['Pack it for players', 'A folder and a .zip with all that the module needs, and a text for them'],
   ['Play it in the game', 'Neverwinter Nights starts with it, in a window of its own'],
   ['Play it with others', 'Friends on your server get your haks by themselves, or a server of its own on Linux'],
+  ['On my phone', 'This same toolset on your phone, at home: scan a code, and it is there'],
   ['A folder for git', 'Every part of it as text: who has changed what, and several people on one module'],
   ['Who works where', 'Which area is whose for now, if several of you build on it'],
   ['Compile all scripts', 'As after a change in one that others take in'],
@@ -58,14 +61,17 @@ export const WAYS = [
   ['What you can make', 'All of it in pictures, with the sentences that one says for it'],
   ['Another module', 'All modules of your game, and a new one']];
 
+const ON_THE_COMPUTER = ['Play it in the game', 'On my phone']; // what a phone can't do from where it is
+
 /** on: {name of the module, does(tool, given, hand), open(name), back(moment), modules(), go(key), renew(), all(), areas(), crewed(): who works where is another now}. at: one of WAYS that is wanted at once */
 export function files(on, at = '') {
   const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
   const home = () => files(on);
   const list = element('div', undefined, { className: 'ways' });
-  const runs = [another, earlier, bring, give, pack, () => inTheGame(home), () => together(home, pack), () => folder(on, home), () => whoWorks(on, home), compiled, idle, round, messages, () => options(home), () => gallery(home, on.wish), on.modules, on.all];
+  const runs = [another, earlier, bring, give, pack, () => inTheGame(home), () => together(home, pack), () => onPhone(home), () => folder(on, home), () => whoWorks(on, home), compiled, idle, round, messages, () => options(home), () => gallery(home, on.wish), on.modules, on.all];
   if (at) { Promise.resolve(runs[WAYS.findIndex(([title]) => title === at)]()).catch(wrong); return; }
   for (const [n, [title, words]] of [...WAYS, ['All that you can do now', 'In one list, to be found by a word (Ctrl+K)']].entries()) {
+    if (FAR && ON_THE_COMPUTER.includes(title)) continue;
     const run = runs[n];
     const one = element('button', undefined, { type: 'button' });
     one.append(element('b', title), element('span', words));
@@ -151,7 +157,7 @@ export function files(on, at = '') {
   /** The messages at the lower edge go after some seconds. Here all of them stay */
   function messages() {
     const rows = sayings.map(([when, words, bad], n) => [n, words, `${when.toTimeString().slice(0, 5)}${bad ? ', it went wrong' : ''}`]);
-    const copied = ([, words], one, drawn) => { if (drawn) one.title = 'A click copies it'; else navigator.clipboard?.writeText(words).then(() => { one.lastChild.textContent = 'copied'; }, () => {}); };
+    const copied = ([, words], one, drawn) => { if (drawn) one.title = 'A click copies it'; else copies(words).then(() => { one.lastChild.textContent = 'copied'; }, () => {}); };
     show('What was said', [...listed(rows, copied, 'Search in it', 'Nothing yet. What the program says stands at the lower edge for some seconds, and then here.')], [['Back', home], ['Close', null]]);
   }
 

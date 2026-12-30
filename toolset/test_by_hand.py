@@ -1,6 +1,7 @@
 """Somebody works in the window of the toolset: the real page in a real browser without a window, with the real engine on a module of a made-up game. So what stands on the page as done is done in the file,
 on any computer and on GitHub. What goes from the page to the engine and back is tested in test_toolset.py, and what the engine says in aurora_mcp/test_panels.py."""
 import array
+import base64
 import contextlib
 import io
 import json
@@ -21,6 +22,7 @@ HERE = Path(__file__).resolve().parent
 ENGINE = HERE.parent / "aurora_mcp"
 sys.path.insert(0, str(ENGINE))
 import find_game  # noqa: E402,F401  must come before nwn.environ is used
+from PIL import Image  # noqa: E402
 from nwn import gff  # noqa: E402
 from nwn.nwscript.comp import Compiler  # noqa: E402
 from nwn.types import GenderedLanguage  # noqa: E402
@@ -39,6 +41,7 @@ import test_smallgame  # noqa: E402
 import test_spelling  # noqa: E402
 import wavebox  # noqa: E402
 sys.path.append(str(HERE.parent / "tools"))
+import pretend_camera  # noqa: E402
 import pretend_hex  # noqa: E402
 from module_check import load_gff, packed, read_module  # noqa: E402
 
@@ -282,6 +285,7 @@ class ByHand(unittest.TestCase):
             self.assertIn("SHOWN ONLY", saw["answers"][1])
             self.assertEqual(said("begins"), [False, False, "area:hall", 2, people])
             self.assertEqual(said("shows"), [True, True, "area:hall", chests, people])
+            self.assertEqual(saw["over"], [], "nothing lies on its buttons")
             self.assertEqual(said("later"), [False, True, "area:hall", chests, people])
         with self.subTest("it is the page of the browser, to the dot"):
             self.assertGreater(len(saw["alone"]), 30)
@@ -412,6 +416,29 @@ class ByHand(unittest.TestCase):
                 break
             time.sleep(0.1)
         self.assertEqual(begun, [["+TestNewModule", "yard_agent"], ["+LoadNewModule", "yard_agent"]])
+
+    def test_the_same_module_is_built_on_a_phone(self):
+        home = json.dumps([{"name": "Home", "address": "127.0.0.1", "netmask": "255.0.0.0"}])  # only this computer itself: a real network would ask the firewall
+        saw, _ = self.seen("with_onphone.mjs", json.dumps([sys.executable, "-X", "utf8", "FOLDER/agent.py", str(ENGINE), "FOLDER/data"]), "FOLDER/data/where.txt", around=lambda folder: {"TOOLSET_HOME": home})
+        self.assertEqual([one for one in saw["errors"] if "news" not in one], [])
+        with self.subTest("the window shows the way in, and that it is open"):
+            self.assertTrue(saw["hidden"] and saw["bar"] and saw["end"])
+            self.assertRegex(saw["asks"], r"(?s)^On my phone\n.*same home network.*private networks.*\n+Back\nShow the code$")
+            with Image.open(io.BytesIO(base64.b64decode(saw["scan"]))) as picture:  # a rule of the page once drew a line around each square, and then no camera could read it
+                self.assertIn(pretend_camera.read(pretend_camera.seen(picture)), saw["code"].replace("\n", ""))
+            self.assertRegex(saw["code"], r"(?s)http://127\.0\.0\.1:\d+/[\w-]{24}/\n.*one phone and for ten minutes.*\n+Back\nShut it\nAnother code$")
+        with self.subTest("the phone has the same module, without what opens something on the computer"):
+            self.assertEqual(saw["phone"], {"own": True, "bar": False, "microphones": 0, "wide": True})
+            self.assertIn("Play it with others", saw["files"])
+            self.assertFalse({"Play it in the game", "On my phone"} & {*saw["files"]})
+        with self.subTest("each sees what the other one does, and nobody loses the word that they are writing"):
+            self.assertEqual(saw["typing"], {"field": "half a wor", "there": False})
+            self.assertEqual(len(saw["after"]), len(saw["before"]))
+            self.assertTrue(all(any(name in one for one in saw["after"]) for name in ("Chest of the phone", "Chest of the window")), saw["after"])
+        with self.subTest("what the agent shows is seen and made there"):
+            self.assertEqual((saw["shown"], saw["over"]), ("shown/#whole", []), "nothing lies on its buttons")
+            self.assertTrue(any("Mirna" in one for one in saw["people"]))
+        self.assertIn("The toolset is out of reach", saw["shut"])
 
     def test_a_module_is_made_ready_for_friends_and_for_a_server(self):
         saw, folder = self.seen("with_friends.mjs", before=lambda files: files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "oak")}, haks={"oak*": {"oak_chest.utp": test_haklist.chest("Oak Chest")}})

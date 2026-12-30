@@ -2,6 +2,7 @@
 // "sharing" and "nwnx" with the tools that an agent has. Here is what they answer, in steps, with a button beside each line that is typed elsewhere
 import { $, call, during, element, notice } from './small.js';
 import { show } from './handover.js';
+import { copied } from '../view/copied.js';
 
 const LINE = /^(.*?)((?:nwserver -module|deltapatcher (?:project|--project)|scp -r|ssh |cd |bash server\.sh start$).*?)(?: {2,}\((.+)\))?$/; // what is typed elsewhere, at the end of a line
 
@@ -14,7 +15,7 @@ export function told(said) {
     for (const part of before.split(/(https:\/\/github\.com\/[\w/.-]*\w)/)) one.append(part.startsWith('https://') ? element('a', part, { href: part, target: '_blank', rel: 'noopener' }) : part);
     if (!code) return one;
     const line = element('div', undefined, { className: 'line' }), copy = element('button', 'Copy', { type: 'button' });
-    copy.addEventListener('click', async () => { await navigator.clipboard.writeText(code); copy.textContent = 'Copied'; });
+    copy.addEventListener('click', async () => { await copied(code); copy.textContent = 'Copied'; });
     line.append(element('pre', code), copy);
     one.append(line, more ? element('p', `${more[0].toUpperCase()}${more.slice(1)}.`, { className: 'note' }) : '');
     return one;

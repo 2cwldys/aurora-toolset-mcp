@@ -54,6 +54,7 @@ drive(async ({ call, run, shot, go, says }) => {
   await sleep(1500);
   out.shows = await state();
   await shot('with_agent_1');
+  out.over = await run("const { left, top, width, height } = $('shown').getBoundingClientRect(), all = []; for (let y = 4; y < height; y += 12) for (let x = 4; x < width; x += 24) { const one = document.elementFromPoint(left + x, top + y); if (one !== $('shown')) all.push(one?.id || one?.className || one?.tagName); } return [...new Set(all)]"); // what lies on that page
   const { width, height } = await run("const { width, height } = $('shown').getBoundingClientRect(); return { width, height }");
   out.framed = await inside(SEEN);
   const title = await inside("return document.querySelector('#title').innerText");

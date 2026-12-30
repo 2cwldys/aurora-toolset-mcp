@@ -155,8 +155,7 @@ export function withButtons(page, calls) {
     const call = Object.hasOwn(calls, code.textContent.trim()) && calls[code.textContent.trim()];
     if (call) (code.closest('pre') ?? code).after(button(tries.words, tries.title, () => tries.does(...call, code.textContent.trim())));
   }
-  const copied = { words: 'Copy', title: 'Copy these words, and say them to your agent', does: (words) => navigator.clipboard.writeText(words) };
-  const way = says ?? copied;
+  const way = says ?? { words: 'Copy', title: 'Copy these words, and say them to your agent', does: copied };
   for (const head of page.querySelectorAll('h2')) {
     if (!/^Say it like this/.test(head.textContent)) continue;
     for (let next = head.nextElementSibling; next && next.tagName !== 'H2'; next = next.nextElementSibling) {

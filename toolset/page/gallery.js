@@ -2,6 +2,7 @@
 // by itself. It is read out of the pages of the wiki, see aurora_mcp/gallery.py
 import { $, during, element, notice, read } from './small.js';
 import { show } from './handover.js';
+import { copied } from '../view/copied.js';
 
 const HERE = { people: 'Somebody', faces: 'Somebody', dressing: 'Somebody', monsters: 'Somebody', own_things: 'Something', weapons: 'Something', armor: 'Something' }; // made without any agent, with this button below the palette
 
@@ -34,7 +35,7 @@ export async function gallery(back, wish, at = '') {
     const list = element('ul', undefined, { className: 'says' });
     for (const [words, what] of says) {
       const row = element('li'), take = (label, hint, does) => { const button = element('button', label, { type: 'button', title: hint }); button.addEventListener('click', does); return button; };
-      row.append(element('q', words), ...(what ? [element('span', what)] : []), take('Copy', 'To say it to your agent', async (event) => { await navigator.clipboard.writeText(words); event.target.textContent = 'Copied'; }),
+      row.append(element('q', words), ...(what ? [element('span', what)] : []), take('Copy', 'To say it to your agent', async (event) => { await copied(words); event.target.textContent = 'Copied'; }),
         ...(wish && HERE[name] ? [take('Use it here', `It comes into the box below the palette. Then press "${HERE[name]}"`, () => { $('ask').close(); wish(words); })] : []));
       list.append(row);
     }

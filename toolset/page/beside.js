@@ -1,7 +1,7 @@
 // Another area beside the one in the middle. It is this same page once more, in a frame and with nothing but the picture. So one puts, moves and turns things there as here, and the list at the left
 // and the settings at the right are for both. The two tell each other what is chosen, what hangs at the mouse, what Ctrl+C has kept, and that something was changed
 import * as THREE from 'three';
-import { $, element } from './small.js';
+import { $, ME, element } from './small.js';
 
 /** The file name of the area, if this page is the one in the frame */
 export const BESIDE = window.parent === window ? '' : new URLSearchParams(location.search).get('beside') ?? '';
@@ -72,7 +72,7 @@ export class Beside {
     if (code === this.area) return;
     this.area = code;
     this.frame?.remove();
-    this.frame = element('iframe', undefined, { title: 'Another area', src: `./?beside=${encodeURIComponent(code)}` });
+    this.frame = element('iframe', undefined, { title: 'Another area', src: `./?page=${ME}&beside=${encodeURIComponent(code)}` });
     this.box.prepend(this.frame);
     this.box.hidden = false;
     $('middle').toggleAttribute('data-beside', true);

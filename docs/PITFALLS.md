@@ -3007,6 +3007,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **Over plain http a browser gives a page less** (`previewer/page/copied.js`): on a phone in the home network there is no `navigator.clipboard`, no microphone and no `crypto.subtle`, for only this
+  computer and https count as safe. Whoever writes something for the page doesn't call these without another way. And a line of news that breaks is tried again by the browser for ever, without a word:
+  after some seconds the page says itself that nobody answers
+- **The line for the agent lay over "Make it"** (`look.css`): its box has a `z-index` of its own, so that it can grow over the picture, and so it also came through the page that the agent shows. A
+  part that lifts something out of itself keeps that inside with a `z-index` of its own (`#tells { position: relative; z-index: 1 }`). Whoever lays a page over others asks at many points what is
+  really in front there (`elementFromPoint`). Tests: `test_what_an_agent_shows_and_makes_appears_there`, `test_the_same_module_is_built_on_a_phone`
+- **A picture to scan that no camera could read** (`look.css`, `scancode.js`): each square was right, compared with another maker of such codes, and all its tests were green. On the page a rule for
+  the signs of the buttons (`svg { stroke: currentcolor }`) drew a line around each square, and it was one gray blot. What is made for an eye or a camera is tested as it stands on the screen, with the
+  styles of the page: the click test takes a picture of the code and reads it (`tools/pretend_camera.py`). Test: `test_the_same_module_is_built_on_a_phone`
 - **A test that starts the user's game** (`aurora_mcp/realgame.py: command`): whatever can start a program that comes up in front of somebody has to refuse by itself in a trial, and not only when each
   test remembers to stop it. Here it does so with `AURORA_TRIAL` or `AURORA_PREVIEW=address`, and `AURORA_GAME` names a stand-in that writes down how it was called. The question to the user belongs
   into the tool, too: one yes is for one start. Tests: `test_the_game_starts_only_after_a_yes_and_each_time_anew`, `test_what_stands_in_the_way_is_said_and_nothing_starts`.

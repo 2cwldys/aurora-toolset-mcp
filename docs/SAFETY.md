@@ -66,6 +66,14 @@ built, if it is stuck and nothing on this computer tells, and the painter for im
 - **Only free sounds:** in the public domain, or free if the author is named. The list goes along in your hak as `credits.txt`.
 - **Never at all?** Say "never go online", or write `sounds: offline`, `web: offline` `image help: off`, `natural voices: off`, `real instruments: off` and `voice input: off` into `settings.txt`. "Always" is the line `online free sounds`, `online toolset faults`, `online look up`, `fetch the painter`, `fetch the voice actors`, `fetch the voices` or `fetch the instruments` in `permissions.txt`: delete it to be asked again.
 
+## Your phone, in your home network
+- **Closed until you open it.** The toolset of our own answers only this computer. A phone gets in when you press *File > On my phone* in its window, and an agent can't press that for you.
+- **Only from your home.** It listens on the address that your computer has in your home network, never on one of the internet, and whoever calls from another network gets no answer. In a network that Windows calls public it doesn't open.
+- **One code, one phone.** The code that you scan counts once and for ten minutes. The phone then has a key of its own, which no address shows. In the window you see who is in.
+- **It ends** with *Shut it*, and always when you close the window on your computer.
+- **Not encrypted.** Within your Wi-Fi it is plain http, so somebody who already sits in your network and listens there could read along. Don't open it where you don't trust the others.
+- **What a phone can't do:** start the game, an editor or an agent on your computer, or let another phone in.
+
 ## Your microphone
 - **It listens only between two presses of yours** on the microphone beside a box, two minutes at most, and also ends when you look at another page. While it does, the button is red. Your browser asks you first, too.
 - **Your voice stays on your computer.** The recording goes from the page to the server on this computer, Hex writes it down there, and then the file is deleted, also if something went wrong. The speech recognition that is built into browsers is never used: it sends your voice
