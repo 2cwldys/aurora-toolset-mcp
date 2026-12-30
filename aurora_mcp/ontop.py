@@ -35,11 +35,21 @@ def away(thing, spot):
     return math.dist((a, b), (min(max(a, x1), x2), min(max(b, y1), y2)))
 
 
+HIGH = 4.2  # m: up to here somebody may have put something with a ladder
+
+
+def top_of(thing):
+    """(height, box) of what things are put on: the top of a table, and that of a case, a chest of drawers or a shelf where nothing lower is free above. None without any"""
+    if thing.role not in ("bookcase", "sideboard"):
+        return thing.piece.top
+    return max(((high, box) for high, box in thing.piece.tops if high <= HIGH and min(box[2] - box[0], box[3] - box[1]) > 0.25), default=None, key=lambda one: one[0])
+
+
 def free_spot(thing, piece, things, near=None):
     """The free spot on a Thing for something with the shape of this Piece: the closest to near, or to the middle -> (x, y), or None. things: all that stands there"""
-    if not thing.piece.top:
+    if not top_of(thing):
         return None
-    high, (x1, y1, x2, y2) = thing.piece.top
+    high, (x1, y1, x2, y2) = top_of(thing)
     half = max(piece.wide, piece.deep) / 2
     if min(x2 - x1, y2 - y1) < 1.4 * half:
         return None
@@ -70,5 +80,5 @@ def put(thing, piece, things, near=None, many=1):
     for _ in range(many):
         if not (spot := free_spot(thing, piece, [*things, *out], near)):
             break
-        out.append(Thing(piece, "", *spot, thing.floor, thing.up + thing.piece.top[0] - piece.box[2], (360 - piece.turn) % 360))
+        out.append(Thing(piece, "", *spot, thing.floor, thing.up + top_of(thing)[0] - piece.box[2], (360 - piece.turn) % 360))
     return out

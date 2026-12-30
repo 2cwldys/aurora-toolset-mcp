@@ -20,11 +20,13 @@ TILE = 10
 PLACES = r"castle|palace|keep|manor|mansion|house|cottage|hut|temple|church|chapel|cathedral|crypt|tomb|dungeon|cave|cavern|mine|sewer|tower|inn|tavern|fort(?:ress)?|city|barn|ship"
 AREA = re.compile(rf"\b(?:(?:{PLACES})(?:'s)?\s+(?:interior|inside)|(?:inside|interior)\s+of\s+(?:an?|the)\s+(?:{PLACES})|(?:{'|'.join(('caves?', 'caverns?', 'mines?', 'sewers?', 'dungeons?', 'underdark'))}))\b", re.I)
 DOORS = re.compile(r"\b(?:doors?|portcullis(?:es)?|trap ?doors?)\b", re.I)
-AT = re.compile(r"\s+(?:who |that |which )?(?:(?:is|are|stands?|lies|lie|hangs?|burns?)\s+)?(on|upon|beside|next to|near|close to|around|behind|in front of|before|under)\s+(?:the |an? |his |her |its |their |each |every )?([\w'-]+(?: (?!(?:and|or|but|with|in|on|at|by|near|for|from|to|of|who|that|which|so|while)\b)[\w'-]+)?)", re.I)
+OF_WHOM = r"(?:\s+of\s+(?:(?:the|an?|his|her|its|their|our)\s+)?(?:(?!(?:hangs?|stands?|is|are)\b)[\w'’-]+\s*?){1,4}?)?"  # "a portrait of the late headmaster Corwin hangs above the fireplace"
+AT = re.compile(rf"{OF_WHOM}" r"\s+(?:who |that |which )?(?:(?:is|are|stands?|lies|lie|hangs?|burns?)\s+)?(on|upon|beside|next to|near|close to|around|behind|in front of|before|under|above|over)\s+(?:the |an? |his |her |its |their |each |every )?([\w'-]+(?: (?!(?:and|or|but|with|in|on|at|by|near|for|from|to|of|who|that|which|so|while)\b)[\w'-]+)?)", re.I)
 HALLS = re.compile(rf"(?<![\w'’-])(?P<words>(?:the|an?|his|her|its|their|{demands.NUMBER.pattern})\s+(?:(?!(?:town|city|village|guild|and|or|of|in|with|the|an?)\b)[a-z'’-]+\s+){{0,3}}?(?:halls?|chambers?|vaults?|cells?|rooms?)\b"
                    rf"(?:\s+of\s+(?:the|his|her|their|an?)\s+[a-z'’-]+(?:\s+(?:chief|king|queen|lord|lady|master|priest|captain|leader|mother|witch))?)?)(?![\w'’-])", re.I)
-REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over|around|facing|to|through|from)\s+(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:[\w-]+\s+)?$", re.I)  # "sits at the table" asks for sitting
-APART = {"on": 1.8, "upon": 1.8, "under": 2.5}  # meters. All else is near when it is
+REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over|above|around|facing|to|through|from)\s+(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:[\w-]+\s+)?$", re.I)  # "sits at the table" asks for sitting
+SITS_BEHIND = re.compile(r"\bbehind\s+(?P<thing>an?\s+(?:(?!(?:and|of|with|or)\b)[a-z-]+\s+){0,2}(?:tables?|desks?))\b", re.I)
+APART = {"on": 1.8, "upon": 1.8, "under": 2.5, "above": 2.5, "over": 2.5}  # meters. All else is near when it is
 NEAR = 5
 EATEN = r"stew|steak|soup|chicken|turkey|vegetables|sausages?|ham|fish"  # a plate with stew is called a plate, but there is food on it
 SAME = {"flowers": "flower bed", "table": "long table|round table|side table", "chair": "armchair|bench|stool", "bench": "chair|armchair", "bed": "large bed|bunk", "rug": "round rug|runner", "runner": "rug", "banner": "great banner", "statue": "great statue",
@@ -56,6 +58,12 @@ def named(text):
         if all(hit.end() <= a or hit.start() >= b for a, b in found) and not REFERS.search(low[:hit.start()]):
             found.append(hit.span())
     return sorted(found)
+
+
+def whose(words, so_far):
+    """The Demand for the person that these words mean, or None: "the judge" and "Harrow" are Judge Harrow"""
+    first = words.lower().split()[0]
+    return next((one for one in so_far if one.kind == "person" and first in {part for name in demands.known_as(one) for part in name.lower().split()}), None)
 
 
 def hears(wish, so_far=()):
@@ -106,9 +114,15 @@ def hears(wish, so_far=()):
         place = None if place and HIM.match(place[2]) else place  # who "him" is, a sentence before said
         what = words if not place else wish[begin:place.end()]
         out.append(Demand(words, "thing", 0 if no else demands.number(words, wish[start:end].lower()), start=begin, how="" if no else f'furnish(area="AREA", what="{what}")\nmake_thing(what="{what}", area="AREA")'))
-        if place and not no and (items_like(place[2]) or any(place[2].lower().startswith(noun.words.lower().split()[-1]) for noun in so_far if noun.kind == "person")):
+        if place and not no and (items_like(place[2]) or whose(place[2], so_far)):
             till = place.end() if items_like(place[2].split()[-1]) or " " not in place[2] else place.start(2) + len(place[2].split()[0])
             out.append(Demand(wish[place.start(1):till], "thing", about=words, start=place.start(1), how=f'furnish(area="AREA", what="{wish[begin:till]}")'))
+    for hit in SITS_BEHIND.finditer(wish):  # "a judge sits between two guards behind a high table": nobody asks for the table in any other way
+        his = next((one for one in reversed(so_far) if one.kind == "doing" and one.start < hit.start() and one.about and not re.search(r"[.;!?\n]", wish[one.start:hit.start()])), None)
+        noun = furniture.one_of(hit["thing"].lower().split()[-1])
+        alone = his and not any(one.kind == "person" and one.words == his.about and one.many > 1 for one in so_far)
+        if alone and not any(one.kind == "thing" and not one.about and re.search(rf"\b{noun}s?\b", one.words, re.I) for one in (*so_far, *out)):
+            out.append(Demand(hit["thing"], "thing", start=hit.start("thing"), how=f'furnish(area="AREA", what="{hit["thing"]} before {re.sub(r"^(?:an?) ", "the ", his.about, flags=re.I)}")'))
     for hit in DOORS.finditer(wish):
         if free(*hit.span()) and not REFERS.search(wish[:hit.start()]):
             start = demands.whole(wish, hit.start())
@@ -245,7 +259,7 @@ def thing_checked(demand, plan, files, areas):
         others = [(area, Item(entry)) for area, entry in demands.meant(place[2], files, areas)]
         if not there or not others:
             return MISSING, f"no {(demand.about if not there else place[2])} there"
-        good = any(area == where and item.entry is not one.entry and math.dist(item.at, one.at) <= most and (how not in ("on", "upon") or item.up > one.up + 0.2) for area, item in there for where, one in others)
+        good = any(area == where and item.entry is not one.entry and (math.dist(item.at, one.at) <= most or how == "behind" and at_the_back(item, one)) and (how not in ("on", "upon") or item.up > one.up + 0.2) for area, item in there for where, one in others)
         return (THERE, "") if good else (WRONG, "it stands somewhere else")
     wanted = demands.LEAVE_OUT.sub("", re.sub(r"^(?:no|without(?: any)?)\s+", "", demand.words, flags=re.I))
     its = items_like(wanted)
@@ -257,6 +271,15 @@ def thing_checked(demand, plan, files, areas):
     if any(plan.tileset(area).interior and any(its_name(roomsense.ready(plan.land(area), tiles), wanted) for tiles in roomsense.found(plan.land(area)).values()) for area in areas):
         return None  # a ready-made room may hold it: that is a part of its tile, and no file lists it
     return MISSING, f"only {have} of {demand.many}" if have else "nothing there is one"
+
+
+def at_the_back(item, one):
+    """Whether something hangs on the wall that one sees behind somebody: that may be the other end of a hall, and nothing is more behind them"""
+    if "XOrientation" not in one.entry or not item.roles & {*interiors.HANGING}:
+        return False
+    x, y = -float(one.entry["XOrientation"]), -float(one.entry["YOrientation"])
+    dx, dy, far = item.at[0] - one.at[0], item.at[1] - one.at[1], math.dist(item.at, one.at)
+    return far < 40 and dx * x + dy * y > 0 and abs(dx * y - dy * x) <= interiors.ASTRAY + 1
 
 
 def its_name(ready, words):

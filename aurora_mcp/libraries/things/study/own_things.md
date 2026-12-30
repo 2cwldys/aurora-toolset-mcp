@@ -42,7 +42,7 @@ A good sentence says what it is, what it is made of, and what is special about i
 | Village and road | well, fountain, market stall, tent, cart, sign, signpost, noticeboard, fence, gate, wall, arch, stairs, platform, barricade |
 | Graves and temples | altar, pedestal, obelisk, pillar, broken pillar, sarcophagus, coffin, gravestone, grave cross, painted cross |
 | A feast, a farm, a stage | maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery, rose arch, winch, wig, herbs, sledge, hammock |
-| A yard, a harbor, a house | barrier, boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock, pool, bathtub, cradle, trapdoor, parcel, pillow |
+| A yard, a harbor, a house | barrier, boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock, mantel clock, pool, bathtub, cradle, trapdoor, parcel, pillow |
 | Small things for a table | coin stacks, playing cards, dice |
 | Work | anvil, ladder, wheel, lever, bell, target, cage, pickaxe, shovel |
 | Nature and magic | boulder, ore, stalagmite, mushroom, log pile, hay bale, heap, crystal, gem, orb, portal, book |

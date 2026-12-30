@@ -70,7 +70,27 @@ def shape_of(model, haks=()):
     return box, tuple((high, where) for high, _, where in sorted(flat, key=lambda one: -one[1])[:6])
 
 
-tilebook.forget += [shape_of]
+@functools.lru_cache(maxsize=500)
+def face_of(model, haks, half, low, high):
+    """Where the front of a model is, y, on a strip around its middle, half as wide as that, from low to high, if it is flat there and closed: a chimney has room for a picture. Else None"""
+    faces, depths = [corners for _, corners in tilesense.faces_of(model, haks)], []
+    for x in (-half, -half / 2, 0.001, half / 2, half):
+        for z in (low, (low + high) / 2, high):
+            hits = []
+            for a, b, c in faces:
+                flat = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])
+                if abs(flat) > 1e-9:
+                    s = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / flat
+                    t = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / flat
+                    if s >= -1e-6 and t >= -1e-6 and s + t <= 1 + 1e-6:
+                        hits.append(a[1] + s * (b[1] - a[1]) + t * (c[1] - a[1]))
+            if not hits:
+                return None
+            depths.append(min(hits))
+    return min(depths) if max(depths) - min(depths) < 0.3 else None  # a chimney leans back a little
+
+
+tilebook.forget += [shape_of, face_of]
 
 
 UNSEEN = (-0.5, -0.5, 0.0, 0.5, 0.5, 1.0), ()  # the size of what is asked for by name and has no faces, only threads or clouds: a web, smoke
@@ -99,6 +119,14 @@ class Store:
         turn = BACK.get(code, 0)
         a, b, c, d = quarter((x1, y1, x2, y2), -turn // 90)
         return Piece(code, tuple(v * scale for v in (a, b, z1, c, d, z2)), tuple((high * scale, tuple(v * scale for v in quarter(where, -turn // 90))) for high, where in tops), turn, scale)
+
+    def face(self, piece, half, low, high):
+        """See face_of, in meters from the middle of a piece to its front. Only of one that needs no turning"""
+        try:
+            found = None if piece.turn else face_of(walk.model_of(self.fields(piece.code), self.haks), self.haks, *(round(v / piece.scale, 3) for v in (half, low, high)))
+        except (ValueError, KeyError, IndexError, TypeError):  # as in standing
+            return None
+        return None if found is None else (piece.box[1] + piece.box[4]) / 2 - found * piece.scale
 
     def standing(self, entry):
         """What is placed somewhere, as it is in the file of an area -> (its piece, its role, "" if that has none), or None if nothing is seen of it"""
@@ -226,7 +254,7 @@ CALLED = {
     "armchair": "arm ?chairs?", "broken chair": "(?:broken|smashed|shattered|splintered|ruined)(?: (?:old|wooden|dusty))? (?:chairs?|stools?|seats?)", "chair": "chairs?|seats?", "bench": "bench(?:es)?", "couch": "couch(?:es)?|sofas?|settees?|divans?", "long table": "(?:long|large|big|great|high|banquet(?:ing)?|dining|feast(?:ing)?) tables?",
     "side table": "side ?tables?", "sideboard": "sideboards?|cupboards?|cabinets?|buffets?", "wardrobe": "wardrobes?|armoires?", "night table": "night ?(?:tables?|stands?)|bedside tables?", "drawers": "(?:chests? of )?drawers|dressers?|commodes?",
     "bookcase": "book ?(?:cases?|shel(?:f|ves))|shel(?:f|ves)", "desk": "desks?|writing tables?", "large bed": "(?:large|big|great|double|four ?poster|canopy|royal|king ?size(?:d)?) beds?", "bunk": "bunks?(?: beds?)?",
-    "fireplace": "fire ?places?|hearths?|chimneys?", "campfire": "camp ?fires?|bon ?fires?|fire ?pits?", "banner": "banners?|flags?|tapestr(?:y|ies)", "great banner": "(?:great|large|big|huge) (?:banners?|flags?)",
+    "fireplace": "fire ?places?|hearths?|chimneys?|mantel ?(?:pieces?|shel(?:f|ves))|mantels?(?! clock)", "campfire": "camp ?fires?|bon ?fires?|fire ?pits?", "banner": "banners?|flags?|tapestr(?:y|ies)", "great banner": "(?:great|large|big|huge) (?:banners?|flags?)",
     "painting": "paintings?|pictures?|portraits?", "trophy": "troph(?:y|ies)|(?:stuffed|animal|boar|deer|stag|mounted) heads?|antlers", "torch": "torch(?:es)?", "lantern": "(?:(?:street|hanging|paper|standing) )?lanterns?|street ?(?:lamps?|lights?)", "market stall": "(?:(?:market|food|fish|fruit|merchants?'?) )?stalls?|(?:market )?(?:booths?|stands?(?= of ))", "standing light": "candelabr\\w+|candle ?(?:stands?|sticks?|holders?)|standing lights?|lamps?",
     "brazier": "braziers?|fire ?bowls?", "statue": "statues?|sculptures?|suits? of armou?r", "great statue": "(?:great|large|big|huge|giant) statues?", "plant": "(?:potted )?plants?|ferns?", "flower bed": "flower ?beds?|(?:beds|fields?) of (?:\\w+ )?(?:flowers|roses|tulips|lilies)", "flowers": "(?:flower|floral) (?:arrangements?|vases?|pots?)|(?:bouquets?|vases?|pots?) (?:of|with) (?:\\w+ )?(?:flowers|roses|lilies)|(?:(?:wild|white|red|pink|yellow|blue|fresh) ?)?(?:flowers?|roses?|lil(?:y|ies)|tulips?|daisies|bouquets?)|vases?|garlands?|wreaths?", "rug": "rugs?|carpets?",
     "round rug": "round (?:rugs?|carpets?)", "runner": "(?:long |red )?runners?|(?:red|long) carpets?", "plate": "plates?|dishes", "cup": "cups?|goblets?|mugs?|tankards?|chalices?", "food": "food|fruits?|breads?|cheese|pies?|cakes?|roasts?|turkeys?|meals?",
@@ -258,12 +286,15 @@ def part_of(words):
     return next((part for part, said in WHERE if re.search(rf"\b{said}\b", str(words), re.I)), "")
 
 
+SOMEBODY = "somebody"  # stands in a wish for whoever is named there: "behind somebody" is behind the judge, and who that is knows the one who asks
+
+
 class Ask(NamedTuple):
     """A piece of furniture that was named"""
     role: str
     before: str  # the words before it, with its number
     more: bool  # there shall be several
-    where: str  # "corner", "door", "head", "middle", "top" (of a table), "wall", "beside throne", "before altar", "behind desk", "rows 3" or ""
+    where: str  # "corner", "door", "head", "middle", "top" (of a table), "wall", "beside throne", "before altar", "behind desk", "above fireplace", "rows 3" or ""
 
 
 STABLED = re.compile(r"\b(?:stables?|barns?|byres?|horses?|pon(?:y|ies)|cows?|pigs?|cattle)\b")  # a stall in there is where an animal stands, and nothing is sold at it
@@ -278,7 +309,7 @@ def spans(text, more=None):
         found += [(hit.end() - hit.start(), hit.start(), hit.end(), role) for hit in re.finditer(rf"\b(?:{said})\b", text)]
     kept = []
     for _, start, end, role in sorted(found, key=lambda one: (-one[0], one[1])):  # "a long table" isn't a table, too, and "a pair of barrels" are barrels
-        if all(end <= a or start >= b for a, b, _ in kept) and not re.search(r"\b(?:before|behind|beside|near|by|at|on|under|over|around|facing|to|(?<!pair )(?<!couple )(?<!plenty )(?<!lots )(?<!lot )(?<!row )(?<!rows )(?<!line )(?<!lines )of) (?:the |a |an |each |every )?(?:\w+ )?$", text[:start]):
+        if all(end <= a or start >= b for a, b, _ in kept) and not re.search(r"\b(?:before|behind|beside|near|by|at|on|under|over|above|around|facing|to|(?<!pair )(?<!couple )(?<!plenty )(?<!lots )(?<!lot )(?<!row )(?<!rows )(?<!line )(?<!lines )of) (?:the |a |an |each |every )?(?:\w+ )?$", text[:start]):
             kept.append((start, end, role))
     return sorted(kept)
 
@@ -302,9 +333,9 @@ def asked(words, more=None):
     for n, (start, end, role) in enumerate(kept):
         rest = text[end:kept[n + 1][0] if n + 1 < len(kept) else None]
         where = next((where for where, said in WHERE if re.search(rf"\b(?:in|at|on|by|near|along|against|beside|next to|flanking|around|each|every|to)\b[^,;]*?\b{said}\b", rest)), "")
-        if beside := re.search(r"\b(beside|next to|flanking|near|by|before|in front of|behind|around)\b (?:the |a |an |each )?(\w+(?: \w+)?)", rest):
-            other = next((role for role, said in sorted(CALLED.items(), key=lambda one: -len(one[1])) if re.match(rf"(?:{said})\b", beside[2])), None)
-            where = f"{ {'before': 'before', 'in front of': 'before', 'behind': 'behind'}.get(beside[1], 'beside')} {other}" if other else where
+        if beside := re.search(r"\b(beside|next to|flanking|near|by|before|in front of|behind|around|above|over)\b (?:the |a |an |each )?(\w+(?: \w+)?)", rest):
+            other = next((role for role, said in (*sorted(CALLED.items(), key=lambda one: -len(one[1])), (SOMEBODY, SOMEBODY)) if re.match(rf"(?:{said})\b", beside[2])), None)
+            where = f"{ {'before': 'before', 'in front of': 'before', 'behind': 'behind', 'above': 'above', 'over': 'above'}.get(beside[1], 'beside')} {other}" if other else where
         before, rows = rows_said(text[kept[n - 1][1] if n else 0:start])
         out.append(Ask(role, before, bool(re.search(r"(?<!s)s$|benches|boxes|leaves|shelves|ies$", text[start:end])) and role not in ("drawers", "sacks", "pots", "bones", "skulls"), f"rows {rows}" if rows and where != "wall" else where))
     return out

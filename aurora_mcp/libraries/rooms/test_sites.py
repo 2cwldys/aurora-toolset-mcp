@@ -50,6 +50,10 @@ class Sites(unittest.TestCase):
         self.assertEqual([*self.calls("A village with a tavern and a well. Two guards drink at a table.")], ["Village"])
 
     @mock.patch.object(palette, "rows", lambda kind, *_: [GHOUL] if kind == "creature" else [])
+    def test_a_courtroom_behind_a_door_is_one(self):
+        """It had the name and nothing else, and became a living room"""
+        self.assertEqual(self.calls("A courtroom in a rich town. A judge sits there.")["Courtroom"]["rooms"], "a courtroom")
+
     def test_levels(self):
         wish = "A sunken crypt on two levels. Above: a chapel. Below: three groups of ghouls and a coffin. A bench stands there. It gets darker the deeper one goes."
         made = self.calls(wish)

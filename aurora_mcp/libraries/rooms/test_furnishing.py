@@ -22,6 +22,7 @@ import arrange
 import fixed
 import footprint  # noqa: E402
 import aurora_mcp
+import creatures
 import furniture
 import handover
 import housing
@@ -1035,6 +1036,78 @@ class Tools(unittest.TestCase):
         said = aurora_mcp.furnish("themine", "a poor kitchen", "1")
         self.assertRegex(said, "room 1 of The Mine.* poor: .*stove")
         self.assertGreater(len(load_gff(self.there["themine.git"])[0]["Placeable List"]), before)
+
+    def court(self, *people, rooms="a throne room"):
+        """A hall with a throne, and these people in it: (name, x, y, where they look to, in degrees counterclockwise from south)"""
+        for name in [name for name in self.there if name.startswith("thecourt.")]:
+            del self.there[name]
+        aurora_mcp.new_area("The Court", "tcave", 10, 10, rooms=rooms)
+        root, kind = load_gff(self.there["thecourt.git"])
+        root["Creature List"] = gff.List([gff.Struct(4, FirstName=creatures.text(name), LastName=creatures.text(""), Tag=gff.CExoString("X"), TemplateResRef=gff.ResRef("x"), XPosition=gff.Float(x), YPosition=gff.Float(y),
+                                                     ZPosition=gff.Float(0), XOrientation=gff.Float(math.sin(math.radians(turn))), YOrientation=gff.Float(-math.cos(math.radians(turn)))) for name, x, y, turn in people])
+        self.there["thecourt.git"] = packed(root, kind)
+        self.stood = self.stands()
+
+    def stands(self):
+        """[(role, x, y, z)]"""
+        return [(furniture.ROLE_OF.get(str(one["TemplateResRef"]), ""), float(one["X"]), float(one["Y"]), float(one["Z"])) for one in load_gff(self.there["thecourt.git"])[0]["Placeable List"]]
+
+    def added(self, what, **more):
+        """(what furnish says, what is there now and wasn't before)"""
+        before, said = self.stands(), aurora_mcp.furnish("thecourt", what, **more)
+        return said, [one for one in self.stands() if one not in before]
+
+    def somewhere(self):
+        """The middle of the largest room"""
+        aurora_mcp.new_area("The Court", "tcave", 10, 10, rooms="an empty cave with one chamber")
+        n, tiles, _ = self.plan(self.there).room_called("thecourt", "")
+        spots = [((x + 0.5) * TILE, (y + 0.5) * TILE) for x, y in tiles]
+        middle = [sum(v) / len(spots) for v in zip(*spots)]
+        return min(spots, key=lambda one: math.dist(one, middle))
+
+    def test_a_courtroom_has_a_high_table(self):
+        """It was furnished as a throne room, or in a town as a living room"""
+        self.court(rooms="a courtroom")
+        those = [one[0] for one in self.stands()]
+        self.assertEqual((those.count("long table"), those.count("throne"), those.count("armchair") + those.count("chair") > 1, those.count("bench") > 3), (1, 0, True, True), those)  # one for the judge, one for the scribe
+
+    def test_what_hangs_behind_somebody_hangs_there(self):
+        """furnish said OK, and the painting hung 40 m from the judge"""
+        x, y = self.somewhere()
+        for turn, (dx, dy) in ((0, (0, 1)), (90, (-1, 0)), (180, (0, -1)), (270, (1, 0))):
+            for words, more in (("a painting hangs behind Judge Harrow", {}), ("a painting", {"where": "behind Harrow"})):
+                self.court(("Judge Harrow", x, y, turn), rooms="an empty cave with one chamber")
+                said, new = self.added(words, **more)
+                self.assertEqual([one[0] for one in new], ["painting"], said)
+                ahead, aside = (new[0][1] - x) * dx + (new[0][2] - y) * dy, abs((new[0][1] - x) * dy) + abs((new[0][2] - y) * dx)
+                self.assertTrue(ahead > 0 and aside <= interiors.ASTRAY or "NOT as said" in said, (turn, new, said))
+            if "NOT as said" not in said:
+                self.assertRegex(self.added("a painting hangs behind the judge Harrow")[0], "has that already")  # asked for once more, a second one hung there
+
+    def test_a_table_before_somebody_stands_before_them(self):
+        x, y = self.somewhere()
+        self.court(("Judge Harrow", x, y, 0), rooms="an empty cave with one chamber")
+        said, new = self.added("a high table before Judge Harrow")
+        self.assertEqual([one[0] for one in new], ["long table"], said)  # and no chairs for fourteen
+        self.assertLess(math.dist(new[0][1:3], (x, y)), 3)
+        self.assertLess(new[0][2], y)
+
+    def test_a_place_that_nobody_knows_is_told(self):
+        self.court()
+        said, new = self.added("a painting hangs behind the dragon")
+        self.assertEqual(len(new), 1)
+        self.assertRegex(said, "NOT as said: nobody and nothing there is known as 'the dragon'")
+        self.assertRegex(self.added("two bookcases behind the bed")[0], "NOT as said: no bed is there")
+        self.assertNotIn("NOT as said", self.added("two candelabras beside the throne")[0])
+
+    def test_above_the_fireplace(self):
+        """It hung at the other end of the hall, and a second fireplace was built"""
+        self.court(rooms="a study")
+        said, new = self.added("a portrait of the late master Corwin hangs above the fireplace")
+        fires, (picture,) = [one for one in self.stands() if one[0] == "fireplace"], [one for one in new if one[0] == "painting"]
+        self.assertEqual(len(fires), 1, said)
+        self.assertLess(math.dist(picture[1:3], fires[0][1:3]), 1.5)
+        self.assertNotIn("NOT as said", said)
 
     def test_without_the_library_the_tool_says_so(self):
         with mock.patch.object(shelf, "PLANNERS", []), self.assertRaisesRegex(ValueError, "No library that is here plans rooms"):

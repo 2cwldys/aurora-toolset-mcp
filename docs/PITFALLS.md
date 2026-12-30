@@ -2011,6 +2011,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A knight "in runed steel plate" wears the plate of the game, dyed, and "a jeweled longsword" is a plain one** (`armory.py`, `smithy.py`): our own names say "Runed", "Jeweled" and "Gold Trimmed",
   and nobody had looked whether these words are understood when somebody says them back. Tests give each name back to the library that made it; `paintbox.RUNED` is the one list of such words for
   runes.
+- **"A portrait of the late headmaster hangs above the fireplace": the place was never heard** (`fittings.AT`): whom a picture shows stands between the picture and its place. The same words with
+  "a portrait hangs above" were understood, so the test with the short sentence was green. Write tests with the words that people use. Test: `test_what_hangs_above_or_behind_somebody`.
+- **"Sits behind a high table", and nobody made the table** (`fittings.SITS_BEHIND`): the words belonged to how somebody sits, and what they need for it was asked for by nobody. Test:
+  `test_the_table_that_somebody_sits_behind`.
 - **A painting is asked for before the judge is there, behind whom it hangs** (`demands.in_order`): things are made before people. What waits is what the first line of its call puts next to a
   person, by `known_as`; "behind the counter" and "the guard post" keep their turn. Test: `test_what_hangs_behind_somebody_waits_for_them`.
 
@@ -2845,6 +2849,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 - **What was mended in `Plan.begin` still goes wrong behind a door** (`plans.py: Plan.inside`): a new area behind a door goes other ways in the code than one of its own, so a house with more rooms than fit was
   built with fewer in the one, and refused in the other. Whatever is mended in the one has to be tried in the other. Test: `test_a_house_with_too_many_rooms_is_built_with_fewer`.
+- **furnish says OK, and the painting "behind the judge" hangs 40 m from the judge** (`housing.py`, `interiors.py`, `furniture.py`): only furniture was known as a neighbor. A person was passed
+  over in silence, and so was "above", which even built a second fireplace. `housing.somebody` finds who is meant, by the whole name or a part of it, and the words go on as "behind somebody".
+  Whatever still hangs or stands elsewhere is told: "NOT as said". A place that nobody understands is never an OK. Tests: `test_what_hangs_behind_somebody_hangs_there`,
+  `test_a_place_that_nobody_knows_is_told`, `test_above_the_fireplace`.
+- **A table "before the judge" stands lengthwise, or at the other end of the hall with chairs for fourteen** (`interiors.at_his`): the long tables of the game lie along x, those of a hak or a
+  castle along y, so the turn follows the longer side. The middle of a hall is a way between two doors as well, on which nothing may stand; there `Layout.on_its_way` looks whether people still get
+  past. Test: `test_a_table_before_somebody_stands_before_them`.
+- **A courtroom was a throne room, and behind the door of a house a living room** (`interiors.courtroom`, `sites.call`): the call had the name "Courtroom" and no rooms, and a name furnishes
+  nothing. Tests: `test_a_courtroom_has_a_high_table`, `test_a_courtroom_behind_a_door_is_one`.
+- **"A stuffed owl stands on the shelf" makes a shelf and no owl** (`whereto.furnished`, `ontop.top_of`): nothing there was called shelf, for furnish calls it a bookcase, so the place stayed in
+  the sentence and was taken for the thing. A case has its boards inside; what stands on it stands on its highest one. If there is no shelf, that is told and none is made. Tests:
+  `test_a_thing_says_itself_what_it_stands_on`, `test_a_case_carries_things_on_its_top`.
 
 ## Local models and other clients
 - **A call that is accepted can still get nowhere.** People who were asked for once more only changed their places, and the files were others each time. Count how often the same call was sent, not

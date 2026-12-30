@@ -312,6 +312,28 @@ def clock(b, w, d, h):
         b.turned([(0.075, 0), (0.06, 0.014), (0, 0.018)], b.trim, sides=16)
 
 
+@shape("mantel clock", "(?:mantel(?: ?piece)?|table|desk|shelf|small|little|tiny) clocks?", (0.3, 0.16, 0.42), "dark oak", "brass", "", "furniture", top=None)
+def mantel_clock(b, w, d, h):
+    b.block(w, d, 0.09 * h, b.main, without=("bottom",))
+    b.block(0.8 * w, 0.8 * d, 0.56 * h, b.main, (0, 0, 0.09 * h))
+    with b.put((0, 0.4 * d, 0.65 * h), axes=((1, 0, 0), (0, 0, 1), (0, -1, 0))):  # its round head
+        b.turned([(0, 0), (0.4 * w, 0), (0.4 * w, 0.8 * d), (0, 0.8 * d)], b.main, sides=28)
+    b.ball(0.05 * h, b.trim, (0, 0, 0.65 * h + 0.4 * w + 0.03 * h), sides=8)
+    r = 0.31 * w
+    with b.put((0, -0.4 * d, 0.62 * h), axes=((1, 0, 0), (0, 0, 1), (0, -1, 0))):  # its face
+        b.turned([(r, 0), (r, 0.005), (0, 0.005)], b.look("white porcelain"), sides=24)
+        b.ring(r, 0.007, b.trim, (0, 0, 0.004), many=24, sides=6)
+        for n in range(12):
+            a = math.pi * n / 6
+            b.block(0.005, 0.012 if n % 3 else 0.02, 0.003, b.look("jet"), (0.8 * r * math.sin(a), 0.8 * r * math.cos(a), 0.004), (0, 0, -30 * n))
+        for a, long, wide in ((55, 0.5 * r, 0.008), (-60, 0.76 * r, 0.006)):
+            a = math.radians(a)
+            b.beam((0, 0, 0.009), (long * math.sin(a), long * math.cos(a), 0.009), wide, 0.003, b.look("jet"))
+        b.ball(0.006, b.trim, (0, 0, 0.009), sides=6)
+    for x in (-0.43, 0.43):
+        b.ball(0.035 * h, b.trim, (x * w, -0.3 * d, 0.12 * h), sides=8)
+
+
 @shape("pool", "(?:water |bathing |swimming |stone |round )?pools?|(?:garden |fish |small )?ponds?|water basins?", (3.6, 3.6, 0.5), "stone", "", "blocks", "structures", top=None, unit=0.7)
 def pool(b, w, d, h):
     r, wall, sides = w / 2, 0.32, 28

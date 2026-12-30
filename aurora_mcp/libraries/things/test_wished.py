@@ -86,6 +86,14 @@ class Wished(unittest.TestCase):
             self.assertFalse([one.words for one in demands.heard(wish) if one.kind == "thing" and "pillar" not in one.words], wish)
 
 
+    def test_where_it_stands_goes_along(self):
+        """The owl of "a stuffed owl stands on the shelf" was made, and nobody was told where it belongs"""
+        for wish, what, at in (("A stuffed owl stands on the shelf.", "A stuffed owl on the shelf", "on the shelf"), ("A clock ticks loudly. An old clock stands on the mantelpiece.", "An old mantel clock on the mantelpiece", "on the mantelpiece")):
+            said = [(one.words, one.about, one.how) for one in wished.hears(wish, (demands.Demand("x", "mood"),)) if one.kind == "thing"][-2:]
+            self.assertEqual([one[2] for one in said], [f'make_thing(what="{what}", area="AREA")'] * 2)
+            self.assertEqual((said[1][0], said[1][1]), (at, said[0][0]))
+        self.assertIn('what="An old clock"', wished.hears("An old clock stands in the corner.", (demands.Demand("x", "mood"),))[0].how)
+
     def test_what_stands_or_lies_somewhere_is_a_thing_without_a_list_too(self):
         for wish, things in (("On three pedestals stand a jeweled crown and a ledger.", ["three pedestals", "a jeweled crown", "a ledger"]), ("A broken staff lies there.", ["A broken staff"]), ("An army lies before the gate.", []), ("a room with a stage", ["a stage"])):
             self.assertEqual(sorted(one.words for one in wished.hears(wish, (demands.Demand("x", "mood"),)) if one.kind == "thing"), sorted(things), wish)

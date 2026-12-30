@@ -46,6 +46,14 @@ class OnTop(unittest.TestCase):
         self.assertIsNone(ontop.free_spot(HALL[3], GOBLET, HALL))
         self.assertEqual([ontop.is_small(one) for one in (GOBLET, flat("torch stand", 0.3, 0.3, 1.6), TABLE)], [True, False, False])
 
+    def test_a_case_carries_things_on_its_top(self):
+        """A shelf has boards inside, and the highest one lies free"""
+        flats = tuple((high, (-1, -0.25, 1, 0.25)) for high in (0.6, 2.3, 1.3)) + ((5.0, (-1, -0.25, 1, 0.25)), (2.4, (-1, -0.02, 1, 0.02)))
+        case = at(furniture.Piece("case", (-1, -0.25, 0, 1, 0.25, 2.4), flats), "bookcase", 3, 3, 90)
+        (owl,) = ontop.put(case, GOBLET, [case])
+        self.assertEqual((round(owl.x, 1), round(owl.y, 1), owl.up), (3, 3, 2.3))
+        self.assertEqual(ontop.top_of(HALL[0]), TABLE.top)
+
     def test_whose_table_it_is(self):
         """Who is about to sit down stands behind the seat, and has the table before it"""
         behind = 12.35, 10
@@ -114,6 +122,10 @@ class Words(unittest.TestCase):
                                ("spiked black plate with a red skull on the chest", None, None), ("a statue of a man on a horse", None, None), ("a shield with a lion on the front", None, None),
                                ("a candle on the shelf", None, None)):  # there is none
             self.assertEqual(whereto.taken_out(text, {}, names, "hall", on_top=True), (rest or text, {"next_to": on} if on else {}), text)
+        for text, on in (("a stuffed owl stands on the shelf", "on Bookcase"), ("a clock on the mantelpiece", "on Fireplace")):  # as furnish calls it
+            self.assertEqual(whereto.taken_out(text, {}, lambda area: ["Bookcase", "Fireplace"], "hall", on_top=True)[1], {"next_to": on}, text)
+        lost = []  # a shelf that isn't there was made, and no owl
+        self.assertEqual((whereto.taken_out("a stuffed owl on the shelf", {}, names, "hall", lost=lost, on_top=True), lost), (("a stuffed owl", {}), ["shelf"]))
         self.assertEqual(whereto.taken_out("an old king on the long table", {}, names, "hall"), ("an old king on the long table", {}))  # people have their own words for that
 
 
