@@ -22,6 +22,7 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 | *"On the left stands a cage, on the right three barrels"*, *"a banner at the left wall"* | Left and right as you see them when you come in and look to the far end of the room, where the throne or the altar is |
 | *"Above the fireplace hangs a portrait"*, *"on the table lies a book"* | The place may come first or last in your sentence |
 | *"Beds in the guest rooms, a locked chest and a barrel in the storeroom"* | Each thing in the room you named for it, and the barrel doesn't block the chest |
+| *"A gym with two benches"*, *"a hallway"*, *"a prison cell"*, *"a hotel"*, *"a morgue"* | Other words for a room are understood: a training hall, a corridor, a jail, a tavern with beds, a crypt. The answer says how it was planned, so you can say what you would like otherwise |
 | *"A poor bedroom, clear it first"* | The plain furniture goes and new comes |
 | *"A garden with an arch of roses, two benches and a long table"* | A place under the open sky with a middle: the arch at its far end, the benches before it, the table aside |
 | *"A stone bridge over a deep gorge, a camp, on the other side a ruined watchtower"* | A gorge from one edge of the area to the other, and the bridge is the only way across |
@@ -69,6 +70,12 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 
 > [!TIP]
 > **Which room?** Say it as you would: *"the last chamber"*, *"the largest hall"*, *"the second cell"*, *"the kitchen"*, *"each cell"*, *"room 3"*. It works for furniture, people, things and sounds, and for what a room is: *"a mine with three chambers, a camp in the last chamber"*. A room also keeps the name that you gave it: after *"a guard room and a hall behind it"* you can say *"four goblins in the guard room, their chief in the hall behind it"*, or *"the guards' room"*.
+
+### A way stays free
+
+Furniture closes no part of a room off. A way of one meter is left to every corner, every seat and every doorway, for what a room brings by itself and for what you ask for. If the last cupboard would shut a corner, it stands somewhere else, and if there is no such place, the answer says so. Only what a room is about comes in any case, such as the judge's bench or the anvil.
+
+The same words twice bring nothing twice: an agent that isn't sure whether its call went through may send it again. *"Another cage"* and *"more barrels"* always add.
 
 ### Left and right
 
