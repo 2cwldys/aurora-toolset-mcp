@@ -39,6 +39,13 @@ def every(line):
 
 
 class Settled(unittest.TestCase):
+    def test_who_looks_after_animals_is_one_person(self):
+        """Of "a camel driver" only "a camel" was heard, and of "a goat herder" a goat herder and a herder"""
+        for wish, who in (("A yard. A camel driver in a white robe waters the camels.", ["A camel driver", "the camels"]), ("A yard. A goat herder with a staff counts his goats.", ["A goat herder", "his goats"]), ("A yard. A horse thief hides behind the hay.", ["A horse thief"]),
+                          ("A yard. Two dog handlers stand there.", ["Two dog handlers"]), ("A yard. A herder sits there.", ["A herder"])):
+            self.assertEqual([one.words for one in self.of(wish, "person")], who, wish)
+        self.assertEqual(self.lines("A yard. A camel driver in a white robe waters the camels.")[0], "A camel driver in a white robe waters the camels")
+
     def test_nothing_holds_the_horse_without_a_post(self):
         """make_person said that nothing there is called post, and no horse was placed at all"""
         for wish, words, what in (("A yard. A dog is tied to a post.", ["is tied to a post"], "a post"), ("A camp. A captive is tied to an old stake.", ["is tied to an old stake"], "an old stake")):

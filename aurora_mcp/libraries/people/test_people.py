@@ -1078,7 +1078,7 @@ class Together(unittest.TestCase):
     ONE = ("a knight and his sword", "a king with his golden crown", "a soldier and drunk", "a smith and father of three", "Tom: a guard and a drunk", "a noble with a dragon on his robe", "a guard in black and gold",
            "King Aldric: a king with a jester on his robe", "a servant serves the king and his guests", "a merchant who sells dogs and cats",
            "two dwarf guards with red beards and red cloaks", "a cook who sings and dances", "a knight of the order of the rose and thorn", "many years ago he was a king and warrior", "the leader of the band", "a guard of the city and castle",
-           "a circle of stones and a druid", "a pair of guards", "a bard with her lute")
+           "a circle of stones and a druid", "a pair of guards", "a bard with her lute", "A shepherd with a staff counts at the well", "a maid with a tray cooks")
 
     def test_each_of_several_has_a_sentence_of_their_own(self):
         """"The king and his four loyal servants" was a king alone, and nobody was told"""

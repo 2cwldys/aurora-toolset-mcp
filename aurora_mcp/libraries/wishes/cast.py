@@ -10,6 +10,7 @@ import groups
 import mimes
 import naming
 import openair
+import people
 import whereto
 from demands import NUMBER, number
 
@@ -17,6 +18,7 @@ SIDE = r"(?:between|with|for|to|of|at|by|near|beside|behind|before|around|after|
 VERB = (r"(?:guards?|leads?|serves?|watch(?:es)?|helps?|follows?|protects?|loves?|hates?|teach(?:es)?|feeds?|holds?|carr(?:y|ies)|brings?|attacks?|greets?|praises?|hunts?|chases?|looks? after|cares? for|tends?|joins?|meets?|sees?|calls?|orders?|"
         r"lets?|frees?|judges?|has|have|gives?|tells?|asks?)")
 OBJECT = re.compile(rf"\b(?:{SIDE}|{VERB})\s+$", re.I)  # before somebody who is not the one that the sentence is about
+HANDLED = re.compile(rf"\b(?:{'|'.join(does for does, (_, _, n) in mimes.ACTS.items() if not n)})\s+(?:(?:his|her|their|its)\s+)?$", re.I)  # "waters the camels": they are what the driver does
 AMONG = re.compile(rf"(?:,\s*)?(?P<many>{NUMBER.pattern})\s+of\s+(?:them|these|whom|which)\s+(?:(?:is|are)\s+)?$|\bamong (?:them|these|whom)\s+(?:(?:is|are|there (?:is|are))\s+)?$", re.I)
 LEADS = re.compile(r"\bleads?\s+(?:them|the \w+)\b", re.I)
 GENERAL = re.compile(r"\b(?:people|persons|souls|inhabitants|residents|villagers|townsfolk|citizens|locals)$", re.I)
@@ -240,7 +242,7 @@ def figures(wish, folk, talks=(), things=(), played=()):
     """[Figure] for [(start, end, noun)]. talks: [(start, end)] of what they say, for that is no part of how they look. played: [(start, words)] of instruments that somebody else heard, whose words are gone from the wish"""
     painted = furniture.on_pictures(wish)  # "a portrait of the king and his queen": neither is there
     out, spots, last, crowd = [], [one for one in folk if not any(a <= one[0] < b for a, b in painted)], {}, {}
-    kind = lambda n: bool(OBJECT.search(before := wish[sentence(wish, spots[n][0])[0]:spots[n][0]]) or AMONG.search(before)) and bool(re.search(r"\w", before)) and any(sentence(wish, spots[n][0])[0] <= one[0] < spots[n][0] for one in spots[:n])
+    kind = lambda n: bool(OBJECT.search(before := wish[sentence(wish, spots[n][0])[0]:spots[n][0]]) or AMONG.search(before) or HANDLED.search(before)) and bool(re.search(r"\w", before)) and any(sentence(wish, spots[n][0])[0] <= one[0] < spots[n][0] for one in spots[:n])
     gets = [any(start <= one[0] and one[1] <= end for start, end in whereto.those_who_get(wish)) for one in spots]  # "a mother shows her son the stars": the stars are what she does, and nothing of his
     objects = [kind(n) or gets[n] or any(a < spots[n][0] < b for a, b in talks) for n in range(len(spots))]  # and who is in a quest: "Whoever brings the priest the candle gets a potion"
     skip, names = set(), named(wish, spots)
@@ -257,7 +259,7 @@ def figures(wish, folk, talks=(), things=(), played=()):
         many = demands.MANY if many == 2 and demands.FULL_OF.search(wish[:start]) and not NUMBER.search(said) else many
         if n not in names and (hit := theirs(wish, start, end)) and hit["name"] in names.values():  # "her son Pim", of whom a sentence of his own tells more
             continue
-        again = re.match(r"(?:the|his|her|their)\s", said, re.I) and next((one for one in reversed(out) if single(what) in map(furniture.one_of, one.what.lower().split())), None)
+        again = re.match(r"(?:the|his|her|their)\s", said, re.I) and next((one for one in reversed(out) if single(what) in map(furniture.one_of, one.what.lower().split()) and (single(what) == furniture.one_of(one.what.lower().split()[-1]) or not re.fullmatch(people.HANDLES, one.what.split()[-1], re.I))), None)  # the goats of a goat herder are not himself
         if again and (name := name_of(wish, start, end, what)):  # "an ancient red dragon .. The dragon Smolder sleeps": now it has a name, and of "trolls" one has
             if again.many == 1 and not again.title and again.line:
                 out[out.index(again)] = again = again._replace(title=name, line=f"{name}: {again.line.partition(': ')[2] or again.line}")

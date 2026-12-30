@@ -104,8 +104,14 @@ class People:
     def __call__(self, words, before, joint):
         """Whether these words are somebody else than those before them"""
         if re.match(rf"(?:{COUNTS}|an?|one)\s", words, re.I):
-            return self.somebody(words) and self.somebody(before)
+            return self.somebody(words) and self.somebody(before) and not self.is_verb(words)
         return self.somebody(words) and (bool(re.fullmatch(self.NAME, before)) or self.somebody(before) and (self.begins_anew(words) or not self.about_others(before)))
+
+    def is_verb(self, words):
+        """Whether the only somebody in "a staff counts his goats" is what is done: there are counts, cooks and guards, but no "a counts" """
+        said = words.replace(",", " ").split()
+        n = next((n for n in range(1, len(said) + 1) if self.somebody(" ".join(said[:n]))), 0)
+        return n > 2 and bool(re.match(r"(?:an?|one)\s", words, re.I) and re.search(r"[^s]s$", said[n - 1], re.I)) and self.somebody(said[n - 1][:-1])
 
     def behind(self, words):
         """The words behind those that say who it is: ["sits", "down"] of "the old queen sits down" """

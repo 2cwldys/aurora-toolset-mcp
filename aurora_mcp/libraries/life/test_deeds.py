@@ -58,6 +58,16 @@ class Deeds(unittest.TestCase):
     def states(self, wish, files):
         return [one.state for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind in ("doing", "talk")]
 
+    def test_whom_somebody_does_it_to_is_somebody_too(self):
+        """The merchant whom a bandit robs ended the words of the deed, and "brushes" of a groom was looked for above his head, though he is seen working"""
+        groom, bandit = "A groom brushes a horse.", "A bandit robs a merchant."
+        horse, merchant = somebody("Horse", 11, 10, ""), somebody("Merchant", 11, 10, "stand")
+        with mock.patch.object(asked, "rows", lambda: [{"path": ["Animals", "Horse"], "resref": "horse", "tab": "Standard"}, {"path": ["NPCs", "Merchant"], "resref": "merchant", "tab": "Standard"}]):
+            self.assertEqual(self.states(groom, area(somebody("Groom", 10, 10, "work"), horse)), [THERE])
+            self.assertEqual(self.states(groom, area(somebody("Groom", 10, 10, "sleep"), horse)), [WRONG])
+            self.assertEqual(self.states(bandit, area(somebody("Bandit", 10, 10, "stand", AU_SAYS=1, AU_SAY_1="*robs the merchant*"), merchant)), [THERE])
+            self.assertEqual(self.states(bandit, area(somebody("Bandit", 10, 10, "stand"), merchant)), [WRONG])
+
     def test_what_somebody_does_by_day_and_at_night(self):
         """The time behind a place was left over, and where somebody is at night was looked for where they are by day"""
         wish = "A guard stands at the well by day and sleeps by the fireplace at night."

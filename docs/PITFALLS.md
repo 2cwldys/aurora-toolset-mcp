@@ -1333,6 +1333,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A groom who brushes a horse was seen working, and was called wrong.** The horse is somebody himself, so the words of the deed ended before it, and "brushes" alone has no movement. The check asks
+  the call what is brushed (`deeds.deed`), and a line above the head counts when it begins with the verb (test_deeds.Deeds.test_whom_somebody_does_it_to_is_somebody_too).
+- **"Three pack camels" were three people who packed camels, and "a camel driver" was a camel.** An animal's name before a trade belongs to the trade, and what looks like a verb may be part of a name.
+  `asked.somebodies` joins both words to one somebody and drops what it had found inside them, so a goat herder is no herder besides (test_mimes.Mimes.test_pack_camels_pack_nothing,
+  test_settled.Settled.test_who_looks_after_animals_is_one_person).
 - **Each new try to seat a captive made one more, until four sat there.** The call was sent again with "the captive ..", but it still ended in ", without weapons", and with a look in the sentence
   make_person takes it for somebody else. What was given to somebody when they were made stays out of the next call (`demands.of_those_there`;
   test_demands.Demands.test_the_second_call_is_about_the_same_one).
@@ -2227,6 +2232,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **"A shepherd with a staff counts his goats" became a shepherd without a staff, and a stranger who had it and counted.** There are counts, cooks and guards, so "a staff counts" looked like somebody.
+  Behind "a" such a word with an s is what somebody does (`whereto.People.is_verb`; test_people.Together.test_each_of_several_has_a_sentence_of_their_own). The wish had been heard rightly: only a look
+  at who stood there showed it.
 - **The servant who brings the king wine stood six meters away from him, and the maids offered their cake to nobody.** Who talks to somebody is placed as one talks across a hall. Whoever gives, shows,
   teaches or tells somebody something stands right beside them now (`doing.understood` says "beside" and whom), and the check asks for just that. "Two guards beside the king" and "a jester at the
   king's feet" say where somebody is without a verb, too. Tests: test_life.Words.test_beside_somebody_needs_no_verb, test_deeds.Deeds.test_who_gives_something_is_beside_them.

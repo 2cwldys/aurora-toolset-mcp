@@ -8,6 +8,12 @@ import mimes
 
 
 class Mimes(unittest.TestCase):
+    def test_pack_camels_pack_nothing(self):
+        """"Three pack camels are tied up beside the well" were three people who packed camels"""
+        for said in ("Three pack camels are tied up beside the well", "Two pack horses stand there", "Some pack animals drink"):
+            self.assertEqual(mimes.found(said), [], said)
+        self.assertEqual([one.line for one in mimes.found("Two servants pack sacks onto the cart")], ["*packs sacks onto the cart*"])
+
     def test_what_stands_above_the_head(self):
         """A thief who "cuts purses" and a cook who "turns a spit" stood there and did nothing of it, and the words were left over"""
         for said, better in (("a thief in a gray hood cuts purses behind the stalls", "a thief in a gray hood works behind the stalls *cuts purses*"), ("a cook who turns a spit over the fire", "a cook who works at the fire *turns a spit*"),

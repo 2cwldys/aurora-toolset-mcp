@@ -126,13 +126,13 @@ def somebodies(wish, creatures):
     trade = lambda what: re.sub(rf"^(?:{FIRST}\s+)+", "", what, flags=re.I)  # a trade may take the word before it along: "six guests" as well as "wedding guests"
     found = [(start + len(what) - len(trade(what)), start + len(what)) for start, what, kind, *_ in wanted.spots(wish, creatures) if kind == "somebody" and what not in naming.MORE]  # and somebody in the palette may be called Six
     text = wanted.NAMED.sub(wanted.blank, wanted.NOT.sub(wanted.blank, wish))
-    for hit in re.finditer(rf"(?<![\w'’-]){ALSO}(?![\w'’-])", text, re.I):
+    for hit in re.finditer(rf"(?<![\w'’-])(?:(?:{people.HERDED}|horses?|dogs?|hounds?|beasts?|bears?|lions?|falcons?)\s+(?:{people.HANDLES})|{ALSO})(?![\w'’-])", text, re.I):  # "a camel driver" is no camel
         before = next((one for one in found if re.fullmatch(r"\s+", text[one[1]:hit.start()] or "-") or one[0] <= hit.start() < one[1]), None)
         if before and before[1] < hit.end():  # "a dwarf foreman" is one
-            found[found.index(before)] = (before[0], hit.end())
+            found = [(before[0], hit.end()) if one == before else one for one in found if one == before or not before[0] <= one[0] < hit.end()]  # and a goat herder is no herder besides
         elif not before:
             of = re.search(rf"(?<![\w'’-])(?!{FIRST}\s)[\w-]+\s+$", text[:hit.start()], re.I) if re.search("master|mistress", hit[0], re.I) else None  # a harbor master is no other one
-            found.append((of.start() if of else hit.start(), hit.end()))
+            found = [*(one for one in found if not hit.start() <= one[0] < hit.end()), (of.start() if of else hit.start(), hit.end())]  # nor is a horse thief a thief besides
     found += doers(text, found, [(start, start + len(what)) for start, what, kind, *_ in wanted.spots(wish, creatures) if kind != "somebody"])
     out = []
     alone = lambda start, end: re.search(rf"(?:^|\s)(?:(?!one\b){NUMBER.pattern}|who|that|to|\w+[^s\W]s|people|men|women|children|folk)\s+$", wish[:start], re.I) and furniture.one_of(wish[start:end].lower()) == wish[start:end].lower()  # "four guard the door"

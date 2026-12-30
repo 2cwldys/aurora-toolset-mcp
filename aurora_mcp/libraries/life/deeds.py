@@ -168,6 +168,11 @@ AT_HIS_FEET = re.compile(r"\s*,?\s+(?P<at>at\s+(?:his|her)\s+(?:feet|side))\b", 
 SO_MANY_GROUPS = re.compile(rf"in\s+(?P<many>{demands.NUMBER.pattern})\s+(?:groups|bands|parts|halves|teams)", re.I)  # "ten orcs in three groups: four sleep, three ..."
 
 
+def verbs_until(wish, start, till):
+    """[a match of DEED] before till. Of "brushes a horse" the horse is the next somebody, and what cuts the wish there no longer sees that something is brushed"""
+    return [hit for _, hit in sorted({hit.start(): hit for hit in (*DEED.finditer(wish, start, till), *DEED.finditer(wish, start)) if hit.start() < till}.items())]
+
+
 def with_place(call, words):
     """The call, and as another way what it needs: nobody can stand beside a throne that isn't there"""
     place = PLACE.search(doing.tied(BY_TIME.sub("", words), False))
@@ -236,7 +241,7 @@ def hears(wish, so_far=()):
                 end = time.end() if (time := BY_TIME.match(wish, end, till)) else end
                 some = JUST_BEFORE.search(wish, one.end, hit.start)
                 add(some.start(some.lastgroup) if some else begin(hit.start), end, "doing", about, (1 if some.lastgroup == "next" else demands.number(some["many"], "x")) if some else getattr(one, "many", 1), whole or with_place(f'make_person(area="AREA", who="{who} {wish[hit.start:end]}")', wish[hit.end:end]))
-        for hit in DEED.finditer(wish, one.end, till):
+        for hit in verbs_until(wish, one.end, till):
             if any(other.start <= hit.start() < other.end for other in so_far if other.kind == "quest"):
                 continue  # "begs the player to find her son" is the quest, and nothing that she does besides
             if any(one.start < other.start and wish[other.end:hit.start()].strip().lower() in ("who", "that") for other in so_far if other.kind == "person" and other.end <= hit.start()):
@@ -477,7 +482,8 @@ def deed(demand, files, areas):
         return (THERE, "") if len({one[0] for one in apart}) >= many or len(apart) >= many else (WRONG, "they all do the same at one place")
     told_so = f"{'they' if demand.many > 1 else 'who'} {words}"
     mime = next((one for one in mimes.found(told_so) if not DEED.match(told_so, one.start)), None)
-    shown = doing.has_a_movement(told_so, mime) if mime else ""
+    whom = re.search(rf"\b{re.escape(words)}\b[^\"]*", demand.how.partition('who="')[2].partition('"')[0]) if mime and len(words.split()) == 1 else None  # of "brushes a horse" the horse is somebody himself, and only the call still tells what is brushed
+    shown = doing.has_a_movement(*(f"who {whom[0]}", mime) if whom else (told_so, mime)) if mime else ""
     behind = told_so[mime.end:] if mime else ""  # where they do it: the herbs "in a mortar" are no place
     verb = DEED.search(words) if not SOME.match(words) and not mime else None
     wanted = act_of(verb[0]) if verb else as_made(its[0]) if not SOME.match(words) and (its := re.search(rf"\b{re.escape(words.split()[-1])}\b[^\"]*", demand.how.partition('who="')[2].partition('"')[0]) if len(words.split()) < 2 else re.search(re.escape(words) + r"[^\"]*", demand.how) or [words]) else ""
@@ -518,7 +524,7 @@ def deed(demand, files, areas):
             its = {*its, "sit"}
         if wanted == "sit" and "rest" in its and not (place and SEATED.search(place["what"].strip())):  # around a fire, in a cage
             its = {*its, "sit"}
-        if mime and not any(name.startswith("AU_SAY_") and str(value) == mime.line for name, value in has.items()):
+        if mime and not any(name.startswith("AU_SAY_") and (str(value) == mime.line or mime.line[0] == "*" and str(value).startswith(f"{mime.line[:-1]} ")) for name, value in has.items()):  # of "brushes a horse" the horse is somebody himself
             wrong.append(f"nothing above {name} says that they do it")
             continue
         if wanted.startswith("*"):

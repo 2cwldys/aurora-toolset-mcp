@@ -60,7 +60,9 @@ def found(text, start=0, stop=None):
         if form == 1 and not (re.fullmatch(SEVERAL, before[1], re.I) or joined and out and out[-1].many):  # "three guards polish the shields", but no "guard polish"
             continue
         after = text[hit.end():stop]
-        if stem == "turn" and not re.match(rf"\s+{TURNS}", after, re.I) or stem in NOUNS and not re.match(rf"\s+(?:{OWN})", after, re.I) and (joined and not out or not re.match(rf"\s*(?:$|[,.;:!?]|(?:{STILL}|{PLACE})\b)", after, re.I)):
+        if stem == "pack" and re.match(r"\s+(?:camel|horse|mule|donkey|pony|ponies|ox|animal|beast|train)", after, re.I):  # "three pack camels" pack nothing
+            continue
+        if stem == "turn" and not re.match(rf"\s+{TURNS}", after, re.I) or stem in NOUNS and not re.match(rf"\s+(?:{OWN})", text[hit.end():], re.I) and (joined and not out or not re.match(rf"\s*(?:$|[,.;:!?]|(?:{STILL}|{PLACE})\b)", after, re.I)):
             continue
         if stem in SWORN:
             if said := CLAUSE.match(text, hit.end()):  # "he" of "swears he is innocent" is no next person
