@@ -1,0 +1,160 @@
+# A ferry between two harbors on a ship that players can buy, from one sentence, then only the price changes, and it is read back
+world: test_seafaring.coast
+call: new_area(name="North Harbor", tileset="tgreen", width=4, height=4)
+call: new_area(name="South Harbor", tileset="tgreen", width=4, height=4)
+call: new_area(name="Merchant Ship", tileset="tgreen", width=3, height=4)
+call: make_system(what="a captain takes players from North Harbor to South Harbor for 5 gold. They travel on the Merchant Ship, and players can buy the Merchant Ship for 900 gold")
+call: make_system(what="the passage costs 7 gold, and a whale swims by")
+call: make_system(what="how do the ships sail?")
+shows: equipment wardrobe.CUTS 2, people shelf.FOLK, rooms shelf.PLANNERS, seafaring shared.SYSTEMS, systems make_system
+accepted: after update 616, 2026-12-29, 392d0c55: the first one
+accepted: after update 616, 2026-12-29, da76b060: They travel on the Merchant Ship is a ship to travel on, though its name says merchant
+---
+said 1
+  - Made and saved: northharbor (North Harbor), tgreen, 4 x 4 tiles
+  - Players begin in North Harbor at 20.0, 20.0, looking northwest
+said 2
+  - Made and saved: southharbor (South Harbor), tgreen, 4 x 4 tiles
+said 3
+  - Made and saved: merchantship (Merchant Ship), tgreen, 3 x 4 tiles
+said 4
+  - Made 'Captain Marsh', blueprint captain_marsh: Human man, Commoner 1, True Neutral. Chosen or said: head 18; skin fair; hair gray; faction Commoner; portrait hu_m_01_; sound set Human, Male, Noble, Older. Wears: Dark Blue Coat.
+  - Placed in northharbor and saved, nothing more to do: OK: creature Captain Marsh at (20, 20) m.
+  - new item dark_blue_coat (Dark Blue Coat), put together from pieces of the game
+  - Made 'Captain Ilsa', blueprint captain_ilsa: Human woman, Commoner 1, True Neutral. Chosen or said: head 7; skin tan; hair red; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Brown Leather Coat.
+  - Placed in southharbor and saved, nothing more to do: OK: creature Captain Ilsa at (20, 20) m.
+  - new item brown_leather (Brown Leather Coat), put together from pieces of the game
+  - Made 'Helmsman', blueprint helmsman: Human man, Commoner 1, True Neutral. Chosen or said: head 18; skin tan; hair brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Dark Blue Vest and White Shirt.
+  - Placed in merchantship and saved, nothing more to do: OK: creature Helmsman at (14.5, 4.5) m.
+  - new item dark_blue_vest (Dark Blue Vest and White Shirt), put together from pieces of the game
+  - Ports: North Harbor (Captain Marsh), South Harbor (Captain Ilsa). Players tell the captain there "I want to travel by ship." and choose where to go.
+  - - A passage costs 5 gold for each of them, alone or with all of the party who stand near. The voyage takes a minute.
+  - - They travel on the deck of the Merchant Ship, and come ashore beside the captain of the other port. If it is at sea already, the next ones get a ship that looks the same.
+  - - Players can buy the Merchant Ship for 900 gold, in every port. Each owner gets a ship of their own, with its crew. It is still theirs after a restart, and lies in the port where it was last. Helmsman on deck asks for the course.
+  - - Nobody can board the ships of other players. "players can board each other's ships at sea" changes that.
+said 5
+  - Ports: North Harbor (Captain Marsh), South Harbor (Captain Ilsa). Players tell the captain there "I want to travel by ship." and choose where to go.
+  - - A passage costs 7 gold for each of them, alone or with all of the party who stand near. The voyage takes a minute.
+  - - They travel on the deck of the Merchant Ship, and come ashore beside the captain of the other port. If it is at sea already, the next ones get a ship that looks the same.
+  - - Players can buy the Merchant Ship for 900 gold, in every port. Each owner gets a ship of their own, with its crew. It is still theirs after a restart, and lies in the port where it was last. Helmsman on deck asks for the course.
+  - - Nobody can board the ships of other players. "players can board each other's ships at sea" changes that.
+  - NOT DONE, not understood: a whale swims by.
+said 6
+  - Ports: North Harbor (Captain Marsh), South Harbor (Captain Ilsa). Players tell the captain there "I want to travel by ship." and choose where to go.
+  - - A passage costs 7 gold for each of them, alone or with all of the party who stand near. The voyage takes a minute.
+  - - They travel on the deck of the Merchant Ship, and come ashore beside the captain of the other port. If it is at sea already, the next ones get a ship that looks the same.
+  - - Players can buy the Merchant Ship for 900 gold, in every port. Each owner gets a ship of their own, with its crew. It is still theirs after a restart, and lies in the port where it was last. Helmsman on deck asks for the course.
+  - - Nobody can board the ships of other players. "players can board each other's ships at sea" changes that.
+module
+  au_plank.utp: Appearance 360, CurrentHP 15, Description "Whoever holds on to it swings across to the other deck.", Faction 1, HP 15, Hardness 5, Interruptable 1, LocName "Rope to the Other Ship", OnUsed au_sail, PaletteID 9, Plot 1, Useable 1
+  au_sail.dlg
+    | <CUSTOM47180><CUSTOM47181> (if au_sail_if begins=1)
+    |   you: <CUSTOM47182> (if au_sail_if answer=0, do au_sail answer=0)
+    |     <CUSTOM47180><CUSTOM47181> (if au_sail_if)
+    |   you: <CUSTOM47183> (if au_sail_if answer=1, do au_sail answer=1)
+    |     <CUSTOM47180><CUSTOM47181> (if au_sail_if)
+    |   you: <CUSTOM47184> (if au_sail_if answer=2, do au_sail answer=2)
+    |     <CUSTOM47180><CUSTOM47181> (if au_sail_if)
+    |   you: <CUSTOM47185> (if au_sail_if answer=3, do au_sail answer=3)
+    |     <CUSTOM47180><CUSTOM47181> (if au_sail_if)
+    |   you: <CUSTOM47186> (if au_sail_if answer=4, do au_sail answer=4)
+    |     <CUSTOM47180><CUSTOM47181> (if au_sail_if)
+    |   you: <CUSTOM47187> (if au_sail_if answer=5, do au_sail answer=5)
+    |     <CUSTOM47180><CUSTOM47181> (if au_sail_if)
+    |   you: <CUSTOM47188> (if au_sail_if answer=6, do au_sail answer=6)
+    |     <CUSTOM47180><CUSTOM47181> (if au_sail_if)
+    |   you: <CUSTOM47189> (if au_sail_if answer=7, do au_sail answer=7)
+    |     <CUSTOM47180><CUSTOM47181> (if au_sail_if)
+    |   you: <CUSTOM47190> (if au_sail_if answer=8, do au_sail answer=8)
+    |     <CUSTOM47180><CUSTOM47181> (if au_sail_if)
+    |   you: <CUSTOM47191> (if au_sail_if answer=9, do au_sail answer=9)
+    |     <CUSTOM47180><CUSTOM47181> (if au_sail_if)
+    |   you: <CUSTOM47192> (if au_sail_if answer=10, do au_sail answer=10)
+    |     <CUSTOM47180><CUSTOM47181> (if au_sail_if)
+    |   you: <CUSTOM47193> (if au_sail_if answer=11, do au_sail answer=11)
+    |     <CUSTOM47180><CUSTOM47181> (if au_sail_if)
+    |   you: Goodbye.
+  au_sail.nss and its like: 3 files, as in libraries/seafaring/scripts
+    each: sail, sail_if, sail_inc
+  brown_leather.uti
+    fields: BaseItem 2, Cloth1Color 174, Cloth2Color 3, Identified 1, Leather1Color 49, Leather2Color 128, LocalizedName "Brown Leather Coat", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 1, LShin 9, LThigh 63, Neck 1, Pelvis 63, RBicep 4, RFArm 4, RFoot 6, RHand 1, RShin 9, RThigh 63, Robe 20, Torso 50
+  captain_ilsa.utc
+    fields: Appearance_Head 7, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, Conversation captain_ilsa_shi, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Captain Ilsa", Gender 1, GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 5, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: brown_leather
+    FeatList: 0
+    SkillList
+  captain_ilsa_shi.dlg
+    | Good day.
+    |   you: I want to travel by ship. (do au_sail opens=1)
+  captain_marsh.utc
+    fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, Conversation captain_marsh_sh, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Captain Marsh", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 4, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 19, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: dark_blue_coat
+    FeatList: 0
+    SkillList
+  captain_marsh_sh.dlg
+    | Good day.
+    |   you: I want to travel by ship. (do au_sail opens=1)
+  dark_blue_coat.uti
+    fields: BaseItem 2, Cloth1Color 174, Cloth2Color 3, Identified 1, Leather1Color 25, Leather2Color 128, LocalizedName "Dark Blue Coat", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 9, LThigh 4, Neck 1, Pelvis 26, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 9, RThigh 4, Robe 20, Torso 50
+  dark_blue_vest.uti
+    fields: BaseItem 2, Cloth1Color 174, Cloth2Color 25, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "Dark Blue Vest and White Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 2, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 16, RThigh 4, Torso 50
+  helmsman.utc
+    fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, Conversation helmsman_ships, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Helmsman", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 3, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: dark_blue_vest
+    FeatList: 0
+    SkillList
+  helmsman_ships.dlg
+    | Good day.
+    |   you: Let's talk about our voyage. (do au_sail opens=1)
+  merchantship.are: "Merchant Ship", tileset tgreen, 3 x 4 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, OnEnter au_sail, SunAmbientColor x643232, SunDiffuseColor xffffff
+    tiles, north on top: number/turns^height
+      | 0/3 0/2 0/3
+      | 0/2 0/1 0/1
+      | 0/1 0/1 0/2
+      | 0/3 0/2 0/2
+    lights: a is 0 0 0 0
+  merchantship.git
+    creature helmsman: at 14.5 4.5, 358°, Plot 1
+      VarTable: AU_SAILOR 1, AU_SAIL_TALK 0, AU_SAIL_WAS "Plot=0"
+    waypoint nw_waypoint001: at 1.5 20.5, 0°, Appearance 1, LocalizedName "Rail", Tag AU_RAIL
+      VarTable: AU_MADE 1
+    waypoint nw_waypoint001: at 15.5 20.5, 0°, Appearance 1, LocalizedName "Merchant Ship", Tag AU_DECK
+      VarTable: AU_MADE 1, AU_SHIP_FERRY 1, AU_SHIP_PRICE 900
+  module.ifo: Mod_Entry_Area northharbor, Mod_Entry_Dir_X -0.71, Mod_Entry_Dir_Y 0.71, Mod_Entry_X 20.00, Mod_Entry_Y 20.00
+    VarTable: AU_SAIL_BOARD 0, AU_SAIL_COST 7, AU_SAIL_MEETS 0, AU_SAIL_STORM 0, AU_SAIL_TIME 60
+  northharbor.are: "North Harbor", tileset tgreen, 4 x 4 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
+    tiles, north on top: number/turns^height
+      | 0/2 0/0 0/2 0/3
+      | 0/1 0/3 0/0 0/0
+      | 0/0 0/3 0/3 0/3
+      | 0/3 0/1 0/0 0/2
+    lights: a is 0 0 0 0
+  northharbor.git
+    creature captain_marsh: at 20.0 20.0, 180°, Plot 1
+      VarTable: AU_SAILOR 1, AU_SAIL_TALK 0, AU_SAIL_WAS "Plot=0"
+    waypoint nw_waypoint001: at 18.1 20.0, 0°, Appearance 1, LocalizedName "North Harbor", Tag AU_PORT
+      VarTable: AU_MADE 1
+  southharbor.are: "South Harbor", tileset tgreen, 4 x 4 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
+    tiles, north on top: number/turns^height
+      | 0/3 0/3 0/3 0/1
+      | 0/2 0/2 0/1 0/2
+      | 0/2 0/3 0/2 0/0
+      | 0/0 0/3 0/1 0/2
+    lights: a is 0 0 0 0
+  southharbor.git
+    creature captain_ilsa: at 20.0 20.0, 180°, Plot 1
+      VarTable: AU_SAILOR 1, AU_SAIL_TALK 0, AU_SAIL_WAS "Plot=0"
+    waypoint nw_waypoint001: at 18.1 20.0, 0°, Appearance 1, LocalizedName "South Harbor", Tag AU_PORT
+      VarTable: AU_MADE 1

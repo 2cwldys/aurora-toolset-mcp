@@ -518,6 +518,18 @@ Say where they wake up, how long that takes, and what it costs. It counts in the
 - **Change it:** "raising costs 500 gold", "they wake up at the inn", "how is it when a player dies?", "take the death system off".
 
 [When a player dies](../aurora_mcp/libraries/systems/study/dying.md) shows all of it, step by step.
+
+## Ships that sail
+Two ports, a ship, and a sentence: a captain takes players across the sea, and they stand on deck on the way.
+
+> A captain takes players from Millbrook to Port Elm for 50 gold. They travel on the Merry Gull
+
+- **Ships of their own:** "players can buy the Merry Gull for 5000 gold". They tell the helmsman where to go, and it is still theirs after a restart.
+- **At sea:** "the pirates of the Black Wake attack one voyage in four", "every third voyage goes through a storm".
+- **Boarding:** "players can board each other's ships at sea". It is off until you say so.
+- **Change it:** "the voyage takes two minutes", "how do the ships sail?", "take the ships away".
+
+[Ships that sail](../aurora_mcp/libraries/seafaring/study/seafaring.md) shows all of it, step by step.
 ## Persistent worlds
 Your module brings along homes for rent, chests that keep what is in them, or ore to gather? Your agent reads its scripts, tells you what each part is for, and sets it up.
 

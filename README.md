@@ -157,6 +157,7 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🧩&nbsp;**Scripts** | Written, compiled and attached, errors explained; changes to the game's default scripts, too |
 | 📜&nbsp;**Quests** | "Marta has lost her ring in the Old Crypt, for 200 gold": [one sentence](docs/USING.md#quests), and the journal, what everybody says, the ring and the reward are there. A story can go on in the next module |
 | 🕯️&nbsp;**When&nbsp;a&nbsp;player&nbsp;dies** | "They wake up in the temple, for 10 % of their gold": [where, when and for how much](docs/USING.md#when-a-player-dies), and a body that friends carry to the priest |
+| ⛵&nbsp;**Ships&nbsp;that&nbsp;sail** | "A captain takes players to Port Elm for 50 gold": [they travel on deck](docs/USING.md#ships-that-sail), own ships of their own, and board pirates out at sea |
 | 🗝️&nbsp;**The&nbsp;game's&nbsp;own&nbsp;scripts** | [Say what shall happen](docs/USING.md#the-games-own-scripts), and the one of its 4,000 scripts that does it is found and hung up |
 | 🔎&nbsp;**The&nbsp;game&nbsp;as&nbsp;an&nbsp;example** | Searches the game's own scripts and tables to see how something was done |
 | 📊&nbsp;**Haks&nbsp;and&nbsp;2da&nbsp;tables** | Explains any table in plain words, finds what is broken, joins tables that fight, packs your own |

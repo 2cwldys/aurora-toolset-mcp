@@ -41,6 +41,13 @@ PASSAGE = "a captain takes players between Millbrook, Port Elm and the Isle for 
 KEPT = {}
 
 
+def coast():
+    """The made-up game with a meadow under the open sky, for kept results: what is called a ship is one there"""
+    sys.path.insert(1, str(HERE.parent / "villages"))
+    import test_hamlet
+    return test_hamlet.peopled()
+
+
 def source(name):
     file = HERE / "scripts" / name
     return file.read_bytes().replace(b"\r\n", b"\n") if file.is_file() else test_smallgame.functions().get(name)
@@ -59,6 +66,15 @@ class Words(unittest.TestCase):
                  Order(("Millbrook", "Port Elm"), sold=(("The Merry Gull", 5000),), met=("The Black Wake",), lost=("a ghost sings",)))):
             with self.subTest(words):
                 self.assertEqual(seawords.read(words, None, AREAS, SHIPS), (Rule()._replace(**rule), order))
+
+    def test_the_name_of_a_ship_says_nothing_about_the_voyage(self):
+        """"They travel on the Merchant Ship" was a merchant ship that comes alongside now and then"""
+        ships = ("Merchant Ship", "Storm Petrel", "The Pirate Queen")
+        for words, order in (("They travel on the Merchant Ship", Order(ferries=("Merchant Ship",))), ("passengers travel on the Storm Petrel", Order(ferries=("Storm Petrel",))),
+                             ("they travel on the Pirate Queen", Order(ferries=("The Pirate Queen",))), ("the Pirate Queen attacks one voyage in four", Order(met=("The Pirate Queen",)))):
+            with self.subTest(words):
+                rule, got = seawords.read(words, None, ("Millbrook", *ships), ships)
+                self.assertEqual((got, rule.storm, bool(rule.meets)), (order, 0, bool(order.met)))
 
     def test_only_what_is_said_changes(self):
         old = Rule(30, 60, 50, 50, 1)

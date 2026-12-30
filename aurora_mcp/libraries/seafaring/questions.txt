@@ -1,0 +1,7 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide seafaring ~ How to build it: ships that sail from port to port; a ferry between two towns; a captain who takes players across the sea; let NPCs help you sail from city to city
+guide seafaring ~ What can be said: players own ships and travel the seas; buy a boat; what does a passage cost; how long does the voyage take; pirates attack the ship; storm at sea
+guide seafaring ~ How it works in the game: board another ship out at sea; does each party get its own ship; is my ship still there after a restart; who can steer the ship
+guide seafaring ~ When it goes wrong: the captain is gone; the hatch leads to the wrong ship; there is no ship yet that players could buy
+about make_system: how do the ships sail; which ports are there; take the ships away

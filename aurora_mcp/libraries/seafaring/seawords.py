@@ -108,14 +108,15 @@ def read(words, old=None, areas=(), ships=()):
         left = part
         for begin, end, _ in reversed(titles):
             left = f"{left[:begin]} {left[end:]}"
+        bare = left  # a ship called "Merchant Ship" or "Storm Petrel" is no merchant whom one meets, and no storm
         gold, none = re.search(GOLD, part, re.I), re.search(NOT, part, re.I)
         known = False
         if re.search(r"\bboard(?:ed|ing|s)?\b", part, re.I) and (re.search(OTHERS, part, re.I) or re.search(AT_SEA, part, re.I)):
             rule["board"], known = int(not none), True
             left = re.sub(rf"{OTHERS}|{AT_SEA}", " ", left, flags=re.I)
-        elif re.search(STORM, part, re.I):
+        elif re.search(STORM, bare, re.I):
             rule["storm"], known, left = chance(part), True, re.sub(rf"{STORM}|\b(?:go(?:es)?\s+through|there\s+(?:is|are))\b", " ", without_chance(left), flags=re.I)
-        elif re.search(MET, part, re.I) and not re.search(rf"\b{BUYS}\b", part, re.I):
+        elif re.search(MET, bare, re.I) and not re.search(rf"\b{BUYS}\b", part, re.I):
             rule["meets"], known, left = chance(part), True, re.sub(MET, " ", without_chance(left), flags=re.I)
             met += decks if rule["meets"] else []
         elif re.search(rf"\b{BUYS}\b", part, re.I):

@@ -1270,6 +1270,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"They travel on the Merchant Ship" became a ship that they meet now and then** (`libraries/seafaring/seawords.py`): the words for what is met at sea were looked for in the whole sentence, and
+  "merchant ship" stood in the name of the ship. What is a name takes no part in it: whoever looks for a verb or a kind takes the sentence without the titles of the areas in it. It was seen when the
+  kept result was read, for all tests had ships with other names.
 - **A colon doesn't always end a name.** "The wolf that takes a lamb every night: he asks you ..." made a man called "Wolf That Takes a Lamb Every Night". What stands behind who, that or which is no
   part of a name.
 - **A guard is no verb.** In "a young guard stands at the gate" the list of deeds found "guard" and made "guards" of it. A word that is both counts as a deed only with something behind it: "guard the

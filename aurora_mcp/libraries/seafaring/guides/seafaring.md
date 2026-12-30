@@ -22,6 +22,15 @@ A captain in each port takes players to the others. They pay, stand on the deck 
 
 "how do the ships sail?" tells what is there now. "take the ships away" takes off the rules, the lines in the talks and what stands in the module's scripts. The people and the ships stay.
 
+## Try it
+
+`inspect_module("play: in Millbrook, with 1000 gold, talk to the captain, say travel by ship, say Port Elm, wait two minutes")` plays the voyage to its end. On the way they can talk to the helmsman, `use Over to the Black Wake` when pirates are alongside, and `attack all enemies`.
+
+## What comes by itself
+
+- **A ship on the water of each port**, the largest that has room near the captain, or a boat. None where a ship lies already. It is only a sight, and goes with the ferry.
+- **A helmsman at the wheel** of each ship with a deck. "at the wheel", "at the bow" and "at the stern" are places for others, too: `make_person(who="a lookout, at the bow", area="The Merry Gull")`.
+
 ## How it works in the game
 
 - **The captain** has a line of their own in their talk, "I want to travel by ship.", and beside it all that they said before.

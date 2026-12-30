@@ -79,6 +79,7 @@ people, things, tags and areas. A number is the answer they give, "say WORDS" do
 - **Fight:** `attack NAME`, or `kill all enemies` for those of this area, `kill all wolves` for those of a kind. They win, unless you say `lose to NAME`. Nobody throws dice: what counts is what hangs at it. The scripts at OnAttacked, OnDamaged and OnDeath run, the dead leave
   what is droppable (`loot NAME`), and whoever loses goes through OnPlayerDying, OnPlayerDeath and OnPlayerRespawn. So play a quest that counts the dead to its end, and a death system once: `"play: lose to the wolf"`. How hard a fight is, the levels tell.
 - **An enemy waits** until they attack, and doesn't talk. "can't be hurt: Plot is on" is no fault if you want it so.
+- **`wait 20 seconds`**, `wait two minutes`: time goes by, and what scripts have put off happens. The last line says when more is to come: a voyage arrives, a door locks itself again. What a module writes into its databases is there while they play, and gone with the game.
 - What is sold once is gone. Spells, the use of items and OnUnAcquireItem aren't played. Somebody in our own toolset presses *Play* and walks there themselves.
 - **They play while you build?** `prefer("play", "frozen")` stops everybody in their window at once, so nobody runs about or fights while you work. `"calm"` lets it go on: do that when you are done. `"as in the game"`: enemies come at them by themselves.
 

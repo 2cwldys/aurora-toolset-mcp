@@ -61,6 +61,7 @@ WAR = {"join": ("📯", "The herald", "which side is yours"), "stand": ("🚩", 
 HUNGER = {"full": ("😊", "Full", "nothing is wrong"), "half": ("🥪", "Below half", "1 less of all"), "low": ("🥵", "A quarter", "2 less of all"), "eats": ("🍞", "They eat", "or drink at a well")}
 BANK = {"asks": ("🏦", "The banker", "\"my account\""), "leaves": ("💰", "Left there", "gold and things"), "kept": ("📒", "The book", "kept over restarts"), "back": ("🪙", "Weeks later", "with interest")}
 STONES = {"finds": ("🧭", "Found", "after a long way"), "touches": ("🗿", "Touched", "once, for good"), "lists": ("📜", "In the list", "at each other stone"), "goes": ("✨", "There", "in a moment")}
+SAIL = {"pays": ("⚓", "At the quay", "a talk and 50 gold"), "sails": ("⛵", "On deck", "cast off!"), "meets": ("☠️", "A sail", "ropes and blades"), "lands": ("🏝️", "Ashore", "land ahead!")}
 PARTS = {"read": ("📜", "Its scripts are read", "what each part is for"), "say": ("💬", "You say it", "a home, 500 gold"), "set": ("🏘️", "It is set up", "a number, a key, a sign"), "look": ("🔎", "Looked over", "what can't work")}
 GIGA = {"open": ("📂", "Your copy", "of the module"), "area": ("🗺️", "A new area", "with a tag of its own"), "ready": ("⚙️", "Made ready", "the scripts it needs"), "parts": ("🏘️", "Ready parts", "homes, shops, crafts")}
 TOWN = {"shops": ("🏪", "Shops and homes", "pay taxes"), "bank": ("💰", "The treasury", "less what decays"), "goods": ("🌾", "Goods are used up", "bought if they lack"), "well": ("✅", "Nothing missing", "the decay is gone"), "decay": ("🍂", "Something missing", "it decays more")}
@@ -243,6 +244,11 @@ CHARTS = {
             ("finds.r", "touches.l", "", "over"), ("touches.r", "lists.l", "", "over"), ("lists.r", "goes.l", "", "over"), ("goes.b", "finds.b", "on foot to the next one", (425, 196, "middle"))]),
         "tall": ((360, 540), {"finds": (146, 62, 186, 80), "touches": (146, 196, 186, 80), "lists": (146, 330, 186, 80), "goes": (146, 464, 186, 84)}, [
             ("finds.b", "touches.t", "", "right"), ("touches.b", "lists.t", "", "right"), ("lists.b", "goes.t", "", "right"), ("goes.r", "finds.r", "to the|next one", (278, 268, "start"))])}),
+    "sail": (SAIL, "A player asks the captain in the port and pays. They stand on deck, and the ship casts off. Another ship may come alongside, and its crew jumps over. Then there is land ahead, and they go ashore", {
+        "": ((850, 220), {"pays": (104, 82, 180, 88), "sails": (320, 82, 176, 88), "meets": (534, 82, 178, 88), "lands": (746, 82, 176, 88)}, [
+            ("pays.r", "sails.l", "", "over"), ("sails.r", "meets.l", "", "over"), ("meets.r", "lands.l", "", "over"), ("lands.b", "pays.b", "and with the next ship back, or further", (425, 196, "middle"))]),
+        "tall": ((360, 540), {"pays": (146, 62, 188, 80), "sails": (146, 196, 186, 80), "meets": (146, 330, 186, 80), "lands": (146, 464, 186, 84)}, [
+            ("pays.b", "sails.t", "", "right"), ("sails.b", "meets.t", "", "right"), ("meets.b", "lands.t", "", "right"), ("lands.r", "pays.r", "back, or|further", (278, 268, "start"))])}),
     "parts": (PARTS, "The scripts of your module are read, so each ready part is known by what it does. You say what shall be made of it. It is set up with a number, a key and a sign, and looked over at the end. Then the next one", {
         "": ((850, 220), {"read": (104, 82, 196, 88), "say": (320, 82, 176, 88), "set": (534, 82, 186, 88), "look": (746, 82, 176, 88)}, [
             ("read.r", "say.l", "", "over"), ("say.r", "set.l", "", "over"), ("set.r", "look.l", "", "over"), ("look.b", "say.b", "and the next one", (533, 196, "middle"))]),
