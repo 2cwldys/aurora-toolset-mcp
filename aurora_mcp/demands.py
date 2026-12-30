@@ -3,6 +3,7 @@ wish before anybody begins, always in the user's own words. The engine knows not
 stays in the list and counts as not met, so nothing is lost in silence. Whether something is "scary" no file can tell: that is for the user's eyes, and stands outside of the count."""
 import functools
 import itertools
+import os
 import re
 from typing import NamedTuple
 
@@ -162,17 +163,30 @@ def only_asks(wish):
     return all(OF_WHAT_IS.match(one.strip()) for one in re.split(r"(?<=[.!?\n])\s+", wish.strip()) if one.strip())
 
 
+BROKE = []  # what libraries stumbled over while they read the last wish, for told()
+
+
+def broke(asks, error):
+    """A fault in one library must not stop the work, and nobody may miss it either: one wrong name in it, and a wish of forty people had none. Our tests stop here, and an answer names it"""
+    if os.environ.get("AURORA_LOUD"):
+        raise error
+    said = f"{getattr(asks, '__module__', '')} stumbled over it ({type(error).__name__}: {error})"
+    if said not in BROKE:
+        BROKE.append(said)
+
+
 def heard(wish):
     """[Demand] of a wish, in the order in which they stand in it. Each library is asked three times, each time with what all of them heard before: only when somebody has heard the guard, another one hears what he tells of, and a third that the ship in it is none to build"""
     wish = LEAVE_OUT.sub(lambda hit: " " * len(hit[0]), str(wish))  # every other word keeps its place
     out = ()
+    BROKE.clear()
     for n in range(3):
         out = each_heard(wish, tuple(out) or (NOTHING,) * (n > 0))
     for settles in PLACED:
         try:
             out = [*settles(wish, tuple(out))]
-        except Exception:  # as in each_heard: then all of it belongs to one place
-            continue
+        except Exception as error:  # as in heard_by: then all of it belongs to one place
+            broke(settles, error)
     places = {(one.start, one.words) for one in out if one.kind == "area"}
     out = [one for one in out if one.kind != "room" or (one.start, one.words) not in places]  # "a goblin lair in a cave": one cave, and not also one inside of it
     does = {one.start: one.end for one in out if one.kind == "doing"}
@@ -268,8 +282,8 @@ def heard_by(hears, text, before, wish, so_far):
     """What one library hears in this text, each with its place in the wish"""
     try:
         found = [*hears(text, before)]
-    except Exception:  # a fault in one library must not stop the work: what it would have heard stays in the list as unheard
-        return
+    except Exception as error:  # what it would have heard stays in the list as unheard
+        return broke(hears, error)
     for one in found:
         start = one.start if one.start >= 0 and wish.startswith(one.words, one.start) else wish.find(one.words)
         if start < 0 or not one.words.strip() or one.kind not in KINDS or any((start, one.words, one.kind) == (other.start, other.words, other.kind) for other in so_far):
@@ -423,6 +437,7 @@ def told(some, most=8, beside=()):
     lines = [f"{met} of {of} demands of the user were found in the files ({share(met, of)} %)."] if of else []
     lines += [f"Of these in {name}, where a way leads from here: {'; '.join(words[:most])}{f'; and {len(words) - most} more' if len(words) > most else ''}." for name, words in dict(beside).items()]
     lines += group("Missing", [one for one in some if one.state == MISSING]) + group("Not as they said", [one for one in some if one.state == WRONG]) + group("No library can check, so look yourself", [one for one in some if one.state == OPEN])
+    lines += [f"A fault of ours, and none of this wish: {'; '.join(BROKE[:3])}. What that library would have heard is missing here. Look at the wish yourself."] if BROKE else []
     return "\n".join(lines + ([f"For the user's own eyes: {', '.join(one.words for one in some if one.state == EYES)}."] if any(one.state == EYES for one in some) else []))
 
 

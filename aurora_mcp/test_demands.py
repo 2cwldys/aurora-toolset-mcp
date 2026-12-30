@@ -1,5 +1,6 @@
 """Tests of the list of what a wish asks for. With a made-up library, for the engine knows none of the words itself"""
 import json
+import os
 import re
 import unittest
 from unittest import mock
@@ -66,6 +67,19 @@ class Demands(unittest.TestCase):
             raise KeyError("wick")
         made_up = lambda wish, so_far: [Demand("three candles", "thing"), Demand("", "thing"), Demand("lighthouse", "no such kind")]
         self.assertEqual(self.of(WISH, broken, lamps, made_up, lamps), self.of(WISH, lamps))
+
+    def test_a_library_that_breaks_is_named(self):
+        """One wrong name in it, and a wish of forty people had none: nobody was told, for the error went by in silence"""
+        def broken(wish, so_far):
+            raise AttributeError("no such field")
+        with mock.patch.dict(os.environ):
+            os.environ.pop("AURORA_LOUD", None)
+            some = self.of(WISH, broken, lamps)
+            self.assertIn("A fault of ours, and none of this wish", demands.told(some))
+            self.assertIn("AttributeError: no such field", demands.told(some))
+            self.assertNotIn("A fault of ours", demands.told(self.of(WISH, lamps)))
+            os.environ["AURORA_LOUD"] = "1"  # as in all our tests
+            self.assertRaises(AttributeError, self.of, WISH, broken)
 
     def test_each_library_hears_what_was_heard_before(self):
         seen = []

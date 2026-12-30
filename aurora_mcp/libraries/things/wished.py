@@ -227,7 +227,7 @@ def measured(wish, so_far=()):
 
 
 OURS = ("cracked pillar", "amphora", "drying nets", "skull pole", "octopus idol", "boardwalk", "water lilies")  # nobody else knows these, so they count wherever they are named. A broken bridge is for the ground to say
-BY_NAME = re.compile(rf"(?<![\w'’-])(?P<what>(?:{demands.FIRST}\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|to|the|an?)\b)[a-z][\w'’-]*\s+){{0,2}}?(?:{'|'.join([*(said.pattern for said, _ in maker.DROWNED), *(recipes.SHAPES[name].words.pattern for name in OURS)])}))(?![\w'’-])", re.I)
+BY_NAME = re.compile(rf"(?<![\w'’-])(?P<what>(?:{demands.FIRST}\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|to|the|an?|there|here|is|are|no)\b)[a-z][\w'’-]*\s+){{0,2}}?(?:{'|'.join([*(said.pattern for said, _ in maker.DROWNED), *(recipes.SHAPES[name].words.pattern for name in OURS)])}))(?![\w'’-])", re.I)
 DOING = re.compile(r"\s+(?P<does>(?:still\s+)?(?:holds?|carr(?:y|ies)|bears?|supports?)\s+(?:up\s+)?(?:the|a)\s+(?:roof|ceiling|vault|dome)|(?:leads?|runs?|goes)\s+(?:over|across|through)\s+(?:the|a|some)\s+(?:[\w'’-]+\s+)?(?:ground|earth|mud|marsh|swamp|bog|moor|reeds))\b", re.I)
 RAISED = r"(?:(?:stone|marble|old|small|low|high|tall|broken|black|white|round|golden|wooden)\s+)*(?:pedestals?|plinths?)"
 LAID = r"(?:(?!(?:and|or|of|with|in|on|at|by|for|that|which|is|are)\b)[\w'’-]+\s+){0,3}?[\w'’-]+"
@@ -284,7 +284,11 @@ def by_name(wish, so_far=()):
     for hit in BY_NAME.finditer(wish):
         what = hit["what"]
         noun = "skulls" if re.match(r"(?:[\w'’-]+\s+){0,3}?skulls\s+(?:\w+\s+)?(?:up)?on", what, re.I) else what.split()[-1].lower()
-        one = maker.understood(what).shape in ("water lilies", "drying nets") and not re.match(rf"(?:{demands.NUMBER.pattern})\s", what, re.I)
+        try:
+            shape = maker.understood(what).shape
+        except ValueError:  # "three swamp lilies" may grow anywhere, and nobody has a shape for them
+            continue
+        one = shape in ("water lilies", "drying nets") and not re.match(rf"(?:{demands.NUMBER.pattern})\s", what, re.I)
         many = 1 if one else demands.number(what, noun)
         if many == 1 and not one and not re.match(rf"{demands.FIRST}\s", what, re.I) and (furniture.one_of(noun) != noun or noun.endswith("ae")):
             many = 2

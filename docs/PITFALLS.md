@@ -540,6 +540,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **After two branches were brought together, a wish with nine people in it had none, and every quick test was green.** One branch had renamed a field, the other one read it by its old name, and the
+  error went by in silence: whoever reads a wish goes on when one library breaks. Our tests stop there now (`AURORA_LOUD`), and an answer to somebody names the library and its error (`demands.broke`;
+  test_demands, test_a_library_that_breaks_is_named). After a merge, say one long wish and read what nobody heard.
 - **A click test was right, and red all the same: "Access is denied: … browser1\lockfile".** The browser's helpers hold its lock file for a moment after it has ended, and
   `TemporaryDirectory(ignore_cleanup_errors=True)` of Python 3.13 still raises when it can't set the rights of such a file. `phone_browser.mjs` waits until its browser has ended and removes that
   folder itself. Test: test_by_hand.ByHand.test_a_browser_that_got_stuck_gets_a_second_try_with_everything_new.

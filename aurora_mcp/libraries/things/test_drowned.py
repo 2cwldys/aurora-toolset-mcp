@@ -56,6 +56,9 @@ class Shapes(Drawn):
 
     def test_what_it_is_made_of_stays_and_lilies_bloom_in_their_color(self):
         self.assertEqual(maker.understood("a black stone idol with the head of an octopus").main, "black stone")
+        for words in ("lilies on the water", "white lilies on the pond", "water lilies on the lake", "lily pads"):
+            self.assertEqual(maker.understood(words).shape, "water lilies", words)
+        self.assertEqual([one.words for one in wished.by_name("Fetch three swamp lilies. There are lilies on the water.")], ["lilies on the water"])  # it broke over the first, and heard neither
         lilies = maker.understood("pink water lilies")
         self.assertEqual((lilies.main, lilies.trim), ("", "pink porcelain"))
         self.assertEqual(maker.title_of(maker.understood("a black pearl")), "Black Pearl")

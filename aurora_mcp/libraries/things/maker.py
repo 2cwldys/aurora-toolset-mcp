@@ -221,7 +221,8 @@ def heard(text, material="", pattern="", trim="", says=""):
             wish = heard(f"{text[:hit.start()]}{name}{text[hit.end():]}", material, pattern, trim, says)
             return wish._replace(called=name)
     if re.search(r"\b(?:lil(?:y|ies)|lotus)", str(text), re.I):
-        text = AFLOAT.sub("", str(text))
+        text, afloat = AFLOAT.subn("", str(text))
+        text = re.sub(r"\b(?<!water )(?<!pond )(?=lil(?:y|ies)\b(?! pads?\b))", "water ", text, flags=re.I) if afloat else text  # "lilies on the water" were lilies that nobody knows
     if (hit := LILIES.search(str(text))) and not material:  # their leaves were pink
         return heard(f"{text[:hit.start()]}{hit['what']}{text[hit.end():]}", "", pattern, trim or f"{hit['color'].lower()} porcelain", says)
     if (hit := SHADE.search(str(text))) and is_first(str(text)[:hit.start()]):  # on four posts it was one of them, and an awning was of straw

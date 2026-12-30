@@ -132,7 +132,8 @@ def wanted(words, there=()):
             continue  # "a farmer who sells goats", "the wolf that takes a lamb every night": what lies on the counter or was eaten stands nowhere
         if word[0].isupper() and re.search(r"\b[A-Z][\w'’]*\s+$", words[:at]) or re.search(r"\b(?:heads?|face|form|shape|likeness|image|picture|painting|statues?|idols?|sign|taste|legs?|eyes?|arms?) of (?:an? |the |many )?(?:[\w-]+ )?$", words[:at], re.I):
             continue  # "the inn The Green Frog", and "an idol with the head of an octopus"
-        before = re.search(rf"(?<![\w-])((?:(?:giant|huge|monstrous),? )?(?:(?:dark|light|pale) )?(?:{known}))\s+$" if kind.crawls else rf"(?<![\w-])((?:(?:dark|light|pale) )?(?:{known}))\s+$", words[:at], re.I)
+        size = rf"(?:(?:giant|{'|'.join(some for some, _ in kind.large)}),? )?" if kind.large else ""
+        before = re.search(rf"(?<![\w-])({size}(?:(?:dark|light|pale) )?(?:{known}))\s+$", words[:at], re.I)
         noun = " ".join(ONE_OF.get(one, one) for one in word.lower().split())
         name = " ".join(filter(None, (before and before[1].lower().replace(",", ""), noun)))
         if name not in there:
