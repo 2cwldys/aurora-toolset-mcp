@@ -15,7 +15,7 @@ You try a long story in our own toolset without starting the game, and it ends a
 ## Good to know
 
 - The time goes on by itself while you look around. Nothing has to be pressed for it.
-- Freezing the world stops it, too.
+- Freezing the world stops it, too, and everybody stands still in the moment of the click.
 - **Local agents** `wait 20 seconds`, `wait two minutes` and `let time pass` are steps in `inspect_module("play: ...")`
 - **Pitfalls** [A voyage of two minutes that never arrived](../docs/PITFALLS.md)
 - **Wiki** feature: [Our own toolset](../aurora_mcp/study/toolset.md)
@@ -24,3 +24,4 @@ You try a long story in our own toolset without starting the game, and it ends a
 
 - Time goes on while somebody plays without the game
 - The page about our own toolset says that time goes on while somebody plays
+- Freeze stops everybody with the click, not with the picture after it
