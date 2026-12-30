@@ -270,6 +270,13 @@ class Sites(unittest.TestCase):
         for wish in ("a king sits at the table", "A man waits in the rain", "a glassblower works at the oven"):
             self.assertFalse([one.words for one in demands.heard(wish) if one.kind == "area"], wish)
 
+    def test_a_feast_on_the_green_makes_the_village(self):
+        """"The village green of Applewick" sounded as if it was there already, and "the village Lower Marsh" was called Village"""
+        for wish, name, rooms in (("Make me a harvest festival on the village green of Applewick. Two pigs stand there.", "Applewick", "a village green"),
+                                  ("I need a spring fair by the river in the village Lower Marsh. Three benches stand there.", "Lower Marsh", "a village, a river")):
+            self.assertEqual({at: one.get("rooms") for at, one in self.calls(wish).items()}, {name: rooms}, wish)
+        self.assertEqual([*self.calls("A mill stands in a valley. Later the hero dances on the village green of Applewick.")], ["Mill"])  # the wish has a place of its own
+
 
 if __name__ == "__main__":
     unittest.main()

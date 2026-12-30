@@ -23,12 +23,12 @@ UPON = re.compile(rf"(?:^|(?<=[.;!?\n]))\s*(?:on|in|behind|around|between)\s+(?P
 PIECE = re.compile(rf"\s*(?:and\s+)?(?P<what>(?:{demands.FIRST}\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|from|to|who|that|which|is|are|the|his|her|their|its)\b)[a-z][\w'’-]*\s+){{0,2}}(?!(?:and|or)\b)[a-z][\w'’-]*)(?=\s*$|\s+(?:of|with|in|on|at|by|for|from|beside|near|around|under|and)\b)", re.I)
 ON = re.compile(r"\b(?:tables?|desks?|altars?|shel(?:f|ves)|counters?|bars?)$", re.I)
 DOES = re.compile(r"\s(?:walks?|sleeps?|sings?|dances?|paces|kneels?|sits?|shouts?|tastes?|runs?|talks?)\b", re.I)  # "a man walks to and fro" is somebody whom others hear
-NO_THING = re.compile(r"(?:ing|ness|ly|ed|\b(?:more|others|(?<=^a )green|(?<=^the )green|chambers?|rooms?|halls?|caves?|levels?|floors?|doors?|ways?(?: (?:out|in|up|down))?|exits?|entrances?|traps?|rewards?|quests?|journals?|entry|entries|part(?:y|ies)|groups?|nights?|days?|hours?|years?|lines?|stor(?:y|ies)|secrets?|surprises?|myster(?:y|ies)|dangers?|ends?|names?|colors?|meters?|steps|feet|miles?|apart|sounds?|songs?|rows?|sides?|lots|plenty|kinds?|pieces|packs?|pairs?|walks|tastes|shouts|looks|talks|asks|tells|gives|takes|makes|goes|comes|runs|sits|stands|lies|sleeps|waits|works|plays|drinks|eats|sings|dances|prays|laughs|weeps|smells|smokes|snores|whispers|wanders|watches|reads|writes|sells|serves|guards|leads|keeps|holds|wears|shovels(?= \w)|lookouts?|sentr(?:y|ies)|sentinels?)|light|music|wind|rain|snow|ice|fog|mist|smoke|darkness|air|sky|people|gold|water|arm(?:y|ies)|crowds?|bands?|answers|m[ae]n|wom[ae]n|boys?|girls?|child|children|el(?:f|ves)|dwar(?:f|ves)|gnomes?|orcs?)$", re.I)
+NO_THING = re.compile(r"(?:ing|ness|ly|ed|\b(?:more|others|(?<=^a )green|(?<=^the )green|chambers?|rooms?|halls?|caves?|levels?|floors?|doors?|ways?(?: (?:out|in|up|down))?|exits?|entrances?|traps?|rewards?|quests?|journals?|entry|entries|part(?:y|ies)|groups?|nights?|days?|hours?|years?|lines?|stor(?:y|ies)|secrets?|surprises?|myster(?:y|ies)|dangers?|ends?|names?|colors?|meters?|steps|feet|miles?|apart|sounds?|songs?|rows?|sides?|lots|plenty|kinds?|pieces|packs?|pairs?|walks|tastes|shouts|looks|talks|asks|tells|gives|takes|makes|goes|comes|runs|sits|stands|lies|sleeps|waits|works|plays|drinks|eats|sings|dances|prays|laughs|weeps|smells|smokes|snores|whispers|wanders|watches|reads|writes|sells|serves|guards|leads|keeps|holds|wears|shovels(?= \w)|lookouts?|sentr(?:y|ies)|sentinels?)|light|music|wind|rain|snow|ice|fog|mist|smoke|darkness|air|sky|people|gold|water|arm(?:y|ies)|crowds?|bands?|answers|speech(?:es)?|contests?|competitions?|tournaments?|festivals?|feasts?|fairs?|toasts?|jokes?|prayers?|dances|m[ae]n|wom[ae]n|boys?|girls?|child|children|el(?:f|ves)|dwar(?:f|ves)|gnomes?|orcs?)$", re.I)
 WORN = re.compile(r"\b(?:robes?|cloaks?|coats?|capes?|dress(?:es)?|gowns?|tunics?|vests?|shirts?|trousers|aprons?|togas?|clothes|rags|uniforms?|armou?r|hoods?|hats?|caps?|helmets?|crowns?|masks?|glasses|spectacles|belts?|boots|gloves|jewelry|hair|beards?|scars?|eyes)$", re.I)
 REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over|above|around|to|through|from)\s+(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:[\w-]+\s+)?$", re.I)
 
 
-TRIMMED = re.compile(r"\s+(?P<with>with\s+(?:(?!(?:and|or|the|his|her)\b)[\w-]+\s+){0,2}(?:ribbons?|bands?|straps?|hinges?|fittings?|carvings?|runes?|stripes?|spikes?|studs?|handles?|wheels?))\b", re.I)  # what belongs to it
+TRIMMED = re.compile(rf"\s+(?P<with>with\s+(?:(?:{demands.SHADES})(?:\s*,\s*|\s+and\s+)){{0,3}}(?:(?!(?:and|or|the|his|her)\b)[\w-]+\s+){{0,2}}(?:ribbons?|bands?|straps?|hinges?|fittings?|carvings?|runes?|stripes?|spikes?|studs?|handles?|wheels?))\b", re.I)  # what belongs to it
 
 
 SET_ON = re.compile(rf"\s+(?:{AT_REST}\s+|(?:is|are)\s+)?(?P<at>(?:on|upon|on top of)\s+(?:the|an?|his|her|their)\s+{whereto.TOPS})\b", re.I)
@@ -86,7 +86,7 @@ def no_thing(words, worn=True):
 
 def listed(wish, taken, so_far):
     """What a list of things names and nobody knows: "ten beds, hammocks and a cannon" -> hammocks and a cannon. Somebody makes it, for it was asked for"""
-    out = []
+    out, taken = [], [*taken, *(trimmed.span() for one in so_far if one.kind == "thing" and (trimmed := TRIMMED.match(wish, one.end)))]  # "a maypole with red and white ribbons" is one thing
     for some in (*LIST.finditer(wish), *THERE_ARE.finditer(wish), *SUBJECT.finditer(wish), *UPON.finditer(wish)):
         plain = some.re is LIST
         if plain and some[0][0] != ":" and any(one.kind and one.end <= some.start() and not wish[one.end:some.start()].strip() and not (one.kind in ("area", "room") or ON.search(one.words)) for one in so_far):

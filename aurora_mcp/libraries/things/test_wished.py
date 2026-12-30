@@ -98,6 +98,11 @@ class Wished(unittest.TestCase):
         for wish, things in (("On three pedestals stand a jeweled crown and a ledger.", ["three pedestals", "a jeweled crown", "a ledger"]), ("A broken staff lies there.", ["A broken staff"]), ("An army lies before the gate.", []), ("a room with a stage", ["a stage"])):
             self.assertEqual(sorted(one.words for one in wished.hears(wish, (demands.Demand("x", "mood"),)) if one.kind == "thing"), sorted(things), wish)
 
+    def test_ribbons_belong_to_the_maypole(self):
+        """White ribbons were made as a thing of their own, beside the maypole"""
+        with mock.patch.object(demands, "HEARS", [lambda wish, so_far=(): [demands.Demand("A maypole", "thing", start=wish.index("A maypole"))], wished.hears]):
+            self.assertEqual([one.words for one in demands.heard("Fine. A maypole with red and white ribbons stands on the meadow.") if one.kind], ["A maypole"])
+
 
 if __name__ == "__main__":
     unittest.main()

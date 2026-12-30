@@ -181,8 +181,8 @@ def furnished(said, names):
 
 
 def in_short(said, name):
-    """"The smith" is a blacksmith, and "the keeper" keeps an inn. Not every ending says that: a viking is no king"""
-    return said in ("smith", "keeper") and name.endswith(said)
+    """"The smith" is a blacksmith, "the keeper" keeps an inn, and who dances around "the pole" dances around the maypole. Not every ending says that: a viking is no king"""
+    return said in ("smith", "keeper", "pole") and name.endswith(said)
 
 
 OWN_NAME = re.compile(r"(?:[a-z][\w'’-]*\s+){1,4}([A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*){0,3})$")  # what somebody is, and then their name

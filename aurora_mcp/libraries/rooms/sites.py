@@ -59,6 +59,9 @@ NEARBY = re.compile(rf"(?:\s+(?:by|near|beside)\s+(?:the|an?)\s+(?:[\w'’-]+\s+
 DOING = re.compile(rf"^(?:an?|the)\s.*\s(?!\w*(?:works|barracks|gallows|ss|us|is)\b)\w+s(?:\s+(?:here|there|alone|together|now|still|always|again|upstairs|outside|inside))?$|\s{demands.STANDS}$", re.I)  # "a king sits at the table", "an old miller lives here with": it begins with somebody who does something
 HOUSES = re.compile(r"\b(?:house|hut|cottage|cabin|inn|tavern|barn|temple|church|cave|cavern|crypt|mausoleum|farmhouse|stable)s?$", re.I)  # what a land has with a doorway
 OWN_NAME = re.compile(r"^\s*(?!(?:Please|Hello|Hi|Hey|Now|Next|First|Then|Well|Okay|OK|Yes|No|Thanks|So|Also|Aurora|Claude)\b)(?P<name>[A-Z][\w'’-]*(?:\s+(?:(?:of|the|and)\s+)*[A-Z][\w'’-]*){0,3})\s*,\s*$")  # "Port Elm, a harbor village"
+GREEN = re.compile(r"(?i:\b(?:on|at|in)\s+)(?P<what>(?i:the\s+(?:village|town|city)\s+(?:green|square|common|meadow|market ?place)))(?i:\s+(?:of|in)\s+)(?P<name>[A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*){0,2})")  # "a harvest festival on the village green of Applewick"
+BY_NAME = re.compile(r"(?i:(?:the|an?)\s+(?:[\w-]+\s+)?(?:village|town|city|hamlet|settlement|port|castle|fort))(?P<name>\s+[A-Z][\w'’-]*(?:\s+(?:(?:of|the)\s+)?[A-Z][\w'’-]*){0,3})$")  # "in the village Lower Marsh"
+BY_WATER = re.compile(r"\b(?:by|at|beside|near|along|on)\s+the\s+(?P<what>river|stream|brook|lake|pond|sea)\s+(?:in|at|of)\s+$", re.I)  # "a spring fair by the river in the village Lower Marsh"
 CALLED = re.compile(r"""\s*,?\s*(?:called|named)\s+["'“]?(?P<name>(?:[Tt]he\s+)?[A-Z][\w'’-]*(?:\s+(?:(?:of|and|the)\s+)*[A-Z][\w'’-]*)*)["'”]?""")  # "a tavern called The Salt Lantern"
 INDOORS = re.compile(r"\b(?:(?:the|a|its)\s+(?:bar|counter|hearth|fireplace)|at\s+(?:a|the|one)\s+table)\b", re.I)  # nobody stands behind a bar in the middle of a village
 UNDER = re.compile(r"\b(?:tunnels?|passage|sewers?|mines?|dungeons?|tombs?|catacombs?|lairs?|dens?|hideouts?|pits?|caverns?|vaults?|cellars?)\b", re.I)
@@ -158,6 +161,8 @@ def first_place(wish, some):
     """(start, end) of the words for the place itself: those before the list of what is in it, or else the first ones that name any"""
     if (hit := made(wish)) and any(one.kind == "area" and one.start == hit.start("what") and one.end == hit.end("what") for one in some) and not NOUN.search(hit["what"]):
         return hit.span("what")
+    if (green := GREEN.search(wish, *sentences(wish)[0])) and not NOUN.search(wish, 0, green.start("what")):  # it sounds as if it was there already, but nobody has named another place before
+        return green.span("what")
     spoken = None
     folk = [(one.start, one.end) for one in some if one.kind in ("person", "looks", "thing", "loot", "talk", "rule")]  # what a letter tells of is no place here, and "a kitchen table" is no kitchen
     for begin, end in sentences(wish):
@@ -600,16 +605,18 @@ def settles(wish, some):
 
 def by_its_name(wish, main, placed):
     """The place that a wish begins with is called as the user calls it: "Port Elm, a harbor village" was made as "Harbor Village", and nobody found Port Elm in the module again"""
-    hit = OWN_NAME.search(wish[:main.start]) or CALLED.match(wish, main.end)
+    green = next((hit for hit in GREEN.finditer(wish) if hit.start("what") == main.start), None)
+    hit = OWN_NAME.search(wish[:main.start]) or CALLED.match(wish, main.end) or BY_NAME.match(main.words) or BY_NAME.match(main.words + (re.match(r"(?:\s+(?:(?:of|the)\s+)?[A-Z][\w'’-]*)*", wish[main.end:]) or [""])[0]) or green
     name = re.sub(r"^the\s", "The ", " ".join(hit["name"].split()))[:MOST].strip() if hit else ""
     if not name or name == main.name:
         return placed
-    out, what = [], re.sub(rf"^(?:{demands.FIRST}\s+)+", "", main.words, flags=re.I)
+    out, what = [], re.sub(rf"^(?:{demands.FIRST}\s+)+", "", main.words.removesuffix(hit["name"]), flags=re.I)
     for one in placed:
         how = one.how.replace(f'inside_of="{main.name} > ', f'inside_of="{name} > ').replace(f'place(area="{main.name}"', f'place(area="{name}"')
         if made_so := re.search(rf'new_area\(name="{re.escape(main.name)}"(?P<file>, tileset="[^"]*")?(?:, rooms="(?P<rooms>[^"]*)")?', how):
-            has = made_so["rooms"] or ""
+            has = (made_so["rooms"] or "").replace(hit["name"], "")
             has = has if what.lower() in has.lower() else ", ".join(filter(None, (f"{'an' if what[:1].lower() in 'aeiou' else 'a'} {what}", has)))  # the name says no more what it is
+            has = f"{has}, a {water['what'].lower()}" if (water := BY_WATER.search(wish[:main.start])) and water["what"].lower() not in has.lower() else has
             how = f'{how[:made_so.start()]}new_area(name="{name}"{made_so["file"] or ""}, rooms="{has}"{how[made_so.end():]}'
         out.append(one._replace(how=how, place=name if one.place == main.name else one.place))
     return out

@@ -21,7 +21,7 @@ PLACES = r"castle|palace|keep|manor|mansion|house|cottage|hut|temple|church|chap
 AREA = re.compile(rf"\b(?:(?:{PLACES})(?:'s)?\s+(?:interior|inside)|(?:inside|interior)\s+of\s+(?:an?|the)\s+(?:{PLACES})|(?:{'|'.join(('caves?', 'caverns?', 'mines?', 'sewers?', 'dungeons?', 'underdark'))}))\b", re.I)
 DOORS = re.compile(r"\b(?:doors?|portcullis(?:es)?|trap ?doors?)\b", re.I)
 OF_WHOM = r"(?:\s+of\s+(?:(?:the|an?|his|her|its|their|our)\s+)?(?:(?!(?:hangs?|stands?|is|are)\b)[\w'’-]+\s*?){1,4}?)?"  # "a portrait of the late headmaster Corwin hangs above the fireplace"
-AT = re.compile(rf"{OF_WHOM}" r"\s+(?:who |that |which )?(?:(?:is|are|stands?|lies|lie|hangs?|burns?)\s+)?(on|upon|beside|next to|near|close to|around|behind|in front of|before|under|above|over)\s+(?:the |an? |his |her |its |their |each |every )?([\w'-]+(?: (?!(?:and|or|but|with|in|on|at|by|near|for|from|to|of|who|that|which|so|while)\b)[\w'-]+)?)", re.I)
+AT = re.compile(rf"{OF_WHOM}" r"\s+(?:who |that |which )?(?:(?:is|are|stands?|lies|lie|hangs?|burns?)\s+)?(?:in\s+an?\s+(?:wide\s+|half\s+)?(?:circle|ring)\s+)?(on|upon|beside|next to|near|close to|around|behind|in front of|before|under|above|over)\s+(?:the |an? |his |her |its |their |each |every )?([\w'-]+(?: (?!(?:and|or|but|with|in|on|at|by|near|for|from|to|of|who|that|which|so|while)\b)[\w'-]+)?)", re.I)
 HALLS = re.compile(rf"(?<![\w'’-])(?P<words>(?:the|an?|his|her|its|their|{demands.NUMBER.pattern})\s+(?:(?!(?:town|city|village|guild|and|or|of|in|with|the|an?)\b)[a-z'’-]+\s+){{0,3}}?(?:halls?|chambers?|vaults?|cells?|rooms?)\b"
                    rf"(?:\s+of\s+(?:the|his|her|their|an?)\s+[a-z'’-]+(?:\s+(?:chief|king|queen|lord|lady|master|priest|captain|leader|mother|witch))?)?)(?![\w'’-])", re.I)
 REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over|above|around|facing|to|through|from)\s+(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:[\w-]+\s+)?$", re.I)  # "sits at the table" asks for sitting
@@ -34,6 +34,7 @@ SAME = {"flowers": "flower bed", "table": "long table|round table|side table", "
 
 
 NO_THING = {"the plague", "plague", "pack", "stand", "post", "list", "gaming", "musical", "inventory", "mist", "cloud", "blood"}  # names in the palette that are other words in a sentence: "two guards stand there"
+EVENT = re.compile(r"[\s-]+(?:contests?|competitions?|eating|throwing|tasting|race|dance|song|festival|fair|feast)\b", re.I)  # "a pie contest" is no pie
 HIM = re.compile(r"(?:him|her|them|it|me|us|you|each|all)\b", re.I)
 
 
@@ -99,6 +100,8 @@ def hears(wish, so_far=()):
             continue
         if (does := re.search(r"\s+(?:stands?|lies?|hangs?)$", wish[start:end], re.I)) and does.start():  # "eight chairs stand in the middle"
             end = start + does.start()
+        if EVENT.match(wish, end):
+            continue
         begin, one = demands.whole(wish, start), furniture.one_of(wish[start:end].lower())
         if not free(begin, end):
             begin = start
@@ -112,7 +115,7 @@ def hears(wish, so_far=()):
             words = wish[begin:end]
         place = AT.match(wish, end)
         place = None if place and HIM.match(place[2]) else place  # who "him" is, a sentence before said
-        what = words if not place else wish[begin:place.end()]
+        what = words if not place else re.sub(r"\s+in\s+an?\s+(?:wide\s+|half\s+)?(?:circle|ring)(?=\s)", "", wish[begin:place.end()], flags=re.I)
         out.append(Demand(words, "thing", 0 if no else demands.number(words, wish[start:end].lower()), start=begin, how="" if no else f'furnish(area="AREA", what="{what}")\nmake_thing(what="{what}", area="AREA")'))
         if place and not no and (items_like(place[2]) or whose(place[2], so_far)):
             till = place.end() if items_like(place[2].split()[-1]) or " " not in place[2] else place.start(2) + len(place[2].split()[0])

@@ -3743,7 +3743,7 @@ endnode
                                   ("a man turned to the north-west", "a man", {"facing": "northwest"}), ("a wolf looking for trouble", "a wolf looking for trouble", {}), ("a guard looking at him", "a guard", {"facing": (5, 6)}),
                                   ("three goblins with clubs around the campfires", "three goblins with clubs", {"next_to": "campfires", "around": True})):
             self.assertEqual(whereto.taken_out(text, areas, lambda area: ["Stone Well", "Campfires"], "meadow1", ("meadow1", 5, 6)), (rest, place), text)
-        for said, name, same in (("well", "Stone Well", True), ("the guards", "Guard", False), ("guards", "Dwarf Guard", True), ("eye", "Eyebright", False), ("old marta", "Old Marta Baker", True), ("campfire 1", "Campfire_01", True), ("the smith", "Blacksmith", False), ("smith", "Blacksmith", True), ("king", "Viking", False)):
+        for said, name, same in (("well", "Stone Well", True), ("the guards", "Guard", False), ("guards", "Dwarf Guard", True), ("eye", "Eyebright", False), ("old marta", "Old Marta Baker", True), ("campfire 1", "Campfire_01", True), ("the smith", "Blacksmith", False), ("smith", "Blacksmith", True), ("pole", "Maypole", True), ("king", "Viking", False)):
             self.assertEqual(whereto.fits(said, name), same, said)
         lost = []
         self.assertEqual(whereto.taken_out("a cook next to Marta with a hat", areas, names, "inn", None, lost), ("a cook, with a hat", {}))

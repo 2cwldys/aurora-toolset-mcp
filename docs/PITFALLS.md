@@ -2872,6 +2872,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_the_way_of_the_shelf_goes_along_unless_another_is_said`.
 - **A painting in the next room counts as "behind the judge"** (`rooms/fittings.py: at_the_back`): it was near, and the wall between was not looked at. Both have to be in one room now, and what hangs on the line
   between two belongs to the room that it looks into. Test: `test_behind_somebody_is_the_wall_they_turn_their_back_to`.
+- **A harvest festival had no village** (`rooms/sites.py: GREEN, BY_NAME, BY_WATER`): "a harvest festival on the village green of Applewick" sounded as if that green was there already, "in the village Lower Marsh"
+  made an area that is called Village, and "by the river" in front of it was lost. If a wish names no place before, such a green is the place, and its village the name. Test:
+  `test_a_feast_on_the_green_makes_the_village`.
+- **A stall, an event and a trimming are named after something else.** "Two bakery stalls" became bakeries, "a pie contest" a pie, and "a maypole with red and white ribbons" got a red pole and a second
+  thing called white ribbons. Look at the word behind (`homes.HOUSES`, `fittings.EVENT`) and at what belongs to a thing (`wished.TRIMMED`, `maker.RIBBONS`) before you take a word for a thing. Tests:
+  `test_a_stall_is_no_building`, `test_a_ring_around_something_and_an_event`, `test_ribbons_belong_to_the_maypole`, `test_the_ribbons_of_a_maypole_have_the_color_and_not_its_pole`.
+- **Two parts of the program have to call a thing by the same word.** make_thing named it "May Pole", and `openair.CENTRAL` looked for "maypole": nobody danced around it, and no bench stood there.
 
 ## Local models and other clients
 - **A call that is accepted can still get nowhere.** People who were asked for once more only changed their places, and the files were others each time. Count how often the same call was sent, not

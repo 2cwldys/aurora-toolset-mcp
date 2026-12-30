@@ -206,6 +206,14 @@ class Things(base.WithToolset):
                                      ("two handed greatsword", 1, None), ("a black box", 1, None), ("4 poster bed", 1, None), ("a dozen barrels", 12, "barrels"), ("fifteen old barrels", 15, "old barrels")):
             self.assertEqual(naming.how_many(sentence, maker.spread), (many, rest or sentence))
 
+    def test_the_ribbons_of_a_maypole_have_the_color_and_not_its_pole(self):
+        """With "red and white ribbons" the pole was red, and the ribbons had all colors. And nobody danced around a "May Pole" """
+        for sentence, main, trim, other in (("a maypole with red and white ribbons", "", "red cloth", "white cloth"), ("an oak maypole with ribbons in blue, green and gold", "oak", "blue cloth", "green cloth|gold cloth"),
+                                            ("a maypole with colorful ribbons", "", "", "")):
+            wish = maker.understood(sentence)
+            self.assertEqual((wish.shape, wish.main.strip(), wish.trim, wish.other), ("maypole", main, trim, other), sentence)
+        self.assertEqual(maker.title_of(maker.understood("a maypole with colorful ribbons")), "Maypole")
+
     def test_a_picture_is_only_drawn_if_somebody_sees_it(self):
         one, drawn = workshop.Made("crate", "Crate", "a crate", [], (1, 1, 1), "static", [], [], None, Path("crate.glb"), True), []
         with mock.patch.multiple(workshop, built=lambda *_, **__: ({}, [one, one]), picture_of=lambda out: drawn.append(len(out)) or "a picture"):

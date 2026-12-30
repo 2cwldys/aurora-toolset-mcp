@@ -73,7 +73,7 @@ class Builder:
     """Collects triangles: each lies in a Field, and belongs to an object by its name. seed: for what is made by chance; sides: how many, if somebody says it"""
     def __init__(self, main, trim, seed=0, sides=None):
         self.main, self.trim, self.plain, self.seed, self.sides = main, trim, main and main.with_(), seed, sides
-        self.faces, self.name, self.place, self.prefix, self.size, self.other, self.light = [], "body", STILL, "", 1.0, None, ""  # prefix: before the names of what moves, if there are several things; size: of all of it
+        self.others, self.faces, self.name, self.place, self.prefix, self.size, self.other, self.light = [], [], "body", STILL, "", 1.0, None, ""  # prefix: before the names of what moves, if there are several things; size: of all of it
 
     # ---- what things are made of ----
     @staticmethod

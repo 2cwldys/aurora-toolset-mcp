@@ -170,6 +170,13 @@ class Fittings(unittest.TestCase):
         self.assertEqual(self.states("two doors", area(doors=[door(0), door(1)])), [("two doors", THERE)])
         self.assertEqual(self.states("a locked door", area(doors=[door(0)])), [("a locked door", MISSING)])
 
+    def test_a_ring_around_something_and_an_event(self):
+        """Benches in a circle around the maypole stood anywhere, and a pie contest brought a pie"""
+        said = {one.words: one.how for one in fittings.hears("Benches stand in a circle around the maypole")}
+        self.assertEqual([*said], ["Benches", "around the maypole"])
+        self.assertIn('what="Benches stand around the maypole"', said["Benches"])
+        self.assertEqual([one.words for one in fittings.hears("The baker judges a pie contest at a table with six pies")], ["six pies"])
+
 
 if __name__ == "__main__":
     unittest.main()
