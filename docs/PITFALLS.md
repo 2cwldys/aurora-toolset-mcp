@@ -832,6 +832,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **The deck of the small ship lay under water.** A ship of the game has its origin where it likes: one at its keel, another on the line of the water. How deep each of them sinks was measured from its
+  model (how high the deck lies above the origin) and stands beside its row in `seaports.AFLOAT`. How high the water of an area lies tells `walk.Walk.surface(x, y)`: it is the water that one sees, not
+  the ground below it.
 - **What is small on a head has to be larger than in nature.** The daisies of the first wreath had their right size beside the leaves, and nobody could tell what they were. A crown, a wreath or a
   brooch is looked at from some steps away: draw it, look at it from there, and make larger what one has to recognize.
 - **"too many values to unpack (expected 3)" for boots in ice blue** (`armory.py: rgb_of`): a color that is noted as "#a9c8dc" went on as text, where three numbers were meant. So every color in
@@ -1980,6 +1983,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **`AssignCommand(oPC, JumpToObject(GetLocalObject(OBJECT_SELF, "AU_TO")))` jumps nowhere.** What stands in the brackets is worked out only when the player carries it out, and `OBJECT_SELF` is the
+  player by then. Read it into a variable first. The rope between two ships had this fault, and nobody noticed before two players crossed it in a test. The same way an owner was put ashore right after
+  they had come aboard: a ship that is a ferry AND can be bought is entered by two kinds of people, and the script asked only for the ticket.
 - **Once more is "the cook", not "a cook".** The galley of a ship was a place that no check knew, so "a cook stirs the soup in the galley" was made three times, and three cooks stood at one stove. As
   soon as somebody is there, the call that is offered again speaks of "the cook" (`demands.of_those_there`).
 - **"The children" are all who are called Child.** A talk for "children" belonged to nobody, for each of them is a Child, and the seven had two blueprints. A plural is looked for in the singular, too,

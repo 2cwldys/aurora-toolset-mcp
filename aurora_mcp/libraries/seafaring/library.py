@@ -51,10 +51,10 @@ def somebody(module, area, words, names, new, spot):
     title, at = module.titles[area], seaports.one_for(module, area, words, names)
     if at:
         return at, [], module
-    x, y = spot()
-    before = len(module.those(area))
+    before, wheel = len(module.those(area)), new == seaports.HELM and any(str(one.get("Tag", "")) == "ship_wheel" for one in module.git(area).get("WaypointList") or ())
     named = words and questing.is_name(words)
-    told = bench.first("make_person", who=f"{words}: {seaports.CAPTAINS[0][1]}" if named else words or new, area=title, x=x, y=y)
+    who = f"{words}: {seaports.CAPTAINS[0][1]}" if named else words or new
+    told = bench.first("make_person", who=f"{who}, at the wheel", area=title) if wheel else bench.first("make_person", who=who, area=title, **dict(zip("xy", spot())))
     module = questing.opened(bench.jobs(), tuple(bench.module_haks()))
     return (area, min(before, len(module.those(area)) - 1)), [told], module
 
@@ -103,6 +103,7 @@ def make(work, haks, module, what):
                 seaports.sails(module, seaports.one_for(module, area, says.get(area) if areas is where else helm[area], ()), line)
     for area in where:
         seaports.port(module, area)
+        lines += seaports.moored(module, area)
     for title in order.ferries:
         seaports.ship(module, code_of[title], {"AU_SHIP_FERRY": 1})
     for title, price in for_sale:

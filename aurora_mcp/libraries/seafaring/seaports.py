@@ -1,5 +1,6 @@
 """Ports, ships and whoever sails them: puts them into a module, reads them back, and takes them away again. seawords.py understands the sentence, scripts/au_sail.nss does it in the game. All of it are a few variables of the
 module, two kinds of waypoints with variables of their own, and one more question that players can ask a captain or a helmsman"""
+import math
 import re
 from pathlib import Path
 
@@ -15,7 +16,8 @@ import whole
 from jobs import spot_of
 from module_check import packed, variables_of, with_variables
 from seawords import Rule
-from terrain import TILE
+from terrain import TILE, found_file
+from walk import away
 
 SCRIPT, IF, FILE, TOKEN = "au_sail", "au_sail_if", "module.ifo", 47181
 SCRIPTS = Path(__file__).with_name("scripts")
@@ -35,6 +37,11 @@ def rule_of(module):
     """The rules that are there, or None"""
     had = variables_of(module.root(FILE))
     return Rule(*(int(had.get(f"AU_SAIL_{field.upper()}", value)) for field, value in Rule()._asdict().items())) if "AU_SAIL_TIME" in had else None
+
+
+MOORED, FAR = "AU_MOORED", 45  # what lies on the water of a port, and so many meters from the captain at most
+# what that can be: (its row in placeables.2da, how wide and how long it is, how deep it lies in the water, whether its bow points along x), in meters
+AFLOAT = ((15186, 13.0, 32.0, 0.8, False), (15185, 6.2, 18.8, 0.1, True), (15007, 2.9, 7.9, 0.4, False), (515, 1.8, 3.7, 0.04, True))
 
 
 def bare(title, the=""):
@@ -171,10 +178,48 @@ def middle_spot(module, area):
     return min(spots, key=lambda one: ((one[0] - x) ** 2 + (one[1] - y) ** 2, one))
 
 
+def moored(module, area):
+    """A port looks like one: the largest ship that has room on the water near the captain. Nothing where one lies already, or where no water is -> what is told"""
+    its, at = module.git(area), next(iter(sailors(module, area)), None)
+    if not at or any(re.search(rf"\b{ships.SHIPS}\b", name, re.I) for name in [*(questing.name_of(one) for one in its.get("Placeable List") or ()), *(one["name"] for one in module.plan.standing(area))]):
+        return []
+    ground, (x, y) = module.plan.ground(area), spot_of(module.those(area)[at[1]])[:2]
+    wide, deep = ground.width * TILE, ground.height * TILE
+    wet = {(a, b): over for a in range(max(0, int(x) - FAR), min(int(wide), int(x) + FAR)) for b in range(max(0, int(y) - FAR), min(int(deep), int(y) + FAR)) if (over := ground.surface(a + 0.5, b + 0.5)[0]) is not None}
+    rows = {int(row) for row, *_ in AFLOAT if known(row)}
+    for row, across, along, sinks, by_x in AFLOAT:
+        if row not in rows:
+            continue
+        for turned in (0, 1):
+            half = [math.ceil(size / 2 + 0.5) for size in ((along, across) if by_x != bool(turned) else (across, along))]
+            hull = [(a, b) for a in range(-half[0], half[0] + 1) for b in range(-half[1], half[1] + 1)]
+            for a, b in sorted(wet, key=lambda one: (math.dist(one, (x, y)), one)):
+                level = wet[a, b]
+                if (a - half[0], b) in wet and (a + half[0], b) in wet and (a, b - half[1]) in wet and (a, b + half[1]) in wet and all(abs(wet.get((a + c, b + d), 99) - level) < 0.1 for c, d in hull) and not any(
+                        away(thing, a + c, b + d) < 0.5 for thing in ground.things for c, d in hull):
+                    root = thing_of(row, MOORED, "Ship", "", "The library seafaring put it on the water: a port looks like one", Static=gff.Byte(1), Useable=gff.Byte(0), X=gff.Float(a + 0.5), Y=gff.Float(b + 0.5), Z=gff.Float(level - sinks),
+                                    Bearing=gff.Float(math.pi / 2 * turned))
+                    module.git(area, changes=True)["Placeable List"] = gff.List([*(its.get("Placeable List") or ()), root])
+                    return [f"A ship {along:.0f} m long lies on the water of {module.titles[area]}." if along > 9 else f"A boat lies on the water of {module.titles[area]}. There is no room for a ship."]
+    return []
+
+
+def known(row):
+    """Whether this game has that row with a model: older ones have none of the ships"""
+    try:
+        cells = next((line.split() for line in found_file("placeables.2da")[0].decode("latin1").splitlines() if line.split()[:1] == [str(row)]), ())
+    except ValueError:
+        return False
+    return bool(cells) and not all(cell == "****" for cell in cells[1:])
+
+
 def closed(module, area):
     for at in sailors(module, area):
         sails_no_more(module, at)
     unmarked(module, area, PORT, DECK, RAIL)
+    its = module.git(area)
+    if any(str(one.get("Tag", "")) == MOORED for one in its.get("Placeable List") or ()):
+        module.git(area, changes=True)["Placeable List"] = gff.List([one for one in its["Placeable List"] if str(one.get("Tag", "")) != MOORED])
     if "ships" in str(variables_of(module.git(area)).get(shared.WHY, "")).split():
         shared.players_fight(module, area, "ships", False)
     root = module.root(f"{area}.are")
@@ -201,14 +246,21 @@ def script_files():
             f"{SCRIPT}.dlg": shared.pages(SCRIPT, IF, TOKEN)}
 
 
-def blueprints():
-    """What one uses to cross to a ship alongside. The script lays it down, and takes it away when the ropes are cut"""
+def thing_of(row, tag, name, words, note, **more):
+    """A placeable without anything special"""
     empty = {event: gff.ResRef("") for event in ("OnClosed", "OnDamaged", "OnDeath", "OnDisarm", "OnHeartbeat", "OnInvDisturbed", "OnLock", "OnMeleeAttacked", "OnOpen", "OnTrapTriggered", "OnUnlock", "OnUserDefined", "OnClick", "OnSpellCastAt")}
-    root = gff.Struct(0xFFFFFFFF, **empty, TemplateResRef=gff.ResRef(PLANK), Tag=gff.CExoString(PLANK.upper()), LocName=whole.words("Rope to the Other Ship"), Description=whole.words("Whoever holds on to it swings across to the other deck."),
-                      Appearance=gff.Dword(ROPE), OnUsed=gff.ResRef(SCRIPT), Useable=gff.Byte(1), Static=gff.Byte(0), Plot=gff.Byte(1), HasInventory=gff.Byte(0), HP=gff.Short(15), CurrentHP=gff.Short(15), Hardness=gff.Byte(5), Fort=gff.Byte(0),
+    return gff.Struct(9, **{**empty, "TemplateResRef": gff.ResRef(""), "Tag": gff.CExoString(tag), "LocName": whole.words(name), "Description": whole.words(words),
+                      "Appearance": gff.Dword(row), "OnUsed": gff.ResRef(""), "Useable": gff.Byte(1), "Static": gff.Byte(0), "Comment": gff.CExoString(note), **more}, Plot=gff.Byte(1), HasInventory=gff.Byte(0), HP=gff.Short(15), CurrentHP=gff.Short(15), Hardness=gff.Byte(5), Fort=gff.Byte(0),
                       Ref=gff.Byte(0), Will=gff.Byte(0), Faction=gff.Dword(1), AnimationState=gff.Byte(0), AutoRemoveKey=gff.Byte(0), BodyBag=gff.Byte(0), CloseLockDC=gff.Byte(0), DisarmDC=gff.Byte(0), Interruptable=gff.Byte(1), Conversation=gff.ResRef(""),
                       KeyName=gff.CExoString(""), KeyRequired=gff.Byte(0), Lockable=gff.Byte(0), Locked=gff.Byte(0), OpenLockDC=gff.Byte(0), PortraitId=gff.Word(0), TrapDetectable=gff.Byte(0), TrapDetectDC=gff.Byte(0), TrapDisarmable=gff.Byte(0),
-                      TrapFlag=gff.Byte(0), TrapOneShot=gff.Byte(0), TrapType=gff.Byte(0), PaletteID=gff.Byte(9), Comment=gff.CExoString("The library seafaring made it: the script lays it down while two ships lie alongside"))
+                      TrapFlag=gff.Byte(0), TrapOneShot=gff.Byte(0), TrapType=gff.Byte(0))
+
+
+def blueprints():
+    """What one uses to cross to a ship alongside. The script lays it down, and takes it away when the ropes are cut"""
+    root = thing_of(ROPE, PLANK.upper(), "Rope to the Other Ship", "Whoever holds on to it swings across to the other deck.", "The library seafaring made it: the script lays it down while two ships lie alongside", TemplateResRef=gff.ResRef(PLANK),
+                    OnUsed=gff.ResRef(SCRIPT), PaletteID=gff.Byte(9))
+    root = gff.Struct(0xFFFFFFFF, **root)
     return {f"{PLANK}.utp": packed(root, FileMagic(b"UTP "))}
 
 

@@ -20,6 +20,7 @@ import paper  # noqa: E402
 import shelf  # noqa: E402
 import terrain  # noqa: E402
 import test_smallgame  # noqa: E402
+from creatures import text  # noqa: E402
 from module_check import load_gff, packed, variables_of  # noqa: E402
 
 if not shelf.SHELF:
@@ -27,6 +28,8 @@ if not shelf.SHELF:
 import seaheard  # noqa: E402
 import seaports  # noqa: E402
 import seawords  # noqa: E402
+import shared  # noqa: E402
+import walk  # noqa: E402
 import test_dying  # noqa: E402
 import test_stones  # noqa: E402
 from seawords import Order, Rule  # noqa: E402
@@ -297,6 +300,101 @@ class Written(unittest.TestCase):
             self.skipTest("needs the installed game")
         for name in ("au_sail", "au_sail_if"):
             self.assertEqual(Compiler(lambda one: nwscript if one == "nwscript.nss" else source(one), debug_info=False).compile(f"{name}.nss")[0], (HERE / "scripts" / f"{name}.ncs").read_bytes(), name)
+
+
+class Harbor(unittest.TestCase):
+    """A ship on the water of a port, where there is room for one. The captain stands at 30, 30"""
+    def lies(self, water, things=(), there=(), row=lambda row: True):
+        """-> (what is told, the ship: its row, where it is, how high, whether it is turned)"""
+        its = {"Placeable List": [{"LocName": text(name)} for name in there]}
+        ground = SimpleNamespace(width=9, height=9, things=things, surface=lambda x, y: (-0.5, None) if 0 < x < 90 and 0 < y < 90 and water(x, y) else (None, 0.0))
+        module = SimpleNamespace(titles={"port": "Port Elm"}, git=lambda area, changes=False: its, those=lambda area: [{"XPosition": 30.0, "YPosition": 30.0, "ZPosition": 0.0}],
+                                 plan=SimpleNamespace(ground=lambda area: ground, standing=lambda area: []))
+        with mock.patch.multiple(seaports, known=row, sailors=lambda module, area="": [("port", 0)]):
+            told = seaports.moored(module, "port")
+        return told, next(((int(one["Appearance"]), float(one["X"]), float(one["Y"]), round(float(one["Z"]), 2), float(one["Bearing"]) > 1) for one in its["Placeable List"] if one.get("Tag") == seaports.MOORED), None)
+
+    def test_the_largest_ship_that_has_room(self):
+        for name, water, row, turned, up, words in (
+                ("the sea", lambda x, y: x > 36, 15186, False, -1.3, "A ship 32 m long lies on the water of Port Elm."),
+                ("a sea in the north", lambda x, y: y > 40, 15186, None, -1.3, "A ship 32 m"),
+                ("a river to the north", lambda x, y: 36 < x < 46, 15185, True, -0.6, "A ship 19 m"),
+                ("a river to the east", lambda x, y: 36 < y < 46, 15185, False, -0.6, "A ship 19 m"),
+                ("a pond", lambda x, y: 36 < x < 42 and 26 < y < 37, 15007, False, -0.9, "A boat lies on the water of Port Elm. There is no room for a ship."),
+                ("a pool", lambda x, y: 36 < x < 41 and 28 < y < 36, 515, None, -0.54, "A boat")):
+            with self.subTest(name):
+                [told], (its, x, y, z, side) = self.lies(water)
+                self.assertIn(words, told)
+                self.assertEqual((its, z, side if turned is None else turned), (row, up, side))
+                _, across, along, _, by_x = next(one for one in seaports.AFLOAT if one[0] == row)
+                wide, deep = (along, across) if by_x != side else (across, along)
+                self.assertTrue(all(water(x + a * wide / 2, y + b * deep / 2) for a in (-1, 0, 1) for b in (-1, 0, 1)), (x, y))  # it doesn't lie on the quay
+                self.assertLess(max(abs(x - 30), abs(y - 30)), seaports.FAR)
+
+    def test_nothing_where_no_ship_can_be_or_one_is(self):
+        self.assertEqual(self.lies(lambda x, y: False), ([], None))
+        self.assertEqual(self.lies(lambda x, y: 36 < x < 37), ([], None), "a brook")
+        self.assertEqual(self.lies(lambda x, y: x > 80), ([], None), "too far from whoever sails")
+        self.assertEqual(self.lies(lambda x, y: x > 36, there=["The old ship"]), ([], None))
+        self.assertEqual(self.lies(lambda x, y: x > 36, row=lambda row: False), ([], None), "a game without such ships")
+        self.assertEqual(self.lies(lambda x, y: x > 36, row=lambda row: row < 1000)[1][0], 515)
+
+    def test_it_lies_beside_what_is_in_the_water_already(self):
+        alone, beside = (self.lies(lambda x, y: x > 36, things=things)[1] for things in ((), [(44.0, 30.0, 0.0, (-3.0, -3.0, 3.0, 3.0))]))
+        self.assertGreater(abs(beside[1] - alone[1]) + abs(beside[2] - alone[2]), 3)
+        self.assertTrue(abs(beside[1] - 44) > 9.5 or abs(beside[2] - 30) > 19)
+
+    def test_it_goes_with_the_ferry(self):
+        with opened("Millbrook", "Port Elm") as m, mock.patch.object(seaports, "known", lambda row: True), mock.patch.object(walk.Walk, "surface", lambda self, x, y: (0.0, None) if x > 2 else (None, 0.0)):
+            told = str(m.call("make_system", what="a captain takes players from Millbrook to Port Elm for 5 gold"))
+            ships = lambda: [str(one["LocName"]) for name in ("millbrook.git", "portelm.git") for one in load_gff(m.files()[name])[0].get("Placeable List") or () if str(one["Tag"]) == seaports.MOORED]  # noqa: E731
+            self.assertEqual((told.count("lies on the water"), len(ships())), (2, 2))
+            self.assertNotIn("lies on the water", str(m.call("make_system", what="the passage costs 7 gold")))
+            self.assertEqual(len(ships()), 2)
+            m.call("make_system", what="no ship sails any more")
+            self.assertEqual(ships(), [])
+
+    def test_the_helmsman_stands_at_the_wheel(self):
+        for tags, says in ((["ship_wheel"], [{"who": f"{seaports.HELM}, at the wheel", "area": "The Merry Gull"}]), ([], [{"who": seaports.HELM, "area": "The Merry Gull", "x": 3, "y": 4}])):
+            module, asked = SimpleNamespace(titles={"gull": "The Merry Gull"}, those=lambda area: [], git=lambda area, tags=tags: {"WaypointList": [{"Tag": tag} for tag in tags]}), []
+            sea = next(one.make.__globals__ for one in shared.SYSTEMS if one.make.__globals__.get("seaports") is seaports)  # library.py itself
+            bench = SimpleNamespace(first=lambda tool, **given: asked.append(given) or "made", jobs=lambda: None, module_haks=list)
+            with mock.patch.dict(sea, bench=bench), mock.patch.object(seaports, "one_for", lambda *_: None), mock.patch.object(sea["questing"], "opened", lambda *_: module):
+                sea["somebody"](module, "gull", "", [], seaports.HELM, lambda: (3, 4))
+            self.assertEqual(asked, says)
+
+
+class InOurOwnWindow(unittest.TestCase):
+    """The same voyage as whoever plays in our own toolset has it, see libraries/gamescripts"""
+    def test_from_port_to_port(self):
+        import playthrough
+        files = made(*Played.DECK)[0]
+        self.enterContext(mock.patch.dict(playthrough.GAMES, clear=True))
+        find, done = lambda name: files.get(name) or source(name), [0]
+        for name in ("au_sail", "au_sail_if"):  # the made-up game counts its functions otherwise than the real one
+            files[f"{name}.ncs"] = Compiler(source, debug_info=False).compile(f"{name}.nss")[0]
+
+        def play(*deeds):
+            said = playthrough.played(files, find, {"id": "me", "at": done[0], "deeds": [list(one) for one in deeds], "what if": {}})
+            self.assertEqual((said["wrong"], [one for one in said["lines"] if one[2] == "wrong"]), ("", []))
+            done[0] = said["deeds"]
+            return said
+        play(["begins", "millbrook", 3, 3])
+        said = play(["uses", "millbrook/creature/0", 3, 3])
+        for words in ("travel by ship", "Port Elm"):
+            way = next(one["way"] for one in said["talk"]["open"] if words in one["words"])
+            said = play(["says", way])
+        self.assertEqual((said["area"], [dark for _, dark, _ in said["veils"]]), ("themerrygull", [True, False]))
+        self.assertEqual(said["gold"], 50)
+        told, places = [], []
+        for _ in range(12):
+            if "more" not in said:
+                break
+            said = play(["waits", said["more"]])
+            told += [words for _, words, kind in said["lines"] if kind != "note"]
+            places.append(said["area"])
+        self.assertEqual(places[-1], "portelm", told)
+        self.assertLess([n for n, one in enumerate(told) if "Cast off!" in one][0], [n for n, one in enumerate(told) if "Land ahead!" in one][0])
 
 
 class Played(unittest.TestCase):
