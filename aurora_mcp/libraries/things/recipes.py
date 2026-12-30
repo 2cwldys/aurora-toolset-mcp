@@ -1222,3 +1222,4 @@ GROUPS = ("containers", "furniture", "structures", "light", "vessels", "signs", 
 
 
 import festive  # noqa: E402,F401  more of them, which are built with what stands above
+import handy  # noqa: E402,F401  and these

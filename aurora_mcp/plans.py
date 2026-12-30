@@ -186,19 +186,24 @@ class Plan(Jobs):
         ways = {way["tag"]: way["to_area"] for way in gameplay.transitions(self.drv.check.files())[0] if way["from_area"] == area}
         if slot["door"] in ways:
             raise ValueError(f"The door {slot['door']} of {area} leads to {ways[slot['door']]} already. Nothing was made.")
-        those, tileset, told = shelf.planner().behind(self, name, area, called, tileset, plan, mood)
+        (those, tileset, told), less = shelf.planner().behind(self, name, area, called, tileset, plan, mood), []
         self.notes += told
         file, wide, deep, rooms_in, light = (those or [(tileset, 8, 8, "", "")])[len(ways) % max(1, len(those))]  # not every house of a village is the same one inside
         whole = rooms_in.startswith("= ") and not plan and not width and not height
         if rooms_in.startswith("= ") and not whole:
             wide, deep, rooms_in = 5, 4, ""
         usual = "" if light.startswith("like ") else light  # like the level where the stairs begin
-        if plan and not width and not height:  # the usual size is for the usual rooms: six chambers of the next level don't fit into the three tiles of the first one
+        if plan:
             try:
-                self.tried(name, file, wide, deep, [{"do": "rooms", "what": plan}])
+                self.tried(name, file, width or wide, height or deep, [{"do": "rooms", "what": plan}])
             except ValueError:
-                side = self.roomy(name, file, plan)
-                wide, deep = max(wide, side), max(deep, side)
+                if not width and not height:  # the usual size is for the usual rooms: six chambers of the next level don't fit into the three tiles of the first one
+                    try:
+                        side = self.roomy(name, file, plan)
+                    except ValueError:  # there is no size for all of it
+                        side = 12
+                    wide, deep = max(wide, side), max(deep, side)
+                *_, plan, _, _, less = shelf.planner().begun(self, name, file, width or wide, height or deep, plan, mood)  # with less rather than not at all, as any other new area
         wide, deep, rooms_in, light = max(2, width or wide), max(2, height or deep), plan or rooms_in, mood or usual and worlds.now(name).light(True) or light
         if not plan and not whole and len(ways) >= len(those) > 0:
             rooms_in += f", plan {len(ways) // len(those) + 1}"
@@ -226,7 +231,7 @@ class Plan(Jobs):
         door, here = self.own_tag(new, back, f"{new[:14]}_to_{area[:14]}")
         self.link(new, here, area, there, door)
         return new, [f"OK, made and saved: {new} ({name}), {inner.title}, {wide} x {deep} tiles, lies behind {called} of {area}. The door {there} leads in, and {here} at ({back['x']:g}, {back['y']:g}) m leads out.",
-                     *(line for line in said if not line.startswith(CAME))]
+                     *less, *(line for line in said if not line.startswith(CAME))]
 
     def entry(self, area):
         """Where players should begin in a new area: some steps inside of its way in, or in the middle -> (area, x, y, z, east, north), the last two: which way they look"""

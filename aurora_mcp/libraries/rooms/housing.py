@@ -1,4 +1,5 @@
 """What the engine asks this library: which rooms belong into a new place, what lies behind a door, and furniture for the rooms of an area. The knowledge stands in insides.py, rooms.py and interiors.py"""
+import collections
 import contextlib
 import math
 import re
@@ -31,6 +32,7 @@ def space(work, name, kind, rooms, width, height):
 
 
 NO_PLAN = re.compile(r"No plan worked out|rooms don't fit into")
+FEWER = re.compile(r"only about (\d+) do")
 AGAIN = 6  # so many shorter lists are tried before a place is refused
 
 
@@ -42,13 +44,17 @@ def shorter(work, name, tileset, width, height, rooms):
     works = lambda words: work.tried(name, tileset, width, height, [{"do": "rooms", "what": words}])
     parts, trouble = [part.strip() for part in rooms.split(",") if part.strip()], None
     single = [{n} for n in range(len(parts) - 1, -1, -1)][:AGAIN - 2] if len(parts) > 1 else []
-    for out in (set(), *single, *({*range(len(parts) - many, len(parts))} for many in (2, len(parts) - 1) if 1 < many < len(parts))):
+    tries, last = collections.deque([set(), *single, *({*range(len(parts) - many, len(parts))} for many in (2, len(parts) - 1) if 1 < many < len(parts))]), len(parts)
+    while tries:
+        out = tries.popleft()
         words = ", ".join(part for n, part in enumerate(parts) if n not in out) if out else rooms
         try:
             works(words)
         except ValueError as err:
             if not NO_PLAN.search(str(err)):  # what else is wrong is told when it is made
                 return rooms, []
+            if not trouble and (fit := FEWER.search(str(err))) and 1 < int(fit[1]) < last:  # far too many: one less is no help, and so many are said to fit
+                tries = collections.deque({*range(keep, last)} for keep in dict.fromkeys((int(fit[1]), int(fit[1]) - 1, int(fit[1]) // 2, 1)) if keep)
             trouble = trouble or err
             continue
         return words, [f"Left out, for no plan had room for it: {', '.join(part for n, part in enumerate(parts) if n in out)}. Tell the user, or put it into an area of its own"] if out else []
