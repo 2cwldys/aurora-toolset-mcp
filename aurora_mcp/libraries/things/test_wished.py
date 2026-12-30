@@ -95,6 +95,14 @@ class Wished(unittest.TestCase):
             self.assertEqual((said[1][0], said[1][1]), (at, said[0][0]))
         self.assertIn('what="An old clock in the corner"', wished.hears("An old clock stands in the corner.", (demands.Demand("x", "mood"),))[0].how)
 
+    def test_a_clock_that_ticks_is_there(self):
+        """"A clock ticks on the wall" was heard by nobody"""
+        said = lambda wish: [(one.words, one.about, one.how) for one in wished.hears(wish, (demands.Demand("x", "mood"),)) if one.kind == "thing"]
+        self.assertEqual(said("A clock ticks on the wall."), [("A clock", "", 'make_thing(what="A clock at the wall", area="AREA")'), ("on the wall", "A clock", "")])
+        self.assertEqual(said("The room is silent, and an old clock ticks loudly.")[0][::2], ("an old clock", 'make_thing(what="an old clock", area="AREA")'))
+        self.assertEqual([one[0] for one in said("A clock ticks loudly. An old clock stands on the shelf.")], ["An old clock", "on the shelf"])  # one and the same
+        self.assertEqual(said("He comes at ten o'clock, and the clock strikes twelve."), [])
+
     def test_the_shelf_may_be_said_first(self):
         for wish, what, at in (("On the shelf stands a stuffed owl.", "a stuffed owl on the shelf", "On the shelf"), ("In the corner lies an anchor.", "an anchor in the corner", "In the corner")):
             said = {one.words: one for one in wished.hears(wish, (demands.Demand("x", "mood"),)) if one.kind == "thing"}
