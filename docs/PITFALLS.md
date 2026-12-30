@@ -3142,6 +3142,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A door that shuts itself after 0.3 seconds was shut before the test had knocked** (`toolset/test_home.py`), once on GitHub and never here: one door had to do for both questions, whether the code
+  of before is refused and whether the door shuts itself, and the first `fetch` of a Node that has just begun took longer than the door stayed open. What has to stay open gets its real time, and what
+  has to end is another door with a short one, for which the test waits until it is over, not for a fixed time (`test_a_code_grows_old_and_a_door_through_which_nobody_came_shuts_itself`).
 - **In a small window one button stands in a row of its own** (`look.css`): the row was measured with the short word "Show", and it says "Show (cut at 2 m)" as soon as walls are cut off. Whoever
   measures whether a row fits first lets each button say the longest that it can say. Test: `test_by_hand.ByHand.test_the_window_fits_at_each_size_and_all_of_it_is_in_the_menus`.
 - **What a script says is squeezed into a column as narrow as the seconds** (`look.css`): two parts of the page had the class `says`, a list of sentences and a line that is spoken, and the rules of
