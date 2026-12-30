@@ -1170,6 +1170,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   library says `needs=("things",)`. A program of your own that opens all of them first doesn't show it, a test in a module does: `test_a_flock_stands_in_the_module`.
 
 ## Models from Blender
+- **The ball on a throne hovers over its arm, and the prop of a cart stands alone** (`libraries/things/recipes.py`): no repair looks for that, for each piece by itself is whole. `test_loose.py` measures for
+  every ready-made shape whether all its pieces hang together, over their whole surfaces and not from corner to corner. The roofs of the well and of the plain roof lay
+  on nothing, too, and nine more shapes had a gap. What is meant to lie by itself, such as coins or the stones around a fire, stands there in `MEANT` with its reason. Tests: `test_no_shape_has_a_piece_that_touches_nothing`,
+  `test_a_piece_in_the_air_is_found`, `test_strips_that_cross_touch_in_their_middles`.
+- **"No shape is known in 'painted scenery'. Do you mean painted scenery?"** (`libraries/things/maker.py`: `only_scenery`): the word also says what a thing is for, as in "a barrel, scenery only", and was
+  taken away before anybody looked for a shape. It is a use only if something else is named beside it. Test: `test_scenery_is_a_thing_and_a_use`.
 - **Blender "doesn't start", although the computer has room** (`turns.beside`): it was started at low priority and with a limit. Windows puts what has a low priority on the small cores of a processor
   alone. A virus scanner had filled those, and the large ones stood idle: its bridge needed 42 seconds for a hello that takes a tenth of one. What has a limit gets no low priority any more.
 - **"A guard with boots from Ranger Boots.glb" are two people** (`filenames.py`: `as_one`): the words of a file name were read like all others, and "Ranger" is a trade. A name of a file with spaces

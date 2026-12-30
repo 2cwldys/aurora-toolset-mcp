@@ -183,7 +183,7 @@ def beehive(b, w, d, h):
     for n in range(rows):  # a rope of straw, laid round and round
         t = (n + 0.5) / rows
         r = 0.42 * w * (1 - t ** 3.2) ** 0.6
-        b.ring(max(r, 0.02), 1.22 * tall / rows, b.main, (0, 0, seat + t * tall), many=18, sides=7)
+        b.ring(max(r, 0.02), (1.22 + 0.25 * t ** 4) * tall / rows, b.main, (0, 0, seat + t * tall), many=18, sides=7)
     b.ball(0.045, b.main, (0, 0, h - 0.03), sides=8)
     b.ball(0.055, b.look("jet"), (0, -0.445 * w, seat + 0.05), sides=9)
 

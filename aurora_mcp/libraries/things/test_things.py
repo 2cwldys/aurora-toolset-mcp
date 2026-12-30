@@ -88,6 +88,13 @@ class Things(base.WithToolset):
         self.assertEqual([maker.understood(text).shape for text in ("two rows of barrels", "of old oak with iron bands, a chest", "a big one of stone, with runes: an altar", "a machine with a wheel", "a table with a candle on it")],
                          ["barrel", "chest", "altar", "winch", "table"])
 
+    def test_scenery_is_a_thing_and_a_use(self):
+        """"Painted scenery" was asked for, and the answer was: do you mean painted scenery?"""
+        for sentence in ("painted scenery", "scenery", "scenery for a theater", "stage scenery", "a backdrop"):
+            self.assertEqual((maker.understood(sentence).shape, maker.understood(sentence).use), ("painted scenery", None), sentence)
+        for sentence, shape in (("a stone box, just scenery", "box"), ("a barrel, scenery only", "barrel"), ("a wooden crate as scenery", "crate")):
+            self.assertEqual((maker.understood(sentence).shape, maker.understood(sentence).use), (shape, "static"), sentence)
+
     def test_plain_things_of_a_yard_a_harbor_and_a_house(self):
         """A saw, a barrier, a boat: nobody could have one"""
         for sentence, name in (("a barrier across the road", "barrier"), ("a small rowing boat", "boat"), ("two oars", "oar"), ("an anchor", "anchor"), ("a ship's cannon", "cannon"), ("a pile of cannonballs", "cannonballs"), ("a harbor crane", "crane"),
