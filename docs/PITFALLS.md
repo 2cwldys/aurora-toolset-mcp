@@ -2232,6 +2232,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **"A turban" was left over, "a red turban" lay on the ground as a thing, and a veil was there as soon as somebody wore any clothes.** The game has no such things to put on: they belong to heads.
+  `proof.OF_THE_HEAD` asks the head that somebody has, says "wrong" only if their people have such a head at all, and leaves its color open (test_proof.Proof.test_a_turban_is_part_of_the_head).
 - **"A shepherd with a staff counts his goats" became a shepherd without a staff, and a stranger who had it and counted.** There are counts, cooks and guards, so "a staff counts" looked like somebody.
   Behind "a" such a word with an s is what somebody does (`whereto.People.is_verb`; test_people.Together.test_each_of_several_has_a_sentence_of_their_own). The wish had been heard rightly: only a look
   at who stood there showed it.
@@ -2727,6 +2729,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **Two merchants "in the shade of a sunshade" sat beside it, in the sun, and the check was content.** Everything counted as solid from edge to edge, and only right below an arch was there a place,
+  for one. Under a roof that is higher than two meters and stands on posts there is room for several (`company.below`; test_life.Places.test_two_sit_below_a_roof_on_posts). A distance alone never
+  tells whether somebody is under something: look at a picture.
 - **"At the edge of the desert" chose the right tileset, and was left over all the same.** A word that decides something is heard, so it needs a Demand and a check of its own (`sites.in_which_land`,
   `sites.lies_there`: by the name of the tileset or what is painted on its ground). A swamp and mountains stay open: no tileset of the game says that of itself
   (test_sites.Sites.test_in_which_land_a_place_lies).

@@ -86,6 +86,14 @@ class Proof(unittest.TestCase):
         state = lambda *some: dict(self.states(wish, *some)).get("Two more")
         self.assertEqual((state(*guards), state()), (demands.THERE, demands.MISSING))
 
+    def test_a_turban_is_part_of_the_head(self):
+        """"A turban" was left over, and "a white robe and a red turban" laid a turban on the ground. A veil was there as soon as somebody wore any clothes"""
+        coat, heads = item("Coat", 2), {14: ["turban", "moustache"], 6: ["short", "headband"]}
+        self.enterContext(mock.patch.object(proof.faces, "words_of", lambda body, number: frozenset(heads.get(number, ["short"]))))
+        for wish, head, state in (("a merchant with a turban", 14, "there"), ("a merchant with a turban", 1, "wrong"), ("a merchant in a red turban", 14, "open"), ("a sailor with a headband", 6, "there"), ("a merchant with a veil", 1, "wrong")):
+            self.assertEqual(self.states(wish, somebody(wish.split()[1].title(), [coat], head=head))[1][1], state, wish)
+        self.assertEqual([one.kind for one in demands.heard("A yard. A merchant in a white robe and a red turban stands there.") if "turban" in one.words], ["looks"])
+
     def test_a_hat_that_belongs_to_the_head_and_a_lamp_that_is_a_torch(self):
         """The game has heads with a hat or a hood on them, and no lantern for a hand"""
         with mock.patch.object(proof.faces, "words_of", lambda body, number: frozenset(["hood"] if number == 2 else ["short"])):

@@ -436,6 +436,25 @@ class Speech(unittest.TestCase):
 
 
 class Places(World):
+    def test_two_sit_below_a_roof_on_posts(self):
+        """"Two merchants squat in the shade of a sunshade" sat beside it in the sun: only right below an arch was a place, for one, and all else was beside the thing"""
+        def those(called, many, wide=3.4, deep=3.0, high=2.7):
+            roof = SimpleNamespace(x=20.0, y=30.0, turn=30, piece=SimpleNamespace(box=(-wide / 2, -deep / 2, 0, wide / 2, deep / 2, high), wide=wide, deep=deep))
+            here = SimpleNamespace(things=[(0, roof)], named=[(called, 20.0, 30.0)], placed=[], people=[], ground=SimpleNamespace(stands=lambda x, y: True))
+            for _ in range(many):
+                if spot := company.Company.below(here, company.Target(20.0, 30.0, None, wide, deep), many):
+                    here.placed.append((*spot[:2], "", spot[2]))
+            return here.placed
+        two = those("Sunshade", 2)
+        self.assertEqual(len(two), 2)
+        self.assertTrue(all(math.dist(one[:2], (20, 30)) < 1 for one in two), two)
+        self.assertGreaterEqual(math.dist(two[0][:2], two[1][:2]), 1.3)
+        self.assertGreater(abs((two[0][3] - two[1][3] + 180) % 360 - 180), 120)  # they look at each other
+        self.assertEqual(those("Sunshade", 1), [(20.0, 30.0, "", 210)])
+        self.assertEqual(len(those("Stone Arch", 2, 2.4, 0.8, 3)), 1)  # the other one stands beside it
+        self.assertEqual(those("Old Oak", 2), [])  # beside its trunk
+        self.assertEqual(those("Sunshade", 1, high=1.2), [])
+
     def test_nobody_goes_far_away_for_a_seat(self):
         """An old woman who "sits by the fire" sat on a bench eleven meters away from it, and a jester at the other end of the hall from his king"""
         fire = company.Target(5, 5, None, 1.2, 1.2, "the fire", "thing", SimpleNamespace(role="fireplace"))

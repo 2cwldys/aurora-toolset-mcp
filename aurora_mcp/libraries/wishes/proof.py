@@ -21,6 +21,7 @@ FAMILY = {"red": "red|dark orange", "crimson": "red", "scarlet": "red", "blue": 
           "pink": "pink|magenta"}
 DYES = (("Cloth1Color", "Cloth 1"), ("Leather1Color", "Leather 1"), ("Metal1Color", "Metal 1"))
 # where something is worn: (the words of the wish, the numbers of the slots, how the thing is called there, or "" if any one will do)
+OF_THE_HEAD = {"turban": r"turbans?", "headband": r"head ?bands?", "veil": r"veils?"}  # nothing that one puts on: the game has heads with them
 PLACES = (("crowns?|circlets?", (1,), "crown|circlet|diadem|tiara"), ("helmets?|helms?|hats?|caps?|masks?", (1,), ""), ("cloaks?|capes?", (64,), ""), ("boots|shoes", (4,), ""), ("gloves|gauntlets|bracers", (8,), ""), ("belts?", (1024,), ""),
           ("amulets?|necklaces?|brooch(?:es)?|pendants?|medallions?|lockets?|chains? of office", (512,), ""), ("belts?|sash(?:es)?|girdles?", (1024,), ""), ("rings?", (128, 256), ""), ("(?:chain ?mail|plate(?: mail)?|armou?r)", (2,), "plate|mail|armou?r|chain|half plate|breastplate|cuirass"),
           ("clothe?s|clothing|outfits?|rags|dress(?:es)?|gowns?|robes?|uniforms?|tunics?|tabards?|coats?|aprons?|leathers?|furs?|silks?", (2,), ""))
@@ -196,6 +197,12 @@ def looks_so(words, one, haks):
         has = [f"{name} {base(its)}" for name, its in held]
         kinds = ("torch", "lantern", "lamp") if kind in ("torch", "lantern", "lamp") else (kind, *([wardrobe.COMMON[kind].lower()] if kind in wardrobe.COMMON else ()))  # the game has no lantern for a hand, and a shepherd's crook is a quarterstaff
         return bool(held) if kind == "weapon" else any(one in text for text in has for one in kinds), f"holds {', '.join(name or 'something' for name, _ in held) or 'nothing'}"
+    if on := next((name for name, said in OF_THE_HEAD.items() if re.search(rf"\b(?:{said})\b", low)), None):
+        has, race = head_words(fields), next((name for name, number in NUMBERS.items() if number == int(fields.get("Race", 6))), None)
+        if on in has:
+            return (None, "") if shades else (True, "")  # its color is painted on the head
+        body = f"p{'f' if int(fields.get('Gender', 0)) else 'm'}{people.LETTER[race]}0" if race and has else ""
+        return (False, f"has no {on} on") if any(on in words for words in faces.table_of(faces.HEADS.get(body, "0 -")).values()) else (None, "")  # no woman's head of the game has a turban
     pattern, slots, called = next((place for place in PLACES if re.search(rf"\b(?:{place[0]})\b", low)), ("", (2, 64), ""))
     has = [wears[slot] for slot in slots if slot in wears]
     if not has and re.search(r"\b(?:hats?|caps?|hoods?)\b", low) and (race := next((name for name, number in NUMBERS.items() if number == int(fields.get("Race", 6))), None)):  # it belongs to the head

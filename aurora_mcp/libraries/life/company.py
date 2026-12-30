@@ -39,7 +39,7 @@ AT = {"couple": ("altar", "lectern"), "witness": ("altar", "lectern"), "cook": (
 WORKPLACES = ("alchemy", "anvil", "forge", "loom", "stove", "cauldron", "desk", "lectern", "bookcase", "telescope")  # where somebody works of whom no trade is said: a gnome in the laboratory
 BEHIND = ("innkeeper", "merchant")  # they look over it at whoever comes in
 UNDER = ("under", "underneath", "beneath")
-OPEN_BELOW = re.compile(r"\b(?:arch|archway|gate|canopy|awning|pavilion|gazebo|baldachin|bower)\b", re.I)  # there is room for somebody right below it
+OPEN_BELOW = re.compile(r"\b(?:arch|archway|gate|canopy|awning|pavilion|gazebo|baldachin|bower|sun ?(?:shade|sail|roof))\b", re.I)  # there is room for somebody right below it
 AROUND = ("campfire", "cauldron", "fountain", "statue", "great statue", "brazier", "anvil", "round table", "harp")  # these have no front that counts
 
 
@@ -499,7 +499,7 @@ class Company:
         if goal.kind == "between":
             spot = self.near(goal.x, goal.y, 5, gap, group=group)
             return spot and (*spot, (goal.turn + 180) % 360)
-        if how in UNDER and (below := self.below(goal)):
+        if how in UNDER and (below := self.below(goal, one.many)):
             return below
         if how in ("before", "in front of") and one.abreast[1] > 1 and (beside := self.abreast(goal, *one.abreast)):
             return beside
@@ -537,13 +537,20 @@ class Company:
         spot = self.near(goal.x, goal.y, max(goal.wide, goal.deep) / 2 + 4, gap, group=group)
         return spot and (*spot, toward(*spot, goal.x, goal.y))
 
-    def below(self, goal):
-        """-> (x, y, turn) right under an arch, looking the way it looks, or None: under a tree is beside its trunk"""
+    def below(self, goal, many=1):
+        """-> (x, y, turn) right under an arch, looking the way it looks, or None: under a tree is beside its trunk. Under a roof that is wide enough there is room for several, who look at each other"""
         thing = next((thing for _, thing in self.things if math.dist((thing.x, thing.y), goal[:2]) < 0.1), None)
         called = " ".join(name for name, x, y in self.named if math.dist((x, y), goal[:2]) < 0.1)
-        if not thing or not OPEN_BELOW.search(called) or thing.piece.box[5] < 2 or any(math.dist(goal[:2], other[:2]) < 0.9 for other in (*self.placed, *self.people)):
+        if not thing or not OPEN_BELOW.search(called) or thing.piece.box[5] < 2:
             return None
-        return round(goal.x, 2), round(goal.y, 2), (thing.turn + 180) % 360
+        wide, deep = (max(0, int((size / 2 - 0.6) / STEP)) for size in (thing.piece.wide, thing.piece.deep))
+        cos, sin, apart = math.cos(math.radians(thing.turn)), math.sin(math.radians(thing.turn)), 0.7 if many > 1 and max(wide, deep) * STEP >= 0.7 else 0
+        spots = sorted(((a * STEP, b * STEP) for a in range(-wide, wide + 1) for b in range(-deep, deep + 1)), key=lambda one: (round(abs(math.hypot(*one) - apart), 2), abs(one[1]), one))
+        for gap, (a, b) in ((gap, spot) for gap in ((1.3, 0.9) if apart else (0.9,)) for spot in spots):
+            x, y = goal.x + a * cos - b * sin, goal.y + a * sin + b * cos
+            if all(math.dist((x, y), other[:2]) >= gap for other in (*self.placed, *self.people)) and self.ground.stands(x, y) is not False:
+                return round(x, 2), round(y, 2), toward(x, y, goal.x, goal.y) if a or b else (thing.turn + 180) % 360
+        return None
 
     def abreast(self, goal, n, many):
         """-> (x, y, turn) of the n-th of those who stand side by side before something or somebody, and look there, or None"""
