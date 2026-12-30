@@ -398,7 +398,7 @@ def write(path, parts, bones=None):
                 look["alphaMode"] = "MASK"
             if part.material.picture:
                 file = io.BytesIO()
-                part.material.picture.save(file, "PNG")
+                part.material.picture.save(file, "PNG", compress_level=1)  # it lies on this computer only: two fifths larger, and written twice as fast
                 images.append({"bufferView": put(file.getvalue()), "mimeType": "image/png"})
                 look["pbrMetallicRoughness"]["baseColorTexture"] = {"index": len(images) - 1}
                 if part.material.shines:

@@ -854,6 +854,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A stone well took five seconds, and half of it for its stones.** Each of two hundred stones was laid over the whole picture of the wall, dot by dot, and each of its thirty pieces brought the same
+  stone to its size again. A pattern is drawn only in the box where it is now, and a material is scaled once for each size (`paintbox.in_its_size`). The pictures are the same as before to the last
+  dot. Whoever makes something quicker compares the pictures before and after as bytes. (`test_things.Things.test_a_pattern_is_drawn_only_where_it_is`,
+  `test_things.Things.test_the_same_stone_is_brought_to_its_size_once`)
 - **24 of 24 demands were met, and a boy hid behind a bale of 65 cm** (`things/recipes.py`): "haystack" was one more word for a hay bale. No count sees that a thing has the wrong size for what
   somebody does with it, only a picture does. Whoever puts a second word on a shape asks whether it is as large. Test: `test_things.Things.test_a_haystack_hides_somebody_and_a_bale_does_not`.
 - **An animal that sleeps stood in the preview** (`scenes.py`): "deadbck" is a movement of people. A creature that is one whole model has its own, "cdead", and `scenes.alike` names them all. Whoever

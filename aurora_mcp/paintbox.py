@@ -279,6 +279,12 @@ def marks_in(text):
 @functools.lru_cache(8)
 def clouds(size, rough=4, seed=7):
     """Soft spots from black to white, the same every time, that go on at their other side"""
+    return spread(cloudy(rough, seed), size)
+
+
+@functools.lru_cache(32)
+def cloudy(rough, seed):
+    """One piece of them, which fits to itself on all sides"""
     wide = high = 256
     chance, page = random.Random(seed), Image.new("L", (wide, high), 128)
     for n in range(rough):
@@ -292,7 +298,7 @@ def clouds(size, rough=4, seed=7):
         large = around.crop((many - 2, many - 2, many * 2 + 2, many * 2 + 2)).resize(((many + 4) * cell, (many + 4) * cell), Image.Resampling.BICUBIC)
         page = Image.blend(page, large.crop((2 * cell, 2 * cell, 2 * cell + wide, 2 * cell + high)), 0.5 if n else 1.0)
     low, high_ = page.getextrema()
-    return spread(page.point(lambda v: round(255 * (v - low) / max(1, high_ - low))), size)
+    return page.point(lambda v: round(255 * (v - low) / max(1, high_ - low)))
 
 
 def spread(tile, size, start=(0, 0)):
@@ -327,18 +333,34 @@ def laid(material, size, scale, grain="", seed=0, around=0):
     if around:
         inner = size[0] - 2 * around
         return meeting(laid(material, (2 * inner, size[1]), scale, grain, seed), inner, around)
-    picture = material.picture
-    if material.grain and grain and grain != material.grain:
-        picture = picture.transpose(Image.Transpose.ROTATE_90)
-    wide = max(8, round(material.meters * scale))
-    high = max(8, round(material.meters * scale * picture.height / picture.width))
-    tile = picture.resize((wide, high), Image.Resampling.LANCZOS if wide < picture.width else Image.Resampling.BICUBIC)
+    turned = bool(material.grain and grain and grain != material.grain)
+    picture, tile = in_its_size(material, scale, turned)
+    wide, high = tile.size
     chance = random.Random(seed)
     page = spread(tile, size, (chance.randrange(wide), chance.randrange(high) if material.foot is None else round((1 - material.foot) * high - size[1]) % high))
     if wide > picture.width * 1.3:  # fine grain where the picture has none
-        dust = Image.frombytes("L", (256, 256), random.Random(seed + 1).randbytes(65536)).filter(ImageFilter.GaussianBlur(0.7))
-        page = ImageChops.overlay(page, Image.merge("RGB", [spread(dust.point(lambda v: 128 + (v - 128) // 3), size)] * 3))
+        page = ImageChops.overlay(page, Image.merge("RGB", [spread(dust(seed), size)] * 3))
     return page
+
+
+scaled = {}  # {(a picture, turned?, dots for a meter): (that picture, the same in this size)}: a well has thirty pieces of the same stone
+
+
+def in_its_size(material, scale, turned):
+    """-> (the picture of a material, turned if it has to be, the same with so many dots for a meter)"""
+    key = id(material.picture), material.meters, turned, scale
+    if key not in scaled:
+        picture = material.picture.transpose(Image.Transpose.ROTATE_90) if turned else material.picture
+        wide, high = max(8, round(material.meters * scale)), max(8, round(material.meters * scale * picture.height / picture.width))
+        scaled[key] = material.picture, picture, picture.resize((wide, high), Image.Resampling.LANCZOS if wide < picture.width else Image.Resampling.BICUBIC)  # the first is kept so that no other one gets its id
+        while len(scaled) > 12:
+            scaled.pop(next(iter(scaled)))
+    return scaled[key][1:]
+
+
+@functools.lru_cache(maxsize=64)
+def dust(seed):
+    return Image.frombytes("L", (256, 256), random.Random(seed + 1).randbytes(65536)).filter(ImageFilter.GaussianBlur(0.7)).point(lambda v: 128 + (v - 128) // 3)
 
 
 class Relief:
@@ -355,10 +377,13 @@ class Relief:
         return self.pad + x * self.fine, self.size[1] - self.pad - y * self.fine
 
     def put(self, mask, up, trim=False):
-        level = Image.new("L", self.size, round(128 + 100 * up))
-        better = ImageChops.lighter(self.heights, level) if up > 0 else ImageChops.darker(self.heights, level)
-        self.heights = Image.composite(better, self.heights, mask)
-        self.trim = ImageChops.lighter(self.trim, mask) if trim else self.trim if up < 0 else ImageChops.darker(self.trim, ImageChops.invert(mask))
+        if not (box := mask.getbbox()):
+            return
+        mask, there, level = mask.crop(box), self.heights.crop(box), Image.new("L", (box[2] - box[0], box[3] - box[1]), round(128 + 100 * up))  # only where it is: a wall has two hundred stones
+        self.heights.paste(ImageChops.lighter(there, level) if up > 0 else ImageChops.darker(there, level), box, mask)
+        if trim or up >= 0:
+            its = self.trim.crop(box)
+            self.trim.paste(ImageChops.lighter(its, mask) if trim else ImageChops.darker(its, ImageChops.invert(mask)), box)
 
     def bars(self, lines, wide, up=0.5, trim=False):
         """Straight bars: [((x, y), (x, y))]"""

@@ -3993,7 +3993,7 @@ def into_hak(hak, files, said, parts=None, icon=None, blueprints=None):
     else:
         path, fresh = guests.put(hak, files, DATA / "backups", own)
         text = f"{'Made' if fresh else 'Changed'} {path}.\n" + "\n".join(said) + after_hak(path)
-    return text if parts is None else [text, *([picture(modelbox.sheet(parts, icon=icon))] if parts and not hurried() else [])]
+    return text if parts is None else [text, *([picture(modelbox.sheet(parts, icon=icon))] if parts and not nobody_looks() else [])]
 
 
 def table_for(hak, table):
@@ -4418,7 +4418,7 @@ def made_for(hak, own=None, tables=None, without=None, trying=False, parts=None,
     def others(rows):
         made = crafted([f"{name}: {sentence}" for name, sentence in rows], "", hak, tables=tables, without=without, also=also)
         return made.files, made.blueprints, [one for one in made.things if one.kind == "item"]
-    return SimpleNamespace(hak=hak, haks=haks, own=own, also=also, table=table, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=trying or dry is not None, pictures=not (trying or calm or hurried()),
+    return SimpleNamespace(hak=hak, haks=haks, own=own, also=also, table=table, find=find, opened=lambda data: load_gff(data)[0], packed=packed, code=code, others=others, folder=DATA / "stage", trying=trying or dry is not None, pictures=not (trying or calm or nobody_looks()),
                            parts=parts, look=look or {})
 
 
@@ -4474,7 +4474,7 @@ def armed(wears, hak="my_things", later=None, more=None, who=None):
             for (n, slot, _), thing in ((mine[thing.line], thing) for thing in things if thing.line >= 0):
                 phrases[n] = slot + thing.code
             told += [thing.told for thing in things]
-            pictures += [picture(thing.picture) for thing in things if thing.picture][:2] if dry is None and not hurried() else []
+            pictures += [picture(thing.picture) for thing in things if thing.picture][:2] if dry is None and not nobody_looks() else []
     if later is not None:
         later |= {name[:-4]: data for name, data in prints.items()}
         prints = {}
@@ -4750,7 +4750,7 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
         same = {one.code for one, (told, _) in zip(todo, done) if told is None}
         crowd = [one._replace(ready=True) if one.code in same else one for one in crowd]
         todo = [one for one in todo if one.code not in same]
-        if not hurried() and (seen := [figure for _, figure in done if figure]):
+        if not nobody_looks() and (seen := [figure for _, figure in done if figure]):
             pictures = [picture(beside_each_other(seen)), *pictures]
     work.notes += gifted([(one.code, given[n], one.title) for one, n in zip(crowd, first.values())], haks)
     if before := {one.code: there[one.code] for one, n in zip(crowd, first.values()) if not one.base and one.code in there and (not one.ready or any(gift is not None for gift in given[n]))}:
@@ -5559,6 +5559,11 @@ at_first = {}       # {the number of a preview that isn't made whole yet: those 
 def hurried():
     """Fast mode: the user wants it done, and nobody looks at anything in between. Then nothing is drawn, played or looked at twice that only shows how far it is"""
     return bool(fast_until)
+
+
+def nobody_looks():
+    """Whether the picture of a new thing would be drawn for nobody: in fast mode, and for whoever makes it with their own hand in our window, where it stands in the area right away. It takes a third of a second"""
+    return bool(themselves) or hurried()
 
 
 def in_one_go():

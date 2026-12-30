@@ -1,6 +1,8 @@
 """Tests of the library things: sentences that become placeables"""
 import contextlib
 import io
+import itertools
+import random
 import re
 import sys
 import unittest
@@ -244,6 +246,45 @@ class Things(base.WithToolset):
                 self.assertEqual([thing.picture for thing in workshop.all_made([("", "two crates")], tools)[2]], [there, None])
         self.assertEqual(drawn, [2])
 
+    def test_a_pattern_is_drawn_only_where_it_is(self):
+        """The two hundred stones of a well each went over the whole picture, and the well took five seconds"""
+        chance = random.Random(4)
+        for up, trim in ((0.6, False), (0.8, True), (-0.4, False), (-0.4, True), (0.0, False)):
+            relief = paintbox.Relief(0.6, 0.4, 100)
+            for part in (relief.heights, relief.trim):
+                part.paste(Image.frombytes("L", (20, 20), chance.randbytes(400)).resize(relief.size), (0, 0))
+            mask = Image.new("L", relief.size)
+            mask.paste(Image.frombytes("L", (8, 5), chance.randbytes(40)).resize((37, 21)), (30, 40))
+            level = Image.new("L", relief.size, round(128 + 100 * up))
+            heights = Image.composite(ImageChops.lighter(relief.heights, level) if up > 0 else ImageChops.darker(relief.heights, level), relief.heights, mask)
+            edge = ImageChops.lighter(relief.trim, mask) if trim else relief.trim.copy() if up < 0 else ImageChops.darker(relief.trim, ImageChops.invert(mask))
+            relief.put(mask, up, trim)
+            self.assertEqual((relief.heights.tobytes(), relief.trim.tobytes()), (heights.tobytes(), edge.tobytes()), (up, trim))
+            relief.put(Image.new("L", relief.size), up, trim)  # nothing at all
+            self.assertEqual((relief.heights.tobytes(), relief.trim.tobytes()), (heights.tobytes(), edge.tobytes()))
+
+    def test_the_same_stone_is_brought_to_its_size_once(self):
+        """And another stone, another size or one that lies the other way is another picture"""
+        stone, wood = paintbox.stuff("stone"), paintbox.stuff("oak wood")
+        paintbox.scaled.clear()
+        pages = [paintbox.laid(stuff, (40, 30), scale, grain, seed).tobytes() for stuff, scale, grain, seed in ((stone, 90, "", 1), (stone, 90, "", 1), (stone, 90, "", 2), (stone, 120, "", 1), (wood, 90, "h", 1), (wood, 90, "v", 1))]
+        self.assertEqual((pages[0] == pages[1], len({*pages}), len(paintbox.scaled)), (True, 5, 4))
+
+    def test_the_shade_of_a_triangle_covers_each_dot_of_it(self):
+        """Row by row from where it begins to where it ends, and it lays itself only before what is farther away"""
+        chance, side = random.Random(3), 24
+        for n in range(300):
+            a, b, c = (tuple(chance.uniform(-6, 30) if n % 3 else chance.randrange(-4, 28) for _ in range(3)) for _ in range(3))
+            depth, right = [[5.0] * side ** 2 for _ in range(2)]
+            whole = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+            for x, y in itertools.product(range(side), repeat=2) if abs(whole) > 1e-9 else ():
+                v = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / whole
+                w = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / whole
+                if v >= -1e-12 and w >= -1e-12 and v + w <= 1 + 1e-12:
+                    right[y * side + x] = max(5.0, a[2] + v * (b[2] - a[2]) + w * (c[2] - a[2]))
+            shapebox.nearer(depth, side, a, b, c)
+            self.assertEqual([round(far, 6) for far in depth], [round(far, 6) for far in right], (a, b, c))
+
     def test_what_the_game_has_of_its_own_is_said(self):
         """"A campfire" became a new one of stone beside those of the game, and nothing said that it has any"""
         for sentence, its in (("a campfire", "campfire"), ("two tables", "table"), ("a campfire with green fire", ""), ("a black iron table", ""), ("a table 3 m long", "")):
@@ -287,6 +328,16 @@ class InAModule(unittest.TestCase):
 
     def prints(self, files):
         return {name: load_gff(data)[0] for name, data in files.items() if name.endswith(".utp") and "stoo" in name}
+
+    def test_who_makes_it_by_hand_waits_for_no_picture(self):
+        """It stands in the area of their own window right away. An agent has no other eye than the picture"""
+        with paper.opened(test_smallgame.world()) as module, mock.patch.object(workshop, "picture_of", side_effect=workshop.picture_of) as drawn:
+            hall(module)
+            for by_hand, many in (("", 1), ("Make a stool", 0)):
+                with mock.patch.object(paper.aurora_mcp, "by_their_hand", lambda call, by_hand=by_hand: by_hand):
+                    drawn.reset_mock()
+                    answer = module.call("make_thing", what=f"a wooden stool, {1 + many} m high")
+                self.assertEqual((drawn.call_count, len(answer) - 1), (many, many), by_hand)
 
     def test_made_once_more_it_keeps_what_it_got(self):
         found = []

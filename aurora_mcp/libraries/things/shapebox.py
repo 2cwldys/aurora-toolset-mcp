@@ -408,6 +408,32 @@ class Builder:
 
 
 # ---- one picture for all -----------------------------------------------------------------------------------------------------
+def nearer(depth, side, a, b, c):
+    """Lays a triangle into a picture of side x side dots that says how near what one sees in each dot is. a, b, c: (to the right, up, near) of its corners, in dots"""
+    (ax, ay, az), (bx, by, bz), (cx, cy, cz) = a, b, c
+    whole = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+    if abs(whole) < 1e-9:
+        return
+    first, last = max(0, math.ceil(min(ax, bx, cx))), min(side - 1, math.floor(max(ax, bx, cx))) + 1
+    lines = range(max(0, math.ceil(min(ay, by, cy))), min(side - 1, math.floor(max(ay, by, cy))) + 1)
+    bx, by, bz, cx, cy, cz = bx - ax, by - ay, bz - az, cx - ax, cy - ay, cz - az
+    slope = (cy * bz - by * cz) / whole  # how much nearer it comes with each dot to the right
+    for y in lines:
+        off, row, start, end = y - ay, y * side, first, last
+        p, q = cx * off, bx * off
+        # where in this row it begins and ends: a dot is inside for v >= 0, w >= 0 and v + w <= 1, and each of these says "from there on" or "up to there"
+        for much, least in ((cy / whole, p / whole), (-by / whole, -q / whole), ((by - cy) / whole, (q - p) / whole - 1)):
+            if much > 0:
+                start = max(start, math.ceil(ax + least / much - 1e-9))
+            elif much < 0:
+                end = min(end, math.floor(ax + least / much + 1e-9) + 1)
+            elif least > 0:
+                end = start
+        if start < end:
+            base = az + (q * cz - p * bz) / whole - ax * slope
+            depth[row + start:row + end] = map(max, depth[row + start:row + end], [base + x * slope for x in range(start, end)])
+
+
 def shadows(faces, fields, many=5000):
     """{field: a small picture of how much of the sky each spot sees}, 255: all of it. Alike pieces get the mean of a few of them"""
     spots = [p for _, _, rows in faces for p, _, _ in rows]
@@ -448,24 +474,7 @@ def shadows(faces, fields, many=5000):
         dots = (side - 1) / max(max(e[0] for e in ends) - left, max(e[1] for e in ends) - bottom, 1e-6)
         depth = [-1e9] * (side * side)
         for _, _, rows in faces:
-            (ax, ay, az), (bx, by, bz), (cx, cy, cz) = (((q[0] - left) * dots, (q[1] - bottom) * dots, q[2]) for q in (flat(p) for p, _, _ in rows))
-            whole = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
-            if abs(whole) < 1e-9:
-                continue
-            first, last = max(0, math.ceil(min(ax, bx, cx))), min(side - 1, math.floor(max(ax, bx, cx))) + 1
-            lines = range(max(0, math.ceil(min(ay, by, cy))), min(side - 1, math.floor(max(ay, by, cy))) + 1)
-            bx, by, bz, cx, cy, cz = bx - ax, by - ay, bz - az, cx - ax, cy - ay, cz - az
-            for y in lines:
-                off, row, inside = y - ay, y * side, False
-                p, q = cx * off, bx * off
-                for x in range(first, last):
-                    v, w = ((x - ax) * cy - p) / whole, (q - (x - ax) * by) / whole
-                    if v >= 0 and w >= 0 and v + w <= 1:
-                        inside, far = True, az + v * bz + w * cz
-                        if far > depth[row + x]:
-                            depth[row + x] = far
-                    elif inside:
-                        break  # a triangle has no hole: behind its edge comes nothing more in this row
+            nearer(depth, side, *(((q[0] - left) * dots, (q[1] - bottom) * dots, q[2]) for q in (flat(p) for p, _, _ in rows)))
         near, strong = 1.6 / dots, 1.0 if z > 0 else 0.35
         for normal, row in alike.items():
             much = dot(normal, way)
