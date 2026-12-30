@@ -17,11 +17,11 @@ The game has none of these, so they are ready here. Each has bones, a body and 4
 </div>
 
 ```python
-make_monster(hak="my_things", code="sheep", name="Sheep")
 make_person("six sheep graze on the hill", area="Hill")
+make_person("a boy herds two goats at the edge of the wood", area="Hill")
 ```
 
-The name says how it looks: *Black Sheep*, *Ram*, *Lamb*, *Billy Goat*, *Gray Goat*, *White Dove*. They are animals with the abilities of a deer or a chicken, and wear and say nothing.
+One sentence is enough: whoever is still missing is made along with it. The boy gets his goats, and they stand beside him. The name says how it looks: *Black Sheep*, *Ram*, *Lamb*, *Billy Goat*, *Gray Goat*, *White Dove*. They are animals with the abilities of a deer or a chicken, and wear and say nothing.
 
 ## Say it like this
 
