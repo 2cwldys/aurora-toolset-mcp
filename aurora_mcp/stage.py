@@ -317,9 +317,9 @@ def plain_values(node, words):
     return out
 
 
-def exported(model, pictures, moves=(), mirrors="", dyes=None, still=False, there="../pictures/"):
+def exported(model, pictures, moves=(), mirrors="", dyes=None, still=False, there="../pictures/", odd=None):
     """-> bytes of a .glb. moves: [(name, seconds, [(time, event)], {node: {"turn": [(time, x, y, z, w)], "place": [...], "size": [...], other: [...]}})]. A node with .dyes has its own.
-    still: nothing in it moves, so all that has the same picture becomes one, as many tiles need it"""
+    odd: {name of a movement: [[time, what is wrong with it]]}. still: nothing in it moves, so all that has the same picture becomes one, as many tiles need it"""
     out = Writer(pictures, there)
     nodes, number_of = out.what["nodes"], {}
     nodes.append({"name": model.name, "rotation": UPRIGHT, "children": []})
@@ -363,7 +363,7 @@ def exported(model, pictures, moves=(), mirrors="", dyes=None, still=False, ther
             turned += inverse(theirs.get(bone) or places.get(bone, places[first]), stood)
         out.what["skins"].append({"joints": joints, "inverseBindMatrices": out.put(turned, "f", "MAT4")})
     for name, seconds, events, changes in moves:
-        animation(out, name, seconds, events, changes, number_of)
+        animation(out, name, seconds, events, changes, number_of, (odd or {}).get(name))
     return out.done()
 
 
@@ -417,7 +417,7 @@ def inverse(bone, node):
     return matrix(rotated(tuple(a - b for a, b in zip(s, p)), back(q)), product(back(q), t))
 
 
-def animation(out, name, seconds, events, changes, number_of):
+def animation(out, name, seconds, events, changes, number_of, odd=None):
     samplers, channels, other = [], [], {}
     for node, rows in changes.items():
         at = number_of.get(node)
@@ -434,7 +434,7 @@ def animation(out, name, seconds, events, changes, number_of):
         samplers.append({"input": out.put([0.0, max(seconds, 0.1)], "f", "SCALAR", True), "output": out.put([1.0] * 6, "f", "VEC3"), "interpolation": "LINEAR"})
         channels.append({"sampler": len(samplers) - 1, "target": {"node": 0, "path": "scale"}})
     out.what["animations"].append({"name": name, "samplers": samplers, "channels": channels,
-                                   "extras": {"seconds": round(seconds, 4), **({"events": [[round(t, 3), e] for t, e in events]} if events else {}), **({"other": other} if other else {})}})
+                                   "extras": {"seconds": round(seconds, 4), **({"events": [[round(t, 3), e] for t, e in events]} if events else {}), **({"other": other} if other else {}), **({"odd": odd} if odd else {})}})
 
 
 def increasing(keys):

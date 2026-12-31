@@ -39,6 +39,14 @@ class Faults(unittest.TestCase):
         self.assertEqual(self.kinds(step()), [])
         self.assertEqual(self.kinds(step("creach")), [])
 
+    def test_one_wrong_key_among_few_snaps_too(self):
+        """With twelve keys a second a wrong one takes five pictures out and back. From picture to picture that was no snap, and the neck of a sheep leaped by 62 degrees without a word"""
+        move = step("creach", 12, lthigh_g=lambda n, angle: angle / 4 + 60 * (n == 6))
+        one, = motionsense.faults(a_leg(), move)
+        self.assertEqual((one.kind, one.bone, round(one.time, 2)), ("snaps", "lthigh_g", 0.5))
+        self.assertEqual(self.kinds(step("creach", 12, lthigh_g=lambda n, angle: angle / 4 + 60 * (n >= 6))), [])  # it stays there: a quick blow
+        self.assertEqual(self.kinds(step("creach", 5, lthigh_g=lambda n, angle: angle / 4 + 60 * (n == 2))), [])  # with time for it that is a movement
+
     def test_a_joint_that_snaps_out_and_back(self):
         move = step("creach", 30, lthigh_g=lambda n, angle: angle + 60 * (n == 11))
         self.assertEqual(self.kinds(move), [("snaps", "lthigh_g")])

@@ -28,6 +28,7 @@ import phone
 import scenes
 import settings
 import shelf
+import test_preview
 import test_smallgame
 import wavebox
 
@@ -369,6 +370,20 @@ class Drawn(unittest.TestCase):
         self.assertEqual((saw["before"], saw["after"]), ([-2, None, None], [-2, None, None]))
         self.assertAlmostEqual(saw["begins"][2], -1.8, delta=0.25)
         self.assertEqual((saw["again"], saw["names"]), ([0, [-2, None, None]], True))
+
+    def test_what_is_wrong_with_a_movement_stands_beside_it(self):
+        """The movement is marked, what is wrong with it is told while it plays, and a click shows that very moment. A good one says nothing"""
+        on = scenes.Stage(self.page.folder, (), test_preview.snapping())
+        code = on.together("Trunk", "Trunk", [on.placeable({"Appearance": 0}, "Trunk")])
+        self.page.start()
+        self.page.tell(show=code)
+        saw = self.used("page_odd.mjs")
+        self.assertEqual((saw["errors"], saw["marked"], saw["good"]), ([], ["default"], []))
+        self.assertEqual(len(saw["told"]), 1)
+        self.assertRegex(saw["told"][0], r"^lid snaps \d+ degrees")
+        self.assertAlmostEqual(saw["there"], 14 / 30, delta=0.05)
+        self.assertEqual(saw["pause"], "Go on")  # it stands still there
+        self.assertLessEqual(saw["wide"], 0)  # nothing is cut off
 
     def test_a_text_on_the_screen_stands_where_a_player_reads_it(self):
         """scenes.SHOWS: in a picture the newest one of an area is drawn, in its color. The one of a corner stands in that corner, and black covers the area"""

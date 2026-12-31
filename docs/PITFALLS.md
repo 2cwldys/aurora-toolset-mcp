@@ -1223,6 +1223,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   animal nobody had watched that one. What everybody would see is measured now: a joint that snaps out and back, trembles or flips, a knee that bends forward, a loop that doesn't close, a body that stands
   still in the middle. Of the 172 movements of the game's people only 5 are questioned, so the limits hold; test them there again before you change one. What a donor has already is not told. Tests:
   `test_motionsense.py`, `test_nothing_snaps_trembles_or_stands_still`.
+- **One wrong key in the walk of a sheep was no fault, though its neck leaped by 62 degrees and back** (`motionsense.one_key`): with twelve keys a second such a leap takes five pictures, and between two of
+  them it was 24.8 degrees where 25 count. The keys themselves are measured, too, if they lie closer than 0.12 s. "Ten times the usual step" keeps the game's own quiet; five times would question a zombie's
+  hand and each parry with a two-handed sword. Test: `test_one_wrong_key_among_few_snaps_too`.
 - **A monster walks on the spot: its WALKDIST is 0.000** (`moves.py`: `judged`): a walk of its own whose feet stand still still moved them by less than a hair, and that was taken for its way. Below a
   tenth of what the feet of its donor do, the way of the donor stays, and a CHECK says that it slides. Test: `test_a_walk_without_steps_keeps_the_way_of_its_donor`.
 - **A monster seems to walk backwards, and nothing was said** (`moves.py`: `judged`): only feet that push back were looked at. Feet that push forward are told now, if the creature that it moves like has

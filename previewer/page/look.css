@@ -160,6 +160,9 @@ button:focus-visible, input:focus-visible, #view:focus-visible { outline: 2px so
 .list button { height: fit-content; padding: 3px 9px; border-color: var(--line); font-size: 13px; }
 .list button[aria-selected=true] { background: var(--press); border-color: rgb(220 183 103 / 55%); color: #f7e2b2; }
 .list .more { color: var(--soft); border-style: dashed; }
+.list .odd::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: #e08a4f; vertical-align: 1px; }
+#odd { display: grid; gap: 4px; margin-top: 8px; }
+#odd button { height: auto; padding: 5px 9px; border: 0; border-left: 2px solid #e08a4f; border-radius: 0 6px 6px 0; background: rgb(224 138 79 / 10%); color: var(--soft); font-size: 12px; line-height: 1.4; text-align: left; white-space: normal; }
 .play { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .play button { width: 30px; height: 28px; flex: none; display: grid; place-items: center; border-color: var(--line); }
 .play input { flex: 1; min-width: 0; accent-color: var(--gold); }

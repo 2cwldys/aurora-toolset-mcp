@@ -5,10 +5,11 @@ import math
 from typing import NamedTuple
 
 from gamemodels import rotated
-from moves import LOOPS, at, back, between, line, places_at, product
+from moves import LOOPS, Bone, Move, at, back, between, line, places_at, product
 
 RATE = 30  # pictures a second. The game shows as many as it can
 POP, POP_LEAST = 10, 25.0  # a joint turns so many times its usual step and so many degrees, and the next picture turns it back
+ONE_KEY = 0.12  # seconds from a key to the next: where they lie closer than that, one that is wrong is over at once, though it takes several pictures
 TREMBLES, TREMBLE_LEAST = 7, 1.5  # so many steps in a row, each against the one before
 FLIP = 150.0  # degrees from one picture to the next
 WRONG_WAY = 12.0  # degrees past straight
@@ -34,6 +35,15 @@ def turn(a, b):
     return math.degrees(2 * math.atan2(long, w)), (x / long, y / long, z / long) if long > 1e-9 else (0.0, 0.0, 0.0)
 
 
+def one_key(keys):
+    """The number of the key that leaps out of its row and the degrees, or None: from the one before to the one behind it is hardly any way"""
+    rows = [(*turn(a, b), then - now) for (now, a), (then, b) in zip(keys, keys[1:])]
+    usual = sorted(v for v, *_ in rows if v >= STILL_TURN)
+    least = max(POP_LEAST, POP * usual[len(usual) // 2]) if usual else POP_LEAST
+    return next(((n + 1, v) for n, ((v, way, long), (after, other, longer)) in enumerate(zip(rows, rows[1:]))
+                 if v >= least and after >= v / 2 and max(long, longer) <= ONE_KEY and against(way, other) and turn(keys[n][1], keys[n + 2][1])[0] <= v / 2), None)
+
+
 def against(a, b):
     return sum(x * y for x, y in zip(a, b)) < -0.5
 
@@ -57,6 +67,22 @@ def straight(bones, move, times, hinge):
     if long < 0.17:  # never bent more than ten degrees: nobody can say which way
         return []
     return [math.degrees(math.atan2(dot(cross(*row), axis) / long, dot(*row))) for row in rows[1:]]
+
+
+def of_model(model, some):
+    """{name of a movement: [[time, what is wrong with it]]} for those that this model brings itself. some: as stage.moves_of gives them"""
+    own, bones, by_name = {move.name.lower() for move in model.moves}, [], {}
+    for node in model.nodes:
+        spot, way = node.place
+        by_name[node.name.lower()] = bone = Bone(node.name.lower(), by_name.get((node.parent or "").lower()), tuple(spot), tuple(way))
+        bones.append(bone)
+    out = {}
+    for name, long, _, changes in some:
+        if name in own and long < 60:
+            keys = lambda kind: {node: [(row[0], tuple(row[1:])) for row in rows[kind]] for node, rows in changes.items() if rows.get(kind) and node in by_name}
+            if found := faults(bones, Move(name, long, turns=keys("turn"), places=keys("place"))):
+                out[name] = [[round(one.time, 2), one.said] for one in found]
+    return out
 
 
 def rest(bone):
@@ -85,6 +111,9 @@ def faults(bones, move, loops=None):
             out.append(Fault("flips", bone, times[flip], rows[flip][0], f"{bone} turns {rows[flip][0]:.0f} degrees from one picture to the next at {times[flip]:.2f} s. It goes the long way round: put a key in between, or let its angles run on past 180"))
         elif pop is not None:
             out.append(Fault("snaps", bone, times[pop], rows[pop][0], f"{bone} snaps {rows[pop][0]:.0f} degrees and back at {times[pop]:.2f} s. One key there is wrong: take it out"))
+        elif wrong := one_key(move.turns[bone]):
+            time = move.turns[bone][wrong[0]][0]
+            out.append(Fault("snaps", bone, time, wrong[1], f"{bone} snaps {wrong[1]:.0f} degrees and back at {time:.2f} s. One key there is wrong: take it out"))
         elif trembles:
             out.append(Fault("trembles", bone, times[trembles], rows[trembles][0], f"{bone} trembles from {times[trembles]:.2f} s on, one way and back in each picture. Take away the keys in between"))
     for name, hinge in HINGES.items():
