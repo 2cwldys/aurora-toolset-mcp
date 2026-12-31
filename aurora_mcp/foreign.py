@@ -22,6 +22,7 @@ PATIENCE = 120
 PLACES = ("", "textures", "texture", "tex", "maps", "images", "materials")  # where the pictures of a model lie, beside it
 PICTURES = (".png", ".tga", ".jpg", ".jpeg", ".bmp", ".dds", ".webp", ".tif", ".tiff")
 OTHERS = re.compile(r"normal|rough|metal|height|bump|spec|gloss|emiss|occlusion|opacity|mask|_(?:ao|n|r|m)\b", re.I)  # pictures that say something else than the color
+NAKED = "It has surfaces with neither a picture nor a layout for one, which stay plain: repair_model writes a page for them to paint on."
 PAGE, MOST = 1024, 3000  # the side of a page to paint on; triangles that are laid on one: more than that takes minutes
 done = {}  # {path: ({file: when it was changed}, the .glb, what to say)}
 
@@ -158,7 +159,7 @@ def as_glb(model):
     size = "an .obj says neither its unit nor what is up, so 1 was taken for a meter and y for up" if kind == "OBJ" else f"one unit is {said['metres']:g} m"
     lines = [f"Read from {kind} by SMAK: {len({part.name for part in parts})} object{'s' * (len(names) > 1)}, {len({id(part.material) for part in parts})} material{'s' * (len({id(part.material) for part in parts}) > 1)}; {size}.",
              *([f"LOOK: it is {tall:.3g} m tall. If that is wrong, height= sets it."] if not 0.05 <= tall <= 12 else []), *left_out(said, passed_over(model)), *lines,
-             *(["It has surfaces with neither a picture nor a layout for one, which stay plain: repair_model writes a page for them to paint on."] if bare(parts) else []),
+             *([NAKED] if bare(parts) else []),
              *(f"LOOK: {name}, which the file names for its materials, isn't beside it." for name in lost), *(f"LOOK: {line}." for line in said["warnings"])]
     done[model] = {file: file.stat().st_mtime_ns for file in {model, *found, *used, *beside(model)}}, path, lines
     return path, lines
@@ -168,7 +169,8 @@ def told(path):
     """What to say about a file that had to be made into a .glb, or []"""
     if not isinstance(path, (str, Path)) or Path(str(path)).suffix.lower() not in ENDS:
         return []
-    return as_glb(allowed.opened(path))[1]
+    page = page_of(path)
+    return [line for line in as_glb(allowed.opened(path))[1] if line != NAKED or not (page.is_file() and allowed.may(page))]  # painted() says what it wears
 
 
 # ---- a model without a layout --------------------------------------------------------------------------------------

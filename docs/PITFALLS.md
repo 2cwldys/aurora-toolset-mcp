@@ -1241,8 +1241,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   What is `bare` is written without a layout. Test: `test_a_named_picture_is_laid_on_a_model_without_a_layout`.
 - **The tile maker gets an .fbx and can't read it** (`tilesets.py`: `as_glb`, `modelbox.for_tiles`): a model without faults went on to it as it was, and one from another program has none after its way
   through SMAK. What isn't a .glb is always written anew, and the design calls it one, too. Tests: `test_the_tile_maker_gets_a_glb`, `test_two_houses_stay_two`.
-- **A page was painted, and the repaired model asks for one again** (`modelbox.repaired`): only the makers looked for `NAME_layout.png`. Each way that opens a model does, before the repair. Test:
-  `test_a_page_to_paint_on_comes_back`.
+- **A page was painted, and the repaired model asks for one again** (`modelbox.repaired`): only the makers looked for `NAME_layout.png`. Each way that opens a model does, before the repair. And
+  `foreign.told` offered a page in the same answer that said what it wears: what is said once about a file has to fit what lies beside it now. Test: `test_a_page_to_paint_on_comes_back`.
 - **A lid turns around the middle of the world** (`glb.write`): the origins of the objects were lost on the way from the .fbx. `places` keeps them, and what hangs on what. Test:
   `test_an_fbx_keeps_what_hangs_on_what`.
 - **A model names a picture in C:\Users\somebody, or a file outside its folder** (`foreign.py`, `beside`, `libraries`): only the last part of such a name counts, and it is looked for where the model lies

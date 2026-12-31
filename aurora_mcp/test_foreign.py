@@ -224,9 +224,11 @@ class Read(Folder):
         self.assertEqual(picture.size, (foreign.PAGE, foreign.PAGE))
         self.assertGreater(len(picture.getcolors(1 << 20)), 3)
         self.assertEqual(foreign.painted(file, glb.read(file)), [])  # nobody has painted it yet
+        self.assertIn("repair_model writes a page", " ".join(modelbox.pieces_of(file)[1]))
         Image.new("RGB", picture.size, (200, 30, 30)).save(self.folder / "chest_layout.png")
         parts, said = modelbox.pieces_of(file)
         self.assertTrue(any("it wears chest_layout.png" in line for line in said))
+        self.assertNotIn("repair_model writes a page", " ".join(said))  # it has one now
         self.assertEqual({part.material.image().getpixel((9, 9))[:3] for part in parts}, {(200, 30, 30)})
         path, said, _ = modelbox.repaired(file, self.folder / "out")  # the repaired file wears it as well, and needs no page any more
         self.assertFalse(any("A page to paint on" in line for line in said))
