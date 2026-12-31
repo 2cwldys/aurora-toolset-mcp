@@ -39,6 +39,18 @@ class Wished(unittest.TestCase):
     def states(self, wish, files):
         return [(one.words, one.state) for one in demands.checked(demands.heard(wish), files, ("mine",)) if one.kind]
 
+    def test_what_a_thing_is_made_of_is_no_thing(self):
+        """"A black stone obelisk" was a black stone, and the obelisk was heard by nobody. "A hay cart" was hay"""
+        for wish, words, many in (("A stone quern stands in a mill.", "A stone quern", 1), ("A hay cart stands in a meadow.", "A hay cart", 1), ("Two stone arches stand in a park.", "Two stone arches", 2), ("a cave with a rock pool", "a rock pool", 1),
+                                  ("A stone lies there.", "A stone", 1), ("A stone marks the grave.", "A stone", 1), ("A stone, 2 m high, stands there.", "A stone", 1), ("a stone in the ground", "a stone", 1), ("Three stones lie there.", "Three stones", 3)):
+            self.assertEqual([(one.words, one.many) for one in demands.heard(wish) if one.kind == "thing" and not one.about], [(words, many)], wish)
+            self.assertIn(f'make_thing(what="{words}', next(one.how for one in demands.heard(wish) if one.kind == "thing"), wish)
+
+    def test_a_building_of_stone_is_left_to_who_builds_it(self):
+        """Whoever builds "a stone tower" steps back if somebody hears a thing in the same words"""
+        for wish in ("A black stone tower stands in a forest.", "A stone hut stands there.", "A rock garden lies behind a house.", "A stone cutter works in a yard."):
+            self.assertEqual([one.words for one in demands.heard(wish) if one.kind == "thing"], [], wish)
+
     def test_what_a_plan_leaves_over_is_made_in_its_room(self):
         """new_area said "No tool knows these words" of nets and a star chart, and make_thing has a shape for both"""
         for words, line in (("nets in room 3", "nets in room 3"), ("amphoras", "2 amphoras"), ("a star chart in the study", "a star chart in the study"), ("a pearl as big as a fist on a pedestal", "a pearl as big as a fist on a pedestal"),
