@@ -493,6 +493,14 @@ class Deeds(unittest.TestCase):
             with mock.patch.object(deeds.plans, "Plan", lambda *_: SimpleNamespace(shore=lambda area, name="": [(80.0, 5.0)], ground=lambda area: SimpleNamespace(wet=lambda x, y: wet))):
                 self.assertEqual(deeds.is_near({"how": "in", "what": "the stream"}, one, "hall", files, ("hall",), told), wet)
 
+    def test_on_which_somebody_lies_is_asked_for_too(self):
+        """Of "the altar, on which a sick man lies" only "lies" was asked for, and he may do that anywhere"""
+        wish = "A temple with an altar, on which a sick man lies."
+        with mock.patch.object(deeds.furniture.Store, "standing", lambda self, entry: ("its piece", "altar")), mock.patch.object(deeds.company, "upon", lambda piece: (0, 0, 1.05, 90)):
+            for up, state in ((None, demands.WRONG), (1.05, demands.THERE)):
+                files = area(somebody("Sick Man", 20, 20, "sleep", **({"AU_UP": up} if up else {})), thing("Altar", 20, 21.5))
+                self.assertEqual(self.states(wish, files), [state])
+
     def test_near_a_house_is_near_its_walls(self):
         """The beggar sat below the wall of the inn, 14 m from its middle"""
         inn = {"Tag": "Inn", "X": 15.0, "Y": 20.0, "Z": 0.0, "Building": True, "Covers": [(1, n) for n in range(4)]}

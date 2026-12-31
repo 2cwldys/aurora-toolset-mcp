@@ -1342,6 +1342,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"The altar, on which a bound sailor lies" left "on" with the cultists before it, and the sailor lay anywhere.** Only "on which lies a sailor" was known, with the verb in front.
+  `whoswho.WHICH_FIRST` puts the one form into the other before anybody reads the wish, and `deeds.ON_WHICH` gives the check the place: a word of its own such as "lies" says nothing about where. The
+  same words told of a sword in a chest that the merchant lies: whoever stands behind "in which" is the one who does it. Test: `test_settled.Settled.test_a_deed_belongs_to_who_does_it`.
 - **"The third is empty, harder from chamber to chamber, level 3 to 8": the level went into the third room** (`rooms.A_THING`): what a plan doesn't know is told with the room it was said of, and that
   was done with everything. Only things stand somewhere: "nets", "a star chart", "three gleebs", and no rule. Tests:
   `test_furnishing.Furnishing.test_only_a_thing_that_nobody_knows_belongs_to_the_room_before_it`, `test_levels.Sentences.test_one_room_of_a_place_that_gets_harder`.

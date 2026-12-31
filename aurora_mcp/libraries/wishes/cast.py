@@ -110,7 +110,7 @@ def spelled(many):
 
 def trimmed(text):
     """Without the joints that are left at both ends"""
-    text = re.sub(r"(?::|,)\s*(?:he|she|it|they)$", "", re.sub(r"\s+", " ", text).strip(" ,;:"), flags=re.I)  # "the wolf that takes a lamb every night: he asks you ..."
+    text = re.sub(r"(?::|,)\s*(?:he|she|it|they)$|\s*,\s*(?:on|in|at|under|behind|beside|before)$", "", re.sub(r"\s+", " ", text).strip(" ,;:"), flags=re.I)  # "the wolf that takes a lamb every night: he asks you ..."
     while (short := re.sub(r"^(?:and|but|while|then)\s+|,?\s+and\s+(?:his|her|their|its)$|,\s+for\s+(?:\w+\s+)?players?\b.*$|,\s+the only one who\b.*$|[\s,]*\b(?:and|but|while|with|who|that|which|is|are|to|for|then|gives?|who gives?|among them)$|(?:\s*,|\s+and)\s+(?:and\s+)?(?:at the end|in the middle)$", "", text, flags=re.I).strip(" ,;:")) != text:
         text = short
     return text

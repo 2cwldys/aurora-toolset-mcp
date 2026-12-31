@@ -41,6 +41,7 @@ JOINT = re.compile(r"\s*(?:,\s*|\b)(?:(?:and|with|in|wearing|wears?|dressed in|c
 STOP = re.compile(r"\s*[,.;:!?\n]|\s+(?:and|with|in|at|by|on|near|next|beside|behind|before|who|that|which|while|wearing|holding|carrying|armed|for|from|to|around|sits?|stands?|walks?|serves?|works?|tells?|sells?)\b", re.I)
 ONE_OF_THEM = re.compile(rf"\b(?P<who>(?:one|{NUMBER.pattern})\s+of\s+(?:them|these|those))\s+(?P<what>(?:wears?|has|have|carr(?:ies|y)|holds?|(?:is|are)\s+(?:dressed|clad)\s+in)\s[^.;:!?\n]+)", re.I)
 NONE = re.compile(r"\b(?:without|no|remove|delete|get rid of|take away)\s+(?:any\s+|the\s+|all\s+)?", re.I)
+WASHED = re.compile(r"\b(?:wash|rins|scrub|wring|dr(?:y|i)|hang|fold|iron|sew|mend|patch|sell|buy|carr(?:y|i)|bring|fetch|steal|sort|dye|make)(?:e?s|ing)?(?:\s+(?:up|out))?\s+(?:(?:the|their|his|her|some|old|dirty|wet|clean)\s+)*$", re.I)  # nobody wears these at the river
 ALL_THEIRS = re.compile(r"\b(?:clothes|clothing|outfits?)\b", re.I)
 
 
@@ -275,5 +276,5 @@ def heard(wish, so_far=()):
         after = re.split(r"[,.;:!?\n]", wish[hit.end():])[0]
         out += [Demand(wish[hit.start():hit.end() + begins + len(what)], "person", 0, start=hit.start()) for begins, what in somebodies(after, creatures)[:1]]
     if folk:  # "do their clothes": of everybody
-        out += [Demand(hit[0], "looks", about="everybody", start=hit.start()) for hit in ALL_THEIRS.finditer(wish) if not any(one.start <= hit.start() < one.end for one in out)]
+        out += [Demand(hit[0], "looks", about="everybody", start=hit.start()) for hit in ALL_THEIRS.finditer(wish) if not WASHED.search(wish[:hit.start()]) and not any(one.start <= hit.start() < one.end for one in out)]
     return out
