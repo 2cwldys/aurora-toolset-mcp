@@ -4617,6 +4617,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   for a hill gets a clearing for it, and a single house stands on top. In the three oldest countries, Rural, Rural Winter and Tropical, each slope is a cliff, but one with a road on it leads up. That was missed at first, for
   only slopes without a road were measured: ask the walk map for each kind of tile before a page says that a tileset can't do it. Tests: `test_a_hill_is_climbed_and_the_tower_stands_on_it`,
   `test_a_house_that_comes_after_the_plan_stands_on_the_hill_as_well`.
+- **"A crypt under a church" was a crypt with a church in it** (`rooms/sites.py`: `under_another`, `leads_there`): "The church. Under it lies a crypt" was right, but the other order made the lower place the only one. What
+  is named second lies above, is made first, and leads down by stairs, or under a hill by a mausoleum or a cave. That holds for what lies in the ground, such as a cellar or a dungeon, and with "a" church: "the" church is there
+  already. "Under" was a word that nobody checked, and is there now if a way leads into another area. "A hatch under a carpet leads to the cellar" says nothing of the cellar: look what the word stands before. A sentence that
+  tells of both, "a bard sings in the inn, and a rat sits in the cellar", is shared by its clauses. Tests: `test_what_lies_under_a_house_has_the_house_above_it`, `test_whether_something_lies_above_a_crypt`.
 - **A hill that a house stands on was named by nobody** (`rooms/sites.py`: `on_a_hill`, `by_the_hill`; `villages/hamlet.py`: `by_a_hill`): "a hut on a hill. Inside are shelves" was the hut alone, for a house of which more is told
   is its inside. A hill is made now, with the house on it, and the inside lies behind its door. "A graveyard on a hill" was a hill without a grave: the land took the place of what lies in it. "At the foot of" is a place of its
   own, and houses stood on the hill there. A castle on a hill needs Medieval Rural 2 or Early Winter 2: these have one that brings its rock with it, while the larger one next to it needs a stream and a cliff. What is said of
