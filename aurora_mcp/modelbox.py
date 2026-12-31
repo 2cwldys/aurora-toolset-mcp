@@ -14,6 +14,7 @@ from nwn.types import Gender, GenderedLanguage, Language
 
 import colors as chart
 import footprint
+import foreign
 import gamemodels
 import dyelayers
 import gamesounds
@@ -81,7 +82,9 @@ def pieces_of(path, repair=True, skip=None, **how):
     parts = [p for p in read(path) if not (skip and p.name.lower().startswith(skip))]
     if not parts:
         raise ValueError(f"There is nothing new in {path}: every object is called {' or '.join(skip)}...")
-    return mended(parts, repair, **how)
+    said = foreign.told(path) + foreign.painted(path, parts)
+    parts, told = mended(parts, repair, **how)
+    return parts, said + told
 
 
 def mended(parts, repair=True, **how):
@@ -104,6 +107,7 @@ def repaired(path, folder, most=None, below=False):
         helps += ("door", "cut", "walk", "block")
     for p in every:
         p.links = list(range(len(p.spots)))  # so each corner keeps its bones and other marks
+    painted = foreign.painted(path, every)
     own = [p for p in every if not p.name.lower().startswith(helps)]
     if not own:
         raise ValueError(f"There is nothing to repair in {file.path.name}: every object is called {', '.join(helps)}...")
@@ -114,7 +118,8 @@ def repaired(path, folder, most=None, below=False):
     page = mender.compared(own, out)
     said = [f"{many} triangles in {len({p.name for p in own})} objects.", *(["Repaired:", *(f"- {line}" for line in done)] if done else ["Nothing had to be repaired."]),
             *(["Left for you:", *(f"- {line}" for line in left)] if left else [])]
-    if not done:
+    said = foreign.told(path) + painted + said + foreign.drawn(path, own, folder)[1]
+    if not done and not painted:
         return None, said, page
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / f"{file.path.stem}.glb"
@@ -128,10 +133,12 @@ def for_tiles(path, target, repair=True, room=False):
     """Writes a .glb as the tile maker wants it: without faults, with the game's pictures and the colors of the materials in its own pictures.
     -> (whether it had to be, what to say). room: it is for a tileset indoors"""
     file = glb.File(path)
-    every, change = read(file), file.path.suffix.lower() != ".glb"
+    every, change = read(file), Path(path).suffix.lower() != ".glb"
     for p in every:
         p.links = list(range(len(p.spots)))
+    told = foreign.told(path) + (painted := foreign.painted(path, every))
     parts, said = mended(every, repair, room=room)
+    said, change = told + said, change or bool(painted)
     for material in {id(p.material): p.material for p in parts}.values():
         if material.picture and (material.of_game or min(material.color) < 0.99):
             material.picture, material.color, material.of_game, change = material.image(), (1, 1, 1, 1), None, True

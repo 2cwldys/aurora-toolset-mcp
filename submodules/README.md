@@ -10,6 +10,7 @@ They are linked here, not copied. All are optional, and each keeps its own licen
 | [rust-blender-mcp](#the-blender-tools), [baku](#the-blender-tools) | Let an agent model in Blender | Apache 2.0, GPLv3 |
 | [nwnx](https://github.com/nwnxee/unified): NWNX:EE, by the NWNX:EE team | Gives a Linux server of the game more script functions and events. The agent reads its functions, events and include files | GPLv3 |
 | [moonglow-toolset](https://github.com/jadzziaa/moonglow-toolset) by jadzziaa and those who help | Another toolset for the same modules, written from nothing, for Linux, Windows and macOS. The agent reads what its makers found out about the game and the Aurora toolset | GPLv3 |
+| [smak](smak), the Studio Model Agent Kit | Reads models in .fbx and .obj, and lays out a model that has no place for a picture. The agent calls it when you give it such a file | MIT |
 | [ES](https://github.com/voidtools/ES) by voidtools | Finds files in a moment through the program Everything, if you have it: a last way to find the game's folders | MIT |
 | [hex](https://github.com/anomalyco/hex) by anomalyco | Writes down what you say, so that you can [speak instead of typing](../aurora_mcp/study/speak.md). To speak you don't need its source: see below | MIT |
 | [deltapatcher](https://github.com/2cwldys/deltapatcher) by 2cwldys, who also makes this project | Brings a folder to your testers and players, and later only what changed in it | MIT |
@@ -42,6 +43,16 @@ About 60 MB. Whoever builds a toolset anew has to find out how the game really b
 Ask for example: *"What does Moonglow say about haks over 2 GB?"* or *"Does the game compute the price of an item anew?"* The answer names them, and says how it was checked.<br>
 It is kept at its newest state: GitHub looks every day whether its makers have changed something. In your copy `git pull` and `git submodule update --depth 1 submodules/moonglow-toolset` bring that.<br>
 Its program is something else: `tools\install_moonglow.cmd` fetches it, and it looks over a module of yours. See [Things to fetch besides](../aurora_mcp/study/extras.md). To build modules through Moonglow as well is planned.
+
+## SMAK, for models in .fbx and .obj
+
+```text
+git submodule update --init --depth 1 submodules/smak
+```
+
+About 13 MB. It needs [Node.js](https://nodejs.org) 18 or newer, and nothing else. A `.glb` needs neither.<br>
+Ask for example: *"Make a placeable of my well.fbx"* or *"Repair chest.obj"*. The answer says what of the file was left out, such as bones and movements.<br>
+If a model has no layout for a picture, `repair_model` writes a page with the edges of its faces. Paint on it, put it beside the model, and the model wears it.
 
 ## DeltaPatcher, if NWSync isn't for you
 
@@ -84,6 +95,8 @@ Parts it brings along have licenses of their own, among them MIT and BSD: see th
 **moonglow-toolset: GNU General Public License, version 3, as this project.** Nothing of it is copied into this repository. An answer that comes from it names its makers.
 
 **hex: MIT License.** Nothing of it is copied into this repository. The speech models that it fetches are made by others, each under a licence of its own.
+
+**smak: MIT License.** Nothing of it is copied into this repository: it is called where it lies. [LICENSE.md](../LICENSE.md) says who made it.
 
 **deltapatcher: MIT License.** Nothing of it is copied into this repository. What it brings along has licenses of its own: see the files `LICENSE…` in its folder.
 

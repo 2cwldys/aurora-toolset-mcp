@@ -9,6 +9,7 @@ from nwn import erf
 
 import allowed
 import content
+import foreign
 import modelbook
 import modelbox
 import outside
@@ -57,6 +58,27 @@ def indoors(design):
     return json.loads(old.read_text(encoding="utf-8")).get("interior", True) if old else True
 
 
+def renamed(value, names):
+    """A design with other names of files in it"""
+    if isinstance(value, dict):
+        return {key: renamed(one, names) for key, one in value.items()}
+    if isinstance(value, list):
+        return [renamed(one, names) for one in value]
+    return names.get(value, value) if isinstance(value, str) else value
+
+
+def as_glb(design, sources):
+    """The tile maker reads .glb, so a model from another program is called one in the design as well -> (design, sources)"""
+    names = {}
+    for name, source in sources.items():
+        if Path(source).suffix.lower() in foreign.ENDS and not name.lower().endswith(".glb"):
+            stem, new, n = name[:-len(Path(name).suffix)] if Path(name).suffix else name, "", 1
+            while not new or new in sources or new in names.values():  # house.fbx and house.glb are two houses
+                new, n = f"{stem}{n if n > 1 else ''}.glb", n + 1
+            names[name] = new
+    return renamed(design, names), {names.get(name, name): source for name, source in sources.items()}
+
+
 def make(design, files, repair=True):
     """-> (folder of the tileset, its .hak, what the checks said, its own pictures: [(where, picture, is it on the ground)])"""
     sources = {name: source if ownlooks.OF_GAME.fullmatch(str(source).strip()) else str(allowed.opened(source)) for name, source in (files or {}).items()}
@@ -64,9 +86,9 @@ def make(design, files, repair=True):
         allowed.opened(path)
     allowed.TEMP.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="tileset_", dir=allowed.TEMP) as folder:
-        design, sources, said, seen = ownlooks.dressed(design, sources, folder)
+        design, sources, said, seen = ownlooks.dressed(*as_glb(design, sources), folder)
         for n, (name, source) in enumerate(sources.items()):
-            if source.lower().endswith((".glb", ".gltf")):
+            if source.lower().endswith((".glb", ".gltf", *foreign.ENDS)):
                 target = Path(folder) / f"{n}.glb"
                 written, told = modelbox.for_tiles(source, target, repair, indoors(design))
                 said += [f"{name}: {line}" for line in told]

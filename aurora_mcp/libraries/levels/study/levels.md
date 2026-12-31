@@ -73,7 +73,7 @@ It lists the containers with their items, scripts, locks and traps, and says whe
 
 ## Chests with your own things
 
-*"The chest behind the altar holds the king's ring"* is work in the toolset window: the agent opens the chest's Inventory and puts the item in, and every player finds the same things. A chest needs *Has Inventory* and *Usable*, and must not be *Static*, or nobody can open it. A lock takes a key tag, and a key item with that tag has to lie where players can reach it.
+*"The chest behind the altar holds the king's ring"* is work in the toolset window: the agent opens the chest's Inventory and puts the item in, and every player finds the same things. From a wish it needs no window: *"The blade lies in a chest behind the barrels"*, *"in the chest lies a letter"* and *"a locked chest holds 200 gold, and Pell has the key"* fill it with just that. A chest needs *Has Inventory* and *Usable*, and must not be *Static*, or nobody can open it. A lock takes a key tag, and a key item with that tag has to lie where players can reach it.
 
 ## What is measured
 

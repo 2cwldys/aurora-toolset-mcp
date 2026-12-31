@@ -14,7 +14,8 @@ import shelf
 import test_smallgame
 
 shelf.load()
-import fittings  # noqa: E402  the shelf knows where they stand
+import asked  # noqa: E402  the shelf knows where they stand
+import fittings  # noqa: E402
 import wherein
 
 THINGS = [{"path": ["Miscellaneous", name], "resref": code, "tab": "Standard"} for name, code in (("Chest", "plc_chest1"), ("Barrel", "plc_barrel"), ("Altar", "plc_altar"))]
@@ -30,7 +31,8 @@ class Words(unittest.TestCase):
     def test_which_of_several_rooms(self):
         """"In the second lies a skeleton" behind "a prison with three cells" was looked for in a thing called second"""
         wish = "A prison with three cells. In the second lies a skeleton. An old man sits in the first and weeps. A guard walks from the first to the last. An altar stands in the third."
-        with mock.patch.object(fittings, "rows", lambda *_: THINGS):
+        dead = [{"path": ["Undead", "Skeleton"], "resref": "nw_skeleton", "tab": "Standard"}]
+        with mock.patch.object(fittings, "rows", lambda *_: THINGS), mock.patch.object(asked, "rows", lambda: dead):
             calls = {one.words: one.how.split("\n")[0] for one in demands.heard(wish) if one.start > 20}
         for words, said in (("a skeleton", "a skeleton lies in the second cell"), ("An old man", "An old man sits in the first cell and weeps"), ("A guard", "A guard walks from the first cell to the last cell"), ("An altar", 'what="An altar", where="the third cell"')):
             self.assertIn(said, calls[words])

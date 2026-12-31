@@ -1232,6 +1232,21 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_piece_in_the_air_is_found`, `test_strips_that_cross_touch_in_their_middles`.
 - **"No shape is known in 'painted scenery'. Do you mean painted scenery?"** (`libraries/things/maker.py`: `only_scenery`): the word also says what a thing is for, as in "a barrel, scenery only", and was
   taken away before anybody looked for a shape. It is a use only if something else is named beside it. Test: `test_scenery_is_a_thing_and_a_use`.
+- **An .fbx or .obj lies on its side, looks away or is a hundred times too large** (`foreign.mjs`): these files have their own axes and unit. SMAK turns them to +x forward and +z up and says how many
+  meters a unit is, and only `turned` brings that to ours, where a model looks to -y. Don't turn it anywhere else. An .obj says no unit, so the answer does. Tests:
+  `test_an_obj_stands_as_it_was_modeled`, `test_an_fbx_keeps_what_hangs_on_what`.
+- **The iron lid of a chest wears its wood** (`foreign.py`, `picture_for`): only one picture lay beside the model, so each material without one got it. A material that names no picture is a color, and
+  stays one, unless it is the only one. Whenever a picture is guessed, the answer says which and why. Test: `test_which_picture_is_meant`.
+- **A model without a layout looks as if it had one** (`glb.write`): a layout of nothing but zeros was written for it, and whoever read the file again took it for real, so nobody laid the picture.
+  What is `bare` is written without a layout. Test: `test_a_named_picture_is_laid_on_a_model_without_a_layout`.
+- **The tile maker gets an .fbx and can't read it** (`tilesets.py`: `as_glb`, `modelbox.for_tiles`): a model without faults went on to it as it was, and one from another program has none after its way
+  through SMAK. What isn't a .glb is always written anew, and the design calls it one, too. Tests: `test_the_tile_maker_gets_a_glb`, `test_two_houses_stay_two`.
+- **A page was painted, and the repaired model asks for one again** (`modelbox.repaired`): only the makers looked for `NAME_layout.png`. Each way that opens a model does, before the repair. And
+  `foreign.told` offered a page in the same answer that said what it wears: what is said once about a file has to fit what lies beside it now. Test: `test_a_page_to_paint_on_comes_back`.
+- **A lid turns around the middle of the world** (`glb.write`): the origins of the objects were lost on the way from the .fbx. `places` keeps them, and what hangs on what. Test:
+  `test_an_fbx_keeps_what_hangs_on_what`.
+- **A model names a picture in C:\Users\somebody, or a file outside its folder** (`foreign.py`, `beside`, `libraries`): only the last part of such a name counts, and it is looked for where the model lies
+  and the agent may go already. SMAK's own search climbs four folders up, so it isn't used. Test: `test_a_model_asks_for_no_folder_of_the_user`.
 - **Blender "doesn't start", although the computer has room** (`turns.beside`): it was started at low priority and with a limit. Windows puts what has a low priority on the small cores of a processor
   alone. A virus scanner had filled those, and the large ones stood idle: its bridge needed 42 seconds for a hello that takes a tenth of one. What has a limit gets no low priority any more.
 - **"A guard with boots from Ranger Boots.glb" are two people** (`filenames.py`: `as_one`): the words of a file name were read like all others, and "Ranger" is a trade. A name of a file with spaces
@@ -2858,7 +2873,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   for that place gets it, unless it has one of that kind already.
 - **The inn of a village has no inside until somebody asks for one.** Only "In the inn a cook works" did that. "A cook works in the inn" says the same, and there the inn stayed a wall with a door,
   with the cook before it. `sites.in_there` finds what is told of the inside of a building that was named before (or that every village has: a smithy, a temple, a mill), clause by clause, and leaves
-  out what only happens at night, what is told of the inn and what belongs to its garden.
+  out what only happens at night, what is told of the inn and what belongs to its garden. "In the kitchen of the inn" and "at the bar of the inn" (`PART_IN`) are inside as well, and the cook of that
+  sentence stood on the green for longer than the others: say each example of a page or a note once before it goes out.
 - **A road is no thing, and people don't find what is no thing.** "Two wolves stand by the path" left them anywhere in the grass, while a cart by the same path stood right: only `make_thing` asked the
   edges of the tiles. `Jobs.roads(area)` gives both what is beside a road, with the way one looks from there, and the line down its middle; people take the first for "by", the line for "on" and "walks
   along". Whoever adds a kind of ground of this sort adds it in four places: a word in `doing.places`, a target in `company.named_target`, a spot in `living.where` and the check in `deeds.is_near`. -

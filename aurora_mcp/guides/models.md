@@ -25,6 +25,8 @@ A building that people enter, or one in a cliff, a castle or a wall, is a tile a
 - 2 to 6 materials. Join what doesn't move. No loose or doubled faces, normals outside.
 - `file` export, preset godot or web, or `bpy.ops.export_scene.gltf(filepath=..., export_format='GLB', export_apply=True)`. No Draco compression. A .gltf
   with its files beside it works, too.
+- **An .fbx or .obj** goes everywhere a .glb goes, if SMAK is there (`submodules/smak`; else the answer says how the user gets it). Its pictures are inside it, beside it or in a folder `textures`. An
+  .obj doesn't say its unit: look at the size, and give `height`. Read LEFT OUT in the answer and tell the user: bones and movements don't come along.
 
 ## Faults are repaired
 Every tool that takes a model repairs it on the way, and your file stays as it is. The answer says it: **Repaired:** what was wrong and is right now,
@@ -37,6 +39,9 @@ Every tool that takes a model repairs it on the way, and your file stays as it i
 - `repair_model("hut.glb")` does it alone: a repaired .glb for Blender with the same objects, origins, bones and movements, and a picture of before and
   after. `triangles=1500` also makes it lighter. `from_below=True` if it will be seen from below.
 - `repair=False` in the other tools leaves a model exactly as it is, if something was meant that way.
+
+- **Neither a picture nor a layout:** `repair_model` writes a page, `hut_layout.png`, with the edges of all faces. Paint on it (each face has its own place), put it beside the model under that
+  name, and every tool takes it. At most 3000 triangles.
 
 ## Good textures
 Plain colors look like a toy beside the game's things. Give everything a real picture:
