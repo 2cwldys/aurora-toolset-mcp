@@ -1081,6 +1081,16 @@ class Together(unittest.TestCase):
            "two dwarf guards with red beards and red cloaks", "a cook who sings and dances", "a knight of the order of the rose and thorn", "many years ago he was a king and warrior", "the leader of the band", "a guard of the city and castle",
            "a circle of stones and a druid", "a pair of guards", "a bard with her lute", "A shepherd with a staff counts at the well", "a maid with a tray cooks")
 
+    def test_a_giant_animal_is_no_giant(self):
+        """"In the cellar live two giant rats" made two hill giants: the first word that the palette knows was taken"""
+        rows = [{"path": ["Monsters", *group, name], "resref": name.lower()} for group, name in ((("Giant", "Common"), "Hill Giant"), (("Animals", "Other"), "Rat"), (("Animals", "Other"), "Dire Rat"), (("Animals", "Other"), "Bat"),
+                (("Insects", "Beetles"), "Stag Beetle"), (("Insects", "Spiders"), "Giant Spider"), (("Insects", "Spiders"), "Dire Spider"), (("Giant", "Trolls"), "Troll"))]
+        for said, name, called in (("two giant rats", "Dire Rat", "giant rat"), ("huge rats", "Dire Rat", "huge rat"), ("a giant bat", "Bat", ""), ("a giant beetle", "Stag Beetle", ""), ("a giant spider", "Giant Spider", ""), ("a huge spider", "Dire Spider", "huge spider"),
+                                   ("a giant troll", "Troll", ""), ("a giant", "Hill Giant", ""), ("a giant with a rat", "Hill Giant", ""), ("a giant, a rat", "Hill Giant", ""), ("a rat", "Rat", "")):
+            read = people.Reader([], rows, {})
+            read.text = said
+            self.assertEqual((read.monster()[1]["path"][-1], read.kin), (name, called), said)
+
     def test_two_who_do_something_with_each_other(self):
         """"A sailor argues with a cook" let the cook go to work, and "talks with the captain" made one more captain. Who is there already, or was spoken of, is that one"""
         self.opened()

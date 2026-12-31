@@ -2287,6 +2287,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **"Two giant rats" were two hill giants.** The reader of creatures takes the longest name first and then the first word that ends a name of the palette, and "giant" ends "Hill Giant". A word for a
+  size before an animal is no creature: "giant", "huge" and "monstrous" take the dire one of that animal if the palette has one, else the animal itself (`people.LARGE`, `Reader.monster`).
 - **Who fights for practice strikes by a movement that takes another one's place.** No function of the game shows a stroke without a real attack, so "three orcs fight each other" only stood there.
   `ReplaceObjectAnimation(oOrc, "taunt", "1hslashl")` puts the stroke in the place of the taunt, `PlayAnimation(ANIMATION_FIREFORGET_TAUNT)` shows it, and `ReplaceObjectAnimation(oOrc, "taunt", "")`
   gives the taunt back. The name begins with how the weapon is held: `nw` (fists), `1h`, `2h`, `pl` (spears, staves). Test: `libraries/life/test_scripts.py
