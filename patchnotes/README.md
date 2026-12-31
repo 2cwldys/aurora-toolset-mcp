@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 716 | 2026-12-31 | [The node toolset has checks of its own, and its badge is live](0716-the-node-toolset-has-checks-of-its-own-and-its-bad.md) |
+| 715 | 2026-12-31 | [What a whole small village found: seven faults, from a locked door to a lost ring](0715-what-a-whole-small-village-found-seven-faults-from.md) |
 | 714 | 2026-12-31 | [Anvil, nasher, neverwinter.nim, a Dungeon Master, and a wiki that programs can read](0714-anvil-nasher-neverwinter-nim-a-dungeon-master-and.md) |
 | 713 | 2026-12-31 | [Scripts that have their main() in an include compile](0713-scripts-that-have-their-main-in-an-include-compile.md) |
 | 712 | 2026-12-31 | [Two places with names in one wish are two places, with a real way between them](0712-two-places-with-names-in-one-wish-are-two-places-w.md) |
