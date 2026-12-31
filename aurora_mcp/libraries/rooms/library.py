@@ -11,6 +11,7 @@ import rooms
 import ships
 import signs
 import sites
+import wherein
 from shelf import PLANNERS, Library, Planner
 
 here = Library(__file__, "1.0", "rooms planned from words, what lies behind doors and stairs, and furniture where it makes sense",
@@ -24,6 +25,6 @@ PLANNERS.append(Planner(rooms.plan, lambda words, tileset: rooms.Wish(words, til
 jobs.MORE.append(ships.launched)
 demands.WHOLE.append(signs.hears)
 demands.HEARS += [fittings.hears, sites.hears, sites.aside]
-demands.PLACED[:0] = [sites.settles, flooding.settles]  # before all who want to know in which place somebody is
+demands.PLACED[:0] = [sites.settles, flooding.settles, wherein.settles]  # before all who want to know in which place somebody is
 demands.MEANT += [fittings.meant_by, ships.meant_by]
-demands.CHECKS += [flooding.checks, fittings.checks, ships.checks, sites.checks, signs.checks]
+demands.CHECKS += [flooding.checks, wherein.checks, fittings.checks, ships.checks, sites.checks, signs.checks]

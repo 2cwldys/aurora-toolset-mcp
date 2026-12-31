@@ -24,6 +24,11 @@ class Demands(unittest.TestCase):
         with mock.patch.object(demands, "HEARS", hears):
             return heard(wish)
 
+    def test_a_chest_that_stands_somewhere_is_not_the_cat(self):
+        """ "A cat sleeps in the kitchen, and a chest stands in the bedroom": the cat was sent to the bedroom. "A knight with a shield and a sword stands at the gate" goes on about the knight"""
+        for wish, last in (("A cat sleeps in the kitchen, and a chest stands in the bedroom.", "kitchen"), ("A guard drinks; two barrels of beer lie beside him.", "drinks"), ("A maid sweeps while a big fire burns in the hearth.", "sweeps"),
+                           ("A knight with a shield and a sword stands at the gate.", "."), ("Three bandits play dice, and a fourth stands at the door.", "."), ("A king sits on the throne, and stands up.", ".")):
+            self.assertTrue(wish[:demands.its_end(wish, 6, len(wish))].rstrip().endswith(last), wish)
     def test_something_is_one(self):
         """"Something with tentacles" were two, for tentacles are several"""
         self.assertEqual([demands.number(words, words.split()[-1]) for words in ("something with tentacles", "somebody in boots", "tentacles", "three monsters", "a guard")], [1, 1, 2, 3, 1])

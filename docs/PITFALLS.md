@@ -1342,6 +1342,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A cat sleeps in the kitchen, and a chest stands in the bedroom": the cat stood in the bedroom, and the chest where there was room.** What is said behind somebody was theirs up to the end of the
+  sentence, and of a thing nobody asked in which of the rooms it stands. "In the last chamber" was told as not understood, and the chest counted as there. Now a sentence that goes on with another
+  subject that stands, lies or hangs somewhere is no longer about the one before (`demands.its_end`), and `rooms/wherein.py` gives each thing the room of its sentence, before or behind it: "in the
+  second room stands an altar", "and two barrels in the third". Its check looks at the tiles of that room. (`test_wherein.py`; `test_demands.py
+  Demands.test_a_chest_that_stands_somewhere_is_not_the_cat`)
 - **"The altar, on which a bound sailor lies" left "on" with the cultists before it, and the sailor lay anywhere.** Only "on which lies a sailor" was known, with the verb in front.
   `whoswho.WHICH_FIRST` puts the one form into the other before anybody reads the wish, and `deeds.ON_WHICH` gives the check the place: a word of its own such as "lies" says nothing about where. The
   same words told of a sword in a chest that the merchant lies: whoever stands behind "in which" is the one who does it. Test: `test_settled.Settled.test_a_deed_belongs_to_who_does_it`.

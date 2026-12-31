@@ -77,6 +77,17 @@ TIED_TO = re.compile(r"\b(?:tied|tethered|hitched|roped|bound|chained|shackled)(
 AT_IT = re.compile(r"\b(?P<how>around|round|beside|behind|near|before|under|on|at|in front of|next to)\s+(?P<it>it|them)\b(?!\s+[a-z]+s?\s+(?:is|are|on|in|with)\b)")
 
 
+IN_IT = re.compile(r"\b(?P<how>in|inside|into)\s+it\b(?!\s+[a-z]+s?\s+(?:is|are|on|in|with)\b)")
+HOLDS = re.compile(r"(?P<first>the|an?|its)\s+(?:(?!(?:and|or|of|in|on|at|to|with|by)\b)[\w'’-]+\s+){0,2}?(?P<it>streams?|rivers?|brooks?|creeks?|ponds?|lakes?|sea|boats?|rowboats?|cages?|coffins?|carts?|wagons?|beds?|barrels?|tents?|nests?|bath(?:tub)?s?|hay|haystacks?|pits?)\b", re.I)
+
+
+def in_what(wish, some):
+    """ "Two frogs sit by the stream, and an octopus waits in it": somebody can be in the last thing that has room for them"""
+    for n, one in enumerate(some):
+        if one.kind in ("person", "doing") and one.start >= 0 and (hit := IN_IT.search(one.how)) and (said := IN_IT.search(wish, one.start)) and (before := [*HOLDS.finditer(wish, 0, said.start())]):
+            some[n] = one._replace(how=IN_IT.sub(lambda it: f"{it['how']} the {before[-1]['it'].lower()}", one.how))
+
+
 def what_it_is(some):
     """ "A tall pole, and six villagers dance around it": make_person hears only the second half, so "it" becomes the thing that was named last"""
     things = sorted((one for one in some if one.kind == "thing" and one.many and not one.about), key=lambda one: one.start)  # "with red ribbons" says how it looks, and is no "it"
@@ -124,6 +135,7 @@ def settles(wish, some):
     stood_at(wish, some)
     meals(wish, some)
     into_rooms(wish, some)
+    in_what(wish, some)
     what_it_is(some)
     folk = sorted((one for one in some if one.kind == "person" and one.many), key=lambda one: one.start)
     for hit in AT.finditer(wish):
