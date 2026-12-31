@@ -10,18 +10,18 @@ call: make_quest(what="which quests are there?")
 call: review_area(area="Millbrook")
 also: shown first, and made after a yes
 shows: campaigns jobs.TALKS, campaigns make_quest, equipment wardrobe.CUTS 2, life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 358, 2026-12-26, ed04a4b4: the first one
 accepted: after update 359, 2026-12-27, a5c3d6cd: the bar of the tavern is called Bar in the game since f2025fb2
 accepted: after update 453, 2026-12-27, 1ba57f13: a dress is called a dress, and no longer Conjurer's Robe
 accepted: after update 566, 2026-12-28, e04f3716: the look over an area also says when nothing at all is heard in it
 accepted: after update 647, 2026-12-30, b1569a94: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
+accepted: after update 681, 2026-12-30, e53a6f57: a chamber is called Chamber in the plan, and no longer Floor after what lies on its ground
 ---
 said 1
   - Made and saved: oldcrypt (Old Crypt), Keep, 6 x 6 tiles
   - 2 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 55, y 5, to 2
-  - 2: Floor, about 3 x 2 tiles, middle at x 25, y 10, to 1, 3
-  - 3: Floor, about 2 x 3 tiles, middle at x 10, y 45, to 2
+  - 2: Chamber, about 3 x 2 tiles, middle at x 25, y 10, to 1, 3
+  - 3: Chamber, about 2 x 3 tiles, middle at x 10, y 45, to 2
   - Exit 1 at tile (5, 0)
   - Doors: in 1 doorways
   - Room 2 is furnished as a crypt, plain: 1 tomb, 1 standing light, 8 coffins, 2 statues, 5 urns, 5 bones, 1 skulls, 5 torches. Spots: tomb 17.4, 10; open floor 20 x 2 m around 25, 13.6
