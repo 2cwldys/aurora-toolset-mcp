@@ -43,6 +43,7 @@ class Do(NamedTuple):
     guards: bool = False
 
 
+TURNING = r"(?:turn|rebuk)(?:s|ed|ing|es)?(?: (?:them|it|away|back|off))*(?! (?:in)?to\b| in\b| on\b)"
 N = r"(?:\s*(?:by|of|to|for|:|\+|with|is|gives?)?\s*[+-]?(?P<n>\d+)\s*%?)?"  # a number behind the words
 UP, DOWN = r"(?:increas\w+|improv\w+|rais\w+|rais?es?|boosts?|better|more|bonus(?: to| on)?|strengthens?|\+\s?(?P<{0}>\d+)(?:%| points?)?(?: bonus)?(?: to| of| on)?)", r"(?:decreas\w+|reduc\w+|lowers?|weakens?|worse|less|penalty(?: to| on)?|drains?|saps?|-\s?(?P<{0}>\d+)(?:%| points?)?(?: penalty)?(?: to| of| on)?)"
 WHOSE = r"(?:\s*(?:the|his|her|their|its|your|all|an?|target'?s?|enem(?:y|ies)'?s?))*\s*"
@@ -142,9 +143,19 @@ DOES = FINE | {
     "badattack": Do(up(r"attacks?(?: rolls?| bonus)?|to hit|accuracy", True), True, "EffectAttackDecrease({n})", "Will", "NONE", 60, 91, 207, 1, 2, "takes a penalty of {n} on attack rolls", "N", "down", weak=True, gift="Clumsiness"),
     "badarmor": Do(up(r"armou?r(?: class)?|ac|defen[cs]es?", True), True, "EffectACDecrease({n})", "Will", "NONE", 60, 91, 207, 1.5, 2, "loses {n} points of armor class", "T", "down", weak=True, gift="Weakness"),
     "badsaves": Do(up(r"sav(?:es?|ing throws?)", True), True, "EffectSavingThrowDecrease(SAVING_THROW_ALL, {n})", "Will", "NONE", 60, 91, 207, 1.5, 2, "takes a penalty of {n} on all saving throws", "N", "down", weak=True, gift="Weakness"),
+    "turn": Do(TURNING, True, "EffectTurned()", "Will", "DIVINE", 60, 98, 218, 2.5, 0, "is turned: it flees and can't fight", "A", "sun", title="Turning"),
     "vulnerable": Do(r"vulnerab\w+(?: to (?P<x>fire|cold|acid|electricity|lightning|sonic|negative|divine|magic\w*))?", True, "EffectDamageImmunityDecrease(DAMAGE_TYPE_{x}, {n})", "Will", "NONE", 60, 91, 207, 2, 25, "takes {n}% more {x} damage", "N", "down", most=100, weak=True, names=HARM, gift="Weakness"),
     "curse": Do(r"curs(?:es?|ed|ing)", True, "EffectCurse(2, 2, 2, 2, 2, 2)", "Will", "NEGATIVE", 0, 57, 0, 3, 0, "is cursed: all abilities fall by 2, until the curse is lifted", "N", "skull"),
 }
+# whom alone a spell touches: {how the player reads it: (its words, RACIAL_TYPE_ of each)}
+ONLY = {
+    "undead": (r"undead(?: creatures?| beings?)?", ("UNDEAD",)), "living": (r"living(?: creatures?| beings?| things?)?", ()),  # who is neither dead nor a thing that was built
+    "demons and devils": (r"demons?|devils?|fiends?|outsiders?", ("OUTSIDER",)), "animals": (r"(?:wild )?(?:animals?|beasts?)", ("ANIMAL", "BEAST", "MAGICAL_BEAST")), "dragons": (r"dragons?", ("DRAGON",)),
+    "giants": (r"giants?|ogres?|trolls?", ("GIANT",)), "constructs": (r"constructs?|golems?", ("CONSTRUCT",)), "elementals": (r"elementals?", ("ELEMENTAL",)), "vermin": (r"vermin|insects?|spiders?", ("VERMIN",)),
+    "orcs": (r"orcs?", ("HUMANOID_ORC", "HALFORC")), "goblins": (r"goblins?|goblinoids?", ("HUMANOID_GOBLINOID",)), "elves": (r"elves|elf", ("ELF", "HALFELF")), "dwarves": (r"dwar(?:f|ves|fs)", ("DWARF",)),
+}
+SHIELDS = {"1d4": 2.5, "1d6": 3.5, "1d8": 4.5, "2d4": 5, "1d10": 5.5, "1d12": 6.5, "2d6": 7, "2d8": 9, "2d10": 11, "2d12": 13}  # dice that a shield can throw at who strikes it: the game has DAMAGE_BONUS_ for these
+SKINS = {"ice": 465, "bark": 11}  # rows of visualeffects.2da: how somebody looks who is covered with it
 # at once, on a friend: words, statements, what it says, visual, level, school, sign
 CURES = {
     "raise": (r"rais(?:es?|ing) (?:the )?dead|resurrect\w*|reviv\w+|brings? (?:\w+ )?back to life", "raise", "is called back to life", 90, 5),

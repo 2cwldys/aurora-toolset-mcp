@@ -1373,6 +1373,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A spell that turns undead" became a wave of shadow that harmed everybody, and an ice shield threw its own strength at the target.** The spell maker took every number before "damage" for harm,
+  also the one behind "absorbs", and the dice behind "hurts attackers for". "undead" was only a word for a dark look. Whom alone a spell touches (`ONLY`), what a skin takes until it is used up
+  (`absorbs`) and what a shield does to attackers are now taken out of the sentence before the dice are looked for. A number belongs to its verb: look at who does what to whom before you look at how
+  much.
 - **A whole sentence was neither made nor named as left over** (`aurora_mcp.py`, `without_whole`; `libraries/messages/library.py`): "a cutscene: ... the words 'The End' stand in the middle of the
   screen" was claimed by the library for texts on the screen as well. Two that claim the same: none takes it, and the engine, which got it back, could do nothing with it and said nothing. What two
   libraries claim is told now, and who claims a sentence asks `demands.apart` whose it is.
