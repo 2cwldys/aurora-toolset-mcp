@@ -1136,7 +1136,7 @@ def extra(a, role, many, where=""):
     elif where == "corner":
         corners = leftright.corners(a.room, a.doors, side) if side else ()
         a.corner(role, many, at=corners)
-        near = f.of(*corners[0]) if side else (f.long, f.broad / 2)
+        near = f.of(*corners[0]) if side else [(u, v) for u in (f.long, 0) for v in (f.broad / 2, -f.broad / 2)]  # statues may stand in one corner, and the next one has room
         a.at_wall(role, many=many - (len(a.things) - before), before=0.3, near=near) if len(a.things) - before < many else None
     elif beside or role in FREE or where == "middle" or a.at and not where and role not in LYING and a.room.away.get(a.room.cell(*f.at(*a.at)), 0) > 1.5 and many < 3:  # not at a wall, if somebody has named a spot away from it
         a.near(role, *(spots.get(where) or (f.long * 0.6, 0)), many, a.facing("back") if role != "throne" or where != "door" else None, beside if relation == "beside" else None)

@@ -545,6 +545,20 @@ class Furnishing(unittest.TestCase):
         for words, said in (("barrels outside the inn", True), ("two barrels in the garden of the old inn", True), ("a bench in the back yard of the tavern", True), ("barrels outside the village", False), ("a guard outside the inn door", False), ("a bed in the middle of the inn", False)):
             self.assertEqual(bool(housing.AT_HOUSE.search(words)), said, words)
 
+    def test_a_bed_takes_the_corner_that_has_room(self):
+        """In a castle hall statues stood in the far corners. The bed stood 7 m from one of them, and the other two corners were empty"""
+        plan, area, _ = self.planned("a large hall")
+        ground, tiles = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), plan.shaped.rooms[self.largest(plan)]
+        put = lambda there, *asks: interiors.furnish(ground, tiles, [], "", store=furniture.Store(), recipe=False, asks=asks, there=there)
+        first = put([], ("bed", 1, "corner"))
+        f, bed = first.frame, first.new[0]
+        far = lambda thing: min(math.dist(f.of(thing.x, thing.y), (u, v)) for u in (0, f.long) for v in (-f.broad / 2, f.broad / 2))
+        full = f.at(f.long, f.broad / 2)
+        taken = [bed._replace(x=full[0] + a, y=full[1] + b) for a in range(-8, 9) for b in range(-8, 9)]
+        with mock.patch.object(arrange.Layout, "corner", lambda *_, **__: []):  # the corners of that hall are round, and none of them is a real one
+            self.assertLess(far(put(taken, ("bed", 1, "corner")).new[0]), 5)
+        self.assertEqual((arrange.near_to((0, 0), (3, 4)), arrange.near_to((0, 0), [(30, 4), (0, 2)])), (5, 2))
+
     def test_one_candle_on_the_table_is_one(self):
         """Each of six tables in a tavern got one, for "candles on the tables" are meant so"""
         plan, area, _ = self.planned("a large hall")

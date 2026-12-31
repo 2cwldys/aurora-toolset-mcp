@@ -4638,6 +4638,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Barrels before the inn": "nobody and nothing there is known as the inn"** (`rooms/housing.py`: `spots_at`, `AT_HOUSE`): a house is a part of the ground, and `furnish` only knew "beside" for it. "Before", "outside" and "at the door
   of" are both sides of its door now, and the garden of a house is behind it. A cart comes from `make_thing`, which knows "in front of" and "beside" alone, so the call says one of these. "Outside the village" is no such place, and
   from inside of the inn nobody can check what stands outside. Tests: `test_before_and_behind_one_house`, `test_outside_a_house`, `test_a_cart_of_our_own_stands_before_the_house_too`.
+- **A bed "in the corner" stood 7 m from it** (`rooms/interiors.py`; `arrange.py`: `near_to`): what finds no free corner goes to a wall close to one, and that was always the same one. In a castle hall statues stand there. Any of the
+  four will do now, unless a side was named. Test: `test_a_bed_takes_the_corner_that_has_room`.
 - **"A statue of a lion at the far end" was looked for as "of a lion"** (`levels/depths.py`: `lies`): what a statue shows is a demand of its own, and it stands nearer to the place than the statue. Whoever looks for the thing right before
   some words leaves out those that are said of another one. Test: `test_the_statue_stands_there_and_not_what_it_shows`.
 - **"A crypt under a church" was a crypt with a church in it** (`rooms/sites.py`: `under_another`, `leads_there`): "The church. Under it lies a crypt" was right, but the other order made the lower place the only one. What
