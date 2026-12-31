@@ -70,6 +70,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | monsters/green_wolf | new_area, make_monster, place | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  | 7 / 1 / 1 | 1 / 0 / 0 | 4 / 4 / 4 | 251 / 248 / 199 |
 | music/first | new_area x 2, make_music x 2 | 1 / 3 / 1 | 2 / 4 / 2 | 0 / 1 / 0 |  |  |  | 8 / 8 / 8 | 365 / 440 / 318 |
 | nwnx/dungeon_master | new_area, make_person, lead_server x 5 |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 110 / 110 / 110 | 371 / 356 / 323 |
+| nwnx/led_by_an_agent | new_area, make_person, make_system x 2 |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 159 / 110 / 110 | 602 / 357 / 334 |
 | nwnx/old_harbor | nwnx_server x 6, look_up |  | 1 / 1 / 1 |  |  |  |  |  | 8 / 8 / 8 |
 | people/eight_villagers | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 60 / 60 / 60 | 462 / 430 / 399 |
 | people/four_in_a_row | preview |  |  |  |  |  |  | 147 / 147 / 147 | 128 / 128 / 128 |
