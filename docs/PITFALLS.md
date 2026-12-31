@@ -3745,6 +3745,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **"Spawn a wolf by Ana" broke off, though each test of it was green** (`dmseat.py: names`): the tests handed in their own list of names, so nobody ever read one out of an open module, and that part
+  asked the wrong reader. The kept result found it in its first minute. What a tool gathers by itself needs one test that lets it gather, on a module on paper (`test_dmseat.py: Names`). In the same
+  words "a torch and 5 potions" was one thing with a long name.
 - **A second list of what another project can do grows old in silence** (`projects.py`, `libraries/nwnx/anvil.py`, `dmseat.py`): versions, functions, actions and needs of a submodule are read out of
   its own files when somebody asks, never written down here. Where our words need a certain action of theirs, a test on the real submodule names it, so an update by Dependabot that renames it is red
   before anybody takes it. A tag is no commit: `git ls-remote URL 'refs/tags/NAME^{}'` gives the commit that a submodule has to point to. Tests: `test_projects`,

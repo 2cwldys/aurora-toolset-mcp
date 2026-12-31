@@ -9,7 +9,10 @@ import test_harness as base  # noqa: F401  first: it keeps the tests away from t
 import allowed
 import dmseat
 import dmwords
+import paper
 import reference
+import shelf
+import test_smallgame
 
 TAGS, CREATURES, ITEMS = {"Old Gate": "GATE_01", "Mayor Aldric": "NPC_MAYOR"}, {"Goblin": "nw_goblina", "Goblin Chief": "gob_chief"}, {"Healing Potion": "heal1"}
 KNOWN = lambda: (TAGS, CREATURES, ITEMS)
@@ -32,6 +35,13 @@ for line in sys.stdin:
 '''
 
 
+
+def world():
+    """For the result that is kept: a small game with people and things in it, and the few lines that play nwn-dm-mcp. They say nothing of a password, so it is the same with and without a login"""
+    plain = FAKE.replace(" password {file.read().strip()}", "")
+    return test_smallgame.world()._replace(beside={f"submodules/{dmseat.FOLDER}/src/nwn_dm_mcp/{name}": text.encode() for name, text in {"__init__.py": "", "__main__.py": plain}.items()})
+
+
 class Words(unittest.TestCase):
     def test_several_things_in_one_sentence(self):
         steps, left = dmwords.heard("greet everyone, then spawn three goblins by the old gate and give the mayor a healing potion", *KNOWN())
@@ -50,10 +60,29 @@ class Words(unittest.TestCase):
             with self.subTest(words):
                 self.assertEqual(dmwords.heard(words, *KNOWN()), ([step], []))
 
+    def test_several_in_one_list(self):
+        items = {**ITEMS, "Torch": "torch1", "Salt and Pepper": "salt1", "Potion of Cure Light Wounds": "cure1", "Potion of Cure Wounds": "cure2"}
+        given = lambda words: [(what["resref"], what.get("stack", 1)) for _, what in dmwords.heard(words, TAGS, CREATURES, items)[0]]
+        self.assertEqual(given("give the mayor a torch and 5 healing potions"), [("torch1", 1), ("heal1", 5)])
+        self.assertEqual(given("give the mayor 3 potions of cure light wounds"), [("cure1", 3)])
+        self.assertEqual(given("give the mayor a salt and pepper"), [("salt1", 1)])
+        self.assertEqual([what["resref"] for _, what in dmwords.heard("spawn two goblins and a goblin chief by the old gate", *KNOWN())[0]], ["nw_goblina"] * 2 + ["gob_chief"])
+        self.assertIn("too many", dmwords.heard("spawn 15 goblins and 6 goblin chiefs", *KNOWN())[1][0])
+
     def test_what_nobody_knows_is_told(self):
         steps, left = dmwords.heard("spawn a dragon at the well. Dance", *KNOWN())
         self.assertEqual((steps, len(left)), ([], 3))
         self.assertIn("too many", dmwords.heard("spawn 30 goblins", *KNOWN())[1][0])
+
+
+class Names(unittest.TestCase):
+    def test_who_stands_in_the_open_module_is_known_by_name(self):
+        with paper.opened(world()) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=5, height=5, rooms="an empty hall")
+            module.call("make_person", who="a priest named Ana", area="Hall")
+            tags, creatures, items = dmseat.names(shelf.bench)
+        self.assertEqual((tags["Ana"], "Wolf" in creatures, "Longsword" in items), ("ANA", True, True))
+        self.assertEqual(dmwords.heard("spawn two wolves by Ana and give her a longsword", tags, creatures, items)[0][:2], [("dm_spawn", {"resref": creatures["Wolf"], "target_tag": "ANA"})] * 2)
 
 
 class Seat(unittest.TestCase):

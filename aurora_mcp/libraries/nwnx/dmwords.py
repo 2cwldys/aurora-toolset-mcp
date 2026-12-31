@@ -45,11 +45,19 @@ def fitting(name, known):
     """known: {name: what the server calls it} -> that, or None if nobody or several are called so"""
     asked = bare(name).lower()
     low = {one.lower(): code for one, code in known.items()}
-    for look in (asked, naming.singular(asked)):
+    head, of, rest = asked.partition(" of ")
+    for look in (asked, naming.singular(asked), naming.singular(head) + of + rest):  # potions of cure light wounds
         if look in low:
             return low[look]
     some = {code for one, code in low.items() if re.search(rf"\b{re.escape(naming.singular(asked))}\b", one)} if asked else set()
     return some.pop() if len(some) == 1 else None
+
+
+def several(what, known):
+    """"a torch and 5 potions" -> [(1, "a torch"), (5, "potions")], but a name with "and" in it stays whole"""
+    if fitting(naming.how_many(what)[1], known) is not None:
+        return [naming.how_many(what)]
+    return [naming.how_many(one) for one in re.split(r"\s*,\s*(?:and\s+)?|\s+and\s+", what) if one.strip()]
 
 
 def heard(words, tags, creatures, items):
@@ -78,10 +86,10 @@ def heard(words, tags, creatures, items):
             if tag := the(hit["to"], tags, "person or thing"):
                 out.append(("dm_area_objects", {"target_tag": tag}))
         elif hit := GIVE.match(clean):
-            many, what = naming.how_many(hit["what"] or hit["what2"])
-            tag, code = the(hit["to"] or hit["to2"], tags, "person"), the(what, items, "item")
-            if tag and code:
-                out.append(("dm_give", {"resref": code, "target_tag": tag, **({"stack": many} if many > 1 else {})}))
+            tag = the(hit["to"] or hit["to2"], tags, "person")
+            for many, what in several(hit["what"] or hit["what2"], items):
+                if (code := the(what, items, "item")) and tag:
+                    out.append(("dm_give", {"resref": code, "target_tag": tag, **({"stack": many} if many > 1 else {})}))
         elif hit := GO.match(clean):
             if tag := the(hit["to"], tags, "person or thing"):
                 out.append(("dm_jump", {"target_tag": tag}))
@@ -92,12 +100,13 @@ def heard(words, tags, creatures, items):
             if tag := the(hit["to"], tags, "person or thing"):
                 out.append(("dm_inspect", {"target_tag": tag}))
         elif hit := SPAWN.match(clean):
-            many, what = naming.how_many(hit["what"])
-            code, where = the(what, creatures, "creature"), the(hit["where"], tags, "person or thing") if hit["where"] else ""
-            if many > MOST:
-                left.append(f"{many} at once are too many: at most {MOST}")
-            elif code and where is not None:
-                out += [("dm_spawn", {"resref": code, **({"target_tag": where} if where else {})})] * many
+            where, those = the(hit["where"], tags, "person or thing") if hit["where"] else "", several(hit["what"], creatures)
+            if (all_of := sum(many for many, _ in those)) > MOST:
+                left.append(f"{all_of} at once are too many: at most {MOST}")
+                continue
+            for many, what in those:
+                if (code := the(what, creatures, "creature")) and where is not None:
+                    out += [("dm_spawn", {"resref": code, **({"target_tag": where} if where else {})})] * many
         else:
             left.append(f"{one!r}: say, read the chat, who is there, spawn, give, go to, freeze, look at, what is around")
     return out, left

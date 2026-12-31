@@ -171,12 +171,13 @@ def uses():
 
 def names(bench):
     """({name: tag} of who and what stands in the open module, {name: blueprint} of creatures, the same of items)"""
-    import creatures  # only here: it needs the package nwn, and GitHub's look at what others changed has a plain Python
+    import creatures  # only here: they need the package nwn, and GitHub's look at what others changed has a plain Python
+    from module_check import load_gff
     tags = {}
     if session := bench.open_now():
-        for name in session.check.files():
+        for name, data in session.check.files().items():
             if name.endswith(".git"):
-                fields = session.check.fields(name)
+                fields = load_gff(data)[0]
                 for kind in ("Creature List", "Placeable List", "Door List", "WaypointList", "StoreList", "TriggerList"):
                     for one in fields.get(kind) or ():
                         if tag := str(one.get("Tag") or ""):
