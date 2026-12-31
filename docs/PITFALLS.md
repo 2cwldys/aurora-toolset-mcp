@@ -2912,6 +2912,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **A merchant sold at a stall, and the review said "a shop: 0 of 1 stand there"** (`libraries/villages/homes.py: checks`): outside, a building that a wish names was looked for among the houses and
+  their signs, and a shop is also who sells. A store in the files counts now. A word can be a house and something that a person does: look for both before saying it is missing. Test:
+  `test_who_sells_has_a_shop`.
 - **"Nobody can walk to the east side"** (`plans.py`: `gate_somewhere`; `walk.py`: `together`): a hearer can't know which side of a land is open, and many are closed all around by trees. `link_areas`
   takes "any side" now: a road that leaves the map, or else the spot where the ground one can walk on comes nearest to the edge. Tests: `test_any_side_is_one_where_people_can_walk`,
   `test_a_land_closed_all_around_has_its_way_where_the_ground_ends`.

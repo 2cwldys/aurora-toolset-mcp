@@ -143,6 +143,14 @@ class Homes(unittest.TestCase):
         with mock.patch.object(homes.creatures, "called", lambda one: "Warehouse"), mock.patch.object(homes.demands, "opened", lambda _: {"Placeable List": [{}]}):
             self.assertEqual(self.states("a warehouse"), [(THERE, "")])
 
+    def test_who_sells_has_a_shop(self):
+        """A merchant at a stall sold, and the review said that no shop stands there: it looked for a house called shop"""
+        root, kind = load_gff(self.plan.drv.check.files()[f"{self.area}.git"])
+        for wish, stores, state in (("a shop", 0, MISSING), ("a shop", 1, THERE), ("a store", 1, THERE), ("two shops", 1, MISSING), ("two shops", 2, THERE), ("a warehouse", 1, MISSING)):
+            root["StoreList"] = gff.List([gff.Struct(11, Tag=gff.CExoString(f"SHOP_{number}")) for number in range(stores)])
+            files = self.plan.drv.check.files() | {f"{self.area}.git": packed(root, kind)}
+            self.assertEqual([homes.checks(one, files, (self.area,))[0] for one in homes.hears(wish)], [state], (wish, stores))
+
     def test_the_ground(self):
         self.assertEqual(self.states("a river"), [(MISSING, "the ground has none")])
         self.assertEqual(self.states("no river"), [(THERE, "")])
