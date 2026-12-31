@@ -13,13 +13,13 @@ h1, h2 { font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, se
 
 #tags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 #onscreen { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
-#texts .list { display: grid; gap: 4px; max-height: none; }
+#texts .list, #reels .list { display: grid; gap: 4px; max-height: none; }
 .reading #tags { display: none; } /* a player sees none of our names */
-#texts button { display: grid; grid-template-columns: 20px 1fr; gap: 8px; width: 100%; padding: 6px 8px; border-color: transparent; text-align: left; white-space: normal; }
-#texts button:hover, #texts button[aria-pressed=true] { background: var(--press); border-color: rgb(220 183 103 / 45%); }
-#texts svg { width: 16px; height: 16px; margin-top: 2px; fill: var(--gold); stroke: none; }
-#texts b { display: block; font-weight: 600; overflow-wrap: anywhere; }
-#texts small { color: var(--soft); font-size: 12.5px; }
+#texts button, #reels button { display: grid; grid-template-columns: 20px 1fr; gap: 8px; width: 100%; padding: 6px 8px; border-color: transparent; text-align: left; white-space: normal; }
+#texts button:hover, #texts button[aria-pressed=true], #reels button:hover, #reels button[aria-pressed=true] { background: var(--press); border-color: rgb(220 183 103 / 45%); }
+#texts svg, #reels svg { width: 16px; height: 16px; margin-top: 2px; fill: var(--gold); stroke: none; }
+#texts b, #reels b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+#texts small, #reels small { color: var(--soft); font-size: 12.5px; }
 #tags span { position: absolute; left: 0; top: 0; font-size: 12.5px; font-weight: 600; white-space: nowrap; color: #f1e8d2; text-shadow: 0 0 3px #0c0e14, 0 1px 3px #0c0e14, 0 0 8px #0c0e14; }
 
 #flags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }

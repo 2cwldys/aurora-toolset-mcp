@@ -175,6 +175,7 @@ class Words(unittest.TestCase):
         self.assertEqual(ambushes.read("two trolls who juggle with stones").lost, ("who juggle",))
         self.assertIn("so they don't fill up the whole road", ambushes.read("i need a limit so they don't fill up the whole road").lost)
         self.assertEqual(ambushes.read("remove the ambush at the bridge").gone, "the ambush at the bridge")
+        self.assertEqual(ambushes.read("Please take the ambush at the bridge away.").gone, "the ambush at the bridge")
 
     def test_looks_are_no_place_and_no_second_foe(self):
         """ "In black leather" was a place where nothing stands, and "with one eye" another foe"""

@@ -10,6 +10,7 @@ import { News } from './news.js';
 import { oncemore } from './oncemore.js';
 import { Plan } from './plan.js';
 import { read as leaf } from './reading.js';
+import { Reel } from './reel.js';
 import { color as shade } from './routes.js';
 import { buttons, cover, list, play, stop } from './sounds.js';
 import * as speak from './speak.js';
@@ -109,6 +110,7 @@ async function show(id, again = false, live = false, key = '') {
   if (last !== id) return;
   const same = scene && scene.name === wanted.name && !again && !unseen;
   const inside = Boolean(scene?.eye);
+  reel.stop();
   await world.show(wanted);
   if (last !== id) return;
   if (scene?.id !== wanted.id) {
@@ -131,6 +133,7 @@ async function show(id, again = false, live = false, key = '') {
   if (scene.magic) world.begin(); // a spell may be over before all of its pictures are here
   world.frame(0);
   messages.show(scene.shows);
+  await reel.show(scene.reels);
   const page = scene.sounds ? cover(scene.sounds) : world.picture();
   if (!again || (key && !scene.read)) page.toBlob((blob) => send('picture', blob, id), 'image/jpeg', 0.86);
   if (!again && !unseen) {
@@ -186,6 +189,16 @@ function about() {
     words.append(element('b', row.text.replaceAll('\n', ' / ')), element('small', row.when));
     button.append(words);
     button.addEventListener('click', () => (messages.now?.row === row ? messages.stop() : messages.play(row)));
+    return button;
+  }));
+  $('reels').hidden = !scene.reels?.length;
+  $('reels').querySelector('.list').replaceChildren(...(scene.reels ?? []).map((row) => {
+    const button = element('button', undefined, { type: 'button', title: 'See it as players do. Esc ends it' });
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>';
+    const words = element('span');
+    words.append(element('b', row.name), element('small', `${Math.round(row.lasts)} seconds, ${row.when}`));
+    button.append(words);
+    button.addEventListener('click', () => { const on = reel.now === row; messages.stop(); reel.stop(); if (!on) reel.play(row); });
     return button;
   }));
   $('heard').hidden = !scene.heard?.length;
@@ -345,6 +358,12 @@ messages.turned = (row) => {
   document.body.classList.toggle('reading', Boolean(row));
   [...$('texts').querySelectorAll('button')].forEach((button, n) => button.setAttribute('aria-pressed', String(scene?.shows?.[n] === row)));
 };
+const reel = new Reel(world, messages, $('onscreen'));
+reel.turned = (row) => {
+  document.body.classList.toggle('reading', Boolean(row));
+  [...$('reels').querySelectorAll('button')].forEach((button, n) => button.setAttribute('aria-pressed', String(scene?.reels?.[n] === row)));
+};
+addEventListener('keydown', (event) => { if (event.key === 'Escape' && reel.now) { event.stopPropagation(); reel.stop(); } }, true);
 const flags = new Flags(world, $('flags'), $('note'), (what, flag) => {
   untold = flags.all.length > 0;
   tagged();
@@ -689,7 +708,7 @@ if (hand) heard.addEventListener('message', (event) => {
 function camera(small) {
   world.renderer.setAnimationLoop(null);
   const post = (place, name, what) => fetch(`${place}/${scene.id}${place === 'picture' ? '-' : '/'}${name}`, { method: 'POST', body: what }).then((got) => { if (!got.ok) throw new Error(`${name} could not be kept`); });
-  const album = new Album(world, flags, news, post);
+  const album = new Album(world, flags, news, post, reel);
   const take = async (wish) => {
     let told;
     try {

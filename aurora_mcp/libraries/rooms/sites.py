@@ -255,6 +255,9 @@ def first_of(pattern, wish):
 
 def sites(wish, some):
     """[Site], in the order in which they have to be made"""
+    for one in some:  # what the camera of a cutscene sees is no place of its own
+        if one.kind == "scene" and one.start >= 0:
+            wish = f"{wish[:one.start]}{' ' * len(one.words)}{wish[one.start + len(one.words):]}"
     if ship := ships.spoken_of(wish):
         main = Site(titled(wish[slice(*ship)]), *ship, wish[slice(*ship)], outside=True)
         inner = ships.rooms_below(wish)

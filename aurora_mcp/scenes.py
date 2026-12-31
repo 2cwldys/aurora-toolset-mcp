@@ -112,6 +112,7 @@ def alike(move):
 WAITS = ["pause1", "cpause1"]  # all the movements that somebody needs who isn't there yet
 COMES = Hook("scenes.COMES")  # libraries that know who isn't there yet, but will come: comes(the fields of a .git) -> [(blueprint, x, y, z, where they look to in degrees from north against the clock, words such as "Ambush 1, at once")]
 SHOWS = Hook("scenes.SHOWS", tools=False)  # libraries that let texts appear for a moment: shows(the fields of a .are, of its .git) -> [{"text", "how", "at", "seconds", "color": "#ff8800", "fades", "chat", "title", "when": in words, "spot": [x, y, z]}], the newest one last, see previewer/page/messages.js
+REELS = Hook("scenes.REELS", tools=False)  # libraries that have films in an area: reels(the fields of a .are, of its .git) -> [{"name", "when": in words, "lasts", "black", "actors": {number: [x, y, z]}, "moments": [{"do", "from", "for", ...}]}], see previewer/page/reel.js
 LINES = Hook("scenes.LINES")  # libraries that draw ways and spots onto an area when somebody asks to see them, "Old Crypt > patrols": lines(the words behind the >, the files, haks, the area) -> None if they mean something else, or
 # ([{"who", "said", "night", "stops": [[x, y, z, words, the way it points if that counts]], "ways": [[[x, y, z]]], "gaps": the same for where no way leads, "lost": [[x, y, z, words]]}], [what to say])
 POSERS = Hook("scenes.POSERS")  # libraries that know how somebody who was placed is seen: poser(entry, the placeables and waypoints of the area) -> (the name of a movement or "", the thing they sit on or None, or {"X", "Y", "Z", "Bearing"} of where they lie)
@@ -585,6 +586,8 @@ class Stage:
         if shows := [one for show in SHOWS for one in show(are, git)]:
             words["shows"] = shows
             tags = tags + [[*one["spot"], f"Text: {colortext.plain(one['text']).splitlines()[0][:34]}"] for one in shows if one.get("spot") and not stands]
+        if reels := [one for reel in REELS for one in reel(are, git, self.folder)]:
+            words["reels"] = reels
         if tags:
             words["tags"] = tags
         if heard := earshot.of_area(self, git, are):

@@ -114,7 +114,7 @@ CLOCK = {word: n for n, word in enumerate("midnight one two three four five six 
 AN_HOUR, OF_THE_DAY = rf"\d{{1,2}}|{'|'.join(CLOCK)}", r"(?:\s*(?:o'?\s?clock|h\b|:00))?(?:\s*(?P<{}>[ap]\.?m\b\.?|at\s+night|(?:in|at)\s+(?:the\s+)?(?:night|morning|evening|afternoon)))?"
 HOURS = re.compile(rf"\b{ONCE}(?:from|between)\s+(?P<a>{AN_HOUR}){OF_THE_DAY.format('of_a')}\s*(?:to|until|till|and|-)\s*(?P<b>{AN_HOUR}){OF_THE_DAY.format('of_b')}(?=\s*(?:$|[^\w\s]|(?:and|but|only|at|in|on|by|near|when|with|while|or|then|there)\b))", re.I)  # "between two and four goblins" is no time
 A_PARTY = re.compile(rf"\b(?:(?:for|with|as|we\s+are|we're)\s+(?:(?:a|our|my)\s+)?(?:party|group|team)|(?:a\s+)?party)\s+of\s+(?P<a>{N})(?=\s*(?:$|[,.;!]|(?:players|heroes|people|adventurers|(?:(?:at|of|with|on)\s+)?(?:level|lvl))\b))(?:\s+(?:players|heroes|people|adventurers))?|\bfor\s+(?P<b>{N})\s+(?:players|adventurers|characters|heroes|people)\b", re.I)
-GONE = re.compile(r"^\W*(?:(?:please|can\s+you|now)\s+)*(?:remove|delete|take\s+away|get\s+rid\s+of|clear(?:\s+away)?)\s+(?P<what>.+?)\W*$", re.I)
+GONE = re.compile(r"^\W*(?:(?:please|can\s+you|now)\s+)*(?:remove|delete|take\s+away|take(?=\s[^"']{1,60}\s(?:away|out|off)\W*$)|get\s+rid\s+of|clear(?:\s+away)?)\s+(?P<what>.+?)(?:\s+(?:away|out|off))?\W*$", re.I)
 
 FEW = rf"\d{{1,2}}|{'|'.join(word for word, n in CLOCK.items() if 0 < n and word not in ('noon', 'midday'))}"
 RANGE = re.compile(rf"(?<!from\s)(?<!level\s)(?<!levels\s)\b(?:between\s+(?P<a>{FEW})\s+and\s+(?P<b>{FEW})|(?P<c>{FEW})(?:\s*[-–]\s*|\s+(?:to|or)\s+)(?P<d>{FEW}))(?=\s+(?!(?:o'?\s?clock|h|[ap]\.?m|and|but|at|in|on|by|when|with|only)\b)[a-z])", re.I)  # "2-4 goblins", "every 10 to 20 seconds"

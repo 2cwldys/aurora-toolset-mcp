@@ -150,7 +150,7 @@ class Area(unittest.TestCase):
         self.says("when they use the chest: \"Dust and more.\"")
         chest = lambda: next(one for one in self.root[1]["Placeable List"] if str(one.get("OnUsed")) in ("au_show", "my_lever"))
         self.assertEqual(scripts_of(chest(), "OnUsed"), ["au_show", "my_lever"])
-        self.says("remove the text at the chest")
+        self.says("take the text at the chest away")
         self.assertEqual((str(chest()["OnUsed"]), [name for name in variables_of(chest()) if name.startswith("AU_SHOW")]), ("my_lever", []))
 
     def test_over_somebody_else(self):

@@ -1,15 +1,11 @@
 """Texts that appear for a moment and go away again: on the screen, over a head, in a small window, on a black screen or in the chat, all of it with what the game itself has. notices.py understands the words,
 posting.py hangs them into an area, scripts/au_show.nss shows them in the game, and each stays a row of variables that anybody can read and change in the toolset"""
-import re
-
 import demands
-import lairs
 import noticed
 import notices
 import posting
 import scenes
-import ways
-from module_check import CHAINS, load_gff, packed
+from module_check import CHAINS, load_gff
 from shelf import Library, bench
 
 
@@ -51,29 +47,13 @@ def screen_text(area: str, what: str) -> str:
     if posting.ASKS.search(what) and not notices.split(what)[1]:
         files = work.drv.check.files()
         return "\n".join(posting.listed(load_gff(files[f"{code}.are"])[0], load_gff(files[f"{code}.git"])[0], title))
-    lost, rooms, halls = [], [], work.indoors(code)
-    texts = notices.split(what)[1]
-    held = notices.QUOTE.sub(lambda hit: f"\"{texts.index(next(filter(None, hit.groups())))}\"", what)  # a room that somebody only reads of is no room to look for
-    held = posting.all_of_it(held, title)
-    said, there = bench.rooms_named(held, area, lost=lost, told=rooms, anywhere=True) if halls else (held, True)
-    if not there:
-        return f"NOT DONE, nothing was changed. {' '.join(lost)}"
-    what = notices.QUOTE.sub(lambda hit: f"\"{texts[int(next(filter(None, hit.groups())))]}\"", said)
-    plan = work.plan()  # which saves what the user has open
-    files = plan.drv.check.files()
-    (are, are_kind), (git, git_kind) = load_gff(files[f"{code}.are"]), load_gff(files[f"{code}.git"])
-    ours = re.compile(rf"{posting.TAG}\d|text: ", re.I)
-    boxes = [row for row in work.all_in(code) if not ours.match(row[0] or "")]
-
-    def called(name):
-        if hits := [box for _, box in work.called_so(code, name, boxes)]:
-            return hits
-        there = sorted({one for one, _ in boxes if one})
-        raise ValueError(f"Nothing in {title} is called {name}. Place it first and say this again, or name something that is there: {', '.join(there[:16])}. Nothing was changed.")
-    site = posting.Site(are, git, code, title, lairs.Lairs(ways.Ways(work.ground(code), ways.entrances(git, code, files, plan.entry)), called, {n: tiles for n, (tiles, _) in halls.items()}, title), called)
-    told = posting.posted(site, what)
-    plan.drv.check.kept |= {f"{code}.are": packed(are, are_kind), f"{code}.git": packed(git, git_kind)} | (posting.script_files() if posting.holders(are, git) else {})
-    return "\n".join(told + work.brought(plan, code) + rooms)
+    try:
+        ground = posting.on_site(bench, work, area, code, title, what)
+    except LookupError as err:
+        return f"NOT DONE, nothing was changed. {err.args[0]}"
+    told = posting.posted(ground.site, ground.words)
+    ground.keeps(posting.script_files() if posting.holders(ground.site.are, ground.site.git) else {})
+    return "\n".join(told + work.brought(ground.plan, code) + ground.rooms)
 
 
 demands.WHOLE.append(noticed.hears)

@@ -25,6 +25,7 @@ const GOOD = 0.72; // how well a sheet is kept: below that, faces blur
 const MOST = { photo: 200e3, still: 180e3, around: 480e3, walk: 1200e3, move: 200e3 }; // bytes of each
 const LIGHT = { area: { day: 84, night: 54 }, thing: { day: 52, night: 36 } }; // of 255: so bright what is there shall be at least. A phone is looked at in daylight, and candles alone are a black hole there
 const MAP = { day: 100, night: 58 }; // so bright is a map of what lies inside
+const FILM = { columns: 2, size: [960, 540] }; // moments of a cutscene side by side
 const NUMBERED = 16; // so many things get a number, if the user has set none
 const ALIKE = 2; // and so many of one name
 const PARTS = ['head_g', 'torso_g', 'pelvis_g', 'rhand', 'lhand', 'rhand_g', 'lhand_g', 'rshin_g', 'lfoot_g', 'cloak_g'];
@@ -34,10 +35,10 @@ const short = (v) => Math.round(v * 1000) / 1000;
 
 export class Album {
   /** post(place, name, body): sends something to Python */
-  constructor(world, flags, news, post) { Object.assign(this, { world, flags, news, post }); }
+  constructor(world, flags, news, post, reel) { Object.assign(this, { world, flags, news, post, reel }); }
 
-  /** photo: "news" or "view" or nothing. album: also the sheets. number: gives the things numbers. put: tags that the user set on the phone -> what Python has to know */
-  async take(scene, { photo, album, number, put }) {
+  /** photo: "news" or "view" or "film" or nothing. film: [the number of a cutscene, seconds after its beginning ...]. album: also the sheets. number: gives the things numbers. put: tags that the user set on the phone -> what Python has to know */
+  async take(scene, { photo, album, number, put, film }) {
     const { world } = this;
     const told = { sheets: [] };
     this.scene = scene;
@@ -47,7 +48,8 @@ export class Album {
     try {
       if (put) told.put = await this.put(put);
       if (number) told.flags = this.number();
-      if (photo === 'strip') await (scene.strip?.above ? this.map() : this.strip());
+      if (photo === 'film') await this.film(...film);
+      else if (photo === 'strip') await (scene.strip?.above ? this.map() : this.strip());
       else if (photo) told.photo = await this.photo(photo);
       if (album) {
         this.from(null); // all around it no fog hides anything
@@ -210,6 +212,39 @@ export class Album {
     const { least, white } = lit(light, scene.inside);
     this.lent(pen, [0, 0], scene.shot, null, () => this.draw(pen, 0, 0, scene.shot), least, white);
     await this.keep(page, 'photo', 'image/jpeg', 0.95, Infinity);
+  }
+
+  /** Moments of a cutscene side by side, as players see them: for an agent, who can't watch a film */
+  async film(number, ...times) {
+    const { world, reel, scene } = this;
+    const { columns, size: [wide, high] } = FILM;
+    const [page, pen] = this.page(wide * Math.min(columns, times.length), high * Math.ceil(times.length / columns));
+    world.soft = false;
+    this.size([wide, high]);
+    try {
+      times.forEach((seconds, n) => {
+        reel.at(scene.reels[number], seconds);
+        world.camera.aspect = wide / high;
+        world.camera.updateProjectionMatrix();
+        world.misty();
+        const [x, y] = [(n % columns) * wide, Math.floor(n / columns) * high];
+        this.draw(pen, x, y, [wide, high]);
+        pen.save();
+        pen.beginPath();
+        pen.rect(x, y, wide, high);
+        pen.clip();
+        pen.translate(x, y);
+        reel.draw(pen, wide, high);
+        Object.assign(pen, { font: '600 15px "Segoe UI", sans-serif', textAlign: 'left', fillStyle: '#f4ecd8', strokeStyle: 'rgb(12 14 20 / 85%)', lineWidth: 3.5 });
+        const words = `${Math.round(seconds * 10) / 10} s`;
+        pen.strokeText(words, 10, high - 12);
+        pen.fillText(words, 10, high - 12);
+        pen.restore();
+      });
+    } finally {
+      reel.stop();
+    }
+    await this.keep(page, 'photo', 'image/jpeg', 0.9, Infinity);
   }
 
   /** A map of an area, see above.js: all of its ground and nothing around it. Inside, what is higher than a person reaches is left out, or arches would lie across the rooms */
