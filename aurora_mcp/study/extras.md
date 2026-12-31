@@ -1,7 +1,7 @@
-<!-- study: feature | 🧰 | Things to fetch besides | A painter, natural voices, a band of real instruments and a second toolset: work of other people, each one yes away | none | extras_window.webp -->
+<!-- study: feature | 🧰 | Things to fetch besides | A painter, natural voices, a band of real instruments, a second toolset and nasher: work of other people, each one yes away | none | extras_window.webp -->
 # Things to fetch besides
 
-You need none of this. The Aurora toolset MCP works as it is. But five things of other people make it better at something, and each of them is one yes away.
+You need none of this. The Aurora toolset MCP works as it is. But six things of other people make it better at something, and each of them is one yes away.
 
 | | What it does for you | Download | Whose it is |
 |---|---|---|---|
@@ -10,6 +10,7 @@ You need none of this. The Aurora toolset MCP works as it is. But five things of
 | 🎻 **Real instruments** | Music from your words is played by recorded instruments, and not by computed ones: [Music of its own](../libraries/music/study/music.md) | 32 MB | [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) by [S. Christian Collins](http://www.schristiancollins.com) (his own licence: free for any music, private or commercial) |
 | 🎙️ **Hex** | You speak, and it stands in the box as text: [Speak instead of typing](speak.md). It is the only one of these that goes into Windows | 35 MB, and its speech model, 731 MB for English | [Hex](https://github.com/anomalyco/hex) by anomalyco (MIT) |
 | 🌙 **Moonglow** | A second toolset looks over a module and names what is missing or can't be right. Its window stays closed | 63 MB | [Moonglow toolset](https://github.com/jadzziaa/moonglow-toolset) by jadzziaa and those who help (GPLv3) |
+| 👑 **Nim** | Builds nasher and the programs of neverwinter.nim, for modules in git: [A module as a nasher project](../libraries/nasher/study/nasher.md) | 108 MB, and some minutes to build | [Nim](https://nim-lang.org) (MIT) with the C compiler [MinGW-w64](https://www.mingw-w64.org) (GPLv3, with an exception for what it builds) |
 
 ## Say it like this
 
@@ -36,7 +37,7 @@ You need no steps: a yes on the page is enough. Do you want it before you talk t
 <img src="../../docs/images/extras_window.webp" alt="The window of install_voices.cmd. It names what it downloads, 379 MB in all, where from and into which folder, and asks: Shall it? After the yes three files are fetched, 17, 13 and 326 MB, and at the end stands: Ready. Say, give the innkeeper a voice, and you hear it before anything is made" width="90%">
 </div>
 
-**1. Start it.** `tools\install_pictures.cmd`, `tools\install_voices.cmd`, `tools\install_instruments.cmd` or `tools\install_moonglow.cmd`. Whoever sets up the [local agent](../../docs/LOCAL_AGENT.md#image-help-pictures-before-models) finds the painter's in `local_agent`, too: `setup_stable_diffusion.cmd`.
+**1. Start it.** `tools\install_pictures.cmd`, `tools\install_voices.cmd`, `tools\install_instruments.cmd`, `tools\install_moonglow.cmd` or `tools\install_nim.cmd`. Whoever sets up the [local agent](../../docs/LOCAL_AGENT.md#image-help-pictures-before-models) finds the painter's in `local_agent`, too: `setup_stable_diffusion.cmd`.
 
 **2. Read what it says, and answer.** How large it is, where it comes from and where it goes. Without a yes nothing is downloaded.
 
