@@ -374,7 +374,9 @@ class InAModule(unittest.TestCase):
             code, (area,) = self.make(module, "Red Stage: a stage"), [name[:-4] for name in module.files() if name.endswith(".git")]
             module.call("place", area=area, things=[{"kind": "placeable", "what": code, "x": 15, "y": 15}])
             again = module.call("make_thing", what="Red Stage: a red stage")[0]
-        self.assertEqual(asked, [set(), {area}])  # whoever changes one that stands somewhere names no area, and it sank back into the grass
+            first = module.call("make_thing", what="Blue Stage: a blue stage", area=area, x=5, y=5)[0]
+        self.assertIn("x 1.30 m", first)
+        self.assertEqual(asked, [set(), {area}, {area}])  # whoever changes one that stands somewhere names no area, and it sank back into the grass
         self.assertIn("x 1.30 m", again)
 
     def test_the_walk_map_of_a_stage_is_only_its_edge(self):

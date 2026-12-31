@@ -4843,7 +4843,7 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
     lines, wheres, lost = places_of(lines, area, x, y, next_to, None if parts else functools.partial(another_thing, own), "" if parts else name, on_top=True)
     name = name if len(lines) == 1 or not lines[0].startswith(f"{name}: ") else ""
     try:
-        files, blueprints, things, puts, pictures = crafted(lines, name, hak, parts, size=size, material=material, pattern=pattern, trim=trim, use=use, solid=solid)
+        files, blueprints, things, puts, pictures = crafted(lines, name, hak, parts, size=size, material=material, pattern=pattern, trim=trim, use=use, solid=solid, areas={where[0] for where in wheres if where})
     except ValueError as err:
         tool_in = functools.partial(nearest.gap_of, gaps=nearest.THINGS)  # for "a straw hat" the game has straw ready
         if "No shape is known" not in str(err) or not (has := [one for line in lines if (one := furniture.ready_made(line, palette.rows("placeable", own, tuple(module_haks())))) and tool_in(line) in (None, tool_in(one))]):
