@@ -9,11 +9,11 @@ call: make_writs(what="the writ Goblins of the Old Crypt pays 300 gold")
 call: make_writs(what="which writs are there?")
 also: shown first, and made after a yes
 shows: writs jobs.TALKS, writs make_writs
-accepted: after update 394, 2026-12-27, 22ff2202: the answer calls a room by the name of the wish now, such as Hall, and no longer Floor
 accepted: after update 638, 2026-12-30, e2414c5f: a wolf pelt in a quest looks like a fur of the shops and no longer like an arrow
 accepted: after update 655, 2026-12-30, 51758150: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
 accepted: after update 681, 2026-12-30, bc51b59f: a chamber is called Chamber in the plan, and no longer Floor after what lies on its ground
 accepted: after update 690, 2026-12-31, 96349185: each writ is a paper that players carry, and a Book of Writs lists all of theirs
+accepted: after update 690, 2026-12-31, 0f5b88e8: the Book of Writs lies among the books
 ---
 said 1
   - Made and saved: oldcrypt (Old Crypt), Keep, 12 x 12 tiles
@@ -161,7 +161,7 @@ module
     |   you: Close the book.
     | Its pages are empty: you have no writ at the moment.
     |   you: Close the book.
-  au_writ_book.uti: BaseItem 74, Cursed 1, DescIdentified "All that you have promised to do stands in it, and how far you are. Use it to look at a writ or to give one up.", Description "All that you have promised to do stands in it, and how far you are. Use it to look at a writ or to give one up.", Identified 1, LocalizedName "Book of Writs", ModelPart1 3, PaletteID 23, Plot 1, StackSize 1
+  au_writ_book.uti: BaseItem 74, Cursed 1, DescIdentified "All that you have promised to do stands in it, and how far you are. Use it to look at a writ or to give one up.", Description "All that you have promised to do stands in it, and how far you are. Use it to look at a writ or to give one up.", Identified 1, LocalizedName "Book of Writs", ModelPart1 3, PaletteID 60, Plot 1, StackSize 1
     PropertiesList 1: ChanceAppear 100, CostTable 3, CostValue 13, Param1 255, PropertyName 15, Subtype 335
   captain_rolf.dlg
     | Good day to you.

@@ -18,6 +18,7 @@ FILES, BARE = "AU_WRITS_BOOK", "AU_WRITS_BARE"
 OF_PLAYERS = r"(?:papers?|items?|things?(?:\s+(?:one\s+carries|to\s+carry))?|books?|journals?)"
 WITHOUT = re.compile(rf"[\s,;.]*(?:\band\s+)?\b(?P<no>without|with\s+no|with(?=\s+(?:items|papers|things)\b))\s+(?:an?\s+|any\s+|the\s+|their\s+)?{OF_PLAYERS}(?:\s+(?:or|and)\s+(?:an?\s+|the\s+)?{OF_PLAYERS})*(?:\s+to\s+carry)?(?=\s*(?:[.,;:]|$))", re.I)
 MEDIUM, BOOKS = 29, 74  # baseitems.2da
+FOLDER = {MEDIUM: 23, BOOKS: 60}  # of the palette: Miscellaneous > Other, and Books
 SEALED, GILDED = 44, 3  # how they look there: a parchment with a seal, a book with golden clasps
 
 
@@ -36,7 +37,7 @@ def thing(code, tag, name, about, comment, base, looks, uses=False):
     """Nobody can drop, sell or lose it: cursed and plot, as the game calls that"""
     opens = gff.Struct(0, PropertyName=gff.Word(15), Subtype=gff.Word(335), CostTable=gff.Byte(3), CostValue=gff.Word(13), Param1=gff.Byte(255), Param1Value=gff.Byte(0), ChanceAppear=gff.Byte(100))  # used on oneself, as often as one likes
     return packed(gff.Struct(0xFFFFFFFF, TemplateResRef=gff.ResRef(code), Tag=gff.CExoString(tag), BaseItem=gff.Int(base), LocalizedName=text(name), Description=text(about), DescIdentified=text(about), Charges=gff.Byte(0), Cost=gff.Dword(0),
-                             AddCost=gff.Dword(0), Cursed=gff.Byte(1), Plot=gff.Byte(1), Stolen=gff.Byte(0), Identified=gff.Byte(1), StackSize=gff.Word(1), ModelPart1=gff.Byte(looks), PropertiesList=gff.List([opens] if uses else []), PaletteID=gff.Byte(23),
+                             AddCost=gff.Dword(0), Cursed=gff.Byte(1), Plot=gff.Byte(1), Stolen=gff.Byte(0), Identified=gff.Byte(1), StackSize=gff.Word(1), ModelPart1=gff.Byte(looks), PropertiesList=gff.List([opens] if uses else []), PaletteID=gff.Byte(FOLDER[base]),
                              Comment=gff.CExoString(comment)), FileMagic(b"UTI "))
 
 
