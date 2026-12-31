@@ -21,7 +21,7 @@ FIRST = ((r"with (\d+) gold", playthrough.PURSE_ASKED), (r"(?:with|at|on|of|as)?
 BEGIN = r"(?:begin|start|be|stand)? ?(?:in|at) (.+)"
 DEEDS = (  # what a step says -> what is done. The first that fits counts
     (r"(?:(?:wait|pause)(?: for)?|(?:let )?time pass(?:es)?(?: for)?)(?: (?:(?:about |another )?(\d+|an?|one|two|three|four|five|ten|half an?)?(?: more)? ?(seconds?|minutes?|s|min)?|a (?:while|moment|bit)|until .+))?", "wait"),
-    *((words, "gold") for words, _ in FIRST), (BEGIN, "begin"), (r"(?:talk|speak) (?:to|with) (.+)", "talk"), (r"(?:say |answer )?(\d+)", "number"), (r"(?:say|answer) (.+)", "say"),
+    (r"(?:leave|quit|exit) the game|log out", "quits"), (r"(whisper|shout) (.+)", "loud"), *((words, "gold") for words, _ in FIRST), (BEGIN, "begin"), (r"(?:talk|speak) (?:to|with) (.+)", "talk"), (r"(?:say |answer )?(\d+)", "number"), (r"(?:say|answer) (.+)", "say"),
     (r"(?:take|loot) (?:all|everything)(?: .+)?", "all"), (r"(?:put|lay|store|leave|place) (.+?) (?:in|into|inside|back into) (?:it|(?:the |a |my )?(.+))", "put"), (r"buy (.+)", "buy"), (r"(?:close|leave|end|bye|goodbye|say goodbye)(?: (?:it|now|the (?:(shop|store)|talk|conversation)))?", "leave"), (r"(?:close|shut) (.+)", "close"),
     (r"(?:go|walk|travel) (?:to|into|in|through|down to|up to|back to) (.+)", "go"), (r"(?:leave|exit) (.+)", "nowhere"),
     (r"(?:attack|fight|kill|slay|defeat|smash|bash|break|destroy) (?:with |against )?(.+)", "fight"), (r"(?:lose|die|fall) (?:the fight |a fight )?(?:to|against|with|by) (.+)", "lose"), (r"((?:sell|cast|rest|sleep|equip|wear|wield|drop|give|steal|pickpocket|disarm|sneak|jump|follow)\b.*)", "unplayed"),
@@ -53,6 +53,10 @@ def bare(words):
     """A step without what stands around it. Quotes stay if they belong to it"""
     words = words.strip(" .!")
     return words if QUOTED.search(words) else words.strip("\"'")
+
+
+def unquoted(words):
+    return words.strip().strip(QUOTE).strip()
 
 
 def understood(step):
@@ -383,7 +387,16 @@ class Steps:
             raise Undone(f"there is no answer {words}, only {len(shown)}")
         self.deed("says", shown[int(words) - 1]["way"])
 
+    def quits(self):
+        self.deed("quits")
+
+    def loud(self, how, words):
+        self.deed("chats", unquoted(words), how.upper())
+
     def say(self, words):
+        """An answer where somebody waits for one. Else it is typed for all to read, if the module has a script that hears it"""
+        if not self.now.get("talk") and str(playthrough.fields_in(bytes(self.files["module.ifo"])).get("Mod_OnPlrChat") or "" if "module.ifo" in self.files else ""):
+            return self.deed("chats", unquoted(words))
         shown = (self.now.get("talk") or {}).get("open", [])
         n = fitting(words, [one["words"] for one in shown])
         if n is None:

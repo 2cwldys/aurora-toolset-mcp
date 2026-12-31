@@ -418,7 +418,9 @@ NUMBERS = ("VFX_DUR_GLOW_LIGHT_BLUE=408 EVENT_SCRIPT_PLACEABLE_ON_CLOSED=9000 EV
            "EVENT_SCRIPT_PLACEABLE_ON_SPELLCASTAT=9009 SPELL_RAISE_DEAD=142 SPELL_RESURRECTION=153 VFX_DUR_CUTSCENE_INVISIBILITY=355 VFX_IMP_RAISE_DEAD=90 "
            "ABILITY_CONSTITUTION=2 ABILITY_DEXTERITY=1 ABILITY_INTELLIGENCE=3 ABILITY_STRENGTH=0 ABILITY_WISDOM=4 ALIGNMENT_NEUTRAL=1 VFX_FNF_FIREBALL=22 VFX_FNF_LOS_EVIL_10=185 VFX_FNF_SCREEN_SHAKE=286 "
            "VFX_FNF_STRIKE_HOLY=184 VFX_FNF_SUMMON_MONSTER_1=33 VFX_IMP_HEALING_M=68 VFX_IMP_LIGHTNING_M=74 VFX_IMP_MAGBLUE=76 "
-           "EVENT_SCRIPT_MODULE_ON_PLAYER_CANCEL_CUTSCENE=3014 SCREEN_ANCHOR_BOTTOM_LEFT=2 STANDARD_FACTION_COMMONER=1")
+           "EVENT_SCRIPT_MODULE_ON_PLAYER_CANCEL_CUTSCENE=3014 SCREEN_ANCHOR_BOTTOM_LEFT=2 STANDARD_FACTION_COMMONER=1 "
+           "ANIMATION_PLACEABLE_CLOSE=203 ANIMATION_PLACEABLE_OPEN=202 EFFECT_TYPE_CUTSCENEIMMOBILIZE=84 EVENT_SCRIPT_MODULE_ON_HEARTBEAT=3000 EVENT_SCRIPT_MODULE_ON_PLAYER_CHAT=3017 OBJECT_TYPE_AREA_OF_EFFECT=16 "
+           "STANDARD_FACTION_DEFENDER=3 TALKVOLUME_PARTY=5 TALKVOLUME_SHOUT=2 TALKVOLUME_SILENT_SHOUT=4 TALKVOLUME_WHISPER=1 VFX_IMP_HEALING_L=67")
 
 CHAIR = """// Whoever uses this chair sits down on it
 void main()
@@ -437,7 +439,8 @@ LATER = [("void", "SetTransitionTarget(object,object) SetWeather(object,int)"), 
          ("object", 'CopyObject(object,location,object=OBJECT_INVALID,string="",int=FALSE) GetLastPCToCancelCutscene()'), ("effect", "EffectCutsceneGhost() EffectEthereal()"), ("int", "GetPlayerDeviceProperty(object,string)"), ("float", "VectorMagnitude(vector)"),
          ("void", "SetIsDestroyable(int,int=TRUE,int=FALSE,object=OBJECT_SELF)"), ("int", "GetDamageDealtByType(int) GetAppearanceType(object)"), ("location", "GetItemActivatedTargetLocation()"),
          ("void", "ActionGiveItem(object,object) SetLockKeyRequired(object,int=TRUE)"), ("int", "GetIsPossessedFamiliar(object) GetLockKeyRequired(object)"),
-         ("void", "SetLocalFloat(object,string,float)")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
+         ("void", "SetLocalFloat(object,string,float)"), ("void", "ActionWait(float) PrintString(string) SqlResetQuery(sqlquery,int=FALSE)"), ("object", "GetLastHostileActor(object=OBJECT_SELF)"),
+         ("int", "GetIsOpen(object) GetIsResting(object=OBJECT_SELF) GetIsTrapped(object) GetLocked(object) GetPCChatVolume() GetTrapBaseType(object) GetUseableFlag(object=OBJECT_SELF)")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
 
 
 def functions():

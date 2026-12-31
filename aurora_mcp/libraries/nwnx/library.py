@@ -1,13 +1,15 @@
 """NWNX for servers: what this library brings along"""
 import anvil
+import dmlaid
 import dmseat
 import nwnx
 import projects
 from shelf import Library, Net, Place, bench
 
 here = Library(
-    __file__, "1.0", "a Linux server with NWNX: find its functions and events, get its include files, prepare, start and stop a server, read its log",
-    words=r"\b(?:nwnx\w*|(?:dedicated |linux |game |my |a )servers?|docker)\b",
+    __file__, "1.1", "a Linux server with NWNX: find its functions and events, get its include files, prepare, start and stop a server, read its log; and an agent as the Dungeon Master of a module that runs",
+    words=r"\b(?:nwnx\w*|(?:dedicated |linux |game |my |a )servers?|docker|(?:dungeon|game)\s+masters?)\b",
+    needs=("systems", "life", "campaigns", "shops"),
     online={"server": Net("start game server", "start a server for your module on Linux, which downloads that server and opens a port for players",
                           "The Aurora agent wants to start a server for your module on this computer. The first time that downloads the game's server and NWNX with Docker (about 300 MB), and it "
                           "opens a port for players. Is that all right?"),
@@ -30,7 +32,7 @@ def nwnx_server(what: str, module: str = "") -> str:
     return nwnx.answer(what, path, lambda files: bench.jobs().imported(files, bench.data / "import", ours=False), session.module.stem if session else "")
 
 
-@here.tool(asks=("dm", lambda given: dmseat.goes_out(given.get("do") or "", given.get("values")), lambda given: dmseat.goes_out(given.get("do") or "", given.get("values"))))
+@here.tool(beside=True, asks=("dm", lambda given: dmseat.goes_out(given.get("do") or "", given.get("values")), lambda given: dmseat.goes_out(given.get("do") or "", given.get("values"))))
 def lead_server(do: str = "", values: dict | None = None) -> str:
     """Dungeon Master on a server. Hands over orders in plain words, such as bringing in creatures and giving things. Empty: what is missing before that.
 

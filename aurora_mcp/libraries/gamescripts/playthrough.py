@@ -27,14 +27,14 @@ LEVEL_ASKED = "Which level do you have?"
 PURSE = 100  # gold with which one begins, unless "What if?" says otherwise
 KNOWN = {"is": "are", "has": "have", "does": "do", "goes": "go", "was": "were", "dies": "die", "lies": "lie"}
 COINS = "nw_it_gold001"  # a pile of these is gold as soon as somebody has it
-DEEDS = ("begins", "steps", "leaves", "uses", "closes", "takes", "puts", "buys", "says", "ends", "employs", "fights", "opens", "waits")  # what a player can do, and last what somebody else does on their way
+DEEDS = ("begins", "steps", "leaves", "uses", "closes", "takes", "puts", "buys", "says", "ends", "employs", "fights", "opens", "waits", "chats", "quits")  # what a player can do, and last what somebody else does on their way
 HELLO = 34  # the place of the greeting in the voice set of a creature, as VOICE_CHAT_HELLO
 SILENT = (3, 4)  # TALKVOLUME_SILENT_TALK, TALKVOLUME_SILENT_SHOUT
 NOISES = {"gold": "it_coins", "item": "it_pickup", "journal": "gui_journaladd", "done": "gui_quest_done"}  # files of the game that tell a player of it
 MOST_HEARD = 12  # sounds that one deed brings
 JUMPS = 6  # areas through which scripts lead somebody with one deed, and so many times things that were got bring others
 EVENTS = {  # what hangs where, and how the constants for GetCurrentlyRunningEvent() end
-    "module": {"Mod_OnModLoad": "MODULE_LOAD", "Mod_OnHeartbeat": "HEARTBEAT", "Mod_OnClientEntr": "CLIENT_ENTER", "Mod_OnAcquirItem": "ACQUIRE_ITEM", "Mod_OnActvtItem": "ACTIVATE_ITEM", "Mod_OnPlrDying": "PLAYER_DYING", "Mod_OnPlrDeath": "PLAYER_DEATH", "Mod_OnSpawnBtnDn": "RESPAWN_BUTTON_PRESSED"},
+    "module": {"Mod_OnModLoad": "MODULE_LOAD", "Mod_OnHeartbeat": "HEARTBEAT", "Mod_OnClientEntr": "CLIENT_ENTER", "Mod_OnAcquirItem": "ACQUIRE_ITEM", "Mod_OnActvtItem": "ACTIVATE_ITEM", "Mod_OnPlrChat": "PLAYER_CHAT", "Mod_OnClientLeav": "CLIENT_EXIT", "Mod_OnPlrDying": "PLAYER_DYING", "Mod_OnPlrDeath": "PLAYER_DEATH", "Mod_OnSpawnBtnDn": "RESPAWN_BUTTON_PRESSED"},
     "area": {"OnEnter": "ENTER", "OnExit": "EXIT"}, "store": {"OnOpenStore": "OPEN", "OnStoreClosed": "CLOSE"}, "encounter": {"OnEntered": "OBJECT_ENTER"},
     "trigger": {"ScriptOnEnter": "OBJECT_ENTER", "ScriptOnExit": "OBJECT_EXIT", "OnClick": "CLICKED", "OnTrapTriggered": "TRAPTRIGGERED"},
     "creature": {"ScriptSpawn": "SPAWN_IN", "ScriptDialogue": "DIALOGUE", "ScriptAttacked": "MELEE_ATTACKED", "ScriptDamaged": "DAMAGED", "ScriptDeath": "DEATH"},
@@ -90,6 +90,7 @@ class Played(Wounded, Comrades, World):
         self.put_in = False  # whether that came into the chest, and not out of it
         self.got = self.taken = None  # the item of which the module's OnAcquireItem or the OnDisturbed of a chest is told: (it, from whom)
         self.hooks = {}  # {(number of the one, number of the event): the script that another script has put there}
+        self.typed = "", 0  # what the player has typed for all to read, of which the module's OnPlayerChat is told, and how loud it is
         self.used = None  # the item of which the module's OnActivateItem is told: (it, at whom or None)
 
     def row(self, one):
@@ -299,6 +300,21 @@ class Played(Wounded, Comrades, World):
 
     def _GetModuleItemAcquiredStackSize(self, its):
         return getattr(self.got[0], "many", 1) if self.got else 0
+
+    def _GetPCChatSpeaker(self, its):
+        return self.player.number if self.typed[0] else NOBODY
+
+    def _GetPCChatMessage(self, its):
+        return self.typed[0]
+
+    def _GetPCChatVolume(self, its):
+        return self.typed[1]
+
+    def _SetPCChatMessage(self, its, words="", *_):
+        self.typed = words, self.typed[1]
+
+    def _SetPCChatVolume(self, its, loud=0, *_):
+        self.typed = self.typed[0], loud
 
     def _GetItemActivated(self, its):
         return self.used[0].number if self.used else NOBODY
@@ -644,6 +660,19 @@ class Game(Fights):
                 break
         if world.goes_on:
             world.now = max(world.now, world.until)
+
+    def _chats(self, words, loud="TALK"):
+        """They type something that others can read. loud: how the constant for it ends. A script can change it before anybody reads it, or take it away"""
+        world = self.world
+        world.typed = str(words), world.known.get(f"TALKVOLUME_{loud}", 0)
+        self.hangs(world.module, "Mod_OnPlrChat", own=True)
+        world.lines.insert(0, (world.now, f"you say: {world.typed[0]}" if world.typed[0] else "nobody reads what you say, for a script takes it away", "says" if world.typed[0] else "note"))
+        world.typed = "", 0
+
+    def _quits(self):
+        """They leave the game"""
+        self.hangs(self.world.module, "Mod_OnClientLeav", own=True)
+        self.world.tell("you leave the game", "note")
 
     def _waits(self, long=60.0):
         """They do nothing for so many seconds"""
