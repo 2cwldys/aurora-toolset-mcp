@@ -38,11 +38,28 @@ class Sites(unittest.TestCase):
         return {one.words: one.place for one in demands.heard(wish) if one.kind in ("person", "thing", "room")}
 
     @mock.patch.object(palette, "rows", lambda *_: [])
+    def test_two_houses_in_one_sentence(self):
+        """Only the first of them got what is told of it: the witch stood in the village"""
+        wish = "A village. A smith works in the smithy, and in the hut by the pond lives an old witch."
+        at = sites.belongs(wish, sites.sites(wish, []))
+        self.assertEqual([at(wish.index(word)) for word in ("A smith", "an old witch")], ["Smithy", "Hut"])
+        for wish in ("A village. In the hut by the pond lives an old witch.", "A village. An old witch lives in the hut by the pond."):  # and the pond is a part of the village
+            self.assertEqual(sites.belongs(wish, sites.sites(wish, []))(wish.lower().index("an old witch")), "Hut", wish)
+            self.assertEqual(self.calls(wish)["Village"]["rooms"], "a hut, a pond", wish)
+
+    @mock.patch.object(palette, "rows", lambda *_: [])
+    def test_the_gate_of_a_town_is_made(self):
+        """Two guards "before the gate" of a town that has none stood before some house"""
+        self.assertEqual(self.calls("A small town. Two guards stand before the gate.")["Small Town"]["rooms"], "a small town, a gate")
+        for wish in ("A garden. A guard stands at the gate.", "A town with a gate. Two guards stand before the gate."):
+            self.assertNotIn("gate, a gate", str(self.calls(wish)), wish)
+
+    @mock.patch.object(palette, "rows", lambda *_: [])
     def test_the_ground_that_is_only_named_in_passing_is_made(self):
         """"Two wolves wait by the path" of a village without one: nobody laid it, so they stood anywhere, and nobody could check it. "A village by the river" had no river"""
         for wish, rooms in (("A village. A hut stands by the pond. Two wolves wait by the path.", "a village, a pond, a path"), ("A village by the river. A boatman sleeps at the river.", "a village, a river"), ("A forest. Two wolves drink at the stream.", "a forest, a stream"),
                             ("A village with a pond. A heron stands by the pond.", "a pond"), ("A harbor. A cat sits at the water by the lake.", "a harbor"), ("A village. A beggar tells of a ghost by the lake.", "a village"), ("A village. A man sits by the road sign.", "a village"),
-                            ("A village with an inn. A cook works in the inn by the river.", "an inn")):
+                            ("A village with an inn. A cook works in the inn by the river.", "an inn, a river")):
             self.assertEqual(self.calls(wish)[sites.sites(wish, [])[0].name]["rooms"], rooms, wish)
         with mock.patch.object(palette, "rows", lambda *_: []):
             some = demands.heard("A village. A hut stands by the pond. Two wolves wait by the path.")

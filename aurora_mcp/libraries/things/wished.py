@@ -133,6 +133,8 @@ def is_built(words):
 
 def no_thing(words, worn=True):
     """Whether somebody with a trade is meant, or a place: a trader in a list is made by others, or somebody else is called so"""
+    if re.fullmatch(SIZES, words, re.I):
+        return True  # "a hall 40 m long and 20 m wide" names two sizes and no second thing
     with contextlib.suppress(ImportError):  # that library may not hang on the shelf
         import people
         if any(re.search(rf"\b(?:{job[0]})$", words, re.I) for job in people.JOBS):
@@ -220,8 +222,9 @@ def stands(wish, so_far=()):
 
 
 SIZE = re.sub(r"\?P<\w+>", "?:", maker.AS_LONG)
+SIZES = rf"{SIZE}(?:(?:\s*,)?\s+(?:and\s+)?{SIZE})*"  # "20 m long and 3 m high"
 SIZED = re.compile(rf"(?<![\w'’-])(?P<what>{A_FEW}\s+(?:(?P<first>{SIZE})\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|that|which|is|are)\b)[\w'’-]+\s+){{0,3}}?[\w'’-]+(?:\s+of\s+(?:an?\s+|the\s+)?(?:(?!(?:and|or|with|in|on|at|by|that|which|is|are)\b)[\w'’-]+\s+){{0,2}}?[\w'’-]+)?)"
-                   rf"(?(first)|,?\s+(?:(?:that|which)\s+is\s+|(?:is|are|stands?)\s+)?(?:(?:about|almost|nearly|over|at least)\s+)?(?P<size>{SIZE}))(?![\w'’-])", re.I)
+                   rf"(?(first)|,?\s+(?:(?:that|which)\s+is\s+|(?:is|are|stands?)\s+)?(?:(?:about|almost|nearly|over|at least)\s+)?(?P<size>{SIZES}))(?![\w'’-])", re.I)
 SAID_FIRST = re.compile(rf"(?:^|[.;!?\n]\s*)(?P<at>(?:by|at|under|beside|near|behind|before|next\s+to|in\s+front\s+of)\s+(?:the|an?)\s+[\w'’-]+)\s+(?:{AT_REST})\s+$", re.I)
 BESIDE_IT = re.compile(rf"\s+(?:(?:that|which)\s+)?(?:{AT_REST}\s+)?(?P<at>(?:by|at|under|on)\s+(?:the|an?)\s+(?!(?:door|way|same|time|left|right)\b)[\w'’-]+)\b", re.I)
 STANDS_AT = re.compile(rf"\s*,?\s*(?:(?:that|which)\s+)?(?:{AT_REST}\s+)?(?P<at>(?:in\s+the\s+(?:middle|cent(?:er|re)|corner)(?:\s+of\s+(?:it|the\s+[\w'’-]+))?|(?:before|behind|beside|near|next\s+to|in\s+front\s+of|opposite)\s+(?:the|an?)\s+[\w'’-]+))\b", re.I)
@@ -464,7 +467,7 @@ def raised(wish, so_far=()):
 
 def as_large(demand, files, areas):
     """demands.CHECKS for what measured() heard: a thing of ours was made from a sentence, which stands in its blueprint. The game's own have the size they have"""
-    if demand.kind != "looks" or not re.fullmatch(SIZE, demand.words, re.I):
+    if demand.kind != "looks" or not re.fullmatch(SIZES, demand.words, re.I):
         return None
     try:
         wanted = maker.understood(f"{demand.about} {demand.words}")

@@ -199,7 +199,7 @@ def plain_thing(name, tag, text, files, haks, base=None):
 # ---- in a wish ----------------------------------------------------------------------------------------
 LIES_IN = re.compile(rf"\bin\s+(?:an?|the)\s+(?P<lock>locked\s+)?(?P<box>{BOX})\s+(?:lies?|lay|is|are|there\s+(?:is|are|lies?))\s+(?P<list>{OWNS}(?:\s*(?:,\s*(?:and\s+)?|and\s+){OWNS})*)", re.I)
 LYING = re.compile(rf"(?<!\bwith )(?<!\bhas )(?P<list>{OWNS}(?:\s*(?:,\s*(?:and\s+)?|and\s+){OWNS})*)\s+(?P<state>(?:lies?|lay|is|are|rests?|waits?)(?:\s+(?:hidden|locked|kept|buried|safe))?)\s+(?:in|inside)\s+(?:an?|the)\s+(?P<lock>locked\s+)?(?P<box>{BOX})\b", re.I)
-HELD = re.compile(rf"\b(?:an?|the)\s+(?P<lock>locked\s+)?(?P<box>{BOX})\s+(?:(?:in|on|under|beside|behind)\s+(?:the|an?)\s+[\w-]+\s*)?(?:with|,?\s*(?:that|which)\s+(?:holds?|contains?)|holding|full of|,?\s*in which lies?)\s+(?P<list>{OWNS}(?:\s*(?:,\s*(?:and\s+)?|and\s+){OWNS})*)", re.I)
+HELD = re.compile(rf"\b(?:an?|the)\s+(?P<lock>locked\s+)?(?P<box>{BOX})\s+(?:holds?|contains?|(?:(?:in|on|under|beside|behind)\s+(?:the|an?)\s+[\w-]+\s*)?(?:with|,?\s*(?:that|which)\s+(?:holds?|contains?)|holding|full of|,?\s*in which lies?))\s+(?P<list>{OWNS}(?:\s*(?:,\s*(?:and\s+)?|and\s+){OWNS})*)", re.I)
 FINDS = re.compile(rf"\b(?:the best(?:\s+(?:one|chest|loot))?|one|the last(?: one)?)\s+(?:with|beside|near|next to)\s+(?P<by>(?:the|an?)\s+[\w'-]+(?:\s+(?!holds?\b|has\b)[\w'-]+)?)\s*(?::|,|\bholds?\b|\bhas\b)\s*(?P<own>{OWNS})", re.I)
 ASKED_KEY = re.compile(r"\bwhere the key is\b|\bthe key (?:of|to|for) (?:it|the chest)\b", re.I)
 LEADS = re.compile(r"\b(?:leader|chief|boss|captain|master|mistress)\b", re.I)
@@ -232,9 +232,16 @@ def settles(wish, some):
     for hit in (*HELD.finditer(wish), *LIES_IN.finditer(wish), *LYING.finditer(wish)):
         what = f"a {(hit['lock'] or '').lower()}{hit['box'].lower()} holds {re.sub(r'^(?:The|An?)(?= )', lambda one: one[0].lower(), quoted(hit['list']))}"
         who = next((named(one) for one in some if one.kind == "person" and LEADS.search(named(one))), "") if hit["lock"] and ASKED_KEY.search(wish) else ""
+        key = KEY.search(wish, hit.end()) if hit["lock"] and not who else None
+        his = key and len(re.findall(r"[.;!?]", wish[hit.end():key.start("who")])) < 2 and next((one for one in some if one.kind == "person" and set(re.findall(r"[a-z]{3,}", key["who"].lower())) - {"the"} <= set(re.findall(r"[a-z]{3,}", f"{one.words} {named(one)}".lower()))), None)
+        who = re.sub(r"^the\s+", "", key["who"].strip(), flags=re.I) if his else who
         box = next((one for one in some if one.kind == "thing" and one.start <= hit.end("box") and lies(one, *hit.span("box"))), None)
         till = hit.end("state") if "state" in hit.re.groupindex else hit.end("list")
-        instead(hit.start("list"), till, Demand(wish[hit.start("list"):till], "loot", start=hit.start("list"), place=box.place if box else "", how=f'grade(area="AREA", what="{what}{f"; the {who.lower()} has the key" if who else ""}")' + ("" if who else f'\nfurnish(area="AREA", what="a chest"), then grade(area="AREA", what="{re.sub(BOX + " holds", "chest holds", what)}{fit or ", for level 3"}")')))
+        instead(hit.start("list"), till, Demand(wish[hit.start("list"):till], "loot", start=hit.start("list"), place=box.place if box else "", how=f'grade(area="AREA", what="{what}{f"; {who} has the key" if his and who[0].isupper() else f"; the {who.lower()} has the key" if who else ""}")' + ("" if who else f'\nfurnish(area="AREA", what="a chest"), then grade(area="AREA", what="{re.sub(BOX + " holds", "chest holds", what)}{fit or ", for level 3"}")')))
+        if his:
+            start, end = key.start("who"), key.end()
+            some[:] = [one for one in some if not (one.kind in ("doing", "looks", "thing", "loot") and start <= one.start < end)]
+            some.append(some[-1]._replace(words=wish[start:end], start=start, place=his.place, how=f'grade(area="AREA", what="{what}; {who if who[0].isupper() else f"the {who.lower()}"} has the key")'))
     for hit in [*FINDS.finditer(wish), *(hit for hit in HOLDS.finditer(wish) if hit["by"] and OWN_ONE.fullmatch(hit["list"]))]:
         own = "own" if "own" in hit.re.groupindex else "list"
         by = re.sub(r"^(?:the|an?)\s+", "", hit["by"], flags=re.I)
@@ -296,7 +303,7 @@ def each_its_own(wish, some, fit):
 
 def whose(demand):
     """Whether only this file can tell if a demand came true"""
-    return demand.kind == "loot" and bool(LISTED.fullmatch(STATE.sub("", demand.words))) or demand.kind == "trap" and (bool(re.search(r"\bhardest\b", demand.words, re.I)) or "a trap before each way out" in demand.how)
+    return demand.kind == "loot" and bool(LISTED.fullmatch(STATE.sub("", demand.words)) or KEY.fullmatch(demand.words)) or demand.kind == "trap" and (bool(re.search(r"\bhardest\b", demand.words, re.I)) or "a trap before each way out" in demand.how)
 
 
 def guarded(roots):
@@ -320,6 +327,11 @@ def checks(demand, files, areas):
     if demand.kind == "trap":
         have = guarded(roots)
         return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many} ways out have a trap before them")
+    if key := KEY.fullmatch(demand.words):
+        those = [(root, one) for root in roots for one in spoken_of(root, key["who"])]
+        opens = {str(one.get("KeyName", "")).lower() for root in roots for one in root.get("Placeable List") or () if int(one.get("Locked", 0))} - {""}
+        tags = lambda one: {str(demands.opened(files[f"{ref}.uti"]).get("Tag", "")).lower() for item in one.get("ItemList") or () if f"{(ref := str(item.get('InventoryRes') or item.get('TemplateResRef') or '').lower())}.uti" in files}
+        return (THERE, "") if any(tags(one) & opens for _, one in those) else (MISSING, "the key to the chest is missing" if those else "nobody of that name is there")
     lying = []
     for root in roots:
         for thing in [*(root.get("List") or ()), *(thing for one in root.get("Placeable List") or () if yardstick.opened(one) for thing in one.get("ItemList") or ())]:  # on the ground, too

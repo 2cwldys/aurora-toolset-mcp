@@ -105,6 +105,18 @@ class Wished(unittest.TestCase):
         self.assertEqual([(one.words, one.kind, one.many, one.about) for one in demands.heard("glowing mushrooms, picks and two shovels, some ore. A smith at the anvil") if one.kind],
                          [("glowing", "looks", 1, "mushrooms"), ("mushrooms", "thing", 2, ""), ("picks", "thing", 2, ""), ("two shovels", "thing", 2, ""), ("some ore", "thing", 1, "")])
 
+    def test_two_sizes_are_one_thing(self):
+        """"20 m wide" of "a hall 40 m long and 20 m wide" was a thing to be made, and a wall lost its height"""
+        with mock.patch.object(demands, "WHOLE", [wished.measured]):
+            some = demands.heard("A yard. A wall 20 m long and 3 m high stands there.")
+            self.assertIn(("20 m long and 3 m high", 'make_thing(what="A wall 20 m long and 3 m high", area="AREA")'), [(one.words, one.how) for one in some])
+            self.assertEqual([one.words for one in demands.heard("A castle with a hall 40 m long and 20 m wide.") if one.kind == "thing"], [])
+
+    def test_both_sizes_are_looked_at(self):
+        for made, state in (("A wall 20 m long and 3 m high", "there"), ("A wall 20 m long and 5 m high", "missing")):
+            with mock.patch.object(wished, "sentences", lambda *_: [made]):
+                self.assertEqual(wished.as_large(demands.Demand("20 m long and 3 m high", "looks", about="A wall"), {}, ())[0], getattr(demands, state.upper()), made)
+
     def test_counted_trees_stand_there_and_the_trees_are_the_wood(self):
         """"There are three trees" was a wood for villages, and "an apple tree" an apple for the rooms"""
         with mock.patch.object(demands, "WHOLE", [wished.grows]), mock.patch.object(demands, "HEARS", []):

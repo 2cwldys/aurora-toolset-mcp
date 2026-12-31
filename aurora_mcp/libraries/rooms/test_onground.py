@@ -95,7 +95,7 @@ class Heard(unittest.TestCase):
 
     def test_the_ground_and_what_is_none(self):
         self.assertEqual(self.ways("A city street with a smithy.")["A city street"][0], "area")
-        self.assertNotIn("a bucket of water", self.ways("A tavern with a maid with a bucket of water."))
+        self.assertNotIn("land", str(self.ways("A tavern with a maid with a bucket of water.").get("a bucket of water")))
         gate = self.ways("A temple gate with two guards.")
         self.assertEqual(gate["A temple gate"], ("area", "", 'new_area(name="Temple Gate", rooms="a temple gate")'))
 

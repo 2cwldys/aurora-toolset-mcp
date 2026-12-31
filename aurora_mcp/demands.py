@@ -600,7 +600,7 @@ def in_order(some):
     for one in some:
         first = one.how.split("\n")[0]
         if one.kind in KINDS and (hit := re.search(r'next_to"?\s*[:=]\s*"([^"]+)"', first) or BY_SOMEBODY.match(first)) and one.kind != "person":
-            said = {hit[1].lower()} | ({" ".join(hit[1].lower().split()[-n:]) for n in (1, 2)} if hit.re is BY_SOMEBODY else set())  # "before Judge Harrow" is before Harrow, too
+            said = {hit[1].lower(), re.sub(r"^(?:the|an?|his|her|their)\s+", "", hit[1].lower())} | ({" ".join(hit[1].lower().split()[-n:]) for n in (1, 2)} if hit.re is BY_SOMEBODY else set())  # "before Judge Harrow" is before Harrow, too
             who = next((each for each in some if each.many and said & made_with(each)), None) or next((each for each in some if each is not one and each.kind == "thing" and hit[1].lower() in map(str.lower, re.findall(r'^make_\w+\([^\n]*?\bname="([^"]+)"', each.how))), None)
             if who and own(who) > own(one):  # a rack beside the Weapon Stall: first the stall
                 beside[one] = who

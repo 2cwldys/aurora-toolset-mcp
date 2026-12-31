@@ -51,7 +51,7 @@ DRAWN = re.compile(r"\b(?:coasts?|shores?|beach(?:es)?|cliffs?|bridges?|gorges?|
 HOLDS = re.compile(r"(?:\s+(?:serves?|is used)\s+as\s+(?:an?\s+)?[\w-]+)?\s*:", re.I)  # "A temple serves as a hospital: ten beds, .." tells what is inside
 THERE = re.compile(r"\s*(?:there|in it|in there)\s+(?:sits?|stands?|lies?|waits?|sleeps?|lives?|hangs?|works?)\b", re.I)  # "a trapdoor leads to a cellar with ropes. There sits a pale woman"
 PART_OF = re.compile(r"(?P<part>gates?|walls?|yards?|(?:court|church)yards?|gardens?|parks?|roofs?|grounds|edge|foot|middle|cent(?:er|re))\s+of\s+(?:the|an?)\s+(?P<whole>[\w'’ -]+)", re.I)  # "the gate of a castle"
-INTO = re.compile(r"(?:^|(?<=[.;!?\n]))\s*(?:(?P<how>inside|in|within|at|on)\s+(?:the|its|this|that|an?)\s+(?P<what>[\w'’ -]+?)(?=\s*[,:]|\s+(?:the|an?|there|two|three|four|five|six|some|is|are|sits?|stands?|lies?|lives?|burns?|\w+ed)\b)|(?P<out>outside)\b(?!\s+(?:of|the)\b))", re.I)
+INTO = re.compile(r"(?:^|(?<=[.;!?\n]))\s*(?:(?P<how>inside|in|within|at|on)\s+(?:the|its|this|that|an?)\s+(?P<what>[\w'’ -]+?)(?=\s*[,:]|\s+(?:(?:by|at|on|near|beside|behind|below|under|before|next to)\s+)?(?:the|an?|there|two|three|four|five|six|some|is|are|sits?|stands?|lies?|lives?|burns?|\w+ed)\b)|(?P<out>outside)\b(?!\s+(?:of|the)\b))", re.I)
 LEVEL = re.compile(r"\b(?P<up>above|upstairs|on the (?:first|upper) (?:level|floor))\s*[:,]|\b(?P<down>below|downstairs|deeper down|on the (?:second|lower) (?:level|floor))\s*[:,]", re.I)
 BOTH = re.compile(r"(?:^|(?<=[,;:.!?\n]))\s*(?:and\s+)?(?:(?P<up>above|upstairs)|(?P<down>below|downstairs|underneath))\s*(?:[,:]|(?=\s(?:(?:is|are|lies?)\s+)?(?:the|an?|two|three|four|five|six)\s))", re.I)  # "above a camp with three tents, below a temple"
 ENTERED = re.compile(r"(?:(?!\bwhere\b)[^.;:!?\n])*?\b(?:(?:one|you|we|they|(?:the )?players?|people|somebody|anybody)\s+(?:can|may|could|shall|should)\s+(?:also\s+)?(?:enter|visit|(?:go|walk|get|step|look)\s+in(?:to|side)?)|(?:can|may) be entered)\b", re.I)  # a house that is a place of its own
@@ -541,9 +541,11 @@ def belongs(wish, those):
     rooms = [room.start("at") for room in IN_ITS_ROOM.finditer(wish) if around_it and not any(room["room"].lower().split()[-1] in one.words.lower().split() for one in those)]
     for begin, end in sentences(wish):
         hit = INTO.match(wish, begin)
-        if main.outside and not main.level and (site := next((one for one in those if one is not main and not one.outside and one.of.startswith(f"{main.name} > ") and (begin <= one.start < end and WITH_WHOM.match(wish, one.end) or (one.end < begin or begin <= one.start < end and re.match(r"the\b", one.words, re.I)) and not hit and in_there(wish, begin, one.words.split()[-1], end))), None)):
-            its = [(site.end, WITH_WHOM.match(wish, site.end).end())] if begin <= site.start < end and WITH_WHOM.match(wish, site.end) else in_there(wish, begin, site.words.split()[-1], end)
-            spans += [span for (a, b), after in zip(its, [*(a for a, _ in its[1:]), end]) for span in ((a, b, site.name), (b, after, here))]
+        inner = [one for one in those if one is not main and not one.outside and one.of.startswith(f"{main.name} > ")] if main.outside and not main.level else ()
+        its = [(one.end, WITH_WHOM.match(wish, one.end).end(), one.name) for one in inner if begin <= one.start < end and WITH_WHOM.match(wish, one.end)]
+        its += [(a, b, one.name) for one in inner if not hit and (one.end < begin or begin <= one.start < end and re.match(r"the\b", one.words, re.I)) for a, b in in_there(wish, begin, one.words.split()[-1], end)]
+        if its := [one for n, one in enumerate(sorted(its)) if all(one[0] >= other[1] for other in sorted(its)[:n])]:  # "a smith works in the smithy, and in the hut lives a witch" are two of them
+            spans += [span for (a, b, name), after in zip(its, [*(a for a, *_ in its[1:]), end]) for span in ((a, b, name), (b, after, here))]
             spans.append((begin, its[0][0], here))  # "A guard stands at the well, and a cook works in the inn"
             continue
         inside = [(at, main.name) for at in rooms if begin <= at < end]
@@ -725,19 +727,24 @@ def is_its_rooms(words, has):
     return any(re.search(rf"\b(?:{house})$", re.split(r"\s+(?:of|in|on|at|by|near)\s", words)[0], re.I) and re.search(rf"\b(?:{main})\b", has, re.I) for house, main in MAIN)
 
 
-GROUNDS = {"path": r"(?:foot ?)?paths?|trails?", "road": r"roads?|roadside|wayside", "pond": r"ponds?", "lake": r"lakes?", "stream": r"streams?|brooks?|creeks?", "river": r"rivers?"}
-OF_ONE_KIND = (r"\b(?:paths?|trails?|roads?|roadside|wayside|streets?|lanes?|crossroads?)\b", r"\b(?:ponds?|lakes?|streams?|brooks?|creeks?|rivers?|water|seas?|oceans?|coasts?|shores?|beach(?:es)?|harbou?rs?|ports?|docks?|quays?|piers?|swamps?|marsh(?:es)?|oas[ie]s|islands?|canals?|waterfalls?)\b")
+GROUNDS = {"path": r"(?:foot ?)?paths?|trails?", "road": r"roads?|roadside|wayside", "pond": r"ponds?", "lake": r"lakes?", "stream": r"streams?|brooks?|creeks?", "river": r"rivers?", "gate": r"(?:(?:city|town|village) )?gates?"}
+WALLED = re.compile(r"\b(?:city|town|village|hamlet|settlement)\b", re.I)  # who guards "the gate" of one means that of the place. A garden or a castle has one of its own
+OF_ONE_KIND = (r"\b(?:paths?|trails?|roads?|roadside|wayside|streets?|lanes?|crossroads?)\b", r"\b(?:ponds?|lakes?|streams?|brooks?|creeks?|rivers?|water|seas?|oceans?|coasts?|shores?|beach(?:es)?|harbou?rs?|ports?|docks?|quays?|piers?|swamps?|marsh(?:es)?|oas[ie]s|islands?|canals?|waterfalls?)\b", r"\bgates?\b")
 BY_THE = re.compile(rf"\b(?:by|at|beside|near|next to|along|on|in|into|down|up|across|over|around|behind|before)\s+the\s+(?:(?:very\s+)?(?:edge|side|bank|shore|middle)s?\s+of\s+the\s+)?(?:(?!(?:and|or|of)\b)[\w'’-]+\s+)?(?:{'|'.join(f'(?P<{word}>{said})' for word, said in GROUNDS.items())})(?![\w'’-]|\s+(?:house|bed|barrel|mill|wheel|gate|sign|lamp|inn|bridge)s?\b)", re.I)
 
 
-def in_passing(wish, site, where):
+def in_passing(wish, site, where, those=()):
     """[(what, start, end)] of the ground of a place that is only named because something is there: "two wolves wait by the path". Somebody has to lay that path. where: see belongs"""
     out = []
+    front = "|".join(re.escape(one.words.split()[-1]) for one in those if not one.outside and one.of.startswith(f"{site.name} > "))
+    its = lambda at: where(at) == site.name or front and re.search(rf"\b(?:in|inside|of|to|from)\s+(?:the|an?|his|her|their)\s+(?:[\w'’-]+\s+)?(?:{front})\s+$", wish[:at], re.I)  # "lives in the hut by the pond": she is inside, and the pond isn't
     for hit in BY_THE.finditer(wish) if site.outside else ():
         what = next(word for word, said in hit.groupdict().items() if said)
         kind = next(kind for kind in OF_ONE_KIND if re.search(kind, what))
         begin = clause_from(wish, hit.start())
-        if where(hit.start()) == site.name and not SAID_OF.search(wish[begin:hit.start()]) and not any(re.search(kind, one[0]) for one in out) and not re.search(kind, f"{site.words} {site.name}", re.I):
+        if what == "gate" and not WALLED.search(f"{site.words} {site.name}"):
+            continue
+        if its(hit.start()) and not SAID_OF.search(wish[begin:hit.start()]) and not any(re.search(kind, one[0]) for one in out) and not re.search(kind, f"{site.words} {site.name}", re.I):
             out.append((what, hit.start(), hit.end()))
     return out
 
@@ -891,7 +898,7 @@ def settles(wish, some):
     if those[0].level:  # the evening and the mist are on each floor, whichever was named last
         placed = [one._replace(place="") if one.kind == "mood" and "make_sound" not in one.how and WEATHER.search(one.words) and re.match(r"\s*it(?:'s| is| was)\b", wish[max((begin for begin, _ in sentences(wish) if begin <= one.start), default=0):], re.I) else one for one in placed]
     whole = [one for one in placed if not one.place]
-    out, ground = [], {site.name: in_passing(wish, site, place) for site in those} if not ships.spoken_of(wish) else {}
+    out, ground = [], {site.name: in_passing(wish, site, place, those) for site in those} if not ships.spoken_of(wish) else {}
     for n, site in enumerate(those):
         mine = [one for one in placed if one.place == site.name] + (whole if site.level < 2 or not site.level else [one for one in whole if one.kind == "mood"]) + ([one for one in both if "make_sound" not in one.how] if yard and site.name == inner else [])
         how = call(wish, site, mine, [door for other in those for of, _, door in [other.of.partition(" > ")] if of == site.name], [word for word, *_ in ground.get(site.name, ())])
