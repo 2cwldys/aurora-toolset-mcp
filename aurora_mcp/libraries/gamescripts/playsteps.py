@@ -25,6 +25,7 @@ DEEDS = (  # what a step says -> what is done. The first that fits counts
     (r"(?:take|loot) (?:all|everything)(?: .+)?", "all"), (r"buy (.+)", "buy"), (r"(?:close|leave|end|bye|goodbye|say goodbye)(?: (?:it|now|the (?:(shop|store)|talk|conversation)))?", "leave"), (r"(?:close|shut) (.+)", "close"),
     (r"(?:go|walk|travel) (?:to|into|in|through|down to|up to|back to) (.+)", "go"), (r"(?:leave|exit) (.+)", "nowhere"),
     (r"(?:attack|fight|kill|slay|defeat|smash|bash|break|destroy) (?:with |against )?(.+)", "fight"), (r"(?:lose|die|fall) (?:the fight |a fight )?(?:to|against|with|by) (.+)", "lose"), (r"((?:sell|cast|rest|sleep|equip|wear|wield|drop|give|steal|pickpocket|disarm|sneak|jump|follow)\b.*)", "unplayed"),
+    (r"(?:look at|examine|inspect) (.+)", "look"),
     (r"(?:get|find|fetch|collect|gather) (all |every |each |\d+ )?(.+)", "get"), (r"(?:step|walk|run) (?:on|onto|over) (.+)", "step"), (r"take (.+)", "take"), (r"loot (.+)", "loot"), (r"(?:open|search|look in|look into|use|click|click on|pull|push|unlock|read|try|touch|pick up) (.+)", "use"))
 KINDS = {"talk": ("creature",), "step": ("trigger", "encounter"), "use": ("placeable", "door", "creature", "item"), "take": ("item",), "fight": ("creature", "placeable", "door")}
 KINDS["lose"] = ("creature",)
@@ -147,7 +148,7 @@ class Steps:
         found = self.named(words, kinds, dead=dead)
         if not found:
             if any(fitting(words, [item.name, item.tag]) is not None for item in self.world.player.items if not item.gone):
-                raise Undone(f'"{plain(words)}" is in the bag. What an item does when somebody uses it isn\'t played')
+                raise Undone(f'"{plain(words)}" is in the bag, and that can only be done with what is here')
             raise Undone(f'nobody and nothing here is called "{words.strip(QUOTE)}". {self.around(kinds)}')
         why = ""
         for key, one in found:
@@ -221,8 +222,28 @@ class Steps:
             return self.use(words)
         self.on("uses", *self.one(words, KINDS["talk"]))
 
+    def carried(self, words):
+        """The place of what is called so in the bag, or None"""
+        return fitting(words, [name for name, _ in self.now["items"]])
+
+    def look(self, words):
+        """What stands on something: in the bag, or here"""
+        n = self.carried(words)
+        about = self.now["uses"][n][1] if n is not None else self.world.about(self.one(words, KINDS["use"])[1])
+        self.lines.append(f"  It says: {' '.join(about.split())}" if about.strip() else "  Nothing stands on it.")
+
     def use(self, words):
-        self.touch(*self.one(words, KINDS["use"]))
+        """Something here, or else something of the bag, on themselves or on somebody"""
+        here = self.named(words, KINDS["use"])
+        for what, on in [] if here else [(words, "")] + [(words[:hit.start()], words[hit.end():]) for hit in re.finditer(r"\s+(?:on|at|with)\s+", words, re.I)]:
+            if (n := self.carried(what)) is None:
+                continue
+            if not on or self.now["uses"][n][0] != "other":
+                return self.deed("employs", n)
+            key, one = self.one(on, KINDS["use"])
+            self.walks(key, one)
+            return self.deed("employs", n, key)
+        return self.touch(*self.one(words, KINDS["use"]))
 
     def touch(self, key, one):
         if one.kind == "placeable" and (int((row := self.world.row(one)).get("Static", 0) or 0) or not int(row.get("Useable", 0) or 0)):

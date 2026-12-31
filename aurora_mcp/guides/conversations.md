@@ -74,6 +74,7 @@ people, things, tags and areas. A number is the answer they give, "say WORDS" do
 - Of several with one name it takes the nearest to which a way leads, and names the tags of the others. A name with a comma, or `"in quotes"`, is one name.
 - `"play on: 2"` goes on in the same game, also after you changed something. All that they did stays done. The gold with which they begin belongs to the beginning: `"play: with 5 gold, ..."`.
 - **`get the silver ring`** takes it wherever it is: from the ground, out of a chest, or from an enemy whom they beat for it. `get all wolf pelt` takes all of a kind.
+- **What is in the bag:** `use Little Bell` or `use Fairy Dust on Tom` runs the module's OnActivateItem, `look at Little Bell` reads what stands on it. "can't be used" means that it has no power such as Unique Power Self Only.
 - **`at level 5`** at the beginning says how far they are, `with 500 gold` how rich.
 - **Who comes along** (`talk to Daughter, say Come with me.`) goes through each door with them, until a line or a script lets them stay.
 - **Fight:** `attack NAME`, or `kill all enemies` for those of this area, `kill all wolves` for those of a kind. They win, unless you say `lose to NAME`. Nobody throws dice: what counts is what hangs at it. The scripts at OnAttacked, OnDamaged and OnDeath run, the dead leave

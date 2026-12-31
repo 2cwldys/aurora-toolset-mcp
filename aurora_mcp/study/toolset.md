@@ -253,7 +253,8 @@ One module, all in one go: play, [say what is missing](#say-it-to-your-agent-fro
 
 | Look at | What it tells |
 |---|---|
-| **Bag**, **Journal** | What you carry, and your quests as players read them |
+| **Bag** | What you carry. **Look** shows what stands on a thing, **Use** does what the module's script for used items does with it: a book opens, dust falls on whom you choose |
+| **Journal** | Your quests as players read them |
 | **Behind it** | What no player sees: which variable was set, which script gave what. This is where you find out why something doesn't happen |
 | **What if?**, below it | How much gold you begin with and what the dice show: another answer, and all you did is played again with it. Whether you win your fights counts from the next one on, and what you have won stays won |
 | **Do enemies attack you by themselves?**, there too | They don't at first, so you can build beside a dragon. With a tick whoever sees you comes running and fights, as in the game. You run a little faster than they do |

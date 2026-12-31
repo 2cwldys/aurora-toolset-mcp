@@ -3761,6 +3761,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **The book that a script had just given was taken away again, and only in Play** (`gamescripts/playthrough.py: _GetItemPossessor`): a script that asks who has the item got "nobody", for that
+  question was unknown there and an unknown one is answered with no. In the game it was right. A function that gives an answer about something that Play keeps itself (who has what, what stands on it,
+  which item is used) has to be answered from there. Test: `test_playthrough.Plays.test_a_thing_of_the_bag_is_used_and_the_module_hears_of_it`. - **The small game of the tests ran a ready script, and
+  nothing happened** (`toolset/test_by_hand.py`): a compiled script knows the functions of the game by their numbers, and the small game has fewer, so its numbers are others. A test that puts a script
+  of ours into it compiles the source for it. Test: `test_by_hand.ByHand.test_somebody_looks_at_a_thing_of_the_bag_and_uses_it`.
 - **A line that stays for nine seconds was read after ten** (`toolset/with_tells.mjs: shown`): the test waited until "Claude has heard it" stood there and asked for the line then. GitHub's computer
   took longer for the way back, and the line said again who is there: red on main after it was green twice. What stays only for a while is read in the same moment in which it is seen. Test:
   `test_by_hand.ByHand.test_somebody_tells_their_agents_what_they_want`.

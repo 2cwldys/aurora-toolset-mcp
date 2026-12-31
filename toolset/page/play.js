@@ -751,15 +751,23 @@ export class Play {
     const none = (words) => box.append(element('p', words, { className: 'note' }));
     if (this.open === 'around') {
       const all = this.usable().sort((a, b) => a[3] - b[3]).slice(0, 40), list = element('ol', undefined, { className: 'answers' });
+      const n = this.aims; // the thing of the bag that is to be used on one of these
+      if (n !== undefined) none(`Use ${now?.items?.[n]?.[0] ?? 'it'} on what?`);
       for (const one of all) {
-        const row = element('li'), button = this.button(this.called(one), () => { this.open = ''; this.draw(); this.uses(one[0]); });
+        const row = element('li'), button = this.button(this.called(one), () => { this.open = ''; this.aims = undefined; this.draw(); if (n === undefined) this.uses(one[0]); else this.deed('employs', n, one[0]); });
         button.append(element('em', `${Math.max(1, Math.round(one[3]))} m`));
         row.append(button);
         list.append(row);
       }
       if (all.length) box.append(list); else none('Nothing here can be used, and nobody is here to talk to.');
     } else if (this.open === 'bag') {
-      for (const [name, many] of now?.items ?? []) box.append(element('p', many > 1 ? `${name} (${many})` : name));
+      for (const [n, [name, many]] of (now?.items ?? []).entries()) {
+        const row = element('p', many > 1 ? `${name} (${many})` : name), [how, about] = now.uses?.[n] ?? ['', ''];
+        if (how) row.append(' ', this.button('Use', () => { this.open = how === 'other' ? 'around' : ''; this.aims = how === 'other' ? n : undefined; this.draw(); if (how === 'self') this.deed('employs', n); }));
+        if (about.trim()) row.append(' ', this.button(this.looks === name ? 'Put away' : 'Look', () => { this.looks = this.looks === name ? '' : name; this.draw(); }));
+        box.append(row);
+        if (about.trim() && this.looks === name) for (const line of about.split('\n').filter((one) => one.trim())) box.append(element('p', line, { className: 'note' }));
+      }
       if (!now?.items?.length) none('You carry nothing yet.');
     } else if (this.open === 'journal') {
       for (const [name, words, over] of now?.quests ?? []) box.append(element('h3', over ? `${name} (done)` : name), element('p', words));
@@ -778,7 +786,7 @@ export class Play {
     const talk = this.now?.talk;
     if (!talk) return [];
     const box = element('div', undefined, { className: 'speaks' }), list = element('ol', undefined, { className: 'answers' });
-    box.append(element('b', talk.says?.who || talk.who), element('p', talk.says?.words || '...'), list);
+    box.append(element('b', (talk.says?.who || talk.who).replace(/^you$/, 'You')), element('p', talk.says?.words || '...'), list);
     for (const { way, words } of talk.open) { const row = element('li'); row.append(this.button(words || 'Continue', () => this.deed('says', way))); list.append(row); }
     if (!talk.open.length) { const row = element('li'); row.append(this.button('(the talk ends)', () => this.deed('ends'))); list.append(row); }
     if (talk.hidden) box.append(element('p', talk.hidden === 1 ? 'One answer is hidden: its condition says no.' : `${talk.hidden} answers are hidden: their conditions say no.`, { className: 'note' }));

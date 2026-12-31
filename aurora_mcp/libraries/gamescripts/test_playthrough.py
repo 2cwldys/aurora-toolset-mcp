@@ -238,6 +238,43 @@ class Plays(unittest.TestCase):
         self.assertEqual(heard(["steps", "hall/trigger/0", 5, 4]), ["Come again", "Welcome in"], "who goes on closes the chest")
         self.assertEqual(heard(["closes"]), ["Come again"])
 
+    def of_the_bag(self, **more):
+        """Three things lie in the hall: one used on oneself, one on somebody else and only once, and the key, which is only looked at"""
+        casts = lambda what, often: gff.List([gff.Struct(0, PropertyName=gff.Word(15), Subtype=gff.Word(what), CostValue=gff.Word(often))])
+        its = lambda tag, name, **own: thing(tag, LocalizedName=in_words(name), **own)
+        self.now["nwscript.nss"] += b"object GetItemActivated();\nobject GetItemActivator();\nobject GetItemActivatedTarget();\nobject GetItemPossessor(object oItem);\nstring GetDescription(object o, int bOriginal=FALSE);\nvoid SetDescription(object o, string s=\"\");\n"
+        self.now["nwscript.nss"] += b"" if b"string GetName(" in self.now["nwscript.nss"] else b"string GetName(object o, int bOriginal=FALSE);\n"
+        self.now.update(rooms(List=[its("BELL", "Little bell", PropertiesList=casts(335, 13), DescIdentified=in_words("It calls the cat.")), its("DUST", "Fairy dust", PropertiesList=casts(329, 1)), its("KEY", "Rusty key")], **more))
+        self.play(*(["uses", f"hall/item/{n}", 5, 4] for n in range(3)))
+
+    def test_a_thing_of_the_bag_is_used_and_the_module_hears_of_it(self):
+        self.now["module.ifo"] = gff_of(b"IFO ", Mod_OnActvtItem=gff.ResRef("rings"))
+        self.of_the_bag()
+        self.hangs(rings="""object o = GetItemActivated(); SpeakString(GetName(o) + (GetItemPossessor(o) == GetItemActivator() ? " is theirs, " : " is nobody's, ") + (GetItemActivatedTarget() == GetItemActivator() ? "at themselves" : "at " + GetName(GetItemActivatedTarget())));
+                            SetDescription(o, GetDescription(o) + " It has rung.");""")
+        had = self.play()
+        self.assertEqual(([name for name, _ in had["items"]], had["uses"]), (["Little bell", "Fairy dust", "Rusty key"], [["self", "It calls the cat."], ["other", ""], ["", ""]]))
+        said = self.play(["employs", 0])
+        self.assertIn("Little bell is theirs, at themselves", " ".join(self.words(said)))
+        self.assertEqual(said["uses"][0], ["self", "It calls the cat. It has rung."])
+        said = self.play(["employs", 1, "hall/creature/1"])
+        self.assertIn("Fairy dust is theirs, at Tom", " ".join(self.words(said)))
+        self.assertEqual([name for name, _ in said["items"]], ["Little bell", "Rusty key"], "it can be used once")
+        self.assertIn("can't be used", " ".join(self.words(self.play(["employs", 1]))))
+        self.assertEqual(self.words(self.play(["employs", 7])), [])
+
+    def test_what_no_script_hears_of_says_so(self):
+        self.of_the_bag()
+        self.assertIn("no script of the module hangs at OnActivateItem", " ".join(self.words(self.play(["employs", 0]))))
+
+    def test_a_book_opens_a_talk_with_oneself(self):
+        self.now["module.ifo"] = gff_of(b"IFO ", Mod_OnActvtItem=gff.ResRef("reads"))
+        self.of_the_bag()
+        self.now["nwscript.nss"] += b"void ActionStartConversation(object o, string s=\"\", int bPrivate=FALSE, int bHello=TRUE);\n" if b"void ActionStartConversation(" not in self.now["nwscript.nss"] else b""
+        self.hangs(reads='object oPC = GetItemActivator(); AssignCommand(oPC, ActionStartConversation(oPC, "bed", TRUE, FALSE));')
+        said = self.play(["employs", 0])
+        self.assertEqual((said["talk"]["who"], said["talk"]["says"]["words"]), ("you", "A bed? It is 60 gold."))
+
     def test_what_a_script_puts_into_a_shop_is_for_sale_and_the_talk_goes_on_beside_it(self):
         self.hangs(sells='CreateItemOnObject("zz_potion", GetObjectByTag("GOODS")); OpenStore(GetObjectByTag("GOODS"), GetPCSpeaker());')
         self.now.update(rooms(StoreList=[thing("GOODS", LocName=in_words("Shop"))]))
