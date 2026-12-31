@@ -3830,6 +3830,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **No wave of an ambush ever came in Play** (`libraries/gamescripts/playthrough.py`: `beats`): time went by with the heartbeat of the module alone, and `au_ambush` sends the next group from the heartbeat of its trigger. After
+  "kill all enemies, wait 15 seconds" nobody came, so a fight could be called won that had not begun. The triggers where the player is have their heartbeat now. *A script that nothing calls is as good as none.* Test:
+  `test_playsteps.Told.test_a_trigger_is_looked_after_while_time_goes_by`.
 - **Play walked through a locked door** (`libraries/gamescripts/playsteps.py`: `reach`, `ways.py`: `between`): only the door that somebody went to was asked whether it is locked. "go to Rat Hollow" led through the locked
   storeroom door before the lever had been pulled, and said "You come to Rat Hollow": a quest behind a locked door with no key would have passed its test. The way is looked for past none of the doors that are locked, and
   what stops it is named. Whoever goes to a locked door stands before it, for in the doorway nobody can tell on which side they are. *What a way-finder calls ground, a game can have shut.* Tests:
