@@ -69,10 +69,16 @@ class Heard(unittest.TestCase):
 
     def test_where_a_thing_stands_is_heard(self):
         for wish, words, what in (("A forest with a path. A signpost stands by the path.", "by the path", "A signpost by the path"), ("A village with a stream. A statue stands in the water.", "in the water", "A statue in the water"),
-                                  ("A forest with a path. By the path stands a signpost.", "By the path", "a signpost by the path")):
+                                  ("A forest with a path. By the path stands a barrel.", "By the path", "a barrel by the path")):
             kind, about, how = self.ways(wish)[words]
-            self.assertEqual((kind, how), ("thing", f'furnish(area="AREA", what="{what}")'), wish)
+            self.assertIn((kind, how), [("thing", f'furnish(area="AREA", what="{what}")'), ("thing", f'make_thing(what="{what}", area="AREA")')], wish)  # without the game nobody has a signpost ready
             self.assertIn(about, self.ways(wish))
+
+    def test_what_another_library_has_heard_stands_there_too(self):
+        """"A snowman stands by the lake": make_thing has the snowman, and nobody asked where it stood"""
+        ways = self.ways("A village with a lake. A snowman stands by the lake.")
+        self.assertEqual(ways["A snowman"], ("thing", "", 'make_thing(what="A snowman by the lake", area="AREA")'))
+        self.assertEqual(ways["by the lake"], ("thing", "A snowman", 'make_thing(what="A snowman by the lake", area="AREA")'))
 
     def test_a_lake_in_a_forest_has_water(self):
         """ The tileset called Forest has a pit instead"""

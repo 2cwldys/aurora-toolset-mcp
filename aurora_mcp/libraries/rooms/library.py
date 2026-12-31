@@ -27,6 +27,6 @@ PLANNERS.append(Planner(rooms.plan, lambda words, tileset: rooms.Wish(words, til
 jobs.MORE.append(ships.launched)
 demands.WHOLE.append(signs.hears)
 demands.HEARS += [fittings.hears, sites.hears, sites.aside, measures.hears, emptied.hears]
-demands.PLACED[:0] = [sites.settles, flooding.settles, wherein.settles]  # before all who want to know in which place somebody is
+demands.PLACED[:0] = [sites.settles, flooding.settles, wherein.settles, fittings.settles]  # before all who want to know in which place somebody is
 demands.MEANT += [fittings.meant_by, ships.meant_by]
 demands.CHECKS += [flooding.checks, wherein.checks, measures.checks, emptied.checks, fittings.checks, ships.checks, sites.checks, signs.checks]

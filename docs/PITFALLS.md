@@ -4541,3 +4541,6 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   for: City Gate" above the line that tells of the gate it built. "A palace gate" was a door with panels and is a gate with its wall now. Tests: `test_a_name_alone_makes_no_gate_and_no_hill`.
 - **"A tower stands on a hill" was the inside of a tower** (`rooms/sites.py`): a building in a land is its inside, for most wishes go on with who is in there. If nothing else is told, the land is what they want to see, with
   the building in it. The country has no hill that can be climbed, and the check says so. Tests: `test_a_building_alone_in_its_land_is_seen_from_outside`.
+- **A place is only heard by the library that has the thing** (`rooms/fittings.py`: `settles`): "a snowman stands by the lake" is heard by things, for `make_thing` makes it, and that library knows no lake. So the place is put
+  into the call once all have heard, whoever heard the thing. The test for it was red on GitHub alone: without the game no signpost is ready, and then `make_thing` has that one, too. A check that shows only its last line
+  hides that. Tests: `test_what_another_library_has_heard_stands_there_too`.
