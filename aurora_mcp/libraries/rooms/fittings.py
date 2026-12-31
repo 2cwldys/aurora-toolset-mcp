@@ -237,13 +237,20 @@ def meant_by(words, files, areas):
 
 def rooms_meant(words, files, areas):
     """The rooms of these words, "the galley", by the name that they were planned with or by what stands in them: their floors"""
-    noun = re.sub(rf"^(?:(?:{demands.FIRST})\s+)+", "", words.lower().strip())
-    if not re.fullmatch(rf"(?:[\w'’-]+\s+){{0,2}}(?:{rooms.KINDS.pattern})", noun, re.I) and not roomsense.name_in(noun) and not re.fullmatch(rf"{roomsense.ANY}|{ships.WITHIN}", noun):
+    noun, counted = re.sub(rf"^(?:(?:{demands.FIRST})\s+)+", "", words.lower().strip()), roomsense.SAID.fullmatch(words.lower().strip())
+    counted = counted if counted and re.fullmatch("|".join((*roomsense.COUNTED, roomsense.WHICH["-1"])), counted["which"] or "") else None  # "the first cave" is one of them
+    if not counted and not re.fullmatch(rf"(?:[\w'’-]+\s+){{0,2}}(?:{rooms.KINDS.pattern})", noun, re.I) and not roomsense.name_in(noun) and not re.fullmatch(rf"{roomsense.ANY}|{ships.WITHIN}", noun):
         return []
     out, plan, recipe = [], plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()), interiors.recipe_of(noun)
     plan.drv.rooms = (getattr(bench.open_now(), "rooms", None) if hasattr(bench, "open_now") else None) or {}
     for area in areas:
         if f"{area}.are" not in files or f"{area}.git" not in files or not plan.tileset(area).interior:
+            continue
+        if counted:
+            try:
+                out += [(area, spot) for spot in ships.grid(plan.room_called(area, words.strip())[1], noun)]
+            except ValueError:  # it has no such room
+                pass
             continue
         every = plan.rooms_in(area)
         names = getattr(every, "names", None) or {}

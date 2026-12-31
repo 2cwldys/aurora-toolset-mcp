@@ -16,6 +16,7 @@ import furniture
 import leftright
 import mimes
 import plans
+import roomsense
 import reacted
 import speaking
 import terrain
@@ -490,6 +491,8 @@ def is_row(spots, many):
 
 def in_full(demand):
     """The same, with what "another" is: "a pupil reads, another sleeps". The call that brings them says it"""
+    if (short := roomsense.OF_SEVERAL.search(demand.words)) and (room := re.search(rf"\bin the {short['which']} ({roomsense.NOUN})(?![\w'’-])", demand.how, re.I)):  # "in the second lies a skeleton": the second cell
+        demand = demand._replace(words=f"{demand.words[:short.end()]} {room[1]}{demand.words[short.end():]}")
     kind = re.search(r'who="(?:[^":]*:\s*)?another\s+([^"\\]*?[\w-]+)', demand.how) if demand.about.lower() in ("another", "another one") else None
     return demand._replace(about=f"a {kind[1]}") if kind else demand
 

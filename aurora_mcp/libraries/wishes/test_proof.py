@@ -135,6 +135,7 @@ class Proof(unittest.TestCase):
             staff = gff.Struct(HAND, LocalizedName=creatures.text("Old Friend"), BaseItem=gff.Int(50))
             self.assertEqual(self.states("a guard with a crook", somebody("Guard", [staff]))[1], ("a crook", "there"))
         self.assertEqual([proof.looks_so("a white wig", ("judge", somebody("Judge", hair=row), {}), ())[0] for row in (2, 1)], [True, False])
+        self.assertEqual([proof.looks_so(words, ("maid", somebody("Maid", hair=row), {}), ())[0] for words in ("white braids", "a white bun") for row in (2, 1)], [True, False] * 2)
         with mock.patch.object(proof.faces, "words_of", lambda body, number: frozenset(["eyepatch"] if number == 7 else ["short"])):
             self.assertEqual([proof.looks_so("She has one eye", ("x", somebody("Olda", head=head), {}), ())[0] for head in (7, 1)], [True, False])
         brooch = gff.Struct(512, LocalizedName=creatures.text("Silver Brooch"), BaseItem=gff.Int(19))

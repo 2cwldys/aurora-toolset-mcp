@@ -23,8 +23,8 @@ def spots(wish, some):
         hit = roomsense.SAID.match(wish, lead.end())
         if hit and (hit["which"] or roomsense.single(hit["noun"].lower()) in known):
             noun, room = roomsense.single(hit["noun"].lower()), hit[0].lower()
-        elif noun and (hit := COUNTED.match(wish, lead.end())):
-            room = f"{hit[0].lower()} {noun}"
+        elif (hit := COUNTED.match(wish, lead.end())) and (noun or roomsense.MORE_THAN_ONE.search(wish[:lead.start()])):
+            room = f"{hit[0].lower()} {noun}" if noun else roomsense.in_which(f"in {hit[0].lower()}", wish[:lead.start()])[len("in "):]
         else:
             continue
         if not any(one.start < hit.end() and lead.start() < one.end and (one.kind not in ("room", "area", "thing") or one.about) for one in some):
@@ -33,7 +33,8 @@ def spots(wish, some):
 
 
 def settles(wish, some):
-    """demands.PLACED: each thing gets the room that its sentence names, behind it or before it"""
+    """demands.PLACED: each thing gets the room that its sentence names, behind it or before it. And "in the second" of three cells becomes "in the second cell" in every call"""
+    some = [one._replace(how=roomsense.in_which(one.how, wish[:one.start])) if one.start > 0 and one.how and roomsense.OF_SEVERAL.search(one.how) else one for one in some]
     if not (those := spots(wish, some)):
         return some
     ends = [0, *(hit.end() for hit in re.finditer(r"[.;!?\n]", wish)), len(wish)]

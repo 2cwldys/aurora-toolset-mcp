@@ -2821,6 +2821,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"In the second" is one of what was counted before.** Behind "a prison with three cells" nobody knew what "in the second lies a skeleton" means: the skeleton lay anywhere, and "the first is
+  flooded" left "first" over. `roomsense.in_which` writes the word into each call, "in the second cell", and the checks ask for exactly that room: "the first cell" was true in any cell
+  (`fittings.rooms_meant`).
 - **"His brother waits outside in a rowboat": he waited beside the altar, and the boat stood in the largest hall.** Only a sentence that began with "Outside" had a place before the house. Now "waits
   outside" makes it, too (`rooms/sites.py WAITS_OUT`): a yard, or a shore if a boat is in the sentence. Whoever comes behind the next ", and" is inside again. And "Outside the Temple" is no temple:
   `insides.fitting` made a hall of it. (`test_sites.py

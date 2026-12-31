@@ -9,6 +9,7 @@ import find_game  # noqa: E402, F401  must come before nwn.environ is used
 
 import demands
 import paper
+import roomsense
 import shelf
 import test_smallgame
 
@@ -26,6 +27,18 @@ def of_things(wish):
 
 
 class Words(unittest.TestCase):
+    def test_which_of_several_rooms(self):
+        """"In the second lies a skeleton" behind "a prison with three cells" was looked for in a thing called second"""
+        wish = "A prison with three cells. In the second lies a skeleton. An old man sits in the first and weeps. A guard walks from the first to the last. An altar stands in the third."
+        with mock.patch.object(fittings, "rows", lambda *_: THINGS):
+            calls = {one.words: one.how.split("\n")[0] for one in demands.heard(wish) if one.start > 20}
+        for words, said in (("a skeleton", "a skeleton lies in the second cell"), ("An old man", "An old man sits in the first cell and weeps"), ("A guard", "A guard walks from the first cell to the last cell"), ("An altar", 'what="An altar", where="the third cell"')):
+            self.assertIn(said, calls[words])
+        self.assertEqual(roomsense.in_which("in the second cell, in the first", "three guards in a hall"), "in the second cell, in the first")  # nobody counted rooms
+        self.assertEqual(roomsense.in_which('make_person(who="a dog in the second one")', "two caves, a hall"), 'make_person(who="a dog in the second cave")')
+        wet = next(one for one in demands.heard("A temple with three chambers. The first is flooded.") if "flooded" in one.words)
+        self.assertEqual((wet.words, wet.how), ("The first is flooded", 'furnish(area="AREA", what="is flooded", where="the first chamber")'))
+
     def test_the_room_stands_behind_it_or_before_it(self):
         call = 'furnish(area="AREA", what="%s", where="%s")'
         for wish, wanted in (("An altar stands in the second room, and two barrels in the third.", {"in the second room": ("An altar", call % ("An altar", "the second room")), "in the third": ("two barrels", call % ("two barrels", "the third room"))}),
@@ -46,6 +59,14 @@ class Words(unittest.TestCase):
 
 
 class OnPaper(unittest.TestCase):
+    def test_the_first_and_the_last_are_not_the_same_room(self):
+        """Whoever waits "in the first cave" was sought by a name that no room has, and "in the first cell" was true in any of the cells"""
+        with paper.opened(test_smallgame.world()) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=10, height=10, rooms="a hall, a chamber")
+            floors = [{(int(one["X"] // 10), int(one["Y"] // 10)) for _, one in fittings.rooms_meant(words, module.files(), ["hall"])} for words in ("the first room", "the last room", "the second cave", "the seventh room")]
+        self.assertTrue(floors[0] and floors[1] and not floors[0] & floors[1])
+        self.assertEqual(floors[2:], [floors[1], set()])
+
     def test_it_counts_where_it_stands(self):
         with paper.opened(test_smallgame.world()) as module:
             module.call("new_area", name="Hall", tileset="tkeep", width=10, height=10, rooms="a hall, a chamber")
