@@ -38,7 +38,7 @@ LISTS = re.compile(r"docs/PITFALLS\.md$|aurora_mcp/(pitfalls\.py|guides/pitfalls
 # A change to one of these needs a note, unless it only touches tests
 CODE = re.compile(r"(aurora_mcp|local_agent|tools|toolset|window|linux|nwntilemaker/tools|nwntilemaker/tilesets|previewer|upscaler|workflow_harness|\.githooks|\.github)/|submodules/[^/]+$|[^/]+\.(cmd|sh|ps1|py|ini)$|patchnotes/[^/]+\.py$|nwntilemaker/[^/]+\.(cmd|ps1|json)$")
 TESTS = re.compile(r"(^|/)(test|tests)/|(^|/)test[_a-z]*\.(py|cjs|cmd)$|/submodules/README")
-NEWER = re.compile(r"^(?:[\w ()-]+: )?[Bb]ump submodules/\S+ from \S+ to \S+\s*$", re.M)  # how dependabot calls it: somebody else's project in its newest state. It is only read here, so nothing has to be told
+NEWER = re.compile(r"^(?:[\w ()-]+: )?[Bb]ump submodules/\S+ from \S+ to \S+(?: \(#\d+\))?\s*$", re.M)  # how dependabot calls it: somebody else's project in its newest state. It is only read here, so nothing has to be told
 START = "<!-- list -->"
 COMMITS, NAMED = "## Commits in it", 61  # from this note on each one names its commits. The older ones were written before that rule
 TOGETHER = re.compile(r"^<!-- together: \S.*-->$", re.M)
@@ -139,7 +139,7 @@ def unexplained(changed, messages):
     """The files that changed without a note. Empty if there is a note, or a reason to leave it out."""
     if any(name.startswith("patchnotes/") and NAME.fullmatch(name.split("/")[-1]) for name in changed):
         return []
-    if re.search(r"^Patch-Notes: skip \S", messages, re.M) or NEWER.match(messages.lstrip()) and all(name.startswith("submodules/") for name in changed):
+    if re.search(r"^Patch-Notes: skip \S", messages, re.M) or NEWER.search(messages) and all(name.startswith("submodules/") for name in changed):
         return []
     return [name for name in changed if CODE.match(name) and not TESTS.search(name)]
 
@@ -320,7 +320,7 @@ def main():
             raise
         print(f"Without git, only the notes themselves are checked ({type(err).__name__})")
     if base := since(args.base or ""):
-        files = unexplained(git("diff", "--name-only", f"{base}...HEAD").split("\n"), git("log", "--format=%B", f"{base}..HEAD"))
+        files = unexplained(git("diff", "--name-only", f"{base}...HEAD").splitlines(), git("log", "--format=%B", f"{base}..HEAD"))
         if files:
             wrong.append("Code changed without a patch note: " + ", ".join(files[:12]) + '\nRun: python patchnotes/notes.py new "Short title"')
     print("\n".join(wrong) or f"{len(notes())} patch notes, all in order")

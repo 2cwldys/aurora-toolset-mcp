@@ -4471,6 +4471,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second one and says nothing. `test_what_changed.py` goes through every file for names that stand twice.
 - **A second try that is red after one second** (`workflow_harness/push_queue.py: once_more`): GitHub keeps what it found of a commit, and whoever asks again reads the old answer. A real second try
   needs another commit, and an empty one is enough: here everything is skipped then, and there all jobs run.
+- **A pull request of Dependabot was red in three jobs** (`leaks.py`, `notes.py`): it signs its commits off with an address of GitHub's, and the secret scan took that for somebody's
+  (`public_on_purpose.txt` names it now, for messages of commits only). And the patch notes looked for Dependabot's title in the first message only, but GitHub tries a pull request as a
+  merge, whose "Merge ... into ..." comes first, and the list of changed files ended with an empty name, which is no submodule. The tests gave the rule tidy lists and were green. A test
+  of what `check` does runs `check`, on a history as GitHub has it (`git fetch origin pull/NUMBER/merge`). Tests: `test_the_merge_that_github_tries_needs_none`,
+  `test_the_sign_off_of_dependabot`.
 - **"Let git bring it together" is wrong once somebody has fetched.** Then their work lies in the folder already, and saving yours over it takes theirs away. What both had last is kept beside the
   module, so both sides are compared with it, field by field, and only the very same field is a question.
 - **A push that changed the docs was red here, because the wiki didn't say the same yet** (`workflow_harness/every_workflow.py`): the wiki is published after the push, so before one it always lags

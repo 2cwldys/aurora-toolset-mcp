@@ -117,6 +117,13 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "reason is missing"):
                 leaks.on_purpose.__wrapped__()
 
+    def test_the_sign_off_of_dependabot(self):
+        """It is in each of its commits, and turned its pull request red. In a file it is still an address, and so is any other in a message"""
+        address = "support" + "@" + "github.com"
+        self.assertEqual(self.kinds(f"Bump x\n\nSigned-off-by: dependabot[bot] <{address}>", "commits/d84203e3"), [])
+        self.assertEqual(self.kinds(address, "docs/a.md"), ["e-mail address"])
+        self.assertEqual(self.kinds(MAIL, "commits/d84203e3"), ["e-mail address"])
+
     def test_the_files_of_git_are_read_once(self):
         """What was left of all of them was copied again for each file: two minutes before each push, and nobody knew why"""
         files = [("a.md", b"one\ntwo\n"), ("empty.md", b""), ("b.png", bytes(range(256)))]

@@ -50,6 +50,11 @@ class Tests(unittest.TestCase):
             said = f"{title}\n\nBumps [submodules/moonglow-toolset](https://github.com/x/y) from `3b21e74` to `acb1bee`.\n"
             self.assertEqual(notes.unexplained(["submodules/moonglow-toolset"], said), [])
             self.assertEqual(notes.unexplained(["submodules/moonglow-toolset", CODE], said), ["submodules/moonglow-toolset", CODE])
+            # GitHub tries a pull request as a merge, and merges it that way: then another message comes first
+            for first in ("Merge d84203e into 29ffc3c", "Merge pull request #2 from x/dependabot/submodules/y"):
+                self.assertEqual(notes.unexplained(["submodules/moonglow-toolset"], f"{first}\n\n{said}"), [])
+                self.assertEqual(notes.unexplained(["submodules/moonglow-toolset", CODE], f"{first}\n\n{said}"), ["submodules/moonglow-toolset", CODE])
+            self.assertEqual(notes.unexplained(["submodules/moonglow-toolset"], f"{title} (#2)\n"), [])  # squashed into one commit on GitHub
         self.assertEqual(notes.unexplained(["submodules/nwnx"], "NWNX for another build of the game"), ["submodules/nwnx"])
 
     def test_nothing_slips_in_with_a_merge(self):
@@ -153,6 +158,37 @@ class Tests(unittest.TestCase):
                     self.assertEqual(notes.main(), 0)
                 self.assertTrue((here / "0061-light-at-night.md").read_text("utf-8").endswith("- Lamps &amp; candles\n- Brighter lamps\n"))
                 self.assertEqual(notes.look(), [])
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_the_merge_that_github_tries_needs_none(self):
+        """check --base on a pull request of dependabot, with what git really answers"""
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            root = Path(folder)
+            here = root / "patchnotes"
+            run = lambda *args: subprocess.run(["git", "-C", folder, "-c", "user.name=x", "-c", "user.email=x@example.com", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=", *args], check=True, capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout.strip()
+
+            def moved(to, message):
+                run("update-index", "--add", "--cacheinfo", f"160000,{to * 40},submodules/theirs")
+                run("commit", "-qm", message)
+
+            def said(base):
+                with mock.patch.object(notes, "ROOT", root), mock.patch.object(notes, "HERE", here), contextlib.redirect_stdout(io.StringIO()) as out, mock.patch.object(sys, "argv", ["notes.py", "check", "--base", base]):
+                    notes.main()
+                return out.getvalue()
+            run("init", "-q", "-b", "main")
+            here.mkdir()
+            (here / "README.md").write_text(notes.START, "utf-8")
+            moved("1", "The start")
+            start = run("rev-parse", "HEAD")
+            run("checkout", "-qb", "theirs")
+            moved("2", "Bump submodules/theirs from `111` to `222`")
+            run("checkout", "-q", "main")
+            run("merge", "-q", "--no-ff", "-m", "Merge 222 into 111", "theirs")
+            self.assertNotIn("Code changed without a patch note", said(start))
+            (root / "limits.ini").write_text("x", "utf-8")
+            run("add", "limits.ini")
+            run("commit", "-qm", "Other limits")
+            self.assertIn("Code changed without a patch note: limits.ini, submodules/theirs\n", said(start))
 
     def test_a_branch_that_was_replaced_is_compared_with_the_main_one(self):
         here = {"origin/main": "bd342d2"}
