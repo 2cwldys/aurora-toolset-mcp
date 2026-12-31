@@ -40,6 +40,17 @@ def every(line):
 
 
 class Settled(unittest.TestCase):
+    def test_who_asks_for_a_thing_wants_to_see_it(self):
+        """"Whoever wants to learn here has to bring Hedda the broken blade" was heard by nobody, and a quest for something that lies in a chest believed each "It is done." """
+        wish = "Hedda is a smith. In the cellar two bears live, and the broken blade lies in a chest behind the barrels. Whoever wants to learn here has to bring Hedda the broken blade."
+        quest, = (one.how for one in self.of(wish, "quest"))
+        for has in ('"text": "I need your help: bring me the broken blade."', '"text": "Here it is.", "if": "has_it", "if_values": {"name": "broken blade"}', '"do": "quest_brought", "do_values": {"takes": "broken blade", "gold": "60"', '"quest": "Broken Blade"', "1: Hedda asked me to bring the broken blade."):
+            self.assertIn(has, quest)
+        self.assertEqual(self.lines(wish)[1:], ["two bears live in the cellar"])  # and they don't lie in the chest
+        for wish in ("Hedda is a smith. Whoever wants to learn here has to bring Hedda the broken blade.", "Hedda is a smith. A silver ring lies in a chest. Whoever wants to learn here must bring Hedda a wolf pelt."):  # nobody could ever show what isn't there
+            quest, = (one.how for one in self.of(wish, "quest"))
+            self.assertTrue('"It is done."' in quest and "has_it" not in quest, wish)
+
     def test_who_is_there_without_a_number(self):
         """"In the cellar giant rats live" was one person called "the cellar giant rats", "children" were one who plays, and the soldiers of "the soldiers sleep there" sleeps"""
         for wish, lines in (("A house. In the cellar giant bears live.", ["two giant bears live in the cellar"]), ("A house. On the roof trolls sit.", ["two trolls sit on the roof"]), ("In the hall grumpy cooks work.", ["two grumpy cooks work in the hall"]), ("A fort. At the gate three old guards stand.", ["three old guards stand at the gate"]), ("A fort. At the gate guards stand.", ["two guards stand at the gate"]),

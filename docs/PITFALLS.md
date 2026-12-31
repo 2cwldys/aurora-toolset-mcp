@@ -1345,6 +1345,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **What is told of a thing isn't told of who stands before it.** In "giant rats live there, and the blade lies in a chest behind the barrels" the rats were sent into the chest. `demands.STANDS_THERE`
+  ends the words about somebody where "the" or "his" and a thing begin that lies, hangs, leans or is hidden somewhere. And "the blade lies in a chest" says the same as "in the chest lies the blade":
+  `stash.LYING` hears it.
 - **Where the place ends and who is there begins.** "In the cellar giant rats live" has no number and no article between the two, and one person called "the cellar giant rats" was made.
   `whoswho.THERE_FIRST` knows the words for places and puts a comma between them. A place that stands before the next one, "and in the yard, children play", is the next one's (`cast.PLACED_FIRST`),
   and no joint stays behind the deed when a place is put there.
@@ -2299,6 +2302,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **Who asks for a thing has to look whether the player has it.** The answer "It is done." was enough for each quest that begins with "bring me", also when the thing lay in a chest of the same wish.
+  `telling.lies_ready` finds it there by its last word, `has_it` looks for its name in the pack, and `quest_brought` takes it before it pays. Where nothing of that name was asked for, the old answer
+  stays: else nobody could ever end the quest.
 - **"Two giant rats" were two hill giants.** The reader of creatures takes the longest name first and then the first word that ends a name of the palette, and "giant" ends "Hill Giant". A word for a
   size before an animal is no creature: "giant", "huge" and "monstrous" take the dire one of that animal if the palette has one, else the animal itself (`people.LARGE`, `Reader.monster`).
 - **Who fights for practice strikes by a movement that takes another one's place.** No function of the game shows a stroke without a real attack, so "three orcs fight each other" only stood there.

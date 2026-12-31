@@ -35,6 +35,11 @@ SCRIPTS = {
     "quest_gift": 'void main()\n{\n    // The parameters: gold, xp and item, the file name of what they get\n    object oPC = GetPCSpeaker();\n    if (GetScriptParam("item") != "") CreateItemOnObject(GetScriptParam("item"), oPC);\n'
                   '    GiveGoldToCreature(oPC, StringToInt(GetScriptParam("gold")));\n    GiveXPToCreature(oPC, StringToInt(GetScriptParam("xp")));\n}\n',
     "foe_is_dead": 'int StartingConditional()\n{\n    // The parameter: tag, of whoever has to be dead or gone\n    object oFoe = GetObjectByTag(GetScriptParam("tag"));\n    return !GetIsObjectValid(oFoe) || GetIsDead(oFoe);\n}\n',
+    "has_it": 'int StartingConditional()\n{\n    // The parameter: name, a part of the name of what they have to carry\n    object oItem = GetFirstItemInInventory(GetPCSpeaker());\n    while (GetIsObjectValid(oItem))\n    {\n'
+              '        if (FindSubString(GetStringLowerCase(GetName(oItem)), GetScriptParam("name")) >= 0) return TRUE;\n        oItem = GetNextItemInInventory(GetPCSpeaker());\n    }\n    return FALSE;\n}\n',
+    "quest_brought": 'void main()\n{\n    // The parameters: takes, a part of the name of what they hand over, then gold, xp and item, the file name of what they get\n    object oPC = GetPCSpeaker();\n    object oItem = GetFirstItemInInventory(oPC);\n'
+                     '    while (GetIsObjectValid(oItem) && FindSubString(GetStringLowerCase(GetName(oItem)), GetScriptParam("takes")) < 0) oItem = GetNextItemInInventory(oPC);\n    if (GetIsObjectValid(oItem)) DestroyObject(oItem);\n'
+                     '    if (GetScriptParam("item") != "") CreateItemOnObject(GetScriptParam("item"), oPC);\n    GiveGoldToCreature(oPC, StringToInt(GetScriptParam("gold")));\n    GiveXPToCreature(oPC, StringToInt(GetScriptParam("xp")));\n}\n',
     "let_go": 'void main()\n{\n    // The parameter: tag, of who may go. They leave by the nearest door\n    object oWho = GetNearestObjectByTag(GetScriptParam("tag"));\n    if (!GetIsObjectValid(oWho)) return;\n'
               '    object oDoor = GetNearestObject(OBJECT_TYPE_DOOR, oWho);\n    AssignCommand(oWho, ClearAllActions(TRUE));\n    AssignCommand(oWho, ActionMoveToObject(oDoor, TRUE));\n    DestroyObject(oWho, 8.0);\n}\n'}
 
@@ -288,6 +293,18 @@ def who_asks(wish, start, folk):
 KILLS = re.compile(r"(?:kill|slay|defeat|drive|stop|fight|hunt|destroy)\b", re.I)
 
 
+FETCHES = re.compile(r"(?:bring|fetch|find|return|recover|retrieve|get|give|steal|deliver)\b(?:\s+(?:back|me|us|him|her|them))*\s+(?:back\s+)?(?P<what>(?:an?|the|my|our|his|her|their)\s+[\w'’ -]+?)(?=\s+(?:from|out|in|that|which|to|back|before|for)\b|\s*[,.;:]|\s*$)", re.I)
+IN_A_CHEST = re.compile(r"\b(?:an?|the)\s+(?P<what>[\w'’-]+(?:\s+(?!(?:and|that|which|from|to|about|of|lies?|lay|is|are|rests?|waits?|hidden)\b)[\w'’-]+)*)", re.I)
+
+
+def lies_ready(task, some):
+    """What the player has to bring, by the name under which it lies in a chest of the same wish: "the blade lies in a chest" makes a Blade, and who asks for the broken blade wants to see that one"""
+    its = FETCHES.match(task)
+    noun = its and furniture.one_of(its["what"].lower().split()[-1])
+    loot = [hit["what"].lower() for one in some if its and one.kind == "loot" and one.many and " holds " in one.how for hit in IN_A_CHEST.finditer(one.words)]
+    return next((what for what in loot if furniture.one_of(what.split()[-1]) == noun), "")
+
+
 def favor(wish, some, talk_of, folk, one):
     """The quest of a favor that somebody asks: what they want, yes or no, "is it done?", and what one gets for it"""
     said = next(iter(favors.favor(wish, one.start)), None)
@@ -297,26 +314,31 @@ def favor(wish, some, talk_of, folk, one):
         giver = next((other for other in inside if re.search(rf"\b(?:{'|'.join(map(re.escape, demands.known_by(other.words)))})\b", said.task, re.I) and not KILLS.match(said.task)), None) or next((other for other in inside if not talk_of(other).starts), None)
     if not giver or talk_of(giver).starts:  # one errand for each of them
         return None
-    talk, woman = talk_of(giver), bool(WOMAN.search(f"{giver.words} {(giver.how or '')[:90]}"))
-    task, title = favors.spoken(re.sub(rf"(?<=\s)(?:the|an?)\s+(?:{'|'.join(map(re.escape, demands.known_by(giver.words)))})(?=\s+(?:the|an?|his|her|some|\d)\b|$)", "me", said.task, flags=re.I), woman), favors.title_of(said.task)
+    talk, woman = talk_of(giver), bool(WOMAN.search(f"{giver.words} {(giver.how or '')[:90]}") or re.match(r"[a-z]+\s+her\s+(?:the|an?|some|one|two|three|\d+)\s", said.task, re.I))
+    task, title = favors.spoken(re.sub(rf"(?<=\s)(?:(?:the|an?)\s+)?(?:{'|'.join(map(re.escape, demands.known_by(giver.words)))})(?=\s+(?:the|an?|his|her|some|\d)\b|$)", "me", said.task, flags=re.I), woman), favors.title_of(said.task)
+    if title.lower().startswith(f"{called(giver).lower()} "):  # "bring Hedda the broken blade" is about the blade
+        title = favors.title_of(task)
     level = next((int(hit[1]) for hit in [re.search(r"\blevel\s+(\d+)", wish, re.I)] if hit), 1)
     tag = re.sub(r"\W+", "_", title.lower()).strip("_")[:32]
     at = lambda step: {"if": "quest_at", "if_values": {"quest": tag, "step": str(step)}}
     him = with_the(giver.words)
-    told = re.sub(r"\bme\b", "her" if woman else "him", re.sub(r"\bmy\b", "the", task))
+    told = re.sub(r"\bme\b", "her" if woman else "him", re.sub(r"\bmy\b", "the", re.sub(r"^((?:bring|fetch|get)(?:\s+back)?)\s+me(?=\s+(?:the|an?|some|my|two|three|\d+)\b)", r"\1", task, flags=re.I)))
+    his = him[:1].lower() + him[1:] if him.startswith("The ") else him  # and Hedda keeps her name
     prize = {"gold": str(said.gold or (0 if said.gift else 60 * level)), "xp": str(100 * level)}
     if said.gift:
         name, talk.gift = gift(said.gift)
         prize["item"] = re.sub(r"\W+", "_", name.lower()).strip("_")[:16]
-    do = "quest_gift" if talk.gift else "quest_reward"
+    do, takes = "quest_gift" if talk.gift else "quest_reward", lies_ready(task, some)
     foe = next((other for other in some if KILLS.match(said.task) and other.kind == "person" and other.many and other is not giver
                 and re.search(rf"\b{re.escape(furniture.one_of(other.words.lower().split()[-1]))}", said.task, re.I)), None)
     ready = {"if": "foe_is_dead", "if_values": {"tag": tag_of(called(foe))}} if foe else {}
-    talk.scripts += ["quest_at", do] + ["foe_is_dead"] * bool(foe)
+    if takes and not foe:  # they see it before they pay, and they keep it
+        do, prize, ready = "quest_brought", {"takes": takes, **prize}, {"if": "has_it", "if_values": {"name": takes}}
+    talk.scripts += ["quest_at", do] + ["foe_is_dead"] * bool(foe) + ["has_it"] * (do == "quest_brought")
     prizes = [with_the(mine(said.gift)) if re.match("(?:his|her|their)", said.gift, re.I) else said.gift] * bool(said.gift) + [f"{said.gold} gold"] * bool(said.gold)
     pays = f" I will give you {' and '.join(prizes)} for it." if prizes else ""
     talk.starts += [line("I will not forget what you did.", **at(2)),
-                    line("Is it done?", line("It is done.", line("Then take this, with all my thanks.", do=do, do_values=prize), **ready, quest=title, quest_entry=f"2 end: I did what {him.lower()} asked of me, and got my reward."), line("Not yet."), **at(1))]
+                    line("Do you have it?" if do == "quest_brought" else "Is it done?", line("Here it is." if do == "quest_brought" else "It is done.", line("Then take this, with all my thanks.", do=do, do_values=prize), **ready, quest=title, quest_entry=f"2 end: I did what {his} asked of me, and got my reward."), line("Not yet."), **at(1))]
     talk.first.append(f"I need your help: {task}.{pays}")
     talk.replies = [line("I will do it.", line("Thank you! I will wait here."), quest=title, quest_entry=f"1: {capital(him)} asked me to {told}."), *talk.replies, line("I have no time for that.", line("Then somebody else has to."))]
     return talk

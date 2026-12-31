@@ -91,7 +91,8 @@ NEXT_SUBJECT = re.compile(r"(?:,|;|\band\b)\s+(?:(?:and|but|while)\s+)?(?P<at>(?
                           r"|(?:the\s+(?:crowd|audience|spectators|onlookers)|everybody|everyone)\s+(?:cheers?|laughs?|claps?|roars?|boos?|applauds?|shouts?|sings?|watch(?:es)?)\b)", re.I)
 
 STANDS_THERE = re.compile(r"(?:,\s+(?:and|but|while)|;(?:\s+(?:and|but|while))?|\bwhile)\s+(?:an?|\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|some|several|many)\s+(?!(?:few|couple|pair|first|second|third|fourth|fifth|sixth|last|of)\b)"
-                          rf"(?:(?!(?:and|or|who|that|which|them|these|those)\b)[\w'’-]+\s+){{1,4}}?(?:is|are|burns?|{STANDS})\b", re.I)  # "a cat sleeps in the kitchen, and a chest stands in the bedroom": the cat stood there
+                          rf"(?:(?!(?:and|or|who|that|which|them|these|those)\b)[\w'’-]+\s+){{1,4}}?(?:is|are|burns?|{STANDS})\b"
+                          r"|(?:,\s+(?:and|but|while)|;(?:\s+(?:and|but|while))?|\bwhile)\s+(?:the|his|her|their|its)\s+(?!(?:first|second|third|fourth|fifth|sixth|last|next|other)\b)(?:(?!(?:and|or|who|that|which|with|of|one|ones)\b)[\w'’-]+\s+){1,3}?(?:lies?|lie|hangs?|leans?|rests?|(?:is|are)\s+(?:hidden|locked|buried|kept|empty|full|open|broken|closed))\b", re.I)  # "a cat sleeps in the kitchen, and a chest stands in the bedroom": the cat stood there
 
 
 def its_end(wish, start, end):
