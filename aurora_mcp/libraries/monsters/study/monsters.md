@@ -49,9 +49,13 @@ make_person("a giant scorpion guards the tomb", area="Desert")
 A camel walks with both legs of a side together, folds its legs under itself to lie down, and chews. A pack camel carries a blanket, bags, a rolled carpet and a jug. The scorpion is the one of them that fights: 1.5 m long, brown or black, it grabs with its claws and strikes over its head with the sting. *Huge Scorpion* is nearly twice as large. A camel driver or a goat herder is a person, with or without the animals.
 
 ```python
-make_person("three green frogs sit by the pond", area="Swamp")
-make_person("a giant octopus waits in the lake", area="Swamp")
+make_person("two giant frogs sit by the stream", area="Swamp")
+make_person("an octopus waits in the stream", area="Swamp")
 ```
+
+<div align="center">
+<img src="../../../../docs/images/monsters_pond.webp" alt="A stream between grassy banks with reeds and water lilies: a red octopus stands in the water with its arms spread, two green frogs and a brown toad, each as large as a dog, sit on both banks" width="85%">
+</div>
 
 A frog breathes with its throat, snaps at a fly and hops where others walk. *Toad* is brown and has warts, *Giant Frog* is as large as a dog. The octopus has eight arms that bend softly and end in a curl. It feels around with one, glides on the others, and lashes with the two in front. *Giant Octopus* is nearly twice as large, *Kraken* three times. Both stand on the ground of the water, so shallow water shows most of them.
 
