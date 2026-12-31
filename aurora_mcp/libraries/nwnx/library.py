@@ -1,4 +1,5 @@
 """NWNX for servers: what this library brings along"""
+import allowed
 import anvil
 import dmseat
 import nwnx
@@ -25,7 +26,7 @@ def nwnx_server(what: str, module: str = "") -> str:
     Without module: the open one."""
     session = bench.open_now()
     if anvil.makes(what):
-        return anvil.project(what, dmseat.allowed.WORKSPACE)
+        return anvil.project(what, allowed.WORKSPACE)
     path = bench.saved_one(module) if module or session else None
     return nwnx.answer(what, path, lambda files: bench.jobs().imported(files, bench.data / "import", ours=False), session.module.stem if session else "")
 
