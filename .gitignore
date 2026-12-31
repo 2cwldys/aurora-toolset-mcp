@@ -37,3 +37,10 @@ upscaler/packages/
 upscaler/linux/
 upscaler/model/
 *.onnx
+# What submodules/nwn-dm-mcp logs in to a server with: the DM password, the CD key, a recorded login and its settings. It looks for the password in .nwn-dm-pass in the user's own folder
+/dm_login/
+.nwn-dm-pass*
+cdkey.ini
+nwncdkey.ini
+nwn-dm-mcp.env
+*.pcap

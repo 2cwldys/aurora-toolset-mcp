@@ -11,6 +11,12 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 714 | 2026-12-31 | [Anvil, nasher, neverwinter.nim, a Dungeon Master, and a wiki that programs can read](0714-anvil-nasher-neverwinter-nim-a-dungeon-master-and.md) |
+| 713 | 2026-12-31 | [Scripts that have their main() in an include compile](0713-scripts-that-have-their-main-in-an-include-compile.md) |
+| 712 | 2026-12-31 | [Two places with names in one wish are two places, with a real way between them](0712-two-places-with-names-in-one-wish-are-two-places-w.md) |
+| 711 | 2026-12-31 | [Play: things go into chests and onto yourself, and prices are right](0711-play-things-go-into-chests-and-onto-yourself-and-p.md) |
+| 710 | 2026-12-31 | [Crystals that remember a spot and lead back to it](0710-crystals-that-remember-a-spot-and-lead-back-to-it.md) |
+| 709 | 2026-12-31 | [A chest in which players find their own things again](0709-a-chest-in-which-players-find-their-own-things-aga.md) |
 | 708 | 2026-12-31 | [A pier with a boat at it, and boats that float](0708-a-pier-with-a-boat-at-it-and-boats-that-float.md) |
 | 707 | 2026-12-31 | [A wall around the manor, and a gate in the palisade](0707-a-wall-around-the-manor-and-a-gate-in-the-palisade.md) |
 | 706 | 2026-12-31 | [In front of the inn is where its door is](0706-in-front-of-the-inn-is-where-its-door-is.md) |

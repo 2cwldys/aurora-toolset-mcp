@@ -17,7 +17,7 @@ here = Library(__file__, "1.0", "the game's pictures found by what they show, fo
 
 @here.tool()
 def find_textures(what: str = "", tileset: str | None = None, write: list[str] | None = None):
-    """The game's pictures by what they show, for your models: "dark oak planks", "rusty iron", "church window", "ivy"; also by file name, "ttr01_wood*". The
+    """The game's pictures by what they show: "dark oak planks", "rusty iron", "church window", "ivy"; also by file name, "ttr01_wood*". The
     answer has a numbered sheet of them, best first, their names, and how many meters one covers. In Blender call the material game:NAME, such as game:tcn01_wood05,
     and lay it at that scale: the make_ tools and build_into then use the game's own picture.
 

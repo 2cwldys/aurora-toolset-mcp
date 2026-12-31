@@ -395,6 +395,8 @@ shown comes as `{"trouble": "why, in words"}`.
 | `aurora://settings/KEY` | All that is set in one thing by tabs: each field with its name, its kind, what it is now and what there is to choose, and the tool that changes it |
 | `aurora://choices/NAME` | A long list for such a field, or a chart of colors. The field names it as `from` |
 | `aurora://check/own`, `aurora://check/moonglow` | What is wrong with the module and where, said by us or by Moonglow if it is here |
+| `aurora://wiki/QUESTION` | The pages of the wiki about it, each with its address and the calls it needs. `all`: the whole list. `page Shops`: the text of that page. It goes by this copy, and also by [the site](https://2cwldys.github.io/aurora-toolset-mcp/) if the user has allowed that |
+| `aurora://projects/all`, `aurora://projects/NAME` | The projects of others in `submodules`: what each is, how it is used here, what it needs by its own files, and whether that is on this computer |
 | `aurora://ready/KEY/N` | Nothing to be shown. It does the Nth small piece of what the next change in the area KEY will need, or of how the encounter KEY (`encounter:nw_goblins`) looks, and says which `next` one there is, `null` at the end. Whoever asks for it while nobody clicks makes the first change as quick as the others. `{"wait": true}`: something else is at work, or a game runs |
 | `aurora://handover` | Where the module lies, how the user's own one is beside it, and which toolsets are here that could open it |
 

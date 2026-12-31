@@ -91,6 +91,7 @@ import modelbox
 import modelpack
 import moods
 import moonglow  # noqa: F401  it hangs itself up in look_up
+import projects  # noqa: F401  so does this
 import nearest
 import naming
 import newmodule
@@ -2621,11 +2622,11 @@ def from_the_web(question, search):
 
 @tool
 def look_up(question: str, where: Literal[("all", "module", "wiki", *reference.PLACES)] = "all", web: bool = False) -> str:
-    """Stuck or unsure? The few lines that matter of all guides, notes, faults, functions, tables and the store.
-    Nothing fits? The user is asked for the web; web=true asks at once.
-    where: only there, each line with that text; functions also by plain words, wiki: pages with their calls.
+    """Unsure? The few lines that matter of all guides, notes, faults, functions, tables and the store.
+    Nothing fits? The user is asked for the web; web=true: at once.
+    where: only there, each line with that text; functions by plain words, wiki: pages and calls.
 
-    module: every text and script of it, such as "nw_it_torch001". wiki: the pages about it, each with its address and the calls it needs, web=true: the newest list from the net, too. {places}. read_script then shows a script."""
+    module: every text and script of it, such as "nw_it_torch001". wiki: the pages about it, each with its address and the calls it needs, "page Shops": its text, web=true: the newest list from the net, too. {places}. read_script then shows a script."""
     global no_web
     if where not in ("all", "wiki"):
         return searched(question, where)
@@ -2653,7 +2654,9 @@ def look_up(question: str, where: Literal[("all", "module", "wiki", *reference.P
 
 
 def on_the_wiki(question, web):
-    """Its pages about that, from the list in this copy, and with web=true from the one on the net, too"""
+    """Its pages about that, from the list in this copy, and with web=true from the one on the net, too. "page Shops": the text of that page"""
+    if question.lower().startswith("page ") and (got := wikisearch.page(question[5:])):
+        return got[1][:14000] + ("\nCUT: ask about one part of it" if len(got[1]) > 14000 else "")
     if not web:
         return wikisearch.told(question)
     if settings.of("web") == "offline":
@@ -7186,6 +7189,30 @@ def its_faults(who: str) -> str:
             return in_json(lambda module: closelook.of(who[5:], module.check.files(), module_haks(), tileset_named(module.check.fields(f"{who[5:]}.are", "Tileset"))))
         return json.dumps(whatswrong.of(who, file, files), ensure_ascii=False)  # it only reads, and may take a while. So other things can be done meanwhile
     except (ToolError, ValueError, LookupError, OSError, RuntimeError) as err:
+        return json.dumps({"trouble": str(err)}, ensure_ascii=False)
+
+
+@mcp.resource("aurora://wiki/{question}", mime_type="application/json")
+def its_wiki(question: str) -> str:
+    """The pages of the wiki about a question, each with its address and the calls it needs. "all": the whole list, "page Shops": the text of that page. The net is only used if the user has allowed it already"""
+    try:
+        fetch = functools.partial(online.fetch, what="wiki") if settings.of("web") != "offline" and allowed.may_go_online("wiki") else None
+        try:
+            return json.dumps(wikisearch.data(question, fetch), ensure_ascii=False)
+        except (OSError, KeyError, TypeError, ValueError):
+            if fetch is None:
+                raise
+            return json.dumps(wikisearch.data(question), ensure_ascii=False)  # the site is away: this copy knows nearly all of it
+    except (OSError, ValueError, LookupError) as err:
+        return json.dumps({"trouble": str(err)}, ensure_ascii=False)
+
+
+@mcp.resource("aurora://projects/{question}", mime_type="application/json")
+def its_projects(question: str) -> str:
+    """The projects of others that lie in submodules: "all", or one by its name with what it needs and what is missing"""
+    try:
+        return json.dumps(projects.data(question), ensure_ascii=False)
+    except (OSError, ValueError, LookupError) as err:
         return json.dumps({"trouble": str(err)}, ensure_ascii=False)
 
 

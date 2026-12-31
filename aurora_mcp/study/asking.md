@@ -94,6 +94,17 @@ for title, address, line, *_, tools in found["pages"]:
         print(found["wiki"] + address, line, [found["calls"][tool] for tool in tools])
 ```
 
+**All of the wiki, from the address of the site alone:** https://2cwldys.github.io/aurora-toolset-mcp/ names these files in its head, so a program that only knows the address finds them.
+
+| File | What stands in it |
+|---|---|
+| `llms.txt` | For an AI: a line about each page, with the address of its text |
+| `wiki/Shops.md` | The text of a page, for each page |
+| `find/find.json` | The list above, for a search |
+| `sitemap.xml` | The addresses of all of them |
+
+**Whoever speaks with our server** asks it instead, in a hundredth of a second and without any net: `aurora://wiki/how do I make a shop` gives the pages with their calls, `aurora://wiki/page Shops` the text of one, `aurora://wiki/all` the list. If the user has allowed the newest list, pages that this copy doesn't have come along with `"newer": true`.
+
 Be kind to it: once an hour is enough, for it only changes with an update.
 
 ## Add to it

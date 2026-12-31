@@ -20,6 +20,7 @@ PLACES = {
     "campaigns": Place("NWNEEGameData", "nwscript/module", ".nss", "the scripts of all official modules"),
     "tables": Place("NWNEEGameData", "2da", ".2da", 'rows of the .2da tables, or a whole one by its name, such as "armor.2da"'),
     "utility": Place("nwscript_utility_scripts", ".", ".nss", "Finaldeath's helper functions (MIT license)"),
+    "formats": Place("neverwinter.nim", "neverwinter", ".nim", 'how files of the game are built: "gff.nim"'),
 }
 
 
@@ -141,10 +142,10 @@ def search(text, where="game", most=60):
     if len(wanted) < 3:
         raise ValueError("Search for at least 3 characters")
     folder, found = lying(where)
-    if where == "tables" and wanted.endswith(".2da"):
+    if where in ("tables", "formats") and wanted.endswith(PLACES[where].kind):
         tables = [name for name, *_ in found if name.lower().rsplit("/", 1)[-1] == wanted]
         if not tables:
-            raise ValueError(f"There is no table {text}")
+            raise ValueError(f"There is no {'table' if where == 'tables' else 'file'} {text}")
         return [f"{name}\n{plain(raw(folder, name)).rstrip()}" for name in tables]
     wanted, per_file = wanted.encode("cp1252", "replace"), []
     for name, whole, low, begin, end in holding(wanted, where, folder, found) if b"\n" not in wanted else ():

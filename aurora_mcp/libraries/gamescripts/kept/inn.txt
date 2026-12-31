@@ -6,11 +6,11 @@ call: look_up(question="a lever opens the door at the end of the hall")
 call: look_up(question="a torch that burns only at night", where="game")
 call: read_script(name="the player can sit on the stool")
 shows: gamescripts lookup.MEETS, gamescripts reference.ALSO, gamescripts reference.MEANT
-accepted: after update 329, 2026-12-26, 1880d75d: the first one
 accepted: after update 329, 2026-12-26, def9e2c2: its own pages no longer say once more what it answered itself
 accepted: after update 359, 2026-12-27, cd92d58e: every first answer is the same. Since look_up understands questions in one's own words it also finds the notes that help with it, such as what runs when somebody uses a lever
 accepted: after update 383, 2026-12-27, 1cfc2e71: link_areas also lays the way across a road, and its text says how
 accepted: after update 442, 2026-12-27, b2ee346b: an answer names the page of the wiki that tells more, and says what a compiled script does when it runs
+accepted: after update 708, 2026-12-31, 6a3a1487: link_areas tells of "any side", too
 ---
 said 1
   - - the game's script x0_d1_stor_open [write_conversation(NAME, [{"text": "..", "do": "x0_d1_stor_open"}])]: Opens the nearest shop, with prices that depend on the player's Appraise skill. Needs: a merchant's store, placed near the speaker. But: better prices: x1_openstorefav. The same or nearly: x1_openstore, x2_am_store.
@@ -31,7 +31,7 @@ said 3
   - - the game's own scripts [look_up("doors", where="functions")]: None of them can open, close, lock or unlock a door or a chest from somewhere else. This leads to what a script of your own needs for it.
   - - script note OnUsed [look_up("OnUsed", where="functions")]: Runs when somebody uses a placeable. GetLastUsedBy() is who did it, OBJECT_SELF is the placeable. - The placeable must be Useable (and not Static), else it can't be clicked. - GetEnteringObject() and GetPCSpeaker() are invalid here.
   - - about make_script [guide("make_script")]: QUICKEST way to write a script: opens the editor, puts in ALL of the code, compiles, saves the module and compares. For a new script, or to replace one completely; for a few lines use change_script. ...
-  - - about link_areas [guide("link_areas")]: A road that leads to the next area: link_areas("Village", "east", "Forest", "west"). A tag must be unique. Players arrive beside a trigger, not in it. Both ends have to be placed and saved. A side may be said in words, such as "the road in the east".
+  - - about link_areas [guide("link_areas")]: A road that leads to the next area: link_areas("Village", "east", "Forest", "west"). A tag must be unique. Players arrive beside a trigger, not in it. Both ends have to be placed and saved. A side may be said in words, such as "the road in the east", and "any side" finds one.
   - On the wiki: https://github.com/2cwldys/aurora-toolset-mcp/wiki/Tools#make_script
   - On the wiki: https://github.com/2cwldys/aurora-toolset-mcp/wiki/Tools#link_areas
   - Not enough? web=true asks the user for the web.

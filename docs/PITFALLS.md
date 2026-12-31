@@ -2918,6 +2918,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A merchant sold at a stall, and the review said "a shop: 0 of 1 stand there"** (`libraries/villages/homes.py: checks`): outside, a building that a wish names was looked for among the houses and
   their signs, and a shop is also who sells. A store in the files counts now. A word can be a house and something that a person does: look for both before saying it is missing. Test:
   `test_who_sells_has_a_shop`.
+- **"A road leads from there to a forest" gave the tavern a room called "A road"** (`rooms/sites.py`: `THE_WAY_OUT`): between two lands it was a way, but where a house lies in the land that is told of
+  next, one is there by its door, so nobody claimed the road and the plan took it for a room. It is a way with a check now, and whatever names the way goes with it, also in "a cook and a road leads to
+  a forest called Mossdeep", where the cook got the road and the name. It was found by saying aloud what a patch note promises: do that before the note is written.
 - **"Nobody can walk to the east side"** (`plans.py`: `gate_somewhere`; `walk.py`: `together`): a hearer can't know which side of a land is open, and many are closed all around by trees. `link_areas`
   takes "any side" now: a road that leaves the map, or else the spot where the ground one can walk on comes nearest to the edge. Tests: `test_any_side_is_one_where_people_can_walk`,
   `test_a_land_closed_all_around_has_its_way_where_the_ground_ends`.
@@ -3759,6 +3762,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **"Spawn three goblins by the old gate" gave the goblins the tag of the gate** (`dmwords.py`): in nwn-dm-mcp `target_tag` is the tag that a new creature gets, and `actor_tag` the one at whose feet it appears. So its script would
+  have refused each of them with "tag already exists". `dm_area_objects` wants the tag of an area and got that of the person. Both were green, for the stand-in of the tests took what its writer believed. What we hand to another
+  program is held against that program itself now: its input schema, the sentences of its descriptions that we rely on, and the row that it writes. "Freeze" had no way back and no time, more than 100 of an item is refused there, and
+  a comma before the next order made one long name of both. Tests: `test_dmseat.TheRealOne`, `test_a_comma_stands_between_two_orders_but_not_in_what_is_said`.
+- **"Spawn a wolf by Ana" broke off, though each test of it was green** (`dmseat.py: names`): the tests handed in their own list of names, so nobody ever read one out of an open module, and that part
+  asked the wrong reader. The kept result found it in its first minute. What a tool gathers by itself needs one test that lets it gather, on a module on paper (`test_dmseat.py: Names`). In the same
+  words "a torch and 5 potions" was one thing with a long name.
+- **A second list of what another project can do grows old in silence** (`projects.py`, `libraries/nwnx/anvil.py`, `dmseat.py`): versions, functions, actions and needs of a submodule are read out of
+  its own files when somebody asks, never written down here. Where our words need a certain action of theirs, a test on the real submodule names it, so an update by Dependabot that renames it is red
+  before anybody takes it. A tag is no commit: `git ls-remote URL 'refs/tags/NAME^{}'` gives the commit that a submodule has to point to. Tests: `test_projects`,
+  `test_dmseat.Seat.test_the_real_one_still_has_what_the_words_need`, `test_anvil.Anvil.test_the_real_one`.
 - **A file that the running game writes may be locked, or not have everything in it yet** (`gametour.rows_of`): a database of the game is opened for reading only, and if that fails, a copy of it is
   read together with the `-wal` or `-journal` beside it. Test: `test_a_file_that_the_game_keeps_for_itself_is_read_as_a_copy`.
 - **Whoever photographs what a player sees has the player's back in the middle of each picture** (`au_tour.nss`): the camera of the game stands behind them. In the walk through the real game they
@@ -4488,6 +4502,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second one and says nothing. `test_what_changed.py` goes through every file for names that stand twice.
 - **A second try that is red after one second** (`workflow_harness/push_queue.py: once_more`): GitHub keeps what it found of a commit, and whoever asks again reads the old answer. A real second try
   needs another commit, and an empty one is enough: here everything is skipped then, and there all jobs run.
+- **A pull request of Dependabot was red in three jobs** (`leaks.py`, `notes.py`): it signs its commits off with an address of GitHub's, and the secret scan took that for somebody's
+  (`public_on_purpose.txt` names it now, for messages of commits only). And the patch notes looked for Dependabot's title in the first message only, but GitHub tries a pull request as a
+  merge, whose "Merge ... into ..." comes first, and the list of changed files ended with an empty name, which is no submodule. The tests gave the rule tidy lists and were green. A test
+  of what `check` does runs `check`, on a history as GitHub has it (`git fetch origin pull/NUMBER/merge`). Tests: `test_the_merge_that_github_tries_needs_none`,
+  `test_the_sign_off_of_dependabot`.
 - **"Let git bring it together" is wrong once somebody has fetched.** Then their work lies in the folder already, and saving yours over it takes theirs away. What both had last is kept beside the
   module, so both sides are compared with it, field by field, and only the very same field is a question.
 - **A push that changed the docs was red here, because the wiki didn't say the same yet** (`workflow_harness/every_workflow.py`): the wiki is published after the push, so before one it always lags

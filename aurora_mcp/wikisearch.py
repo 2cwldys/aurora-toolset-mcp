@@ -9,7 +9,8 @@ import examples
 import findindex
 import lookup
 
-LIVE = "https://2cwldys.github.io/aurora-toolset-mcp/find/find.json"
+SITE = "https://2cwldys.github.io/aurora-toolset-mcp/"
+LIVE = SITE + "find/find.json"  # the list, and each page as text lies in SITE/wiki/NAME.md: findindex.site
 FRESH = 3600  # seconds
 MOST, CALLS = 5, 3  # so many pages are named, and so many calls for each
 kept = {}  # {"live": (when it was read, the list)}
@@ -53,6 +54,32 @@ def best(rows, question, most=MOST):
         if len(out) == most:
             break
     return list(out.values())
+
+
+def page(name, fetch=None):
+    """(title, text) of a page by its address, or None. A page that this copy doesn't have is read from the site, if fetch is given"""
+    name = name.removeprefix(findindex.WIKI).removeprefix(f"{SITE}wiki/").removesuffix(".md").split("#")[0].strip().replace(" ", "-")
+    own = {address.lower(): (one["title"], one["text"]) for address, one in json.loads(findindex.of_now(findindex.state())).items()}
+    if name.lower() in own:
+        return own[name.lower()]
+    if fetch and (row := next((row for row in live(fetch) if row[1].lower() == name.lower()), None)):  # only what the list names, so nothing else is ever asked for
+        return row[0], fetch(f"{SITE}wiki/{row[1]}.md").decode("utf-8", "replace")
+    return None
+
+
+def data(question, fetch=None):
+    """For a program (aurora://wiki/...): "all" is the whole list, "page NAME" the text of one page, and anything else the pages about it with their calls. fetch: only if the user has allowed the net"""
+    if name := question[5:] if question.lower().startswith("page ") else "":
+        if not (got := page(name, fetch)):
+            raise ValueError(f"The wiki has no page {name!r}. aurora://wiki/all names them all.")
+        return {"title": got[0], "url": f"{findindex.WIKI}{name}", "text": got[1]}
+    own, newer = right(here()), live(fetch) if fetch else ()
+    known, calls = {row[1] for row in own}, examples.of_tools()
+    rows = [*own, *(row for row in newer if row[1] not in known)]
+    told_of = lambda row: {"title": row[0], "address": row[1], "url": findindex.WIKI + row[1], "about": row[2], "tools": row[5], "newer": row[1] not in known}
+    if question.lower() == "all":
+        return {"site": SITE, "list": LIVE, "live": bool(fetch), "pages": [told_of(row) for row in rows]}
+    return {"question": question, "live": bool(fetch), "pages": [{**told_of(row), "calls": [calls[one] for one in row[5][:CALLS] if one in calls]} for row in best(rows, question)]}
 
 
 def told(question, newer=(), trouble=""):
