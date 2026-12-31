@@ -108,6 +108,24 @@ def within(plan, area, hit=None):
     return nearest(land, [spot for tile in land.tiles() for dx, dy in ((0, 0), (2.5, 0), (-2.5, 0), (0, 2.5), (0, -2.5)) if ground.wet(*(spot := (middle_of(tile)[0] + dx, middle_of(tile)[1] + dy))) and ground.stands(*spot)])
 
 
+def down_the_road(land):
+    """[(x, y)] along the middle of the road, from one of its ends to the other: the longest way there is, for who walks along it"""
+    tiles = ways(land, "road")
+    beyond = lambda tile: [other for side in tiles[tile] if (other := (tile[0] + walk_sides()[side][0], tile[1] + walk_sides()[side][1])) in tiles]
+    def farthest(first):
+        came, line = {first: None}, [first]
+        for tile in line:
+            for other in beyond(tile):
+                if other not in came:
+                    came[other] = tile
+                    line.append(other)
+        out = [line[-1]]
+        while came[out[-1]] is not None:
+            out.append(came[out[-1]])
+        return out
+    return [middle_of(tile) for tile in max((farthest(farthest(tile)[0]) for tile in tiles), key=len, default=[])]
+
+
 def nearest(land, spots):
     at = land.size[0] * TILE / 2, land.size[1] * TILE / 2
     return sorted(dict.fromkeys(spots), key=lambda spot: math.dist(spot, at))
