@@ -808,6 +808,7 @@ class Insides(unittest.TestCase):
         for name, rooms, mood, file in (
                 ("Castle Dining Hall", "a large hall with a long table", "grand", "tic01"), ("Dining Hall", "", "", "tic01"), ("King's Hall", "", "", "tic01"), ("ThroneRoom", "", "", "tic01"),
                 ("Village Inn", "", "", "tin01"), ("The Inn of the Last Hope", "", "", "tin01"), ("Area 1", "two bedrooms, a kitchen", "", "tin01"), ("Temple of Light", "", "", "tin01"),
+                ("Outside the Temple", "a meadow, a lake, a house", "", "ttr01"), ("Outside the Mill", "a snowy forest", "", "tts01"),  # "temple" made a hall of it
                 ("Forest Cave", "", "", "tdm01"), ("old_mine", "", "", "tdm01"), ("City Sewers", "", "", "tds01"), ("Beholder Lair", "", "", "tib01"), ("Underdark", "", "", "ttu01"),
                 ("Dark Woods", "", "", "ttf01"), ("ForestLake", "a lake with a bridge", "", "ttr01"), ("Road to the Crypt", "", "", "ttr01"), ("Harbor", "", "", "tcn01"), ("Snowy Pass", "", "", "tts01"),
                 ("Millbrook", "", "a sunny village", "ttr01"), ("Millbrook", "", "the inside of a village house", "tin01"), ("A forest with a cave", "", "", "ttf01"), ("Oasis", "", "", "ttd01")):

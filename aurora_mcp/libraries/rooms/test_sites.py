@@ -37,6 +37,18 @@ class Sites(unittest.TestCase):
     def places(self, wish):
         return {one.words: one.place for one in demands.heard(wish) if one.kind in ("person", "thing", "room")}
 
+    @mock.patch.object(palette, "rows", lambda *_: [])
+    def test_who_waits_outside_waits_before_the_house(self):
+        """ "His brother Tom waits outside in a rowboat" stood beside the altar, and nobody knew the word. The place before it has water for the boat, and who is named behind it is inside again"""
+        wish = "The temple of the drowned god. A priest prays. His brother Tom waits outside in a rowboat."
+        these = {one.name: one for one in sites.sites(wish, [])}
+        self.assertEqual({name: one.words for name, one in these.items() if one.outside}, {"Outside the Temple": "a meadow, a lake"})
+        self.assertTrue(these["Temple of the Drowned God"].of.startswith("Outside the Temple > "))
+        wish = "A tower. A cook sings, and two guards wait outside, and a mage reads in the library."
+        where = sites.belongs(wish, sites.sites(wish, []))
+        self.assertEqual([where(wish.index(who)) for who in ("cook", "guards", "mage")], ["Tower", "Outside the Tower", "Tower"])
+        for wish in ("A tower. You wait outside the door.", "A village. A guard waits outside.", "A tower. It is cold outside of it."):
+            self.assertFalse(any(one.name.startswith("Outside") for one in sites.sites(wish, [])), wish)
     def test_a_room_on_the_left_is_planned_and_checked_there(self):
         """"On the left is a chamber with nets" was heard as a chamber, and nobody heard on which side"""
         wish = "A temple with a hall. On the left is a chamber with two barrels. A kitchen on the right has a stove. On the left stands a guard."

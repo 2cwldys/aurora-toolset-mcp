@@ -1,5 +1,6 @@
 """Tests of what people do and say in a wish, and whether they do. People and things are made up, neither the game nor the toolset is needed"""
 import io
+import math
 import re
 import sys
 import unittest
@@ -277,6 +278,9 @@ class Deeds(unittest.TestCase):
         self.assertEqual(self.states("Three villagers dance hand in hand.", ring("dance", *spots)), [THERE])
         kneel = "Three villagers kneel in a half circle before the altar."
         self.assertEqual([self.states(kneel, ring("pray", *spots, altar=thing("Altar", *at))) for at in ((10, 13), (30, 30))], [[THERE], [WRONG]])
+        eleven = [(10 + 7.7 * math.cos(n * 0.3), 10 + 7.7 * math.sin(n * 0.3)) for n in range(11)]  # so many need a wide one, and "before" ended at seven meters
+        for wish, state in ((kneel.replace("Three", "Eleven"), THERE), ("Eleven villagers kneel before the altar.", WRONG)):
+            self.assertEqual(self.states(wish, ring("pray", *eleven, altar=thing("Altar", 10, 10))), [state])
         plays = "Three villagers play on a small wooden platform."
         self.assertEqual([self.states(plays, ring("play", *spots, stage=thing("Platform", *at)))[0] for at in ((10, 10), (30, 30))], [THERE, WRONG])
 

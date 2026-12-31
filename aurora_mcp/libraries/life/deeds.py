@@ -421,8 +421,8 @@ def is_between(what, entry, area, files, areas, told):
 MOUTH = 7.6  # a door at the end of a passage: who guards it stands where the passage opens into the room, see company.py
 
 
-def is_near(place, entry, area, files, areas, told):
-    """Whether somebody is where the words say. None if nothing in the files has that name, though it can be there"""
+def is_near(place, entry, area, files, areas, told, wide=0):
+    """Whether somebody is where the words say. None if nothing in the files has that name, though it can be there. wide: how far that may be at least, as in a circle of many"""
     how, what = place["how"].lower(), place["what"]
     if HIM.match(what):
         return None
@@ -451,7 +451,7 @@ def is_near(place, entry, area, files, areas, told):
     if not those:
         told.append("" if names_nothing(what) else f"no {re.sub(rf'^{demands.FIRST} ', '', what)} is there")
         return at_wall if names_nothing(what) else False
-    reach = REACH.get(how, NEAR)
+    reach = max(REACH.get(how, NEAR), wide)
     return any(away(one, x, y) <= (max(reach, MOUTH) if "LinkedToFlags" in one else reach) for one in those)
 
 
@@ -558,7 +558,7 @@ def deed(demand, files, areas):
         elif wanted and not its & {*FITS.get(wanted, ()), wanted}:
             wrong.append(f"{name} does {' and '.join(sorted(its))}")
             continue
-        near = is_between(amid["what"], entry, area, files, areas, told) if amid else is_near(place, entry, area, files, areas, told) if place and not wanted.startswith("*points") else True  # one points at what is far away
+        near = is_between(amid["what"], entry, area, files, areas, told) if amid else is_near(place, entry, area, files, areas, told, 5 + 0.36 * many if re.search(r"\b(?:circle|ring)\b", words, re.I) else 0) if place and not wanted.startswith("*points") else True  # one points at what is far away
         if near and wanted == "sleep" and place and place["how"].lower() in ("on", "upon", "across") and beside_the_slab(place["what"], has, area, files):
             wrong.append(f"{name} lies on the ground beside it")
             continue

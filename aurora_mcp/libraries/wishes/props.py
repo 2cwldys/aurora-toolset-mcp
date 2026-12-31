@@ -136,6 +136,7 @@ def settles(wish, some):
     meals(wish, some)
     into_rooms(wish, some)
     in_what(wish, some)
+    some[:] = [one._replace(how=re.sub(r"(?<=[a-z]) outside(?= (?:in|on|at|by|near|under|beside|with)\b|\")", "", one.how)) if one.kind in ("person", "doing") and one.place.startswith("Outside ") else one for one in some]  # they are there
     what_it_is(some)
     folk = sorted((one for one in some if one.kind == "person" and one.many), key=lambda one: one.start)
     for hit in AT.finditer(wish):

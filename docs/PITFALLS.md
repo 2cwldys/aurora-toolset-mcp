@@ -2794,6 +2794,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"His brother waits outside in a rowboat": he waited beside the altar, and the boat stood in the largest hall.** Only a sentence that began with "Outside" had a place before the house. Now "waits
+  outside" makes it, too (`rooms/sites.py WAITS_OUT`): a yard, or a shore if a boat is in the sentence. Whoever comes behind the next ", and" is inside again. And "Outside the Temple" is no temple:
+  `insides.fitting` made a hall of it. (`test_sites.py
+  Sites.test_who_waits_outside_waits_before_the_house`)
 - **The chamber was called "Stone" in the plan** (`rooms.title`): a room without a name got that of its floor, and with two of them an agent had to guess. It has the word that the user said for it.
   Test: `test_furnishing.Furnishing.test_a_chamber_is_called_so_in_the_plan`.
 - **A temple with a hall and a guard room had two altars** (`rooms.THE_HALL`): who begins a list of rooms with a shop wants the shop, too, so the place itself became a room beside the others. A plain
