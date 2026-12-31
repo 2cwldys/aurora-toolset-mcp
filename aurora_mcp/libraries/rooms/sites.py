@@ -1027,15 +1027,17 @@ HIDES = {"crates": ("plc_box1",) * 3, "boxes": ("plc_box1",) * 3, "barrels": ("p
 
 
 def hung_at_once(placed):
-    """What hangs behind a throne is asked for in the same call as its room. In a call of its own it found the banners of the room there, and hung to the side of them"""
+    """What hangs behind a throne, and how many dead lie in a crypt, is asked for in the same call as its room. In a call of its own it found the banners of the room there, and hung to the side of them"""
     out = list(placed)
     for one in placed:
         call = re.match(r'furnish\(area="AREA", what="(?P<what>[^",]+)"\)', one.how) if one.kind == "thing" and not one.about else None
         asked = furniture.asked(call["what"]) if call else ()
-        if len(asked) != 1 or asked[0].role not in interiors.HANGING or not (at := re.fullmatch(r"(?:behind|above) (.+)", asked[0].where)):
+        dead = len(asked) == 1 and asked[0].role in ("tomb", "coffin") and re.match(rf"(?:{demands.NUMBER.pattern})\s", call["what"], re.I) and not asked[0].where  # a crypt has rows of them, unless it hears with the first call how many
+        at = len(asked) == 1 and asked[0].role in interiors.HANGING and re.fullmatch(r"(?:behind|above) (.+)", asked[0].where)
+        if not at and not dead:
             continue
         before = [other.words for other in placed if other.kind in ("room", "area") and other.place == one.place and other.start < one.start]
-        its = interiors.recipe_of(interiors.kind_of([at[1]] * 9))  # behind a throne is in the throne room, whichever room was named last
+        its = interiors.crypt if dead else interiors.recipe_of(interiors.kind_of([at[1]] * 9))  # behind a throne is in the throne room, whichever room was named last
         own = [re.sub(r"^the\b", "a", words.lower()) for words in before if its and interiors.recipe_of(words) is its] or (before if len(before) == 1 else [])
         what = re.sub(r"\s+hangs?\b", "", f"{call['what'][:1].lower()}{call['what'][1:]}")
         for n, other in enumerate(out):

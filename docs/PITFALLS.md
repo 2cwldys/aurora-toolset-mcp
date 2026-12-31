@@ -2887,6 +2887,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"A dark crypt called the Silent Vault" was full of chests of gold** (`rooms/interiors.py: for_what`): the name of a place was asked first what kind of room it is, and "vault" is a treasury. Every
+  wish of the test was met, for both sarcophagi were there; only the picture told. What somebody says a place is comes before how it is called, and the name helps where the words say no more than "a
+  hall". Test: `test_furnishing: test_what_rooms_without_a_name_become`. - **"A crypt with two sarcophagi" had forty-two** (`rooms/interiors.py: furnish`, `rooms/sites.py: hung_at_once`): the number
+  came in a call of its own, when the rows of the crypt stood there already, and the check was content with two of them. A number of the dead now goes into the call that makes the crypt, and coffins and
+  sarcophagi count together, for the game calls both so. Tests: `test_furnishing`, `test_sites`.
 - **"Fade in, then a wide shot of the hall ... along the carpet" gave the throne room a second floor** (`libraries/rooms/sites.py`): the words of a cutscene are read by all who look for rooms, stairs
   and furniture in a wish. What a camera sees is there already, so a whole scene is blanked before sites are looked for, and `scenewish.hears` takes all of it as one demand. - **A demand of a new kind
   was gone without a word** (`aurora_mcp/demands.py`): only kinds that stand in `KINDS` are kept. Whoever adds a library with a demand of its own adds its kind there first. - **The camera looked past

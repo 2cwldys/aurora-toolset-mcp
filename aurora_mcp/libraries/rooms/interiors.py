@@ -644,6 +644,12 @@ def for_all(goal, without_names=False):
     return next((kind.whole[without_names] for kind in goal.kinds.values() if kind.whole), goal.said)
 
 
+def for_what(goal, name):
+    """The recipe for the whole place. What it is comes before how it is called, for "a dark crypt called the Silent Vault" is no treasury. Where the words only say "a hall with a kitchen", the name tells more than what is in it"""
+    said = for_all(goal, without_names=True)
+    return recipe_of(re.split(r"[,;.:]|\b(?:and|with)\b", said or "")[0]) or recipe_of(name) or recipe_of(said)
+
+
 HOUSES = r"\b(?:temple|church|chapel|shrine|abbey|monastery|cathedral|castle|palace|manor|keep|inn|tavern|mill|smithy|shop|barn|cemetery|graveyard)e?s?\s*$"
 
 
@@ -660,7 +666,7 @@ def recipes(goal, name):
     camp of goblins they live in the largest cave and keep their things in the next one"""
     grounds, natural = {goal.set.called.get(n, n).lower() for n in goal.set.terrains}, bool(re.search(r"\b(?:caves?|caverns?|mines?|underdark|grotto|beholder)\b", goal.set.title, re.I))
     out = {n: recipe_of(kind.about) or recipe_of(kind.said) for n, kind in goal.kinds.items() if not (kind.ready or kind.bare)}
-    whole = recipe_of(name) or recipe_of(for_all(goal, without_names=True))
+    whole = for_what(goal, name)
     if not goal.set.interior and not natural and whole not in (den, lair):  # a clearing is no parlour: outside only what works there
         sold = {n for n, kind in goal.kinds.items() if re.search(r"\b(?:markets?|bazaars?|(?:market|food|fish|merchants?'?) stalls?|fairs?)\b", f"{kind.about} {kind.said}".lower())}
         out |= dict.fromkeys(sold & out.keys(), market)  # no bookcases on the grass
@@ -687,7 +693,7 @@ def recipes(goal, name):
 def shared_out(goal, recipes, name):
     """What was named for each room -> ({number of a room: its asks}, {number of a room: the kinds that it brings none of}). What was said of all the place comes into the room that it is about: "a tavern with
     ten stools" has them at its tables, not in its entrance, and nowhere else is one"""
-    asks, place, whole = {n: [*kind.asks] for n, kind in goal.kinds.items()}, next((kind.place for kind in goal.kinds.values() if kind.place), ()), recipe_of(name) or recipe_of(for_all(goal, without_names=True))
+    asks, place, whole = {n: [*kind.asks] for n, kind in goal.kinds.items()}, next((kind.place for kind in goal.kinds.values() if kind.place), ()), for_what(goal, name)
     about = max((n for n in recipes if whole and recipes[n] is whole), key=lambda n: (len(goal.rooms[n]), -n), default=None)
     have = next((n for n, those in asks.items() if place and all(ask in those for ask in place)), None)
     if place and about is not None and have not in (None, about):
@@ -780,7 +786,10 @@ def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=Non
     style = style if style != "plain" or seen else worlds.now(name).style(furniture.style_of) or style
     guests = sitting([ask for ask in asks if not (watch and ask[0] in ("bench", "pew") and not ask[2])])  # the benches of a wedding stand before the altar, and not at the table with the food
     own = {*guests, *(seat for seat, _ in guests.values())}  # "a long table with twelve chairs" is one, and it is set as it was said, not as the room would do it
-    said = {role: (furniture.same(role) - {other for other, *_ in asks} | {role}, sum(many for other, many, _ in asks if other == role)) for role, many, _ in asks if many and (isinstance(many, furniture.Only) or role in guests)}
+    alike = lambda role: furniture.same(role) | ({"coffin"} if recipe is crypt and role == "tomb" else set())  # "a crypt with two sarcophagi" has two dead: the game calls both so
+    if recipe is crypt and ("coffin" in none or any(role == "coffin" and isinstance(many, furniture.Only) for role, many, _ in asks)) and all(role != "tomb" for role, *_ in asks):
+        none = [*none, "tomb"]  # and one with three coffins has no fourth
+    said = {role: (alike(role) - {other for other, *_ in asks} | {role}, sum(many for other, many, _ in asks if other == role)) for role, many, _ in asks if many and (isinstance(many, furniture.Only) or role in guests)}
     for _ in range(2):
         layout = Layout(room, seen if style == "plain" and seen else style, random.Random(zlib.crc32(f"{words}|{name}|{seed}|{min(tiles)}".encode())), store or furniture.Store(ground.haks), there, busy)
         layout.ways_to(("altar", "throne"))
@@ -794,7 +803,7 @@ def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=Non
                 asked_for(layout, role, many, where)
         if recipe:  # it brings no more than was said, and leaves those that have a place of their own to the words
             late = lambda role: sum(many for other, many, where in asks if other == role and (where or role in own)) - sum(many for other, many, where in ahead if other == role and (where or role in own))
-            layout.only = [*((those, many - late(role)) for role, (those, many) in said.items()), *((furniture.same(role), 0) for role in (*none, *(other for role in layout.in_rows if role != "desk" for other in (("bench", "pew") if role in ("bench", "pew") else (role,)))))]  # rows that were asked for stand where its own ones would
+            layout.only = [*((those, many - late(role)) for role, (those, many) in said.items()), *((alike(role), 0) for role in (*none, *(other for role in layout.in_rows if role != "desk" for other in (("bench", "pew") if role in ("bench", "pew") else (role,)))))]  # rows that were asked for stand where its own ones would
             layout.guards = layout.sky is None  # what a room brings by itself leaves a way, too: one in six had a corner where nobody got to
             recipe(layout)
             layout.guards, layout.refused = False, False

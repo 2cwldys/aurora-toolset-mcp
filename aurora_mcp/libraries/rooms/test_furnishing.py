@@ -335,7 +335,7 @@ class Furnishing(unittest.TestCase):
     def test_a_number_that_was_said_holds(self):
         """A treasury brings chests by itself: "three chests" were over twenty"""
         for words, roles, many in (("a treasury with three chests", ("chest",), 3), ("a treasury with three chests in the corner", ("chest",), 3), ("a guest room with two beds", ("bed", "large bed", "bunk"), 2), ("a royal bedroom with one bed", ("bed", "large bed", "bunk"), 1),
-                                   ("a royal throne room with one throne, two statues beside the throne", ("statue", "great statue"), 2), ("a crypt with three coffins", ("coffin",), 3), ("a library with 6 bookcases", ("bookcase",), 6), ("a tavern with ten stools", ("stool",), 10),
+                                   ("a royal throne room with one throne, two statues beside the throne", ("statue", "great statue"), 2), ("a crypt with three coffins", ("coffin", "tomb"), 3), ("a crypt with two sarcophagi", ("coffin", "tomb"), 2), ("a library with 6 bookcases", ("bookcase",), 6), ("a tavern with ten stools", ("stool",), 10),
                                    ("a tavern with two round tables and a pair of barrels", ("round table", "long table", "table"), 2), ("a tavern with two round tables and a pair of barrels", ("barrel", "barrels", "keg"), 2), ("a study with one chair", ("chair",), 1),
                                    ("a dining hall with two long tables with six chairs", ("chair",), 6), ("a dining hall with two long tables with six chairs", ("long table",), 2), ("a storage room with exactly 4 crates", ("crate",), 4)):
             with self.subTest(words=words, roles=roles):
@@ -398,6 +398,8 @@ class Furnishing(unittest.TestCase):
         self.assertEqual(interiors.recipes(goal("Mines and Caverns"), "Goblin Camp"), {3: interiors.den, 2: interiors.storage, 1: interiors.cavern})
         self.assertEqual(set(interiors.recipes(goal("Crypt"), "Tomb of the Kings").values()), {interiors.crypt})
         self.assertEqual(interiors.recipes(goal("Dungeon"), "Depths")[3], interiors.VARIED[""][0])
+        self.assertEqual(set(interiors.recipes(goal("Crypt", "a dark crypt"), "The Silent Vault").values()), {interiors.crypt})  # thirty chests of gold stood there: what it is comes before how it is called
+        self.assertIn(interiors.temple, interiors.recipes(goal("Dungeon", "a hall with a kitchen"), "Temple of the Moon").values())
 
     def test_what_is_said_of_one_place_is_that_ones(self):
         """The smithy of a village with a temple was furnished as "a smithy, holy\""""
