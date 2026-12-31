@@ -4459,3 +4459,6 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   If there is none, it says so, with what comes near it. The check looks at the blueprint, too. Who shall be a founder or a saint may still be any man. Tests: `test_statuary.py`.
 - **A size by comparison lost the space before it** (`maker.in_meters`): "a statue as big as a house" became "a statue6 m high", which nobody knew, so the wish got a statue and a house. A figure that nobody named
   is a king, and the answer says that now. Tests: `test_a_statue_as_big_as_a_house_is_one`, `test_what_stands_before_something_is_not_that`.
+- **"A gorge with a broken bridge" got a whole one** (`gorges.broken_down`): the word before "bridge" was read by nobody, so one walked across, and the check of the wish said "there". The deck is taken out now, the road
+  ends at the rim, and a stump stands on each side, 3 m back from the edge: at 2 m it sank over the rim in the forest. What lies beyond can't be reached on foot then, which is no fault: `jobs.on_foot` says that every
+  room can be reached "from its own side". Tests: `test_a_broken_bridge_leads_nowhere`.

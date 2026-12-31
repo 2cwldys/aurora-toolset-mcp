@@ -2104,7 +2104,7 @@ class Jobs:
                 plain = roomsense.plainly({n: getattr(kind, "said", "") for n, kind in goal.kinds.items()}) if goal.set.interior else {}
                 self.drv.rooms[area] = roomsense.Rooms(goal.rooms, {n: plain.get(n) or roomsense.name_in(getattr(kind, "called", "")) or ("" if goal.set.interior else openair.name_of(getattr(kind, "called", "") or getattr(kind, "said", ""))) for n, kind in goal.kinds.items()})
                 said += self.furnished(area, goal)
-                said.append(self.on_foot(area, goal.rooms))
+                said.append(self.on_foot(area, goal.rooms, next((hit[1] for line in said if (hit := re.search(r"bridge over it is broken.* Beyond it lie ([\d, ]+),", line))), "")))
             if walled and not self.ground(area).bare():
                 plan = self.plan()
                 plan.shaped = goal
@@ -2346,10 +2346,12 @@ class Jobs:
             raise RuntimeError(f"The start location isn't there in the saved module: {there}. Look.")
         return [f"Players begin in {self.shown(area)} at {there[0]:.1f}, {there[1]:.1f}, looking {round(there[2])} degrees counterclockwise from north"]
 
-    def on_foot(self, area, rooms):
-        """Whether one can walk to each room of the saved area"""
+    def on_foot(self, area, rooms, beyond=""):
+        """Whether one can walk to each room of the saved area. beyond: "4, 5", those behind a bridge that shall be broken"""
         tiles, wide, deep = tilesense.tiles_of(self.drv.check.files()[f"{area}.are"], self.tileset(area))
         lost = tilesense.cut_off(tiles, self.tileset(area), wide, deep, rooms)
+        if beyond and ", ".join(map(str, lost)) == beyond:
+            return "Every room can be reached on foot from its own side."
         return f"NOBODY CAN WALK to {'room' if len(lost) == 1 else 'rooms'} {', '.join(map(str, lost))}. Look at it" if lost else "Every room can be reached on foot."
 
     def open_doorways(self, area, wanted):

@@ -1712,6 +1712,8 @@ def drawn(land, words, box):
             bare |= {number for number, n in enumerate(order, 1) if draft.rooms[n].wished is not None and (wish.rooms[draft.rooms[n].wished].get("bare") or EMPTY.search(wish.rooms[draft.rooms[n].wished]["said"]))}
             strewn = wish.strewn_over(rooms, bare, {number for number, n in enumerate(order, 1) if draft.rooms[n].name.startswith(OPEN_ENDS)}) if wish.strewn else {}
             kinds = {number: Kind(draft.rooms[n].said, bool(draft.rooms[n].extra), (*wish.there(draft.rooms[n].wished, more.get(number, ())), *strewn.get(number, ())), draft.rooms[n].kind or hints.get(number, "") or draft.rooms[n].wished is not None and wish.rooms[draft.rooms[n].wished].get("hint") or "", number in bare or draft.rooms[n].name.startswith(OPEN_ENDS), wish.about, (*wish.place,), draft.name_said(n) or draft.rooms[n].name * draft.rooms[n].name.startswith(gorges.ENDS)) for number, n in enumerate(order, 1)}
+            for tile in gorges.broken_down(land, draft) if draft.cut else ():
+                passages.pop(tile, None)
             first = draft.rooms[order[0]]  # outdoors the way in is a room by itself, and has no door
             return Planned(told(draft, order, lost), draft.extras, rooms, doors(draft), draft.doorsteps[0] if draft.doorsteps else set(rooms[1]) if first.name.startswith("Way out") else set(), passages, kinds)
     land.corner, land.edge = start
@@ -1839,7 +1841,9 @@ def told(draft, order, lost=()):
         out.append(f"Nobody is in it yet: {'; '.join(people)}. People come with make_person, creatures with place")
     if lost:
         out.append(f"NOT DONE, for there is no such room: {'; '.join(lost)}. There are {len(numbers_of(roomsense.place_in('in each room'), meant_in(draft, order)))} rooms, counted from the way in")
-    if wish.unknown:
+    if draft.cut and wish.crossing.broken:
+        out.append(f"Not understood: {'; '.join([*gorges.stumps(draft), *wish.unknown])}")
+    elif wish.unknown:
         there = {room["said"]: [number[n] for n, one in enumerate(draft.rooms) if one.wished is not None and wish.rooms[one.wished]["said"] == room["said"]] for room in wish.rooms} if wish.set.interior else {}
         whose = lambda one: f" in {its}" if (its := wish.lost.get(one)) == "the passage" and wish.set.interior else f" in room {there[its][0]}" if len(there.get(its, ())) == 1 and len(wish.rooms) > 1 else ""
         out.append(f"Not understood: {'; '.join(f'{one}{whose(one)}' for one in wish.unknown)}")

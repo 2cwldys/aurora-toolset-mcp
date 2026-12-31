@@ -24,7 +24,8 @@ OTHERS = re.compile(r"\b(?:wells?|fountains?|gardens?|fields?|graveyards?|camps?
 # words for the ground: what the terrains and the crossings of a tileset are called then
 GROUND = {r"rivers?|streams?|brooks?|creeks?": "stream|river|water", r"lakes?|ponds?|seas?|oceans?|water|bays?|shores?|coast|beach": "water|sea|lake|sand|beach", r"quays?|piers?|docks?|jett(?:y|ies)|whar(?:f|ves)": "dock|pier|quay|wharf",
           r"roads?|streets?|paths?|lanes?|alleys?": "road|street|path|cobble|trail", r"(?:market |town |village )?squares?|plazas?": "cobble|road|plaza|square|floor", r"forests?|woods|trees|groves?": "tree|forest|wood",
-          r"hills?|cliffs?|mountains?": "", r"(?:city |town |castle )walls?|palisades?": "wall|palisade|fence", r"(?:cart |railway |mine )?tracks?": "track|rail", r"tunnels?|corridors?|passages?": "corridor|tunnel|passage|floor", r"bridges?": "bridge"}
+          r"hills?|cliffs?|mountains?": "", r"(?:city |town |castle )walls?|palisades?": "wall|palisade|fence", r"(?:cart |railway |mine )?tracks?": "track|rail", r"tunnels?|corridors?|passages?": "corridor|tunnel|passage|floor", r"bridges?": "bridge",
+          r"gorges?|chasms?|ravines?|canyons?|abyss": "chasm|pit|gorge|canyon|ravine|abyss|water|lava"}
 LAND = re.compile(rf"\b(?:{'|'.join(f'(?P<g{n}>{said})' for n, said in enumerate(GROUND))})\b(?!['’]|\s+of\s+(?!(?:the|an?|his|her|their|its)\b)(?-i:[a-z])|\s+as\s+(?:an?\s+|the\s+)?(?:scenery|backdrop|decoration))", re.I)  # "rivers of lava" and "a mountain of gold" are no land
 DRAWN = re.compile(r"\b(?:painted|drawn|carved|embroidered)\s+$|\b(?:painting|picture|drawing|model|map)s?\s+of\s+(?:(?:the|an?)\s+)?(?:[\w-]+\s+)?$", re.I)  # "a painted forest as scenery" has no trees
 TOWNS = re.compile(rf"\b(?:(?:harbou?r|fishing|mining|farming|mountain|market|trading|port|desert|forest)\s+)?(?:{TOWN})\b(?!['’]|\s+(?:gates?|walls?|squares?|guards?|masters?|hall|watch|folk|houses?|interior)\b)", re.I)
@@ -45,10 +46,11 @@ def hears(wish, so_far=()):
         if demands.NAMES_A_THING.match(wish, hit.end()) or KNOWN.search(wish[:hit.start()]) and not (kind == "area" and NEW_THERE.search(wish[:hit.start()])) or one in known or any(start < b and a < end for a, b in taken):
             return
         known.add(one)
+        broken = hamlet.BROKEN.search(wish[:hit.end()])  # new_area puts it over a gorge
         no = NO.search(wish[:start])
         start = no.start() if no else start
         taken.append((start, end))
-        out.append(Demand(wish[start:end], kind, 0 if no else demands.number(wish[start:end], hit[0].lower()), start=start, how="" if no else how(one)))
+        out.append(Demand(wish[start:end], kind, 0 if no else demands.number(wish[start:end], hit[0].lower()), start=start, how="" if no else 'make_thing(what="a broken bridge", area="AREA")' if broken else how(one)))
 
     for hit in TOWNS.finditer(wish):
         if not (hit[0][:1].isupper() and re.match(r"(?:\s+[A-Z][\w'’-]*){1,2}\s*,\s+an?\s", wish[hit.end():])):  # "Port Elm, a harbor village" is one place
@@ -130,6 +132,9 @@ def checks(demand, files, areas):
     if demand.kind not in ("area", "room"):
         return None
     plan, low = plan_of(files), demand.words.lower()
+    if hamlet.BROKEN.search(low) and demand.many:  # what is left of it is a thing of ours, and a whole one is none
+        some = sum("broken bridge" in creatures.called(one).lower() or "broken bridge" in str(one.get("Tag", "")).lower().replace("_", " ") for area in areas if f"{area}.git" in files for one in demands.opened(files[f"{area}.git"]).get("Placeable List", ()))
+        return (THERE, "") if some >= demand.many else (MISSING, "no broken one is there")
     outside = [area for area in areas if f"{area}.are" in files and not plan.tileset(area).interior]
     if demand.kind == "area" and TOWNS.search(low):
         if not outside:

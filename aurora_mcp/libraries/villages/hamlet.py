@@ -16,6 +16,7 @@ SAME = [re.compile(rf"\b(?:{words})s?\b", re.I) for words in (
     "bridge|footbridge", "sewer entrance|manhole|sewer grate|sewer hole", "cave|cavern|grotto", "city gate|castle gate|gate")]
 ROAD = re.compile(r"\b(?:roads?|streets?|paths?|trails?|lanes?)\b(?! ?side)", re.I)
 BRIDGE = re.compile(r"\b(?:foot)?bridges?$", re.I)
+BROKEN = re.compile(r"\b(?:broken|collapsed|ruined|fallen|destroyed|burnt|burned|shattered|half)(?:[ -](?!(?:and|or|with|over)\b)[a-z]+){0,2} (?:foot)?bridges?$", re.I)  # no tileset has one, and a whole one stood there
 GATE = re.compile(r"\bgates?$", re.I)
 UNLIKE = re.compile(r"\b(?:burned|destroyed|ruined|ruin|evil|breach|door|gate|webbed|wizard|floating|exit)\b", re.I)  # only who says so means such a one
 APART = re.compile(r"[,;.\n]|\b(?:and|with|around|beside|near|next to|behind|between|along|by|at|in|on|of)\b")
@@ -50,7 +51,7 @@ def named(land, words):
         before, after = APART.split(low[:hit.start()])[-1], low[hit.end():]
         if re.match(r"['’]|\s+(?:interior|inside|door|yard|square|keeper|green)\b", after) or re.search(r"\b(?:no|without)\b", low[:hit.start()][-20:]) or not kin(land, hit[0]):
             continue
-        if "bridge" in hit[0] and (any("bridge" in str(what).lower() for what in land.edge.values()) or land.crossings()):  # the plan of the ground has led one over the water already
+        if "bridge" in hit[0] and (BROKEN.search(low[:hit.end()]) or any("bridge" in str(what).lower() for what in land.edge.values()) or land.crossings()):  # the plan of the ground has led one over the water already
             continue
         clause = re.split(r"[,;.]|\b(?:and|with|around|beside|near|next to|behind|between)\b", after)[0]
         number = max((people.number_in(before[n.start():] + " x")[0] for n in re.finditer(r"\b\w+", before)), default=1)

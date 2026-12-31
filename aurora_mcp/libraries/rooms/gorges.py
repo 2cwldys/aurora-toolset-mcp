@@ -8,11 +8,12 @@ from typing import NamedTuple
 
 import jobs
 import tilesense
-from land import AROUND, SIDES, edge, turned
+from land import AROUND, SIDE_NAMES, SIDES, edge, turned
 from openair import ADJECTIVES, BEYOND, DEEP, HERE
 
 WET = re.compile(r"\b(?:rivers?|canals?)\b")
 BRIDGE = re.compile(r"\b(?:foot)?bridges?\b")
+BROKEN = re.compile(r"\b(?:broken|collapsed|ruined|fallen|destroyed|burnt|burned|shattered|half)(?:[ -](?!(?:and|or|with|over)\b)[a-z]+){0,2} (?:foot)?bridge\b|\bbridge (?:that |which )?(?:is|has|lies)(?: \w+)? (?:broken|collapsed|ruined|fallen|destroyed|burnt)\b")
 ISLANDS = re.compile(r"\b(?:islands?|islets?|platforms?)\b")  # these are joined by bridges, and nothing lies on this side or the other
 AT = r"(?:(?:at|by|near|beside|around|with|and|before|along) )?"
 TAIL = r"(?: (?:that|which|running|runs|flowing|flows|from|cutting|cuts|dividing|divides|splitting|splits|winding|winds|through|in the middle)\b[^,;.]*?(?=[,;.]|$| (?:and|with) (?:an?|the|one|two|three)\b))?"
@@ -45,6 +46,7 @@ class Crossing(NamedTuple):
     wide: int    # corners
     runs: str    # "north" from north to south, "east" from east to west, "" as it comes
     built: list  # the buildings that were chosen, for the next one to be another
+    broken: str = ""  # "a broken bridge": what is left of it stands at both rims, and nothing leads over
 
 
 class Spot(NamedTuple):
@@ -93,7 +95,7 @@ def heard(text, tileset, tiles, solid, open_, gaps, roads):
     runs = RUNS.search(about)
     rest = A_BRIDGE.sub(" ", CROSSING.sub(" ", text))
     parts = sided(rest)
-    return Crossing(parts, called, deep, deep not in kinds, ground, over, road, 4 if WIDE.search(called) else 2 if NARROW.search(called) or tiles < 400 else 3, "" if not runs else "north" if runs[1] in ("north", "south") else "east", []), ", ".join(words for _, words in parts)
+    return Crossing(parts, called, deep, deep not in kinds, ground, over, road, 4 if WIDE.search(called) else 2 if NARROW.search(called) or tiles < 400 else 3, "" if not runs else "north" if runs[1] in ("north", "south") else "east", [], "a broken bridge" if BROKEN.search(text) else ""), ", ".join(words for _, words in parts)
 
 
 def sided(text):
@@ -281,6 +283,40 @@ def only_way(land, draft, rooms, built):
     return {*tilesense.cut_off(built(trial, draft)[0], land.set, *land.size, rooms)} == beyond
 
 
+def broken_down(land, draft):
+    """Takes the bridge out again, for a broken one. The plan had it, so both sides are as for a whole one: a road leads to the rim, as near as the tileset has an end for it -> {the tiles that changed}"""
+    gorge, changed = draft.cut, set()
+    if not draft.wish.crossing.broken:
+        return changed
+    roads = [way for kind, way in draft.lanes if kind == "road"]
+    draft.lanes = [one for one in draft.lanes if one[0] != "road"] + [("road", part) for way in roads for whole in ("".join(" " if tile in gorge.tiles else "x" for tile in way),) for part in (way[hit.start():hit.end()] for hit in re.finditer("x+", whole)) if len(part) > 1]
+    back = lambda a, b: (2 * a[0] - b[0], 2 * a[1] - b[1])
+    for a, b in zip(gorge.tiles, gorge.tiles[1:]):
+        land.edge.pop(edge(*a, SIDES.index((b[0] - a[0], b[1] - a[1]))), None)
+        changed |= {a, b}
+    for a, b in ((gorge.tiles[0], gorge.tiles[1]), (gorge.tiles[-1], gorge.tiles[-2])):
+        seen = {b}
+        while land.inside(*a) and not land.fits(*a):  # no tile has the end of a road there: it ends one tile before
+            way = next((n for n, (dx, dy) in enumerate(SIDES) if land.edge.get(edge(*a, n)) and (a[0] + dx, a[1] + dy) not in seen), None)
+            if way is None:
+                break
+            del land.edge[edge(*a, way)]
+            seen.add(a)
+            a = a[0] + SIDES[way][0], a[1] + SIDES[way][1]
+            changed.add(a)
+    return changed
+
+
+def stumps(draft):
+    """What is left of a broken bridge, in words for make_thing: at both rims, and each looks over the gorge"""
+    gorge = draft.cut
+    out = []
+    for a, b in ((gorge.tiles[0], gorge.tiles[1]), (gorge.tiles[-1], gorge.tiles[-2])):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        out.append(f"{draft.wish.crossing.broken} 3 m wide and 6 m deep at {a[0] * 10 + 5 - 3 * dx}, {a[1] * 10 + 5 - 3 * dy} facing {SIDE_NAMES[SIDES.index((dx, dy))]}")
+    return out
+
+
 def told(draft, order):
     """The gorge and its bridge in words"""
     crossing, gorge = draft.wish.crossing, draft.cut
@@ -288,5 +324,7 @@ def told(draft, order):
     heads = [spot([sum(v) / 4 for v in zip(*head)]) for head in gorge.heads]
     lies = [[str(number) for number, n in enumerate(order, 1) if gorge.side[min(draft.rooms[n].spots)] is beyond] for beyond in (False, True)]
     out = [f"The {crossing.called} runs from {spot(gorge.ends[0])} to {spot(gorge.ends[1])}, from edge to edge" + (f", as {draft.wish.called[crossing.deep]}: this tileset has nothing closer to it" if crossing.other else "")]
+    if crossing.broken:
+        return [*out, f"The bridge over it is broken: what is left of it stands at {heads[0]} and at {heads[1]}, and nothing leads across. People come in on this side, with rooms {', '.join(lies[0])}. Beyond it lie {', '.join(lies[1])}, with a way in of their own. Nobody can walk there from this side"]
     return [*out, f"The bridge is the only way across. Its near end is at {heads[0]}, its far end at {heads[1]}, its middle at {spot([sum(v) / 2 for v in zip(*(([sum(w) / 4 for w in zip(*head)]) for head in gorge.heads))])}. "
                   f"People come in on this side, with rooms {', '.join(lies[0])}. Beyond it lie {', '.join(lies[1])}"]
