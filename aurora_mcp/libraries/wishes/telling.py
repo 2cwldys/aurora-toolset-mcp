@@ -338,6 +338,12 @@ AT_ONCE = re.compile(r"\b(?:hostile|attacks?\s+(?:(?:every|any)(?:one|body)(?!\s
 NOT_SAID = re.compile(r"\s*,?\s+(?:and|but|or)\s+(?:then\s+)?(?:attacks?|fights?|kills?|eats?|robs?|throws?|chases?|arrests?)\b.*$", re.I | re.S)  # "demands 50 gold and attacks everybody who does not pay": what they do, and no words of theirs
 
 
+def with_another(how, line):
+    """Whether this call says with whom they do it, and their own line doesn't: "the trader bargains with the dwarf over a sword" beside "a trader bargains over a sword" """
+    mate = re.search(r'who="[^"]*?\s(?:with|against|to|at) (?P<whom>the [\w\'’-]+)', how)
+    return bool(mate) and mate["whom"].removeprefix("the ").lower() not in line.lower()
+
+
 def calm(wish, some, talks):
     """A troll who demands gold has to be heard first: whoever talks, and who stands with them, attacks nobody at sight. And "the smaller ones" are the smaller trolls -> the same demands"""
     folk = [one for one in some if one.kind == "person" and one.many]
@@ -416,7 +422,7 @@ def settles(wish, some):
     for n, one in enumerate(some):
         if one.kind == "doing" and re.search(r' (?:at night|by day)"\)', one.how) and not one.how.startswith(lines.get(one.about, "-")):
             continue  # "In the evening Tobin sleeps in the hut": it comes to what he does by day
-        if one.kind == "doing" and one.about in lines and not ((new := re.search(r'who="the ([^"]+)"', one.how)) and not any(" ".join(said.lower().split()[-3:]) in lines[one.about].lower() for said in (new[1], cast.plainer(new[1])))):  # "the baker runs away when ..." is said of who is there. the whole sentence about them again: a part of it, such as "the old woman sits near the inn", would be somebody new
+        if one.kind == "doing" and one.about in lines and not with_another(one.how, lines[one.about]) and not ((new := re.search(r'who="the ([^"]+)"', one.how)) and not any(" ".join(said.lower().split()[-3:]) in lines[one.about].lower() for said in (new[1], cast.plainer(new[1])))):  # "the baker runs away when ..." is said of who is there. the whole sentence about them again: a part of it, such as "the old woman sits near the inn", would be somebody new
             some[n] = one._replace(how=lines[one.about] + ("\n" + demands.way(one, 1) if demands.way(one, 1).startswith("furnish(") else ""))
         elif one.kind == "doing" and "\\n" in lines.get(one.about, "") and not re.search(r"\b(?:when|if|while|until|night|day)\b", one.words, re.I):  # "four carry gold, four guard the entrance": said of all of them it would take the others from their places
             some[n] = one._replace(how=lines[one.about])

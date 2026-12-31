@@ -1345,6 +1345,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **What stands behind "who" is done by the last one.** "Villagers listen to a bard who plays the lute" gave the lute to the villagers, for the words up to the end of the sentence were theirs.
+  `deeds.hears` asks `of_others` for each verb. Test: `libraries/wishes/test_settled.py Settled.test_who_is_watched_does_what_is_said_behind_who`. - **One hears a preacher, and he is somebody.**
+  "Listen to" began a sound of the place, "duels" a set of rules for players, and "a mage duels with a knight" or "three men listen to a preacher" lost their people. Whoever hears a word asks first
+  whether somebody stands behind it. Test: `libraries/wishes/test_settled.py Settled.test_what_two_do_together_is_heard_whole`.
 - **"With bows stand behind him" is no thing of his.** What somebody has with them is left out where another one is described ("with a dog beside him"), and that rule read on over a deed: two archers
   lost their bows and their place. `cast.HIS_OWN` stops at who stands, sits or waits. Test: `libraries/wishes/test_settled.py Settled.test_who_stands_behind_him_keeps_their_weapons`.
 - **Who does something with somebody needs both of them.** "A sailor argues with a cook" was cut into a sailor who argues and a cook who went to work, and "a squire talks with the captain" made one

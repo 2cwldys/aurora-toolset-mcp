@@ -87,7 +87,8 @@ STANDS = r"(?:sits?|stands?|lies?|lie|sleeps?|waits?|lives?|kneels?|hangs?|crouc
 
 # What a sentence about somebody goes on with that isn't about them: "an old knight in chains, the third is empty and its door stands open"
 NEXT_SUBJECT = re.compile(r"(?:,|;|\band\b)\s+(?:(?:and|but|while)\s+)?(?P<at>(?:in\s+|on\s+|at\s+)?the\s+(?:first|second|third|fourth|fifth|sixth|last|next|other)(?:\s+one)?\s+(?:is|are|has|have|stands?|lies?|something|nobody|nothing|there)\b"
-                          r"|(?:the|its|his|her|their)\s+(?:(?!(?:and|who|with|in|on|at|by|to)\b)[\w-]+\s+)?(?:doors?|gates?|windows?|shutters?|walls?|floor|ceiling|roof|candles?|torch(?:es)?|lamps?|bells?)\s+(?:is|are|stands?|hangs?|burns?|creaks?|rings?|closes?|opens?|shuts?|flickers?)\b)", re.I)
+                          r"|(?:the|its|his|her|their)\s+(?:(?!(?:and|who|with|in|on|at|by|to)\b)[\w-]+\s+)?(?:doors?|gates?|windows?|shutters?|walls?|floor|ceiling|roof|candles?|torch(?:es)?|lamps?|bells?)\s+(?:is|are|stands?|hangs?|burns?|creaks?|rings?|closes?|opens?|shuts?|flickers?)\b"
+                          r"|(?:the\s+(?:crowd|audience|spectators|onlookers)|everybody|everyone)\s+(?:cheers?|laughs?|claps?|roars?|boos?|applauds?|shouts?|sings?|watch(?:es)?)\b)", re.I)
 
 STANDS_THERE = re.compile(r"(?:,\s+(?:and|but|while)|;(?:\s+(?:and|but|while))?|\bwhile)\s+(?:an?|\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|some|several|many)\s+(?!(?:few|couple|pair|first|second|third|fourth|fifth|sixth|last|of)\b)"
                           rf"(?:(?!(?:and|or|who|that|which|them|these|those)\b)[\w'’-]+\s+){{1,4}}?(?:is|are|burns?|{STANDS})\b", re.I)  # "a cat sleeps in the kitchen, and a chest stands in the bedroom": the cat stood there

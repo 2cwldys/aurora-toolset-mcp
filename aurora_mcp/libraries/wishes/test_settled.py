@@ -39,6 +39,23 @@ def every(line):
 
 
 class Settled(unittest.TestCase):
+    def test_what_two_do_together_is_heard_whole(self):
+        """"Haggles", "listens", "shows" and "shouts at" were heard by nobody, a preacher was a sound, and a mage who duels with a knight a set of rules"""
+        for wish, first, words in (("A merchant haggles with a farmer over a pig.", "A merchant haggles over the pig", "haggles with a farmer over a pig"), ("A scholar argues with a priest about the gods.", None, "argues with a priest about the gods"),
+                                   ("Three men listen to a preacher.", "Three men listen to the preacher", "listen to a preacher"), ("A mage duels with a knight.", "A mage duels", "duels with a knight"),
+                                   ("The captain shouts at a recruit.", "The captain shouts at the recruit", "shouts at a recruit"), ("A smith shows his apprentice how to hold a hammer.", "A smith shows the apprentice how to hold a hammer", "shows his apprentice how to hold a hammer"),
+                                   ("The teacher speaks to six pupils.", None, "speaks to six pupils"), ("The crowd laughs, and a jester bows.", None, "bows")):
+            self.assertIn(words, [one.words for one in self.of(wish) if one.kind == "doing"], wish)
+            self.assertFalse([one for one in self.of(wish) if one.kind == "rule" or one.kind == "mood" and "crowd" not in one.how], wish)
+            if first:
+                self.assertEqual(self.lines(wish)[0], first)
+        self.assertIn('make_person(area="AREA", who="the trader bargains with the dwarf over a sword")', self.hows("A trader bargains with a dwarf over a sword.", "doing"))
+        self.assertEqual([one.words for one in self.of("Four elves carry swords, spears, bows.") if one.kind == "doing"], [])
+
+    def test_who_is_watched_does_what_is_said_behind_who(self):
+        """"Villagers listen to a bard who plays the lute": they played it"""
+        for wish, about, does in (("Villagers listen to a bard who plays the lute.", "a bard", "plays the lute"), ("Two boys watch a knight who polishes his armor.", "a knight", "polishes his armor")):
+            self.assertEqual([one.about for one in self.of(wish) if one.kind == "doing" and one.words == does], [about], wish)
     def test_who_stands_behind_him_keeps_their_weapons(self):
         """"Two archers with bows stand behind him" were two archers, somewhere and without a bow"""
         self.assertEqual(self.lines("A king waits. Two archers with bows stand behind him.")[1], "Two archers with bows stand behind the king")
