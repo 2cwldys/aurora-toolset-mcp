@@ -191,6 +191,20 @@ class Made(unittest.TestCase):
         for same in ("a red cart beside the inn", "a red cart in front of the temple"):  # what make_thing knows of itself, and a house that is not there
             self.assertEqual(jobs.Jobs.on_the_ground(work, "green", same), (same, ""))
 
+    def test_a_gate_stands_in_the_gap_of_the_palisade(self):
+        import enclosing
+        ring = enclosing.best([(10, 10, 40, 40)], 3.0, 0.4, [], (0, 0), lambda x, y: True, wanted="west")
+        pieces = [{"LocName": "Palisade", "X": x, "Y": y} for x, y, _ in ring.pieces]
+        work = SimpleNamespace(haks=lambda: (), shown=lambda area: "Camp", drv=SimpleNamespace(check=SimpleNamespace(files=lambda: {"camp.git": b""})), ground=lambda area: SimpleNamespace(stands=lambda x, y: True))
+        work.in_the_gap = lambda *given: jobs.Jobs.in_the_gap(work, *given)
+        put = lambda sentence: jobs.Jobs.on_the_ground(work, "camp", sentence)
+        with mock.patch.object(jobs, "load_gff", lambda data: ({"Placeable List": pieces}, "GIT ")), mock.patch.object(jobs, "names_of", lambda one: [one["LocName"]]), mock.patch.object(onground.walk, "ground_of", lambda *_: (-1.5, -0.2, 1.5, 0.2)):
+            x, y = ring.gap
+            for said in ("an open gate in the gap of the palisade", "an open gate in the gap of the palisade in the west"):
+                self.assertEqual(put(said), (f"an open gate at {x:.4g}, {y:.4g} facing west", ""))
+            with self.assertRaisesRegex(ValueError, "No fence goes around anything in Camp yet"):
+                put("an open gate in the gap of the fence")
+
     def test_a_path_is_found_by_its_name(self):
         for name in ("the path", "path", "the old road", "the roadside", "the road's edge"):
             self.assertTrue(onground.A_ROAD.fullmatch(name), name)

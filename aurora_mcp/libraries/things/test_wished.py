@@ -12,6 +12,7 @@ from nwn import gff
 
 import creatures
 import demands
+import enclosing
 import furniture
 import madeof
 import shelf
@@ -163,6 +164,42 @@ class Wished(unittest.TestCase):
                 self.assertEqual(one.how.lower(), f'make_thing(what="{how}", area="AREA")'.lower())
                 self.assertEqual(wished.closed_in(one, {}, ())[0], MISSING)  # one that is looked for as a ring
             self.assertEqual(wished.closes("A man hides behind a hedge."), [])
+
+    def test_a_house_behind_a_wall_and_a_gap_with_a_gate(self):
+        """A wall that a house stands behind was heard by nobody, a village with a palisade got a single piece of it, and the gap was wherever it was"""
+        def told(wish):
+            return [(one.words, one.kind, one.how) for one in wished.closes(wish)]
+        call = lambda what: f'make_thing(what="{what}", area="AREA")'
+        with mock.patch.object(demands, "WHOLE", [wished.closes]):
+            for wish, those in (("A village with a manor. The manor stands behind a high wall.", [("stands behind a high wall", "thing", call("a high wall around the manor"))]),
+                                ("A village with a palisade.", [("a palisade", "thing", call("a palisade around the village"))]),
+                                ("A camp behind a palisade with a gate.", [("behind a palisade", "thing", call("a palisade around the camp")),
+                                                                           ("a gate", "looks", call("a palisade around the camp") + ", then " + call("an open wooden gate in the gap of the palisade"))]),
+                                ("A camp with a palisade. It has a gap in the north.", [("a palisade", "thing", call("a palisade around the camp with a gap in the north")), ("It has a gap in the north", "looks", call("a palisade around the camp with a gap in the north"))]),
+                                ("A low stone wall with a gate in the west runs around the well.", [("A low stone wall with a gate in the west runs around the well", "thing", call("a low stone wall runs around the well with a gap in the west")),
+                                                                                                    ("a gate in the west", "looks", call("a low stone wall runs around the well with a gap in the west") + ", then " + call("a low open iron gate in the gap of the wall in the west"))]),
+                                ("A temple behind a wall.", []), ("A man stands behind a wall.", []), ("A castle behind a wall.", []), ("A room with a fence.", []), ("A town behind a wall.", [])):
+                self.assertEqual(told(wish), those, wish)
+
+    def test_whether_its_gap_is_there_and_a_gate_in_it(self):
+        def camp(side, gate=None):
+            ring = enclosing.best([(10, 10, 40, 40)], 3.0, 0.4, [], (0, 0), lambda x, y: True, wanted=side)
+            root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
+            root["Placeable List"] = gff.List([gff.Struct(9, LocName=creatures.text(name), Tag=gff.CExoString("X"), Appearance=gff.Dword(1), X=gff.Float(x), Y=gff.Float(y))
+                                               for name, (x, y) in [*(("Palisade", one[:2]) for one in ring.pieces), *([("Wooden Open Gate", ring.gap if gate == "there" else (25.0, 25.0))] if gate else [])]])
+            gff.write(out, root, b"GIT ")
+            return {"mine.git": out.getvalue()}
+        with mock.patch.object(wished.onground.walk, "ground_of", lambda *_: (-1.5, -0.2, 1.5, 0.2)):
+            for words, files, state in (("a gap in the north", camp("north"), THERE), ("a gap in the north", camp("south"), wished.WRONG), ("a gate", camp("south"), MISSING), ("a gate", camp("south", "elsewhere"), MISSING), ("a gate", camp("south", "there"), THERE),
+                                        ("The palisade has a gate in the east", camp("east", "there"), THERE), ("a gap", {}, MISSING)):
+                self.assertEqual(wished.opened(demands.Demand(words, "looks", about="the palisade"), files, ("mine",))[0], state, words)
+        self.assertIsNone(wished.opened(demands.Demand("red", "looks", about="the palisade"), {}, ("mine",)))
+
+    def test_an_open_gate_is_open(self):
+        """An open gate was one of bars from post to post, and nobody came through"""
+        for words, shape in (("an open wooden gate", "open gate"), ("a low open iron gate, 4.6 m wide", "open gate"), ("a gateway", "open gate"), ("an iron gate", "gate")):
+            self.assertEqual(maker.understood(words).shape, shape, words)
+        self.assertEqual(maker.understood("a palisade, with a gap in the north").unused, "")  # that says where it stands
 
     def test_an_organ_and_a_palisade_are_heard_anywhere(self):
         """Only a list of things knew them: "a market cross" was a market, "A palisade." an area by that name, and an organ nobody heard"""

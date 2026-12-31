@@ -4,6 +4,7 @@ import contextlib
 import math
 import re
 
+import enclosing
 import terrain
 import walk
 from module_check import load_gff
@@ -153,6 +154,12 @@ def on_that_side(plan, area, one, how, at):
     if re.match(r"before|in front|at the door", how, re.I):
         return (at[0] - x) * ahead + (at[1] - y) * up > -0.5
     return not re.match(r"behind|in the", how, re.I) or (at[0] - one["X"]) * ahead + (at[1] - one["Y"]) * up < 0
+
+
+def gaps_of(pieces, haks=()):
+    """Where one comes in through a hedge, a fence or a wall that goes around something, see enclosing.gaps_of. pieces: their entries in the file of an area"""
+    wide = max((box[2] - box[0] for one in pieces if (box := walk.ground_of("placeable", one, haks))), default=3.0)
+    return enclosing.gaps_of([(float(one["X"]), float(one["Y"])) for one in pieces], wide)
 
 
 def from_building(entry, at):

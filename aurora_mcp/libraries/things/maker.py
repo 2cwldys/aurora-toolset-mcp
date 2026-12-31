@@ -5,6 +5,7 @@ import math
 import re
 from collections import namedtuple
 
+import enclosing
 import filled
 import furniture
 import glb
@@ -55,7 +56,7 @@ GROWN = {name for name, shape in recipes.SHAPES.items() if shape.build.__module_
 VARIANTS = (*((tree, words_, new) for tree in ("tree", "birch tree", "apple tree") for words_, new in ((r"\b(dead|bare|leafless|withered|burnt|charred)\b|\b(without|no) leaves\b", "bare tree"), (r"\b(autumn(al)?|fall)\b", "autumn tree"),
                                                                                                       (r"\b(in (full )?bloom|blooming|blossom(s|ing)?|flowering)\b", "blossom tree"))), ("table", r"\bround\b", "round table"), ("pillar", r"\b(broken|ruined|fallen|toppled|crumbling)\b", "broken pillar"), ("cylinder", r"\bbox\b", "cylinder"),
             ("box", r"\blid(ded)?\b|\b(that|it|can|which) (can )?opens?\b|\bopen(able|ing)\b", "lidded box"), ("crate", r"\blid(ded)?\b|\b(that|it|can|which) (can )?opens?\b|\bopen(able|ing)\b", "lidded box"),
-            ("box", r"\b(open|empty|hollow)\b", "open box"), ("crate", r"\b(open|empty|hollow)\b", "open box"),
+            ("gate", r"\bopen\b", "open gate"), ("box", r"\b(open|empty|hollow)\b", "open box"), ("crate", r"\b(open|empty|hollow)\b", "open box"),
             ("curtain", r"\b(torn|tattered|ragged|shredded|ripped|moth[- ]eaten)\b", "torn curtain"), ("post", r"\bribbons?\b", "maypole"), ("heap", r"\bcannon ?balls?\b", "cannonballs"), ("sack", r"\bchestnuts\b", "bag of chestnuts"), ("pan", r"\bchestnuts\b", "roasted chestnuts"), ("arch", r"\b(roses?|flowers?|floral|vines?|ivy|blossoms?|wedding)\b", "flower arch"))
 FITTINGS = r"\b(bands?|straps?|hoops?|fittings?|trims?|hinges?|handles?|corners?|edges?|feet|foot|legs?|caps?|rims?|lids?|tops?|base|locks?|borders?|frames?|roofs?|canopy|awning|cushions?|bars|spokes|" \
            r"chains?|hilt|guard|pommel|grip|ornaments?|inlays?)\b"
@@ -347,6 +348,8 @@ def heard(text, material="", pattern="", trim="", says=""):
     used += [hit[0] for old, pattern_, new in VARIANTS if (old, new) == (head[2], name) for hit in re.finditer(pattern_, left)]  # it is another shape because of them
     for bit in sorted(used, key=len, reverse=True):
         left = left.replace(bit, " ")
+    if name in ("palisade", "fence", "hedge", "wall"):  # where the gap of a ring is, jobs.all_around reads
+        left = re.sub(rf"\b(?:gap|gate|opening|entrance)\b(?:\s+{enclosing.SIDE})?|\b(?:gap|gate|opening|entrance)\b(?=.*\b(?:north|south|east|west)\w*\b)|\b(?:north|south|east|west)(?:ern)?\b(?:\s+(?:side|end))?", " ", left)
     left = re.sub(rf"\b({'|'.join((*LARGER, *LONGER, *FINE))}|round|open|opens|broken)\b", " ", re.sub(FITTINGS, " ", left))
     left = re.sub(r"\s+", " ", re.sub(FILL, " ", left)).strip(" .'-")
     if other:

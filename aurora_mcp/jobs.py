@@ -709,7 +709,8 @@ class Jobs:
         if any(2 * sum(any(math.dist(one[:2], spot) < 1.5 for spot in same) for one in bare.pieces) > len(bare.pieces)
                or whole and len(same) > 2 and 1.3 * sum(any(math.dist(one[:2], spot) < 1.5 for one in bare.pieces) for spot in same) > len(same) for bare in (enclosing.ring(enclosing.wide_enough(box, piece.wide, deep), piece.wide, deep, way, middle, lambda x, y: True, roads) for box in boxes) if same):
             raise ValueError(f"It goes around {name} in {area} already")  # the same call again made a second one outside of the first
-        found = enclosing.best(boxes, piece.wide, deep, way, middle, lambda x, y: ground.free(x, y, 0.35), roads, nature)
+        wanted = enclosing.side_said(footprint.wish_in(load_gff(files[f"{code.lower()}.utp"])[0].get("Comment", "")) or "") if f"{code.lower()}.utp" in files else None
+        found = enclosing.best(boxes, piece.wide, deep, way, middle, lambda x, y: ground.free(x, y, 0.35), roads, nature, wanted)
         for _ in range(4 * bool(whole and found and not paths.guessed)):  # who comes through the gap has to get out of it on the other side, too
             lost = enclosing.cut_off(paths, found.pieces, piece.wide, deep)
             if len(lost) * paths.step ** 2 < 12:
@@ -721,7 +722,7 @@ class Jobs:
             (px, py, (_, to_y)), spot = shut
             flat = to_y != py  # it stands on the south or north side
             roads = [*roads, (spot[0] if flat else px, py if flat else spot[1], flat, not flat)]
-            found = enclosing.best(boxes, piece.wide, deep, way, middle, lambda x, y: ground.free(x, y, 0.35), roads, nature) or found
+            found = enclosing.best(boxes, piece.wide, deep, way, middle, lambda x, y: ground.free(x, y, 0.35), roads, nature, wanted) or found
         if not found:
             raise ValueError(f"No ring of it finds room around {name} in {area}: too much stands there")
         wide = enclosing.ROAD_GAP if any(math.dist(found.gap, spot[:2]) < 5.1 for spot in roads) else enclosing.GAP
@@ -1863,6 +1864,8 @@ class Jobs:
     def on_the_ground(self, area, sentence):
         """"A statue in the stream" -> ("A statue at 75, 57", ""), and so by a path or a lake, and before or behind a house. For a lake, in which nobody can stand, a spot at its shore and what to say of that. As it was if nobody speaks of
         such ground, if none is there, or if it is only on a picture"""
+        if gap := enclosing.IN_THE_GAP.search(sentence):
+            return self.in_the_gap(area, sentence, gap), ""
         said = roomsense.unspoken(sentence)
         hit = onground.IN.search(said) or onground.BY.search(said)
         if not hit and (house := onground.AT_HOUSE.search(said) or onground.BY_HOUSE.search(said)) and self.is_outside(area) and (spot := self.at_the_house(area, house)):
@@ -1875,6 +1878,19 @@ class Jobs:
         if not spot and inside and (spot := free(onground.beside(self, area, onground.BY.search("by the water")))):
             told = f"NOT {hit['how'].strip()}: the water here is too deep to stand in, so it is at the shore"
         return (f"{sentence[:hit.start()].rstrip()} at {spot[0]:g}, {spot[1]:g}{sentence[hit.end():]}", told) if spot else (sentence, "")
+
+    def in_the_gap(self, area, sentence, hit):
+        """"An open gate in the gap of the palisade" -> "An open gate at 40, 12.5 facing south": where one comes in, and as wide as that is"""
+        those = [one for one in load_gff(self.drv.check.files()[f"{area}.git"])[0].get("Placeable List") or () if re.search(rf"\b{hit['what']}", " ".join(names_of(one)), re.I)]
+        ground = self.ground(area)
+        ways = [way for way in onground.gaps_of(those, self.haks()) if ground.stands(*way[:2])]
+        if not ways:
+            raise ValueError(f"No {hit['what']} goes around anything in {self.shown(area)} yet, so it has no gap. Make that first: a {hit['what']} around the camp")
+        side = enclosing.side_said(f"a gap {sentence[hit.end():].strip()}")
+        x, y, looks, wide = next((one for one in ways if one[2] == side), ways[0])
+        rest = re.sub(rf"^\s*{enclosing.SIDE}", "", sentence[hit.end():], flags=re.I)
+        size = f", {round(wide + 0.6, 1):g} m wide" if wide > 2.5 and not re.search(r"\d\s*m\b", sentence) else ""
+        return f"{sentence[:hit.start()].rstrip()}{size} at {x:.4g}, {y:.4g} facing {looks}{rest}"
 
     def at_the_house(self, area, hit):
         """A free spot before the inn or behind it, as far from its wall as a cart needs -> (x, y), or None: "beside" it has more sides, and there is none if no such building stands there"""

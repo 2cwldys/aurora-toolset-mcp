@@ -461,6 +461,21 @@ def gate(b, w, d, h):
         b.block(w - 2 * d, 0.03, 0.06, b.plain, (0, -0.03, 0.3 + (h - 0.9) * n / max(1, rows - 1)), edge=0, without=("left", "right"))
 
 
+@shape("open gate", "open (?:gates?|gateways?)|gateways?", (2.6, 0.2, 2.8), "iron", "", "", "structures", top=None, free=True)
+def open_gate(b, w, d, h):
+    """Two posts, and both leaves swung to the back: one walks through"""
+    thick, wide = d, w / 2 - d
+    many, rows = max(2, round(wide / 0.26)), max(2, round(h / 0.7))
+    for s in (-1, 1):
+        b.block(thick, thick, h, b.plain, (s * (w - thick) / 2, 0, 0), without=("bottom",))
+        with b.put((s * (w / 2 - thick), 0, 0), (0, 0, -s * 82)):
+            for n in range(many):
+                x = -s * wide * (n + 0.5) / many
+                b.block(0.05, 0.045, 0.86 * h - 0.12, b.plain, (x, 0, 0.12), edge=0)
+            for n in range(rows):
+                b.block(wide, 0.05, 0.08, b.plain, (-s * wide / 2, 0, 0.2 + (0.86 * h - 0.5) * n / max(1, rows - 1)), edge=0)
+
+
 @shape("wall", "walls?|ramparts?", (3.0, 0.5, 2.4), "stone", "", "blocks", "structures", unit=1.2, free=True)
 def wall(b, w, d, h):
     b.block(w, d * 1.16, 0.14 * h, b.plain, without=("bottom",))

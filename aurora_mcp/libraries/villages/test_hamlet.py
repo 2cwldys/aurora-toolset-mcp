@@ -110,6 +110,9 @@ class Hamlet(unittest.TestCase):
         self.assertEqual(those("a castle", "Castle Wall Entrance", "Castle Crosser, Passage", "Small castle (3x2)"), ["Small castle (3x2)"])
         self.assertEqual(those("a church", "Shrine 1", "Neutral Temple 2x2"), ["Neutral Temple 2x2", "Shrine 1"])  # nobody goes into a shrine
         self.assertEqual(those("a shrine", "Shrine 1", "Neutral Temple 2x2"), ["Shrine 1"])
+        some = "House 1", "Turf House", "Merchant house (2x2) Temple", "Slum House 2", "House Tower 5"
+        self.assertEqual(those("a manor", *some), ["Merchant house (2x2) Temple"])  # the largest house, for no tileset of the game has a manor
+        self.assertEqual(those("the mansion", *some, "Old Mansion"), ["Old Mansion"])
 
     def test_what_words_speak_of(self):
         land = self.plan.land(self.area)

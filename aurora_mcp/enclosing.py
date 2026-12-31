@@ -7,7 +7,14 @@ GAP = 2.0  # so wide is the way in
 ROAD_GAP = 4.0  # and so wide where a road goes through: a cart has to pass
 MOST = 160  # pieces
 ROAD = re.compile(r"\b(?:roads?|streets?|paths?|trails?|lanes?)\b(?! ?side)", re.I)  # what crosses the sides of a tile
-SETTLED = re.compile(r"(?:the |this |my |our )?(?:(?:whole|entire|little|small|old|fishing|mining|farming) )*(?:(?P<camp>(?:en)?camp(?:ment)?|camp ?site)|villages?|hamlets?|towns?|settlements?|farms?|farmsteads?|homesteads?|outposts?)", re.I)  # places that are no room and no thing
+SETTLED = re.compile(r"(?:the |this |my |our )?(?:(?:whole|entire|little|small|old|fishing|mining|farming) )*(?:(?P<camp>(?:en)?camp(?:ment)?|camp ?site)|villages?|hamlets?|towns?|settlements?|farms?|farmsteads?|homesteads?|outposts?|(?:(?:farm|barn|court) ?)?yards?)", re.I)  # places that are no room and no thing
+
+
+SIDE = r"(?:in|on|at|to|towards?|facing)\s+(?:the\s+|its\s+)?(?P<side>north|south|east|west)(?:ern)?(?:\s+(?:side|end|wall))?\b"
+WAY_IN = rf"(?:an?|one|the)\s+(?P<how>(?:(?!(?:and|or|of|with|in|on|at|by|for|the)\b)[\w'’-]+\s+){{0,2}}?)(?P<what>gap|gate|gateway|opening|entrance|way\s+in)\b(?:\s+{SIDE})?"
+UNNAMED = re.sub(r"\?P<\w+>", "?:", WAY_IN)
+IN_THE_GAP = re.compile(r"\s+(?:in|at)\s+the\s+gap\s+(?:of|in)\s+the\s+(?P<what>hedge|fence|railing|palisade|wall)s?\b", re.I)
+NEXT = 4.6  # meters from the middle of one piece of a ring to that of the next one, at most: over the gap it is more
 
 
 class Ring(NamedTuple):
@@ -22,6 +29,54 @@ def sides(box):
     """[(its name, where it begins, where it ends, the way out)] of a box (left, low, right, high)"""
     left, low, right, high = box
     return [("south", (left, low), (right, low), (0, -1)), ("east", (right, low), (right, high), (1, 0)), ("north", (left, high), (right, high), (0, 1)), ("west", (left, low), (left, high), (-1, 0))]
+
+
+def side_said(words):
+    """"a palisade with a gap in the north" -> "north", or None"""
+    hit = re.search(WAY_IN, words, re.I)
+    return hit["side"].lower() if hit and hit["side"] else None
+
+
+def rows(spots):
+    """The spots of pieces, parted into those that stand in one row or ring"""
+    left, out = [*spots], []
+    while left:
+        row = [left.pop()]
+        for one in row:
+            near = [spot for spot in left if math.dist(one, spot) < NEXT]
+            left = [spot for spot in left if spot not in near]
+            row += near
+        out.append(row)
+    return out
+
+
+def ways_in(spots, wide):
+    """[(x, y, its side, how wide)] of the gaps that ring() leaves for people or for a road, those as wide as that first. A wider hole is one that trees, rocks or water close. spots: the middles of its pieces, each so wide"""
+    if len(spots) < 4:
+        return []
+    box, lines = (min(x for x, _ in spots), min(y for _, y in spots), max(x for x, _ in spots), max(y for _, y in spots)), []
+    if min(box[2] - box[0], box[3] - box[1]) < 2:
+        return []
+    for side, a, b, _ in sides(box):
+        flat = side in ("south", "north")
+        start, end, line = (a[0], b[0], a[1]) if flat else (a[1], b[1], a[0])
+        lines.append((side, flat, start, end, line, sorted(x if flat else y for x, y in spots if abs((y if flat else x) - line) < 0.3 and start + 0.3 < (x if flat else y) < end - 0.3)))
+    out = []
+    for side, flat, start, end, line, those in lines:
+        edges = [start, *(edge for one in those for edge in (one - wide / 2, one + wide / 2)), end]
+        out += [(*(((low + high) / 2, line) if flat else (line, (low + high) / 2)), side, high - low) for low, high in zip(edges[::2], edges[1::2]) if GAP - 0.4 < high - low < ROAD_GAP + 1.5]
+    return sorted(out, key=lambda one: min(abs(one[3] - GAP), abs(one[3] - ROAD_GAP)))
+
+
+def gaps_of(spots, wide):
+    """The ways_in of all rings that these pieces make. A row that goes all around is a ring of its own. Where trees or roads part one, its pieces stand in several rows, and all of these are one ring"""
+    def is_whole(row):
+        box = min(x for x, _ in row), min(y for _, y in row), max(x for x, _ in row), max(y for _, y in row)
+        return len(row) * wide * 1.15 + 2 * GAP > 2 * (box[2] - box[0] + box[3] - box[1]) > 8 and len(ways_in(row, wide)) == 1
+    some = rows(spots)
+    rings = [row for row in some if is_whole(row)]
+    rings.append([spot for row in some if row not in rings for spot in row])
+    return sorted((way for row in rings for way in ways_in(row, wide)), key=lambda one: min(abs(one[3] - GAP), abs(one[3] - ROAD_GAP)))
 
 
 def run(start, end, wide):
@@ -82,9 +137,15 @@ def through(line, roads):
     return sorted({x if flat else y for x, y, north, east in roads if (north if flat else east) and abs((y if flat else x) - lies) <= 5.0 and start < (x if flat else y) < end})
 
 
-def ring(box, wide, deep, way, middle, free, roads=(), nature=None):
-    """nature(x, y): whether rocks, trees or water are there, which close it as well. box: the line on which the pieces stand. way: the spots by which one comes to what is inside. free(x, y): whether something can stand there. roads: see through(). Each of them gets a gap -> Ring"""
+def ring(box, wide, deep, way, middle, free, roads=(), nature=None, wanted=None):
+    """wanted: the side on which somebody wants the gap. nature(x, y): whether rocks, trees or water are there, which close it as well. box: the line on which the pieces stand. way: the spots by which one comes to what is inside. free(x, y): whether something can stand there. roads: see through(). Each of them gets a gap -> Ring"""
     name, at = opening(box, way, middle)
+    if wanted and wanted != name:
+        flat = wanted in ("south", "north")
+        (_, a, b, out), name = next(one for one in sides(box) if one[0] == wanted), wanted
+        start, end = (a[0], b[0]) if flat else (a[1], b[1])
+        goes = lambda at: all(free(at + step * out[0], a[1] + step * out[1]) if flat else free(a[0] + step * out[0], at + step * out[1]) for step in (-1.5, 0, 1.5))
+        at = min((start + n / 2 for n in range(int(2 * (wide + 1)), int(2 * (end - start - wide - 1)) + 1)), key=lambda at: (not goes(at), abs(at - (start + end) / 2)), default=(start + end) / 2)  # as near to its middle as people can go through
     pieces, left_out, shut, gap, more = [], 0, 0, None, []
     for side, a, b, out in sides(box):
         flat = side in ("south", "north")
@@ -141,11 +202,11 @@ def cut_off(paths, pieces, wide, deep):
     return paths.far.keys() - seen - shut
 
 
-def best(boxes, wide, deep, way, middle, free, roads=(), nature=None):
+def best(boxes, wide, deep, way, middle, free, roads=(), nature=None, wanted=None):
     """The ring on the first of these lines on which every piece has room, or on the one with the fewest holes, or None: with a third of it missing it closes nothing"""
     found = None
     for box in boxes:
-        one = ring(wide_enough(box, wide, deep), wide, deep, way, middle, free, roads, nature)
+        one = ring(wide_enough(box, wide, deep), wide, deep, way, middle, free, roads, nature, wanted)
         holes = one.left_out + 3 * (not free(*one.gap))  # what stands in the way in is worse than a hole
         if len(one.pieces) <= MOST and (found is None or holes < found[0]):
             found = holes, one

@@ -15,7 +15,9 @@ from land import turned
 SAME = [re.compile(rf"\b(?:{words})s?\b", re.I) for words in (
     "house|cottage|home|hut|cabin|hovel|dwelling|shack|lodge|farmhouse", "well", "inn|tavern|pub|alehouse", "temple|church|chapel|shrine", "barn|stable|granary", "watchtower|guard tower|tower", "windmill|mill",
     "farm|farmstead", "market|market stall|stall|bazaar", "field|crop", "garden", "grave|graveyard|cemetery", "barracks|garrison", "mausoleum|crypt|tomb", "camp|campsite|encampment", "ship|boat", "fountain", "wagon|cart|caravan",
-    "bridge|footbridge", "sewer entrance|manhole|sewer grate|sewer hole", "cave|cavern|grotto", "city gate|castle gate|gate", "castle(?! wall| crosser| gate)")]
+    "bridge|footbridge", "sewer entrance|manhole|sewer grate|sewer hole", "cave|cavern|grotto", "city gate|castle gate|gate", "manor house|manor|mansion|villa", "castle(?! wall| crosser| gate)")]
+GRAND = SAME[-2]  # few tilesets have one by that name: it is the largest house then
+SMALL = re.compile(r"\b(?:turf|slum|thatched|farm ?house|halfling|round ?house|boat ?house|gate ?house|light ?house|tower|two houses|near raised|hut|wall)\b", re.I)
 ROAD = re.compile(r"\b(?:roads?|streets?|paths?|trails?|lanes?)\b(?! ?side)", re.I)
 BRIDGE = re.compile(r"\b(?:foot)?bridges?$", re.I)
 BROKEN = re.compile(r"\b(?:broken|collapsed|ruined|fallen|destroyed|burnt|burned|shattered|half)(?:[ -](?!(?:and|or|with|over)\b)[a-z]+){0,2} (?:foot)?bridges?$", re.I)  # no tileset has one, and a whole one stood there
@@ -36,6 +38,9 @@ def kin(land, what):
     said = re.sub(r"\d+|x\d+", " ", what.lower())
     kind = next((same for same in SAME if same.search(said)), None)
     size = lambda entry: (info := land.set.groups[entry["group"]])["columns"] * info["rows"]
+    if kind is GRAND and not any(kind.search(one["path"][-1]) for one in land.set.entries):
+        those = [one for one in kin(land, "house") if not SMALL.search(one["path"][-1])]
+        return [one for one in those if size(one) == max(map(size, those))]
     those = [one for one in land.set.entries if kind and kind.search(one["path"][-1]) and all(word in said for word in UNLIKE.findall(one["path"][-1].lower()))]
     own = [one for one in those if furniture.one_of(said.split()[-1]) in one["path"][-1].lower()] if said.split() else []
     return sorted(own or those, key=lambda entry: (any(poor in entry["path"][-1].lower() and poor not in said for poor in ("slum", "shrine")), size(entry)))

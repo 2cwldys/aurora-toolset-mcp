@@ -4668,6 +4668,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   the check asked for 5 m alone. The words become a spot now, as those of a path do: before the house is where its door is, behind it and in its garden is the other side, and something wide gets the spots further out if those
   at the wall are taken. The check asks for the side that was named. A house without a door has none, and there every side will do. Tests: `test_before_the_inn_is_before_its_door`, `test_outside_a_house`,
   `test_a_cart_of_our_own_stands_before_the_house_too`.
+- **"The manor stands behind a high wall", "a palisade with a gate", "a gap in the north"** (`enclosing.py`: `side_said`, `ways_in`, `gaps_of`; `things/wished.py`: `closes`, `opened`; `jobs.py`: `in_the_gap`;
+  `villages/hamlet.py`: `GRAND`): only a camp could be behind something, a village "with a palisade" got one piece of it, a yard was no place, and a gap was wherever the way from the entry came in. All of this is one call now, with the
+  side in it: "a palisade around the camp with a gap in the north". A gate is a second call, "an open wooden gate in the gap of the palisade", for it is a thing of its own. The gate that there was is closed from post to
+  post, and nobody would have come in: "open gate" is another shape. No tileset of the game has a manor, so the largest house is one. Where rocks, trees or roads part a ring, its pieces stand in several rows: whoever looks for the gap in one
+  row finds a hole that the trees close. And a house behind a wall needs a place around it: "a temple behind a wall" alone is the inside of a temple. Tests: `test_the_gap_is_where_somebody_wants_it`,
+  `test_a_ring_that_trees_close_in_part_is_one_ring`, `test_a_house_behind_a_wall_and_a_gap_with_a_gate`, `test_whether_its_gap_is_there_and_a_gate_in_it`, `test_an_open_gate_is_open`,
+  `test_a_gate_stands_in_the_gap_of_the_palisade`, `test_a_castle_is_no_piece_of_its_wall_and_a_church_no_shrine`.
 - **A bed "in the corner" stood 7 m from it** (`rooms/interiors.py`; `arrange.py`: `near_to`): what finds no free corner goes to a wall close to one, and that was always the same one. In a castle hall statues stand there. Any of the
   four will do now, unless a side was named. Test: `test_a_bed_takes_the_corner_that_has_room`.
 - **"A statue of a lion at the far end" was looked for as "of a lion"** (`levels/depths.py`: `lies`): what a statue shows is a demand of its own, and it stands nearer to the place than the statue. Whoever looks for the thing right before

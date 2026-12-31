@@ -74,6 +74,32 @@ class Rings(unittest.TestCase):
         self.assertEqual({y for _, y, _ in ring.pieces}, {10, 40})
         self.assertTrue(all(valley(x, y) for x, y, _ in ring.pieces))
 
+    def test_the_gap_is_where_somebody_wants_it(self):
+        """"A palisade with a gap in the north" had it where the way from the entry comes in, and nobody was told"""
+        for words, side in (("a palisade around the camp with a gap in the north", "north"), ("a fence, with a wooden gate on the western side", "west"), ("a palisade around the camp", None), ("a wall with a gate", None), ("a wall in the north", None)):
+            self.assertEqual(enclosing.side_said(words), side, words)
+        way = [(25, -5), (25, 20)]
+        for side in ("north", "east", "south", "west"):
+            ring = enclosing.best([(10, 10, 40, 40)], 3.0, 0.4, way, (0, 0), NOTHING, wanted=side)
+            self.assertEqual(ring.side, side)
+            (x, y, its, wide), = enclosing.gaps_of([one[:2] for one in ring.pieces], 3.0)
+            self.assertLess(math.dist((x, y), ring.gap), 0.2, side)
+            self.assertEqual((its, abs(wide - enclosing.GAP) < 0.3), (side, True))
+        trees = lambda x, y: not (15 < x < 35 and y > 41)  # one step behind the middle of that side
+        ring = enclosing.best([(10, 10, 40, 40)], 3.0, 0.4, way, (0, 0), trees, wanted="north")
+        self.assertTrue(ring.side == "north" and trees(ring.gap[0], ring.gap[1] + 1.5), ring.gap)
+
+    def test_a_ring_that_trees_close_in_part_is_one_ring(self):
+        """Its pieces stand in several rows then, and the box of one row alone has no gap, or a wrong one"""
+        valley = lambda x, y: not (x > 33 and 14 < y < 36)
+        ring = enclosing.best([(10, 10, 40, 40)], 3.0, 0.4, [(25, -5), (25, 20)], (0, 0), valley, (), lambda x, y: not valley(x, y), wanted="west")
+        spots = [one[:2] for one in ring.pieces]
+        self.assertGreater(ring.shut, 4)
+        self.assertEqual([one[2] for one in enclosing.gaps_of(spots, 3.0)], ["west"])  # where the trees are is no way in: that is wider
+        other = [(x + 100, y) for x, y in (one[:2] for one in enclosing.best([(10, 10, 30, 30)], 3.0, 0.4, [], (20, 90), NOTHING).pieces)]
+        self.assertEqual(sorted(one[2] for one in enclosing.gaps_of([*spots, *other], 3.0)), ["north", "west"])
+        self.assertEqual(enclosing.gaps_of([(10.0, 10.0), (13.0, 10.0), (16.0, 10.0), (19.0, 10.0)], 3.0), [])
+
     def test_nobody_is_shut_off_behind_it(self):
         class Paths:
             far = {(col, row): float(row) for col in range(30) for row in range(60)}
@@ -86,7 +112,7 @@ class Rings(unittest.TestCase):
         fire, tent, far = (10, 10, 11, 11), (14, 10, 17, 13), (60, 60, 61, 61)
         near = enclosing.together([fire, tent, far], [fire], 7.0)
         self.assertEqual((near, enclosing.all_of(near)), ([fire, tent], (10, 10, 17, 13)))
-        for words, meant in (("the village", True), ("the whole camp", True), ("camp", True), ("the campfire", False), ("the village inn", False), ("the garden", False)):
+        for words, meant in (("the village", True), ("the whole camp", True), ("camp", True), ("the yard", True), ("the farmyard", True), ("the campfire", False), ("the village inn", False), ("the garden", False)):
             self.assertEqual(bool(enclosing.SETTLED.fullmatch(words)), meant, words)
 
     def test_what_closes_in_is_heard_as_such(self):
