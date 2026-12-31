@@ -15,6 +15,7 @@ from PIL import Image
 
 import creatures
 import demands
+import furniture
 import paintbox
 import ready
 import shelf
@@ -39,6 +40,13 @@ def every(line):
 
 
 class Settled(unittest.TestCase):
+    def test_a_rack_with_spears_is_one_thing(self):
+        """Furnish refused "a rack", and the spears were things of their own"""
+        for wish, words in (("A hall. Two older pupils spar with each other beside a rack with spears.", "a rack with spears"), ("A hall. A guard stands beside a rack full of old swords and yawns.", "a rack full of old swords"), ("A hall. A rack with swords and axes stands at the wall.", "A rack with swords and axes")):
+            self.assertEqual([one.words for one in demands.heard(wish) if one.kind in ("thing", "") and "wall" not in one.words], [words], wish)
+            self.assertEqual([(one.role, one.before.strip()) for one in furniture.asked(words.lower(), {})], [("weapon rack", "a")])
+        self.assertEqual([one.role for one in furniture.asked("a rack with wine", {})], ["bottle"])
+
     def test_what_two_do_together_is_heard_whole(self):
         """"Haggles", "listens", "shows" and "shouts at" were heard by nobody, a preacher was a sound, and a mage who duels with a knight a set of rules"""
         for wish, first, words in (("A merchant haggles with a farmer over a pig.", "A merchant haggles over the pig", "haggles with a farmer over a pig"), ("A scholar argues with a priest about the gods.", None, "argues with a priest about the gods"),

@@ -1345,6 +1345,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A plural noun can look like what somebody does.** "A woman with gray braids" braided something, a mummy "in white bandages" bandaged, and "a witch with long nails sits" nailed. Behind "with", "in"
+  and "of" such a word is what they have, as long as no article stands before it and nothing follows that one could do it to (`mimes.PLURAL`, `WITH`, `GOES_ON`). The other way round "cuts bread" and
+  "combs wool" were no deeds, for these have neither an article nor a plural (`mimes.MASS`). - **What a thing holds can say what it is.** "A rack" is nothing that a room could get, "a rack with
+  spears" is a weapon rack, and both halves were asked for by themselves. Such a name stands as a whole in `furniture.CALLED`, and what ends in the middle of it asks `furniture.whole_name` where it
+  goes on.
 - **What stands behind "who" is done by the last one.** "Villagers listen to a bard who plays the lute" gave the lute to the villagers, for the words up to the end of the sentence were theirs.
   `deeds.hears` asks `of_others` for each verb. Test: `libraries/wishes/test_settled.py Settled.test_who_is_watched_does_what_is_said_behind_who`. - **One hears a preacher, and he is somebody.**
   "Listen to" began a sound of the place, "duels" a set of rules for players, and "a mage duels with a knight" or "three men listen to a preacher" lost their people. Whoever hears a word asks first

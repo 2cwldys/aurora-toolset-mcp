@@ -266,7 +266,7 @@ CALLED = {
     "brazier": "braziers?|fire ?bowls?", "statue": "statues?|sculptures?|suits? of armou?r", "great statue": "(?:great|large|big|huge|giant) statues?", "plant": "(?:potted )?plants?|ferns?", "flower bed": "flower ?beds?|(?:beds|fields?) of (?:\\w+ )?(?:flowers|roses|tulips|lilies)", "flowers": "(?:flower|floral) (?:arrangements?|vases?|pots?)|(?:bouquets?|vases?|pots?) (?:of|with) (?:\\w+ )?(?:flowers|roses|lilies)|(?:(?:wild|white|red|pink|yellow|blue|fresh) ?)?(?:flowers?|roses?|lil(?:y|ies)|tulips?|daisies|bouquets?)|vases?|garlands?|wreaths?", "rug": "rugs?|carpets?",
     "round rug": "round (?:rugs?|carpets?)", "runner": "(?:long |red )?runners?|(?:red|long) carpets?", "plate": "plates?|dishes", "cup": "cups?|goblets?|mugs?|tankards?|chalices?", "food": "food|fruits?|breads?|cheese|pies?|cakes?|meals?", "roast": "(?:roast(?:ed)?|grilled|smoked|suckling) (?:(?:suckling|wild) )?(?:boars?|pigs?|hogs?|piglets?|pork|beef|lambs?|mutton|goose|geese|ducks?|chickens?|turkeys?|venison|deer|ox|hares?|rabbits?|pheasants?|swans?|hams?|meat)|roasts?|turkeys?|steaks?",
     "bottle": "bottles?|wine|potions?|elixirs?", "books": "books?|tomes?", "open book": "open books?", "stove": "stoves?|ovens?", "cauldron": "cauldrons?|kettles?", "keg": "kegs?|casks?", "meat": "meat|sausages?|hams?|carcass(?:es)?", "sacks": "sacks?|bags?",
-    "firewood": "fire ?wood|wood ?piles?|piles? of wood", "pots": "pots?|jars?|jugs?", "crate": "crates?|box(?:es)?", "chest": "(?:treasure )?chests?|trunks?|strong ?box(?:es)?", "weapon rack": "(?:weapons?|swords?|axes?) ?racks?",
+    "firewood": "fire ?wood|wood ?piles?|piles? of wood", "pots": "pots?|jars?|jugs?", "crate": "crates?|box(?:es)?", "chest": "(?:treasure )?chests?|trunks?|strong ?box(?:es)?", "weapon rack": "(?:weapons?|swords?|axes?) ?racks?|(?:wooden |iron |long |old )?racks? (?:with|of|full of|for) (?:[\w-]+ ){0,2}?(?:swords?|spears?|axes|weapons?|blades?|bows|halberds?|maces?|pikes?|daggers?|lances?|arms)(?:(?:,| and|, and) (?:[\w-]+ ){0,1}?(?:swords?|spears?|axes|weapons?|blades?|bows|halberds?|maces?|pikes?|daggers?|lances?|shields?))*",
     "shield rack": "(?:shields?|armou?r) ?(?:racks?|stands?)", "lances": "lances?|spears?|pole ?arms?|halberds?", "dummy": "(?:training |combat )?dumm(?:y|ies)", "target": "(?:archery )?targets?", "trough": "(?:water ?)?troughs?", "sawhorse": "saw ?horses?",
     "lectern": "lecterns?|pulpits?|podiums?", "pedestal": "pedestals?|plinths?", "coffin": "coffins?|caskets?", "tomb": "sarcophag\\w+", "alchemy": "alchem\\w+(?: tables?| stations?| benches)?|apparatus", "glass": "flasks?|vials?|test ?tubes?|beakers?",
     "lute": "lutes?|mandolins?", "loom": "looms?|spinning wheels?", "birdcage": "bird ?cages?", "wall map": "(?:wall |war )?maps?", "maps": "maps? on the tables?", "dartboard": "dart ?boards?", "cloth": "cloths?|fabrics?|textiles?", "hay": "hay|straw",
@@ -388,6 +388,12 @@ def spans(text, more=None):
             kept.append((start, end, role))
     seen = [hit.span() for _, end, role in kept if role in IMAGES and (hit := of_whom(text, end))]  # "a painting of an old table" is no table
     return sorted(one for one in kept if not any(start <= one[0] < end for start, end in seen))
+
+
+def whole_name(text, start, end):
+    """Where a piece of furniture ends whose name goes on behind this place: "beside a rack" of "beside a rack with spears" """
+    near = text[start:end + 80].lower()
+    return max((start + hit.end() for said in CALLED.values() for hit in re.finditer(rf"\b(?:{said})\b", near) if hit.start() < end - start < hit.end()), default=end)
 
 
 COUNTED = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}

@@ -10,12 +10,17 @@ SHOWN = ("raise lift throw toss swing twirl balance flip clench shake tap blow s
          "boast brag recite threaten scold nag juggle hiccup snore gasp gulp nibble chew lick spill drop catch hurl brandish wield hoard admire inspect examine search stalk hunt")  # nobody moves the hands for it, or not in a way that the game has
 NOUNS = set("cut light plant water seal nail press pack stack wrap fold sign weed rake shovel brush comb patch measure fill oil wax dye skin shell gut trim load coil season taste curse raise lift throw swing flip tap blow sneeze smile "
             "grin frown sigh wink stretch hop jump leap hug kiss pet deal draw sketch stamp shine polish drop catch search hunt spit shave weave pour slice press snore gasp gulp lick spill spin tie mix sort feed count saw forge roll haul drag dig scrub".split())  # "a floor of planks and nails"
+PLURAL = NOUNS | {"braid", "stitch", "bandage", "groom", "stroke"}  # these need no such care behind their "a tailor stitches leather"
+WITH = re.compile(r"\b(?:with|without|in|of|has|have|wears?|wearing|holding|carrying)\s+(?:(?:his|its|(?!(?:an?|the|and|or|who|that|which|while|then|but)\b)[\w'’-]*[^\W\ds])\s+){1,3}$", re.I)  # "with gray braids", "in white bandages". But "with a knife cuts", "with old scissors cuts"
+GOES_ON = r"\s+(?:is|has|sits|stands|lies|sleeps|waits|lives|kneels|leans|rests|crouches|squats|walks|looks|watches|guards|sells|drinks|eats|sings|dances|plays|works|reads|talks|speaks|asks|says|tells|greets|begs|prays|comes|goes|runs|hides|fishes)\b"  # "with long nails sits at the well": no nail is sat
 TURNS = r"(?:(?:the|an?|his|her|their)\s+)(?:[\w'-]+\s+)?(?:spits?|cranks?|wheels?|handles?|millstones?|roasts?|keys?|hourglass|meat)\b"  # nobody "turns to the door" with the hands
 SWORN = {"swear": "{}, I swear it!", "claim": "{}, believe me!", "insist": "{}, I tell you!", "vow": "{}, I give you my word!"}
 STILL = r"(?:and|or|who|while|that|which|but|then|as|until|when|because|whose|where|if)"
 VESSEL = r"in\s+(?:the|an?|his|her|their)\s+(?:[\w'-]+\s+)?(?:mortar|bowl|bucket|basket|pan|jug|cup|mug|goblet|bag|sack|tub|notebook|diary|ledger)\b"  # nobody stands in these: "grinds herbs in a mortar"
 PLACE = rf"(?!{VESSEL})" + r"(?:next to|in front of|close to|at|on|in|by|near|beside|before|behind|around|against|over|under|inside|outside|through|across|along)\s+(?:the|an?|his|her|its|their|each|every)"
-OWN = r"(?:the|an?|his|her|its|their|some|each|every|one|two|three|many|old|hot|fresh|small|big|him|them|it)\b|(?!" + STILL + r"\b)(?:[\w'’-]+\s+)?[\w'’-]+s\b"  # what follows a verb that could be a noun: "cuts purses", "lights the candles"
+MASS = (r"(?:bread|meat|wood|firewood|timber|wool|hair|leather|cloth|cheese|fish|dough|grain|corn|flour|beer|wine|water|ale|mead|milk|cider|tea|hay|straw|iron|steel|stone|gold|silver|paper|parchment|glass|rope|fruit|ham|bacon|butter|salt|snow|sand|mud|earth|dirt|coal|grass|linen|silk"
+        r"|thread|yarn|clay|wax|oil|honey|tobacco|soup|stew|armor|laundry|money|ice|bone|bark|moss|garlic|cabbage|pastry|cake|gravel|rubble|sugar|ink)\b")  # "cuts bread": it has no article and no plural
+OWN = r"(?:the|an?|his|her|its|their|some|each|every|one|two|three|many|old|hot|fresh|small|big|him|them|it)\b|(?!" + STILL + r"\b)(?:[\w'’-]+\s+)?[\w'’-]+s\b|(?!" + STILL + r"\b)(?:[\w'’-]+\s+)?" + MASS  # what follows a verb that could be a noun: "cuts purses", "lights the candles"
 FEW = r"(?:one|two|three|four|five|six|seven|eight|nine|ten|some|others?|many|both|all)"
 SEVERAL = rf"(?:[^\W\d_]*[^\W\d_s]s|\w*men|women|children|\w*people|\w*folk|who|that|they|{FEW})"
 NO_VERB = r"(?:an?|the|of|with|in|on|at|his|her|their|its|my|your|no|for|to|from|by|under|over|wearing|holding|carrying|than|as)"  # before a noun: "a man with cuts"
@@ -55,6 +60,8 @@ def found(text, start=0, stop=None):
         stem, do, form = ACTS[hit["verb"].lower()]
         before = re.search(r"([\w'’-]+)(\W*)$", text[:hit.start()])
         if not before or before[2].strip(" ,") or re.fullmatch(NO_VERB, before[1], re.I) or out and hit.start() < out[-1].end:
+            continue
+        if form == 0 and stem in PLURAL and WITH.search(text[:hit.start()]) and (re.match(GOES_ON, text[hit.end():], re.I) or not re.match(rf"\s+(?:{OWN}|(?!{STILL}\b|{NO_VERB}\b)[a-z])", text[hit.end():], re.I)):
             continue
         joined = re.fullmatch(r"and|or|then|also", before[1], re.I) or "," in before[2]
         if form == 1 and not (re.fullmatch(SEVERAL, before[1], re.I) or joined and out and out[-1].many):  # "three guards polish the shields", but no "guard polish"

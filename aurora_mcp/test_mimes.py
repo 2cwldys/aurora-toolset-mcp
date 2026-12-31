@@ -8,6 +8,15 @@ import mimes
 
 
 class Mimes(unittest.TestCase):
+    def test_what_many_have_is_no_deed(self):
+        """"A woman with gray braids" got blond hair and worked: she braided something. And a cook who "cuts bread" did nothing, for bread has neither an article nor a plural"""
+        for said in ("a woman with gray braids", "a woman with gray braids sits by the fire", "a mummy in white bandages", "a witch with long nails sits at the well", "a man with dirty nails", "a boy with his old combs", "a merchant with stacks of leather",
+                     "a farmer with plants and fresh water", "a floor of planks, nails, oil"):
+            self.assertEqual(mimes.written(said), said)
+        for said, line in (("a girl braids her hair", "*braids her hair*"), ("a man with gray hair cuts bread", "*cuts bread*"), ("a man with gray hair nails a board to the wall", "*nails a board to the wall*"), ("a man with a knife cuts", "*cuts*"),
+                           ("a tailor with old scissors cuts", "*cuts*"), ("a healer in white bandages a soldier", "*bandages a soldier*"), ("a woman in blue combs wool", "*combs wool*"), ("a barber with sharp knives cuts hair", "*cuts hair*")):
+            self.assertEqual([one.line for one in mimes.found(said)], [line], said)
+
     def test_pack_camels_pack_nothing(self):
         """"Three pack camels are tied up beside the well" were three people who packed camels"""
         for said in ("Three pack camels are tied up beside the well", "Two pack horses stand there", "Some pack animals drink"):

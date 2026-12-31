@@ -61,14 +61,15 @@ def stood_at(wish, some):
         him = next((one for one in folk if one.words == act.about), None)
         for hit in STOOD_AT.finditer(wish, act.start, act.start + len(act.words)) if him else ():
             noun, place = furniture.one_of(hit["noun"].lower()), act.place or him.place
-            start, end = hit.span("what")
-            if NO_PROP.fullmatch(hit["it"]) or re.search(r"\b(?:his|her|their|its)\s+(?:sides?|feet)\b", hit["what"], re.I) or noun in ("stage", "platform", "podium") and hit["first"].lower() not in ("a", "an") or any(one.many and not one.about and one.kind != "mood" and (one.start < end and start < one.end or one.kind != "person" and re.search(rf"\b{re.escape(noun)}", one.words, re.I) and place in (one.place, "")) for one in some if one.kind != "doing"):
+            start, end = hit.start("what"), furniture.whole_name(wish, *hit.span("what"))
+            what, its = wish[start:end], wish[hit.start("it"):end]
+            if NO_PROP.fullmatch(its) or re.search(r"\b(?:his|her|their|its)\s+(?:sides?|feet)\b", what, re.I) or noun in ("stage", "platform", "podium") and hit["first"].lower() not in ("a", "an") or any(one.many and not one.about and one.kind != "mood" and (one.start < end and start < one.end or one.kind != "person" and re.search(rf"\b{re.escape(noun)}", one.words, re.I) and place in (one.place, "")) for one in some if one.kind != "doing"):
                 continue
-            if (words := f"{'some' if noun != hit['noun'].lower() else 'an' if hit['it'][0].lower() in 'aeiou' else 'a'} {hit['it']}") not in known:
+            if (words := f"{'some' if noun != hit['noun'].lower() else 'an' if hit['it'][0].lower() in 'aeiou' else 'a'} {its}") not in known:
                 known[words] = next((one for one in demands.heard(f"There {'are' if words[:4] == 'some' else 'is'} {words}.") if one.kind and one.start == len("There are ") - (words[:4] != "some")), None)
             it = known[words]
             if it and it.kind == "thing" and it.many and it.words == words and (it.how.startswith("furnish(") or can_be_made(words)):
-                some.append(Demand(hit["what"], "thing", 1, start=start, place=place, how=it.how))
+                some.append(Demand(what, "thing", 1, start=start, place=place, how=it.how))
         if him and (post := TIED_TO.search(wish, act.start, act.start + len(act.words))) and not any(one.kind == "thing" and one.many and furniture.one_of(post["noun"].lower()) in one.words.lower() for one in some):
             some.append(Demand(post["what"], "thing", 1, start=post.start("what"), place=act.place or him.place, how=f'make_thing(what="{post["what"]}", area="AREA")'))
 

@@ -202,6 +202,7 @@ def hears(wish, so_far=()):
 
     def add(start, end, kind, about, many=1, how="", sure=False):
         end = start + len(re.sub(r"(?:[\s,]|\b(?:and|but|while|then|or))+$", "", wish[start:end], flags=re.I))
+        end = furniture.whole_name(wish, start, end) if kind == "doing" else end
         if end > start and (free(start, end) or sure and all(a >= start or b <= start for a, b in taken)):
             taken.append((start, end))
             out.append(Demand(wish[start:end], kind, many, about, start, how=how))
