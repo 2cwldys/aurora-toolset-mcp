@@ -27,6 +27,7 @@ import sites  # noqa: E402  the shelf knows where it stands
 
 
 GHOUL = {"path": ["Undead", "Ghoul"], "resref": "ghoul", "tab": "Standard"}
+THEY = [{"path": ["Others", who], "resref": who.lower(), "tab": "Standard"} for who in ("Goblin", "Wolf", "Skeleton", "Troll", "Dog")]  # who is met in these wishes. Without the game nobody else knows them
 
 
 class Sites(unittest.TestCase):
@@ -658,6 +659,7 @@ class Sites(unittest.TestCase):
             self.assertEqual("tileset" in made[name], bool(given))
         self.assertEqual(self.places("Fort Kilgore, a border fort in the hills. Four guards stand at the gate.")["Four guards"], "Fort Kilgore")
 
+    @mock.patch.object(palette, "rows", lambda kind, *_: THEY if kind == "creature" else [])
     def test_two_places_that_have_names_of_their_own(self):
         """The tavern was called "Tavern", the cave behind it was a part of it, and the goblins of the cave sat at the bar"""
         tom, goblins, inn = "A tavern called the Crooked Lantern with an innkeeper named Tom.", "with three goblins", "The Crooked Lantern"
@@ -674,12 +676,14 @@ class Sites(unittest.TestCase):
             if place:
                 self.assertEqual(made[name]["inside_of"].partition(" > ")[0], land)
 
+    @mock.patch.object(palette, "rows", lambda kind, *_: THEY if kind == "creature" else [])
     def test_what_is_told_next_belongs_to_the_place_named_last(self):
         for wish, who, place in (("A tavern called the Crooked Lantern. Behind it lies a cave called Drip Hollow. Three goblins sit there around a fire.", "Three goblins", "Drip Hollow"),
                                  ("A tavern called the Crooked Lantern. Behind it lies a cave called Drip Hollow. An old man sits in the tavern.", "An old man", "The Crooked Lantern"),
                                  ("A village called Millbrook. The inn called the Salt Lantern has a cook.", "a cook", "The Salt Lantern")):
             self.assertEqual(self.places(wish)[who], place, wish)
 
+    @mock.patch.object(palette, "rows", lambda kind, *_: THEY if kind == "creature" else [])
     def test_a_road_leads_from_the_place_named_last(self):
         wish = "A swamp called Greymire with two trolls. A path leads to a village called Millbrook with a smith, and a road leads from there to a forest called Drip Hollow with three goblins."
         links = [(given["area"], given["to_area"]) for one in demands.heard(wish) if one.kind == "way" for tool, given in ready.calls(demands.way(one))]
@@ -696,6 +700,7 @@ class Sites(unittest.TestCase):
             self.assertEqual(sites.checks(road, {**lands, "a.git": {"TriggerList": [{"Tag": "east", "LinkedTo": "WP_west"}]}}, ("b",))[0], demands.THERE)  # it is only told the areas of its own place
             self.assertEqual(sites.checks(road, {name: one for name, one in lands.items() if name[0] == "a"}, ("a",))[0], demands.MISSING)
 
+    @mock.patch.object(palette, "rows", lambda kind, *_: THEY if kind == "creature" else [])
     def test_a_road_that_leads_out_of_a_house_is_no_room_of_it(self):
         """The tavern had a room called "A road", and nobody knew what "leads" was"""
         for wish, land in (("A tavern called the Lazy Trout with a cook. A road leads from there to a forest called Mossdeep with two wolves.", "Mossdeep"), ("A tavern with a cook and a road leads to a forest with two wolves.", "Forest"), ("A tavern with a cook and a road leads to a forest called Mossdeep.", "Mossdeep"),
@@ -713,6 +718,7 @@ class Sites(unittest.TestCase):
                     self.assertEqual(sites.checks(way, {**files, "a.git": {}, "b.git": {}}, ("a",))[0], demands.MISSING)
         self.assertEqual([one.words for one in demands.heard("A cellar. A door leads to a kitchen.") if one.kind == "room"], ["A cellar", "a kitchen"])  # inside of one house it stays as it was
 
+    @mock.patch.object(palette, "rows", lambda kind, *_: THEY if kind == "creature" else [])
     def test_the_name_of_the_other_place_is_nobody_s_name(self):
         """Two skeletons were called "The Red Boar", for they were "below the tavern called the Red Boar" """
         wish = "A dungeon called the Deep Vault with two skeletons below the tavern called the Red Boar."
