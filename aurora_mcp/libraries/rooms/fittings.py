@@ -400,22 +400,22 @@ def its_name(ready, words):
 
 def settles(wish, some):
     """demands.PLACED: "a cart stands by the road", where make_thing has the cart and another library heard it: its call says where, too"""
-    out = []
+    out, land = [], []
     for one in some:
         hit = None
         if one.kind == "thing" and one.many and not one.about and one.start >= 0 and re.match(r"(?:make_thing|furnish)\(", one.how):
             hit = onground.BY.match(wish, one.end) or onground.IN.match(wish, one.end)
             if not hit and (before := STRUNG.search(wish[:one.start])):  # "By the path stands a cart"
                 hit = onground.BY.match(wish, before.start("at")) or onground.IN.match(wish, before.start("at"))
-        if hit and not any(other.start <= hit.start("how") < other.end for other in some if other.kind):
-            where = hit["how"]
+        if hit and not any(other.start <= hit.start("how") < other.end for other in some if other.kind and other.kind != "land"):
+            where, land = hit["how"], [*land, hit.span("how")]
             how = re.sub(r'(?m)^((?:make_thing|furnish)\([^\n]*?what="[^"\n]+)"', lambda call: f'{call[1]} {where[0].lower()}{where[1:]}"', one.how)
             some = [other for other in some if other.kind or not hit.start() <= other.start < hit.end()]  # what nobody had heard of it
             one = one._replace(how=how)
             out.append(Demand(where, "thing", about=one.words, start=hit.start("how"), place=one.place, how=how))
         out.append(one)
     kept = {id(one) for one in some}
-    return sorted((one for one in out if one.kind or id(one) in kept), key=lambda one: one.start)
+    return sorted((one for one in out if (one.kind or id(one) in kept) and not (one.kind == "land" and any(a <= one.start < b for a, b in land))), key=lambda one: one.start)
 
 
 def checks(demand, files, areas):

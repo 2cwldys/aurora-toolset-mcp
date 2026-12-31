@@ -38,6 +38,30 @@ class Sites(unittest.TestCase):
         return {one.words: one.place for one in demands.heard(wish) if one.kind in ("person", "thing", "room")}
 
     @mock.patch.object(palette, "rows", lambda *_: [])
+    def test_the_ground_that_is_only_named_in_passing_is_made(self):
+        """"Two wolves wait by the path" of a village without one: nobody laid it, so they stood anywhere, and nobody could check it. "A village by the river" had no river"""
+        for wish, rooms in (("A village. A hut stands by the pond. Two wolves wait by the path.", "a village, a pond, a path"), ("A village by the river. A boatman sleeps at the river.", "a village, a river"), ("A forest. Two wolves drink at the stream.", "a forest, a stream"),
+                            ("A village with a pond. A heron stands by the pond.", "a pond"), ("A harbor. A cat sits at the water by the lake.", "a harbor"), ("A village. A beggar tells of a ghost by the lake.", "a village"), ("A village. A man sits by the road sign.", "a village"),
+                            ("A village with an inn. A cook works in the inn by the river.", "an inn")):
+            self.assertEqual(self.calls(wish)[sites.sites(wish, [])[0].name]["rooms"], rooms, wish)
+        with mock.patch.object(palette, "rows", lambda *_: []):
+            some = demands.heard("A village. A hut stands by the pond. Two wolves wait by the path.")
+        self.assertIn("by the pond", [one.words for one in some if one.kind == "land"])  # and that is checked. The library life, if it is there, knows the path as the place of the wolves
+
+    def test_who_works_in_the_inn_is_inside(self):
+        """"A village with an inn. A cook works in the inn" made a village with the walls of an inn, and the cook stood before its door"""
+        for wish, there in (("A village with an inn. A cook works in the inn.", {"A cook": "Inn"}), ("A village with an inn. A bard sings in the inn, and a cook works in the kitchen.", {"A bard": "Inn", "a cook": "Inn"}), ("A village with an inn with a cook in it.", {"a cook": "Inn"}),
+                            ("A village with an inn and a well. A guard stands at the well, and a cook works in the inn.", {"A guard": "Village", "a cook": "Inn"}), ("A village with an inn. A cook works in the inn, and a smith hammers at the well.", {"A cook": "Inn", "a smith": "Village"}),
+                            ("A village. A hut with an old witch in it stands by the pond.", {"an old witch": "Hut", "pond": "Village"}), ("A village. A smith works in the smithy. A dog barks.", {"A smith": "Smithy", "A dog": "Village"}), ("A forest with a cave. A bear sleeps in the cave.", {"A bear": "Cave"}), ("A graveyard with a crypt. A ghoul waits in the crypt.", {"A ghoul": "Crypt"}), ("A village with a church. Under the church is a crypt. A ghost waits in the crypt.", {"A ghost": "Crypt"}),
+                            # where somebody only sleeps at night, or of which somebody only tells, is not where they are
+                            ("A village with a barn. A farmer sleeps in the barn at night.", {"A farmer": "Village"}), ("A village with an inn. A beggar tells of a treasure in the inn.", {"A beggar": "Village"}), ("A village with an inn. A cat sleeps in the garden of the inn.", {"A cat": "Village"}),
+                            ("A village. A cook works in the kitchen.", {"A cook": "Village"}), ("A castle with a chapel. A priest prays in the chapel.", {"A priest": "Castle"})):
+            those = sites.sites(wish, [])
+            where = sites.belongs(wish, those)
+            self.assertEqual({who: where(wish.index(who)) or those[0].name for who in there}, there, wish)
+        for wish, of in (("A village with an inn. A cook works in the inn.", ["", "Village > inn"]), ("A village with a church. Under the church is a crypt. A ghost waits in the crypt.", ["", "Village > church", "Church > Stairs Down"])):
+            self.assertEqual([one.of for one in sites.sites(wish, [])], of, wish)
+
     def test_who_waits_outside_waits_before_the_house(self):
         """ "His brother Tom waits outside in a rowboat" stood beside the altar, and nobody knew the word. The place before it has water for the boat, and who is named behind it is inside again"""
         wish = "The temple of the drowned god. A priest prays. His brother Tom waits outside in a rowboat."
@@ -322,7 +346,7 @@ class Sites(unittest.TestCase):
     def test_what_is_outside_of_a_house_is_under_the_open_sky(self):
         """The land of a side word gave the first place its name, the house was built as that land, and what stood outside stood in its parlor"""
         made = self.calls("A mill on a rocky coast at night. A miller sleeps there. Outside stand a broken cart and three graves.")
-        self.assertEqual({name: (one.get("rooms"), one.get("inside_of")) for name, one in made.items()}, {"Rocky Coast": ("a rocky coast, a house", None), "Mill": (None, "Rocky Coast > house")})  # the coast is asked for, or there is no water
+        self.assertEqual({name: (one.get("rooms"), one.get("inside_of")) for name, one in made.items()}, {"Rocky Coast": ("a rocky coast, a house", None), "Mill": (None, "Rocky Coast > any house")})  # the coast is asked for, or there is no water
         there = self.places("A mill on a rocky coast at night. A miller sleeps there. Outside stand a broken cart and three graves.")
         self.assertEqual((there["A miller"], there["a broken cart"]), ("Mill", "Rocky Coast"))
         self.assertEqual([*self.calls("A smithy in a snowy forest. A smith hammers. Outside stands a sledge.")], ["Snowy Forest", "Smithy"])
@@ -332,7 +356,7 @@ class Sites(unittest.TestCase):
     def test_a_garden_is_no_room_of_its_house(self):
         wish = "A mansion at evening. Two maids dance. The garden has a fountain and roses, where a gardener digs."
         made, there = self.calls(wish), self.places(wish)
-        self.assertEqual((made["Mansion Garden"]["rooms"], made["Mansion"]["inside_of"]), ("a fountain, a house", "Mansion Garden > house"))
+        self.assertEqual((made["Mansion Garden"]["rooms"], made["Mansion"]["inside_of"]), ("a fountain, a house", "Mansion Garden > any house"))
         self.assertEqual((there["Two maids"], there["a gardener"]), ("Mansion", "Mansion Garden"))
 
     def test_what_is_only_painted_or_around_it_is_no_place(self):
@@ -426,7 +450,7 @@ class Sites(unittest.TestCase):
 
     def test_a_house_that_one_can_enter_is_a_place(self):
         wish = "A lumber camp in the woods, and beside it a hut that one can enter. In the hut stands a bed."
-        self.assertEqual([(name, one.get("inside_of")) for name, one in self.calls(wish).items()], [("Lumber Camp", None), ("Hut", "Lumber Camp > hut")])
+        self.assertEqual([(name, one.get("inside_of")) for name, one in self.calls(wish).items()], [("Lumber Camp", None), ("Hut", "Lumber Camp > any hut")])
         self.assertEqual(self.places(wish)["a bed"], "Hut")
         ways = next(one.how for one in demands.heard(wish) if one.words == "a hut").split("\n")
         self.assertEqual([tool for tool, _ in ready.calls(ways[1])], ["place", "new_area"])  # a wood made without a hut gets one

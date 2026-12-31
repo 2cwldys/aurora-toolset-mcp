@@ -395,7 +395,12 @@ def built(plan, area, words):
     start, near = len(plan.notes), next((what for what, _, middle in those if middle), "")
     before = plan.standing(area)  # the plan of the ground has put those there that are called exactly so
     there = [one["name"] for one in before]
-    stand = {what: sum(name in {land.set.groups[one["group"]]["name"] for one in kin(land, what)} for name in there) for what, *_ in those}
+    stand, left = {}, list(there)
+    for what, many, _ in those:  # one house is not the house and the hut as well
+        its = {land.set.groups[one["group"]]["name"] for one in kin(land, what)}
+        stand[what] = len(found := [name for name in left if name in its][:many])
+        for name in found:
+            left.remove(name)
     todo = [{"kind": "building", "what": what} | ({"next_to": near} if near and what != near else {}) for what, many, _ in those for _ in range(many - stand[what])]
     out, way = [], None
     for thing in sorted(todo, key=lambda thing: bool(GATE.search(thing["what"]))):
