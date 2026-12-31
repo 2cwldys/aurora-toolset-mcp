@@ -87,3 +87,13 @@ guide chests ~ When it goes wrong: players lost what was in their chest; the thi
 lesson chests: persistent storage; storage chest; shared chest; player stash
 
 about make_system: a chest in which each player finds their own things again; persistent chest; guild storage; the chest holds 60 things; take the personal chest away
+
+guide crystals ~ One call: mark and recall; recall stone; a crystal that brings players back to town; item that teleports to a marked place
+guide crystals ~ What can be said: the crystal breaks after some uses; the recall costs gold; bring the party along with the recall; no recall out of the dungeon
+guide crystals ~ How it goes: how to set the spot of a recall crystal; does the crystal work in a fight
+guide crystals ~ What it is made of: variables of the recall crystal; which script does the recall
+guide crystals ~ Which one is right: travel stones or a recall crystal
+guide crystals ~ When it goes wrong: players escape from the dungeon with the crystal; the crystal does nothing
+lesson crystals: mark and recall; recall crystal; crystal of return; hearthstone
+
+about make_system: a crystal of return; mark a spot and return to it; recall stones; the crystals break after three journeys; no way out of the crypt with a crystal

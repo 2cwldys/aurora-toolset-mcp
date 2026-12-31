@@ -1,13 +1,17 @@
 """Systems for a whole module, each from a sentence, each on or off by itself. What happens when a player has died: deathwords.py understands the words, dying.py puts it into the module, and scripts/au_death.nss does it in the game.
 Pits in which players fight each other: pitwords.py, pits.py and scripts/au_pit.nss. A war of two sides over territories: warwords.py, wars.py and scripts/au_war.nss. Hunger and thirst: needwords.py, needs.py and scripts/au_needs.nss. A bank: bankwords.py, banks.py and scripts/au_bank.nss.
 Stones between which players travel: stonewords.py, stones.py and scripts/au_stone.nss. Undead that rise again: risewords.py, restless.py, riseheard.py and scripts/au_rise.nss.
-Chests that keep what players put in: chestwords.py, chests.py, chestheard.py and scripts/au_chest.nss"""
+Chests that keep what players put in: chestwords.py, chests.py, chestheard.py and scripts/au_chest.nss. Crystals that remember a spot and lead back to it: crystalwords.py, crystals.py,
+crystalheard.py and scripts/au_mark.nss"""
 import re
 
 import bankheard
 import banks
 import bankwords
 import chestheard
+import crystalheard
+import crystals
+import crystalwords
 import deathwords
 import demands
 import dying
@@ -39,7 +43,7 @@ from shelf import Library, bench
 EXAMPLES = '"when players die, they wake up in the temple, for 10 % of their gold", "players who die leave a body that others can carry to the priest, who raises them for 200 gold"'
 
 
-here = Library(__file__, "1.6", "systems for a whole module: what happens when a player dies, pits where players fight, a war over territories, hunger and thirst, a bank, travel stones, undead that rise again, chests that keep what players put in",
+here = Library(__file__, "1.6", "systems for a whole module: what happens when a player dies, pits where players fight, a war over territories, hunger and thirst, a bank, travel stones, undead that rise again, chests that keep what players put in, crystals that lead back to a spot",
                words=r"\b(?:respawn(?:s|ing)?|death\s+(?:system|rules?|penalty)|raises?\s+the\s+dead|dead\s+players?|when\s+(?:an?\s+|the\s+)?players?\s+dies?|perma-?death)\b",
                parts=[["what happens when players die", r"\b(?:respawn(?:s|ing)?|players?\s+(?:who\s+)?dies?|dead\s+players?)\b", "make_system(the user's words about it)"]],
                needs=("life", "campaigns", "shops"),
@@ -58,7 +62,8 @@ def make_system(what: str) -> str:
     thirsty: food lasts four hours and water three", then "whoever starves dies", "take the hunger away". Banks: "a bank in Millbrook that keeps gold and things, with 2 % interest a week", then "players can borrow up to 1000 gold", "another
     banker in the castle", "take the bank away". Travel: "travel stones in Millbrook, the Old Mill and the Bridge", then "each journey costs 50 gold", "no stone in the Bridge any more". Undead: "undead
     rise again after ten seconds, unless holy damage or a stake ends them", then "vampires rise in their coffins", "skeletons stay dead", "undead rise only in the Old Crypt", "undead stay dead again". Chests: "a chest beside the innkeeper in which each player finds their own things again", then "it holds 60 things",
-    "everybody shares it", "another personal chest in Millbrook", "take the personal chest away"."""
+    "everybody shares it", "another personal chest in Millbrook", "take the personal chest away". Crystals: "a crystal of return that remembers a spot and leads players back to it", then "it breaks after three journeys", "friends come along",
+    "not in the Old Crypt", "take the crystals away"."""
     work, haks = bench.jobs(), tuple(bench.module_haks())
     module = questing.opened(work, haks)
     if other := next((one for one in shared.SYSTEMS if one.about(module, what)), None):
@@ -355,15 +360,20 @@ demands.WHOLE.append(riseheard.hears)
 demands.CHECKS.append(riseheard.checks)
 demands.WHOLE.append(chestheard.hears)
 demands.CHECKS.append(chestheard.checks)
+demands.WHOLE.append(crystalheard.hears)
+demands.CHECKS.append(crystalheard.checks)
 shared.SYSTEMS.append(shared.System(riseheard.about, riseheard.make, riseheard.takes))
 shared.SYSTEMS.append(shared.System(chestheard.about, chestheard.make, chestheard.takes))
+shared.SYSTEMS.append(shared.System(crystalheard.about, crystalheard.make, crystalheard.takes))
 tilesense.REMARKS.extend((pit_remarks, war_remarks, bank_remarks, stone_remarks))
-shelf.LOOSE.extend((pit_loose, war_loose, hunger_loose, bank_loose, stone_loose, riseheard.loose, chestheard.loose))
+shelf.LOOSE.extend((pit_loose, war_loose, hunger_loose, bank_loose, stone_loose, riseheard.loose, chestheard.loose, crystalheard.loose))
 module_check.CHAINS.append({dying.SCRIPT: dying.NEXT})
 module_check.CHAINS.append({pits.SCRIPT: pits.KEEPS})
 module_check.CHAINS.append({wars.SCRIPT: {wars.EVENT: wars.KEEPS}})
 goods.also(homemade.Plain("stakes", r"(?:sharp(?:ened)? |pointed )?(?:wood(?:en)? )?stakes?(?: against (?:vampires|(?:the )?undead))?", "Wooden Stake", 79, restless.ICON, 5, "", restless.STAKE, restless.blueprints()[f"{restless.STAKE}.uti"]))
+goods.also(homemade.Plain("crystals of return", rf"(?:{crystalwords.NAMED})", "Crystal of Return", crystals.BASE, crystals.ICON, crystals.PRICE, "", crystals.CRYSTAL, crystals.blueprints()[f"{crystals.CRYSTAL}.uti"]))
 module_check.CHAINS.append({needs.SCRIPT: needs.NEXT})
 module_check.CHAINS.append({banks.SCRIPT: banks.EVENTS})
 module_check.CHAINS.append({restless.SCRIPT: restless.EVENTS})
+module_check.CHAINS.append({crystals.SCRIPT: crystals.EVENTS})
 module_check.CHAINS.append({stones.SCRIPT: {"OnUsed": stones.KEEPS}})

@@ -382,7 +382,7 @@ FUNCTIONS = {
         "GetDistanceBetween(object,object) StringToFloat(string)",
     "location": "GetStartingLocation() GetLocalLocation(object,string) GetLocation(object) GetSpellTargetLocation() Location(object,vector,float)",
     "vector": "GetPosition(object) GetPositionFromLocation(location) Vector(float=0.0f,float=0.0f,float=0.0f)"}
-NUMBERS = ("EVENT_SCRIPT_PLACEABLE_ON_CLOSED=9000 EVENT_SCRIPT_PLACEABLE_ON_INVENTORYDISTURBED=9005 "
+NUMBERS = ("VFX_DUR_GLOW_LIGHT_BLUE=408 EVENT_SCRIPT_PLACEABLE_ON_CLOSED=9000 EVENT_SCRIPT_PLACEABLE_ON_INVENTORYDISTURBED=9005 "
            "CREATURE_TYPE_RACIAL_TYPE=0 SPELLABILITY_TURN_UNDEAD=308 VFX_FNF_SMOKE_PUFF=263 VFX_IMP_DUST_EXPLOSION=460 "
            "VFX_IMP_MAGICAL_VISION=141 CAMERA_TRANSITION_TYPE_SNAP=0 "
            "DAMAGE_POWER_ENERGY=6 EVENT_SCRIPT_DOOR_ON_FAIL_TO_OPEN=10014 EVENT_SCRIPT_MODULE_ON_MODULE_LOAD=3002 EVENT_SCRIPT_MODULE_ON_PLAYER_TARGET=3018 MOUSECURSOR_MAGIC=29 MOUSECURSOR_NOMAGIC=31 "
@@ -436,7 +436,8 @@ LATER = [("void", "SetTransitionTarget(object,object) SetWeather(object,int)"), 
                   "RestoreCameraFacing() SetCameraHeight(object,float=0.0) SetCutsceneCameraMoveRate(object,float) StopFade(object) StoreCameraFacing()"),
          ("object", 'CopyObject(object,location,object=OBJECT_INVALID,string="",int=FALSE) GetLastPCToCancelCutscene()'), ("effect", "EffectCutsceneGhost() EffectEthereal()"), ("int", "GetPlayerDeviceProperty(object,string)"), ("float", "VectorMagnitude(vector)"),
          ("void", "SetIsDestroyable(int,int=TRUE,int=FALSE,object=OBJECT_SELF)"), ("int", "GetDamageDealtByType(int) GetAppearanceType(object)"), ("location", "GetItemActivatedTargetLocation()"),
-         ("void", "ActionGiveItem(object,object) SetLockKeyRequired(object,int=TRUE)"), ("int", "GetIsPossessedFamiliar(object) GetLockKeyRequired(object)")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
+         ("void", "ActionGiveItem(object,object) SetLockKeyRequired(object,int=TRUE)"), ("int", "GetIsPossessedFamiliar(object) GetLockKeyRequired(object)"),
+         ("void", "SetLocalFloat(object,string,float)")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
 
 
 def functions():

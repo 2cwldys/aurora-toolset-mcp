@@ -2357,6 +2357,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **Whoever walked away was taken along all the same** (`au_mark.nss`): in `DelayCommand(6.0, Leads(oPC, GetLocation(oPC)))` the game asks for the location when the six seconds are over, not when the
+  line is reached. What has to be known now goes into a variable first. Test: `test_crystals: test_what_keeps_them_there`.
 - **A chest whose script asks who opened it broke off in Play** (`gamescripts/fought.py`, `playthrough.py`): "who opened this?" and three more questions about a chest can be asked of another thing since a newer version of
   the game, so the compiler hands them one value more, and ours took none. `test_playtime: test_each_function_takes_what_the_game_hands_to_it` compares each function that Play knows with what the game hands to it. And
   nobody could put anything into a chest there: "put the rope into the chest" does it now, and *Put in* on the page.

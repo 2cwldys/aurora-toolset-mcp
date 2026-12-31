@@ -141,14 +141,14 @@ def fine(text):
     return text[:1].upper() + text[1:]
 
 
-def sold(module):
-    """Whether a shop has a stake, or somebody carries one"""
+def sold(module, code=STAKE):
+    """Whether a shop has this blueprint, or somebody carries one"""
     for area in module.titles:
         root = module.git(area)
         for store in root.get("StoreList") or ():
-            if any(str(one.get("InventoryRes") or one.get("TemplateResRef") or "").lower() == STAKE for page in store.get("StoreList") or () for one in page.get("ItemList") or ()):
+            if any(str(one.get("InventoryRes") or one.get("TemplateResRef") or "").lower() == code for page in store.get("StoreList") or () for one in page.get("ItemList") or ()):
                 return True
-        if any(str(one.get("InventoryRes") or one.get("TemplateResRef") or "").lower() == STAKE for kind in ("Creature List", "Placeable List", "List") for who in root.get(kind) or () for one in who.get("ItemList") or (who,)):
+        if any(str(one.get("InventoryRes") or one.get("TemplateResRef") or "").lower() == code for kind in ("Creature List", "Placeable List", "List") for who in root.get(kind) or () for one in who.get("ItemList") or (who,)):
             return True
     return False
 
