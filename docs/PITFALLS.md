@@ -934,6 +934,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   all of it is a gradient. On a map both mean "nothing here". So what is all black in the tileset is left out, and one color lies behind it.
 - **A library no longer knew its own hair after the model was compiled** (`modelpack.py: beginning`): it wrote its notes into the first lines, and a compiled model has no lines. They stand at the end
   of the file now, where the game never looks. Read them with `modelpack.beginning`, never from the text itself. Test: `test_modelpack.Packing.test_a_library_knows_its_own_again`
+- **A compiled well stood in the area, and nobody saw it** (`modelpack.py: MARK`): in the running game the place was empty, though its row, blueprint and walk map were right, and our own reader drew it
+  well. Our reader passes over the first eight bytes of the head, so no test had looked at them: ours held 0, and not one of the game's 25,597 compiled models does. We write 4 now, as the game's newest
+  compiler does. *A reader of our own proves only what it reads: count what stands at EACH place of the game's own files, also at those that seem to mean nothing.* Test:
+  `test_modelpack.AsTheGames.test_none_of_theirs_begins_with_nothing`
 - **The number of a part is no number of ours to choose** (`modelpack.py: numbers_of`): a movement of the model above finds the arm by it. Whoever has the same name gets the number from there. A part
   that the one above lacks gets none, and what hangs from that keeps its place behind all of the ones above. Found by holding 18,000 parts of the game against it, for no text tells it. Test:
   `test_modelpack.AsTheGames.test_parts_have_their_numbers`
