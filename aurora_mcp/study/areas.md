@@ -122,9 +122,9 @@ new_area(name="Smithy", inside_of="Village > any house")
 
 > *"A castle on a hill."* · *"A village at the foot of a hill."*
 
-What you name comes to stand where you say: a tower, a hut, a graveyard or a village on top, or below at the foot. The hill can always be climbed. In some tilesets its sides are gentle, in others they are cliffs, and there a road leads up.
+What you name comes to stand where you say: a tower, a hut, a graveyard, a camp or a village on top, or below at the foot. The hill can always be climbed. In some tilesets its sides are gentle, in others they are cliffs, and there a road leads up.
 
-*"A hut on a hill. Inside are shelves and a bed"* makes the hill, the hut on it, and the room behind its door.
+*"A hut on a hill. Inside are shelves and a bed"* makes the hill, the hut on it, and the room behind its door. *"A crypt under a hill"* has a mausoleum on the hill, and from there one goes down into the crypt.
 
 A castle needs a tileset that has one for a hill. If you name none, that one is chosen, and *"in the snow"* gives you the castle in winter.
 

@@ -69,6 +69,8 @@ FURTHER = re.compile(r"""(?:\b(?:leads?|leading|opens)\s+(?:(?P<how>up|down|out)
     |\bthere\s+(?:one|you|they)\s+(?:finds?|reach(?:es)?|sees?)|\b(?:(?P<under>(?:below|beneath|underneath)(?:\s+(?:it|(?:the|its)\s+[\w-]+))?|downstairs)|under\s+(?:it|(?:the|its)\s+[\w-]+)|(?P<over>above|upstairs))\s+(?:is|are|lies?|there\s+(?:is|are)))\s+(?=(?:the|an?|his|her|their|its|two|three|four|five|six|seven|eight)\s)""", re.I | re.X)  # a place behind, below or above the first one, told in a sentence of its own
 STAIRS = re.compile(r"\b(?:stairs?|staircase|steps|ladder|trap\s?doors?|hatch|tunnel|shaft|passage)\b", re.I)
 STOREY = re.compile(rf"(?:^|(?<=[.;,!?\n]))\s*(?:and\s+)?(?P<what>(?:the|an?)\s+(?:[\w-]+\s+){{0,2}}?{NOUNS})\s+(?:(?P<below>below|beneath|underneath|downstairs)|above|upstairs)\b", re.I)  # "The cold cellar below holds the oldest barrel"
+A_CAMP = re.compile(r"\b(?:camp|campsite|encampment)$", re.I)  # it has no house, and what stands in it tells where it is
+WITH_ALL = re.compile(r"\s+(?:with|of)\s+(?:(?!\b(?:on|atop|at)\b)[^.;:!?\n])+?(?=\s+(?:(?:up)?on|atop|at)\s)", re.I)  # "a camp with three tents at the foot of a hill"
 BENEATH = re.compile(r"(?:\s+(?:that|which))?(?:\s+(?:lies|is|lie|are))?(?:\s+(?:deep|hidden|far|right|just|directly))?\s+(?:under|below|beneath|underneath)\s+(?=an?\s)", re.I)  # "a crypt under a church"
 HAS_BELOW = re.compile(rf"\bwith\s+(?P<what>an?\s+(?:[\w-]+\s+){{0,2}}?{NOUNS})\s+(?:under|below|beneath|underneath)(?:\s+(?:it|the\s+[\w'’-]+))?(?=\s*(?:[.,;:!?\n]|$|and\b))", re.I)  # "a church with a crypt below"
 STANDS_ABOVE = re.compile(r"(?:houses?|cottages?|huts?|cabins?|farmhouses?|farms?|lodges?|inns?|taverns?|temples?|church|cathedrals?|chapels?|shrines?|barns?|stables?|(?:watch|bell)?towers?|lighthouses?|(?:wind|water)?mills?|smithy|barracks|"
@@ -192,9 +194,9 @@ def hears(wish, so_far=()):
         out.append(Demand(hit["what"], "area", start=hit.start("what")))
     for hit in ON_A_HILL.finditer(wish):  # where a house or a village stands, see checks
         which = "foot" if hit["foot"] else "top"
-        if hit[which] and (house := next((noun for noun in NOUN.finditer(wish, 0, hit.start()) if noun.end() == hit.start()), None)):
+        if hit[which] and (house := next((noun for noun in NOUN.finditer(wish, 0, hit.start()) if noun.end() == hit.start() or A_CAMP.search(noun[0]) and past_all(wish, noun.end()) == hit.start()), None)):
             its = wish[slice(*phrase(wish, house))]
-            out += [Demand(hit[which], "looks", about=its, start=hit.start(which))] if any(kind.search(its) for kind in (OUTDOORS, A_CASTLE, SMALL_LAND)) else []
+            out += [Demand(hit[which], "looks", about=its, start=hit.start(which))] if any(kind.search(its) for kind in (OUTDOORS, A_CASTLE, SMALL_LAND, A_CAMP)) else []
     for hit in CHAMBERS.finditer(wish):
         if all(hit.end() <= a or hit.start() >= b or (a, b) == hit.span() for a, b in taken) and not KNOWN.search(wish[:hit.start()]):  # the same words are its own of the round before
             out.append(Demand(hit[0], "room", demands.number(hit["many"], "x"), start=hit.start()))
@@ -256,6 +258,11 @@ def first_place(wish, some):
 def first_of(pattern, wish):
     """Where the words for the place begin, if the wish begins with such a sentence, or -1"""
     return hit.start("what") if (hit := pattern.match(wish)) else -1
+
+
+def past_all(wish, at):
+    """Where it goes on after what a camp has: "a camp with three tents at the foot of a hill" """
+    return hit.end() if (hit := WITH_ALL.match(wish, at)) else at
 
 
 def sites(wish, some):
@@ -825,8 +832,10 @@ def call(wish, site, mine, doors=(), ground=()):
         parts = [site.words[:1].lower() + site.words[1:], *parts]  # the house is no longer all that it has
     if site.outside and not site.of and doors and any(hit["foot"] for hit in ON_A_HILL.finditer(wish)):
         parts = [", ".join(f"{part} at its foot" if part in [f"{'an' if door[:1] in 'aeiou' else 'a'} {door}" for door in doors] else part for part in ", ".join(parts).split(", "))]
-    if hill := site.outside and next((hit for at in (site.end, *site.lone[1:]) if (hit := ON_A_HILL.match(wish, at))), None):  # "a village at the foot of a hill" was the hill alone
+    if hill := site.outside and next((hit for at in (site.end, *site.lone[1:], *([past_all(wish, site.end)] if A_CAMP.search(site.words) else ())) if (hit := ON_A_HILL.match(wish, at))), None):  # "a village at the foot of a hill" was the hill alone
         its = wish[slice(*site.lone)] if site.lone else site.words if SMALL_LAND.search(site.words) else ""
+        if A_CAMP.search(site.words):  # said in one piece, for that is how the furniture knows on which level it comes
+            parts = [f"{site.words} {'at the foot of' if hill['foot'] else 'on'} {hill['hill']}", *(part for part in parts if part.lower() != site.words.lower() and not part.lower().startswith(hill["hill"].lower()))]
         parts = [part.replace(its, "").strip(" ,") for part in parts] if its else parts
         parts = [*dict.fromkeys(re.sub(r"(?:,\s*)+", ", ", part) for part in parts if part), *([its + " at its foot" * bool(hill["foot"])] if its else [])]
     parts += [f"a {word}" for word in ground if not any(re.search(kind, word) and re.search(kind, ", ".join(parts), re.I) for kind in OF_ONE_KIND)]
@@ -905,7 +914,7 @@ def checks(demand, files, areas):
     if demand.kind == "looks" and (side := roomsense.ON_A_SIDE.fullmatch(demand.words)) and (rooms.KINDS.search(demand.about) or re.search(rf"\b{roomsense.ANY}\b", demand.about, re.I)):
         return lies_aside(demand.about, side["side"].lower(), files, areas)
     if demand.kind == "looks" and re.fullmatch("foot|bottom|base|top", demand.words, re.I) and demand.about:
-        return by_the_hill(files, areas, demand.words.lower() == "top")
+        return by_the_hill(files, areas, demand.words.lower() == "top", bool(A_CAMP.search(demand.about)))
     if demand.kind == "land":
         return lies_there(demand.words, files, areas)
     if demand.kind != "area" or not demand.place or not FLOOR.fullmatch(demand.words) and titled(demand.words) not in demand.place and demand.place.lower() not in demand.words.lower():
@@ -931,8 +940,8 @@ def leads_there(files, areas):
     return demands.MISSING, "nothing lies above it, for no way leads there"
 
 
-def by_the_hill(files, areas, up):
-    """Whether a house stands on a hill, or, if it isn't up, beside one and none on it"""
+def by_the_hill(files, areas, up, camp=False):
+    """Whether a house stands on a hill, or, if it isn't up, beside one and none on it. camp: the same for its fire, its tents and its beds"""
     plan = plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
     seen = False
     for area in (area for area in areas if f"{area}.are" in files and not plan.tileset(area).interior):
@@ -940,11 +949,15 @@ def by_the_hill(files, areas, up):
         usual = collections.Counter(high for _, high in corners.values()).most_common(1)[0][0]
         top = {spot for spot, (_, high) in corners.items() if high > usual}
         houses = [tuple(tile) for one in plan.standing(area) for tile in one["covers"]]
-        high = any((x + i, y + j) in top for x, y in houses for i in (0, 1) for j in (0, 1))
+        if camp:
+            rows = [one for one in demands.opened(files[f"{area}.git"]).get("Placeable List") or () if re.search(r"camp ?fire|\btents?\b|bed ?rolls?", creatures.called(one), re.I)]
+            houses = [(int(x // 10), int(y // 10)) for x, y in (demands.spot(one)[:2] for one in rows)]
+        its = [[(x + i, y + j) in top for i in (0, 1) for j in (0, 1)] for x, y in houses]
+        high = any(all(those) if camp else any(those) for those in its)  # a tent stands close to the cliff, on the tile that has it
         if high and not up:
-            return demands.WRONG, "a house stands on the hill"
+            return demands.WRONG, f"{'the camp' if camp else 'a house'} stands on the hill"
         seen = seen or (high if up else bool(top and houses))
-    return (demands.THERE, "") if seen else (demands.MISSING, f"no house stands {'on' if up else 'beside'} a hill")
+    return (demands.THERE, "") if seen else (demands.MISSING, f"no {'camp' if camp else 'house'} stands {'on' if up else 'beside'} a hill")
 
 
 def a_hill(files, areas):

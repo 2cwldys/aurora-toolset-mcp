@@ -4617,6 +4617,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   for a hill gets a clearing for it, and a single house stands on top. In the three oldest countries, Rural, Rural Winter and Tropical, each slope is a cliff, but one with a road on it leads up. That was missed at first, for
   only slopes without a road were measured: ask the walk map for each kind of tile before a page says that a tileset can't do it. Tests: `test_a_hill_is_climbed_and_the_tower_stands_on_it`,
   `test_a_house_that_comes_after_the_plan_stands_on_the_hill_as_well`.
+- **A camp at the foot of a hill had its fire on top, and beds on both sides of the cliff** (`rooms/interiors.py`: `on_one_level`; `rooms/sites.py`: `A_CAMP`): a hill lies in the middle of its clearing, and so does a fire. Under
+  the open sky furniture keeps to one level now: to the usual one, or to the top if the words say "a camp on a hill". What comes later goes to the level where most of the rest stands. The camp itself was not even asked for, only
+  "a hill". A tent close to the cliff stands on the tile of the slope: ask all four corners before you say that it is up there. Tests: `test_a_camp_beside_a_hill_stands_on_one_level`,
+  `test_what_lies_on_a_hill_or_at_its_foot_is_no_longer_lost`, `test_whether_a_house_stands_on_the_hill_or_below_it`.
 - **"A crypt under a church" was a crypt with a church in it** (`rooms/sites.py`: `under_another`, `leads_there`): "The church. Under it lies a crypt" was right, but the other order made the lower place the only one. What
   is named second lies above, is made first, and leads down by stairs, or under a hill by a mausoleum or a cave. That holds for what lies in the ground, such as a cellar or a dungeon, and with "a" church: "the" church is there
   already. "Under" was a word that nobody checked, and is there now if a way leads into another area. "A hatch under a carpet leads to the cellar" says nothing of the cellar: look what the word stands before. A sentence that

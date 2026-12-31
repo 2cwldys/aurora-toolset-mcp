@@ -179,7 +179,7 @@ def in_place(plan, area, goal):
         own = own_names(shown, asks, n)
         its = {role: what for role, what in stuff.items() if any(ask[0] == role for ask in asks.get(n, ()))}
         made, own = statuary.fitting(asks[n], own, plan.blueprints("placeable") if own else (), lambda some, n=n, recipe=recipe, its=its: interiors.furnish(
-            ground, goal.rooms[n], doors, goal.kinds[n].said, name, f"{interiors.of_all(goal)} {mood}", store, first or None, asks=some, recipe=recipe, none=[*none.get(n, ()), *made_there], stuff=its))
+            ground, goal.rooms[n], doors, goal.kinds[n].said, name, f"{interiors.of_all(goal)} {mood}", store, first or None, asks=some, recipe=recipe, none=[*none.get(n, ()), *made_there], stuff=its, up=bool(rooms.CAMP_UP.search(goal.said))))
         if made:
             plan.layouts[area, n] = made
             kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], (puts := with_names(own, made)[0]), store)

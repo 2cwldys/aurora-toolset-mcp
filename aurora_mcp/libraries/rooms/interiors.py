@@ -762,12 +762,38 @@ def sitting(asks):
     return out
 
 
-def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=None, seed="", asks=(), recipe=None, there=(), busy=(), none=(), at=None, names=None, him=None, stuff=None):
+HILL = 2.5  # meters: from there on the ground is another level, and no uneven meadow
+
+
+def usual(room):
+    """How high most of the ground of a place lies"""
+    return collections.Counter(round(high) for high in room.high.values()).most_common(1)[0][0] if room.high else 0
+
+
+def raised(room, there):
+    """How far above the usual ground each thing of a place stands"""
+    low = usual(room)
+    return [room.high[cell] - low for thing in there if (cell := room.cell(thing.x, thing.y)) in room.high]
+
+
+def on_one_level(room, up):
+    """Keeps only the ground at the foot of a hill, or with up that on top of it: a fire stood at the edge, with one bed above the cliff and one below"""
+    if not room.high or max(room.high.values()) - min(room.high.values()) < HILL:
+        return
+    low, top = usual(room), max(room.high.values())
+    own = {cell: high for cell, high in room.high.items() if (high > top - 1 if up else abs(high - low) < 1)}
+    if len(own) >= 100:
+        room.high = own
+
+
+def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=None, seed="", asks=(), recipe=None, there=(), busy=(), none=(), at=None, names=None, him=None, stuff=None, up=False):
     """-> the Layout of a furnished room, or None if there is no recipe for these words. ground: a Walk of the area, tiles: those of the room, doors: [(x, y)] of the area,
     first: a spot that people come from. name, mood: of the area, they tell the style where the words of the room don't. asks: [(role, how many, where)] that shall be in it, 0: not.
     recipe: another one than the words ask for, False: none. there, busy: see Layout. none: the kinds that it brings none of. at: (x, y) where
-    what is asked for shall stand, for whoever names a spot means it. names: of what stands there, for a place under the open sky, see openair.Scene. him: the Thing for whoever is "somebody" in asks. stuff: {role: what it shall be made of}, else the words tell it. Its .missing are those that found no place, its .kind says what it is"""
+    what is asked for shall stand, for whoever names a spot means it. names: of what stands there, for a place under the open sky, see openair.Scene. him: the Thing for whoever is "somebody" in asks. stuff: {role: what it shall be made of}, else the words tell it. up: on the hill, see on_one_level. Its .missing are those that found no place, its .kind says what it is"""
     recipe, room = recipe_of(words) if recipe is None else recipe, space.Room(space.Space(ground), tiles, doors, first)
+    if not ground.set.interior and at is None:
+        on_one_level(room, up or 2 * sum(high > 1 for high in raised(room, there)) > len(raised(room, there)) > 0)
     if not (recipe or asks) or len(room.high) < 100:
         return None
     none = [*none, *dict(madeof.left_over(words))]  # "a throne room with a throne of ice": that one is made, and there is no second one

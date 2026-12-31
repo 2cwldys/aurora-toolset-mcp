@@ -1235,9 +1235,25 @@ class Furnishing(unittest.TestCase):
         done, go = job([area], {**whole.area_files(plan.drv.check.kept, area), f"{area}.git": plan.drv.check.kept[f"{area}.are"]})
         self.assertEqual((go(), done), ([], [("folder", names)]))
 
+    def test_a_camp_beside_a_hill_stands_on_one_level(self):
+        """The fire stood at the edge of the hill, with beds above the cliff and below it"""
+        high = {(x, y): 5.0 if x >= 90 else (x - 80) / 2 if x > 80 else 0.1 * (y % 3) for x in range(130) for y in range(20)}  # a meadow that isn't quite even, a slope, and the hill
+        room = lambda some=high: SimpleNamespace(high=dict(some), cell=lambda x, y: (int(x), int(y)))
+        for up, those in ((False, lambda z: z < 1), (True, lambda z: z > 4)):
+            its = room()
+            interiors.on_one_level(its, up)
+            self.assertEqual(its.high, {cell: z for cell, z in high.items() if those(z)}, up)
+        self.assertEqual([round(one) for one in interiors.raised(room(), [SimpleNamespace(x=x, y=3) for x in (5, 100)])], [0, 5])
+        for some, up in (({cell: z for cell, z in high.items() if cell[0] < 84}, True), ({cell: z for cell, z in high.items() if cell[0] < 93 and z != 5 or cell == (92, 0)}, True)):  # no hill, and one on which nothing has room
+            its = room(some)
+            interiors.on_one_level(its, up)
+            self.assertEqual(its.high, some)
+        for said, up in (("a camp on a hill", True), ("a camp on top of a snowy hill", True), ("a camp at the foot of a hill", False), ("a camp, a tower on a hill", False), ("a hill, a camp", False)):
+            self.assertEqual(bool(rooms.CAMP_UP.search(said)), up, said)
+
     def test_what_a_room_brings_by_itself_leaves_a_way_too(self):
         """In one room of six the recipe shut a corner off: the bench of a judge from wall to wall, a row of chests"""
-        ground = SimpleNamespace(ground=SimpleNamespace(haks=()), tile=lambda col, row: ("hall", 0, 0.0) if (col, row) == (0, 0) else None, walls=lambda *_: [])
+        ground = SimpleNamespace(set=SimpleNamespace(interior=True), ground=SimpleNamespace(haks=()), tile=lambda col, row: ("hall", 0, 0.0) if (col, row) == (0, 0) else None, walls=lambda *_: [])
         with mock.patch.object(space, "floor", lambda *_: [0.0] * space.CELLS ** 2):
             seen = []
             def recipe(a):
