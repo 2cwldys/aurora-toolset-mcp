@@ -356,7 +356,7 @@ class Meant(unittest.TestCase):
 
 class Ready(unittest.TestCase):
     def test_what_the_game_has_ready(self):
-        for said, has in (("a weathered logbook with strange marks on the pages", "books"), ("an old crow", ""), ("a dusty portrait of the keeper", "portrait"), ("a brass sextant", ""),
+        for said, has in (("a weathered logbook with strange marks on the pages", "books"), ("an old crow", ""), ("a dusty portrait of the keeper", "portrait of the keeper"), ("a brass sextant", ""),
                           ("two chairs", "chairs"), ("a harpoon in a barrel", "")):
             self.assertEqual(furniture.ready_made(said, rows("placeable")), has, said)
 
