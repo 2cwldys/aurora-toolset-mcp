@@ -11,6 +11,7 @@ import mimes
 import naming
 import openair
 import people
+import roomsense
 import whereto
 from demands import NUMBER, number
 
@@ -234,7 +235,9 @@ def alone(text, said, things=()):
 A_ROOM = r"(?P<room>(?:(?!(?:with|and|of|for|where)\b)[\w'-]+\s+){0,1}?(?:chamber|room|hall|cell|cave|cavern|vault|armou?ry|treasury|library|kitchen|cellar|alcove|niche|passage|corridor))"
 THEIR_ROOM = re.compile(rf"^\s*(?:and\s+)?(?:(?:on|to|behind|next to|beyond|at)\b[^.,;:]*?\b(?:is|lies|opens)\s+an?\s+(?:[\w-]+\s+)??{A_ROOM}\b[^.;:]*?(?:\bwith\s+|,\s*|\band\s+|\b(?:guarded|watched|protected)\s+by\s+)|(?:the|its)\s+{A_ROOM.replace('?P<room>', '?P<its>')}\s+is\s+(?:guarded|watched|protected)\s+by\s+)$", re.I)  # "On the left is a chamber with nets, guarded by two lizardmen"
 IN_A_ROOM = re.compile(rf"^\s*(?:and\s+)?(?:in|inside)\s+an?\s+{A_ROOM}\s*,?\s*$", re.I)  # "In a side chamber two ghouls eat"
-ON_THEM = re.compile(r"\s+(?:up\s+)?(?:on|in|inside)\s+(?:them|it|top)\b", re.I)
+ON_THEM = re.compile(r"\s+(?:up\s+)?(?P<how>on|in|inside)\s+(?:them|it|top)\b", re.I)
+AS_LARGE = r"(?:\s+(?:about\s+)?\d[\d.]*\s*(?:m|meters?|metres?|feet|ft|steps|paces)\s+(?:high|tall|long|wide|deep|across|broad))?"  # "a tower 30 m high with a wizard in it"
+INSIDE_OF = rf"{roomsense.NOUN}|huts?|cottages?|houses?|farmhouses?|cabins?|shacks?|mills?|towers?|lighthouses?|castles?|palaces?|manors?|tents?|cages?"  # nobody is on these, and everybody can be in them
 IN_GROUPS = re.compile(rf"\s+in\s+(?:{NUMBER.pattern})\s+(?:groups|bands|packs|teams)\b(?=\s*[:,])", re.I)  # "Ten orcs in three groups: four sleep .."
 ON_WHICH = re.compile(rf"\b(?:the|an?|his|her|their|its)\s+(?P<what>[a-z-]+)\s*,?\s+(?P<how>on|in|at|under|behind|beside|before)\s+(?:which|whom|it)$", re.I)
 ALSO_THERE = re.compile(rf",\s+(?:and\s+)?(?=(?:an?|the|{NUMBER.pattern})\s)", re.I)
@@ -350,9 +353,13 @@ def figures(wish, folk, talks=(), things=(), played=()):
                 text = f"{trimmed(said + its)} {at[0].strip().lower()}{text[len(said + its):]}"  # "On the bridge two trolls wait"
         if many == 1 and not title and not objects[n] and text.startswith(said):  # "a fiddler and a drummer play": each of them plays
             text = said + re.sub(rf"^(\s+)((?!\w+s\b)(?={DOES}\b)[a-z]+)\b", lambda hit: f"{hit[1]}{hit[2]}{'es' if re.search('(?:ch|sh|x|o)$', hit[2]) else 's'}", text[len(said):])
-        if (on := ON_THEM.match(wish, end)) and (what_of := re.search(rf"\b(?P<what>[a-z-]+)\s+with\s+$", wish[begin:start], re.I)):  # "two watchtowers with archers on them": nobody gets up there
-            rest = alone(said + wish[on.end():till], said, things)[len(said):] if on.end() < till else ""
-            text = f"{said} stand{'s' * (many == 1)} beside the {furniture.one_of(what_of['what'].lower())}{rest}"
+        what_of = re.search(rf"\b(?P<what>[a-z-]+){AS_LARGE}\s+with\s+$", wish[begin:start], re.I)
+        if what_of and (on := ON_THEM.match(wish, end)):  # "two watchtowers with archers on them": nobody gets up there
+            rest = alone(said + wish[on.end():till], said, things)[len(said):] if on.end() < till and not re.match(r"\s+(?:stand|lie|hang|lean|is|are)(?:s|es)?\b", wish[on.end():till], re.I) else ""  # "A hut with a witch in it stands by the pond": the hut does
+            where = f"in the {what_of['what'].lower()}" if on["how"].lower() != "on" and re.fullmatch(INSIDE_OF, what_of["what"], re.I) else f"beside the {furniture.one_of(what_of['what'].lower())}"
+            text = f"{said}{rest} {where}" if where.startswith("in ") else f"{said} stand{'s' * (many == 1)} {where}{rest}"
+        elif what_of and re.search(r"\bat its (?:far )?end\b", text, re.I):
+            text = re.sub(r"\bat its (?=(?:far )?end\b)", "at the ", text, flags=re.I)
         if (there := THEIR_ROOM.search(wish[begin:start]) or begin > 0 and IN_A_ROOM.search(wish[begin:start])) and (there.re is IN_A_ROOM or re.search(r"\b(?:with|by)\s+$", there[0], re.I) or not re.search(rf"\b{DOES}\b", text[len(said):], re.I)) and not re.search(r"\s(?:in|inside|at the door of)\s+(?:the|an?)\s", text[len(said):], re.I):
             text = f"{trimmed(text)} in the {(there['room'] or there['its']).lower()}"
         text = IN_GROUPS.sub("", text)

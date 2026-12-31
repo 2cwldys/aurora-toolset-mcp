@@ -172,6 +172,7 @@ INTO = re.compile(r"\b(?P<looks>(?:gaz|star)(?:es?|ing)(?: \w+ly)?) into (?=(?:t
 
 def with_its_edge(text):
     """ "The edge of the wood" said as "the wood's edge", which is one place and has its name in front, and "among the trees" as "in the trees" """
+    text = re.sub(r"\bthe (?:far|very|other|opposite) (?=end\b)", "the ", text, flags=re.I)  # the end of a room is the one far from its door
     text = DOWN.sub(lambda hit: f"{hit['does']} along ", FISHES.sub(lambda hit: f"{hit['does']} at ", text))
     return re.sub(r"\b(?:among|amongst|between) (?=the (?:trees|bushes)\b)", "in ", EDGE.sub(lambda hit: f"the {hit['of']}'s edge", text), flags=re.I)
 
@@ -370,7 +371,7 @@ def understood(sentence, names=(), speech=True, here=()):
         text, start = before.rstrip(" ,;") + joint + after.lstrip(" ,;"), len(before.rstrip(" ,;"))
     if not acts or all(act[0] in (*BESIDES, "stand") and not act[2] for act in acts):  # "two guards at the door"
         called = "".join(f"{re.escape(name)}|" for name in map(str, names) if name.lower() in low and re.search(rf"\s(?:{ROOMS})$", name, re.I))  # "a merchant behind the Toy Stall", which stands there under that name
-        if hit := re.search(rf"\s*,?\s*\b(?P<how>{WHERE})\s+{OF_THE_BODY}(?P<what>{SMALL}(?:{called}(?P<thing>{'|'.join(said for role, said in furniture.CALLED.items() if role in ('throne', 'altar', 'bar', 'fireplace', 'stove', 'forge', 'anvil', 'counter', 'campfire'))})|{ROOMS}|{WATER}|{WOODS}|{whereto.GREEN}|bridges?{''.join(f'|{re.escape(word)}' for word in here)}))(?!\w)", covered(text), re.I):
+        if hit := re.search(rf"\s*,?\s*\b(?P<how>{WHERE})\s+{OF_THE_BODY}(?P<what>{SMALL}(?:{called}(?P<thing>{'|'.join(said for role, said in furniture.CALLED.items() if role in ('throne', 'altar', 'bar', 'fireplace', 'stove', 'forge', 'anvil', 'counter', 'campfire'))})|{ROOMS}|{WATER}|{WOODS}|{PATHS}|{whereto.GREEN}|bridges?{''.join(f'|{re.escape(word)}' for word in here)}))(?!\w)", covered(text), re.I):
             how, before = hit["how"].lower(), text[:hit.start()]
             lies = hit["thing"] and how in ("on", "in", "inside", "along", "against") and re.search(  # "with a hammer on the anvil": it lies there. "In a red cloak on the throne", "with a sword at the door": that is where somebody is
                 r"\b(?:an?|his|her|its|their|with) [\w ]*(?:chain|sword|staff|axe|shield|hammer)s?$|\bwith (?:(?!in\b|wearing\b)[\w'-]+ )*(?:belt|robe|cloak|dress)s?$", before, re.I)
@@ -442,6 +443,12 @@ def wooded(words, named):
 def by_a_road(words, named):
     """Whether these words mean a road that the ground shows. named: see shore()"""
     return bool(words and re.fullmatch(f"{A_WAY}{PATHS}", words, re.I) and not any(whereto.fits(words, name) for name, *_ in named))
+
+
+def is_ground(words):
+    """Whether these words name a spot that the ground or the room shows, and no thing: the end of a hall, a path, the edge of the wood, the shore"""
+    low = with_its_edge(str(words or "").lower())
+    return bool(re.fullmatch(rf"(?:(?:the|its) )?(?:(?:far |other )?(?:end|head)|{A_WAY}{PATHS}|{A_WAY}{WATER})", low) or low and re.search(rf"^the {WOODS}$", f"the {low}"))
 
 
 def shorter(words, small=True):

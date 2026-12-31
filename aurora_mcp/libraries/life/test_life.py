@@ -372,6 +372,12 @@ class Words(unittest.TestCase):
             self.assertEqual(tuple(doing.understood(sentence)[1].day)[:3], place, sentence)
         self.assertEqual([doing.by_a_road(words, [("Country Lane", 1, 2)]) for words in ("path", "old road", "road's edge", "lane", "street lamp", "")], [True, True, True, False, False, False])
 
+    def test_a_place_that_no_thing_is_needs_no_verb(self):
+        """"A troll stands at the end of the cave" was right, and "a troll at the end" stood in the middle: without a verb and without a thing nobody asked for the place"""
+        self.assertEqual([doing.is_ground(words) for words in ("end", "far end", "the head", "path", "old road", "wood's edge", "forest", "pond", "table", "bend", "street lamp", "", None)], [True] * 8 + [False] * 5)
+        for line, taken in (("a troll at the end", 1), ("a troll at the far end of the cave", 1), ("two wolves by the path", 1), ("a troll beside the table", 0), ("a troll", 0)):
+            self.assertEqual(len(living.heard([line], "", {"cave.git": whole.written(gff.Struct(0xFFFFFFFF), b"GIT ")}, "cave", ())[1]), taken, line)
+
     def test_who_lurks_at_the_trees_stands_there(self):
         plan = SimpleNamespace(woods=lambda area: [(12.0, 5.0), (32.0, 5.0)])
         for free, spots in ((lambda x, y: x > 20, [(32.0, 5.0)]), (lambda x, y: True, [(12.0, 5.0)]), (lambda x, y: False, [])):
