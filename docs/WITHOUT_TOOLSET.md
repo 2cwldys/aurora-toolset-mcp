@@ -32,9 +32,9 @@ After a change `runtime\python.exe aurora_mcp\without_toolset.py` says in some m
 
 | Made | Modules | What is wrong with them, and with how many |
 |---|---|---|
-| in fast mode | 107 | NAME.nss isn't compiled (1) |
-| at the normal pace | 107 | NAME.nss isn't compiled (1) |
-| at the normal pace with previews off | 107 | NAME.nss isn't compiled (1) |
+| in fast mode | 108 | NAME.nss isn't compiled (1) |
+| at the normal pace | 108 | NAME.nss isn't compiled (1) |
+| at the normal pace with previews off | 108 | NAME.nss isn't compiled (1) |
 
 ## In part
 
