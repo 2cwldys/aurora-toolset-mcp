@@ -1379,6 +1379,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"5/-" fitted several: Resist 5 / - and Resist 50 / -** (`fieldbook.py`: `pick`): the words of what was said had to begin a word of the row, and "5" begins "50" too. An effect of an item could not be given at all
+  that way. A word that ends in a digit is no beginning of a larger number now. Test: `test_sheets.Named.test_a_number_is_the_whole_number`.
 - **What was lost was called "silver bell . A quest"** (`libraries/campaigns/questwords.py`: `LEFT`): a title that came after the sentence, '... A quest "The Silver Bell"', was taken out, and "A quest" stayed: on the thing in
   the bag and three times in the journal. Only a title in front had its words read away (`BEGIN`). *Whoever takes a quoted name out of a sentence looks at the words that led to it, wherever they stand.* Test:
   `test_quests.Words.test_a_title_in_the_middle_of_the_wish_leaves_nothing_behind`.
