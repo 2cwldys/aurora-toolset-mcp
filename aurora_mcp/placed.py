@@ -109,10 +109,16 @@ def in_words(things):
     return ", ".join(counted(role, n) for role, n in many.items()) or "nothing"
 
 
-def counted(role, many):
-    """1 table, 3 tables"""
+def counted(role, many, more=False):
+    """1 table, 3 tables. more: some stand there already: 3 more tables"""
     word = role.partition("=")[0]
-    return f"{many} {word if many == 1 else furniture.some_of(word)}"
+    return f"{many} {'more ' * bool(more)}{word if many == 1 else furniture.some_of(word)}"
+
+
+def left_over(made, where=lambda its: ""):
+    """What found no room in it, a rooms' layout: "8 more pillars, 1 throne". "Has 2 nets" and "NO ROOM was left for 2 nets" were one answer, and who read it didn't know whether there were any"""
+    there = {thing.role for thing in made.new}
+    return ", ".join(f"{counted(role, many, role in there)} {where(its)}".strip() for role, many, its in made.missing)
 
 
 def bare(land, tiles, haks=()):

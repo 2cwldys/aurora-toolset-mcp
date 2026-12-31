@@ -171,7 +171,7 @@ def in_place(plan, area, goal):
         if made := interiors.furnish(ground, goal.rooms[n], doors, goal.kinds[n].said, name, f"{interiors.of_all(goal)} {mood}", store, first or None, asks=asks[n], recipe=recipe, none=none.get(n, ())):
             plan.layouts[area, n] = made
             kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], with_names(own_names(shown, asks, n), made)[0], store)
-            left = ", ".join(placed.counted(role, many) for role, many, _ in made.missing)
+            left = placed.left_over(made)
             what = f"is furnished as {placed.article(made.kind)}, {made.style}" if recipe else "has what was named for it"
             own = f", with seats at {placed.counted('table', made.own)} of the tileset" if made.own else ""
             out.append(f"Room {n} {what}: {placed.in_words(made.new) or 'nothing'}{own}" + (f". NO ROOM was left for {left}" if left else "") + f". Spots: {placed.spots(made)}")
@@ -344,7 +344,7 @@ def strung(plan, area, words):
     recipe, asks, lost = interiors.wished(bare, plan.blueprints("placeable"))
     if recipe or not asks:
         return None
-    out, left = [], [role for role, many, _ in asks for _ in range(many)]
+    out, left, done = [], [role for role, many, _ in asks for _ in range(many)], set()
     for x, y in spots:
         if not left:
             break
@@ -355,10 +355,11 @@ def strung(plan, area, words):
             if not new or min(math.dist(spot_of(one)[:2], (x, y)) for one in new) > 4:  # it stands somewhere else
                 plan.drv.check.kept[f"{area}.git"] = before
                 continue
-            out.append(f"{left.pop(0)} near {x:g}, {y:g}")
+            done.add(left[0])
+            out.append(f"{left.pop(0).partition('=')[0]} near {x:g}, {y:g}")
     if not out:
         return None
-    return [f"OK, saved: {how} the houses of {plan.shown(area)}: {'; '.join(out)}", *([f"NO ROOM was left {how} them for {', '.join(placed.counted(role, many) for role, many in collections.Counter(left).items())}"] if left else []),
+    return [f"OK, saved: {how} the houses of {plan.shown(area)}: {'; '.join(out)}", *([f"NO ROOM was left {how} them for {', '.join(placed.counted(role, many, role in done) for role, many in collections.Counter(left).items())}"] if left else []),
             *([f"Not understood: {'; '.join(lost)}"] if lost else [])]
 
 
@@ -430,8 +431,8 @@ def astray(role, its, far, who=""):
 def barred(made):
     """Where nobody gets to any more in a room that is so full -> [a line]"""
     if made.cut:
-        return [f"NO WAY that is broad enough is left to {' and '.join(f'the {thing.role} at {thing.x:.1f}, {thing.y:.1f}' for thing in made.cut[:3])}{f' and {len(made.cut) - 3} more' if len(made.cut) > 3 else ''}. Fewer things, or another room, leave one"]
-    return [f"NO WAY of 1 m is left past the {' and the '.join(dict.fromkeys(made.tight))}: a part of the room is cut off. Fewer of them, or another room, leave one"] if made.tight else []
+        return [f"NO WAY that is broad enough is left to {' and '.join(f'the {thing.role.partition("=")[0]} at {thing.x:.1f}, {thing.y:.1f}' for thing in made.cut[:3])}{f' and {len(made.cut) - 3} more' if len(made.cut) > 3 else ''}. Fewer things, or another room, leave one"]
+    return [f"NO WAY of 1 m is left past the {' and the '.join(dict.fromkeys(role.partition('=')[0] for role in made.tight))}: a part of the room is cut off. Fewer of them, or another room, leave one"] if made.tight else []
 
 
 BROUGHT = {}  # {(area, the words, where, who): Brought} of what an agent has asked for while this server runs. In the module itself nothing is noted
@@ -571,7 +572,7 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=
     if made.gone:
         out.append(f"Made way for it: {placed.in_words(made.gone)}")
     if made.missing:
-        out.append(f"NO ROOM was left for {', '.join(f"{placed.counted(role, many)} {its.replace(furniture.SOMEBODY, who) if him else ''}".strip() for role, many, its in made.missing)}")
+        out.append(f"NO ROOM was left for {placed.left_over(made, lambda its: its.replace(furniture.SOMEBODY, who) if him else '')}")
     if lost:
         out.append(f"Not understood: {'; '.join(lost)}. find_blueprints looks in the palette, make_thing makes what nobody has")
     return out

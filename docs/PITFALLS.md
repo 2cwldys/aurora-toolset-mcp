@@ -4452,3 +4452,5 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   its back, so it turned that side around. A sheet that faces down is looked at from below now before it is turned. Test: `test_the_lower_side_of_an_awning_stays_down`.
 - **A bucket of water was made of water** (`filled.py`): the word behind "of" tells a material, so it did for what is in a vessel, too. In a wish "a bucket of water" was a lake, of "a bowl of soup" the soup was left over, and "a basket
   with apples" were two things. A vessel and its contents are one thing now, with a surface or a heap in it. What somebody carries, stirs or drinks stays theirs. Test: `test_filled.py`.
+- **"Has more: 2 nets" and "NO ROOM was left for 2 nets" in one answer** (`placed.left_over`): of four nets two had found a place. What is left over says "2 more nets" now if some of them stand there. Test:
+  `test_what_is_left_over_says_whether_some_stand_there`.
