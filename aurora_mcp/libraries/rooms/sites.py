@@ -38,6 +38,7 @@ LIES = re.compile(r"\s+(?:(?:that|which)\s+(?:stands?|lies|is)\s+)?(?:(?:deep|hi
 OUT_IN = re.compile(rf"(?:,?\s+(?:about\s+)?[\d.,]+\s*(?:m|meters?|metres?)\s+(?:high|tall))?(?:\s+(?:stands?|lies?|rises?|is|are)(?=\s))?(?:{LIES.pattern})", re.I)  # "a house 8 m high stands in a village"
 OUTDOORS = re.compile(r"\b(?:houses?|cottages?|huts?|cabins?|farmhouses?|lodges?|inns?|taverns?|temples?|churches|church|chapels?|shrines?|barns?|stables?|(?:watch)?towers?|(?:wind|water)?mills?|smithy|smithies|barracks|mausoleums?)$", re.I)
 ROCK = re.compile(r"an?\s+(?:[\w-]+\s+){0,2}(?:mountain|volcano|hill|cliff|rock|iceberg|glacier|tree)\b", re.I)  # what lies inside of it has no open sky around it
+WAITS_OUT = re.compile(rf"(?<!you )\b(?:{demands.STANDS}|is|are)\s+(?P<out>outside)\b(?!\s+(?:of|the|his|her|their|its|an?|and)\b)", re.I)  # "his brother waits outside in a rowboat"
 OUT = re.compile(r"(?:^|(?<=[.;!?\n]))\s*(?P<out>outside)\b(?!\s+of\b)", re.I)
 OUT_THERE = re.compile(r"\s*,?\s+(?:in|on|at)\s+(?:the|its)\s+(?=[\w'’-]+)", re.I)  # "Outside, in the market square, a crier calls": where that is
 IN_FRONT = re.compile(r"(?:^|(?<=[.;!?\n]))\s*(?:in front of|before|around|outside)\s+(?:(?:the|his|her|their|its)\s+[\w'’-]+|it)\s+(?:there\s+)?(?:lies|is|stretches|opens)\s+(?=(?:the|an?)\s)", re.I)  # "In front of the courthouse lies the market square"
@@ -356,6 +357,11 @@ def seen_from_outside(wish, main, some):
     return Site(titled(words), lies.end(), end, words, outside=True, lone=(main.start, main.end))
 
 
+def outside_of(main):
+    """ "Outside the Temple", and not "Outside the God" for the temple of the drowned god"""
+    return f"Outside the {titled(re.split(r'\s+(?:of|on|in|at|by|from|with)\s', main.words)[0]).split()[-1]}"
+
+
 def around(wish, main):
     """The place under the open sky before a building of which a wish tells what is outside, with the building behind it: "a lighthouse on a rocky coast. .. Outside a boat lies on the beach" -> [Site, Site]. A
     building in a mountain has none"""
@@ -370,7 +376,11 @@ def around(wish, main):
     if not OUT.search(wish, main.end) and (land := land_by(wish, main)):
         return [land, main._replace(of=f"{land.name} > {doorway(main.words)}")]
     if not (out := OUT.search(wish, main.end) or not UNDER.search(main.words) and GARDEN.search(wish, main.end)):
-        return [main]
+        if not (out := WAITS_OUT.search(wish, main.end)):
+            return [main]
+        shore = re.search(r"\b(?:boats?|rowboats?|rafts?|ferry|canoes?|barges?|pier)\b", re.split(r"[.;!?\n]", wish[out.end():])[0], re.I)  # it lies in water
+        site = Site(outside_of(main), out.start("out"), out.end("out"), "a meadow, a lake" if shore else "a yard with grass", "", True)
+        return [site, main._replace(of=f"{site.name} > {doorway(main.words)}")]
     there = OUT_THERE.match(wish, out.end("out"))
     noun = NOUN.search(wish, there.end()) if there else None
     noun = OF_HOUSE.match(wish, there.end()) if there and OF_HOUSE.match(wish, there.end()) else noun if noun and is_open(noun[0]) and re.fullmatch(r"(?:[\w'’-]+\s+){0,2}", wish[there.end():noun.start()]) else None
@@ -384,7 +394,7 @@ def around(wish, main):
         end, words = phrase(wish, noun)[1], wish[there.end():phrase(wish, noun)[1]]
         site = Site(titled(f"{main.name.split()[-1]} {words}" if OF_HOUSE.fullmatch(words) else words), out.start("out"), end, f"{'an' if words[:1].lower() in 'aeiou' else 'a'} {words}", "", True)
     else:
-        site = Site(f"Outside the {titled(main.words).split()[-1]}", out.start("out"), out.end("out"), "a yard with grass", "", True)
+        site = Site(outside_of(main), out.start("out"), out.end("out"), "a yard with grass", "", True)
     return [site, main._replace(of=f"{site.name} > {doorway(main.words)}")]
 
 
@@ -539,6 +549,10 @@ def belongs(wish, those):
         if not main.level and (site := next((one for one in those if one is not main and one.of and STOREY.match(wish, begin) and STOREY.match(wish, begin).start("what") == one.start), None)):
             spans.append((begin, end, site.name))  # "The cold cellar below holds the oldest barrel, and a spider has made its nest there"
             continue
+        if (waits := WAITS_OUT.search(wish, begin, end)) and not hit and (site := next((one for one in those if one.outside and one is not main and one.name.startswith("Outside ")), None)):
+            cut = max((other.end() for other in re.finditer(r",\s+(?:and|but|while)\s+|;\s*", wish[begin:waits.start()])), default=0)  # "a guard sits inside, and two dogs wait outside"
+            after = re.compile(r",\s+(?:and|but|while)\s+(?=(?:an?|the|\d+|two|three|four|five|six|some)\s)|;", re.I).search(wish, waits.end(), end)
+            spans.append((begin + cut, after.start() if after else end, site.name))
         if THERE.match(wish, begin) and spans and spans[-1][1] == begin and spans[-1][2] != here and not main.level:
             spans.append((begin, end, spans[-1][2]))
             continue

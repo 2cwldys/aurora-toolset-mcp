@@ -73,7 +73,7 @@ def number(words, noun):
     words = OF_ITSELF.sub(lambda hit: "-" * len(hit[0]), words)  # one bed, and it has the four posts
     those = [int(hit[0]) if hit[0].isdigit() else naming.MORE[" ".join(hit[0].lower().split())] for hit in NUMBER.finditer(words)]
     said = next((many for many in those if many > 1), those[0] if those else 0)  # "the three guards" are three
-    several = 2 if furniture.one_of(noun.lower()) != noun.lower() and not noun.endswith("folk") and not re.match(r"some(?:thing|body|one)\b", words, re.I) else 1  # and Berta is one, as "something with tentacles" is
+    several = 2 if (furniture.one_of(noun.lower()) != noun.lower() or re.search(r"(?:men|children|people|mice|geese|oxen)$", noun, re.I)) and not noun.endswith("folk") and not re.match(r"some(?:thing|body|one)\b", words, re.I) else 1  # and Berta is one, as "something with tentacles" is
     groups = GROUPS.search(words[:len(words) - len(noun)])
     if groups and (of := NUMBER.search(words, groups.start() + groups[0].index(" of "), len(words) - len(noun))):  # "a pack of four wolves"
         return number(of[0], "x")
@@ -87,12 +87,16 @@ STANDS = r"(?:sits?|stands?|lies?|lie|sleeps?|waits?|lives?|kneels?|hangs?|crouc
 
 # What a sentence about somebody goes on with that isn't about them: "an old knight in chains, the third is empty and its door stands open"
 NEXT_SUBJECT = re.compile(r"(?:,|;|\band\b)\s+(?:(?:and|but|while)\s+)?(?P<at>(?:in\s+|on\s+|at\s+)?the\s+(?:first|second|third|fourth|fifth|sixth|last|next|other)(?:\s+one)?\s+(?:is|are|has|have|stands?|lies?|something|nobody|nothing|there)\b"
-                          r"|(?:the|its|his|her|their)\s+(?:(?!(?:and|who|with|in|on|at|by|to)\b)[\w-]+\s+)?(?:doors?|gates?|windows?|shutters?|walls?|floor|ceiling|roof|candles?|torch(?:es)?|lamps?|bells?)\s+(?:is|are|stands?|hangs?|burns?|creaks?|rings?|closes?|opens?|shuts?|flickers?)\b)", re.I)
+                          r"|(?:the|its|his|her|their)\s+(?:(?!(?:and|who|with|in|on|at|by|to)\b)[\w-]+\s+)?(?:doors?|gates?|windows?|shutters?|walls?|floor|ceiling|roof|candles?|torch(?:es)?|lamps?|bells?)\s+(?:is|are|stands?|hangs?|burns?|creaks?|rings?|closes?|opens?|shuts?|flickers?)\b"
+                          r"|(?:the\s+(?:crowd|audience|spectators|onlookers)|everybody|everyone)\s+(?:cheers?|laughs?|claps?|roars?|boos?|applauds?|shouts?|sings?|watch(?:es)?)\b)", re.I)
+
+STANDS_THERE = re.compile(r"(?:,\s+(?:and|but|while)|;(?:\s+(?:and|but|while))?|\bwhile)\s+(?:an?|\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|some|several|many)\s+(?!(?:few|couple|pair|first|second|third|fourth|fifth|sixth|last|of)\b)"
+                          rf"(?:(?!(?:and|or|who|that|which|them|these|those)\b)[\w'’-]+\s+){{1,4}}?(?:is|are|burns?|{STANDS})\b", re.I)  # "a cat sleeps in the kitchen, and a chest stands in the bedroom": the cat stood there
 
 
 def its_end(wish, start, end):
     """Where the words about somebody end that begin at start: at the end, or where the sentence goes on with another subject"""
-    return hit.start() if (hit := NEXT_SUBJECT.search(wish, start, end)) else end
+    return min((hit.start() for said in (NEXT_SUBJECT, STANDS_THERE) if (hit := said.search(wish, start, end))), default=end)
 
 
 FULL_OF = re.compile(r"\b(?:full\s+of|(?:filled|crowded|packed|swarming|crawling|teeming|infested|overrun)\s+(?:with|by))\s+(?=(?:[a-z-]+\s+){0,2}$)", re.I)  # "a cave full of bats": of these there are more than two

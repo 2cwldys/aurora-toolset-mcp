@@ -1,6 +1,6 @@
 // au_life: heartbeat (every 6 seconds) of somebody who does something. Made by the Aurora toolset MCP, GPLv3.
 // It reads these variables of the creature. Change them in its properties under Advanced > Variables:
-//   AU_DO     sit, talk, listen, dance, drink, work, sweep, pray, worship, sleep, rest, read, play, beg, cheer, laugh, sway, stand, guard, patrol, follow, lead, dead
+//   AU_DO     sit, talk, listen, dance, spar, drink, work, sweep, pray, worship, sleep, rest, read, play, beg, cheer, laugh, sway, stand, guard, patrol, follow, lead, dead
 //             or "move63 hammer": the movement ANIMATION_LOOPING_CUSTOM41 (63) of a hak, all the time. "move64 2.8 yawn": now and then, for 2.8 seconds. The word behind it is only for people
 //   AU_AT     tag of the seat, thing or waypoint for it, or of the one it follows. Without one: where the creature was placed
 //   AU_DO_N, AU_AT_N   the same from dusk to dawn, if that is something else
@@ -180,6 +180,45 @@ void OnBed(object oAt, float fUp)
 {
     if (GetLocalInt(OBJECT_SELF, "AU_STILL") && GetDistanceToObject(oAt) < 0.5)
         SetObjectVisualTransform(OBJECT_SELF, OBJECT_VISUAL_TRANSFORM_TRANSLATE_Z, fUp);
+}
+
+// What the stroke of whoever fights for practice looks like: with the fists, with a pole, with both hands or with one
+string Stroke()
+{
+    object oHeld = GetItemInSlot(INVENTORY_SLOT_RIGHTHAND);
+    int nHeld = GetBaseItemType(oHeld), nWay = Random(4);
+    string sWay = nWay == 0 ? "slashl" : nWay == 1 ? "slashr" : nWay == 2 ? "slasho" : "stab";
+    if (!GetIsObjectValid(oHeld) || nHeld == BASE_ITEM_TORCH) return "nw" + sWay;
+    if (nHeld == BASE_ITEM_HALBERD || nHeld == BASE_ITEM_SHORTSPEAR || nHeld == BASE_ITEM_SCYTHE || nHeld == BASE_ITEM_TRIDENT || nHeld == BASE_ITEM_QUARTERSTAFF) return "pl" + sWay;
+    if (nHeld == BASE_ITEM_GREATSWORD || nHeld == BASE_ITEM_GREATAXE || nHeld == BASE_ITEM_HEAVYFLAIL) return "2h" + sWay;
+    return "1h" + sWay;
+}
+
+// One stroke, or one step out of the way of it. Nobody is hurt: it is the movement alone, shown in the place of the taunt
+void Strike()
+{
+    int nWay = Random(5);
+    if (nWay == 0) PlayAnimation(ANIMATION_FIREFORGET_DODGE_SIDE);
+    else if (nWay == 1) PlayAnimation(ANIMATION_FIREFORGET_DODGE_DUCK);
+    else
+    {
+        string sStroke = Stroke();
+        ReplaceObjectAnimation(OBJECT_SELF, "taunt", sStroke);
+        PlayAnimation(ANIMATION_FIREFORGET_TAUNT);
+        if (Random(2) == 0) DelayCommand(0.5, PlaySound((GetStringLeft(sStroke, 2) == "nw" ? "cb_ht_fleshleth" : "cb_ht_bladeplat") + IntToString(Random(2) + 1)));
+    }
+}
+
+// Two or three who fight for practice, each against the nearest one who does the same
+void Spar()
+{
+    int n = 1;
+    object oFoe = GetNearestCreature(CREATURE_TYPE_IS_ALIVE, TRUE, OBJECT_SELF, n);
+    while (GetIsObjectValid(oFoe) && GetDistanceToObject(oFoe) < 5.0 && GetLocalString(oFoe, "AU_DO") != "spar" && GetLocalString(oFoe, "AU_DO_N") != "spar") oFoe = GetNearestCreature(CREATURE_TYPE_IS_ALIVE, TRUE, OBJECT_SELF, ++n);
+    if (GetIsObjectValid(oFoe) && GetDistanceToObject(oFoe) < 5.0) SetFacingPoint(GetPosition(oFoe));
+    for (n = 0; n < 3; n++) DelayCommand(IntToFloat(n) * 1.8 + IntToFloat(Random(6)) / 10.0, Strike());
+    DelayCommand(5.8, ReplaceObjectAnimation(OBJECT_SELF, "taunt", ""));
+    if (Random(5) == 0) PlayVoiceChat(VOICE_CHAT_GATTACK1 + Random(3));
 }
 
 void WorkSound()
@@ -373,6 +412,7 @@ void main()
         return;
     }
     if (sDo == "dance") { Dance(oPlayer); return; }
+    if (sDo == "spar") { Spar(); return; }
     if (sDo == "sweep")
     {
         vector vAt = GetPositionFromLocation(lAt);

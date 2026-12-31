@@ -198,11 +198,15 @@ def settles(wish, some):
         near = next((other for other in reversed(some) if other.start < hit.start() and other.place), None)
         some = sorted([*(other for other in some if other.end <= hit.start() or hit.end() <= other.start), Demand(hit[0], "looks", about=where, start=hit.start(), place=near.place if near else "", how=f'furnish(area="AREA", what="dry", where="the {where}")')], key=lambda each: each.start)
     for one in said(wish):
+        what = one.words.strip()
+        lead = re.search(rf"\bthe\s+{re.escape(one.about)}(?:\s+one)?\s*$", wish[:one.start], re.I) if one.about else None
+        if lead and (its := roomsense.in_which(f"in {lead[0].strip()}", wish[:lead.start()])[len("in the "):]) != one.about.lower() and roomsense.OF_SEVERAL.match(f"in {lead[0].strip()}"):  # "three chambers. The first is flooded"
+            one = one._replace(words=wish[lead.start():one.end], start=lead.start(), about=its.lower())
         room = next((other for other in some if one.about and other.kind in ("room", "area") and re.search(rf"\b{re.escape(one.about)}$", other.words, re.I) and other.start <= one.end), None)
         over = [other for other in some if other.start < one.end and one.start < other.end and other is not room]
         near = room or next((other for other in reversed(some) if other.start < one.start and other.place), None)
         where = f', where="the {one.about}"' if one.about and (not room or re.fullmatch(WAYS, one.about, re.I) or room.how.startswith("furnish")) else ""
-        new = Demand(one.words, "looks", about=one.about, start=one.start, place=near.place if near else "", how=f'furnish(area="AREA", what="{one.words.strip()}"{where})')
+        new = Demand(one.words, "looks", about=one.about, start=one.start, place=near.place if near else "", how=f'furnish(area="AREA", what="{what}"{where})')
         if room and re.fullmatch(WAYS, one.about, re.I):  # a passage is what lies between rooms, and no place of its own
             over.append(room)
             new = new._replace(words=room.words, start=room.start)

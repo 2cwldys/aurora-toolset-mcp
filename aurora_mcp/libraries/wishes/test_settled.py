@@ -15,6 +15,7 @@ from PIL import Image
 
 import creatures
 import demands
+import furniture
 import paintbox
 import ready
 import shelf
@@ -39,6 +40,46 @@ def every(line):
 
 
 class Settled(unittest.TestCase):
+    def test_who_is_there_without_a_number(self):
+        """"In the cellar giant rats live" was one person called "the cellar giant rats", "children" were one who plays, and the soldiers of "the soldiers sleep there" sleeps"""
+        for wish, lines in (("A house. In the cellar giant bears live.", ["two giant bears live in the cellar"]), ("A house. On the roof trolls sit.", ["two trolls sit on the roof"]), ("In the hall grumpy cooks work.", ["two grumpy cooks work in the hall"]), ("A fort. At the gate three old guards stand.", ["three old guards stand at the gate"]), ("A fort. At the gate guards stand.", ["two guards stand at the gate"]),
+                            ("In the hall soldiers drink and in the yard children play.", ["two soldiers drink in the hall", "two children play in the yard"]), ("In the kitchen cooks work, and on the stairs two boys play.", ["two cooks work in the kitchen", "two boys play on the stairs"]),
+                            ("In the kitchen a cook works, and in the hall, Tom sleeps.", ["a cook works in the kitchen", "Tom sleeps in the hall"]), ("A hall. The soldiers sleep there.", ["The soldiers sleep there"]), ("A hall. The guard sleeps there.", ["The guard sleeps there"]),
+                            ("Behind the bar a fat innkeeper stands.", ["Innkeeper: a fat innkeeper stands behind the bar"])):
+            self.assertEqual(self.lines(wish), lines, wish)
+
+    def test_a_rack_with_spears_is_one_thing(self):
+        """Furnish refused "a rack", and the spears were things of their own"""
+        for wish, words in (("A hall. Two older pupils spar with each other beside a rack with spears.", "a rack with spears"), ("A hall. A guard stands beside a rack full of old swords and yawns.", "a rack full of old swords"), ("A hall. A rack with swords and axes stands at the wall.", "A rack with swords and axes")):
+            self.assertEqual([one.words for one in demands.heard(wish) if one.kind in ("thing", "") and "wall" not in one.words], [words], wish)
+            self.assertEqual([(one.role, one.before.strip()) for one in furniture.asked(words.lower(), {})], [("weapon rack", "a")])
+        self.assertEqual([one.role for one in furniture.asked("a rack with wine", {})], ["bottle"])
+
+    def test_what_two_do_together_is_heard_whole(self):
+        """"Haggles", "listens", "shows" and "shouts at" were heard by nobody, a preacher was a sound, and a mage who duels with a knight a set of rules"""
+        for wish, first, words in (("A merchant haggles with a farmer over a pig.", "A merchant haggles over the pig", "haggles with a farmer over a pig"), ("A scholar argues with a priest about the gods.", None, "argues with a priest about the gods"),
+                                   ("Three men listen to a preacher.", "Three men listen to the preacher", "listen to a preacher"), ("A mage duels with a knight.", "A mage duels", "duels with a knight"),
+                                   ("The captain shouts at a recruit.", "The captain shouts at the recruit", "shouts at a recruit"), ("A smith shows his apprentice how to hold a hammer.", "A smith shows the apprentice how to hold a hammer", "shows his apprentice how to hold a hammer"),
+                                   ("The teacher speaks to six pupils.", None, "speaks to six pupils"), ("The crowd laughs, and a jester bows.", None, "bows")):
+            self.assertIn(words, [one.words for one in self.of(wish) if one.kind == "doing"], wish)
+            self.assertFalse([one for one in self.of(wish) if one.kind == "rule" or one.kind == "mood" and "crowd" not in one.how], wish)
+            if first:
+                self.assertEqual(self.lines(wish)[0], first)
+        self.assertIn('make_person(area="AREA", who="the trader bargains with the dwarf over a sword")', self.hows("A trader bargains with a dwarf over a sword.", "doing"))
+        self.assertEqual([one.words for one in self.of("Four elves carry swords, spears, bows.") if one.kind == "doing"], [])
+
+    def test_who_is_watched_does_what_is_said_behind_who(self):
+        """"Villagers listen to a bard who plays the lute": they played it"""
+        for wish, about, does in (("Villagers listen to a bard who plays the lute.", "a bard", "plays the lute"), ("Two boys watch a knight who polishes his armor.", "a knight", "polishes his armor")):
+            self.assertEqual([one.about for one in self.of(wish) if one.kind == "doing" and one.words == does], [about], wish)
+    def test_who_stands_behind_him_keeps_their_weapons(self):
+        """"Two archers with bows stand behind him" were two archers, somewhere and without a bow"""
+        self.assertEqual(self.lines("A king waits. Two archers with bows stand behind him.")[1], "Two archers with bows stand behind the king")
+        self.assertEqual(self.lines("A king waits. Two archers stand behind him with bows.")[1], "Two archers with bows stand behind the king")
+    def test_who_trains_with_swords_fights_and_who_trains_recruits_works(self):
+        """"Two squires train with wooden swords" was "work", and the swords were gone"""
+        self.assertEqual(self.lines("Two squires train with wooden swords.")[0], "Two squires with wooden swords train")
+        self.assertFalse(any("each other" in line or "sword" in line for line in self.lines("A sergeant trains two recruits.")))
     def test_what_was_heard_as_a_whole_is_guarded_too(self):
         """The two who guard a pearl guarded the temple: the words of the pearl were gone from the wish"""
         wish = "A temple with a pearl on a pedestal, guarded by two guards with tridents. A priestess prays at the altar."
@@ -153,7 +194,7 @@ class Settled(unittest.TestCase):
         wish = "A prison with four cells. In the first cell sits a pickpocket who whistles, in the second an old knight who prays, the third is empty and its door stands open, and in the fourth something growls."
         self.assertEqual(self.lines(wish), ["a pickpocket who whistles sits in the first cell", "an old knight who prays in the second cell"])
         self.assertEqual([one.words for one in self.of(wish, "doing")], ["In the first cell sits", "whistles", "in the second", "prays"])
-        self.assertEqual(self.lines("In the first room two guards sleep, in the second a bard plays the lute and in the last sits a maid."), ["two guards sleep, in the first room", "a bard plays the lute in the second room", "a maid sits in the last room"])
+        self.assertEqual(self.lines("In the first room two guards sleep, in the second a bard plays the lute and in the last sits a maid."), ["two guards sleep in the first room", "a bard plays the lute in the second room", "a maid sits in the last room"])
         self.assertEqual(self.lines("A guard sleeps in the hall, and the gate stands open."), ["A guard sleeps in the hall"])
 
     def test_a_deed_belongs_to_who_does_it(self):
@@ -653,7 +694,7 @@ class Settled(unittest.TestCase):
         wish = ("A stone bridge over a deep gorge. The big troll Grumm demands 50 gold, and two smaller trolls stand behind him with clubs. On this side of the gorge a small camp: the father Aldo with a brown hat and his wife Rosa in a red dress. "
                 "On the other side a ruined watchtower where a hermit with a white beard lives among goats.")
         lines = self.lines(wish)
-        for begins, ends in (("Grumm:", "near the bridge, not hostile"), ("two smaller trolls", "stand behind Grumm with clubs, not hostile"), ("Aldo:", "near the camp"), ("a hermit", "near the watchtower")):
+        for begins, ends in (("Grumm:", "near the bridge, not hostile"), ("two smaller trolls with clubs", "stand behind Grumm, not hostile"), ("Aldo:", "near the camp"), ("a hermit", "near the watchtower")):
             self.assertTrue([line for line in lines if line.startswith(begins) and line.endswith(ends)], (begins, lines))
         self.assertFalse([line for line in self.lines(wish.replace("On this side of the gorge", "There is").replace("On the other side", "There is")) if "near the" in line])  # no sides, so nobody is sent anywhere
 

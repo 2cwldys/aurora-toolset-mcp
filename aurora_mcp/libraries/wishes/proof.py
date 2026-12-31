@@ -160,7 +160,7 @@ def head_words(fields):
 
 def looks_so(words, one, haks):
     """Whether somebody looks as it was said: "a white beard", "red robes", "halberds" -> (True, False or None if nobody can tell, what they have instead)"""
-    low, fields, wears = re.sub(r"\bwigs?\b", "hair", words.lower()), one[1], one[2]  # the game has no wig: it is their hair
+    low, fields, wears = re.sub(r"\b(?:wigs?|(?<!of )(?<!in )(?:braids|plaits|pig ?tails|pony ?tails?|curls|locks|dreadlocks|mane|bun|top ?knot)$)", "hair", words.lower().strip()), one[1], one[2]  # the game has no wig: it is their hair. "Gray braids" are gray hair
     if re.search(r"\b(?:one|single|blind|missing) eye\b|\bone-eyed\b|\beye ?patch", low):
         if "eye" in growths.on_a_head(fields, haks):  # a patch of ours
             return True, ""

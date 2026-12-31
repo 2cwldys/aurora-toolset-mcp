@@ -165,6 +165,18 @@ def place_in(text):
     return None
 
 
+OF_SEVERAL = re.compile(rf"\b(?P<at>(?:in|inside|into|from|to|of)\s+|where=\")the\s+(?P<which>{'|'.join((*COUNTED, WHICH['-1']))})(?:\s+one)?(?=\s*(?:$|[,.;:!?\"\\\n])|\s+(?:and|but|or|while|with|at|on|by|near|beside|behind|under|to|there|is|are|has|have"
+                        r"|an?|two|three|four|five|(?:stand|lie|sit|sleep|wait|live|kneel|hang|crouch|lurk|rest|squat|dwell|work|sing|burn|growl|hide|pray|weep)(?:e?s)?)\b)", re.I)
+MORE_THAN_ONE = re.compile(rf"\b(?:two|three|four|five|six|seven|eight|nine|ten|twelve|\d+|several|many|some)\s+(?:(?!(?:and|or|of|in|with)\b)[\w'’-]+\s+){{0,2}}?(?P<noun>{NOUN})(?<=s)(?![\w'’-])", re.I)
+
+
+def in_which(text, before):
+    """ "A skeleton lies in the second" behind "a prison with three cells" lies "in the second cell": the text with that word, or as it is if no rooms were counted before"""
+    if not (hits := [*MORE_THAN_ONE.finditer(before)]):
+        return text
+    return OF_SEVERAL.sub(lambda hit: f"{hit['at']}the {hit['which']} {single(hits[-1]['noun'].lower())}", text)
+
+
 def spoken_last(before):
     """The room of which these words spoke last, "the chamber" after "a temple, a hall, a chamber on the left with nets and ", or "" if they name only the place itself or several rooms of a kind"""
     text = unspoken(before)

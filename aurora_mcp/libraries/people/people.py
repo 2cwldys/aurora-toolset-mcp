@@ -631,9 +631,16 @@ class Reader:
         for row in self.creatures:
             if row["path"][0] != "NPCs":
                 named.setdefault(row["path"][-1].lower(), row)
+        beasts = {name.rsplit(" ", 1)[-1] for name, row in named.items() if row["path"][1:2] in (["Animals"], ["Insects"], ["Magical Beasts"])}
+        for one, beast in zip(words, words[1:]):  # "two giant rats" were hill giants
+            if re.fullmatch(LARGE, one[0]) and not self.text[one.end():beast.start()].strip() and f"{one[0]} {singular(beast[0])}" not in named and (row := named.get(f"dire {singular(beast[0])}")):
+                self.kin = f"{one[0]} {singular(beast[0])}"
+                return re.compile(re.escape(self.text[one.start():beast.end()])).search(self.text, one.start()), row
         for size in range(min(4, len(words)), 0, -1):
             for start in range(len(words) - size + 1):
                 span = words[start].start(), words[start + size - 1].end()
+                if size == 1 and words[start][0] == "giant" and (after := re.match(r"\s+([\w'-]+)", self.text[span[1]:])) and (singular(after[1]) in {*named, *beasts} or re.fullmatch(BEAST, after[1])):  # "a giant bat" is a bat
+                    continue
                 said = " ".join(self.text[span[0]:span[1]].split())
                 own, said = said, as_the_palette(said)
                 trades = "|".join((WOMAN, MAN, TITLES, *(job.words for job in JOBS), *(words for words, _ in RANKS)))
@@ -653,6 +660,7 @@ class Reader:
         return None
 
 
+LARGE = r"giant|huge|enormous|gigantic|monstrous"  # such an animal is one of the game's dire ones, if there is one of its kind
 KNOWN_AS = (("lizard", "lizardfolk"), ("rat", "wererat"), ("fish", "sahuagin"), ("snake", "yuan-ti"), ("wolf", "werewolf"))  # a lizardman, two fish men -> what the palette of the game calls them
 
 

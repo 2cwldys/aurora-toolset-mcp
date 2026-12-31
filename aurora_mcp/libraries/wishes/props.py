@@ -61,20 +61,32 @@ def stood_at(wish, some):
         him = next((one for one in folk if one.words == act.about), None)
         for hit in STOOD_AT.finditer(wish, act.start, act.start + len(act.words)) if him else ():
             noun, place = furniture.one_of(hit["noun"].lower()), act.place or him.place
-            start, end = hit.span("what")
-            if NO_PROP.fullmatch(hit["it"]) or re.search(r"\b(?:his|her|their|its)\s+(?:sides?|feet)\b", hit["what"], re.I) or noun in ("stage", "platform", "podium") and hit["first"].lower() not in ("a", "an") or any(one.many and not one.about and one.kind != "mood" and (one.start < end and start < one.end or one.kind != "person" and re.search(rf"\b{re.escape(noun)}", one.words, re.I) and place in (one.place, "")) for one in some if one.kind != "doing"):
+            start, end = hit.start("what"), furniture.whole_name(wish, *hit.span("what"))
+            what, its = wish[start:end], wish[hit.start("it"):end]
+            if NO_PROP.fullmatch(its) or re.search(r"\b(?:his|her|their|its)\s+(?:sides?|feet)\b", what, re.I) or noun in ("stage", "platform", "podium") and hit["first"].lower() not in ("a", "an") or any(one.many and not one.about and one.kind != "mood" and (one.start < end and start < one.end or one.kind != "person" and re.search(rf"\b{re.escape(noun)}", one.words, re.I) and place in (one.place, "")) for one in some if one.kind != "doing"):
                 continue
-            if (words := f"{'some' if noun != hit['noun'].lower() else 'an' if hit['it'][0].lower() in 'aeiou' else 'a'} {hit['it']}") not in known:
+            if (words := f"{'some' if noun != hit['noun'].lower() else 'an' if hit['it'][0].lower() in 'aeiou' else 'a'} {its}") not in known:
                 known[words] = next((one for one in demands.heard(f"There {'are' if words[:4] == 'some' else 'is'} {words}.") if one.kind and one.start == len("There are ") - (words[:4] != "some")), None)
             it = known[words]
             if it and it.kind == "thing" and it.many and it.words == words and (it.how.startswith("furnish(") or can_be_made(words)):
-                some.append(Demand(hit["what"], "thing", 1, start=start, place=place, how=it.how))
+                some.append(Demand(what, "thing", 1, start=start, place=place, how=it.how))
         if him and (post := TIED_TO.search(wish, act.start, act.start + len(act.words))) and not any(one.kind == "thing" and one.many and furniture.one_of(post["noun"].lower()) in one.words.lower() for one in some):
             some.append(Demand(post["what"], "thing", 1, start=post.start("what"), place=act.place or him.place, how=f'make_thing(what="{post["what"]}", area="AREA")'))
 
 
 TIED_TO = re.compile(r"\b(?:tied|tethered|hitched|roped|bound|chained|shackled)(?:\s+up)?\s+to\s+(?P<what>an?\s+(?:[a-z-]+\s+){0,2}?(?P<noun>posts?|stakes?|poles?|pillars?|trees?|anchors?|pillory|wagons?|carts?))\b", re.I)  # nothing holds the horse without it
 AT_IT = re.compile(r"\b(?P<how>around|round|beside|behind|near|before|under|on|at|in front of|next to)\s+(?P<it>it|them)\b(?!\s+[a-z]+s?\s+(?:is|are|on|in|with)\b)")
+
+
+IN_IT = re.compile(r"\b(?P<how>in|inside|into)\s+it\b(?!\s+[a-z]+s?\s+(?:is|are|on|in|with)\b)")
+HOLDS = re.compile(r"(?P<first>the|an?|its)\s+(?:(?!(?:and|or|of|in|on|at|to|with|by)\b)[\w'’-]+\s+){0,2}?(?P<it>streams?|rivers?|brooks?|creeks?|ponds?|lakes?|sea|boats?|rowboats?|cages?|coffins?|carts?|wagons?|beds?|barrels?|tents?|nests?|bath(?:tub)?s?|hay|haystacks?|pits?)\b", re.I)
+
+
+def in_what(wish, some):
+    """ "Two frogs sit by the stream, and an octopus waits in it": somebody can be in the last thing that has room for them"""
+    for n, one in enumerate(some):
+        if one.kind in ("person", "doing") and one.start >= 0 and (hit := IN_IT.search(one.how)) and (said := IN_IT.search(wish, one.start)) and (before := [*HOLDS.finditer(wish, 0, said.start())]):
+            some[n] = one._replace(how=IN_IT.sub(lambda it: f"{it['how']} the {before[-1]['it'].lower()}", one.how))
 
 
 def what_it_is(some):
@@ -124,6 +136,8 @@ def settles(wish, some):
     stood_at(wish, some)
     meals(wish, some)
     into_rooms(wish, some)
+    in_what(wish, some)
+    some[:] = [one._replace(how=re.sub(r"(?<=[a-z]) outside(?= (?:in|on|at|by|near|under|beside|with)\b|\")", "", one.how)) if one.kind in ("person", "doing") and one.place.startswith("Outside ") else one for one in some]  # they are there
     what_it_is(some)
     folk = sorted((one for one in some if one.kind == "person" and one.many), key=lambda one: one.start)
     for hit in AT.finditer(wish):

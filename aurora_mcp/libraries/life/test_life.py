@@ -89,6 +89,16 @@ class World(unittest.TestCase):
 
 
 class Words(unittest.TestCase):
+    def test_who_fights_for_practice(self):
+        """ "Two squires train with swords" worked, and the swords were gone. Who "fights the dragon" is no such one, and two dogs growl over a bone"""
+        for sentence, rest, to in (("Two squires train with wooden swords", "Two squires with wooden swords", ""), ("three orcs fight each other", "three orcs", ""), ("a squire spars with the captain", "a squire", "captain"),
+                                   ("a gladiator fights against the lizardman", "a gladiator", "lizardman"), ("soldiers practice sword fighting", "soldiers", ""), ("two boys wrestle", "two boys", "")):
+            left, does = doing.understood(sentence)
+            self.assertEqual((left.strip(" ."), does.day and does.day.do, does.day and does.day.to), (rest, "spar", to), sentence)
+        self.assertEqual(doing.understood("a gladiator fights against the lizardman", ["Lizardman"])[1].day[:4], ("spar", "", "", "lizardman"))
+        for sentence in ("a knight who fights the dragon", "two dogs fight over a bone", "a soldier trains recruits", "two knights in training"):
+            does = doing.understood(sentence)[1]
+            self.assertNotEqual(does.day and does.day.do, "spar", sentence)
     def test_what_is_tied_up_is_beside_it(self):
         """"Tied to a post" was left over, and "in the shade of the sunshade" was no place"""
         for sentence, does in (("A horse is tied to a post", ("stand", "beside", "post")), ("Three camels are tied up beside the well", ("stand", "beside", "well")), ("A captive is tied to a stake", ("rest", "beside", "stake")),
@@ -436,6 +446,26 @@ class Speech(unittest.TestCase):
 
 
 class Places(World):
+    def test_pairs_before_a_house_have_room(self):
+        """Five guards who train before a house stood in one line, 1.5 m from each other, and nobody could tell who fought whom"""
+        plan, area, _ = self.planned("one large chamber, empty")
+        tiles = plan.room_called(area, "the chamber")[1]
+        middle = [sum(tile[i] for tile in tiles) / len(tiles) * 10 + 5 for i in (0, 1)]
+        self.settle(plan, area, ("guards train", "guard", 4, "Guard", tuple((middle[0], middle[1] + 1.5 * n) for n in range(4))))
+        those = [(float(one["XPosition"]), float(one["YPosition"])) for one in self.root["Creature List"][-4:]]
+        self.assertLess(math.dist(those[0], middle), 5)
+        self.assertLess(max(math.dist(those[0], those[1]), math.dist(those[2], those[3])), 2.2)
+        self.assertGreater(min(math.dist(one, other) for one in those[:2] for other in those[2:]), 1.6)
+    def test_two_who_fight_look_at_each_other(self):
+        """A blade apart and face to face, two and two. They stood three meters apart and looked at the well"""
+        plan, area, _ = self.planned("one large chamber, empty")
+        self.settle(plan, area, ("a guard who fights each other", "guard", 5, "Guard"))
+        those = [(float(one["XPosition"]), float(one["YPosition"]), float(one["XOrientation"]), float(one["YOrientation"])) for one in self.root["Creature List"][-5:]]
+        self.assertEqual([str(values["AU_DO"]) for _, values in self.people()][-5:], ["spar"] * 5)
+        for one, foe in ((1, 0), (3, 2), (4, 2)):
+            x, y = those[foe][0] - those[one][0], those[foe][1] - those[one][1]
+            self.assertLess(math.hypot(x, y), 2.2)
+            self.assertGreater(x * those[one][2] + y * those[one][3], 0.9 * math.hypot(x, y))
     def test_somebody_lies_on_the_altar_and_not_before_it(self):
         """"A bound sailor lies on the altar" lay on the floor before it, under the water of a flooded temple, and the check said that he was there"""
         slab = furniture.Piece("x", (-1.05, -0.8, 0, 1.05, 0.7, 1.1), ((1.05, (-0.9, -0.65, 0.9, 0.55)),))

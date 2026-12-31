@@ -5,6 +5,7 @@ import re
 import demands
 import furniture
 import moods
+import shelf
 from creatures import called
 from demands import MISSING, THERE, WRONG, Demand
 
@@ -57,6 +58,8 @@ def hears(wish, so_far=()):
     for hit in HEARD.finditer(re.sub(r"\b(?:every )?now and then\b|\b(?:again and again|from time to time)\b", lambda one: " " * len(one[0]), wish)):
         for n, one in enumerate(re.finditer(r"(?:(?!\s*,|\s+and\b).)+", hit["what"])):
             words = re.sub(r"^\s*(?:and\s+)?", "", one[0])
+            if hit[0].lower().startswith("listen") and (any(hit.start("what") <= at < hit.end("what") for at, _ in folk) or shelf.folk().is_somebody(words, [], [], {}, ())):  # "three men listen to a preacher": he speaks, and it is no sound of the place
+                continue
             if words and len(words.split()) < 6 and not re.search(r"\b(?:who|that|what|which|him|her|them|you|me|story|tale)\b", words, re.I):
                 end = hit.start("what") + one.end()
                 add(hit.start() if n == 0 else end - len(words), end, f'make_sound(area="AREA", what="{by_name(words, wish)}, everywhere")')

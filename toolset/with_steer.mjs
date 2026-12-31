@@ -31,6 +31,7 @@ drive(async ({ call, run, shot }) => {
     await key('keyUp', code, letter);
     const after = await signs();
     const both = before.flatMap((one, n) => (one && after[n] ? [[one, after[n]]] : [])), [was, is] = [0, 1].map((n) => both.map((pair) => pair[n]));
+    if (!both.length) (out.lost ??= []).push([letter, before, after, await run("const { clientWidth, clientHeight, pictures } = $('view'); return [clientWidth, clientHeight, pictures, $('read').hidden, $('signs').innerHTML.slice(0, 600), { ...document.documentElement.dataset }]")]);
     const [from, to] = [middle(was), middle(is)];
     return [Math.round(to[0] - from[0]), Math.round(to[1] - from[1]), Number((wide(is) / wide(was)).toFixed(2))];
   };

@@ -187,8 +187,9 @@ def fitting(name, rooms="", mood=""):
     What a thing is stands last in its name: a "Forest Cave" is a cave, the "Village of the Old Mine" a village"""
     if ships.on_deck(name, rooms):
         return ships.FILE, *ships.SIZE, "", ""
-    text = f"{name}, {rooms}, {mood}".lower().replace("_", " ")
     name = re.sub(r"(?<=[a-z])(?=[A-Z])|_", " ", name)
+    name = re.sub(r"^\s*(?:outside|before|in front of)\s+(?:(?:of\s+)?(?:the|an?|his|her|their)\s+)?[\w'’ -]+$", "Outdoors", name, flags=re.I)  # "Outside the Temple" is no temple
+    text = f"{name}, {rooms}, {mood}".lower()
     said = lambda words, there: re.search(rf"\b(?:{words})\b", there, re.I)
     if said(OUTSIDE, f"{name}, {rooms}") and not said(r"interiors?|inside|indoors", text):
         return "tno01", 0, 0, "", ""

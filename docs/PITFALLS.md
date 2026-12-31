@@ -540,6 +540,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A test that counts with what isn't there tells nothing of why.** The middle of no signs is no number, it came out of the browser as null, and the report said only that None can't be compared with
+  -20: not which key, not how many signs, not how large the picture was. Look first whether there is anything to count with, and put what the page showed in that moment into the report
+  (`toolset/with_steer.mjs`: `lost`).
 - **After two branches were brought together, a wish with nine people in it had none, and every quick test was green.** One branch had renamed a field, the other one read it by its old name, and the
   error went by in silence: whoever reads a wish goes on when one library breaks. Our tests stop there now (`AURORA_LOUD`), and an answer to somebody names the library and its error (`demands.broke`;
   test_demands, test_a_library_that_breaks_is_named). After a merge, say one long wish and read what nobody heard.
@@ -1342,6 +1345,30 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **Where the place ends and who is there begins.** "In the cellar giant rats live" has no number and no article between the two, and one person called "the cellar giant rats" was made.
+  `whoswho.THERE_FIRST` knows the words for places and puts a comma between them. A place that stands before the next one, "and in the yard, children play", is the next one's (`cast.PLACED_FIRST`),
+  and no joint stays behind the deed when a place is put there.
+- **A plural noun can look like what somebody does.** "A woman with gray braids" braided something, a mummy "in white bandages" bandaged, and "a witch with long nails sits" nailed. Behind "with", "in"
+  and "of" such a word is what they have, as long as no article stands before it and nothing follows that one could do it to (`mimes.PLURAL`, `WITH`, `GOES_ON`). The other way round "cuts bread" and
+  "combs wool" were no deeds, for these have neither an article nor a plural (`mimes.MASS`). - **What a thing holds can say what it is.** "A rack" is nothing that a room could get, "a rack with
+  spears" is a weapon rack, and both halves were asked for by themselves. Such a name stands as a whole in `furniture.CALLED`, and what ends in the middle of it asks `furniture.whole_name` where it
+  goes on.
+- **What stands behind "who" is done by the last one.** "Villagers listen to a bard who plays the lute" gave the lute to the villagers, for the words up to the end of the sentence were theirs.
+  `deeds.hears` asks `of_others` for each verb. Test: `libraries/wishes/test_settled.py Settled.test_who_is_watched_does_what_is_said_behind_who`. - **One hears a preacher, and he is somebody.**
+  "Listen to" began a sound of the place, "duels" a set of rules for players, and "a mage duels with a knight" or "three men listen to a preacher" lost their people. Whoever hears a word asks first
+  whether somebody stands behind it. Test: `libraries/wishes/test_settled.py Settled.test_what_two_do_together_is_heard_whole`.
+- **"With bows stand behind him" is no thing of his.** What somebody has with them is left out where another one is described ("with a dog beside him"), and that rule read on over a deed: two archers
+  lost their bows and their place. `cast.HIS_OWN` stops at who stands, sits or waits. Test: `libraries/wishes/test_settled.py Settled.test_who_stands_behind_him_keeps_their_weapons`.
+- **Who does something with somebody needs both of them.** "A sailor argues with a cook" was cut into a sailor who argues and a cook who went to work, and "a squire talks with the captain" made one
+  more captain although one stood there. `whereto.with_whom` gives the second one the same deed, and `whereto.People(there=...)` knows who is there already or was named in a line before. Test:
+  `libraries/people/test_people.py Together.test_two_who_do_something_with_each_other`. - **A weapon may come behind the place.** "A gladiator stands in the arena with a trident" lost the trident, for
+  "in the arena with a trident" was read as the place. `whoswho.ARMED_BEHIND` puts it back beside its owner, but "a guard stands beside a rack with spears" keeps the spears on the rack. Test:
+  `libraries/wishes/test_whoswho.py WhosWho.test_a_weapon_behind_the_place_is_theirs`.
+- **"A cat sleeps in the kitchen, and a chest stands in the bedroom": the cat stood in the bedroom, and the chest where there was room.** What is said behind somebody was theirs up to the end of the
+  sentence, and of a thing nobody asked in which of the rooms it stands. "In the last chamber" was told as not understood, and the chest counted as there. Now a sentence that goes on with another
+  subject that stands, lies or hangs somewhere is no longer about the one before (`demands.its_end`), and `rooms/wherein.py` gives each thing the room of its sentence, before or behind it: "in the
+  second room stands an altar", "and two barrels in the third". Its check looks at the tiles of that room. (`test_wherein.py`; `test_demands.py
+  Demands.test_a_chest_that_stands_somewhere_is_not_the_cat`)
 - **"The altar, on which a bound sailor lies" left "on" with the cultists before it, and the sailor lay anywhere.** Only "on which lies a sailor" was known, with the verb in front.
   `whoswho.WHICH_FIRST` puts the one form into the other before anybody reads the wish, and `deeds.ON_WHICH` gives the check the place: a word of its own such as "lies" says nothing about where. The
   same words told of a sword in a chest that the merchant lies: whoever stands behind "in which" is the one who does it. Test: `test_settled.Settled.test_a_deed_belongs_to_who_does_it`.
@@ -2272,6 +2299,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **"Two giant rats" were two hill giants.** The reader of creatures takes the longest name first and then the first word that ends a name of the palette, and "giant" ends "Hill Giant". A word for a
+  size before an animal is no creature: "giant", "huge" and "monstrous" take the dire one of that animal if the palette has one, else the animal itself (`people.LARGE`, `Reader.monster`).
+- **Who fights for practice strikes by a movement that takes another one's place.** No function of the game shows a stroke without a real attack, so "three orcs fight each other" only stood there.
+  `ReplaceObjectAnimation(oOrc, "taunt", "1hslashl")` puts the stroke in the place of the taunt, `PlayAnimation(ANIMATION_FIREFORGET_TAUNT)` shows it, and `ReplaceObjectAnimation(oOrc, "taunt", "")`
+  gives the taunt back. The name begins with how the weapon is held: `nw` (fists), `1h`, `2h`, `pl` (spears, staves). Test: `libraries/life/test_scripts.py
+  Moves.test_who_fights_for_practice_strikes_with_what_they_hold`. - **Pairs need a place of their own.** Five guards who trained before a house got five spots in a row, 1.5 m from each other, and
+  nobody could tell who fought whom. `company.sparring` places the first of each pair with 3.4 m around them, and the second one a blade away, face to face. Of the spots that were said for all of them
+  only the first one counts. Test: `libraries/life/test_life.py Places.test_pairs_before_a_house_have_room`.
 - **Frogs "by the pond" sat in the middle of the meadow, and an octopus "in the pond" stood beside them.** Only piers, quays and "the water" were known as the edge of the water, so "pond", "lake",
   "river" and "stream" were left over. `doing.WATER` has them now, a river's bank is asked for by its name (an area may have a lake, too), and whoever is said to be IN it gets a spot that `Walk.wet`
   calls wet. Measured in twelve tilesets: a stream is shallow enough to stand in, a pond nowhere is, and then the answer says so. Whoever fishes or washes "in the river" stays at its edge. Test:
@@ -2789,6 +2824,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"In the second" is one of what was counted before.** Behind "a prison with three cells" nobody knew what "in the second lies a skeleton" means: the skeleton lay anywhere, and "the first is
+  flooded" left "first" over. `roomsense.in_which` writes the word into each call, "in the second cell", and the checks ask for exactly that room: "the first cell" was true in any cell
+  (`fittings.rooms_meant`).
+- **"His brother waits outside in a rowboat": he waited beside the altar, and the boat stood in the largest hall.** Only a sentence that began with "Outside" had a place before the house. Now "waits
+  outside" makes it, too (`rooms/sites.py WAITS_OUT`): a yard, or a shore if a boat is in the sentence. Whoever comes behind the next ", and" is inside again. And "Outside the Temple" is no temple:
+  `insides.fitting` made a hall of it. (`test_sites.py
+  Sites.test_who_waits_outside_waits_before_the_house`)
 - **The chamber was called "Stone" in the plan** (`rooms.title`): a room without a name got that of its floor, and with two of them an agent had to guess. It has the word that the user said for it.
   Test: `test_furnishing.Furnishing.test_a_chamber_is_called_so_in_the_plan`.
 - **A temple with a hall and a guard room had two altars** (`rooms.THE_HALL`): who begins a list of rooms with a shop wants the shop, too, so the place itself became a room beside the others. A plain

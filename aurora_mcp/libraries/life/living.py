@@ -303,12 +303,13 @@ def located(plan, area, parts, acts, apart=(), taken=()):
         for n, many in those:
             part, act = parts[n], acts[n]
             talks = part.does.talks or act is not None and act.do == "talk"
-            for spot in part.wish.spots or (None,):
-                crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else many, part.title, part.does.huddle, talks, spot, sits_low(part, land.set.interior, in_rooms[n]), "" if act is None else errand(part), row=part.does.row, circle=part.does.circle, beast=doing.is_beast(part.wish.who)))
+            together = act is not None and act.do == "spar"  # two and two, near the first of these spots: in a row nobody saw who fought whom
+            for spot in part.wish.spots[:1 if together else None] or (None,):
+                crowd.append(company.Someone(part.trade, act, len(part.wish.spots) or many if together else 1 if part.wish.spots else many, part.title, part.does.huddle, talks, spot, sits_low(part, land.set.interior, in_rooms[n]), "" if act is None else errand(part), row=part.does.row, circle=part.does.circle, beast=doing.is_beast(part.wish.who)))
         found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, land.set.interior, its_shore(plan, area, acts), gate, known, halls, plan.woods(area) if any(re.search(doing.WOODS, f"the {words}") for act in acts if act for words in (act.what, *act.stations)) else ())
         notes += said
         for n, _ in those:
-            some = max(1, len(parts[n].wish.spots))
+            some = 1 if acts[n] is not None and acts[n].do == "spar" else max(1, len(parts[n].wish.spots))
             out[n], found = [*(out[n] or ()), *(place for places in found[:some] for place in places)], found[some:]
     return out, notes
 
@@ -582,7 +583,7 @@ def settle(plan, area, wishes, placed=None):
 BETTER = Hook("living.BETTER", within="make_person")  # of libraries that can do more of what somebody does than the game: better(what they do, a word of doing.py, the sentence about them, their name) -> a line about it, or ""
 
 
-SAYS = {"low": "sit on the ground", "sit": "sit", "talk": "talk", "dance": "dance", "guard": "stand guard", "patrol": "patrol", "work": "work", "sweep": "sweep", "pray": "pray", "worship": "worship", "read": "read", "play": "make music", "beg": "beg", "rest": "sit on the floor", "sleep": "sleep", "dead": "lie dead", "sway": "sway like a drunk"}
+SAYS = {"low": "sit on the ground", "sit": "sit", "talk": "talk", "dance": "dance", "spar": "fight for practice", "guard": "stand guard", "patrol": "patrol", "work": "work", "sweep": "sweep", "pray": "pray", "worship": "worship", "read": "read", "play": "make music", "beg": "beg", "rest": "sit on the floor", "sleep": "sleep", "dead": "lie dead", "sway": "sway like a drunk"}
 
 
 def of_a_kind(wish):
@@ -878,7 +879,7 @@ def told_of_doors(barred, free, shown=""):
 
 
 # ---- what the engine calls and hands over ------------------------------------------------------------------
-POSES = {"sit": "sit", "talk": "tlknorm", "listen": "listen", "dance": "victoryfr", "drink": "drink", "work": "getmid", "sweep": "getlow", "pray": "meditate", "worship": "worship", "sleep": "deadbck", "dead": "deadbck", "rest": "sitcrossps",
+POSES = {"sit": "sit", "talk": "tlknorm", "listen": "listen", "dance": "victoryfr", "spar": "nwslashl", "drink": "drink", "work": "getmid", "sweep": "getlow", "pray": "meditate", "worship": "worship", "sleep": "deadbck", "dead": "deadbck", "rest": "sitcrossps",
          "read": "read", "play": "tlklaugh", "laugh": "tlklaugh", "beg": "tlkplead", "cheer": "victoryfr", "sway": "pausepsn"}  # the movement in the models that shows what doing.py lets somebody do
 
 
@@ -891,6 +892,8 @@ def pose_of(entry, things=()):
     if has.get("AU_DO") in ("sleep", "dead") and (mark := next((one for one in things if str(one.get("Tag", "")) == has.get("AU_AT") and "XPosition" in one), None)):  # they stand beside the bed, and au_life lays them into it
         turn = math.atan2(float(mark.get("YOrientation", 1)), float(mark.get("XOrientation", 0))) - 1.5 * math.pi
         return POSES["sleep"], {"X": mark["XPosition"], "Y": mark["YPosition"], "Z": float(mark.get("ZPosition", 0)) + float(has.get("AU_UP") or 0), "Bearing": turn}
+    if has.get("AU_DO") == "spar" and any(getattr(one, "struct_id", 0) == 16 for one in entry.get("Equip_ItemList") or ()):  # with what is in the right hand
+        return "1hslashl", None
     return ("" if has.get("AU_DO") == "sit" and seat is None else POSES.get(has.get("AU_DO", ""), "")), seat
 
 

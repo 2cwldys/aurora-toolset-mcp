@@ -23,7 +23,7 @@ class Order(NamedTuple):
 
 ALL, USUAL_BET, MOST_SIDE = 9, 50, 5
 KIND = r"(?:fight(?:ing)?|duel(?:l?ing)?|gladiator(?:s|ial)?|brawl(?:ing)?)"
-PIT = rf"(?:(?:{KIND}\s+(?:pits?|rings?|arenas?|circles?|grounds?)|pits?\s+(?:for|of)\s+(?:duels?|fights?|fighters|gladiators?)|pit\s+fight(?:s|ing)?|duels?|gladiator\s+fights?|arena\s+fights?))"
+PIT = rf"(?:(?:{KIND}\s+(?:pits?|rings?|arenas?|circles?|grounds?)|pits?\s+(?:for|of)\s+(?:duels?|fights?|fighters|gladiators?)|pit\s+fight(?:s|ing)?|duels?(?!\s+(?:with|against)\s+(?:an?|the|his|her|their)\b)|gladiator\s+fights?|arena\s+fights?))"
 MASTER = r"(?:pit\s*master|master\s+of\s+the\s+pit|arena\s*master|master\s+of\s+(?:the\s+)?(?:arena|games|duels)|duel\s*master)"
 EACH_OTHER = r"players?\s+(?:can\s+|may\s+|shall\s+|to\s+)?(?:fight|duel|battle)\w*(?:\s+(?:against\s+)?(?:each\s+other|one\s+another|other\s+players?))?"
 ABOUT = re.compile(rf"\b(?:{PIT}|{MASTER}|{EACH_OTHER})\b", re.I)

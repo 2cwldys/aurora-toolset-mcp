@@ -2169,7 +2169,7 @@ class ByHand(unittest.TestCase):
 
     def test_the_camera_goes_with_keys_alone(self):
         saw, _ = self.seen("with_steer.mjs")
-        self.assertEqual(saw["errors"], [])
+        self.assertEqual((saw["errors"], saw.get("lost", [])), ([], []))  # once no sign was to be seen before and after a key, and all that was told of it was that None is no number
         for there, back in (("d", "a"), ("ArrowRight", "ArrowLeft")):  # to the right: so all that is seen goes to the left
             self.assertLess(saw[there][0], -20, saw)
             self.assertGreater(saw[back][0], 20, saw)
