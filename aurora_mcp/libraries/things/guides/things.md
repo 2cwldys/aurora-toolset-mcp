@@ -15,7 +15,7 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
     barricade, well, fountain, tent, sunshade (a palm roof on four posts, or an awning of cloth), market stall (with vegetables, fruit, bread, cheese, fish, cloth or flowers on it)
   - signs: sign, signpost, noticeboard, banner, rug
   - light: brazier, campfire, lamp post, lantern, torch, candle, candelabra
-  - vessels: cauldron, pot, pan, urn, bowl, goblet, bottle, bucket, trough
+  - vessels: cauldron, pot, pan, urn, bowl, goblet, bottle, bucket, basket, trough. With what is in them: "a bucket of water", "a bowl of soup on the table", "a basket with apples"; soup, milk, blood, fruit, eggs, bread, fish, flowers, coins and more
   - what is in it is part of its name: "a barrel of beer", "a sack of flour". "A hay cart" carries a load of hay
   - tools: ladder, cage, wheel, cart, anvil, lever, bell, cow bell, target, pickaxe, shovel
   - a feast, a farm, a stage: maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery (a stage forest), flower arch (a rose arch), winch, wig, herbs, sledge, hammock
@@ -24,7 +24,7 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
   - a hall, a temple: piano, grand piano, organ (with pipes), each with its bench, idol. An organ or a piano goes to a wall by itself, and "an old man plays the organ" seats him at the keys. A certain god or beast ("an idol of a snake god") is for sculpt
   - a sunken temple, a swamp, a shore: cracked pillar, octopus idol ("an idol with the head of an octopus"), crown, amphora, skull pole ("skulls on poles"), drying nets ("fishing nets hung up to dry"), boardwalk,
     broken bridge (one looks at it, the ground below decides where people walk), water lilies ("pink water lilies": the leaves stay green). "A black pearl on a pedestal" is both in one
-  - statues on a pedestal, 2.6 m high: knight statue (closed helmet, both hands on the sword), king statue, queen statue, woman statue (a goddess), jug bearer (a woman with a jug), angel statue, lion statue.
+  - statues on a pedestal, 2.6 m high: knight statue (closed helmet, both hands on the sword), king statue, queen statue, woman statue (a goddess), jug bearer (a woman with a jug), angel statue, lion statue; larger: horse statue (3 m, walking), unicorn statue, dolphin statue (leaping over a wave).
     "A bronze statue of the old king Harald" gets that name. Anybody else, such as a dragon or a wizard, is for sculpt
   - for a story: star chart, roasted chestnuts, bag of chestnuts, mittens, pearl, roasting spit (a boar on a spit over a fire)
   - on a table: coin stacks, playing cards, dice. "some playing cards on the round table" puts them on it

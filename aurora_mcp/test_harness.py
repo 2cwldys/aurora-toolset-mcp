@@ -916,6 +916,19 @@ class Tests(WithToolset):
         self.assertIn("without a direction for the light", done[0])
         self.assertEqual({tuple(round(v, 3) + 0.0 for v in n) for p in out for n in p.normals}, {tuple(v + 0.0 for v in n) for n in box.normals})
 
+    def test_the_lower_side_of_an_awning_stays_down(self):
+        """From above only its edge shows, and that is its back. It was turned around: whoever stood below looked through the cloth, and the sun, too"""
+        def cloth(side, z=2.0):
+            """10 x 10 squares that sag in the middle, seen from above (1) or from below (-1)"""
+            spots = [(x / 5 - 1, y / 5 - 1, z + 0.006 * side - 0.05 * math.sin(math.pi * x / 10) * math.sin(math.pi * y / 10)) for y in range(11) for x in range(11)]
+            around = [(n, n + 1, n + 12, n + 11) for y in range(10) for n in range(11 * y, 11 * y + 10)]
+            return glb.Part(self.stuff("cloth"), spots, [(0, 0, side)] * len(spots), [p[:2] for p in spots], [f if side > 0 else (f[0], f[2], f[1]) for a, b, c, d in around for f in ((a, b, c), (a, c, d))], "cloth")
+        ways = lambda parts: [sum((way[2] > 0) == up for way in mender.Body(parts).normals) for up in (True, False)]
+        out, done, _ = mender.mended([cloth(1), cloth(-1)])
+        self.assertEqual((ways(out), done), ([200, 200], []))
+        out, done, _ = mender.mended([cloth(-1)])  # but nothing is above this one: it lies the wrong way
+        self.assertIn("200 triangles of 200 showed the back", done[0])
+
     def ball(self, r=1.0, at=(0, 0, 0), rings=12, material=None, name="ball"):
         spots = [tuple(m + r * v for m, v in zip(at, (math.sin(math.pi * i / rings) * math.cos(2 * math.pi * j / rings), math.sin(math.pi * i / rings) * math.sin(2 * math.pi * j / rings),
                                                        math.cos(math.pi * i / rings)))) for i in range(rings + 1) for j in range(rings + 1)]

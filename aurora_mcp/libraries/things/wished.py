@@ -7,6 +7,7 @@ import re
 import creatures
 import demands
 import enclosing
+import filled
 import footprint
 import furniture
 import maker
@@ -203,6 +204,8 @@ def stands(wish, so_far=()):
 SIZE = re.sub(r"\?P<\w+>", "?:", maker.AS_LONG)
 SIZED = re.compile(rf"(?<![\w'’-])(?P<what>{A_FEW}\s+(?:(?P<first>{SIZE})\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|that|which|is|are)\b)[\w'’-]+\s+){{0,3}}?[\w'’-]+(?:\s+of\s+(?:an?\s+|the\s+)?(?:(?!(?:and|or|with|in|on|at|by|that|which|is|are)\b)[\w'’-]+\s+){{0,2}}?[\w'’-]+)?)"
                    rf"(?(first)|,?\s+(?:(?:that|which)\s+is\s+|(?:is|are|stands?)\s+)?(?:(?:about|almost|nearly|over|at least)\s+)?(?P<size>{SIZE}))(?![\w'’-])", re.I)
+SAID_FIRST = re.compile(rf"(?:^|[.;!?\n]\s*)(?P<at>(?:by|at|under|beside|near|behind|before|next\s+to|in\s+front\s+of)\s+(?:the|an?)\s+[\w'’-]+)\s+(?:{AT_REST})\s+$", re.I)
+BESIDE_IT = re.compile(rf"\s+(?:(?:that|which)\s+)?(?:{AT_REST}\s+)?(?P<at>(?:by|at|under|on)\s+(?:the|an?)\s+(?!(?:door|way|same|time|left|right)\b)[\w'’-]+)\b", re.I)
 STANDS_AT = re.compile(rf"\s*,?\s*(?:(?:that|which)\s+)?(?:{AT_REST}\s+)?(?P<at>(?:in\s+the\s+(?:middle|cent(?:er|re)|corner)(?:\s+of\s+(?:it|the\s+[\w'’-]+))?|(?:before|behind|beside|near|next\s+to|in\s+front\s+of|opposite)\s+(?:the|an?)\s+[\w'’-]+))\b", re.I)
 
 
@@ -239,7 +242,7 @@ ON_THIS = re.compile(rf"(?<![\w'’-])(?P<at>(?:up)?on\s+(?P<its>(?:an?|the)\s+{
 
 
 OF_STONE = r"(?:(?:white|black|gr[ae]y|green|red|pale|dark)\s+)?(?:stone|marble|granite|limestone|sandstone|bronze|alabaster|basalt|obsidian|jade|brass|copper|iron|gold(?:en)?|silver)"
-BEASTS = r"horses?|stallions?|dolphins?|eagles?|falcons?|ravens?|owls?|wolf|wolves|bears?|bulls?|boars?|dogs?|hounds?|cats?|panthers?|tigers?|leopards?|serpents?|snakes?|stags?|deer|elephants?|fish(?:es)?|swans?|frogs?|toads?|turtles?|rams?|griffins?|gryphons?|sphinx(?:es)?|unicorns?"
+BEASTS = r"eagles?|falcons?|ravens?|owls?|wolf|wolves|bears?|bulls?|boars?|dogs?|hounds?|cats?|panthers?|tigers?|leopards?|serpents?|snakes?|stags?|deer|elephants?|fish(?:es)?|swans?|frogs?|toads?|turtles?|rams?|griffins?|gryphons?|sphinx(?:es)?"  # of these we have no shape
 WHOM = "|".join(statues.WHO.values())
 METAL_FOLK = re.compile(r"(?:gold(?:en)?|silver|copper|brass|bronze|iron)$", re.I)  # "a golden lion" is a lion of that color, and "an iron guard" one of the Iron Guard: only a city's bronze stands on a square
 CARVED = re.compile(rf"(?<![\w'’-])(?P<what>(?:(?P<many>{A_FEW})\s+)(?:(?!(?:and|or|of|with|wood|wooden)\b)[a-z][\w'’-]*\s+){{0,2}}?(?P<of>{OF_STONE})\s+(?:(?:winged|old|great|roaring|sleeping|sitting|kneeling|praying|weeping|armou?red)\s+)?(?:(?P<whom>{WHOM})|(?P<beast>{BEASTS})))(?![\w'’-])"
@@ -256,7 +259,7 @@ def carved_as(what):
     noun = furniture.one_of((hit["whom"] or hit["beast"]).lower())
     many = demands.number(what, (hit["whom"] or hit["beast"]).lower())
     first = "a statue" if many == 1 else f"{many} statues"
-    return f"{first} of {'an' if noun[0] in 'aeiou' else 'a'} {noun}, of {hit['of'].lower()}"
+    return f"{first} of {'an' if re.match('(?!uni)[aeiou]', noun) else 'a'} {noun}, of {hit['of'].lower()}"
 
 
 def carved(wish, so_far=()):
@@ -267,12 +270,15 @@ def carved(wish, so_far=()):
             continue
         end, what = hit.end("what"), hit["what"]
         does, own, at = KEEPS.match(wish, end), ITS_OWN.match(wish, end), STANDS_AT.match(wish, end)
-        where = f", {at['at']}" if at else f", before {does['its']}" if does and does["its"] and not re.search(r"\b(?:watch|look|gaze|tower)", does["does"], re.I) else ""
+        rows = furniture.IN_ROWS.match(wish, end) if hit["whom"] else None
+        where = f" {(rows := re.search(r'in[ ].*', rows[0], re.I | re.S)[0])}" if rows else f", {at['at']}" if at else f", before {does['its']}" if does and does["its"] and not re.search(r"\b(?:watch|look|gaze|tower)", does["does"], re.I) else ""
         how = f'make_thing(what="{said}{where}", area="AREA")' if hit["whom"] else f'furnish(area="AREA", what="{said.partition(" of ")[0]}")'  # of a beast we have no shape
         out.append(Demand(what, "thing", demands.number(what, (hit["whom"] or hit["beast"]).lower()), start=hit.start("what"), how=how))
         if first := FLANKED.search(wish[:hit.start("what")]):
             out.append(Demand(first["does"], "thing", about=what, start=first.start("does"), how=how))
-        if own:  # each of ours stands on one
+        if rows:
+            out.append(Demand(rows, "thing", about=what, start=wish.index(rows, end), how=how))
+        elif own:  # each of ours stands on one
             out.append(Demand(own["at"], "thing", about=what, start=own.start("at"), how=how))
         elif at:
             out.append(Demand(at["at"], "thing", about=what, start=at.start("at"), how=how))
@@ -286,6 +292,8 @@ def by_name(wish, so_far=()):
     out = []
     for hit in BY_NAME.finditer(wish):
         what = hit["what"]
+        if any(row.start() <= hit.start("what") < row.end() for row in ROW_OF.finditer(wish)):
+            continue  # "two rows of cracked pillars", see lined_up
         noun = "skulls" if re.match(r"(?:[\w'’-]+\s+){0,3}?skulls\s+(?:\w+\s+)?(?:up)?on", what, re.I) else what.split()[-1].lower()
         try:
             shape = maker.understood(what).shape
@@ -306,6 +314,110 @@ def by_name(wish, so_far=()):
         elif does := DOING.match(wish, hit.end()):
             out.append(Demand(does["does"], "thing", about=what, start=does.start("does"), how=how))  # for whoever looks at it
     return out
+
+
+IN_VESSELS = re.compile(rf"(?<![\w'’-])(?P<what>(?:{demands.FIRST}\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|to|the|an?|(?!glass|brass)[a-z]+s)\b)[a-z][\w'’-]*\s+){{0,2}}?(?P<filled>{filled.SAID.pattern}))", re.I)
+PUT_THERE = re.compile(rf"(?:{IS_THERE.pattern}|\b(?:{AT_REST}|sits?)\s+$)", re.I)
+
+
+def in_vessels(wish, so_far=()):
+    """demands.WHOLE: "a bucket of water", "a bowl of soup on the table", "a basket with apples". The water was one of the ground, the soup was left over, and the apples lay beside their basket. What somebody
+    carries, stirs or drinks is for whoever hears what people do"""
+    out = []
+    for hit in IN_VESSELS.finditer(wish):
+        what = hit["what"]
+        before = wish[:hit.start("what")]
+        if not filled.said_in(hit["filled"]) or not PUT_THERE.search(before) or somebody_has(before):
+            continue
+        noun = hit["vessel"].split()[-1].lower()
+        many = demands.number(what[:hit.start("its") - hit.start("what")], noun)
+        said = f"{many} {what}" if many > 1 and not re.match(rf"{demands.FIRST}\s", what, re.I) else what
+        on = set_on(what, wish, hit.start("what"))
+        at = None if on else STANDS_AT.match(wish, hit.end("what")) or BESIDE_IT.match(wish, hit.end("what")) or SAID_FIRST.search(before)
+        where = f" {on[0].words[0].lower()}{on[0].words[1:]}" if on else f" {at['at'][0].lower()}{at['at'][1:]}" if at else ""
+        how = f'make_thing(what="{said}{where}", area="AREA")'
+        out.append(Demand(what, "thing", many, start=hit.start("what"), how=how))
+        if on or at:
+            out.append(Demand(on[0].words if on else at["at"], "thing", about=what, start=on[0].start if on else at.start("at"), how=how))
+    return out
+
+
+def somebody_has(before):
+    """Whether these words end with somebody who has what follows: "a maid with " """
+    if not (hit := re.search(r"(?P<who>[a-z'’-]+(?:\s+[a-z'’-]+)?)\s+(?:with|has|have)\s+$", before, re.I)):
+        return False
+    import people
+    who = hit["who"].lower()
+    return bool(re.search(r"\b(?:m[ae]n|wom[ae]n|girls?|boys?|child(?:ren)?|lad(?:y|ies)|persons?|people|he|she|they|who)$", who)) or any(re.search(rf"\b(?:{job[0]})$", who, re.I) for job in people.JOBS)
+
+
+PIECES = r"(?:(?!(?:and|or|of|with|in|on|at|by|for|to|the|an?|rows?|lines?)\b)[\w'’-]+\s+){0,3}?(?!rows?\b|lines?\b)[\w'’-]+s\b(?:\s+of\s+(?:an?|the)\s+(?!row|line)[\w'’-]+)?"  # "six statues of a knight"
+LINED = re.compile(rf"(?<![\w'’-])(?P<what>(?:{demands.NUMBER.pattern}|some|several|many)\s+{PIECES})(?={furniture.IN_ROWS.pattern.replace('?P<many>', '?:')})", re.I)  # "six pillars stand in two rows"
+ROW_OF = re.compile(rf"(?<![\w'’-])(?P<what>(?:an?|{demands.NUMBER.pattern})\s+(?:(?:long|short|neat|straight)\s+)?(?:rows?|lines?)\s+of\s+{PIECES})(?![\w'’-])(?P<goes>\s+(?:leads?|runs?|goes|go)\s+(?:up\s+)?to\s+(?:the|an?)\s+[\w'’-]+)?", re.I)  # "two rows of four pillars lead to the altar"
+
+
+def noun_of(words):
+    """"statues" of "six statues of a knight", and "pillars" of "two rows of pillars" """
+    return re.sub(r"\s+of\s+(?:an?|the)\s+[\w'’-]+$", "", words.lower()).split()[-1]
+
+
+def has_shape(words):
+    return bool(re.search(r"\bstatues? of (?:an?|the) ", words, re.I) and maker.first_of(re.sub(r"^\S+ ", "", words))) or any((hit := [*shape.words.finditer(words.lower())]) and hit[-1].end() == len(words) for shape in recipes.SHAPES.values())
+
+
+def of_rows(words):
+    """Whether these are things that stand in rows by themselves. Seats and desks furnish sets, for somebody looks to the front there, and people stand as they are told"""
+    noun = furniture.one_of(noun_of(words))
+    return not GROWN.search(noun) and bool(furniture.UPRIGHT.search(words) or has_shape(words)) and not any(
+        ask.role in (*furniture.SEATS, "pew", "desk", "bed", "bedroll") for ask in furniture.asked(noun))
+
+
+def is_furniture(words):
+    """Whether furnish has these and sets rows of them: stalls and shelves, but no pillars"""
+    return bool(furniture.asked(furniture.one_of(noun_of(words)))) and not (furniture.UPRIGHT.search(words) and has_shape(words))
+
+
+def lined_up(wish, so_far=()):
+    """demands.WHOLE: things in rows. "Two rows of pillars" were two of something, and six pillars "in two rows" stood in a heap"""
+    out = []
+    for hit in LINED.finditer(wish):
+        rows = furniture.IN_ROWS.search(wish, hit.end())
+        if of_rows(hit["what"]):
+            its = re.search(r"in\b.*", rows[0], re.I | re.S)[0]
+            how = f'make_thing(what="{hit["what"]} {its}", area="AREA")'
+            if is_furniture(hit["what"]):  # the game's own stand in rows across the room, half of them on each side of the way
+                ours = f"{how}\n" if has_shape(hit["what"]) else ""
+                how = f'{ours}furnish(area="AREA", what="{its[3:] if re.search(r"^in (?:an?|one|two|three|four|five|six)", its, re.I) else "two rows"} of {hit["what"][0].lower()}{hit["what"][1:]}")'
+            out += [Demand(hit["what"], "thing", demands.number(hit["what"], noun_of(hit["what"])), start=hit.start(), how=how), Demand(its, "thing", about=hit["what"], start=rows.end() - len(its), how=how)]
+    for hit in ROW_OF.finditer(wish):
+        if of_rows(hit["what"]) and not is_furniture(hit["what"]):
+            how = f'make_thing(what="{hit["what"]}", area="AREA")'
+            out.append(Demand(hit["what"], "thing", demands.number(furniture.in_rows(hit["what"])[0], noun_of(hit["what"])), start=hit.start(), how=how))
+            if hit["goes"]:
+                out.append(Demand(goes := hit["goes"].strip(), "thing", about=hit["what"], start=hit.end() - len(goes), how=how))  # for whoever looks at it
+    return out
+
+
+def in_line(demand, files, areas):
+    """demands.CHECKS: whether what shall stand in rows does so: as many straight lines beside each other as were asked for, each with as many as a row has. Three of six lie on one line in a heap too"""
+    whose = demand.about if furniture.IN_ROWS.fullmatch(demand.words) else demand.words if ROW_OF.fullmatch(demand.words) else ""
+    if demand.kind != "thing" or not whose or not demand.how or whose == demand.words and is_furniture(whose):
+        return None
+    words, rows = furniture.in_rows(demand.words if whose == demand.words else f"{whose} {demand.words}")
+    noun, many = furniture.one_of(noun_of(words)), demands.number(words, noun_of(words))
+    each, best, most = max(2, many // rows), 0, 0  # best: the most full rows seen from any side
+    for area in (area for area in areas if f"{area}.git" in files):
+        those = [demands.spot(one)[:2] for one in demands.opened(files[f"{area}.git"]).get("Placeable List") or () if re.search(rf"\b{re.escape(noun)}", creatures.called(one), re.I)]
+        most = max(most, len(those))
+        for n, (x, y) in enumerate(those):
+            for a, b in those[n + 1:]:
+                far, full = math.dist((x, y), (a, b)), 0
+                off = sorted(((p - x) * (b - y) - (q - y) * (a - x)) / far for p, q in those) if far > 0.3 else []  # how far each is beside this line
+                while off:
+                    row = [one for one in off if one - off[0] < 0.6]
+                    full, off = full + (len(row) >= each), off[len(row):] if len(row) >= each else off[1:]
+                best = max(best, full)
+    return (MISSING, f"{most} of {many}") if most < many else (THERE, "") if best >= rows else (demands.WRONG, "they stand in no row")
 
 
 def raised(wish, so_far=()):

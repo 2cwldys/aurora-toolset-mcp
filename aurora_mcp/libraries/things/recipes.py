@@ -5,6 +5,8 @@ import random
 import re
 from typing import Callable, NamedTuple
 
+import filled
+
 SHAPES = {}
 OPEN = lambda **parts: lambda w, d, h: {"open": {"seconds": 0.8, "parts": parts}}
 
@@ -677,7 +679,8 @@ def cauldron(b, w, d, h):
     r, z = w / 2, 0.16 * h
     side = [(r * 0.2, z), (r * 0.62, z + 0.06 * h), (r * 0.94, z + 0.27 * h), (r, z + 0.46 * h), (r * 0.9, z + 0.66 * h), (r * 0.8, z + 0.75 * h), (r * 0.9, h)]
     vessel(b, side, 0.035 * w)
-    b.turned([(r * 0.82, h * 0.86), (0, h * 0.86)], b.look("dark green goo"))
+    if not filled.into(b, r * 0.82, h * 0.86, 0.2 * h):
+        b.turned([(r * 0.82, h * 0.86), (0, h * 0.86)], b.look("dark green goo"))
     b.ring(r * 0.9, 0.035 * w, b.trim, (0, 0, h), many=20, sides=6)
     for n in range(3):
         with b.put(turn=(0, 0, 90 + 120 * n)):
@@ -690,6 +693,7 @@ def cauldron(b, w, d, h):
 def pot(b, w, d, h):
     r = w / 2
     vessel(b, [(r * 0.55, 0), (r * 0.82, 0.16 * h), (r, 0.45 * h), (r * 0.86, 0.72 * h), (r * 0.56, 0.86 * h), (r * 0.54, 0.92 * h), (r * 0.7, h)], 0.05 * w)
+    filled.into(b, r * 0.52, 0.95 * h, 0.12 * h)
 
 
 @shape("urn", "urns?|vases?", (0.5, 0.5, 0.95), "white marble", "gold", "meander", "vessels", top=None, unit=0.7)
@@ -706,6 +710,7 @@ def urn(b, w, d, h):
 def bowl(b, w, d, h):
     r = w / 2
     vessel(b, [(r * 0.4, 0), (r * 0.42, 0.12 * h), (r * 0.75, 0.38 * h), (r * 0.95, 0.75 * h), (r, h)], 0.07 * r)
+    filled.into(b, r * 0.86, 0.72 * h, 0.75 * h)
 
 
 @shape("goblet", "goblets?|chalices?|cups?|grails?|mugs?|tankards?", (0.12, 0.12, 0.22), "gold", "", "", "vessels", top=None, solid=False)
@@ -713,6 +718,7 @@ def goblet(b, w, d, h):
     r = w / 2
     b.turned([(r * 0.8, 0), (r * 0.76, 0.05 * h), (r * 0.18, 0.13 * h), (r * 0.15, 0.24 * h), (r * 0.32, 0.29 * h), (r * 0.15, 0.34 * h), (r * 0.2, 0.44 * h)], b.trim, sides=14)
     vessel(b, [(r * 0.2, 0.43 * h), (r * 0.72, 0.5 * h), (r * 0.94, 0.68 * h), (r, h)], 0.09 * r, sides=14)
+    filled.into(b, r * 0.88, 0.93 * h, 0.06 * h)
 
 
 @shape("bottle", "bottles?|flasks?|potions?|vials?|phials?", (0.14, 0.14, 0.32), "dark green glass", "wax", "", "vessels", top=None, solid=False)
@@ -727,9 +733,22 @@ def bucket(b, w, d, h):
     r = w / 2
     side = [(r * 0.78, 0), (r, h)]
     vessel(b, side, 0.05 * w)
+    filled.into(b, radius(side, 0.84 * h) - 0.05 * w, 0.84 * h, 0.36 * h)
     for low, high in ((0.1, 0.2), (0.72, 0.82)):
         hoop(b, side, low * h, high * h, 0.008)
     b.rod([(-r * 1.02, 0, h * 0.9), *[(x * r * 1.05, -0.42 * w * math.sin(math.pi * (x + 1) / 2) * 0.35, h * 0.9 + r * 0.75 * math.sin(math.pi * (x + 1) / 2)) for x in (-0.8, -0.4, 0, 0.4, 0.8)], (r * 1.02, 0, h * 0.9)], 0.016, b.trim, sides=5)
+
+
+@shape("basket", "(?:wicker |woven |reed )?(?:baskets?|hampers?)", (0.46, 0.46, 0.46), "wicker", "", "", "vessels", top=None, solid=False)
+def basket(b, w, d, h):
+    """Of wicker, round, with a handle across"""
+    r, high, rows = w / 2, 0.55 * h, 9
+    side = [(r * (0.7 + 0.24 * math.sin(math.pi / 2 * n / rows)) + 0.018 * w * (n % 2), high * n / rows) for n in range(rows + 1)]  # each row of its weave stands out over the last one
+    vessel(b, side, 0.05 * w)
+    for turn in (0, 1):  # two strands around its rim
+        b.rod([((0.945 * r + 0.012 * w * math.cos(8 * a + math.pi * turn)) * math.cos(a), (0.945 * r + 0.012 * w * math.cos(8 * a + math.pi * turn)) * math.sin(a), high + 0.012 * w * math.sin(8 * a + math.pi * turn)) for a in (2 * math.pi * n / 40 for n in range(40))], 0.04 * w, b.trim, True, 5)
+        b.rod([(0.94 * r * math.cos(a), 0.016 * w * math.sin(5 * a + math.pi * turn), 0.88 * high + (h - 0.9 * high) * math.sin(a)) for a in (math.pi * n / 20 for n in range(21))], 0.036 * w, b.trim, sides=5)
+    filled.into(b, 0.84 * r, 0.86 * high, 0.36 * h)
 
 
 @shape("trough", "troughs?|feeders?|planters?", (1.8, 0.6, 0.55), "old oak", "iron", "planks", "vessels", top=None, free=True)

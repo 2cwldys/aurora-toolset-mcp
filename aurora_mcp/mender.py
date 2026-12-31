@@ -217,7 +217,7 @@ def looked_at(body, others=(), views=AROUND, side=150, hidden=()):
 
 def facing(body, others=(), below=False):
     """-> (triangles that show their back, triangles that are seen from both sides and have only one, sides from which one looks into it, what looked_at saw)"""
-    (seen, shares), wrong, both, hollow = looked_at(body, others, AROUND + BELOW if below else AROUND), set(), set(), set()
+    (seen, shares), wrong, both, hollow, under = looked_at(body, others, AROUND + BELOW if below else AROUND), set(), set(), set(), None
     for sheet in body.sheets():
         total, whole = [sum(body.normals[n][i] * body.areas[n] * (-1 if way else 1) for n, way in sheet) for i in range(3)], sum(body.areas[n] for n, _ in sheet)
         if math.sqrt(dot(total, total)) < 0.9 * whole:  # a flag or a leaf is flat, and one looks at it, not into it
@@ -226,8 +226,15 @@ def facing(body, others=(), below=False):
         turn = back > front
         if abs(front - back) <= 0.25 * (front + back):  # nobody sees it, or it is seen from both sides alike: as most of it is
             turn = sum(body.areas[n] for n, way in sheet if way) > sum(body.areas[n] for n, way in sheet) / 2
+        lined = not below and back > front and sum(body.normals[n][2] * body.areas[n] * (-1 if way else 1) for n, way in sheet) < -0.5 * whole
+        if lined:  # the lower side of an awning: from above only its edge shows, and that is its back. Whoever stands below it sees its front
+            under = under or looked_at(body, others, BELOW)[0]
+            lined = sum(under[n][way] for n, way in sheet) > 4 * back
+            turn = turn and not lined
         away = {n for n, way in sheet if way != turn}
         wrong |= away
+        if lined:
+            continue
         behind = {n: dots for n, _ in sheet if (dots := seen[n][0 if n in away else 1]) > 2}
         if (much := sum(behind.values())) > 8:
             both |= {n for n, _ in sheet} if much > 0.3 * (front + back) else set(behind)

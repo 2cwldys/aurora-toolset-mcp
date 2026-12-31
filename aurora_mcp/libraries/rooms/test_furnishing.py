@@ -565,6 +565,33 @@ class Furnishing(unittest.TestCase):
                 self.assertFalse([thing for thing in layout.new if thing.role == "bench"])  # they sit at desks
             self.well(layout)
 
+    def test_pillars_stand_in_two_rows_along_the_room(self):
+        """Six pillars for a temple stood in one heap, 1.5 m from each other, and "in two rows" didn't change it"""
+        plan, area, _ = self.planned("a large hall")
+        ground, tiles = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), plan.shaped.rooms[self.largest(plan)]
+        statue = next(code for code, its in furniture.ROLE_OF.items() if its == "statue")
+        for many, where in ((6, "along 2"), (8, "along 2"), (4, "along 1"), (6, "close 2"), (3, "close 1")):
+            with self.subTest(many=many, where=where):
+                layout, rows = interiors.furnish(ground, tiles, [], "", store=furniture.Store(), recipe=False, asks=((f"thing={statue}", many, where),)), int(where[-1])
+                at = [layout.frame.of(thing.x, thing.y) for thing in layout.new]
+                self.assertEqual(len(at), many)
+                lines = sorted({round(v, 1) for _, v in at})
+                self.assertEqual(len(lines), rows)
+                along = sorted({round(u, 2) for u, _ in at})
+                self.assertEqual(len(along), many // rows)  # each has another one across the aisle
+                apart = [b - a for a, b in zip(along, along[1:])]
+                self.assertLess(max(apart) - min(apart), 0.1)
+                self.assertTrue(min(apart) > 1.5 if where.startswith("along") else max(apart) < layout.new[0].piece.wide + 0.6, apart)
+                self.assertFalse(rows == 2 and abs(lines[0] + lines[1]) > 0.2, lines)  # the aisle is in the middle
+
+    def test_who_stands_along_an_aisle(self):
+        plan, area, _ = self.planned("one large chamber, empty")
+        n, git = self.largest(plan), plan.drv.check.kept[f"{area}.git"]
+        for name, where in (("Cracked Pillar", "along 2"), ("Barrel", "close 2")):
+            with mock.patch.object(plan, "blueprints", lambda kind: [{"resref": "mine", "path": ["Made", name]}]), mock.patch.object(interiors, "furnish", return_value=None) as asked:
+                housing.stands(plan, area, git, n, "mine", 6, "rows 2")
+                self.assertEqual(asked.call_args.kwargs["asks"], [("thing=mine", 6, where)])
+
     def test_a_room_is_what_it_is_for(self):
         """A teacher's room had twelve statues and four banners"""
         for words, recipe in (("a teacher's room", interiors.bedroom), ("the captain's quarters", interiors.bedroom), ("a room where the cook sleeps", interiors.bedroom), ("a cook's bedroom", interiors.bedroom),

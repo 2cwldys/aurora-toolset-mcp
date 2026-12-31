@@ -5,6 +5,7 @@ import math
 import re
 from collections import namedtuple
 
+import filled
 import furniture
 import glb
 import nearest
@@ -214,6 +215,11 @@ def heard(text, material="", pattern="", trim="", says=""):
     if hit := HOLDS.search(str(text)):
         wish = heard(f"{text[:hit.end('it')]}{text[hit.end():]}", material, pattern, trim, says)
         return wish._replace(called=f"{furniture.one_of(hit['it'].lower())} {hit['what'].lower().removeprefix('full ')}") if re.search(recipes.SHAPES[wish.shape].words, hit["it"].lower()) else wish
+    if hit := filled.said_in(text):  # it was made of water, or the soup was left over
+        vessel = re.sub(r"^\s*tub", "wash tub", hit["vessel"], flags=re.I)
+        wish = heard(f"{text[:hit.start()]}{vessel}{text[hit.end():]}", material, pattern, trim, says)
+        wish = wish._replace(main="oak") if re.match("mug|tankard", vessel.strip(), re.I) and not wish.main else wish  # and not of gold, as a goblet is
+        return wish._replace(goods=" ".join(filled.kinds(hit["its"])), called=f"{furniture.one_of(hit['vessel'].lower().strip())} of {hit['its'].lower()}") if re.search(recipes.SHAPES[wish.shape].words, vessel.lower()) else wish
     if hit := HAY.search(str(text)):  # it was made of hay, wheels and all
         its = hit["one"] or hit["two"]
         wish = heard(f"{text[:hit.start()]}{its}{text[hit.end():]}", material, pattern, trim, says)
@@ -563,7 +569,7 @@ def told_of(wish, shape, size):
     patterns = [p for p in wish.patterns if p != "text"] or ([p for p in paintbox.patterns_in(shape.pattern) if not wish.says or p not in ("runes", "flutes")]
                                                              if paintbox.stuff(main).kind == paintbox.stuff(shape.material).kind and not paintbox.stuff(main).busy else [])
     return (f"{shape.name}, {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f} m, of {main}" + (f", pattern {' and '.join(patterns)}" if patterns else "")
-            + (f", with {wish.trim}" if wish.trim else "") + (f", in {wish.light}" if wish.light else "") + (f", {' and '.join(wish.goods.split())} on its boards" if wish.goods else "") + (f", it says {wish.says!r}" if wish.says else "") + (f" (I did not use these words: {wish.unused})" if wish.unused else ""))
+            + (f", with {wish.trim}" if wish.trim else "") + (f", in {wish.light}" if wish.light else "") + (f", {' and '.join(wish.goods.split())} {'on its boards' if shape.group != 'vessels' else 'in it'}" if wish.goods else "") + (f", it says {wish.says!r}" if wish.says else "") + (f" (I did not use these words: {wish.unused})" if wish.unused else ""))
 
 
 def title_of(wish):

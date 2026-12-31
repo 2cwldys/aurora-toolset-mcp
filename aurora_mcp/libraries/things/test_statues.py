@@ -10,7 +10,7 @@ import glb  # noqa: E402
 import maker  # noqa: E402
 import statues  # noqa: E402
 
-ALL = ("a statue of a knight", "a statue of a king", "a statue of a queen", "a statue of a woman", "a statue of a woman with a jug", "a statue of an angel", "a statue of a lion")
+ALL = ("a statue of a knight", "a statue of a king", "a statue of a queen", "a statue of a woman", "a statue of a woman with a jug", "a statue of an angel", "a statue of a lion", "a statue of a horse", "a statue of a unicorn", "a statue of a dolphin")
 
 
 class Statues(base.WithToolset):
@@ -23,10 +23,12 @@ class Statues(base.WithToolset):
     def test_whom_they_show(self):
         for words, shape, title in (("a statue of a knight", "knight statue", "Statue Of A Knight"), ("a statue of the old king Harald", "king statue", "Statue Of The Old King Harald"), ("a queen statue", "queen statue", "Queen Statue"),
                                     ("a sculpture of a sleeping maiden", "woman statue", None), ("a statue of a woman with a jug", "jug bearer", None), ("a statue of a girl carrying a water jug", "jug bearer", None),
-                                    ("a stone angel", "angel statue", "Stone Angel"), ("two marble lions", "lion statue", None), ("a monument to the fallen soldiers", "knight statue", None)):
+                                    ("a stone angel", "angel statue", "Stone Angel"), ("two marble lions", "lion statue", None), ("a monument to the fallen soldiers", "knight statue", None),
+                                    ("a bronze horse", "horse statue", None), ("a statue of a horse", "horse statue", "Statue Of A Horse"), ("four stone dolphins", "dolphin statue", None), ("a statue of a unicorn with a horn", "unicorn statue", None),
+                                    ("a marble statue of a leaping dolphin", "dolphin statue", None), ("a stone unicorn", "unicorn statue", "Stone Unicorn")):
             with self.subTest(words):
                 wish = maker.understood(words)
-                self.assertEqual((wish.shape, wish.unused.replace("sleeping", "")), (shape, ""))
+                self.assertEqual((wish.shape, wish.unused.replace("sleeping", "").replace("leaping", "")), (shape, ""))
                 if title:
                     self.assertEqual(maker.title_of(wish), title)
 
@@ -51,7 +53,7 @@ class Statues(base.WithToolset):
 
     def test_nobody_else_is_one(self):
         """A living one is made by others, and one that no shape shows is sculpted"""
-        for words in ("a knight", "a lion", "a king", "a statue of a dragon", "a statue of a wizard", "a statue of a knight's horse", "a statue of the king's dog", "a bust of a king"):
+        for words in ("a knight", "a lion", "a king", "a statue of a dragon", "a statue of a wizard", "a statue of a knight's horse", "a statue of the king's dog", "a bust of a king", "a horse", "a bronze horse shoe", "a statue of a horse and its rider", "a statue of a horse with a knight", "a statue of a horse tamer"):
             with self.subTest(words), self.assertRaises(ValueError):
                 maker.understood(words)
 
@@ -66,6 +68,15 @@ class Statues(base.WithToolset):
                 self.assertLess(sum(len(part.faces) for part in parts), 9000)
         low, top = glb.box(maker.made("a statue of a knight 4 m high")[0])
         self.assertAlmostEqual(top[2] - low[2], 4, delta=0.2)
+
+    def test_a_horse_stands_on_three_legs_and_looks_ahead(self):
+        """Its head is in front, and each leg but the lifted one reaches the pedestal"""
+        spots = [p for part in maker.made("a statue of a horse")[0] for p in part.spots]
+        self.assertLess(min(spots, key=lambda p: p[1])[1], -1.0)
+        self.assertLess(max(spots, key=lambda p: p[2])[1], -0.7)  # the ears
+        ground = 0.24 * 3
+        down = {(x > 0, y > 0) for x, y, z in spots if abs(z - ground) < 0.02 and 0.1 < abs(x) < 0.26 and 0.4 < abs(y) < 0.85}
+        self.assertEqual(down, {(True, True), (False, True), (True, False)})
 
     def test_the_face_looks_ahead(self):
         """The tip of the nose is the foremost of the head, and in its middle"""

@@ -217,9 +217,17 @@ def stands(plan, area, data, n, code, many, lies=""):
     doors = [spot_of(door)[:2] for door in load_gff(data)[0].get("Door List", [])]
     called = next((row["path"][-1] for row in plan.blueprints("placeable") if row["resref"].lower() == code), "")
     lies = lies or next((interiors.USUAL[ask.role] for ask in furniture.asked(called) if ask.role in interiors.USUAL), "")
+    if lies.startswith("rows "):
+        lies = lies.replace("rows", "along" if furniture.UPRIGHT.search(f"{called} {made_of(plan, code)}") else "close")
     made = interiors.furnish(ground, plan.rooms_in(area, there)[n][0], doors, "", plan.shown(area), "", store, None, asks=[(f"thing={code}", many, lies)], recipe=False, there=there, busy=busy)
     new = [thing.told() for thing in made.new] if made else []
     return [(one["x"], one["y"], (one["turn"] + 180) % 360) for one in new], placed.written(data, new, store) if new else data
+
+
+def made_of(plan, code):
+    """The words from which a thing of the user's own was made, for its name may be "The Old Guard" """
+    data = plan.drv.check.kept.get(f"{code.lower()}.utp")
+    return str(load_gff(data)[0].get("Comment") or "").partition(",")[0] if data else ""
 
 
 def in_rooms(words, meant, named=False):

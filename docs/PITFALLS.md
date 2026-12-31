@@ -4441,3 +4441,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   nothing if it has no answer. A name that the palette doesn't have is told of where it is placed. Test: `test_what_the_palette_does_not_have_is_no_error_yet`.
 - **An amphora stood in a ring 8 cm too wide, and the blossoms of the water lilies hovered 4 cm over the pond** (`drowned.py`): seen from above, no picture shows it. `test_loose.py` measures it for each shape, so run
   that one, too, whenever a shape is new. What is meant to lie by itself, as fallen boards, goes into its MEANT with the reason. Test: `test_no_shape_has_a_piece_that_touches_nothing`.
+- **"The Stone Lion is a tavern" put somebody called The Stone Lion into a tavern without a name** (`rooms/signs.py`): only "called" and "named" were known. A name before "is a tavern", behind "an inn," or in "the Stone
+  Lion Inn" is that of the place now, and in "Bruno is a tavern keeper" it stays his. What is told to those who plan rooms leaves it out: they would look for the lion. Test: `test_signs.py`.
+- **Six pillars for a temple stood in one heap** (`interiors.along`, `jobs.is_called`): many of the same thing go to open floor beside each other, as a crowd does. Four pillars or more stand in two rows from the way in to
+  the head of the room, and "in two rows", "in a row" and "two rows of four pillars" are heard for all things. What a room can't hold in rows is put where there is floor. Tests: `test_pillars_stand_in_two_rows_along_the_room`,
+  `test_things_in_rows`.
+- **"A bronze horse" was any statue** (`beasts.py`): the game has no horse, no unicorn and no dolphin of stone, so `furnish` put up what it calls a statue. They have shapes of their own now. A body goes up from its lower end in there,
+  since the picture on it is darkest where it begins: legs built from the haunch down left a dark patch in the middle of the horse. Tests: `test_beasts_of_stone_have_a_shape`, `test_a_horse_stands_on_three_legs_and_looks_ahead`.
+- **An awning threw no shadow, and from below one looked through it** (`mender.facing`): a cloth has two sides close to each other. The repair looks from where players look, and from there only the edge of the lower side shows, which is
+  its back, so it turned that side around. A sheet that faces down is looked at from below now before it is turned. Test: `test_the_lower_side_of_an_awning_stays_down`.
+- **A bucket of water was made of water** (`filled.py`): the word behind "of" tells a material, so it did for what is in a vessel, too. In a wish "a bucket of water" was a lake, of "a bowl of soup" the soup was left over, and "a basket
+  with apples" were two things. A vessel and its contents are one thing now, with a surface or a heap in it. What somebody carries, stirs or drinks stays theirs. Test: `test_filled.py`.
