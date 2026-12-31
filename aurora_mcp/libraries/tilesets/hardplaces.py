@@ -9,6 +9,7 @@ from collections import Counter
 
 from PIL import Image, ImageStat
 
+import foreign
 import gamemodels
 import gamepictures
 import glb
@@ -842,8 +843,10 @@ def build(base_name, name, what, path, wide=1, front=0, behind=0, at=(0, 0, 0), 
     a = math.radians(turn)
     move = lambda p: (p[0] * math.cos(a) - p[1] * math.sin(a) + at[0], p[0] * math.sin(a) + p[1] * math.cos(a) + at[1], p[2] + at[2])
     spin = lambda n: (n[0] * math.cos(a) - n[1] * math.sin(a), n[0] * math.sin(a) + n[1] * math.cos(a), n[2])
-    if str(path).lower().endswith(".glb"):
-        every = [p.moved(move, spin) for p in modelbox.read(path)]
+    if str(path).lower().endswith((".glb", ".gltf", *foreign.ENDS)):
+        every = modelbox.read(path)
+        notes += foreign.told(path) + foreign.painted(path, every)
+        every = [p.moved(move, spin) for p in every]
     else:  # a model of the game
         every = [p.moved(move, spin) for p in modelbox.of_game(str(path).lower().removesuffix(".mdl"))]
         if not every:

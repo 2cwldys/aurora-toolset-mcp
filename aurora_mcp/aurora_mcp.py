@@ -4870,7 +4870,7 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
 def make_placeable(hak: str, code: str, name: str, model: str, height: float | None = None, use: Literal["static", "usable", "container"] = "static",
                    solid: bool = True, cells: dict[str, str | int | float | None] | None = None, movements: dict[str, dict[str, Any]] | None = None,
                    sounds: str | dict[str, str] | None = None, repair: bool = True):
-    """A new placeable from a 3D model of your own (.glb), in a hak of your own, with walk map, table row and blueprint; read
+    """A new placeable from a 3D model of your own (.glb, .fbx, .obj), in a hak of your own, with walk map, table row and blueprint; read
     guide('models') and guide('make_placeable') first. Simple things: make_thing makes them from a sentence. code: its short file name, such as "my_well". use:
     static is scenery, usable reacts to clicks, container holds items. height in meters. Then
     add_haks([hak], on_top=True), and place(kind placeable, what = name).
@@ -4890,7 +4890,7 @@ def make_placeable(hak: str, code: str, name: str, model: str, height: float | N
 @tool
 def make_item(hak: str, code: str, name: str, model: str, base: str, height: float | None = None, colors: dict[str, int | str] | None = None,
               description: str | None = None, icon_view: list[float] | None = None, repair: bool = True):
-    """Make a new shape for an item from a 3D model (.glb), in a hak of your own: in the hand, on the body, on the ground, its icon and a blueprint; read
+    """Make a new shape for an item from a 3D model (.glb, .fbx, .obj), in a hak of your own: in the hand, on the body, on the ground, its icon and a blueprint; read
     guide('models') and guide('make_item') first (only another color or a shape of the game: edit_blueprint; a weapon from a sentence: make_thing). base: a
     base item such as longsword, smallshield, helmet, miscmedium, amulet: it decides damage, slot and size of the icon. Then add_haks([hak], on_top=True);
     edit_blueprint gives it magic.
@@ -6649,13 +6649,13 @@ def look_at_tags(number: int = 0, from_phone: str = ""):
 
 @tool
 def repair_model(model: str, triangles: int | None = None, from_below: bool = False):
-    """Look for faults in a 3D model (.glb or .gltf) and repair them in a copy: faces that look inwards or flicker, gaps, holes, stray bits, too many triangles
-    (triangles: so many at most), pictures that are missing, stretched or with a seam. "left for you" in the answer is what only you can decide. The make_ tools and
-    build_into do this by themselves; use it to look closer.
+    """Look for faults in a 3D model (.glb, .gltf, .fbx, .obj) and repair them in a copy: faces that look inwards or flicker, gaps, holes, stray bits, too many triangles
+    (triangles: at most), pictures missing, stretched or with a seam. "left for you" is what only you can decide. The make_ tools and
+    build_into do this already; use it to look closer.
 
-    from_below=true: it is also seen from below, so what lies there is looked at, too.
+    from_below=true: it is also seen from below, so that is looked at, too.
     Your file stays as it is. The copy keeps objects, origins, bones and movements. It also finds missing normals, and painted corners, which the game doesn't
-    show."""
+    show. A model without a layout gets a page to paint on."""
     path, said, page = modelbox.repaired(model, DATA / "repaired", triangles, from_below)
     return ["\n".join([*said, *([f"Written: {path}"] if path else [])]), picture(page)]
 
