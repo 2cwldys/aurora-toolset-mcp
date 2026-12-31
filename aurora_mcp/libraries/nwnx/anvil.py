@@ -95,6 +95,32 @@ def answer(question, haks=(), notes="", data=None):
     return "\n\n".join([*out, THANKS])
 
 
+# ---- a server with it -------------------------------------------------------------------------
+WANTED = re.compile(r"\b(?:with|and|on|using|use)\s+(?:the\s+)?anvil\b(?!\s+(?:in|at|by|on)\b)|\banvil[ -]servers?\b|\b(?:c#|csharp)[ -]servers?\b", re.I)
+WITHOUT = re.compile(r"\b(?:without|no|not? with|leave out|take away|switch off)\s+(?:the\s+)?anvil\b", re.I)
+SIGN = "ANVIL_RELOAD_ENABLED"  # stands in server.env of a server that runs with it, and Anvil reads it
+
+
+class Server:
+    """What Anvil's makers put into their image, read from the submodule: its number, the NWNX in it, and the plugins of that NWNX which they took out"""
+
+    def __init__(self):
+        home = reference.HOME / FOLDER
+        file = next((path for path in home.glob("*") if path.name.lower() == "dockerfile"), None)
+        if not file:
+            raise papers.missing("Anvil", FOLDER, "6 MB")
+        text = file.read_text("utf-8-sig", "replace")
+        self.number, self.net = release(home)
+        self.image = f"nwndotnet/anvil:{self.number}"
+        self.nwnx = hit[1] if (hit := re.search(r"(?mi)^FROM\s+(nwnxee/unified\S*)", text)) else ""
+        self.lacks = re.findall(r"NWNX_(\w+)\.so", part[0]) if (part := re.search(r"(?m)^RUN rm -rf(?:.*\\\n)*.*$", text)) else []
+
+
+def plugins_of(workspace):
+    """{name: folder} of the C# plugins of this workspace that were built"""
+    return {path.parent.name: path.parent for path in sorted((workspace / "anvil").glob("*/bin/*/*.dll")) if path.stem == path.parent.name == path.parents[2].name}
+
+
 # ---- a plugin of one's own --------------------------------------------------------------------
 
 
@@ -165,5 +191,5 @@ def project(what, workspace):
         r"(?m)^namespace [\w.]+", f"namespace {name}", sample[1]) if sample else EMPTY.format(name=name)
     (folder / f"{sample[0] if sample else name + 'Service'}.cs").write_text(code, "utf-8")
     return "\n".join([f"Written: {folder}, a C# project for Anvil {number}" + (f". It begins with their sample {sample[0]}: change it to what is wanted." if sample else ". No sample of Anvil does that, so it begins empty."),
-                      'Functions and events: look_up("give a creature gold", where="anvil").', f"It was not built: that needs the .NET SDK for {net}, dotnet build -c Release. Then bin/{name} goes into anvil/Plugins in the home folder "
+                      'Functions and events: look_up("give a creature gold", where="anvil").', f"It was not built: that needs the .NET SDK for {net}, dotnet build -c Release. nwnx_server(\"run my module with Anvil\") then puts it into the folder of the server. By hand bin/{name} goes into anvil/Plugins in the home folder "
                       f"of a server that runs the Docker image nwndotnet/anvil:{number}."])

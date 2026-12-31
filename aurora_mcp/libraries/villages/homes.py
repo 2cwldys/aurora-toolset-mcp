@@ -172,6 +172,8 @@ def checks(demand, files, areas):
         if furniture.one_of(hit[0].lower()) == "camp":  # it is no building: a fire with something to sleep on or under beside it
             its = [(demands.spot(one)[:2], f"{creatures.called(one)} {one.get('TemplateResRef', '')} {furniture.ROLE_OF.get(str(one.get('TemplateResRef', '')).lower(), '')}".lower()) for area in outside for one in demands.opened(files[f"{area}.git"]).get("Placeable List", ())]
             have = max(have, sum(any(re.search(r"tent|bed ?roll|log", other) and math.dist(at, there) < 12 for there, other in its) for at, name in its if re.search(r"camp ?fire|campfr|bonfire", name)))
+        if furniture.one_of(hit[0].lower()) in ("shop", "store"):  # who sells at a market stall keeps a shop, and no building says so
+            have = max(have, sum(len(demands.opened(files[f"{area}.git"]).get("StoreList", ())) for area in areas if f"{area}.git" in files))
         if demand.many == 0:
             return (WRONG, f"{have} still there") if have else (THERE, "")
         return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many} stand there")

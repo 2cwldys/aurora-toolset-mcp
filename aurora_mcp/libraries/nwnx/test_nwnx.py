@@ -296,6 +296,30 @@ class Serving(WithNWNX):
         nwnx.answer("run my module", self.module({}, haks=()))
         self.assertIn("NWNX_TWEAKS_SKIP", nwnx.read_settings(folder / "server.env")[0])  # somebody asked for it once
 
+    def test_a_server_with_anvil(self):
+        """C# for those who want it: the image of its makers, what was built here beside the module, and the way back"""
+        source = self.dir / "submodules"
+        for name, text in {"dockerfile": "FROM nwnxee/unified:73cf6ab as nwnx\n\nRUN rm -rf /nwn/nwnx/NWNX_Ruby.so \\\n    /nwn/nwnx/NWNX_Redis.so\n\nFROM debian\n", "CHANGELOG.md": "## Unreleased\n## 8193.37.3\n",
+                           "NWN.Anvil/NWN.Anvil.csproj": "<TargetFramework>net8.0</TargetFramework>"}.items():
+            (file := source / "anvil" / name).parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(text, "utf-8")
+        for name in ("bin/Bells/Bells.dll", "bin/Bells/en/Bells.resources.dll", "obj/Bells.dll"):
+            (file := allowed.WORKSPACE / "anvil/Bells" / name).parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(b"MZ")
+        path, folder = self.module({"a.nss": b"void main() { NWNX_Redis_GET(); }"}), allowed.WORKSPACE / "servers" / "inn"
+        with mock.patch.object(nwnx.anvil.reference, "HOME", source):
+            said = nwnx.answer("run my module with Anvil for 12 players", path)
+            self.assertRegex(said, r"(?s)With Anvil 8193\.37\.3.*Bells.*340 MB.*Its NWNX is nwnxee/unified:73cf6ab.*MISSING: Anvil's server has no Redis")
+            self.assertNotIn("Not understood", said)
+            image = lambda: re.search(r"image: (\S+)", (folder / "docker-compose.yml").read_text())[1]
+            there = lambda: sorted(file.relative_to(folder / "home/anvil").as_posix() for file in (folder / "home/anvil").rglob("*") if file.is_file())
+            self.assertEqual((image(), there()), ("nwndotnet/anvil:8193.37.3", ["Plugins/Bells/Bells.dll", "Plugins/Bells/en/Bells.resources.dll"]))
+            nwnx.answer("run my module on port 5130", path)
+            self.assertEqual(image(), "nwndotnet/anvil:8193.37.3")  # chosen once, it stays
+            nwnx.answer("run my module without Anvil", path)
+            self.assertEqual((image(), there()), ("nwnxee/unified:build8193.40.2", []))
+            self.assertNotIn("ANVIL", (folder / "server.env").read_text("utf-8"))
+
     def test_plugins_with_settings(self):
         path = self.module({"a.nss": b"void main() { NWNX_SQL_ExecuteQuery(); }"})
         nwnx.answer("run my module with levels up to 50", path)

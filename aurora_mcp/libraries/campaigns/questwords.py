@@ -12,6 +12,7 @@ SAYS = {"asks": "asks", "says": "asks", "begins with": "asks", "waits": "waits",
         "journal": "10", "journal when found": "20", "journal when done": "20", "journal at the end": "30"}
 LABEL = re.compile(rf"[\s,;.]*(?:\band\s+)?(?:\b(?:he|she|they|it)\s+)?\b(?P<label>{'|'.join(sorted(SAYS, key=len, reverse=True))})(?:\s+with)?\s*:?\s*{Q}", re.I)
 TITLE = re.compile(rf"[\s,]*(?:\b(?:which is |that is )?(?:called|named|titled|with the (?:name|title))\s*|(?<=quest)\s+){Q}", re.I)
+LEFT = re.compile(r"(?<=[.!?;,])\s*(?:and\s+)?(?:a|the|this|it(?:'s| is) a)\s+quest(?:\s+is)?\s*:?(?=\s*(?:$|[.,;:]))", re.I)  # '... A quest "The Ring"' without its title
 MONEY = re.compile(r"(?P<n>\d[\d,.]*)\s*(?P<kind>gold(?: (?:pieces|coins))?|gp|coins|xp|experience(?: points)?)\b", re.I)
 BEFORE_MONEY = re.compile(r"[\s,;]*(?:\b(?:and|for|with|as|plus|a|the|their|reward|is|of|they|he|she|it|who|gets?|pays?|gives?|offers?|promises?|them|players?|you)\b[\s:]*)*$", re.I)
 GIVES = re.compile(r"[\s,;.]*(?:\band\s+)?(?:\b(?:he|she|they)\s+)?(?:\b(?:gives?|offers?|promises?)\s+(?:them\s+|you\s+|the players?\s+)?(?P<a>[^,;.]+?)\s+(?:as (?:an? |the )?(?:reward|thanks)|in return)|\bthe reward is\s+(?P<b>[^,;.]+)|"
@@ -150,6 +151,8 @@ def read(what, places=(), somebody=lambda words: False):
     if hit := LEVEL.search(text):
         level, text = int(hit["n"]), text[:hit.start()] + text[hit.end():]
     text, gold, xp, gives, free = reward(text)
+    if title:
+        text = LEFT.sub("", text)  # else what is lost is "Marta's ring. A quest", and that stands on the thing and in the journal
     giver = ""
     if hit := BEGIN.match(text):
         giver, text = (hit["giver"] or "").strip(), text[hit.end():]

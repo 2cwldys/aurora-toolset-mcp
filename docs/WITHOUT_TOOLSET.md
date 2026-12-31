@@ -17,11 +17,11 @@ this page says what needs a window. It doesn't say how good the work of those pr
 After a change `runtime\python.exe aurora_mcp\without_toolset.py` says in some minutes what is different now, and `without_toolset.py write` writes it down here.
 
 <!-- made by without_toolset.py -->
-**144 tools.** On a computer without any toolset, with a module that is open in the editor for files:
+**145 tools.** On a computer without any toolset, with a module that is open in the editor for files:
 
 |  | Tools |  |
 |---|---|---|
-| On files alone | 110 | all that they do |
+| On files alone | 111 | all that they do |
 | In part | 1 | do_steps |
 | Needs a toolset | 27 | they are hands and eyes for its windows, and nothing else. Each of them is refused, and says what does its work instead |
 | Needs something else | 6 | helper, make_music, make_tileset, sculpt, sharpen_textures, think_tank |
@@ -32,9 +32,9 @@ After a change `runtime\python.exe aurora_mcp\without_toolset.py` says in some m
 
 | Made | Modules | What is wrong with them, and with how many |
 |---|---|---|
-| in fast mode | 111 | NAME.nss isn't compiled (1) |
-| at the normal pace | 111 | NAME.nss isn't compiled (1) |
-| at the normal pace with previews off | 111 | NAME.nss isn't compiled (1) |
+| in fast mode | 112 | NAME.nss isn't compiled (1) |
+| at the normal pace | 112 | NAME.nss isn't compiled (1) |
+| at the normal pace with previews off | 112 | NAME.nss isn't compiled (1) |
 
 ## In part
 
@@ -124,7 +124,7 @@ The names in the fourth column stand in the next table.
 | inspect_module | engine | yes |  |  |
 | inspect_monsters | engine | yes |  |  |
 | install_custom_content | engine | for a part of it |  |  |
-| lead_server | nwnx | for a part of it |  | a program of its own, which wasn't started for this, `libraries/nwnx/dmseat.py:82` `Seat.__init__: subprocess.Popen([sys.executable, "-X", "utf8", "-c", start], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr= ...` |
+| lead_server | nwnx | for a part of it |  | a program of its own, which wasn't started for this, `libraries/nwnx/dmseat.py:83` `Seat.__init__: subprocess.Popen([sys.executable, "-X", "utf8", "-c", start], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr= ...` |
 | link_areas | engine | yes | `Work.handed` |  |
 | list_custom_content | engine | no |  |  |
 | list_door_slots | engine | yes |  |  |
@@ -190,6 +190,7 @@ The names in the fourth column stand in the next table.
 | study_places | tilesets | no |  |  |
 | triage | engine | no |  |  |
 | update_original | engine | no |  |  |
+| use_nasher | nasher | yes |  |  |
 | use_ready_part | persistent | yes | `Work.handed`, `Work.by_import`, `Work.trained`, `Open.save`, `Work.slipped_in` |  |
 | use_tileset | tilesets | yes | `Work.renewed` |  |
 | verify_creature | engine | yes |  |  |
@@ -251,7 +252,7 @@ All lines that start a program or ask the internet. They are read and not measur
 | engine | `realgame.py:79` `starts: outside.begin(call)` |
 | engine | `tracks.py:156` `by_ffmpeg: outside.run(call, 300)` |
 | engine | `wavebox.py:145` `by_ffmpeg: outside.run([ffmpeg, "-v", "error", "-y", "-i", outside.name_of(path), "-vn", "-c:a", "pcm_s16le", "-t", "1200", out ...` |
-| nwnx | `libraries/nwnx/nwnx.py:624` `native: outside.begin([bash, script, "--told", *words])` |
+| nwnx | `libraries/nwnx/nwnx.py:640` `native: outside.begin([bash, script, "--told", *words])` |
 | sounds | `libraries/sounds/freesounds.py:17` `asked: online.fetch(f"{place}?{urllib.parse.urlencode(words)}", what="sounds", told=told)` |
 | sounds | `libraries/sounds/soundbook.py:435` `fetched: online.fetch(hit["url"], what="sounds")` |
 | speech | `libraries/speech/speaker.py:104` `powershell: turns.run([shutil.which("powershell") or "powershell", "-NoProfile", "-NonInteractive", "-Command", script], who, ti ...` |

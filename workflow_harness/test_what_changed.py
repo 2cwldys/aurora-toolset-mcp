@@ -238,7 +238,7 @@ class Workflows(unittest.TestCase):
         self.assertEqual({*what_changed.steps_of(text)}, {*jobs})
 
     def test_each_job_says_what_it_looks_at_and_waits_for_the_answer(self):
-        for name in ("checks.yml", "codeql.yml", "previewer.yml"):
+        for name in ("checks.yml", "codeql.yml", "previewer.yml", "toolset.yml"):
             _, jobs = self.jobs(name)
             self.assertIn("what_changed.py github", jobs.pop("changed"))
             if last := jobs.pop("short", ""):  # it only writes the page, whatever became of the others. Of a run that was stopped nobody needs one
@@ -262,7 +262,7 @@ class Workflows(unittest.TestCase):
     def test_a_job_looks_at_whatever_its_steps_name(self):
         """What a step runs, or reads by its name, must be in the line above it. What the tests open is compared by the harness (as_github.py, unnamed)"""
         ours = {part for path in self.files() for part in (path, *(str(folder).replace("\\", "/") for folder in Path(path).parents))} - {"."}
-        for covers, all_when, job, body in ((*what_changed.plan(text)[:2], job, body) for text, jobs in map(self.jobs, ("checks.yml", "previewer.yml")) for job, body in jobs.items()):
+        for covers, all_when, job, body in ((*what_changed.plan(text)[:2], job, body) for text, jobs in map(self.jobs, ("checks.yml", "previewer.yml", "toolset.yml")) for job, body in jobs.items()):
             folder = (re.search(r"working-directory: (\S+)", body) or ["", ""])[1]
             steps = body.partition("    steps:\n")[2].replace("\\", "/")
             for word in {*re.findall(r"[\w./-]*[\w-]", steps), *([folder] if folder else [])}:
@@ -284,7 +284,7 @@ class Workflows(unittest.TestCase):
                         todo.append(its)
             return out
         self.assertIn("previewer/page/copied.js", brought("previewer/page/wikipage.js"))
-        for file in ("checks.yml", "previewer.yml"):
+        for file in ("checks.yml", "previewer.yml", "toolset.yml"):
             for job, those in what_changed.plan((ROOT / what_changed.WORKFLOWS / file).read_text("utf-8")).covers.items():
                 pages = [one for one in those if re.search(r"\.m?js$", one) and "*" not in one and one[0] != "!"]
                 self.assertEqual({one: left for one in pages if (left := sorted(its for its in brought(one) if not what_changed.covered(its, those)))}, {}, f"the line # covers: of the job {job} in {file} leaves these out")

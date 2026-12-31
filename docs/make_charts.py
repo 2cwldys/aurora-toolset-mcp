@@ -110,6 +110,10 @@ FRIENDS = {"say": ("\U0001f4ac", "Your sentence", "friends shall play"), "folder
 RELEASE = {"save": ("\U0001f4be", "save_module", "your work"), "check": ("\U0001fa7a", "check_haks", "nothing missing"), "make": ("\U0001f381", "make_release", "folder and .zip"), "try": ("\U0001f9ea", "Somebody tries", "a clean game")}
 
 NWFOLDER = {"say": ("\U0001f4ac", "Run my module", "your words"), "tool": ("\U0001f427", "nwnx_server", "reads the module"), "folder": ("\U0001f4c2", "A server folder", "module and settings"), "start": ("\u25b6\ufe0f", "Start on Linux", "after your yes")}
+NASHER = {"module": ("\U0001f3f0", "Your module", "one large file"), "folder": ("\U0001f4c1", "A folder", "of text files"), "git": ("\U0001f465", "git", "who changed what"), "pack": ("\U0001f451", "nasher", "packs it"),
+          "file": ("\U0001f3f0", "The new file", "a module or a hak")}
+TARGETS = {"folder": ("\U0001f4c1", "One folder", "src and nasher.cfg"), "one": ("\U0001f3af", "Target default", "all of it"), "two": ("\U0001f3af", "Target rules", "only src/rules"), "mod": ("\U0001f3f0", "inn.mod", "the module"),
+           "hak": ("\U0001f4e6", "rules.hak", "for several modules")}
 PROJECTS = {"they": ("\U0001f465", "Their makers", "add something"), "offer": ("\U0001f916", "A helper on GitHub", "offers the update"), "check": ("\U0001f9ea", "All checks", "run on it"), "agent": ("\U0001f9e9", "Your agent", "knows it")}
 LEADS = {"players": ("\U0001f465", "Your players", "speak, walk, fight"), "module": ("\U0001f4dc", "The module", "writes down, carries out"), "agent": ("\U0001f9d9", "Your agent", "decides")}
 SERVER = {"line": ("\u25b6\ufe0f", "The start line", "wins over all"), "file": ("\u2699\ufe0f", "settings.tml", "what you wrote"), "game": ("\U0001f3f0", "The game", "what it comes with")}
@@ -411,6 +415,16 @@ CHARTS = {
                         ("one.r", "merge.l-16", "", "over"), ("two.r", "merge.l+16", "", "over"), ("merge.r", "both.l", "", "over")]),
                     "tall": ((360, 460), {"one": (92, 60, 150, 90), "two": (268, 60, 150, 90), "merge": (180, 232, 150, 90), "both": (180, 396, 170, 90)}, [
                         ("one.b", "merge.t-30", "", "right"), ("two.b", "merge.t+30", "", "right"), ("merge.b", "both.t", "", "right")])}),
+    "nasher": (NASHER, 'Your module becomes a folder of text files, git keeps who changed what in it, nasher packs it, and the result is a module or a hak', {
+                    "": ((830, 300), {"module": (110, 80, 160, 92), "folder": (345, 80, 160, 92), "pack": (575, 80, 150, 92), "file": (720, 222, 160, 92), "git": (345, 222, 160, 92)}, [
+                        ("module.r", "folder.l", "", "over"), ("folder.r", "pack.l", "", "over"), ("folder.b", "git.t", "", "right"), ("pack.r", "file.t", "", "over")]),
+                    "tall": ((360, 540), {"module": (110, 62, 160, 92), "folder": (110, 200, 160, 92), "git": (285, 200, 136, 92), "pack": (110, 338, 160, 92), "file": (110, 476, 160, 92)}, [
+                        ("module.b", "folder.t", "", "right"), ("folder.r", "git.l", "", "over"), ("folder.b", "pack.t", "", "right"), ("pack.b", "file.t", "", "right")])}),
+    "nasher_targets": (TARGETS, 'One folder gives two files: the target default builds the module inn.mod, the target rules builds rules.hak out of src/rules', {
+                    "": ((830, 300), {"folder": (120, 150, 180, 92), "one": (415, 80, 180, 92), "two": (415, 222, 180, 92), "mod": (705, 80, 180, 92), "hak": (705, 222, 180, 92)}, [
+                        ("folder.r", "one.l", "", "over"), ("folder.r", "two.l", "", "over"), ("one.r", "mod.l", "", "over"), ("two.r", "hak.l", "", "over")]),
+                    "tall": ((360, 402), {"folder": (180, 62, 190, 92), "one": (95, 200, 160, 92), "two": (265, 200, 160, 92), "mod": (95, 338, 160, 92), "hak": (265, 338, 160, 92)}, [
+                        ("folder.b", "one.t", "", "right"), ("folder.b", "two.t", "", "right"), ("one.b", "mod.t", "", "right"), ("two.b", "hak.t", "", "right")])}),
     "projects": (PROJECTS, 'The makers of a project add something, a helper on GitHub offers it as an update, all checks run on it, and your agent knows it', {
                     "": ((830, 160), {"they": (110, 80, 150, 92), "offer": (315, 80, 150, 92), "check": (520, 80, 150, 92), "agent": (725, 80, 150, 92)}, [("they.r", "offer.l", "", "over"), ("offer.r", "check.l", "", "over"), ("check.r", "agent.l", "", "over")]),
                     "tall": ((360, 540), {"they": (180, 62, 170, 92), "offer": (180, 200, 170, 92), "check": (180, 338, 170, 92), "agent": (180, 476, 170, 92)}, [("they.b", "offer.t", "", "right"), ("offer.b", "check.t", "", "right"), ("check.b", "agent.t", "", "right")])}),

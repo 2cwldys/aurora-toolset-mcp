@@ -1,0 +1,11 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide nasher ~ calls nasher itself: use nasher; nasher project; build my module with nasher
+guide nasher ~ One more target: add a target to nasher.cfg; several haks from one folder; build targets
+guide nasher ~ Builds the file: pack the project; nasher pack; build the mod file from the folder
+guide nasher ~ copies the file to where the game looks: nasher install; put the packed module into the game's folder
+guide nasher ~ Takes a file apart: nasher unpack; unpack a mod into json files
+guide nasher ~ the programs of neverwinter.nim: nwn_gff; nwn_erf; convert gff to json on the command line
+guide nasher ~ has to be built: install nim; how do i get nasher; is nasher installed
+
+lesson nasher: nasher project; install nim; nasher targets; unpack a module of a team

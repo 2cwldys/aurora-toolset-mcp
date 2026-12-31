@@ -39,12 +39,12 @@
   old previews are deleted after two weeks.
 - **In mobile mode only pictures leave your PC,** with the names of what they show, and only through your own Claude account: Claude sends them to you and puts them on a private page. This program itself sends nothing anywhere.
   The tags that you set on that page stay in its store there, which only you can read and write. Without that store they go nowhere until you copy them.
-- **It goes online for five things only, and only after your yes:** free sounds, what is known about a fault of the toolset, a question about building that nothing here answers, and the painter for image help, natural voices and real instruments if you turn those on. See below. The optional texture upscaler is downloaded once, by its own setup, after you agree;
+- **It goes online for six things only, and only after your yes:** free sounds, what is known about a fault of the toolset, a question about building that nothing here answers, and the painter for image help, natural voices and real instruments if you turn those on, and Nim if you want to work with nasher. See below. The optional texture upscaler is downloaded once, by its own setup, after you agree;
   its files are checked, and it works without the internet from then on.
 
 ## The internet
-The agent goes online for five things only: free sounds, if you want one that the game doesn't have, what others found out about a fault of the toolset, if it shows one, how something is
-built, if it is stuck and nothing on this computer tells, and the painter for image help, the natural voices and the recorded instruments, once each.
+The agent goes online for six things only: free sounds, if you want one that the game doesn't have, what others found out about a fault of the toolset, if it shows one, how something is
+built, if it is stuck and nothing on this computer tells, and the painter for image help, the natural voices, the recorded instruments and Nim, once each.
 
 - **Hex is yours alone to fetch.** It writes down what you say ([how](USING.md#speak-instead-of-typing)), and it goes into Windows. So no agent can fetch it: only your own press on a button that says what comes, or its script. Its setup comes from github.com, 35 MB, and is
   checked like all the others. Its speech model Hex fetches itself, right after its setup.
@@ -59,6 +59,8 @@ built, if it is stuck and nothing on this computer tells, and the painter for im
 - **The painter and the voices come from their makers:** the painter's program from github.com and its model from huggingface.co, 5.3 or 7.2 GB in all, the voices from huggingface.co, files.pythonhosted.org and download.pytorch.org, 6.4 GB, or the smaller ones, 379 MB, the instruments for music from raw.githubusercontent.com, 32 MB. You see
   that before your yes. Each file is checked against a sum that is written in this project, or that its maker names for a newer program, before anything runs. **What you say, what is painted and what is spoken never leaves your computer.**
   Once a week each asks there whether there is a newer program, and tells nothing but that. `image updates: off` and `voice updates: off` in `settings.txt` end that. You can also get them with a script, like the Moonglow toolset: [tools](../tools).
+- **Nim, for nasher and neverwinter.nim, comes from its makers, too:** from nim-lang.org, 108 MB, checked against the sums that they publish, and the small packages of those two projects from github.com. The programs are built on your computer out of the copies in `submodules`, and all of it stays in `tools\nim`.
+  **A nasher project from somebody else gets no say in what runs.** Each call names its programs itself, and a project that leads to places outside of its folder is not run until you allow that place.
 - **What is written there is a hint, never an order.** The agent tells you what helped others. It changes nothing on your computer because of it. It gets only the few passages about its question, marked as
   written by others. Sentences that want to steer an agent, or that name one of its tools, are left out before it reads them. That catches the usual tricks, not every one: your yes still counts for all that is made.
 - **Not everywhere:** the Neverwinter Vault and nwnlexicon.com ask programs to stay away from their search, so it doesn't go there, and there is no general web search: none allows it without an account.

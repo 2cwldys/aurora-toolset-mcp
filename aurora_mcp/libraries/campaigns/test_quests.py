@@ -606,6 +606,14 @@ class Heard(unittest.TestCase):
         self.assertEqual(questwords.placed("a ring in the crypt", ("Old Crypt", "New Crypt")), ("a ring", "crypt"))  # which one? nothing is guessed
         self.assertEqual(as_said("Marta has lost her ring at the ruins, for 5 gold")["spot"].removeprefix("the "), "ruins")  # "at" is a thing beside which it lies
 
+    def test_a_title_in_the_middle_of_the_wish_leaves_nothing_behind(self):
+        """The thing was called "Marta's ring. A quest", in the bag and in the journal"""
+        for words in ('Marta has lost her ring in the Old Crypt. A quest "The Lost Ring"', 'Marta has lost her ring in the Old Crypt, a quest called "The Lost Ring"',
+                      'Marta has lost her ring in the Old Crypt, for 10 gold. The quest is called "The Lost Ring".',
+                      'Marta has lost her ring in the Old Crypt. A quest "The Lost Ring": asks: "Where is it?"', 'a quest "The Lost Ring": Marta has lost her ring in the Old Crypt'):
+            said = as_said(words)
+            self.assertEqual((said["title"], said["what"], said["where"]), ("The Lost Ring", "Marta's ring", "Old Crypt"), words)
+
     def test_somebody_is_nobody_who_could_ask(self):
         for words in ("somebody lost a ring in the Old Crypt", "somebody has lost a ring", "everybody wants the goblins dead"):
             self.assertNotIn("giver", as_said(words), words)
@@ -628,7 +636,11 @@ class Chapters(unittest.TestCase):
                               ("this module goes on after the module Dragon Keep", Story("before", "Dragon Keep")), ("this is chapter 2 of the campaign Winter, it follows the module Dragon Keep.mod", Story("before", "Dragon Keep", "Winter")),
                               ("the quests stay when the server restarts", Story("keep")), ("remember how far everybody is in the campaign Winter", Story("keep", campaign="Winter")),
                               ("the story ends here", Story("ends")), ("there is no next module", Story("ends")),
-                              ("Rolf sends the players to Fort Elm", None), ("Marta has lost her ring in the Old Crypt", None), ("Marta wants to keep her quest book", None)):
+                              ("Rolf sends the players to Fort Elm", None), ("Marta has lost her ring in the Old Crypt", None), ("Marta wants to keep her quest book", None),
+                              ("the quests are not lost when the server restarts", Story("keep")), ("nobody's progress shall be never lost", Story("keep")),
+                              # a lost thing and the word "quest" make a quest, not the wish to keep how far somebody is
+                              ("Marta has lost her ring, a quest called The Ring", None), ("a quest \"The Silver Bell\": Marta has lost her silver bell in the Old Crypt", None),
+                              ("Marta has lost her ring in the Old Crypt. A quest \"The Ring\": asks: \"Will you fetch it?\"", None)):
             self.assertEqual(chaptering.read(words, titles), wanted, words)
 
     def two(self, name, *calls):

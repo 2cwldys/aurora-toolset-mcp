@@ -12,6 +12,7 @@ WALKERS = Hook("ways.WALKERS", tools=False)  # libraries that know who walks abo
 FOUR = ((1, 0), (-1, 0), (0, 1), (0, -1))
 SEARCHED = 60000  # spots at most, for one narrow way
 ROUND = 3.0  # meters. A narrow way that saves less than that is none
+DOORWAY_SHUT = 1.6  # meters around the middle of a door that stays shut: as wide as the doorways of the tilesets, so nobody gets by beside it
 STEP = TILE / 14  # meters. Shorter than the room that somebody needs (twice walk.ROOM), so no step goes over a fence, and short enough for a doorway. It fits into a tile, so equal tiles are looked at once
 
 
@@ -52,15 +53,16 @@ def course(way, at, reach=2.0):
     return math.atan2(y2 - y1, x2 - x1)
 
 
-def between(ground, start, goal, known=None, reach=2.5, leaves=0.0):
+def between(ground, start, goal, known=None, reach=2.5, leaves=0.0, shut=()):
     """The spots at which somebody turns who walks from one place to another, both with it: as straight as the walls let them. [] if no way leads there. ground: a walk.Walk, known: {} that several such questions
-    share, so each spot of the ground is looked at once. Where no way is wide enough for everybody, a narrow one counts that a person gets through. reach: whoever is sent to a spot in a wall goes as near to it as that. leaves: and whoever stands in one gets out of it so far, for a door hangs deep in its wall"""
+    share, so each spot of the ground is looked at once. Where no way is wide enough for everybody, a narrow one counts that a person gets through. reach: whoever is sent to a spot in a wall goes as near to it as that. leaves: and whoever stands in one gets out of it so far, for a door hangs deep in its wall. shut: [(x, y)] of the doors that stay shut, through which no way leads"""
+    barred = lambda x, y: any(math.dist((x, y), door) < DOORWAY_SHUT for door in shut)
     known, cell, spot = {} if known is None else known, lambda at: (int(at[0] // STEP), int(at[1] // STEP)), lambda one: ((one[0] + 0.5) * STEP, (one[1] + 0.5) * STEP)
 
     def open_(one):
         if one not in known:
             known[one] = ground.stands(*spot(one)) is not False
-        return known[one]
+        return known[one] and not barred(*spot(one))  # known is only the ground, for a door may be open the next time
 
     def beside(at, reach=reach):
         (col, row), many = cell(at), math.ceil(reach / STEP)
@@ -90,6 +92,8 @@ def between(ground, start, goal, known=None, reach=2.5, leaves=0.0):
                 far[there], back[there] = so_far, here
                 heapq.heappush(todo, (so_far + left(there), there))
     steps, slips = [], getattr(ground, "slips", None)
+    if slips and shut:
+        slips = lambda x, y, wide=slips: wide(x, y) and not barred(x, y)
     if here != end:
         thin = narrow(slips, [end], lambda one: one in done) if slips else []
         if not thin:

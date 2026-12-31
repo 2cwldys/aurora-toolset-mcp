@@ -12,6 +12,7 @@ import papers
 import reference
 from shelf import Hook, Place
 
+HAS = Hook("projects.HAS")  # a program that a library keeps for itself, and whether it is there: {"nim": function}. It is not in the PATH of the computer
 USES = Hook("projects.USES")  # what a library does with one: {"anvil": 'look_up(..., where="anvil"), and nwnx_server("make an Anvil plugin called ...")'}
 PROGRAMS = {"node": "https://nodejs.org", "dotnet": "https://dotnet.microsoft.com/download", "nim": "https://nim-lang.org/install.html", "python": "https://python.org", "cargo": "https://rustup.rs"}
 OWN = {"smak": 'make_placeable and all tools that take a model take .fbx and .obj through it; repair_model lays a picture around one', "moonglow-toolset": 'look_up(..., where="moonglow")',
@@ -91,6 +92,8 @@ def needs(name):
 
 def on_this_computer(program):
     """Whether it is there. dotnet alone may only run programs: to build one it needs an SDK beside it"""
+    if any(program in one and one[program]() for one in HAS):
+        return True
     there = shutil.which(program)
     return program == "python" or bool(there and (program != "dotnet" or any((Path(there).resolve().parent / "sdk").glob("[0-9]*"))))
 

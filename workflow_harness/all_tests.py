@@ -18,7 +18,7 @@ import run_page  # noqa: E402
 import turns  # noqa: E402  harness.py knows where it lies
 
 # GitHub has jobs of their own for these: {file: the workflow with that job}. Once more here, the browser stood beside the two longest other files, and all three were cut off after 900 seconds
-APART = {"workflow_harness/test_docs.py": "checks.yml", "toolset/test_by_hand.py": "previewer.yml", "aurora_mcp/test_page.py": "previewer.yml"}
+APART = {"workflow_harness/test_docs.py": "checks.yml", "toolset/test_by_hand.py": "toolset.yml", "aurora_mcp/test_page.py": "previewer.yml"}
 MOST = 900  # seconds for one file: under Wine they take a while
 USUAL = 6    # seconds that a file takes that isn't named here
 SLOW = 25    # from so many on it is named

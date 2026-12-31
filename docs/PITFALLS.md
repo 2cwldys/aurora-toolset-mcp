@@ -1385,6 +1385,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"5/-" fitted several: Resist 5 / - and Resist 50 / -** (`fieldbook.py`: `pick`): the words of what was said had to begin a word of the row, and "5" begins "50" too. An effect of an item could not be given at all
+  that way. A word that ends in a digit is no beginning of a larger number now. Test: `test_sheets.Named.test_a_number_is_the_whole_number`.
+- **What was lost was called "silver bell . A quest"** (`libraries/campaigns/questwords.py`: `LEFT`): a title that came after the sentence, '... A quest "The Silver Bell"', was taken out, and "A quest" stayed: on the thing in
+  the bag and three times in the journal. Only a title in front had its words read away (`BEGIN`). *Whoever takes a quoted name out of a sentence looks at the words that led to it, wherever they stand.* Test:
+  `test_quests.Words.test_a_title_in_the_middle_of_the_wish_leaves_nothing_behind`.
+- **A quest about something lost was no quest** (`libraries/campaigns/chaptering.py`: `KEEP`): "Marta has lost her ring ... a quest called The Ring" was heard as "keep how far everybody is in each quest", for the sentence
+  holds "lost" and later "quest". Nothing was made, and the answer spoke of a campaign database. Only "not lost" and "never lost" say that now. *What keeps and what loses is told apart by the word before it, for a lost thing is
+  what most quests begin with.* Test: `test_quests.Chapters.test_what_is_said`.
 - **A bank that nobody had made counted as there** (`systems/dyingheard.py: checks`): the check of what happens when players die took every call of `make_system` for its own. In a module with rules
   for dying it found those, and one check that says "there" is enough. Each check looks first whether the demand is about its own matter. Test: `test_chests: test_no_other_system_answers_for_it`.
 - **An innkeeper who sells wooden stakes sold bread, and the check said that all was well** (`shops/forsale.py: checks`): what the game has none of was written down as asked for, and the check read
@@ -2913,6 +2921,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"A road leads from there to a forest" gave the tavern a room called "A road"** (`rooms/sites.py`: `THE_WAY_OUT`): between two lands it was a way, but where a house lies in the land that is told of
   next, one is there by its door, so nobody claimed the road and the plan took it for a room. It is a way with a check now, and whatever names the way goes with it, also in "a cook and a road leads to
   a forest called Mossdeep", where the cook got the road and the name. It was found by saying aloud what a patch note promises: do that before the note is written.
+- **The benches of a village square stood among the trees at its edges** (`libraries/rooms/housing.py: in_place`): `furnish` knew that a place under the open sky has a middle and no walls
+  (`openair.py`), and `new_area` did not tell the furnishing so: what was named for a square went to "the walls". Two ways lead into the same furnishing, and each has to hand on all that it knows.
+  Test: `test_a_planned_place_under_the_open_sky_is_furnished_as_one`.
+- **A merchant sold at a stall, and the review said "a shop: 0 of 1 stand there"** (`libraries/villages/homes.py: checks`): outside, a building that a wish names was looked for among the houses and
+  their signs, and a shop is also who sells. A store in the files counts now. A word can be a house and something that a person does: look for both before saying it is missing. Test:
+  `test_who_sells_has_a_shop`.
 - **"Nobody can walk to the east side"** (`plans.py`: `gate_somewhere`; `walk.py`: `together`): a hearer can't know which side of a land is open, and many are closed all around by trees. `link_areas`
   takes "any side" now: a road that leaves the map, or else the spot where the ground one can walk on comes nearest to the edge. Tests: `test_any_side_is_one_where_people_can_walk`,
   `test_a_land_closed_all_around_has_its_way_where_the_ground_ends`.
@@ -3769,6 +3783,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Deleted" words still stood in the file** (`dmlive.forgets`): SQLite only marks what is deleted as free. `PRAGMA secure_delete` and `VACUUM` before anybody says that it is gone. Test: `test_taking_it_away_deletes_what_was_said`.
 - **An example in a guide that nobody can say**: a table for agents had `by Anna` as if it was an order. Each example of such a table is played through the words it is about. Test:
   `test_dmlive.Words.test_what_the_guide_tells_an_agent_to_say`.
+- **Settings that one program should find would have been seen by all.** `os.environ` changed around a call, and put back behind it, holds for the whole server meanwhile: another tool that runs just
+  then would look for the user's settings in `tools/nim`. `turns.run(..., around={...})` gives them to that program alone.
+- **nimble refuses its list of packages for a certificate, and a flag would turn the check off.** It goes by its own list of certificates, which grows old. Never `--noSSLCheck`: Python fetches
+  `packages_official.json` with the certificates of Windows and lays it where nimble looks for it. On its command line `blarg >= 0.1.0` is `blarg@>= 0.1.0` in one word, and `glob#ab6087b` is
+  `glob@#ab6087b`. A package that asks for something that lies in `submodules/` (nwnt wants neverwinter.nim) brings a second one from the internet and builds all of it: fetch only its text
+  (`AS_IT_IS`).
+- **A program that is built here finds none of its packages, though they lie there.** "cannot open file: taskpools": the settings of neverwinter.nim say `--noNimblePath`, which turns the search for
+  packages off, and that wins over a `--nimblePath` on the command line. Name each package folder with its own `--path`, as nimble does (`tools/extra_nim.py`, `shelves`).
 - **"Spawn three goblins by the old gate" gave the goblins the tag of the gate** (`dmwords.py`): in nwn-dm-mcp `target_tag` is the tag that a new creature gets, and `actor_tag` the one at whose feet it appears. So its script would
   have refused each of them with "tag already exists". `dm_area_objects` wants the tag of an area and got that of the person. Both were green, for the stand-in of the tests took what its writer believed. What we hand to another
   program is held against that program itself now: its input schema, the sentences of its descriptions that we rely on, and the row that it writes. "Freeze" had no way back and no time, more than 100 of an item is refused there, and
@@ -3857,6 +3879,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **No wave of an ambush ever came in Play** (`libraries/gamescripts/playthrough.py`: `beats`): time went by with the heartbeat of the module alone, and `au_ambush` sends the next group from the heartbeat of its trigger. After
+  "kill all enemies, wait 15 seconds" nobody came, so a fight could be called won that had not begun. The triggers where the player is have their heartbeat now. *A script that nothing calls is as good as none.* Test:
+  `test_playsteps.Told.test_a_trigger_is_looked_after_while_time_goes_by`.
+- **Play walked through a locked door** (`libraries/gamescripts/playsteps.py`: `reach`, `ways.py`: `between`): only the door that somebody went to was asked whether it is locked. "go to Rat Hollow" led through the locked
+  storeroom door before the lever had been pulled, and said "You come to Rat Hollow": a quest behind a locked door with no key would have passed its test. The way is looked for past none of the doors that are locked, and
+  what stops it is named. Whoever goes to a locked door stands before it, for in the doorway nobody can tell on which side they are. *What a way-finder calls ground, a game can have shut.* Tests:
+  `test_playsteps.Told.test_a_locked_door_on_the_way_is_not_walked_through`, `test_ways.Ways.test_a_door_that_stays_shut_is_gone_around_or_nothing_leads_there`.
 - **A thing for 7 gold was sold for 13** (`playthrough.py: asked_for`, `yardstick.py: worth`): the field Cost of an item has its AddCost in it already, as each book of the game shows (7 and 6), and
   both were added. Tests: `test_playsteps: test_a_shop_asks_what_a_thing_is_worth_and_not_more`, `test_levels: test_the_additional_cost_is_not_counted_twice`.
 - **Play broke off in the middle of a cutscene, and what was written there read "XXXXXXXX".** A camera that glides is turned twenty-five times in each second, each time by a piece that was put off.

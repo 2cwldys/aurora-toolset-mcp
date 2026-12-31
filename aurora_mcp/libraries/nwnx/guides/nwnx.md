@@ -19,6 +19,7 @@ missing, the answer says how to get it.
 
 **C# instead of NWScript:** `look_up("chat command", where="anvil")` gives a sample of Anvil and the functions that fit; "NwPlayer.SendServerMessage" or "ChatHandler" gives that one. It runs only on a server with the
 DotNET plugin, and is built outside of the module. Offer it only to somebody who writes C#.
+`nwnx_server("make an Anvil plugin called Bells that greets players")` begins a plugin. `nwnx_server("run my module with Anvil")` prepares the server with the image of Anvil's makers, puts the plugins in that were built in `workspace/anvil`, and names what its NWNX lacks. It stays so for this server until somebody says "without Anvil". The first start downloads about 340 MB and needs Docker.
 **An agent as Dungeon Master of a running module** needs no NWNX: next section.
 
 ## An agent as Dungeon Master

@@ -4,7 +4,7 @@ Last updated 2026-12-27. "Proven" means done on the real toolset and then confir
 **Nothing has been played in the game yet.** The checks show that the data is right, not how it plays.
 
 ## The Node toolset
-**Under construction.** This is where the project is heading: a toolset of its own that runs in your browser. It makes a whole module by itself and hands it to Aurora, to Moonglow, or straight to the game.
+A toolset of its own that runs in your browser. It makes a whole module by itself and hands it to Aurora, to Moonglow, or straight to the game. The badge *node toolset* at the top of the README says whether all of that still works.
 
 | | |
 |---|---|
