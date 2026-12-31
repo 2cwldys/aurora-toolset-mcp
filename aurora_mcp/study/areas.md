@@ -23,6 +23,7 @@ That sentence made all of it: the mill and the houses in places where they fit, 
 | *"A village with a road, five houses and an inn. Two torches burn before the houses"* | The road begins on a free spot of the border and no house stands on it. The torches stand on poles beside the doors of the houses. *"Barrels stand outside the houses"* works, too |
 | *"A snowy pass with pines and rocks, an empty clearing in the middle"* | A way through with two ends, in the wood that the tileset has. The rocks lie at the rim, and the clearing stays empty |
 | *"By the well an old man sleeps, and a boy hides behind a haystack"* | [The well and the haystack come, too](#a-square-and-what-people-stand-at) |
+| *"A palisade runs around the village"*, *"a low wall around the farm"* | [It closes all of it in](#a-palisade-around-all-of-it), and leaves every road open |
 | *"The same, another plan"* | A different arrangement of the same words |
 | *"Raise the north corner to a hill and lead a road up to it"* | Exactly that, checked tile by tile |
 | *"Make it larger, four more tiles to the east, for a harbor"* | The old village stays where it is and new land joins it |
@@ -91,6 +92,16 @@ Two places from one wish: a courtroom, and the town around it with its square. *
 Nobody asked for a well, a stall, a haystack or a tree. They are only said on the way, as what somebody stands at, sleeps by or hides behind. So they are made first, and then the people come and find them. The baker's bread lies on his stall, and a click on him opens a shop with just that.
 
 *"A baker sells bread at a stall. A smith sells swords at another stall"* are two stalls, and each of them stands behind their own.
+
+### A palisade around all of it
+
+<div align="center">
+<img src="../../docs/images/areas_palisade.webp" alt="A village from above: four timbered houses, a well and a winding road on a green, and a palisade of dark logs around all of it, with gaps where the road goes through and where the wood is dense" width="100%">
+</div>
+
+> *"A village with four houses, a well and a road. A palisade runs around the village."*
+
+The palisade, a fence, a hedge or a low wall stands around all the houses, piece by piece. Where a road crosses it, it stays open, and where no road does, there is one gap to come in: the answer names its spot, so that you can put guards there. Dense wood, rocks and water close the rest. A camp works the same way: *"a fence around the camp"* goes around everything that belongs to its fire and its tents.
 
 ## When it goes wrong
 
