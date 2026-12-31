@@ -25,6 +25,9 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 | *"The cellar is flooded"*, *"knee-deep water in the crypt"* | [Water stands on the floor](#water-on-the-floor) of that room, and people wade through it |
 | *"The Stone Lion is a tavern with a fireplace"* | A tavern with that name, and no lion in it |
 | *"Above the fireplace hangs a portrait"*, *"on the table lies a book"* | The place may come first or last in your sentence |
+| *"A bed and a chest stand in the corner"*, *"a cart and a barrel stand by the road"* | What is said of both holds for both |
+| *"A table with a candle and a book"*, *"an altar between two pillars"*, *"before it stands a bench"* | The candle and the book stand on that table, one pillar stands on each side of the altar, and *it* is what the sentence before was about |
+| *"Barrels stand outside the inn"*, *"two benches in the garden of the inn"*, in a village | Beside its door, which stays free, or behind the house |
 | *"Beds in the guest rooms, a locked chest and a barrel in the storeroom"* | Each thing in the room you named for it, and the barrel doesn't block the chest |
 | *"A gym with two benches"*, *"a hallway"*, *"a prison cell"*, *"a hotel"*, *"a morgue"* | Other words for a room are understood: a training hall, a corridor, a jail, a tavern with beds, a crypt. The answer says how it was planned, so you can say what you would like otherwise |
 | *"A tavern with a stone table"*, *"a park with stone benches"* | They are of stone. The same goes for wood, iron and gold, and what the game doesn't have in it, such as *an iron chest*, [is made for you](../../things/study/own_things.md) |

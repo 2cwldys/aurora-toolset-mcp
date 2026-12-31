@@ -528,6 +528,35 @@ class Furnishing(unittest.TestCase):
         self.assertTrue(all(housing.BEFORE.search(words) for words in ("two torches before the houses", "lanterns burn in front of all the houses", "a bench outside the houses")))
         self.assertFalse(any(housing.BEFORE.search(words) for words in ("a bench before the house of the mayor", "lanterns between the houses")))
 
+    def test_before_and_behind_one_house(self):
+        """"Barrels before the inn" stood anywhere: "nobody and nothing there is known as the inn", which is a part of the ground"""
+        root = gff.Struct(0xFFFFFFFF, **{"Door List": gff.List([gff.Struct(8, X=gff.Float(25.0), Y=gff.Float(20.5))])})
+        plan = mock.Mock()
+        plan.drv.check.kept = {"green.git": packed(root, FileMagic(b"GIT "))}
+        inn = {"Tag": "Inn", "X": 25.0, "Y": 25.0, "Covers": [(2, 2)], "Building": True}
+        self.assertEqual(housing.front_of(plan, "green", inn["Covers"]), ((25.0, 20.5), (0, -1)))
+        self.assertIsNone(housing.front_of(plan, "green", [(4, 4)]))
+        with mock.patch.object(housing.onground, "ground_of", lambda *_: mock.Mock(stands=lambda x, y: max(abs(x - 25), abs(y - 25)) > 5)):
+            for how in ("before", "in front of", "outside", "at the door of"):
+                spots = housing.spots_at(plan, "green", inn, how)
+                self.assertTrue(len(spots) > 7 and all(y < 20 and 1.9 < abs(x - 25) < 5 for x, y in spots), (how, spots))  # and the door stays free
+            for how in ("behind", "in the garden of"):
+                self.assertTrue(all(y > 25 for _, y in housing.spots_at(plan, "green", inn, how)[:3]), how)
+        for words, said in (("barrels outside the inn", True), ("two barrels in the garden of the old inn", True), ("a bench in the back yard of the tavern", True), ("barrels outside the village", False), ("a guard outside the inn door", False), ("a bed in the middle of the inn", False)):
+            self.assertEqual(bool(housing.AT_HOUSE.search(words)), said, words)
+
+    def test_one_candle_on_the_table_is_one(self):
+        """Each of six tables in a tavern got one, for "candles on the tables" are meant so"""
+        plan, area, _ = self.planned("a large hall")
+        ground, tiles = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), plan.shaped.rooms[self.largest(plan)]
+        asks = lambda words: interiors.wished(words, ())[1]
+        first = interiors.furnish(ground, tiles, [], "", store=furniture.Store(), recipe=False, asks=(("table", 3, ""),))
+        tables = [thing for thing in first.things if thing.role == "table"]
+        self.assertEqual(len(tables), 3)
+        for words, many in (("a candle on the table", 1), ("a book on the desk", 1), ("candles on the tables", 3)):
+            made = interiors.furnish(ground, tiles, [], "", store=furniture.Store(), recipe=False, asks=asks(words), there=tables).new
+            self.assertEqual(len(made) >= many and (many > 1 or len(made) == 1), True, (words, made))
+
     def test_a_stage_in_the_open_is_a_thing(self):
         """Its room brought 65 pews onto the village green"""
         for words, one in (("a stage", True), ("a small wooden stage with a curtain", True), ("a table beside the stage", False), ("benches before the stage", False), ("two torches", False)):

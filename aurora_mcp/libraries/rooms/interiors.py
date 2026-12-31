@@ -743,11 +743,16 @@ def wished(words, rows=()):
         made = dict(madeof.left_over(part))  # "an iron chest": the game's are of wood, and make_thing makes one
         each = next((many for role, many, _ in reversed(asks) if role in TABLES), 1) if re.search(r"\beach\b(?! (?:side|end|corner|wall))|\bat each\b", part) else 1  # "two tables with four chairs each"
         asks += [(ask.role, wanted(ask, each if ask.role in furniture.SEATS else 1), ask.where or f"beside {ask.role}" * bool(re.search(r"\b(?:another|second)\b", ask.before))) for ask in furniture.asked(part, more) if not (of_animals and ask.role == "market stall") and ask.role not in made]
+        if ONE_TABLE.search(part):
+            asks = [(role, many, ONE_TOP if role in ON_TOP and many == 1 and where == "top" else where) for role, many, where in asks]
         lost += made.values()
     for role in dict.fromkeys(role for role, *_ in asks if role not in (*furniture.SEATS, *ON_TOP)):  # "two bakery stalls and a stall with bread" are three
         if len(its := [ask for ask in asks if ask[0] == role and ask[1] and not ask[2]]) > 1:
             asks = [(role, type(its[0][1])(sum(many for _, many, _ in its)), "") if ask is its[0] else ask for ask in asks if ask is its[0] or not any(ask is one for one in its)]
     return recipe, asks, [one for one in lost if not any(one in name.lower() for _, name in furniture.shown(words))]  # "a portrait of the king and his queen"
+
+
+ONE_TABLE, ONE_TOP = re.compile(r"\b(?:an?|one)\s+(?:[\w'’-]+\s+){1,3}?(?:up)?on\s+(?:the|his|her|its|an?)\s+(?:[\w'’-]+\s+)?(?:table|desk|altar|counter)\b", re.I), "top one"  # "a candle on the table" is one candle
 
 
 CEREMONY = ("altar", "lectern", "throne")  # people come to see what happens there
@@ -1074,7 +1079,7 @@ def extra(a, role, many, where=""):
         tops = [thing for thing in a.things if thing.piece.top and not thing.up and thing.role in ((other,) if beside else TOPS)]
         for n in range(max(many, len(tops)) if where == "top" and tops else many):
             if tops:
-                thing = tops[n % len(tops)]
+                thing = tops[-1] if where == ONE_TOP else tops[n % len(tops)]  # the last one that was made is spoken of
                 a.on(thing, role, (n // len(tops) + 1) // 2 * (-1) ** (n // len(tops)) * 0.8 + 0.15)
         return len(a.things) - before
     if role in HANGING and beside and relation in ("behind", "above"):

@@ -4627,6 +4627,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   the open sky furniture keeps to one level now: to the usual one, or to the top if the words say "a camp on a hill". What comes later goes to the level where most of the rest stands. The camp itself was not even asked for, only
   "a hill". A tent close to the cliff stands on the tile of the slope: ask all four corners before you say that it is up there. Tests: `test_a_camp_beside_a_hill_stands_on_one_level`,
   `test_what_lies_on_a_hill_or_at_its_foot_is_no_longer_lost`, `test_whether_a_house_stands_on_the_hill_or_below_it`.
+- **"A cart and a barrel stand by the road", and only the barrel did** (`furniture.py`: `past_list`; `rooms/fittings.py`: `settles`): a place was looked for right behind each thing, so the last in a list got it. `past_list` tells where the
+  list ends, and only if a sentence begins with it and its verb is one of several: in "a tavern with a chest, two guards stand at the door" the door is not the chest's. The same words at the same place count once when they are
+  heard, so `settles` says them again for each. Tests: `test_what_is_said_of_a_list_holds_for_each`.
+- **"Before it stands an obelisk", "an altar between two pillars", "a table with a candle"** (`rooms/fittings.py`: `bound`): nobody heard these places, and all of it stood anywhere. They are settled when everything is heard, for
+  only then one knows what "it" is: the first thing in the same sentence before it, else in the last sentence, and if that spoke of "it", the same one again. The call names it, and the check reads there what "it" was. For
+  "between two" the pillars come beside the altar, and if they are named first, both come in one call, for neither has a place before the other is there. "On the table" put a candle on each of six tables: that is right for
+  "candles", and "a candle" is one now, on the table that was made last. Tests: `test_it_is_what_was_spoken_of_before`, `test_what_a_table_is_told_to_have_stands_on_it`, `test_between_two_of_them`,
+  `test_one_candle_on_the_table_is_one`.
+- **"Barrels before the inn": "nobody and nothing there is known as the inn"** (`rooms/housing.py`: `spots_at`, `AT_HOUSE`): a house is a part of the ground, and `furnish` only knew "beside" for it. "Before", "outside" and "at the door
+  of" are both sides of its door now, and the garden of a house is behind it. A cart comes from `make_thing`, which knows "in front of" and "beside" alone, so the call says one of these. "Outside the village" is no such place, and
+  from inside of the inn nobody can check what stands outside. Tests: `test_before_and_behind_one_house`, `test_outside_a_house`, `test_a_cart_of_our_own_stands_before_the_house_too`.
 - **"A crypt under a church" was a crypt with a church in it** (`rooms/sites.py`: `under_another`, `leads_there`): "The church. Under it lies a crypt" was right, but the other order made the lower place the only one. What
   is named second lies above, is made first, and leads down by stairs, or under a hill by a mausoleum or a cave. That holds for what lies in the ground, such as a cellar or a dungeon, and with "a" church: "the" church is there
   already. "Under" was a word that nobody checked, and is there now if a way leads into another area. "A hatch under a carpet leads to the cellar" says nothing of the cellar: look what the word stands before. A sentence that
