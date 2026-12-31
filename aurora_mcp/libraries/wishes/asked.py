@@ -11,8 +11,7 @@ from shelf import bench
 BODY = r"(?:beards?|mou?staches?|hair(?:ed)?|braids?|eyes?|skin|scars?|scarred|tattoos?|wings?|tails?|horns?|bald)"
 WORN = (r"(?:armou?r|chain ?mail|plate(?: mail)?|leathers?|clothe?s|clothing|outfits?|rags|dress(?:es)?|gowns?|robes?|uniforms?|tunics?|tabards?|coats?|aprons?|helmets?|helms?|hats?|hoods?|caps?|masks?|crowns?|circlets?"
         r"|cloaks?|capes?|scar(?:f|ves)|shawls?|sashes|sash|veils?|turbans?|head ?bands?|wigs?|wreaths?|garlands?|brooch(?:es)?|pendants?|glasses|spectacles|eye ?patch(?:es)?|boots|shoes|gloves|gauntlets|bracers|belts?|rings?|amulets?|necklaces?|jewel(?:le)?ry|furs?|silks?)")
-HELD = (r"(?:weapons?|(?:long|short|great|bastard |two-handed )?swords?|(?:battle|great|hand)?axes?|(?:long|short|cross)?bows?|(?:quarter)?sta(?:ff|ffs|ves)|(?:war)?hammers?|spears?|halberds?|maces?|daggers?|kni(?:fe|ves)"
-        r"|scythes?|sickles?|clubs?|flails?|morningstars?|rapiers?|scimitars?|katanas?|slings?|whips?|tridents?|pikes?|lances?|shields?|torch(?:es)?|lanterns?|wands?|crooks?|canes?|walking sticks?)")
+HELD = cast.IN_HAND
 OWN = re.compile(rf"\b(?:{BODY}|{WORN}|{HELD})\b", re.I)
 OF_WHAT = re.compile(rf"\s+of\s+(?!(?:the|an?|his|her|their|its)\b)(?:(?:{SHADES}|[a-z]+(?:ed|en|ld|sh|y))\s+)?[a-z]+(?=\s*(?:[,.;:!?\n]|$)|\s+(?:and|on|in|with|who|that|around|[a-z]+s)\b)", re.I)  # "a wreath of daisies and a crook"
 COLORS = re.compile(rf"{SHADES}(?:\s+and\s+{SHADES})?\b", re.I)  # "two guards in blue and gold"

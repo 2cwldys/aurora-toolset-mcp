@@ -15,7 +15,7 @@ from shelf import Box, Button, Hook
 MORE = Hook("chores.MORE", tools=False)  # (rows, base, calls) of a library that knows more deeds. rows(fields, haks) -> [(answer, title, heading)] for this one. base(answer) -> the word of doing.py by
 # which they get their place, or None if the answer isn't its own. calls(answer, who, Chosen, ticked) -> the calls that come after that. An answer begins with a word of its own and a ":"
 DEEDS = {"stand": ("Stand", "stands"), "sit": ("Sit", "sits"), "guard": ("Stand guard", "stands guard"), "patrol": ("Walk a round", "patrols"), "work": ("Work at something", "works"), "sweep": ("Sweep", "sweeps"),
-         "talk": ("Talk", "talks"), "drink": ("Drink", "drinks"), "read": ("Read", "reads"), "play": ("Make music", "makes music"), "dance": ("Dance", "dances"), "cheer": ("Cheer", "cheers"),
+         "talk": ("Talk", "talks"), "drink": ("Drink", "drinks"), "read": ("Read", "reads"), "play": ("Make music", "makes music"), "dance": ("Dance", "dances"), "spar": ("Fight for practice", "spars"), "cheer": ("Cheer", "cheers"),
          "laugh": ("Laugh", "laughs"), "beg": ("Beg", "begs"), "pray": ("Pray", "prays"), "worship": ("Worship", "worships"), "sway": ("Sway like a drunk", "sways"), "rest": ("Sit on the floor", "sits on the floor"), "sleep": ("Sleep", "sleeps"), "dead": ("Lie dead", "lies dead")}
 GAME, HERE, REST, AWAY = "What the game can show", "At something here", "At something small, or at a wall", "In another area"
 LITTLE = {"shield", "trophy", "painting", "banner", "great banner", "torch", "candle", "plate", "cup", "bottle", "food", "roast", "books", "open book", "maps", "meat", "rug", "round rug", "runner", "flowers", "plant", "glass", "cloth", "pots",

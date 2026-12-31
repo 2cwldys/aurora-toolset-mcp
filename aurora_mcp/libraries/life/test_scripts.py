@@ -456,6 +456,23 @@ class Moves(unittest.TestCase):
         world = self.Stage({"name": "Smith", "vars": {"AU_DO": does}}, player(**player_))
         return [one for _ in range(beats) for one in [*world.happens(BEAT, "au_life"), *world.passes(6)] if one[0] == "plays"]
 
+    def test_who_fights_for_practice_strikes_with_what_they_hold(self):
+        """ "Three orcs fight each other": they only stood there. No function shows a stroke, so it takes the place of the taunt for as long as it lasts"""
+        class Yard(self.Stage):
+            Random = lambda self, most, *_: 2 % most
+            GetNearestCreature = lambda self, _, value, who, n=1, *more: Object(n + 1) if n < 3 else NOBODY
+            GetDistanceToObject = lambda self, who, *_: 1.5 if who != NOBODY else -1.0
+            GetItemInSlot = lambda self, slot, who=0: self.holds
+            GetIsObjectValid = lambda self, who, *_: who != NOBODY
+            GetBaseItemType = lambda self, item, *_: 28 if item != NOBODY else 256
+            PlaySound = lambda self, name, *_: self.did.append(("sounds", name[:-1]))
+            PlayAnimation = lambda self, number, *_: self.did.append(("shows", number))
+        for holds, stroke, sound in ((NOBODY, "nwslasho", "cb_ht_fleshleth"), (Object(700), "1hslasho", "cb_ht_bladeplat")):
+            world = Yard({"name": "Orc", "vars": {"AU_DO": "spar"}}, player(x=3.0), {"name": "Orc", "tag": "FOE"})
+            world.holds, world.vars[Object(3), "AU_DO"] = holds, "spar"
+            did = [*world.happens(BEAT, "au_life"), *world.passes(6)]
+            self.assertEqual([one[2:] for one in did if one[0] == "ReplaceObjectAnimation"], [("taunt", stroke)] * 3 + [("taunt", "")])
+            self.assertEqual([one for one in did if one[0] in ("shows", "sounds")][:2], [("shows", 108), ("sounds", sound)] if sound else [])
     def test_one_goes_on_all_the_time(self):
         self.assertEqual(self.plays("move63 hammer", 4, x=3.0), [("plays", 63, 36000.0)])
 

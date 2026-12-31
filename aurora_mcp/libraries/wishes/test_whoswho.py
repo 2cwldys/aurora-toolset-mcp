@@ -32,6 +32,11 @@ class WhosWho(unittest.TestCase):
     def looks(self, wish):
         return [(one.words, one.about) for one in self.heard(wish) if one.kind == "looks"]
 
+    def test_a_weapon_behind_the_place_is_theirs(self):
+        """"A gladiator stands in the arena with a trident" had no trident, and "a table with swords" keeps its swords"""
+        for wish, plain in (("A gladiator stands in the arena with a trident.", "A gladiator with a trident stands in the arena."), ("A guard stands at the gate with a spear and a shield.", "A guard with a spear and a shield stands at the gate."),
+                            ("A guard stands beside a rack with spears.", None), ("A man sits at a table with a sword.", None), ("A guard waits at the door.", None)):
+            self.assertEqual(self.told(wish), plain or wish)
     def test_what_somebody_behind_by_does_is_said_of_them(self):
         """"A merchant followed by a dog greets the guests" was a place called "Merchant Followed" with a dog that greets"""
         beast = lambda noun: noun.lower() in ("dog", "dogs", "wolves", "troll", "skeleton")

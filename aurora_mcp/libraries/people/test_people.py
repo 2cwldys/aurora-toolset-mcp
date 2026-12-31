@@ -1081,6 +1081,17 @@ class Together(unittest.TestCase):
            "two dwarf guards with red beards and red cloaks", "a cook who sings and dances", "a knight of the order of the rose and thorn", "many years ago he was a king and warrior", "the leader of the band", "a guard of the city and castle",
            "a circle of stones and a druid", "a pair of guards", "a bard with her lute", "A shepherd with a staff counts at the well", "a maid with a tray cooks")
 
+    def test_two_who_do_something_with_each_other(self):
+        """"A sailor argues with a cook" let the cook go to work, and "talks with the captain" made one more captain. Who is there already, or was spoken of, is that one"""
+        self.opened()
+        somebody = aurora_mcp.are_people(aurora_mcp.own_files(), ())
+        for lines, there, parts in ((["a sailor argues with a cook"], [], ["a sailor argues with the cook", "a cook argues with the sailor"]),
+            (["two girls dance with two boys"], [], ["two girls dance with the boys", "two boys dance with the girls"]),
+            (["a squire spars with the captain"], [], ["a squire spars with the captain", "a captain spars with the squire"]),
+            (["a squire spars with the captain"], [["captain", "captain"]], ["a squire spars with the captain"]),
+            (["a captain waits", "a squire talks with the captain"], [], ["a captain waits", "a squire talks with the captain"]),
+            (["a man talks with a red beard"], [], ["a man talks with a red beard"])):
+            self.assertEqual(whereto.apart(lines, whereto.People(somebody, shelf.folk(), there)), parts, lines)
     def test_each_of_several_has_a_sentence_of_their_own(self):
         """"The king and his four loyal servants" was a king alone, and nobody was told"""
         self.opened()

@@ -58,7 +58,7 @@ KEYED = r"organs?|pianos?|harpsichords?|spinets?|clavichords?"  # one goes to su
 IS_KEYED = re.compile(rf"\b(?:{KEYED})\b", re.I)
 KEYS = re.compile(rf"\b(play(?:s|ing)?)\s+(?:on\s+)?(?:the|an?|his|her|its|their)\s+((?:(?!of\b|for\b)[\w'-]+\s+){{0,2}}?(?:{KEYED}))(?![\w'-])", re.I)
 MUSIC = rf"{KEYED}|music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?|sing(?:s|ing)"
-ORDER = ("sleep", "sit", "guard", "patrol", "dance", "work", "sweep", "pray", "worship", "read", "play", "beg", "rest", "talk", "drink", "cheer", "laugh", "sway", "stand")  # what counts most if several are said
+ORDER = ("sleep", "sit", "guard", "patrol", "dance", "spar", "work", "sweep", "pray", "worship", "read", "play", "beg", "rest", "talk", "drink", "cheer", "laugh", "sway", "stand")  # what counts most if several are said
 BESIDES = ("talk", "drink", "cheer", "laugh")  # what one does while sitting, too
 ITS = r"(?:(?:the|an?|some|more|hot|fresh|cold|red|white|roast(?:ed)?|his|her|its|their|old|big|little|small|heavy)\s+)*"
 FOOD = (r"(?:food|drinks?|wine|ale|beer|mead|water|milk|tea|meals?|dish(?:es)?|dinner|supper|breakfast|lunch|cakes?|pies?|bread|soup|stew|porridge|fruits?|apples?|cheese|meat|chicken|ham|roasts?|trays?|plates?|platters?|cups?|goblets?|mugs?|jugs?|bottles?|"
@@ -79,6 +79,7 @@ OBJECT = (r"(?:graves?|holes?|ditch(?:es)?|trench(?:es)?|tunnels?|(?:fire)?wood|
           r"|pumpkins?|potatoes|roses?|mushrooms?|seeds?|gardens?|flower ?beds?|fields?|soil|earth|cows?|goats?|sheep|horses?|pon(?:y|ies)|walls?|pictures?|portraits?|signs?|dress(?:es)?|scar(?:f|ves)|socks?|wool|cloth(?:es)?|laundry|shirts?|linen|yarn|ore|coal|crystals?"
           r"|dough|grass|meadows?|lawns?|ropes?|chickens?|hens?|goose|geese|ducks?|leather|statues?|figures?|snow|dirt|sand|manure|flour|grain|potions?|medicines?|ale|beer|letters?|books?|notes?|glass(?:es)?|mugs?|tankards?|silver|boots|sacks?|crates?|barrels?|boxes|bales?|buckets?|floors?|money|coins?|gold(?! ?(?:rings?|teeth|crowns?))|loot|treasures?|days)")
 LIES = r"(?<!\ba )(?<!\bthe )l(?:ies?|ying)(?: (?:asleep|awake|ill|sick|still|down|there|curled up|stretched out))*(?= (?:in|on|at|by|beside|next to|near|close to|before|in front of|around|against|between)\b)(?! in (?:wait|ambush)\b)"
+BLADES = r"\w*swords?|spears?|\w*staffs?|staves|\w*axes?|weapons?|blades?|fists|clubs?|sticks?|maces?|daggers?|knives|knife|tridents?|halberds?|rapiers?|scimitars?|hammers?|whips?|flails?|nets?|shields?"  # what one fights with
 VERBS = {
     "sleep": rf"sleeps?|sleeping|is asleep|asleep|naps?|napping|snor(?:es?|ing)|dozes?|dozing|goes to (?:bed|sleep)|{LIES}",  # "a sick man lies in the bed", "two dogs lie at the fire"
     "sit": r"(?:sits?|sitting)(?: down)?(?! (?:on the (?:floor|ground)|(?:(?:there|tied|bound|chained|shackled|up|and|gagged) ?)*(?:tied|bound|chained|shackled))\b)|seated|enthroned|(?:plays?|playing|rolls?|rolling) (?:at )?(?:cards?|dice|chess|draughts|a game(?: of [\w'-]+)?)|gambles?|gambling|(?:throw|deal|shuffl)(?:e?s|ing) (?:out )?(?:(?:the|his|her|some) )?(?:dice|cards)",  # one sits down for a game
@@ -86,6 +87,8 @@ VERBS = {
     "patrol": r"patrol(?:s|l?ing)?|(?:flutter|scurr|scamper|flit|prowl|hop|circl)(?:y|ies|e?s|ying|t?ing|p?ing|e)?(?= (?:up and down|back and forth|to and fro|between|from|around|round|along|about|through|over)\b)|(?:mak(?:es?|ing)|walk(?:s|ing)?|do(?:es|ing)?) (?:his |her |their |its |the )?rounds|(?:walk|pac|stroll|wander|march)(?:e?s|ing|e)?(?= (?:up and down|back and forth|to and fro|between|from|around|round|along|about)\b)|pac(?:es|ing)|wander(?:s|ing)"
               r"|play(?:s|ing)? (?:hide[- ]and[- ]seek|tag|catch|ball|leapfrog)|chas(?:es?|ing) (?:each other|one another)|(?:runs?|running)(?= (?:up and down|back and forth|to and fro|between|around|round|along|about)\b)",  # children, a dog. Nobody runs in there, but they are on their way
     "dance": r"danc(?:es?|ing)|juggl(?:es?|ing)|perform(?:s|ing)?|tumbl(?:es?|ing)|caper(?:s|ing)?|entertain(?:s|ing)?",
+    "spar": rf"(?:(?:fights?|fighting|brawls?|brawling|wrestles?|wrestling|spars?|sparring|duels?|dueling|duelling|fences?|fencing)(?: (?:(?:with|against) )?(?:each ?other|one another)|{ENDS}|(?= (?:with|against) ))|(?:trains?|(?<!in )training){ENDS}(?! with)|(?:trains?|training|practi[cs]es?|practi[cs]ing|drills?|drilling|exercis(?:es?|ing))(?= with (?:[\w'-]+ ){{0,3}}?(?:{BLADES})\b)|(?:box|kick)(?:es|ing)? (?:(?:with|against) )?(?:each ?other|one another)"
+            r"|(?:trains?|training|practi[cs]es?|practi[cs]ing|drills?|drilling|exercis(?:es?|ing)) (?:(?:at|in|their|his|her|the|some) )*(?:sword ?play|sword ?fighting|fencing|fist ?fighting|wrestling|combat|fighting)|cross(?:es|ing)? (?:swords|blades))",
     "work": rf"(?:writ(?:es|ing) (?:[\w']+ ){{1,3}}down|tak(?:es|ing) (?:the )?(?:minutes|notes))|(?:cook(?:s|ing)|bak(?:es|ing)|stir(?:s|ring)) {ITS}{FOOD}(?: and {ITS}{FOOD})?|" + r"work(?:s|ing)?(?= (?:at|in|on|by|behind|near|there|under|beside|before|beneath|inside|outside|around|among|between|together|next to|in front of)\b|\s*(?:[,.]|$|and\b|during\b|all\b))|cook(?:s|ing)(?= )|(?:hammer(?:s|ing)|forg(?:es|ing))(?: (?:(?:an?|the|his|her|new|old|some|long|great|fine) )+(?:swords?|blades?|axes?|shields?|helm(?:et)?s?|armou?r|horseshoes?|nails?|iron|steel|daggers?|spears?|tools?|knife|knives|plough(?:share)?s?)(?![\w'-]))?|bak(?:es|ing)|stir(?:s|ring)|clean(?:s|ing)|wash(?:es|ing)(?: (?:the|his|her|its|some|their) [\w'-]+| (?:clothes|linen|laundry|dishes|shirts|sheets))?|(?:serv(?:es?|ing)|pour(?:s|ing)|bring(?:s|ing)|offer(?:s|ing)|carr(?:ies|ying)|fetch(?:es|ing)|prepar(?:es|ing)) " + rf"{ITS}{FOOD}(?: and {ITS}{FOOD})?" + r"(?: (?:to|for|from) (?:(?:the|all|his|her|their) )*[\w'-]+)?|feed(?:s|ing) (?:(?:the|his|her|its|their|an?|some) )[\w'-]+|count(?:s|ing) (?:(?:the|his|her|their|some|all) )*(?:coins?|money|gold|silver)|serv(?:es?|ing)(?=\s*(?:[ ,.;]|$))|tend(?:s|ing)(?= )|" + rf"(?:{forms(HANDS)})(?: up| down)? {ITS}{OBJECT}(?: and {ITS}{OBJECT})?|" + r"(?:mend|repair|patch|sew|weav|knit|carv|polish|sharpen|sort|pack|load|unload)(?:e?s|e|t?ing)? (?:(?:an?|the|his|her|its|their|some|old|torn|broken|fishing|wooden|big|little)\s+)*(?:nets?|sails?|boats?|clothes|baskets?|ropes?|crates?|barrels?|shoes?|fences?|roofs?|carts?|wagons?|wheels?|chairs?|tables?|doors?|armou?r|shields?|axes?|spears?|blades?|tools?|toys?|wood|swords?|knife|knives|fish)\b|chop(?:s|ping)|" + rf"(?:dig(?:s|ging)(?: for {ITS}[\w'-]+)?|knit(?:s|ting)|knead(?:s|ing)){ENDS}|tast(?:es|ing) {ITS}{FOOD}|wip(?:es|ing)(?: down)?(?= (?:the|his|her|its|their|an?|some)\b)|light(?:s|ing) {ITS}(?:candles?|lamps?|lanterns?|torch(?:es)?|incense)"
             + rf"|rock(?:s|ing) (?:the|an?|his|her|their) (?:baby|babies|cradle|child|infant)(?: to sleep)?|ring(?:s|ing) {ITS}bells?|keep(?:s|ing) {ITS}(?:books|accounts|ledgers?)",
     "sweep": r"sweep(?:s|ing)?|scrub(?:s|bing)?|mop(?:s|ping)",
@@ -308,7 +311,7 @@ def understood(sentence, names=(), speech=True, here=()):
     verb = re.compile(rf"(?:(?P<first>{DAY}|{NIGHT})[\s,]*)?{LINK}(?:(?P<early>{DAY}|{NIGHT})[\s,]*)?\b(?:(?:{OFTEN})\s+)?"
                       rf"(?:{'|'.join(f'(?P<{do}>{said}{chr(124) + several[do] if do in several else str()})' for do, said in VERBS.items())})(?!\w)", re.I)
     more, roams = (functools.cache(lambda stop=stop, then=then, there=there: re.compile(rf"\s*,?\s*(?:(?P<time>{DAY}|{NIGHT})|(?P<route>(?:between|from)\s+(?P<a>{stop})(?P<rest>(?:\s*(?:,|and|to|via|then)\s*)+{stop}(?:(?:\s*(?:,|and|to|via|then)\s*)+{then})*))|(?P<often>{OFTEN})(?!\s+(?:{place})\b)"
-                              rf"|(?P<how>{WHERE}|through|across)\s+{OF_THE_BODY}(?P<what>{there})|(?:with|to)\s+(?P<to>{whom})|about\s+(?P<topic>(?:the |his |her |their |an? )?[\w'-]+))(?![\w'-])", re.I))  # only made if it is asked: with thirty thousand letters each takes a while
+                              rf"|(?P<how>{WHERE}|through|across)\s+{OF_THE_BODY}(?P<what>{there})|(?:with|to|(?P<foe>against))\s+(?P<to>{whom})|about\s+(?P<topic>(?:the |his |her |their |an? )?[\w'-]+))(?![\w'-])", re.I))  # only made if it is asked: with thirty thousand letters each takes a while
                    for stop, then, there in ((noun, noun, noun), (any_, further, rf"(?:{noun}|{SMALL}{VILLAGE})")))  # the second one for whoever walks
     direct = lambda: re.compile(rf"\s+(?P<what>{noun})(?!\w)|\s+(?P<to>(?:the|his|her|their)\s+[\w'-]+)(?!\w)", re.I)
     round_ = lambda: re.compile(rf"\s+(?P<what>{noun}|{SMALL}{VILLAGE})(?!\w)", re.I)
@@ -333,7 +336,9 @@ def understood(sentence, names=(), speech=True, here=()):
             what, to, end = shorter(goal["what"]), "" if do == "patrol" else shorter(goal["to"]), goal.end()
             how = "at" if what else ""
         while tail := (roams if do == "patrol" else more)().match(covered(text), end):
-            if tail["to"] and do not in (*BESIDES, "dance", "guard", "patrol", "sit", "stand", "play") or tail["topic"] and do != "talk":
+            if tail["to"] and do == "spar" and re.match(rf"\s*(?:with|against)\s+(?:[\w'-]+\s+){{0,3}}?(?:{BLADES})\b", covered(text)[end:], re.I):  # with these, and not against them
+                break
+            if tail["to"] and (do not in (*BESIDES, "dance", "spar", "guard", "patrol", "sit", "stand", "play") or tail["foe"] and do != "spar") or tail["topic"] and do != "talk":
                 break
             if tail["time"]:
                 if time and hit["first"]:  # "by day ..., at night ...": that begins the next one
@@ -343,6 +348,8 @@ def understood(sentence, names=(), speech=True, here=()):
                 time = "night" if re.fullmatch(NIGHT, tail["time"], re.I) else "day"
             elif tail["route"]:
                 stations = tuple(shorter(one) for one in re.split(r"\s*(?:,|\b(?:and|to|via|then)\b)\s*", tail["route"].partition(" ")[2]) if one.strip())
+            elif tail["what"] and do == "spar" and tail["how"].lower() == "against" and not to:  # somebody whose name is known there
+                to = shorter(tail["what"])
             elif tail["what"]:
                 if what:
                     break

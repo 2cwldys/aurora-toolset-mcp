@@ -1342,6 +1342,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"With bows stand behind him" is no thing of his.** What somebody has with them is left out where another one is described ("with a dog beside him"), and that rule read on over a deed: two archers
+  lost their bows and their place. `cast.HIS_OWN` stops at who stands, sits or waits. Test: `libraries/wishes/test_settled.py Settled.test_who_stands_behind_him_keeps_their_weapons`.
+- **Who does something with somebody needs both of them.** "A sailor argues with a cook" was cut into a sailor who argues and a cook who went to work, and "a squire talks with the captain" made one
+  more captain although one stood there. `whereto.with_whom` gives the second one the same deed, and `whereto.People(there=...)` knows who is there already or was named in a line before. Test:
+  `libraries/people/test_people.py Together.test_two_who_do_something_with_each_other`. - **A weapon may come behind the place.** "A gladiator stands in the arena with a trident" lost the trident, for
+  "in the arena with a trident" was read as the place. `whoswho.ARMED_BEHIND` puts it back beside its owner, but "a guard stands beside a rack with spears" keeps the spears on the rack. Test:
+  `libraries/wishes/test_whoswho.py WhosWho.test_a_weapon_behind_the_place_is_theirs`.
 - **"A cat sleeps in the kitchen, and a chest stands in the bedroom": the cat stood in the bedroom, and the chest where there was room.** What is said behind somebody was theirs up to the end of the
   sentence, and of a thing nobody asked in which of the rooms it stands. "In the last chamber" was told as not understood, and the chest counted as there. Now a sentence that goes on with another
   subject that stands, lies or hangs somewhere is no longer about the one before (`demands.its_end`), and `rooms/wherein.py` gives each thing the room of its sentence, before or behind it: "in the
@@ -2277,6 +2284,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **Who fights for practice strikes by a movement that takes another one's place.** No function of the game shows a stroke without a real attack, so "three orcs fight each other" only stood there.
+  `ReplaceObjectAnimation(oOrc, "taunt", "1hslashl")` puts the stroke in the place of the taunt, `PlayAnimation(ANIMATION_FIREFORGET_TAUNT)` shows it, and `ReplaceObjectAnimation(oOrc, "taunt", "")`
+  gives the taunt back. The name begins with how the weapon is held: `nw` (fists), `1h`, `2h`, `pl` (spears, staves). Test: `libraries/life/test_scripts.py
+  Moves.test_who_fights_for_practice_strikes_with_what_they_hold`. - **Pairs need a place of their own.** Five guards who trained before a house got five spots in a row, 1.5 m from each other, and
+  nobody could tell who fought whom. `company.sparring` places the first of each pair with 3.4 m around them, and the second one a blade away, face to face. Of the spots that were said for all of them
+  only the first one counts. Test: `libraries/life/test_life.py Places.test_pairs_before_a_house_have_room`.
 - **Frogs "by the pond" sat in the middle of the meadow, and an octopus "in the pond" stood beside them.** Only piers, quays and "the water" were known as the edge of the water, so "pond", "lake",
   "river" and "stream" were left over. `doing.WATER` has them now, a river's bank is asked for by its name (an area may have a lake, too), and whoever is said to be IN it gets a spot that `Walk.wet`
   calls wet. Measured in twelve tilesets: a stream is shallow enough to stand in, a pond nowhere is, and then the answer says so. Whoever fishes or washes "in the river" stays at its edge. Test:

@@ -59,6 +59,10 @@ WHERE = re.compile(r"\s+(?:around|round|on|at|in|over|upon)\s+(?:his|her|their|i
 FEET_FIRST = re.compile(rf"{START}(?P<a>at)(?P<place>\s+(?:his|her)\s+(?:feet|side))\s+(?P<does>{demands.STANDS})\s+(?P<who>(?:(?!\b(?:and|but|while|who|that)\b)[^.,;:!?\n])*[\w'’-](?:\s+and\s+(?:an?|two|three|his|her)\s+(?:[\w-]+\s+)?[\w-]+(?=\s*(?:[.,;!?\n]|$)))?)", re.I)
 # "Before the altar, on which a bound sailor lies": as "on which lies a bound sailor"
 WHICH_FIRST = re.compile(rf"(?<=\b)(?:on|in|at|under|behind|beside|before)\s+(?:which|whom)\s+(?P<who>(?:(?!\b(?:and|but|while|who|that|which|{demands.STANDS})\b)[^.,;:!?\n])*[\w'’-])\s+(?P<does>{demands.STANDS})(?=\s*(?:[.,;!?\n]|$))", re.I)
+# "A gladiator stands in the arena with a trident": the weapon comes behind the place, and it is no "table with swords"
+ARMED_BEHIND = re.compile(rf"\b(?P<who>(?:{demands.FIRST})\s+(?:(?!(?:and|or|who|that|with|in|on|at|of|to|by|{cast.DOES})\b)[\w'’-]+\s+){{0,3}}?(?P<noun>[\w'’-]+))(?P<does>\s+(?:{cast.DOES}|fights?|spars?|trains?|duels?|practi[cs]es?)\b(?:(?!\b(?:with|and|who|that|while)\b)[^.,;:!?\n])*?)"
+                          rf"(?P<arms>\s+with\s+(?:(?:an?|two|his|her|their|the)\s+)?(?:(?!(?:and|with|the)\b)[\w'’-]+\s+){{0,2}}?{cast.IN_HAND}(?:\s+and\s+(?:(?:an?|two)\s+)?(?:[\w'’-]+\s+)?{cast.IN_HAND})?)(?=\s*(?:[.,;!?\n]|$)|\s+and\s)", re.I)
+HOLDERS = re.compile(r"\b(?:racks?|tables?|chests?|walls?|shel(?:f|ves)|barrels?|box(?:es)?|crates?|shops?|stalls?|cabinets?|cases?|carts?|counters?|stands?|smithy|armou?ry)$", re.I)
 DEEDS = rf"(?!(?:hammers?|bows?|drums?|flutes?|lutes?)\b)(?:{cast.DOES}|is|are|hangs?|leads?)"
 WITH_THEM = re.compile(rf"\s+(?:with|in)\s+(?:(?!\b(?:who|that|which)\b)[^.,;:!?\n])+?(?=\s*(?:[.,;:!?\n]|$)|\s+and\s+(?:{demands.FIRST}|{DEEDS})\s"  # "with long swords in their hands", "in brown robes": as far as the next deed
                        rf"|\s+{DEEDS}(?:\s*(?:[.,;:!?\n]|$)|\s+(?:{demands.FIRST}|at|in|on|by|to|near|beside|behind|under|from|around|through|with|over|into|every\w+|people|all|alone|there|here|\w+ly)\b)|\s+[a-z]+s\s+(?:an?|the|his|her|their|every(?:body|one)|all|people|those)\b)", re.I)
@@ -114,6 +118,9 @@ def told(wish, somebody, beast=lambda noun: False):
     for hit in [*WHICH_FIRST.finditer(out.text)][::-1]:
         if any(somebody(word) for word in re.findall(r"[\w'’-]+", hit["who"].lower())):
             out = out.put(hit.start("who"), hit.end("does"), hit.span("does"), " ", hit.span("who"))
+    for hit in [*ARMED_BEHIND.finditer(out.text)][::-1]:
+        if somebody(hit["noun"].lower()) and not HOLDERS.search(hit["does"].strip()):
+            out = out.put(hit.start("who"), hit.end("arms"), hit.span("who"), hit.span("arms"), hit.span("does"))
     for hit in [*whereto.DONE_BY.finditer(out.text)][::-1]:
         out = by_them(out, hit, somebody, beast)
     out, titled = she_or_he(name_behind(out, somebody), somebody), {}

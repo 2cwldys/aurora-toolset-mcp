@@ -4605,6 +4605,12 @@ def of_them(lines, area, own):
                   f"set_properties(\"{home} > {those[0].get('Tag', '')} at {float(those[0]['XPosition']):.1f}, {float(those[0]['YPosition']):.1f}\", {{\"X\": ..., \"Y\": ...}})." for name, those in gone.items()], does
 
 
+def names_there(area, own):
+    """[the names of each] of those who are in the area already, or in the one in front: "talks with the captain" makes nobody if one stands there"""
+    its = (jobs().area(area) if area else session.front_area()) if session and own else ""
+    return [plans.names_of(entry) for entry in load_gff(own[f"{its}.git"])[0].get("Creature List", ())] if f"{its}.git" in own else []
+
+
 def who_lives(lines, name, area, own, together=None):
     """What people shall do: -> (the sentences without it, for make_person, {number of a sentence: shelf.Wish}, [(area, shelf.Wish) of those who are there already], the area
     where the others live if none is said). The sentence about somebody who is there, and only about what they do, is no longer among the first"""
@@ -4677,7 +4683,7 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
         those = [*those, *(f"NOT MADE, for it is a thing and nobody: {line!r}. make_thing(what={line!r}{f', area={area!r}' if area else ''}), or place" for line in odd)]
         if not lines and not does:
             raise ToolError("\n".join(those))
-    together = None if name else whereto.People(somebody, shelf.folk())
+    together = None if name else whereto.People(somebody, shelf.folk(), names_there(area, own))
     lines, wishes, known, home = who_lives(lines, name, area, own, together)
     if x is not None and y is not None:  # "Ada sweeps" with a place: it was left out in silence for whoever is there already
         known = [(its, wish._replace(spots=((float(x), float(y)),)) if its == home and len(wish.entries) == 1 and not wish.spots else wish) for its, wish in known]

@@ -683,6 +683,29 @@ class Company:
         self.lines[one.title] = best = best if len(best) > 2 and len(best) >= one.many * 0.6 else []  # two of eleven are no circle
         return best[0] if best else None
 
+    def sparring(self, one, n, goal):
+        """Two and two, a blade apart, and each looks at the other. Of five the last three are together. goal: where they do it, or with whom"""
+        pairs = self.lines.setdefault(("spar", one.title), {})
+        pair = min(n // 2, max(0, one.many // 2 - 1))
+        foe = pairs.get(pair) or goal and goal.kind == "somebody" and goal.turn is not None and (goal.x, goal.y, (goal.turn + 180) % 360)
+        if not foe:
+            spot = None
+            if one.spot and not pair:
+                spot = self.near(*one.spot[:2], 5, 2.0)
+            elif pair and (first := pairs.get(0)):  # five guards before a house stood in one line, and nobody could tell who fought whom
+                spot = self.near(*first[:2], 9, 3.4)
+            elif goal and goal.kind in ("door", "side", "thing") and goal.turn is not None:  # before it, and with room for both
+                spot = self.near(*self.side(goal, "front", 3.0), 6, 2.0)
+            pairs[pair] = (*spot, 0) if spot else self.at_target(one, goal, "", pair) if goal else self.in_free_parts(one, n, None)
+            return pairs[pair]
+        for turn in (0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180):
+            way = math.radians(foe[2] + turn)
+            spot = round(foe[0] - 1.5 * math.sin(way), 2), round(foe[1] + 1.5 * math.cos(way), 2)
+            if self.fits(*spot, 1.3):
+                return *spot, toward(*spot, *foe[:2])
+        spot = self.near(*foe[:2], 4, 1.3)
+        return spot and (*spot, toward(*spot, *foe[:2]))
+
     def in_the_middle(self, one, n):
         spot = self.near(*self.open_spot(), 7, CLOSE if one.huddle else 1.8, 0.6 if one.act and one.act.do == "dance" else BODY)
         return spot and (*spot, toward(*spot, *self.focus()))
@@ -776,7 +799,7 @@ class Company:
         if act.stations and act.do != "patrol":
             goals = self.between(act.stations, title, titles)
             goal = goals[0] if goals else None
-        elif act.what or act.to and act.do in ("guard", "sit", "stand", "play", ""):
+        elif act.what or act.to and act.do in ("guard", "sit", "stand", "play", "spar", "talk", ""):
             goals = self.named_target(act.what or act.to, titles)
             if not goals and act.what:
                 self.note(f"no {act.what} is there for {title}: another place was taken")
@@ -789,7 +812,7 @@ class Company:
         if one.spot and one.leaves and (stage := self.stage_under(*one.spot[:2])):  # who stands on it and has to go somewhere from now on comes down
             goal, act = Target(stage[0].x, stage[0].y, None, stage[0].piece.wide, stage[0].piece.deep, "the stage", "stage"), act._replace(how="before", what="stage")
             self.note(f"{title} stands before the stage and no longer on it, because {one.leaves}: nobody gets down from there")
-        elif one.spot and act.do != "patrol":  # a round has its own beginning
+        elif one.spot and act.do != "patrol" and not (act.do == "spar" and one.many > 1):  # a round has its own beginning
             x, y, *faces = one.spot
             turn = toward(x, y, goal.x, goal.y) if goal and goal.kind != "wall" else faces[0] if faces else toward(x, y, *self.focus())
             return self.settled(one, Place(round(x, 2), round(y, 2), turn, at="where they are" if faces else f"at {x:g}, {y:g}", up=self.high_at(x, y)))
@@ -866,7 +889,9 @@ class Company:
                 return self.settled(one, Place(*spot, toward(*spot, slab.x, slab.y), at=f"on {slab.name}", bed=(*at, (slab.thing.turn + feet) % 360, up)))
             self.note(f"somebody lies on the {slabs[0][0].name} already, so {title} {'lie' if one.many > 1 else 'lies'} on the ground beside it", True)
         found, at = None, ""
-        if goal and goal.kind == "between":
+        if act.do == "spar" and (one.many > 1 or goal and goal.kind == "somebody"):
+            found, at = self.sparring(one, n, goal), goal.name if goal else "there" if one.spot else "in the open"
+        elif goal and goal.kind == "between":
             found, at = self.at_target(one, goal, "", n), goal.name
         elif goal and goal.kind == "water":
             into = act.how in ("in", "inside", "into") and act.do != "work"  # who washes clothes in the river kneels beside it

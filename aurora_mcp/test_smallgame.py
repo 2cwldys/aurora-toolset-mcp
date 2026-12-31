@@ -405,6 +405,7 @@ NUMBERS = ("VFX_IMP_MAGICAL_VISION=141 CAMERA_TRANSITION_TYPE_SNAP=0 "
            "EVENT_SCRIPT_PLACEABLE_ON_OPEN=9008 EVENT_SCRIPT_CREATURE_ON_END_COMBATROUND=5006 EVENT_SCRIPT_CREATURE_ON_HEARTBEAT=5000 EVENT_SCRIPT_CREATURE_ON_MELEE_ATTACKED=5003 EVENT_SCRIPT_CREATURE_ON_NOTICE=5001 "
            "EVENT_SCRIPT_CREATURE_ON_SPELLCASTAT=5002 GENDER_MALE=0 INVENTORY_DISTURB_TYPE_ADDED=0 INVENTORY_SLOT_RIGHTHAND=4 OBJECT_TYPE_ITEM=2 TALKVOLUME_SILENT_TALK=3 WEATHER_RAIN=1 "
            "WEATHER_SNOW=2 OBJECT_TYPE_ALL=32767 "
+           "BASE_ITEM_GREATAXE=18 BASE_ITEM_GREATSWORD=13 BASE_ITEM_HALBERD=10 BASE_ITEM_HEAVYFLAIL=35 BASE_ITEM_QUARTERSTAFF=50 BASE_ITEM_SCYTHE=55 BASE_ITEM_SHORTSPEAR=58 BASE_ITEM_TRIDENT=95 VOICE_CHAT_GATTACK1=11 "
            "ACTION_INVALID=65535 CREATURE_TYPE_REPUTATION=3 EVENT_SCRIPT_TRIGGER_ON_HEARTBEAT=7000 EVENT_SCRIPT_TRIGGER_ON_OBJECT_ENTER=7001 OBJECT_TYPE_ENCOUNTER=256 OBJECT_TYPE_TRIGGER=4 REPUTATION_TYPE_ENEMY=1 "
            "STANDARD_FACTION_HOSTILE=0 EVENT_SCRIPT_AREA_ON_ENTER=4002 EVENT_SCRIPT_AREA_ON_EXIT=4003 EVENT_SCRIPT_DOOR_ON_DEATH=10003 EVENT_SCRIPT_DOOR_ON_OPEN=10000 "
            "JSON_TYPE_NULL=0 JSON_TYPE_OBJECT=1 JSON_TYPE_STRING=3 JSON_TYPE_FLOAT=5 RESTYPE_JUI=2083 "
@@ -427,7 +428,7 @@ void main()
 
 LATER = [("void", "SetTransitionTarget(object,object) SetWeather(object,int)"), ("object", "GetTransitionTarget(object)"),
          ("void", "ActionInteractObject(object) SetCameraFacing(float,float=-1.0,float=-1.0,int=0) SetCameraLimits(object,float=-1.0,float=-1.0,float=-1.0,float=-1.0) SetCutsceneMode(object,int=TRUE,int=FALSE) SqlBindFloat(sqlquery,string,float) SqlBindInt(sqlquery,string,int)"),
-         ("int", "GetPlayerBuildVersionMajor(object) GetPlayerBuildVersionMinor(object)")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
+         ("int", "GetPlayerBuildVersionMajor(object) GetPlayerBuildVersionMinor(object)"), ("void", 'ReplaceObjectAnimation(object,string,string="")')]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
 
 
 def functions():

@@ -97,9 +97,14 @@ class People:
     ANOTHER = rf"(?:his|her|its|their|the)\s+(?=[^\W\d])|(?:[\w'’-]+\s+){{0,3}}?[\w'’-]+(?:s|men|women|children|people|folk)\b"
     JOINED = r"with(?:out)?|in|on|of|at|by|for|from|next|near|beside|behind|before|around|between|to|towards|under|over|inside|outside|like|as|and|or|who|that|which|called|named|[\w'’-]+ing"
 
-    def __init__(self, somebody, folk=None):
-        """folk: the shelf.Folk, whose beside and whom are asked"""
+    def __init__(self, somebody, folk=None, there=()):
+        """folk: the shelf.Folk, whose beside and whom are asked. there: [the names of each of those who are there already]"""
+        self.there = [list(names) for names in there]
         self.somebody, self.beside, self.whom = somebody, folk and folk.beside or (lambda words, joint: words), folk and folk.whom or (lambda lines: lines)
+
+    def met(self, names):
+        """Whether somebody of these names is there already, or was spoken of before"""
+        return any(meant_by(name, self.there) for name in names)
 
     def __call__(self, words, before, joint):
         """Whether these words are somebody else than those before them"""
@@ -146,12 +151,31 @@ def apart(lines, own=None):
         found, last = re.match(rf"(.+)[\s,]+(?:and|with|plus)\s+((?:{COUNTS}|an?|one)\s+[^,.;:\"“]+?\s+(?:(?:standing|sitting|placed|waiting|lying)\s+)?(?:next to|beside|close to|near|in front of|around)\s+(?:{THEY}))(?!\w)(.*)$", line, re.I | re.S), []
         if found and (re.match(COUNTS, found[2], re.I) or not re.search(r"\baround\b", found[2], re.I)):  # but "a man with a cloak around him" is one
             line, last = found[1] + found[3], [found[2]]
-        out += [*(listed(line, own, bool(last)) if own else [line]), *last]
+        out += [*(those := listed(line, own, bool(last)) if own else [line]), *last]
+        if isinstance(own, People):
+            own.there += [names for one in (*those, *last) if (names := [name.lower() for name in own.names_of(one)])]
     return own.whom(out) if isinstance(own, People) else out
 
 
 ELSE = r"(?:man|woman|boy|girl|child|baby|kid|dog|hound|puppy|wolf|cat|kitten|horse|pony|donkey|mule|bear|hawk|falcon|raven|crow|parrot|rat|goat|pig|cow|ox|sheep|chicken|panther|pet)"  # nobody is that besides a trade
 ALSO = re.compile(rf"{People.NAME},\s*an?\s+(?:[\w'’-]+\s+){{0,2}}?[\w'’-]+\s+and\s+an?\s+(?!(?:[\w'’-]+\s+){{0,3}}?{ELSE}\b)")  # "Marta, a baker and a widow" is one
+
+
+BOTH_DO = re.compile(r"\b(?P<verb>talk|speak|chat|gossip|argue|quarrel|haggle|bargain|flirt|fight|spar|duel|wrestle|dance)(?P<one>e?s)?(?P<how>\s+[a-z]+ly)?$", re.I)  # with somebody, who does the same
+
+
+def with_whom(line, piece, between, own):
+    """"A sailor argues" and "a cook": each does it with the other -> (what is said of the first, and of the second or "" if that one is known). None: this is no such verb"""
+    if not (does := BOTH_DO.search(line)):
+        return None
+    first, second = own.names_of(line), own.names_of(piece)
+    if not (first and second) or own.behind(piece):
+        return None
+    if re.match(r"(?:the|his|her|its|their)\s", piece, re.I) and own.met(second):  # "talks with the captain" made one more captain
+        return f"{line}{between}{piece}", ""
+    many = not re.match(r"(?:an?|one|the|his|her)\s", piece, re.I)
+    verb = does["verb"].lower() + ("" if many else "s")
+    return f"{line}{between}the {second[0]}", f"{re.sub(r'^(?:the|his|her)(?= )', 'a', piece, flags=re.I)} {verb}{between}the {first[0]}"
 
 
 def listed(line, own, goes_on=False):
@@ -160,12 +184,15 @@ def listed(line, own, goes_on=False):
     named = re.match(r"\s*[^\W\d_][^,.;:\"“”]{0,39}:\s", line)
     if named and not isinstance(own, People):
         return [line]
-    parts = re.split(rf"(\s*,\s*(?:and\s+)?|\s+(?:and|plus|with|as well as)\s+)(?=(?:{COUNTS}|an?|one)\s{f'|{People.ANOTHER}' if isinstance(own, People) else ''})", line, flags=re.I)
-    joints = ["," if joint.strip() == "," else "with" if joint.strip().lower() == "with" else "and" for joint in parts[1::2]]
+    parts = re.split(rf"(\s*,\s*(?:and\s+)?|\s+(?:and|plus|with|against|as well as)\s+)(?=(?:{COUNTS}|an?|one)\s{f'|{People.ANOTHER}' if isinstance(own, People) else ''})", line, flags=re.I)
+    joints = ["," if joint.strip() == "," else "with" if joint.strip().lower() in ("with", "against") else "and" for joint in parts[1::2]]
     out = parts[:1]
     for n, (joint, between, piece) in enumerate(zip(joints, parts[1::2], parts[2::2])):
         new = (joint != "," or goes_on or "and" in joints[n:] or all(re.search(OWN_PLACE, one, re.I) for one in (piece, out[-1]))) and not (isinstance(own, People) and ALSO.match(f"{out[-1]}{between}{piece}"))
         if new and (not named or len(out) > 1 or joint == "with" or re.match(r"(?:his|her|its|their)\s", piece, re.I)) and own(piece, out[-1], joint):
+            if both := with_whom(out[-1], piece, between, own) if isinstance(own, People) and joint == "with" else None:
+                out[-1:] = [one for one in both if one]
+                continue
             piece = own.beside(piece, joint) if isinstance(own, People) else piece
             out.append(re.sub(rf"^(?:his|her|its|their)\s+", lambda hit: "" if re.match(rf"(?:{COUNTS})\s", piece[hit.end():], re.I) else "the ", piece, flags=re.I))
         else:

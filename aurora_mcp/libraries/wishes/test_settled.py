@@ -39,6 +39,14 @@ def every(line):
 
 
 class Settled(unittest.TestCase):
+    def test_who_stands_behind_him_keeps_their_weapons(self):
+        """"Two archers with bows stand behind him" were two archers, somewhere and without a bow"""
+        self.assertEqual(self.lines("A king waits. Two archers with bows stand behind him.")[1], "Two archers with bows stand behind the king")
+        self.assertEqual(self.lines("A king waits. Two archers stand behind him with bows.")[1], "Two archers with bows stand behind the king")
+    def test_who_trains_with_swords_fights_and_who_trains_recruits_works(self):
+        """"Two squires train with wooden swords" was "work", and the swords were gone"""
+        self.assertEqual(self.lines("Two squires train with wooden swords.")[0], "Two squires with wooden swords train")
+        self.assertFalse(any("each other" in line or "sword" in line for line in self.lines("A sergeant trains two recruits.")))
     def test_what_was_heard_as_a_whole_is_guarded_too(self):
         """The two who guard a pearl guarded the temple: the words of the pearl were gone from the wish"""
         wish = "A temple with a pearl on a pedestal, guarded by two guards with tridents. A priestess prays at the altar."
@@ -653,7 +661,7 @@ class Settled(unittest.TestCase):
         wish = ("A stone bridge over a deep gorge. The big troll Grumm demands 50 gold, and two smaller trolls stand behind him with clubs. On this side of the gorge a small camp: the father Aldo with a brown hat and his wife Rosa in a red dress. "
                 "On the other side a ruined watchtower where a hermit with a white beard lives among goats.")
         lines = self.lines(wish)
-        for begins, ends in (("Grumm:", "near the bridge, not hostile"), ("two smaller trolls", "stand behind Grumm with clubs, not hostile"), ("Aldo:", "near the camp"), ("a hermit", "near the watchtower")):
+        for begins, ends in (("Grumm:", "near the bridge, not hostile"), ("two smaller trolls with clubs", "stand behind Grumm, not hostile"), ("Aldo:", "near the camp"), ("a hermit", "near the watchtower")):
             self.assertTrue([line for line in lines if line.startswith(begins) and line.endswith(ends)], (begins, lines))
         self.assertFalse([line for line in self.lines(wish.replace("On this side of the gorge", "There is").replace("On the other side", "There is")) if "near the" in line])  # no sides, so nobody is sent anywhere
 
