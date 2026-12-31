@@ -104,6 +104,68 @@ void main() {
         said = [one for one in self.words(self.uses()) + self.words(self.play(["waits", 14])) if "utscene" in one or "camera" in one or "You read:" in one]
         self.assertEqual(said, ["A cutscene begins for you", "The camera moves", "You read: The End", "The camera moves", "The cutscene is over for you"])
 
+    def beating(self, text):
+        self.script(text)
+        self.now["module.ifo"] = test_playthrough.gff_of(b"IFO ", Mod_OnHeartbeat=gff.ResRef("does"))
+
+    def test_the_heart_of_the_module_beats_every_six_seconds(self):
+        """Hunger, undead that rise, a storm that comes: each system that lives in OnHeartbeat of the module did nothing in Play"""
+        self.beating('void main() { SetLocalInt(GetModule(), "n", GetLocalInt(GetModule(), "n") + 1); SpeakString("beat " + IntToString(GetLocalInt(GetModule(), "n"))); }')
+        self.play()
+        said = [one for one in self.words(self.play(["waits", 20])) if "beat" in one]
+        self.assertEqual(len(said), 3, said)
+        self.assertEqual(len([one for one in self.words(self.play(["waits", 13])) if "beat" in one]), 2)
+
+    def test_a_script_that_another_one_hangs_somewhere_runs(self):
+        """SetEventScript changed nothing in Play, and GetEventScript was a question to the user"""
+        self.beating('''void main() {
+    object oCat = GetObjectByTag("CAT");
+    int nEvent = GetCurrentlyRunningEvent();
+    if (nEvent == 5010) SpeakString("I fall");
+    else if (nEvent == 5004) SpeakString(GetDamageDealtByType(64) > 0 ? "It burns" : "Only steel");
+    else { SetEventScript(oCat, 5010, "does"); SetEventScript(oCat, 5004, "does"); SpeakString("now " + GetEventScript(oCat, 5010)); }
+}''')
+        key = next(key for key, one in self.world().places.items() if one.tag == "CAT")
+        said = self.play(["fights", key, 5, 4, 0, True])
+        words = self.words(said)
+        self.assertTrue(any("now does" in one for one in words) and any("Only steel" in one for one in words) and any("I fall" in one for one in words), words)
+        self.assertTrue(any(one["words"] == "Does your weapon deal divine damage?" for one in said["asked"]), said["asked"])
+
+    def test_who_will_rise_lies_there_long_enough_to_be_stopped(self):
+        """Undead that rise ten seconds after they fell rose within the same deed: nobody could use a stake on them, for there was no time at which they lay there"""
+        self.beating('''void main() {
+    object oCat = GetObjectByTag("CAT");
+    if (GetCurrentlyRunningEvent() == 5010) { DelayCommand(1.0, SpeakString("I fall")); DelayCommand(10.0, SpeakString("I rise")); }
+    else if (GetEventScript(oCat, 5010) != "does") { SetEventScript(oCat, 5010, "does"); SetIsDestroyable(FALSE, TRUE, TRUE, oCat); }
+}''')
+        key = next(key for key, one in self.world().places.items() if one.tag == "CAT")
+        said = self.words(self.play(["fights", key, 5, 4, 0, True]))
+        self.assertEqual((any("I fall" in one for one in said), any("I rise" in one for one in said)), (True, False), said)
+        self.assertTrue(any("I rise" in one for one in self.words(self.play(["waits", 12]))))
+
+    def test_who_stands_near_is_no_question(self):
+        """"Is there another creature near it?", "Appearance type (Zombie)": it stands in the module what they are, and whether they are dead Play knows as well"""
+        self.beating("""void main() {
+    object o = GetNearestCreature(0, 6, GetFirstPC(), 1, 4, TRUE);
+    SpeakString(GetName(o) + " of " + IntToString(GetAppearanceType(o)) + " " + GetSubRace(o) + "."); }""")
+        self.now["hall.git"] = test_playthrough.rooms(**{"Creature List": [test_playthrough.thing("CAT", 7, FirstName=test_playthrough.in_words("Tom"), Race=gff.Byte(8)),
+            test_playthrough.thing("MAN", 8, FirstName=test_playthrough.in_words("Udo"), Race=gff.Byte(6), Appearance_Type=gff.Word(288), Subrace=gff.CExoString("Vampire"))]})["hall.git"]
+        self.play()
+        said = self.play(["waits", 7])
+        self.assertTrue(any("Udo of 288 Vampire." in one for one in self.words(said)), self.words(said))
+        self.assertEqual([one["words"] for one in said["asked"] if "gold" not in one["words"]], [])
+
+    def test_a_click_is_no_word_that_somebody_listens_for(self):
+        """Each shop that opens with a click stayed shut in Play: a script asked for the number of the word that was heard, and got 0, as if somebody had said something"""
+        self.script('void main() { if (GetListenPatternNumber() == -1) SpeakString("A click"); else SpeakString("A word"); }')
+        self.now["hall.git"] = test_playthrough.rooms(**{"Creature List": [test_playthrough.thing("CAT", 7, FirstName=test_playthrough.in_words("Tom"), ScriptDialogue=gff.ResRef("does"))]})["hall.git"]
+        said = self.play(["uses", "hall/creature/0", 5, 4])
+        self.assertIn("Tom says: A click", self.words(said))
+        self.assertFalse(any("pattern" in one["words"].lower() for one in said["asked"]), said["asked"])
+
+    def world(self):
+        return playthrough.Played(self.now, self.now.get)
+
     def test_time_goes_on_with_what_they_do_meanwhile(self):
         self.script(SAILS)
         self.uses()

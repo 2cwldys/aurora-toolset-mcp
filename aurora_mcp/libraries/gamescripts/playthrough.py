@@ -34,7 +34,7 @@ NOISES = {"gold": "it_coins", "item": "it_pickup", "journal": "gui_journaladd", 
 MOST_HEARD = 12  # sounds that one deed brings
 JUMPS = 6  # areas through which scripts lead somebody with one deed, and so many times things that were got bring others
 EVENTS = {  # what hangs where, and how the constants for GetCurrentlyRunningEvent() end
-    "module": {"Mod_OnModLoad": "MODULE_LOAD", "Mod_OnClientEntr": "CLIENT_ENTER", "Mod_OnAcquirItem": "ACQUIRE_ITEM", "Mod_OnActvtItem": "ACTIVATE_ITEM", "Mod_OnPlrDying": "PLAYER_DYING", "Mod_OnPlrDeath": "PLAYER_DEATH", "Mod_OnSpawnBtnDn": "RESPAWN_BUTTON_PRESSED"},
+    "module": {"Mod_OnModLoad": "MODULE_LOAD", "Mod_OnHeartbeat": "HEARTBEAT", "Mod_OnClientEntr": "CLIENT_ENTER", "Mod_OnAcquirItem": "ACQUIRE_ITEM", "Mod_OnActvtItem": "ACTIVATE_ITEM", "Mod_OnPlrDying": "PLAYER_DYING", "Mod_OnPlrDeath": "PLAYER_DEATH", "Mod_OnSpawnBtnDn": "RESPAWN_BUTTON_PRESSED"},
     "area": {"OnEnter": "ENTER", "OnExit": "EXIT"}, "store": {"OnOpenStore": "OPEN", "OnStoreClosed": "CLOSE"}, "encounter": {"OnEntered": "OBJECT_ENTER"},
     "trigger": {"ScriptOnEnter": "OBJECT_ENTER", "ScriptOnExit": "OBJECT_EXIT", "OnClick": "CLICKED", "OnTrapTriggered": "TRAPTRIGGERED"},
     "creature": {"ScriptSpawn": "SPAWN_IN", "ScriptDialogue": "DIALOGUE", "ScriptAttacked": "MELEE_ATTACKED", "ScriptDamaged": "DAMAGED", "ScriptDeath": "DEATH"},
@@ -46,6 +46,7 @@ TURNS, PATIENT = 60, 600.0  # so often time is stopped with one deed because the
 VEILS = {"FadeToBlack": True, "BlackScreen": True, "FadeFromBlack": False, "StopFade": False}  # {what a script calls: whether the screen of the player is dark then}
 LATER = 1.0  # seconds: who is gone only then still says the next line
 LEADS_TO = {None: ("waypoint", "door"), 1: ("door",), 2: ("waypoint",)}  # LinkedToFlags: what is meant by LinkedTo
+BEAT = 6.0  # seconds from one heartbeat of the module to the next
 HOSTILE = 1  # the faction of the enemies in each module
 
 
@@ -81,6 +82,7 @@ class Played(Wounded, Comrades, World):
         self.stocked, self.targets = set(), {}
         self.purse, self.rung = (0, 0), set()  # what the player had at the last look, and what of it was heard since the last deed
         self.got = self.taken = None  # the item of which the module's OnAcquireItem or the OnDisturbed of a chest is told: (it, from whom)
+        self.hooks = {}  # {(number of the one, number of the event): the script that another script has put there}
         self.used = None  # the item of which the module's OnActivateItem is told: (it, at whom or None)
 
     def row(self, one):
@@ -92,6 +94,33 @@ class Played(Wounded, Comrades, World):
         """The same of the module itself or of an area, too, with the names of its scripts"""
         file = {"module": "module.ifo", "area": f"{one.resref}.are"}.get(one.kind)
         return self.row(one) if not file else fields_in(bytes(self.files[file])) if file in self.files else {}
+
+    def number_of(self, one, field):
+        """The number that a script knows for what happens at this field, 0 if it has none"""
+        return self.known.get(f"EVENT_SCRIPT_{one.kind.upper()}_ON_{EVENTS.get(one.kind, {}).get(field, '')}", 0)
+
+    def script_at(self, one, field):
+        """The script that hangs in this field now: what the module has there, unless a script has changed it meanwhile"""
+        return str(self.hooks.get((one.number, self.number_of(one, field)), self.settings(one).get(field)) or "").lower()
+
+    def _SetEventScript(self, its, who, event, script):
+        if not (one := self.everyone.get(who)):
+            return 0
+        self.hooks[one.number, event] = script
+        return 1
+
+    def _GetEventScript(self, its, who, event):
+        if not (one := self.everyone.get(who)):
+            return ""
+        field = next((field for field in EVENTS.get(one.kind, {}) if self.number_of(one, field) == event), "")
+        return self.hooks.get((one.number, event), str(self.settings(one).get(field) or "") if field else "")
+
+    def beats(self):
+        """The heartbeat of the module, if it has one of its own"""
+        script = self.script_at(self.module, "Mod_OnHeartbeat")
+        if f"{script}.ncs" in self.files:
+            with self.at_event(self.module, "HEARTBEAT", own=True):
+                self.runs(script, self.module)
 
     def is_so(self, one, what):
         """Whether a door or a chest is "open" or "locked" now"""
@@ -325,6 +354,39 @@ class Played(Wounded, Comrades, World):
         rows = fields_in(bytes(self.files["repute.fac"])).get("RepList", ()) if "repute.fac" in self.files else ()
         side = int(self.row(one).get("FactionID", 2) or 0)
         return next((int(row.get("FactionRep", 100)) <= 10 for row in rows if int(row.get("FactionID1", -1)) == 0 and int(row.get("FactionID2", -1)) == side), side == HOSTILE)
+
+    def _GetRacialType(self, its, who):
+        one = self.everyone.get(who)
+        return int(self.row(one).get("Race", 6) or 0) if one and one.kind == "creature" and one is not self.player else self.known.get("RACIAL_TYPE_HUMAN", 6) if one is self.player else self.known.get("RACIAL_TYPE_INVALID", 28)
+
+    def _GetListenPatternNumber(self, its):
+        """A player who clicks on somebody says no word that they listen for: -1, and by that a script tells a click from what is spoken aloud"""
+        return -1
+
+    def _GetAppearanceType(self, its, who):
+        one = self.everyone.get(who)
+        return int(self.row(one).get("Appearance_Type", 6) or 0) if one and one.kind == "creature" and one is not self.player else self.known.get("APPEARANCE_TYPE_HUMAN", 6) if one is self.player else self.known.get("APPEARANCE_TYPE_INVALID", -1)
+
+    def _GetSubRace(self, its, who):
+        one = self.everyone.get(who)
+        return str(self.row(one).get("Subrace") or "") if one and one.kind == "creature" and one is not self.player else ""
+
+    def _GetNearestCreature(self, its, first, value, who=0, n=1, *more):
+        """Who stands there is known here, and so are their race and whose enemies they are. Whoever is dead doesn't count, unless a script asks for them"""
+        wants = {what: how for what, how in zip((first, *more[::2]), (value, *more[1::2])) if what != -1}
+        race, player, side, alive, sees = (self.known.get(f"CREATURE_TYPE_{name}", -9 - n) for n, name in enumerate(("RACIAL_TYPE", "PLAYER_CHAR", "REPUTATION", "IS_ALIVE", "PERCEPTION")))
+        near = self.everyone.get(who) or self.me
+        if {*wants} - {race, player, side, alive, sees} or not near.area or player in wants and n == 1:
+            return super()._GetNearestCreature(its, first, value, who, n, *more)
+
+        def fits(one):
+            if player in wants and (one is self.player) != bool(wants[player]) or race in wants and self._GetRacialType(its, one.number) != wants[race]:
+                return False
+            if side in wants and (self.is_foe(one) != self.is_foe(near)) != (wants[side] == self.known.get("REPUTATION_TYPE_ENEMY", 1)):
+                return False
+            return wants.get(alive, 1) not in (0, 1) or self.is_dead(one) != bool(wants.get(alive, 1))
+        those = sorted((one for one in self.everyone.values() if one.kind == "creature" and one is not near and not one.gone and one.area is near.area and fits(one)), key=lambda one: math.dist(one.at, near.at))
+        return those[n - 1].number if 0 < n <= len(those) else NOBODY
 
     def answer(self, its, given, words):
         """Who plays here comes in plain clothes, and nobody has to be asked for each slot"""
@@ -568,6 +630,8 @@ class Game(Fights):
         """They do nothing for so many seconds"""
         world = self.world
         world.goes_on, world.until = True, world.now + max(0.0, min(float(long), PATIENT))
+        for n in range(1, int((world.until - world.now) / BEAT) + 1):
+            world.wait(n * BEAT, world.beats, world.module, None)
         self.flows()
         world.goes_on = bool(world.waits)
 
@@ -642,7 +706,7 @@ class Game(Fights):
     def hangs(self, one, name, own=False):
         """What the module has in this field of somebody, of a thing, of an area or of itself. A script can ask which event it is, and many of ours do: one script for all that happens to somebody"""
         with self.world.at_event(one, EVENTS[one.kind][name], own):
-            return self.run(self.world.settings(one).get(name), one, own)
+            return self.run(self.world.script_at(one, name), one, own)
 
     def run(self, script, me, own=False):
         """A script that hangs somewhere. own: only if the module brings it along, for what the game's own do there changes nothing that is played here -> whether it was there"""

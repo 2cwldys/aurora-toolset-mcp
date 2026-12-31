@@ -2345,6 +2345,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **Three systems of a module did nothing in Play, and each shop that a click opens stayed shut** (`gamescripts/playthrough.py`): the module's own OnHeartbeat never ran there, a script that another
+  one hangs somewhere (`SetEventScript`) was forgotten, and a click was a word that somebody listens for (`GetListenPatternNumber` is -1 for a click, and an unknown number is 0). Who stands near, of
+  what race and look they are, and what kind of damage a script has done were questions to the user, though the module says it. And whoever rises ten seconds after they fell rose within the same deed:
+  nobody could use a stake in between. A system is played through from its first to its last step before it is called done, as a player would: buy the stake, fight, use it, wait. Tests:
+  `test_playtime.Longer`.
 - **Who walks to something is on the way.** "A maid walks to the well" named one place, a round needs two, and so nothing was understood and she stood somewhere. One place is enough now: she goes
   there from the far side of the place, and back. Who does something else there, "walks to the bar and drinks", does only that.
 - **What no hand can hold stands beside them.** `make_person` says of "a maid with a bucket" that nobody in the game can hold one, and that it can stand beside her. In a wish nobody took up that hint,
