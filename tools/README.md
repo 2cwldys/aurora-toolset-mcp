@@ -1,6 +1,6 @@
 # What you can fetch besides
 
-You don't need any of this. The Aurora toolset MCP works as it is. These six things of other people make it better at something, and each is one yes away.
+You don't need any of this. The Aurora toolset MCP works as it is. These seven things of other people make it better at something, and each is one yes away.
 
 | | What it does for you | Get it with | Download | Made by |
 |---|---|---|---|---|
@@ -9,21 +9,22 @@ You don't need any of this. The Aurora toolset MCP works as it is. These six thi
 | 🎻 **Real instruments** | Music that is made from your words is played by recorded instruments: a fiddle, a harp, horns, an organ. Without them it is computed | `install_instruments.cmd` | 32 MB | [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) by [S. Christian Collins](http://www.schristiancollins.com) (his own licence: free for any music, private or commercial) |
 | 🌙 **Moonglow** | A second toolset looks over your module and names what is missing or can't be right, without opening a window. Say *"check it with Moonglow"*, or `install_moonglow.cmd --try "MY MODULE"` | `install_moonglow.cmd` | 63 MB | [Moonglow toolset](https://github.com/jadzziaa/moonglow-toolset) (GPLv3) |
 | 🎙️ **Hex** | Speak where you would type: press the microphone beside a box, and what you say stands there as text. You read it, change it and send it yourself | `install_hex.cmd` | 35 MB, and its speech model, for English 731 MB, which it fetches itself right after its setup | [Hex](https://github.com/anomalyco/hex) by anomalyco (MIT) |
+| 👑 **Nim** | Builds two projects for people who work with teams and git: [nasher](https://github.com/squattingmonk/nasher), which makes a module out of a folder of text files, and the programs of [neverwinter.nim](https://github.com/niv/neverwinter.nim), which read and write the files of the game. Both are built from the copies in [submodules](../submodules), so an update of theirs is an update here | `install_nim.cmd` | 108 MB, and a few small packages. The build takes some minutes | [Nim](https://nim-lang.org) (MIT) with the C compiler [MinGW-w64](https://www.mingw-w64.org) (GPLv3, with an exception for what it builds) |
 | 🪟 **Node.js** | Runs the window of our own toolset, `toolset.cmd`. Only for a computer that has no Node.js 22 or newer: `toolset.cmd` asks for it by itself then | `install_node.cmd` | 36 MB | [Node.js](https://nodejs.org) (MIT) |
 
 ## Three ways to get one
 
 1. **Just say so.** Turn on *Image help*, *Natural voices* or *Real instruments* on the preview page, or tell your agent. It names the size, asks once, and fetches the program while you go on talking. *Voice input* stands there, too; for that one only you press the button, not your agent.
 2. **Double-click its script** in this folder (two are in `local_agent`, too: `setup_stable_diffusion.cmd` for the painter, `setup_hex.cmd` for Hex). It names the size and where it comes from, asks once, then downloads. What was cut off goes on where it was.
-3. **On Linux** run the script with the same name and `.sh`, or `linux/aurora.sh extras actors`. They work through Wine, and nobody has tried that on a real Linux desktop yet: [tell us how it went](https://github.com/2cwldys/aurora-toolset-mcp/issues). Hex is the exception: there you install it as [its page](https://github.com/anomalyco/hex#downloads) says, and it is found by itself.
+3. **On Linux** run the script with the same name and `.sh`, or `linux/aurora.sh extras actors`. They work through Wine, and nobody has tried that on a real Linux desktop yet: [tell us how it went](https://github.com/2cwldys/aurora-toolset-mcp/issues). Hex is an exception: there you install it as [its page](https://github.com/anomalyco/hex#downloads) says, and it is found by itself. Nim is the other one: there it comes from your package manager or from [choosenim](https://github.com/nim-lang/choosenim).
 
 Each script knows the same words:
 
 | | |
 |---|---|
 | `install_voices.cmd --yes` | downloads without asking |
-| `install_voices.cmd --try "Welcome, traveler!"` | uses it once, to see whether it works. The painter paints these words, the instruments play a tune of them, Moonglow checks the module that you name, and Hex writes down a recording that you name |
-| `install_voices.cmd --newer` | looks for a newer program now |
+| `install_voices.cmd --try "Welcome, traveler!"` | uses it once, to see whether it works. The painter paints these words, the instruments play a tune of them, Moonglow checks the module that you name, Hex writes down a recording that you name, and Nim starts the program that you name: `install_nim.cmd --try "nasher --version"` |
+| `install_voices.cmd --newer` | looks for a newer program now. Nim, nasher and neverwinter.nim get theirs with an update of this project |
 | `install_voices.cmd --remove` | asks once, then deletes all of it. For Hex it says where Windows does that |
 
 `runtime\python.exe tools\extras.py` shows which of them you have.

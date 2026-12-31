@@ -1,0 +1,9 @@
+{
+  "what": "What extra_nim.py fetches, with its size and its checksum (SHA-256) from its makers' own list: https://nim-lang.org/download/FILE.sha256. The archive with the C compiler unpacks with the tar.exe of Windows.",
+  "about": "the language Nim (MIT) with its C compiler MinGW-w64 (GPLv3 with the exception for what it builds)",
+  "ready": "nasher and the programs of neverwinter.nim are built out of submodules/ now. Try: install_nim.cmd --try \"nasher --version\"",
+  "repository": "nim-lang/Nim",
+  "version": "2.4.4",
+  "program": {"file": "nim-2.4.4_x64.zip", "size": 45707842, "checksum": "72e44ea4d7e8f93211aa5e4e3f339eda1404f0d557691cf1934aac89e99909ea"},
+  "compiler": {"file": "mingw64.7z", "size": 62290033, "checksum": "04a535d1e0880364ca9609713744f1a9a36835c4ced834cf435c4dc4eca2159a"}
+}

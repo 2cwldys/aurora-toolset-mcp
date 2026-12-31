@@ -5,6 +5,7 @@
     voices      the same without one: smaller and calmer
     instruments a band of real, recorded instruments, for music from words
     moonglow    another toolset for the same modules: it checks what was built, without a window
+    nim         builds nasher and the programs of neverwinter.nim, for modules in git and for the files of the game
     node        Node.js, which runs the window of our own toolset. Only for a computer that has none
     hex         writes down what you say, so you can speak where you would type. Its own setup puts it into Windows
 
@@ -14,7 +15,7 @@
     extras.py NAME --try WORDS         uses it once, to see whether it works
     extras.py NAME --remove [--yes]    asks once, then deletes all of it
 
-install_pictures.cmd, install_voices.cmd, install_instruments.cmd, install_moonglow.cmd, install_node.cmd and install_hex.cmd are the same with one name less to type, and .sh for Linux.
+install_pictures.cmd, install_voices.cmd, install_instruments.cmd, install_moonglow.cmd, install_nim.cmd, install_node.cmd and install_hex.cmd are the same with one name less to type, and .sh for Linux.
 What is fetched stands in extra_NAME.json: each file with its address, its size and its checksum, so nobody can put something else into its place. Nothing but Hex is installed into the system, and nothing you
 say or build is sent anywhere. The program is kept up to date by itself. A model only changes with an update of this project, for another one paints or speaks otherwise."""
 import argparse
@@ -57,7 +58,7 @@ class Piece(NamedTuple):
 
     @property
     def packed(self):
-        return self.name.endswith((".zip", ".whl"))
+        return self.name.endswith((".zip", ".whl", ".7z"))
 
 
 def asked(url):
@@ -80,6 +81,9 @@ def unpacked(archives, folder, leaves=""):
     fresh = folder.with_name(folder.name + ".partial")
     shutil.rmtree(fresh, ignore_errors=True)
     for archive in archives:
+        if Path(archive).suffix == ".7z":
+            opened_by_windows(archive, fresh)
+            continue
         with zipfile.ZipFile(archive) as packed:
             packed.extractall(fresh, [name for name in packed.namelist() if not leaves or not re.match(leaves, name)])
             for one in packed.infolist() if os.name != "nt" else ():
@@ -87,6 +91,15 @@ def unpacked(archives, folder, leaves=""):
                     (fresh / one.filename).chmod(0o755)
     shutil.rmtree(folder, ignore_errors=True)
     fresh.rename(folder)
+
+
+def opened_by_windows(archive, folder):
+    """A .7z, for which Python has nothing: Windows has a program of its own that opens it"""
+    folder.mkdir(parents=True, exist_ok=True)
+    tar = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "tar.exe"
+    done = turns.run([str(tar), "-xf", str(archive), "-C", str(folder)], f"unpacking {Path(archive).name}", kind=turns.SMALL) if tar.is_file() else None
+    if done is None or done.returncode:
+        raise Problem(f"{Path(archive).name} can't be unpacked here: {(done.stderr.strip()[:300] if done else '') or 'this Windows has no tar.exe. It came with an update of Windows 10 in 2018'}")
 
 
 class Extra:

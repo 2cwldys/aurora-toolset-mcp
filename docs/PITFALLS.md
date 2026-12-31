@@ -3748,6 +3748,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **Settings that one program should find would have been seen by all.** `os.environ` changed around a call, and put back behind it, holds for the whole server meanwhile: another tool that runs just
+  then would look for the user's settings in `tools/nim`. `turns.run(..., around={...})` gives them to that program alone.
+- **nimble refuses its list of packages for a certificate, and a flag would turn the check off.** It goes by its own list of certificates, which grows old. Never `--noSSLCheck`: Python fetches
+  `packages_official.json` with the certificates of Windows and lays it where nimble looks for it. On its command line `blarg >= 0.1.0` is `blarg@>= 0.1.0` in one word, and `glob#ab6087b` is
+  `glob@#ab6087b`. A package that asks for something that lies in `submodules/` (nwnt wants neverwinter.nim) brings a second one from the internet and builds all of it: fetch only its text
+  (`AS_IT_IS`).
+- **A program that is built here finds none of its packages, though they lie there.** "cannot open file: taskpools": the settings of neverwinter.nim say `--noNimblePath`, which turns the search for
+  packages off, and that wins over a `--nimblePath` on the command line. Name each package folder with its own `--path`, as nimble does (`tools/extra_nim.py`, `shelves`).
 - **"Spawn a wolf by Ana" broke off, though each test of it was green** (`dmseat.py: names`): the tests handed in their own list of names, so nobody ever read one out of an open module, and that part
   asked the wrong reader. The kept result found it in its first minute. What a tool gathers by itself needs one test that lets it gather, on a module on paper (`test_dmseat.py: Names`). In the same
   words "a torch and 5 potions" was one thing with a long name.
