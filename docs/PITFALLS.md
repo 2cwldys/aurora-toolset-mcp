@@ -1345,6 +1345,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **Where the place ends and who is there begins.** "In the cellar giant rats live" has no number and no article between the two, and one person called "the cellar giant rats" was made.
+  `whoswho.THERE_FIRST` knows the words for places and puts a comma between them. A place that stands before the next one, "and in the yard, children play", is the next one's (`cast.PLACED_FIRST`),
+  and no joint stays behind the deed when a place is put there.
 - **A plural noun can look like what somebody does.** "A woman with gray braids" braided something, a mummy "in white bandages" bandaged, and "a witch with long nails sits" nailed. Behind "with", "in"
   and "of" such a word is what they have, as long as no article stands before it and nothing follows that one could do it to (`mimes.PLURAL`, `WITH`, `GOES_ON`). The other way round "cuts bread" and
   "combs wool" were no deeds, for these have neither an article nor a plural (`mimes.MASS`). - **What a thing holds can say what it is.** "A rack" is nothing that a room could get, "a rack with

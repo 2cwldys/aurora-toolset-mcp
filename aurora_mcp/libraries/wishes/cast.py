@@ -146,7 +146,7 @@ def plainer(line):
     line = re.sub(r"\bguard(s?)\s+the\s+(?:way|path|road|passage|entrance|exit)s?(?:\s+(?:to|out|in|into)\b.*)?$", r"guard\1 the exit", line, flags=re.I)
     line = re.sub(r"\bguard(s?)\s+the\s+(?=(?:trader|king|queen|lord|lady|man|woman|prisoner|merchant|husband)\b)", r"stand\1 beside the ", line, flags=re.I)
     if re.match(r"(?:[A-Z][\w' ]*:\s*)?(?:an?|the|one)\s", line, re.I):  # one of three who "stand beside him"
-        line = re.sub(r"(?<!^a )(?<!^A )(?<!^the )\b(stand|sit|wander|walk|sleep|lie|wait|guard(?=\s+(?:the|an?|it|him|her|his|them|their|both|each|every)\b)|patrol|kneel|work|rest)(?=\s|$)(?!\s+on the wall)", lambda hit: hit[1] + "s", line, count=1)
+        line = re.sub(r"(?<!^a )(?<!^A )(?<!^the )\b(stand|sit|wander|walk|sleep|lie|wait|guard(?=\s+(?:the|an?|it|him|her|his|them|their|both|each|every)\b)|patrol|kneel|work|rest)(?=\s|$)(?!\s+on the wall)", lambda hit: hit[1] if re.match(r"the\s", line, re.I) and re.search(r"(?:(?<!s)s|men|children|people)\s$", line[:hit.start()]) else hit[1] + "s", line, count=1)  # "the soldiers sleep"
     line = re.sub(r"(\b(?:in|at|into)\s+the\s+[\w-]+)\s+(?:beside|next to|near|behind|above|below)\s+the\s+[\w-]+", r"\1", line)  # "in the kitchen beside the hall" says where the kitchen is
     line = re.sub(r"(\b(?:beside|behind|at)\s+the\s+[\w-]+)\s+(?:in front of|before|behind|near|beside|next to)\s+(?:the|an?)\s+[\w-]+", r"\1", line)  # one place is enough: "beside the cauldron in front of the hut"
     line = re.sub(r"\bsit(s?)\s+at\s+desks?\b", r"sit\1 at the desks", line)
@@ -342,7 +342,7 @@ def figures(wish, folk, talks=(), things=(), played=()):
                 text = f"{trimmed(text)}{'' if re.search(rf'{chr(92)}b{DOES}{chr(92)}b', text, re.I) else ' stands' if many == 1 else ' stand'} in the {which[0]} {room}"
                 lead = None
             inside = lead and ROOMS.search(lead[1]) and not re.match(r"(?:corner|middle|cent(?:er|re))\b", lead[1], re.I)
-            text += f" in the {lead[1]}" if inside else ""
+            text = f"{trimmed(text)} in the {lead[1]}" if inside else text
             its = re.split(rf"(?=,?\s+and\s+(?:an?|the|{NUMBER.pattern})\s)", trimmed(text)[len(said):], maxsplit=1, flags=re.I)[0]  # "... a woman prays, and a banner hangs at the wall": the wall isn't hers
             bare = re.sub(rf"^\s+(?:in|with|wearing)\s+(?:an?|his|her)\s+(?:(?!{DOES}\b)[\w-]+\s+){{1,4}}(?={DOES}\b)", " ", its, flags=re.I)  # "behind the stalls a thief in a gray hood waits": what they wear is no other place
             if lead and not inside and not AT_HIS_FEET.match(wish, end) and (at := re.search(rf"\b(?:{furniture.NEXT_TO}|on|at|under|near|by(?=\s+the\s+(?!(?:way|time|hour|light|hand|name|order|thousands?|dozens?)\b))|beside|behind|around|before|{furniture.TO_A_SIDE}|in(?=\s+the\s+(?:corner|middle|cent(?:er|re))\b))\s+the\s+(?!(?:first|second|third|next|last|same|other|morning|evening|night|day|afternoon|weekend|moment|end(?!\s+of\s+the))\b)[^,]+", lead[0], re.I)) and re.match(rf"(?:\s*,\s+(?:whose|who|that)\s[^,.;:]*,)?\s+{DOES}\b", bare, re.I) \
@@ -591,7 +591,7 @@ def room_meant(wish, at):
     return next((one["room"] for one in reversed([*ORDERED.finditer(wish, 0, at)]) if ROOMS.search(one["room"])), "")
 
 
-PLACED_FIRST = re.compile(r"(?:[;,:]|\b(?:and|while|but)\b)\s*(?P<place>(?:by|at|on|in|under|near|beside|behind|around|before|next to|in front of)\s+(?:the|an?|his|her|their)\s+(?:(?!(?:and|or|who|that|with|of)\b)[\w'’-]+\s+){1,3}?),?\s*$", re.I)  # "and by the well an old man sleeps"
+PLACED_FIRST = re.compile(r"(?:[;,:]|\b(?:and|while|but)\b)\s*(?P<place>(?:by|at|on|in|under|near|beside|behind|around|before|next to|in front of)\s+(?:the|an?|his|her|their)\s+(?:(?!(?:and|or|who|that|with|of)\b)[\w'’-]+\s+){0,2}?(?!(?:and|or|who|that|with|of)\b)[\w'’-]+),?\s*$", re.I)  # "and by the well an old man sleeps"
 ASIDE = re.compile(rf"(?:^|[,;:]|\b(?:and|while|but)\b)\s*(?P<place>(?:on|at|{furniture.TO_A_SIDE})\s+the\s+{furniture.UNNAMED}(?:\s+of\s+the\s+[\w'’-]+)?(?:\s*,)?|{furniture.LIES}{furniture.OF_ROOM})\s*$", re.I)
 TURNED = re.compile(rf"(?:^|[,;:]|\b(?:and|where))\s*(?P<place>there|here|(?:(?:right|just|deep)\s+)?(?:{furniture.TO_A_SIDE}|{furniture.NEXT_TO}|in front of|on top of|next to|in|on|at|behind|beside|under|near|before|by|around|among|against|inside|between|above|below)\s+[\w'’-]+(?:\s+(?!and\b)[\w'’-]+){{0,4}}?)\s+(?P<does>{demands.STANDS})\s+$", re.I)
 # "With a dog beside him" is his own, but of "with bows stand behind him" only the bows are theirs, and where they stand is somebody else's

@@ -40,6 +40,14 @@ def every(line):
 
 
 class Settled(unittest.TestCase):
+    def test_who_is_there_without_a_number(self):
+        """"In the cellar giant rats live" was one person called "the cellar giant rats", "children" were one who plays, and the soldiers of "the soldiers sleep there" sleeps"""
+        for wish, lines in (("A house. In the cellar giant bears live.", ["two giant bears live in the cellar"]), ("A house. On the roof trolls sit.", ["two trolls sit on the roof"]), ("In the hall grumpy cooks work.", ["two grumpy cooks work in the hall"]), ("A fort. At the gate three old guards stand.", ["three old guards stand at the gate"]), ("A fort. At the gate guards stand.", ["two guards stand at the gate"]),
+                            ("In the hall soldiers drink and in the yard children play.", ["two soldiers drink in the hall", "two children play in the yard"]), ("In the kitchen cooks work, and on the stairs two boys play.", ["two cooks work in the kitchen", "two boys play on the stairs"]),
+                            ("In the kitchen a cook works, and in the hall, Tom sleeps.", ["a cook works in the kitchen", "Tom sleeps in the hall"]), ("A hall. The soldiers sleep there.", ["The soldiers sleep there"]), ("A hall. The guard sleeps there.", ["The guard sleeps there"]),
+                            ("Behind the bar a fat innkeeper stands.", ["Innkeeper: a fat innkeeper stands behind the bar"])):
+            self.assertEqual(self.lines(wish), lines, wish)
+
     def test_a_rack_with_spears_is_one_thing(self):
         """Furnish refused "a rack", and the spears were things of their own"""
         for wish, words in (("A hall. Two older pupils spar with each other beside a rack with spears.", "a rack with spears"), ("A hall. A guard stands beside a rack full of old swords and yawns.", "a rack full of old swords"), ("A hall. A rack with swords and axes stands at the wall.", "A rack with swords and axes")):
@@ -186,7 +194,7 @@ class Settled(unittest.TestCase):
         wish = "A prison with four cells. In the first cell sits a pickpocket who whistles, in the second an old knight who prays, the third is empty and its door stands open, and in the fourth something growls."
         self.assertEqual(self.lines(wish), ["a pickpocket who whistles sits in the first cell", "an old knight who prays in the second cell"])
         self.assertEqual([one.words for one in self.of(wish, "doing")], ["In the first cell sits", "whistles", "in the second", "prays"])
-        self.assertEqual(self.lines("In the first room two guards sleep, in the second a bard plays the lute and in the last sits a maid."), ["two guards sleep, in the first room", "a bard plays the lute in the second room", "a maid sits in the last room"])
+        self.assertEqual(self.lines("In the first room two guards sleep, in the second a bard plays the lute and in the last sits a maid."), ["two guards sleep in the first room", "a bard plays the lute in the second room", "a maid sits in the last room"])
         self.assertEqual(self.lines("A guard sleeps in the hall, and the gate stands open."), ["A guard sleeps in the hall"])
 
     def test_a_deed_belongs_to_who_does_it(self):

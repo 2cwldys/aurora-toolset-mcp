@@ -7,6 +7,7 @@ from typing import NamedTuple
 import cast
 import demands
 import groups
+import roomsense
 import whereto
 
 ONE = rf"(?!{cast.NO_NAME}\b)[A-ZÀ-Þ](?:[\w-]|['’](?!s\b))*[a-zà-ÿ]"
@@ -62,6 +63,11 @@ WHICH_FIRST = re.compile(rf"(?<=\b)(?:on|in|at|under|behind|beside|before)\s+(?:
 # "A gladiator stands in the arena with a trident": the weapon comes behind the place, and it is no "table with swords"
 ARMED_BEHIND = re.compile(rf"\b(?P<who>(?:{demands.FIRST})\s+(?:(?!(?:and|or|who|that|with|in|on|at|of|to|by|{cast.DOES})\b)[\w'’-]+\s+){{0,3}}?(?P<noun>[\w'’-]+))(?P<does>\s+(?:{cast.DOES}|fights?|spars?|trains?|duels?|practi[cs]es?)\b(?:(?!\b(?:with|and|who|that|while)\b)[^.,;:!?\n])*?)"
                           rf"(?P<arms>\s+with\s+(?:(?:an?|two|his|her|their|the)\s+)?(?:(?!(?:and|with|the)\b)[\w'’-]+\s+){{0,2}}?{cast.IN_HAND}(?:\s+and\s+(?:(?:an?|two)\s+)?(?:[\w'’-]+\s+)?{cast.IN_HAND})?)(?=\s*(?:[.,;!?\n]|$)|\s+and\s)", re.I)
+# "In the cellar giant rats live": without a number nobody knew where the place ends and who is there begins
+THERE_FIRST = re.compile(rf"(?:^|(?<=[.;!?\n:])|(?<=\b(?:and|but))|(?<=\bwhile))\s*(?P<where>(?:in|inside|at|on|behind|before|beside|near|by|under|around|outside|in front of|next to)\s+(?:the|its|his|her|their)\s+(?:(?!(?:and|or|of|with|a|an|the|who|that)\b)[\w'’-]+\s+){{0,2}}?"
+                         r"(?:" + roomsense.NOUN + r"|roofs?|gates?|walls?|yards?|courtyards?|squares?|streets?|bridges?|towers?|doors?|tables?|bar|corners?|gardens?|villages?|towns?|city|forests?|woods|rivers?|lakes?|ponds?|streams?|piers?|harbou?rs?|markets?|fields?|meadows?|camps?|arena|fires?|fireplace"
+                         r"|wells?|throne|altars?|shore|beach|decks?|ships?|stairs|steps|roads?|paths?|counters?|stalls?|tents?|huts?|houses?|pits?|cages?|islands?|ground|floors?|grass|mud|sand|snow|water|green|dungeons?|mines?|tunnels?|passages?|shadows?|dark|trees?|cliffs?|hills?|ruins?))"
+                         r"\s+(?P<who>(?:(?!(?:and|or|of|with|a|an|the|who|that|in|on|at)\b)[\w'’-]+\s+){0,3}?(?P<noun>[\w'’-]*(?:s|men|folk|children|people|mice)))(?=\s+(?!(?:and|or|of|with)\b)[a-z]+)", re.I)
 HOLDERS = re.compile(r"\b(?:racks?|tables?|chests?|walls?|shel(?:f|ves)|barrels?|box(?:es)?|crates?|shops?|stalls?|cabinets?|cases?|carts?|counters?|stands?|smithy|armou?ry)$", re.I)
 DEEDS = rf"(?!(?:hammers?|bows?|drums?|flutes?|lutes?)\b)(?:{cast.DOES}|is|are|hangs?|leads?)"
 WITH_THEM = re.compile(rf"\s+(?:with|in)\s+(?:(?!\b(?:who|that|which)\b)[^.,;:!?\n])+?(?=\s*(?:[.,;:!?\n]|$)|\s+and\s+(?:{demands.FIRST}|{DEEDS})\s"  # "with long swords in their hands", "in brown robes": as far as the next deed
@@ -112,6 +118,9 @@ def told(wish, somebody, beast=lambda noun: False):
     out = Told(wish, (*range(len(wish)),))
     for start, end, pieces in groups.each_apart(wish, somebody):  # "Mira wears a green dress, Jorin a blue coat", "Mira sits at the bar, Jorin at the table"
         out = out.put(start, end, *pieces)
+    for hit in [*THERE_FIRST.finditer(out.text)][::-1]:
+        if (somebody(hit["noun"].lower()) or beast(hit["noun"].lower())) and re.match(rf"\s+(?:{cast.DOES}|{demands.STANDS}|{demands.ACTS})\b", out.text[hit.end():], re.I):
+            out = out.put(hit.end("where"), hit.start("who"), ", two " if " " in hit["who"].strip() and not re.match(rf"{demands.FIRST}\s|(?:lots|dozens|plenty|few|all)\s", hit["who"], re.I) else ", ")  # "starving wolves" are two starving ones, and without a number the word before them was nobody's
     for hit in [*FEET_FIRST.finditer(out.text)][::-1]:
         if any(somebody(word) or cast.THERE_AT_HIS_FEET.fullmatch(word) for word in re.findall(r"[\w'’-]+", hit["who"].lower())):  # and not "at his side hangs a sword"
             out = out.put(*hit.span(), hit.span("who"), " ", hit.span("does"), " a", (hit.start("a") + 1, hit.end("a")), hit.span("place"))
