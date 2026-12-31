@@ -27,5 +27,6 @@ Ask *"what does nasher need here?"*, or give an AI the address https://2cwldys.g
 
 - Anvil, nasher, neverwinter.nim and nwn-dm-mcp are used where they lie, and the wiki can be read by programs
 - The Dungeon Master knows who stands in the open module, and gives several things at once
+- What the Dungeon Master is told means the same in nwn-dm-mcp
 
 <!-- together: the four came in one go, and the page about them is also what programs read first -->
