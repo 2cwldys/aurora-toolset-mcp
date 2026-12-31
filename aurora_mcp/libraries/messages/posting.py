@@ -26,7 +26,7 @@ HEARD = 20.0   # meters in which one reads what somebody says
 NEAR = 5.0     # meters to each side of a thing in the open where its text comes
 OURS = re.compile(rf"{TAG}\d|au_scene_at_|(?:text|scene): ", re.I)  # strips of ground for texts and cutscenes: nobody means them by a name
 ASKS = re.compile(r"^\W*(?:(?:please|can\s+you|tell\s+me|show\s+me)\s+)*(?:which|what|list|are\s+there|is\s+there|do\s+we\s+have|have\s+we|how\s+many)\b", re.I)
-GONE = re.compile(r"^\W*(?:please\s+)?(?:remove|delete|take\s+(?:away|out|off)|take(?=\s[^"']{1,60}\s(?:away|out|off)\W*$)|get\s+rid\s+of|drop|switch\s+off|turn\s+off|no\s+more)\b(?P<what>.*)", re.I | re.S)
+GONE = re.compile(r"^\W*(?:please\s+)?(?:remove|delete|take\s+(?:away|out|off)|take(?=\s[^\x22']{1,60}\s(?:away|out|off)\W*$)|get\s+rid\s+of|drop|switch\s+off|turn\s+off|no\s+more)\b(?P<what>.*)", re.I | re.S)
 CHANGES = re.compile(r"\b(?:change|replace|rewrite|reword|rephrase|correct)\b|\b(?:should|shall|must|let\s+it|make\s+it|make\s+them)\s+(?:now\s+)?(?:say|read)\b|\binstead\b", re.I)
 ALL = re.compile(r"\b(?:all|every|each|both)\b(?!\s+(?:(?:single\s+)?time|night|day|player|character|one\s+of\s+the\s+party|the\s+(?:time|players?)))|\btexts\b|\bmessages\b", re.I)
 A_ROOM = re.compile(r"^room\s+\d+$", re.I)

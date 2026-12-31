@@ -360,9 +360,14 @@ messages.turned = (row) => {
 };
 const reel = new Reel(world, messages, $('onscreen'));
 reel.turned = (row) => {
-  document.body.classList.toggle('reading', Boolean(row));
+  const back = document.activeElement === $('endfilm') || document.activeElement === document.body;
+  document.body.classList.toggle('filming', Boolean(row));
+  $('endfilm').hidden = !row;
+  if (row) $('endfilm').focus({ preventScroll: true });
   [...$('reels').querySelectorAll('button')].forEach((button, n) => button.setAttribute('aria-pressed', String(scene?.reels?.[n] === row)));
+  if (!row && back) $('reels').querySelector('button')?.focus({ preventScroll: true });
 };
+$('endfilm').addEventListener('click', () => reel.stop());
 addEventListener('keydown', (event) => { if (event.key === 'Escape' && reel.now) { event.stopPropagation(); reel.stop(); } }, true);
 const flags = new Flags(world, $('flags'), $('note'), (what, flag) => {
   untold = flags.all.length > 0;
