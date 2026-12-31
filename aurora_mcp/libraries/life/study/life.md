@@ -58,6 +58,7 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"And a fourth keeps watch"* | One more of those you spoke of |
 | *"Mira sits at the bar, Jorin at the table"* | Both sit. The second one does what the first one does, somewhere else |
 | *"The mayor stands on the stage"* | On the boards of a stage of your own, and players talk to them from below. Whoever goes away at night stands before it, for nobody gets down from there |
+| *"Six farmers stand before the stage"* | At its front, along all of its width, and they look at it |
 | *"A bard plays the lute"* | With free hands. A bard who only sits there has a rapier |
 | *"on the bridge", "next to the smithy", "on the green"* | Where in a village: the bridge is where the road crosses the stream, the smithy the place with the anvil, and the green the open middle between the houses |
 | *"by day ... at night sleeps in the inn"*, *"in the Old Mill"* | A day and a night place. The night may be in another area by its name, and if doors lead there, they walk |
