@@ -498,7 +498,7 @@ class PicturesOfTheToolset(unittest.TestCase):
         program = (ROOT / "docs" / "make_shots.py").read_text("utf-8")
         cuts = dict(re.findall(r'"(\w+)": \("(\w+)", ', program))
         self.assertGreater(len(cuts), 15)
-        pages = "".join(f.read_text("utf-8") for f in [*(ROOT / "aurora_mcp" / "study").glob("*.md"), ROOT / "README.md"])
+        pages = "".join(f.read_text("utf-8") for f in [*(ROOT / "aurora_mcp" / "study").glob("*.md"), *(ROOT / "aurora_mcp" / "libraries").glob("*/study/*.md"), ROOT / "README.md"])
         for name, screen in {**cuts, "turned": "turned"}.items():
             with self.subTest(name):
                 self.assertTrue((ROOT / "docs" / "images" / f"toolset_{name}.webp").is_file())
