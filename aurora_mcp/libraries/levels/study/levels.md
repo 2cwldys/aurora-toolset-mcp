@@ -75,6 +75,8 @@ It lists the containers with their items, scripts, locks and traps, and says whe
 
 *"The chest behind the altar holds the king's ring"* is work in the toolset window: the agent opens the chest's Inventory and puts the item in, and every player finds the same things. From a wish it needs no window: *"The blade lies in a chest behind the barrels"*, *"in the chest lies a letter"* and *"a locked chest holds 200 gold, and Pell has the key"* fill it with just that. A chest needs *Has Inventory* and *Usable*, and must not be *Static*, or nobody can open it. A lock takes a key tag, and a key item with that tag has to lie where players can reach it.
 
+**What somebody has on them** is said like this: *"Whoever kills Gorbag finds the key of the cage and a cursed axe on him"*, or *"the dead king drops 300 gold when he dies"*. It stays behind when they fall. A key locks what it is for: a door, a chest, or a cage with prisoners in it, whose front bars go away when somebody opens them with it. A cursed thing does harm, and whoever has taken it can't lay it down again.
+
 ## What is measured
 
 | What | The rule |

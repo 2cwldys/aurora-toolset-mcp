@@ -12,7 +12,10 @@ import creatures
 import demands
 import gfftree
 import hoard
+import itemeffects
+import keyholes
 import palette
+import reckoning
 import yardstick
 from demands import MISSING, THERE, Demand
 from meant import file_name
@@ -23,12 +26,17 @@ OWN = r"(?:an?|the)\s+(?P<magic>magic(?:al)?\s+)?(?P<kind>[a-z]+(?: [a-z]+)?)(?:
 VALUED = r"(?:an?|the)\s+(?P<look>[a-z-]+\s+)?(?P<thing>ring|amulet|necklace|crown|goblet|dagger|sword|blade|axe|hammer|mace|spear|bow|staff|wand|shield|helmet|helm|cloak|boots|belt|gloves|horn|cup)\b"
 LIKE = {"blade": "sword", "helm": "helmet", "cup": "goblet"}  # as the palette calls them
 PAPERS = r"(?:letter|note|deed|ledger|diary|contract|will|map|journal|book|spell ?book)"
-THINGS = rf"(?:(?P<many>\d+\s+)?gold(?: coins| pieces)?|(?:\d+\s+)?coins|gems?|jewels?|(?:an?|the)\s+(?:[a-z]+\s+)?{PAPERS}\b(?:\s+(?:that|which|from|to|about|of)\s+(?:(?!;)[^.;!?\n])+)?|(?:an?|the)\s+(?:key|potion|scroll)s?|potions|scrolls|{OWN}|{VALUED})"
+OPENS = keyholes.OPENS.replace("?P<lock>", "?:")
+THINGS = rf"(?:(?P<many>\d+\s+)?gold(?: coins| pieces)?|(?:\d+\s+)?coins|gems?|jewels?|(?:an?|the)\s+(?:[a-z]+\s+)?{PAPERS}\b(?:\s+(?:that|which|from|to|about|of)\s+(?:(?!;)[^.;!?\n])+)?|(?:an?|the)\s+(?:[a-z]+\s+)?{OPENS}|(?:an?|the)\s+(?:key|potion|scroll)s?|potions|scrolls|{OWN}|{VALUED})"
 OWNS = re.sub(r"\?P<\w+>", "?:", THINGS)
 HOLDS = re.compile(rf"(?:(?:an?|the|its|one)\s+)?(?P<lock>locked\s+)?(?P<box>{BOX})(?:\s+(?:beside|near|next to)\s+(?:the|an?)\s+(?P<by>(?:(?!holds?\b|has\b|with\b)[\w'-]+\s*)+?))?\s+(?:holds?|has|with|contains?)\s+(?P<list>{OWNS}(?:\s*(?:,\s*(?:and\s+)?|and\s+){OWNS})*)", re.I)
 KEY = re.compile(r"(?:[;,.]\s*(?:and\s+)?)?(?:the\s+)?(?P<who>(?:(?!has\b|carries\b)[\w'-]+\s+){1,4})(?:has|carries|holds)\s+(?:the|its)\s+key\b", re.I)
 HARDEST = re.compile(r"(?:[;,.]\s*(?:and\s+)?)?(?:the trap |that |the one )(?:of|at|by|before)\s+(?:the\s+)?(?P<at>(?:(?!is\b|shall\b)[\w'-]+\s+){1,5})(?:is|shall be)\s+(?:the\s+)?hardest(?:\s+(?:one|to find|of all))*", re.I)
 LISTED = re.compile(rf"{OWNS}(?:\s*(?:,\s*(?:and\s+)?|and\s+){OWNS})*", re.I)
+SEVERAL = rf"{OWNS}(?:\s*(?:,\s*(?:and\s+)?|and\s+){OWNS})*"
+THEM = r"(?:him|her|them|it|himself|herself|themselves)"
+BEARS = r"(?:has|have|carries|carry|keeps?|hides?)"
+ON_THEM = re.compile(rf"(?:^|(?<=[.;,!?]))\s*(?:and\s+)?(?P<who>(?:(?!{BEARS}\b|holds?\b)[\w'-]+\s+){{1,6}}){BEARS}\s+(?P<list>{SEVERAL})\s+(?:on|with)\s+{THEM}\b", re.I)
 AT_IT = 10  # meters between a door and its trap
 OWN_ONE = re.compile(OWN, re.I)
 GEMS = 3
@@ -51,6 +59,8 @@ def spoken_of(root, words, key="Creature List"):
 class Stash:
     """What is said of chests in a sentence for grade, and what is left of that sentence"""
     def __init__(self, what):
+        self.scripts, self.on_them = {}, [*ON_THEM.finditer(what)]
+        what = ON_THEM.sub(" ", what)
         self.holds, self.keys, self.hardest = [*HOLDS.finditer(what)], [], []
         rest = HOLDS.sub(" ", what)
         if self.holds:
@@ -59,19 +69,40 @@ class Stash:
         self.rest = re.sub(r"\s+", " ", re.sub(r"^[\s,.;]+|[\s,;]+$|\b(?:and|with)\s*$", "", rest)).strip() if self else what
 
     def __bool__(self):
-        return bool(self.holds or self.keys or self.hardest)
+        return bool(self.holds or self.keys or self.hardest or self.on_them)
+
+    def pockets(self, root, code, title, files, haks, level):
+        """What somebody has on them, and leaves behind when they fall -> ({file: bytes}, [what was done])"""
+        new, said = {}, []
+        for hit in self.on_them:
+            those = spoken_of(root, hit["who"])
+            if not those:
+                raise ValueError(f"Nobody in {title} is called {re.sub(r'^(?:the|an?) ', '', hit['who'].strip(), flags=re.I)!r}. make_person makes them. Nothing was changed.")
+            inside, told, more = [], [], []
+            for one in re.finditer(THINGS, hit["list"], re.I):
+                things, words = self.thing(one, code, files | new, haks, level, root)
+                inside += [ref for ref, _ in things]
+                new |= {f"{ref}.uti": data for ref, data in things if data}
+                told.append(words.split("\n")[0])
+                more += words.split("\n")[1:]
+            for one in those if re.match(r"(?:all|both|two|three|four|five|six|the \w+s)\b", hit["who"], re.I) else those[:1]:
+                have = [item for item in one.get("ItemList") or () if str(item.get("InventoryRes", item.get("TemplateResRef", ""))).lower() not in inside]
+                one["ItemList"] = gff.List([*have, *(gff.Struct(len(have) + n, InventoryRes=gff.ResRef(ref), Repos_PosX=gff.Word((len(have) + n) % 6), Repos_Posy=gff.Word((len(have) + n) // 6), Dropable=gff.Byte(1)) for n, ref in enumerate(inside))])
+                said.append(f"- {creatures.called(one)} has {', '.join(told)}. Whoever defeats them finds it")
+            said += more
+        return new, said
 
     def put(self, root, code, title, files, haks, level):
         """-> ({file: bytes} of new things, [what was done])"""
-        new, said, locked = {}, [], None
+        (new, said), locked = self.pockets(root, code, title, files, haks, level), None
         for hold in self.holds:
             box = self.box(root, hold, title)
             inside = []
             for one in re.finditer(THINGS, hold["list"], re.I):
-                things, told = self.thing(one, code, files | new, haks, level)
+                things, told = self.thing(one, code, files | new, haks, level, root)
                 inside += [ref for ref, _ in things]
                 new |= {f"{ref}.uti": data for ref, data in things if data}
-                said.append(told)
+                said.append(told.replace("\n  It", ". It").replace("\n", ". "))
             have = [one for one in box.get("ItemList") or ()]
             have = [one for one in have if str(one.get("InventoryRes", one.get("TemplateResRef", ""))).lower() not in {*inside}]
             box["ItemList"] = gff.List([*have, *(gff.Struct(len(have) + n, InventoryRes=gff.ResRef(ref), Repos_PosX=gff.Word(n % 8), Repos_Posy=gff.Word(n // 8)) for n, ref in enumerate(inside))])
@@ -128,7 +159,7 @@ class Stash:
         lock = [one for one in those if bool(int(one.get("Locked", 0))) == bool(hold["lock"])]
         return next((one for one in those if hold["lock"] and str(one.get("KeyName", ""))), None) or (lock or those)[-1]
 
-    def thing(self, one, code, files, haks, level):
+    def thing(self, one, code, files, haks, level, root=None):
         """-> ([(blueprint, its bytes if it is a new one)], in words)"""
         words, low = one[0], one[0].lower()
         draw = random.Random(f"{code} {low}")
@@ -163,7 +194,15 @@ class Stash:
                 base = min(rows, key=lambda row: row[3])
                 fields, ref = load_gff(yard.get(f"{base[0]}.uti"))[0], file_name(name)[:16]
                 fields["LocalizedName"], fields["Tag"], fields["TemplateResRef"], fields["Identified"] = creatures.text(name), gff.CExoString(ref.upper()), gff.ResRef(ref), gff.Byte(1)
-                return [(ref, written(fields))], f"{name}, like {base[1]}"
+                curse = cursed(fields, haks) if (one["look"] or "").strip().lower() == "cursed" else ""
+                return [(ref, written(fields))], f"{name}, like {base[1]}{curse}"
+        if hit := re.match(rf"(?:an?|the)\s+(?:[a-z]+\s+)?{keyholes.OPENS}$", words, re.I):
+            tag, told = keyholes.lock(root or {}, hit["lock"], code, level, self.scripts)
+            name = f"Key of the {hit['lock']}".title().replace(" Of The ", " of the ")[:32]
+            ref = file_name(f"key {hit['lock']} {code}")[:16]
+            fields = plain_thing(name, tag, f"It opens the {hit['lock']}.", files, haks, base=65)
+            fields["TemplateResRef"] = gff.ResRef(ref)
+            return [(ref, written(fields))], f"the key of the {hit['lock']}\n{told}"
         if re.match(r"(?:an?|the)\s+key$", low):  # it fits what is locked here
             ref, fields = file_name(f"key {code}")[:16], plain_thing("Key", f"KEY_{code}"[:32].upper(), "It fits a lock not far from here.", files, haks, base=65)
             return [(ref, written(fields))], "the key"
@@ -179,6 +218,19 @@ class Stash:
         fields["StackSize"], fields["TemplateResRef"] = gff.Word(many), gff.ResRef(ref)
         fields["LocalizedName"] = creatures.text("Gold")
         return [(ref, written(fields))], f"{many} gold"
+
+
+def cursed(fields, haks):
+    """Who takes it can't lay it down again, and it does worse than nothing -> what to say"""
+    fields["Cursed"], fields["Identified"] = gff.Byte(1), gff.Byte(0)
+    item = itemeffects.Effects(fields, reckoning.Book(tuple(haks)))
+    for effect in ("Decreased Attack Modifier", "Decreased AC"):  # a ring has no attack
+        try:
+            item.changed([{"effect": effect, "value": "-2"}])
+            return f" (cursed: nobody can lay it down, {effect} -2)"
+        except ValueError:
+            continue
+    return " (cursed: nobody can lay it down)"
 
 
 def plain_thing(name, tag, text, files, haks, base=None):
@@ -219,9 +271,45 @@ def named(one):
     return title[1] if title else re.sub(r"^(?:the|an?|his|her)\s+", "", one.words, flags=re.I)
 
 
+VICTIM = r"(?P<who>(?:(?!(?:finds?|gets?|takes?|wins?|you|they|he|she)\b)[\w'-]+\s*){1,6}?)"
+WINS = r"(?:finds?|gets?|takes?|wins?|will find|can take)"
+FELLED = re.compile(rf"\b(?:who(?:so)?ever|(?:if|when|once)\s+(?:you|somebody|someone|(?:the|a)\s+players?|players))\s+(?:kills?|slays?|defeats?|beats?|fells?)\s+{VICTIM},?\s*(?:(?:you|they|he|she)\s+)?{WINS}\s+(?P<list>{SEVERAL})"
+                    rf"(?:\s+(?:on|with|from)\s+{THEM}\b|\s+(?:on|in|from)\s+(?:his|her|its|their)\s+(?:body|bodies|corpses?|pockets?|bags?|belt)\b)?", re.I)
+DROPS = re.compile(rf"(?P<who>(?:(?!drops?\b|leaves?\b)[\w'-]+\s+){{1,6}})(?:drops?|leaves?)\s+(?P<list>{SEVERAL})(?:\s+behind)?\s+(?:when|if|as soon as|once)\s+(?:he|she|it|they)\s+(?:dies?|falls?|(?:is|are)\s+(?:dead|defeated|killed|slain|beaten))\b", re.I)
+IN_WISH = re.compile(ON_THEM.pattern.replace(r"(?:^|(?<=[.;,!?]))\s*(?:and\s+)?", r"(?:(?:^|(?<=[.;,!?\n]))\s*(?:and\s+)?)"), re.I)
+HE = {"he": "him", "she": "her", "it": "it", "they": "them"}
+WITH_THEM = re.compile(rf"\s+(?:with|and\s+{BEARS}|{BEARS})\s+{SEVERAL}\s+(?:on|with)\s+{THEM}\b", re.I)
+
+
+def owner(words, start, some):
+    """The person demand whom these words mean, or for "he" the last one before them"""
+    those = [one for one in some if one.kind == "person"]
+    said = {word.rstrip("s") for word in re.findall(r"[a-z]{3,}", words.lower())} - {"the", "and", "chief" if len(words.split()) > 1 else ""}
+    if words.strip().lower() in HE:
+        return max((one for one in those if one.start < start), key=lambda one: one.start, default=None)
+    fits = lambda one: len(said & {word.rstrip("s") for word in re.findall(r"[a-z]{3,}", f"{one.words} {named(one)}".lower())})
+    best = max(those, key=fits, default=None)
+    return best if best is not None and fits(best) else None
+
+
+def on_somebody(wish, some):
+    """Who has something on them that others find when they fall: "whoever kills Gorbag finds the key of the cage and a cursed axe on him". It lay somewhere on the ground, and the key was heard by nobody"""
+    for hit in (*FELLED.finditer(wish), *DROPS.finditer(wish), *IN_WISH.finditer(wish)):
+        who = owner(hit["who"], hit.start("list"), some)
+        if who is None:
+            continue
+        name = re.sub(r"\s+", " ", named(who)).strip()
+        start = hit.start() if hit.re is FELLED else hit.start("list") if hit.start("who") <= who.start < hit.start("list") else hit.start("who")
+        what = f"{name if name[0].isupper() else f'the {name}'} has {re.sub(r'^(?:The|An?)(?= )', lambda one: one[0].lower(), quoted(hit['list']))} on them"
+        some = [one for one in some if one is who or not (start <= one.start < hit.end() and (one.kind != "person" or one.start >= hit.start("list")))]
+        some = [one._replace(how=WITH_THEM.sub("", one.how)) if one.kind in ("person", "doing") else one for one in some]  # it is no part of how they look
+        some.append(Demand(wish[start:hit.end()], "loot", start=start, place=who.place, how=f'grade(area="AREA", what="{what}")'))
+    return some
+
+
 def settles(wish, some):
-    """demands.PLACED: the one call for a chest whose things are named, for the key to it, and for a trap at each way out"""
-    some = list(some)
+    """demands.PLACED: the one call for a chest whose things are named, for the key to it, for what somebody has on them, and for a trap at each way out"""
+    some = on_somebody(wish, list(some))
     lies = lambda one, start, end: one.start < end and start < one.start + len(one.words)
     level = next((hit for hit in re.finditer(r"\blevel\s+(\d+)", wish, re.I)), None)
     fit = f", for level {level[1]}" if level else ""
@@ -273,7 +361,7 @@ def for_a_level(wish, some):
     """Traps and loot need a level. A call that names none gets that of the wish. A wish without one, and has nobody to fight, gets those for level 3 when the first call finds none: the user sees it in the preview. And where no trap of that kind is so easy, any trap is better than none"""
     out, level = [], its[1] if (its := re.search(r"\blevels?\s+(\d+)", wish, re.I)) else 3
     for one in some:
-        if one.kind in ("loot", "trap") and (hit := re.match(r'grade\(area="AREA", what="([^"]*)"\)$', one.how)) and not re.search(r"\blevels?\s+\d", hit[1], re.I):
+        if one.kind in ("loot", "trap") and not on_them(one) and (hit := re.match(r'grade\(area="AREA", what="([^"]*)"\)$', one.how)) and not re.search(r"\blevels?\s+\d", hit[1], re.I):
             easy = f"{'a trap' if one.kind == 'trap' and one.many < 2 else hit[1].rstrip(' .;,')}, for level {level}"
             one = one._replace(how=f'{one.how}\ngrade(area="AREA", what="{easy}")')
         out.append(one)
@@ -301,9 +389,15 @@ def each_its_own(wish, some, fit):
     return out
 
 
+def on_them(demand):
+    """The sentence of a call that gives somebody what they have on them, taken apart, or None"""
+    hit = re.search(r'what="([^"]* on them)"', demand.how or "")
+    return hit and ON_THEM.fullmatch(hit[1])
+
+
 def whose(demand):
     """Whether only this file can tell if a demand came true"""
-    return demand.kind == "loot" and bool(LISTED.fullmatch(STATE.sub("", demand.words)) or KEY.fullmatch(demand.words)) or demand.kind == "trap" and (bool(re.search(r"\bhardest\b", demand.words, re.I)) or "a trap before each way out" in demand.how)
+    return demand.kind == "loot" and bool(on_them(demand) or LISTED.fullmatch(STATE.sub("", demand.words)) or KEY.fullmatch(demand.words)) or demand.kind == "trap" and (bool(re.search(r"\bhardest\b", demand.words, re.I)) or "a trap before each way out" in demand.how)
 
 
 def guarded(roots):
@@ -314,6 +408,41 @@ def guarded(roots):
         ways = [yardstick.spot(one) for one in root.get("Door List") or () if str(one.get("LinkedTo", "")) or int(one.get("Locked", 0))]
         out += sum(any(math.dist(way, trap) <= AT_IT for trap in traps) for way in ways)
     return out
+
+
+def lacking(words, lying):
+    """What of these things is in none of these names, in small letters"""
+    out = []
+    for one in re.finditer(THINGS, words, re.I):
+        want = one["name"] or re.sub(r"^(?:an?|the)\s+", "", one[0].lower()).split()[0].rstrip("s")
+        if re.match(r"\d", one[0]):
+            want = "gold"
+        elif re.search(rf"\b{OPENS}$", one[0], re.I):
+            want = "key"
+        elif one["thing"] or re.match(rf"(?:an?|the)\s+(?:[a-z]+\s+)?{PAPERS}\b", one[0], re.I):
+            want = one["thing"] or re.search(PAPERS, one[0], re.I)[0]
+        if want in ("gem", "jewel"):  # the palette calls each by its own name
+            there = any(re.search(r"\bgem|_gem|it_gem|jewel", text) for text in lying)
+        else:
+            there = any(want.lower() in text or want.startswith("coin") and "gold" in text for text in lying)
+        out += [] if there else [want]
+    return out
+
+
+def held(hit, files, roots):
+    """Whether they have it on them, so that it stays behind when they fall, and whether a key fits what it is for"""
+    those = [one for root in roots for one in spoken_of(root, hit["who"])]
+    if not those:
+        return MISSING, "nobody of that name is there"
+    opens = {str(its.get("KeyName", "")).lower() for root in roots for part in ("Placeable List", "Door List") for its in root.get(part) or () if int(its.get("Locked", 0))} - {""}
+    why = ""
+    for one in those:
+        having = [(ref, demands.opened(files[f"{ref}.uti"]) if f"{ref}.uti" in files else item) for item in one.get("ItemList") or () if int(item.get("Dropable", 0)) for ref in [str(item.get("InventoryRes") or item.get("TemplateResRef") or "").lower()]]
+        lacks = lacking(hit["list"], [f"{creatures.called(fields)} {ref}".lower() for ref, fields in having])
+        if not lacks and (not re.search(OPENS, hit["list"], re.I) or opens & {str(fields.get("Tag", "")).lower() for _, fields in having}):
+            return THERE, ""
+        why = why or (f"{creatures.called(one)} doesn't have {', '.join(lacks)}" if lacks else "the key fits nothing that is locked")
+    return MISSING, why
 
 
 def checks(demand, files, areas):
@@ -327,6 +456,8 @@ def checks(demand, files, areas):
     if demand.kind == "trap":
         have = guarded(roots)
         return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many} ways out have a trap before them")
+    if hit := on_them(demand):
+        return held(hit, files, roots)
     if key := KEY.fullmatch(demand.words):
         those = [(root, one) for root in roots for one in spoken_of(root, key["who"])]
         opens = {str(one.get("KeyName", "")).lower() for root in roots for one in root.get("Placeable List") or () if int(one.get("Locked", 0))} - {""}
@@ -338,16 +469,5 @@ def checks(demand, files, areas):
             ref = str(thing.get("InventoryRes") or thing.get("TemplateResRef") or "").lower()
             fields = demands.opened(files[f"{ref}.uti"]) if f"{ref}.uti" in files else thing
             lying.append(f"{creatures.called(fields)} {ref}".lower())
-    lacks = []
-    for one in re.finditer(THINGS, demand.words, re.I):
-        want = one["name"] or re.sub(r"^(?:an?|the)\s+", "", one[0].lower()).split()[0].rstrip("s")
-        if re.match(r"\d", one[0]):
-            want = "gold"
-        elif one["thing"] or re.match(rf"(?:an?|the)\s+(?:[a-z]+\s+)?{PAPERS}\b", one[0], re.I):
-            want = one["thing"] or re.search(PAPERS, one[0], re.I)[0]
-        if want in ("gem", "jewel"):  # the palette calls each by its own name
-            there = any(re.search(r"\bgem|_gem|it_gem|jewel", text) for text in lying)
-        else:
-            there = any(want.lower() in text or want.startswith("coin") and "gold" in text for text in lying)
-        lacks += [] if there else [want]
+    lacks = lacking(demand.words, lying)
     return (THERE, "") if not lacks else (MISSING, f"no chest holds {', '.join(lacks)}")
