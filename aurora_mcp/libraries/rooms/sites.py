@@ -8,6 +8,7 @@ from typing import NamedTuple
 import colortext
 import creatures
 import demands
+import flooding
 import furniture
 import insides
 import interiors
@@ -543,7 +544,8 @@ UPON = re.compile(r"\s+(?:up)?on\s+an?\s+(?:[\w-]+\s+){0,2}?(?:pedestals?|plinth
 def told(wish, site, mine):
     """What is in a place, for its call: the rooms with what they shall have, or what stands under the open sky"""
     mine = sorted(mine, key=lambda one: (one.start, -one.end))
-    mine = [one for one in mine if not TRACKS.search(wish[:one.end])]
+    wet = [] if site.outside else flooding.said(wish)  # "a cellar with knee-deep water" has a wet floor, and no lake among its rooms
+    mine = [one for one in mine if not TRACKS.search(wish[:one.end]) and not (one.kind == "area" and any(water.start <= one.start and one.end <= water.end for water in wet))]
     comes = next((hit for hit in FROM.finditer(wish) if site.outside and hit.end() == site.start), None)  # the way down is a door of this place, see call
     those = [one for one in mine if not (comes and comes.start("by") <= one.start < comes.end()) and (one.kind in ("room", "area") or site.outside and one.kind == "thing" and re.search(r"\b(?:fountain|well)$", one.words, re.I)) and not re.match(r"where\b|one(?:\s+of\b|$)", one.words) and one.many and not (one.start < site.end and site.start < one.end) and not re.search(r"\b(?:interior|inside)\b", one.words, re.I)]
     out, known, upto = [], [site.words], -1

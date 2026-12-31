@@ -51,6 +51,15 @@ class Words(unittest.TestCase):
         self.assertEqual(water[0], ("looks", "a flooded passage", 'furnish(area="AREA", what="flooded", where="the passage")'))
         self.assertIn('what="is flooded", where="the cellar"', water[1][2])
 
+    def test_its_color_belongs_to_it_and_no_lake_comes_into_the_house(self):
+        """Of "a cellar flooded with blue water" the color was left over, and the plan of the cellar got a room called water"""
+        for wish, words in (("A cellar flooded with blue water.", "flooded with blue water"), ("The crypt is flooded with dark water.", "is flooded with dark water"), ("A cellar with knee-deep water and three barrels.", "knee-deep water")):
+            some = demands.heard(wish)
+            self.assertEqual([one.words for one in some if flooding.said(one.words)], [words], wish)
+            self.assertFalse([one.words for one in some if one.kind == "area" and "water" in one.words], wish)
+            self.assertNotIn("water", next(one.how for one in some if one.kind == "room"), wish)
+        self.assertEqual([one.color for one in flooding.said("the kitchen, flooded with blue water")], ["blue"])
+
 
 class OnPaper(unittest.TestCase):
     def setUp(self):
