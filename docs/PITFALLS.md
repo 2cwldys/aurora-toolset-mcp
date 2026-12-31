@@ -4454,3 +4454,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   with apples" were two things. A vessel and its contents are one thing now, with a surface or a heap in it. What somebody carries, stirs or drinks stays theirs. Test: `test_filled.py`.
 - **"Has more: 2 nets" and "NO ROOM was left for 2 nets" in one answer** (`placed.left_over`): of four nets two had found a place. What is left over says "2 more nets" now if some of them stand there. Test:
   `test_what_is_left_over_says_whether_some_stand_there`.
+- **"A statue of an eagle" was any statue, and the check said "there"** (`statuary.py`). The plain statue of the game is a man with a shield, and only its name said eagle. The game has a dragon, a wyvern, a
+  sphinx, a bat, a skull, a gargoyle, a demon, a dwarf and a wizard of stone, and nobody took them. furnish takes the one that shows it now, and a smaller one if the first finds no room (the dragon is 13 x 10 m).
+  If there is none, it says so, with what comes near it. The check looks at the blueprint, too. Who shall be a founder or a saint may still be any man. Tests: `test_statuary.py`.
+- **A size by comparison lost the space before it** (`maker.in_meters`): "a statue as big as a house" became "a statue6 m high", which nobody knew, so the wish got a statue and a house. A figure that nobody named
+  is a king, and the answer says that now. Tests: `test_a_statue_as_big_as_a_house_is_one`, `test_what_stands_before_something_is_not_that`.

@@ -116,7 +116,7 @@ EMPTY = phrases.EMPTY
 LAYOUT = re.compile(r"\b(tracks?|rails?|carts?|bridges?|doors?|maze|labyrinth\w*|winding|twisting|linear|loops?|natural|built|passages?|corridors?|tunnels?|floor|attic|upstairs|flat|even)\b")  # how the rooms lie, and no thing in them
 
 
-OWNED = re.compile(rf"\b(?:for|of) (?:[\w'-]+ ){{0,3}}?(?:{PEOPLE.pattern[3:-3]})\b|\b(?:{PEOPLE.pattern[3:-3]})['’]s?(?!\w)")  # "a chest for the king" and "the king's bed": he isn't there himself
+OWNED = re.compile(rf"\b(?:for|of) (?:[\w'-]+ ){{0,3}}?(?:{PEOPLE.pattern[3:-3]})\b|\b(?:{PEOPLE.pattern[3:-3]})['’]s?(?!\w)|\b(?:{PEOPLE.pattern[3:-3]}) (?=statues?\b)")  # "a dragon statue", "a chest for the king" and "the king's bed": he isn't there himself
 STANDS_AT = re.compile(r"\b(?:on|at|behind|beside|next to|near|in front of|before|around|by) (?=\w)")
 CARRIED = {"lances", "shield", "torch", "open book", "scroll", "cup", "bottle", "harp", "drum", "books"}  # furniture, or in somebody's hand: "the first has a halberd"
 HARD = re.compile(r"(?:(?:for|from|up to|about|around|of|at|rising|between|and) )*(?:a )?levels?\b.*|.*\b(?:harder|easier|tougher|deadlier|(?:more|less) (?:dangerous|difficult))\b.*")

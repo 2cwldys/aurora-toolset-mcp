@@ -18,6 +18,7 @@ import placed
 import rooms
 import roomsense
 import ships
+import statuary
 import walk
 import worlds
 from arrange import Thing
@@ -166,16 +167,19 @@ def in_place(plan, area, goal):
         return []
     doors = [spot_of(door)[:2] for door in load_gff(kept[f"{area}.git"])[0].get("Door List", [])]
     first = goal.way_in and tuple((sum(v) / len(goal.way_in) + 0.5) * TILE for v in zip(*goal.way_in))
-    ground, out, shown = walk.Walk(kept[f"{area}.are"], goal.set, plan.haks()), [], furniture.shown(goal.said)
+    ground, out, shown = walk.Walk(kept[f"{area}.are"], goal.set, plan.haks()), [], statuary.shown(goal.said)
     for n, recipe in sorted(recipes.items(), key=lambda one: one[0]):
-        if made := interiors.furnish(ground, goal.rooms[n], doors, goal.kinds[n].said, name, f"{interiors.of_all(goal)} {mood}", store, first or None, asks=asks[n], recipe=recipe, none=none.get(n, ())):
+        own = own_names(shown, asks, n)
+        made, own = statuary.fitting(asks[n], own, plan.blueprints("placeable") if own else (), lambda some, n=n, recipe=recipe: interiors.furnish(
+            ground, goal.rooms[n], doors, goal.kinds[n].said, name, f"{interiors.of_all(goal)} {mood}", store, first or None, asks=some, recipe=recipe, none=none.get(n, ())))
+        if made:
             plan.layouts[area, n] = made
-            kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], with_names(own_names(shown, asks, n), made)[0], store)
+            kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], (puts := with_names(own, made)[0]), store)
             left = placed.left_over(made)
             what = f"is furnished as {placed.article(made.kind)}, {made.style}" if recipe else "has what was named for it"
-            own = f", with seats at {placed.counted('table', made.own)} of the tileset" if made.own else ""
-            out.append(f"Room {n} {what}: {placed.in_words(made.new) or 'nothing'}{own}" + (f". NO ROOM was left for {left}" if left else "") + f". Spots: {placed.spots(made)}")
-            out += [f"In room {n}, {astray(role, its, far)}" for role, its, far in made.strayed] + [f"In room {n}, {line}" for line in barred(made)]
+            seats = f", with seats at {placed.counted('table', made.own)} of the tileset" if made.own else ""
+            out.append(f"Room {n} {what}: {placed.in_words(made.new) or 'nothing'}{seats}" + (f". NO ROOM was left for {left}" if left else "") + f". Spots: {placed.spots(made)}")
+            out += [f"In room {n}, {astray(role, its, far)}" for role, its, far in made.strayed] + [f"In room {n}, {line}" for line in [*barred(made), *statuary.told(own, name, puts, made.missing, store)]]
     return out
 
 
@@ -532,13 +536,15 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=
         if goal.set.interior and n:
             plan.bared(area, goal, tiles)
     doors = [spot_of(door)[:2] for door in load_gff(kept[f"{area}.git"])[0].get("Door List", [])]
+    those = statuary.shown(words)
     ground = walk.Walk(kept[f"{area}.are"], goal.set, plan.haks())
     there, busy = placed.standing(kept[f"{area}.git"], ground, store)
     names = None if goal.set.interior or recipe else openair.names_in(load_gff(kept[f"{area}.git"])[0])
-    made = interiors.furnish(ground, tiles, doors, words, name, "", store, near, asks=asks, recipe=recipe or False, there=there, busy=busy, at=None if recipe else near, names=names, him=him)
+    made, those = statuary.fitting(asks, those, plan.blueprints("placeable") if those else (), lambda some: interiors.furnish(
+        ground, tiles, doors, words, name, "", store, near, asks=some, recipe=recipe or False, there=there, busy=busy, at=None if recipe else near, names=names, him=him))
     if not made:
         raise ValueError(f"There is too little open floor {f'in room {n}' if n else 'around that spot'} of {name}. Nothing was changed.")
-    told, there_already = with_names(furniture.shown(words), made)
+    told, there_already = with_names(those, made)
     if there_already:
         kept[f"{area}.git"] = placed.renamed(kept[f"{area}.git"], there_already)
     if not made.new:
@@ -548,7 +554,7 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=
         if have := made.had or not him and not ONE_MORE.search(words) and {role for role, *_ in made.missing} <= {thing.role for thing in its} and its:  # four chairs are no table
             return [f"OK, nothing to do: room {n} of {name} has that already, {', '.join(f'{thing.role} at {thing.x:.1f}, {thing.y:.1f}' for thing in have[:4])}. Nothing was changed; anew=true furnishes it afresh.",
                     *(astray(role, its, far, who) for role, its, far in made.strayed)]
-        raise ValueError(f"No room is left in room {n} of {name} for {', '.join(f"{role.partition('=')[0]} {its.replace(furniture.SOMEBODY, who) if him else ''}".strip() for role, _, its in made.missing) or words}, for the ways to the doors, an altar and a throne stay free. Take another room, or anew=true: it takes away ALL that stands there. Nothing was changed.")
+        raise ValueError(f"No room is left in room {n} of {name} for {', '.join(f"{role.partition('=')[0]} {its.replace(furniture.SOMEBODY, who) if him else ''}".strip() for role, _, its in made.missing) or words}, for the ways to the doors, an altar and a throne stay free. Take another room, or anew=true: it takes away ALL that stands there. Nothing was changed.{''.join(f' {one}.' for one in statuary.too_large(those, made.missing, store))}")
     plan.layouts[area, n] = made
     kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], told, store, made.gone)
     after = placed.standing(kept[f"{area}.git"], ground, store)[0]
@@ -568,7 +574,7 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost, him=None, who=
             out.append(f"NOT as said: no {other} is there, so {placed.counted(role, many)} {relation} it was not possible. It stands where there was room")
     for role, its, far in made.strayed:
         out.append(astray(role, its, far, who))
-    out += barred(made)
+    out += barred(made) + statuary.told(those, name, told, made.missing, store)
     if made.gone:
         out.append(f"Made way for it: {placed.in_words(made.gone)}")
     if made.missing:

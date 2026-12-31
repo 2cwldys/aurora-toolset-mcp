@@ -40,7 +40,7 @@ FILL = r"\b(hey|hi|please|can|could|would|you|we|us|me|my|i|i'd|i'll|want|wants|
 CUT = re.compile(r"\s*(?:[,;:!?]|\.(?!\d)|\b(?:with|having|has|have|whose|made (?:of|from|out of)|out of|of|in|covered|decorated|trimmed|inlaid|studded with|bound in|plus|but|and|"
                  r"is|are|it'?s|its|gonna be|going to be|will be|should be|on (?:the|its|it|all|every|each|top)|from|for)\b)\s*")
 # what follows says where it is, and names another thing: "a net hanging from a post" became a post, "a crate near the dock" a platform
-PLACED = re.compile(r"\b(?:near|at (?:the|an?)|next to|beside|besides|close to|in front of|behind|hung from|(?:hanging|dangling) (?:from|over|on)|(?:tied|moored|nailed) to|leaning (?:on|against)|(?:under|beneath|below|in the shade of)(?= (?:an?|the|some|two|three) (?:[a-z]+ ){0,2}(?:trees?|oaks?|willows?|birch(?:es)?|firs?|pines?|spruces?|elms?|hedges?)\b))\b")
+PLACED = re.compile(r"\b(?:near|before(?= (?:an?|the) )|at (?:the|an?)|next to|beside|besides|close to|in front of|behind|hung from|(?:hanging|dangling) (?:from|over|on)|(?:tied|moored|nailed) to|leaning (?:on|against)|(?:under|beneath|below|in the shade of)(?= (?:an?|the|some|two|three) (?:[a-z]+ ){0,2}(?:trees?|oaks?|willows?|birch(?:es)?|firs?|pines?|spruces?|elms?|hedges?)\b))\b")
 UPON = re.compile(r"(.*?)\b(?:up)?(?:on|in|inside|under|over|by)\s+(?:an?|the|his|her|its)\b")
 MANY_OF = r"(?:rows?|lines?|piles?|stacks?|heaps?|bundles?|groups?|pairs?|couples?|lots?|dozens?|numbers?|bunch(?:es)?|circles?|rings?|sets?|kinds?|sorts?|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|several|few|many|wooden|metal|stone)"  # "a row of barrels" are barrels
 UNITS = {"m": 1.0, "meter": 1.0, "metre": 1.0, "meters": 1.0, "metres": 1.0, "cm": 0.01, "ft": 0.3048, "feet": 0.3048, "foot": 0.3048, "inch": 0.0254, "inches": 0.0254}
@@ -85,7 +85,7 @@ def shapes_in(text, inside=()):
 
 COUNTED = {word: n for n, word in enumerate("one two three four five six seven eight nine ten eleven twelve".split(), 1)} | {"fifteen": 15, "twenty": 20, "thirty": 30}
 TIMES = {"half": 0.5, "twice": 2.0, "double": 2.0, "thrice": 3.0}
-LIKE = {"child": 1.2, "dwarf": 1.3, "halfling": 1.0, "man": 1.8, "woman": 1.7, "person": 1.8, "human": 1.8, "horse": 2.2, "ogre": 3.0, "giant": 5.0, "house": 6.0, "tree": 7.0,
+LIKE = {"child": 1.2, "dwarf": 1.3, "halfling": 1.0, "man": 1.8, "woman": 1.7, "person": 1.8, "human": 1.8, "horse": 2.2, "ogre": 3.0, "elephant": 3.2, "hut": 4.0, "giant": 5.0, "cottage": 5.0, "house": 6.0, "tree": 7.0, "tower": 12.0,
         "egg": 0.06, "apple": 0.08, "fist": 0.11, "hand": 0.18, "skull": 0.2, "head": 0.25, "melon": 0.25, "pumpkin": 0.3, "cat": 0.35, "dog": 0.7, "wolf": 0.9, "barrel": 0.9, "cow": 1.5, "bear": 2.0, "bull": 1.6}  # m high
 UP_TO = {"knee": 0.5, "waist": 1.0, "hip": 0.95, "chest": 1.35, "shoulder": 1.5, "head": 1.8, "man": 1.8}
 UNSAID = rf"\b(?P<much>half|twice|double|thrice|(?:{'|'.join(COUNTED)}|\d+(?:\.\d+)?) times)?,? ?as (?P<way>tall|high|big|large|long|wide) as an? (?:(?:grown|full-grown|tall|living|real) )?(?P<like>{'|'.join(LIKE)})\b"
@@ -100,7 +100,7 @@ def in_meters(text):
     def said(hit):
         much = (hit["much"] or "").lower().split()
         times = 1.0 if not much else TIMES.get(much[0]) or COUNTED.get(much[0]) or float(much[0])
-        return f"{times * LIKE[hit['like'].lower()]:.4g} m {'high' if hit['way'].lower() in ('tall', 'high', 'big', 'large') else hit['way'].lower()}"
+        return f" {times * LIKE[hit['like'].lower()]:.4g} m {'high' if hit['way'].lower() in ('tall', 'high', 'big', 'large') else hit['way'].lower()}"
     text = re.sub(UNSAID, said, text, flags=re.I)
     return re.sub(rf"\b({'|'.join(UP_TO)})[ -]high\b", lambda hit: f"{UP_TO[hit[1].lower()]:g} m high", text, flags=re.I)
 
@@ -569,7 +569,8 @@ def told_of(wish, shape, size):
     patterns = [p for p in wish.patterns if p != "text"] or ([p for p in paintbox.patterns_in(shape.pattern) if not wish.says or p not in ("runes", "flutes")]
                                                              if paintbox.stuff(main).kind == paintbox.stuff(shape.material).kind and not paintbox.stuff(main).busy else [])
     return (f"{shape.name}, {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f} m, of {main}" + (f", pattern {' and '.join(patterns)}" if patterns else "")
-            + (f", with {wish.trim}" if wish.trim else "") + (f", in {wish.light}" if wish.light else "") + (f", {' and '.join(wish.goods.split())} {'on its boards' if shape.group != 'vessels' else 'in it'}" if wish.goods else "") + (f", it says {wish.says!r}" if wish.says else "") + (f" (I did not use these words: {wish.unused})" if wish.unused else ""))
+            + (f", with {wish.trim}" if wish.trim else "") + (f", in {wish.light}" if wish.light else "") + (f", {' and '.join(wish.goods.split())} {'on its boards' if shape.group != 'vessels' else 'in it'}" if wish.goods else "") + (f", it says {wish.says!r}" if wish.says else "") + (f" (I did not use these words: {wish.unused})" if wish.unused else "")
+            + (f". Nobody said whom it shows, so it is a {wish.shape.removesuffix(' statue')}. There are also: {', '.join(name.removesuffix(' statue') for name in statues.HAS if name.endswith(' statue') and name != wish.shape)}" if wish.shape in statues.HAS and wish.called in ("statue", "sculpture") else ""))
 
 
 def title_of(wish):

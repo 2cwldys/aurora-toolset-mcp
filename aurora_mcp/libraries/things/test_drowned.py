@@ -79,6 +79,18 @@ class Sizes(Drawn):
                                     ("a stone as tall as a man", 2, 1.8), ("a pillar three times as high as a man", 2, 5.4), ("a waist-high wall", 2, 1.0), ("a marble statue ten feet tall", 2, 3.05)):
             self.assertAlmostEqual(maker.understood(words).size[axis], meters, 1, words)
 
+    def test_a_statue_as_big_as_a_house_is_one(self):
+        """The space before the size got lost, so nobody knew "a statue6 m high", and the wish got a house"""
+        for words, meters in (("a statue as big as a house", 6), ("a statue as tall as a tower", 12), ("a statue of a king, as tall as a tree", 7)):
+            self.assertAlmostEqual(maker.understood(words).size[2], meters, 1, words)
+        self.assertIn("Nobody said whom it shows, so it is a king", (told := lambda words: maker.told_of(wish := maker.understood(words), maker.recipes.SHAPES[wish.shape], wish.size))("a statue as big as a house"))
+        self.assertNotIn("Nobody said", told("a statue of a king 4 m high"))
+
+    def test_what_stands_before_something_is_not_that(self):
+        """Two statues before the well were a well"""
+        for words, shape in (("two statues of kings before the well", "king statue"), ("a barrel before the well", "barrel"), ("a well", "well")):
+            self.assertEqual(maker.understood(words).shape, shape, words)
+
     def test_a_statue_of_nobody_needs_a_size(self):
         """Without one the game has enough of them"""
         self.assertEqual([maker.understood(words).shape for words in ("a statue 4 m high", "a statue of a god, 3.6 m high", "two statues of a goddess 4 m high")], ["king statue", "king statue", "woman statue"])
@@ -106,6 +118,8 @@ class InAWish(Drawn):
         for wish, what, call in (("A statue 4 m high stands in the middle.", "A statue", "A statue 4 m high in the middle"), ("There is a statue of a god, twice as tall as a man.", "a statue of a god", "a statue of a god twice as tall as a man"),
                                  ("There is a fountain three meters wide.", "a fountain", "a fountain three meters wide"), ("There is a waist-high wall.", "a waist-high wall", "a waist-high wall")):
             self.assertEqual(self.asked(wish), {what: (1, call)}, wish)
+        self.assertEqual(self.asked("There is a statue of an eagle as big as a house."), {"a statue of an eagle": (1, "a statue of an eagle")})  # no house
+        self.assertEqual([one.state for one in demands.checked(wished.measured("a statue of an eagle as big as a house"), standing("a chest"), ("mine",)) if one.kind == "looks"], [demands.MISSING])
         for wish in ("An ogre three meters tall guards the door.", "The tower is 30 m high."):
             self.assertEqual(wished.measured(wish), [], wish)
 

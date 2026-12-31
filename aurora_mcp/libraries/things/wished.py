@@ -216,13 +216,17 @@ def measured(wish, so_far=()):
         what, size = hit["what"], hit["first"] or hit["size"]
         if ON_IT.match(wish, hit.start()):
             continue  # "a pearl as big as a fist on a pedestal" is for raised()
+        ready = ""
         try:
             maker.understood(f"{what} {size}")
         except ValueError:
-            continue  # somebody two meters tall, or a hall of that length: others know them
+            if not re.search(rf"\b(?:statues?|sculptures?)(?:\s+of\s.+)?$", what, re.I):
+                continue  # somebody two meters tall, or a hall of that length: others know them
+            ready = f'furnish(area="AREA", what="{what}")'  # "a statue of an eagle as big as a house" was a statue and a house. furnish says what comes near it
         noun = re.split(r"\s+of\s+", what, flags=re.I)[0].split()[-1].lower()
         at = STANDS_AT.match(wish, hit.end())
         how = f'make_thing(what="{what if hit["first"] else f"{what} {size}"}{" " + at["at"] if at else ""}", area="AREA")'
+        how = ready or how
         words = what if hit["first"] else what.rstrip(",")
         out.append(Demand(words, "thing", demands.number(words, noun), start=hit.start("what"), how=how))
         out.append(Demand(size, "looks", about=words, start=hit.start("first" if hit["first"] else "size"), how=how))
@@ -444,7 +448,10 @@ def as_large(demand, files, areas):
     """demands.CHECKS for what measured() heard: a thing of ours was made from a sentence, which stands in its blueprint. The game's own have the size they have"""
     if demand.kind != "looks" or not re.fullmatch(SIZE, demand.words, re.I):
         return None
-    wanted = maker.understood(f"{demand.about} {demand.words}")
+    try:
+        wanted = maker.understood(f"{demand.about} {demand.words}")
+    except ValueError:  # the statue of an eagle, see measured
+        return MISSING, "the game has none of that size", True
     near = lambda a, b: abs(a - b) <= 0.12 * b
     for made_of in sentences(files, areas):
         with contextlib.suppress(ValueError):

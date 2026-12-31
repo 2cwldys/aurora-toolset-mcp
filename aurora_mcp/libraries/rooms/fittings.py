@@ -14,6 +14,7 @@ import plans
 import roomsense
 import rooms
 import ships
+import statuary
 from creatures import called
 from demands import MISSING, THERE, WRONG, Demand
 from shelf import bench
@@ -319,10 +320,15 @@ def thing_checked(demand, plan, files, areas):
         whom, _, jug = re.sub(r"^\w+\s+", "", demand.words.lower()).partition(" with ")
         beside = items_like(jug) if jug else None  # furnish sets a pot beside the statue of a woman
         whom, jug = ({word for word in says(some) if word not in ("the", "a", "an")} for some in (whom, jug))
+        plain = [item for item in those if statuary.only_by_name(item.entry, f"{demand.about} {demand.words}")]
+        if plain and len(plain) == len(those):  # any statue had been that of an eagle, if only its name said so
+            return WRONG, f"it is a statue of the game that is one {demand.words} only by its name"
+        those = [item for item in those if item not in plain]
         return (THERE, "") if any(whom <= says(item.words) and (jug <= says(item.words) or beside and any(beside(other) for _, other in items)) for item in those) else (WRONG, "its name does not say so") if those else (MISSING, f"no {demand.about} there")
     if demand.about:
         place = None if furniture.part_of(demand.words) in ("left", "right") else AT.match(f" {demand.words}")  # nothing in the files is called "the right"
-        its = items_like(demand.about)
+        like = items_like(demand.about)
+        its = like and (lambda item: like(item) and not statuary.only_by_name(item.entry, demand.about))
         its_spots = next((spots for said, spots in ((housing.BETWEEN, housing.between_houses), (housing.BEFORE, housing.before_houses)) if said.fullmatch(demand.words)), None)
         if its and its_spots:
             open_air = [area for area in areas if f"{area}.are" in files and not plan.tileset(area).interior]
@@ -346,14 +352,15 @@ def thing_checked(demand, plan, files, areas):
         return (THERE, "") if good else (WRONG, "it stands somewhere else")
     wanted = demands.LEAVE_OUT.sub("", re.sub(r"^(?:no|without(?: any)?)\s+", "", demand.words, flags=re.I))
     its = items_like(wanted)
-    have = sum("FirstName" not in entry and "Floor" not in entry for _, entry in demands.meant(wanted, files, areas)) if its else 0  # a well can be a part of the ground, which others know
+    there = [entry for _, entry in demands.meant(wanted, files, areas) if "FirstName" not in entry and "Floor" not in entry] if its else []  # a well can be a part of the ground, which others know
+    have = sum(not statuary.only_by_name(entry, wanted) for entry in there)
     if demand.many == 0:
         return (WRONG, f"{have} still there") if have else (THERE, "")
     if have >= demand.many:
         return THERE, ""
     if any(plan.tileset(area).interior and any(its_name(roomsense.ready(plan.land(area), tiles), wanted) for tiles in roomsense.found(plan.land(area)).values()) for area in areas):
         return None  # a ready-made room may hold it: that is a part of its tile, and no file lists it
-    return MISSING, f"only {have} of {demand.many}" if have else "nothing there is one"
+    return MISSING, f"only {have} of {demand.many}" if have else "nothing there is one" if not there else "a statue is there, and it shows somebody else"
 
 
 def lies_in(item, part, plan, area):
