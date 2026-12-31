@@ -10,6 +10,7 @@ The answer says what comes when, and names what it did not understand. New ones 
 - **Or all in one sentence.** `new_area(name="Old Crypt", rooms="a crypt with a chest. When somebody opens it, 'Empty...' appears over their head")` makes both. "It" is the one thing there that can be opened, used or destroyed; with several the answer asks which.
 - **Nobody said what it says?** Write it yourself, short, in the mood of the place, and put it into quotes. Without a text nothing is made.
 - **With buttons, a field or a picture?** That is a window of the module's own: guide('own_windows').
+- **Several things one after the other, or a camera that moves?** That is `make_cutscene`: guide('cutscenes').
 - **No text for what people say:** talks are `write_conversation`, what somebody calls out is `make_person` and the guide life. A sign or a book has a description.
 
 ## What can be said
@@ -39,5 +40,5 @@ The script `au_show` in an event of the area, of a thing, a door or somebody, or
 
 **In a talk:** once the module has `au_show`, a line of `write_conversation` shows a text with `"do": "au_show", "do_values": {"AU_SHOW": "how=screen | at=top | for=5 | color=f0c458 | text=You have a new quest"}`.
 
-## Checked and not checked
-Compiled with the game's own functions and played through in a simulation of the game's scripts: when it comes, for whom, how often, where, and that black goes away again. How large the letters are the game decides, and with it the size of the user's screen: nobody has seen it in the running game yet. Ask the user to walk in once.
+## What is checked
+Compiled with the game's own functions and played through in a simulation of the game's scripts: when it comes, for whom, how often, where, and that black goes away again. How large the letters are the game decides, and with it the size of the user's screen.

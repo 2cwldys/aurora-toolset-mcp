@@ -11,6 +11,11 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 705 | 2026-12-31 | [A shop sells what a library brings, and a crypt has as many dead as you say](0705-a-shop-sells-what-a-library-brings-and-a-crypt-has.md) |
+| 704 | 2026-12-31 | [Play in the toolset: shops open, the world goes on, and who fell lies there](0704-play-in-the-toolset-shops-open-the-world-goes-on-a.md) |
+| 703 | 2026-12-31 | [Spells for the undead only, turning, and shields that wear out](0703-spells-for-the-undead-only-turning-and-shields-tha.md) |
+| 702 | 2026-12-31 | [Undead that rise again, until holy power, fire or a stake ends them](0702-undead-that-rise-again-until-holy-power-fire-or-a.md) |
+| 701 | 2026-12-31 | [Cutscenes: the camera moves, people speak and act, from a few sentences](0701-cutscenes-the-camera-moves-people-speak-and-act-fr.md) |
 | 700 | 2026-12-31 | [What you say of two things holds for both](0700-what-you-say-of-two-things-holds-for-both.md) |
 | 699 | 2026-12-31 | [A stage above the grass, and people before it](0699-a-stage-above-the-grass-and-people-before-it.md) |
 | 698 | 2026-12-31 | [What lies under a house, and a camp on a hill](0698-what-lies-under-a-house-and-a-camp-on-a-hill.md) |

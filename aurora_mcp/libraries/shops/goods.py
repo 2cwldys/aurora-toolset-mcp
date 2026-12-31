@@ -121,7 +121,23 @@ class Good(NamedTuple):
     lost: str = ""        # words of it that say nothing here: "elven" of "elven swords"
 
 
-HOMEMADE = tuple(Ware(one.code, one.name, f"{homemade.FOLDER} > {one.kind}", one.price, False, one.base) for one in homemade.THINGS)  # what the game has none of: a shop makes it when it sells it
+
+
+def _ware(one):
+    return Ware(one.code, one.name, f"{homemade.FOLDER} > {one.kind}", one.price, False, one.base)
+
+
+HOMEMADE = tuple(_ware(one) for one in homemade.THINGS)  # what the game has none of: a shop makes it when it sells it
+
+
+def also(one):
+    """Another library has something that shops can sell from now on, a homemade.Plain with a blueprint of its own: a stake against undead"""
+    global KINDS, HOMEMADE
+    if all(one.code != other.code for other in homemade.THINGS):
+        homemade.THINGS += one,
+        KINDS += Kind(one.kind, one.said, rf"^{homemade.FOLDER} > {re.escape(one.kind)} >"),
+        KNOWN[one.kind] = KINDS[-1]
+        HOMEMADE += _ware(one),
 
 
 @functools.lru_cache(maxsize=4)

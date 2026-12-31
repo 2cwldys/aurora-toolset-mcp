@@ -2,7 +2,7 @@
 the scripts of whoever is attacked, hurt and killed, what they leave behind, and what the module does when a player dies. An enemy waits until the player attacks, so that one can look around"""
 import contextlib
 
-from enacting import NOBODY, Made
+from enacting import SOON, NOBODY, Made
 
 HAVE = ("nw_", "x0_", "x1_", "x2_", "x3_")  # how the game's own scripts begin
 FLAGS = "NW_GENERIC_MASTER"  # the variable in which SetSpawnInCondition of the game keeps what a creature does besides
@@ -30,6 +30,7 @@ class Wounded:
     died = False  # whether they have fallen already with this deed. Who is killed again falls with the next one
     unsaid = False  # whether nobody was told yet that they die
     opener = None  # who opens a door, if it isn't the player
+    dealt = None  # {kind of damage: points} of the wound that a script has made, None for one of the player's
     signal = None  # the number of the event that a script has signaled, while OnUserDefined runs
 
     def _ExecuteScript(self, its, script, who=0, *rest):
@@ -127,7 +128,7 @@ class Wounded:
 
     def undergoes(self, one, which, what):
         """A script of the module that hangs at something that another script has done to them. which: of HITS, what: how the constant of the event ends"""
-        script = str(self.row(one).get(HITS[one.kind][which]) or "").lower() if one.kind in HITS and one is not self.player else ""
+        script = self.script_at(one, HITS[one.kind][which]) if one.kind in HITS and one is not self.player else ""
 
         def runs():
             with self.at_event(one, what, own=True):
@@ -160,6 +161,8 @@ class Wounded:
             if harm >= left:
                 return self.killed(one, self.me)
             one.struck = self.me
+            said = holds(effect, "EffectDamage").given
+            self.dealt = {said[1] if len(said) > 1 else self.known.get("DAMAGE_TYPE_MAGICAL", 8): harm}
             self.undergoes(one, 1, "DAMAGED")
 
     def last(self, who):
@@ -188,10 +191,21 @@ class Wounded:
         one = self.everyone.get(who)
         return 0 if not one or self.is_dead(one) else 1 if one.hurt else max(1, self._GetMaxHitPoints(its, who) - one.harm)
 
-    def _SetIsDestroyable(self, its, goes, *_):
-        self.me.stays = not goes
-        self.becomes(self.me, stays=self.me.stays)
-        self.tell(f"the dead body of {self.me} {'goes' if goes else 'stays'}", "note")
+    def _GetDamageDealtByType(self, its, kind):
+        """A script says itself what it deals. What the weapon of the player does besides is asked: with a holy sword another thing happens than with a rusty one"""
+        if self.dealt is not None:
+            return self.dealt.get(kind, -1)
+        name = self.names.get(("DAMAGE_TYPE_", kind), "").removeprefix("DAMAGE_TYPE_").lower().replace("_", " ")
+        if name in ("bludgeoning", "piercing", "slashing", "base weapon", ""):
+            return 5 if name else -1
+        return 5 if self.ask(f"Does your weapon deal {name} damage?", 0, "yes") else -1
+
+    def _SetIsDestroyable(self, its, goes, rises=1, chosen=0, who=0, *_):
+        one = self.everyone.get(who) if who else self.me
+        if one and one.stays == bool(goes):
+            one.stays = not goes
+            self.becomes(one, stays=one.stays)
+            self.tell(f"the dead body of {one} {'goes' if goes else 'stays'}", "note")
 
     def _SetPlotFlag(self, its, who, on):
         self.spares(who, "Plot", on, "be hurt")
@@ -230,11 +244,14 @@ class Fights:
         foe = one.kind == "creature" and world.is_foe(one)
         if one.kind == "creature" and not foe:
             world.tell(f"{one} was no enemy. In the game all of the same faction turn on you", "note")
+            one.hostile = True
         attacked, damaged, death = HITS[one.kind]
+        world.beats()  # one goes by before anybody has reached them
         one.struck, self.fight = world.player, {"key": key, "won": None, "at": 0.0, "over": 0.0}
         world.tell(f"{one} attacks you" if theirs else f"you attack {one}")
         if one.kind == "creature":
             world.voiced(one, CRIES)
+        world.dealt = None
         self.hangs(one, attacked, **own)
         self.lasts("at", BLOWS)
         if one.gone or one.dead or world.slain:  # their own script has ended it
@@ -253,6 +270,8 @@ class Fights:
             world.tell(f"{one} is {'dead' if one.kind == 'creature' else 'broken'}" + (". Something is left to take" if one.items else ""), "good")
             if rating := float(row.get("ChallengeRating", 0) or 0):
                 world.tell(f"in the game it is a challenge of {rating:g}, and you get experience for it", "note")
+            if one.stays and not world.goes_on:  # something may still happen to it: whoever would rise again in ten seconds can be kept from it until then
+                world.goes_on, world.until = True, world.now + SOON
             return self.hangs(one, death, **own)
         self.fight["won"] = False
         world.tell(f"{one} defeats you, and you die")

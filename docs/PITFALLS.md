@@ -542,6 +542,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **What a loop had put off saw the last number of the loop** (`libraries/life/test_scripts.py`, the machine for scripts): the stack was kept by reference, and the loop counted on. Each value is
+  copied when an action is put off. Titles, bars and moments of a scene all came with number 14 until then. Vectors that are added or subtracted it knows now, too.
 - **A test that counts with what isn't there tells nothing of why.** The middle of no signs is no number, it came out of the browser as null, and the report said only that None can't be compared with
   -20: not which key, not how many signs, not how large the picture was. Look first whether there is anything to count with, and put what the page showed in that moment into the report
   (`toolset/with_steer.mjs`: `lost`).
@@ -1373,6 +1375,21 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **An innkeeper who sells wooden stakes sold bread, and the check said that all was well** (`shops/forsale.py: checks`): what the game has none of was written down as asked for, and the check read
+  just that. It counts now only what lies in the shop. A library that brings a thing of its own tells the shops of it (`goods.also`). "At the door stands an innkeeper" made a market stall beside him
+  ("the door stands"), and two zombies who were there were nobody, for one of them was a "zomby". A check that compares the wish with what was noted of the wish always agrees: it has to look at what
+  is there.
+- **"Absorbs 10 damage per level up to 150" broke after 10** (`rules/spellbook.py`): only "10 points of damage per level" was known, and without the "of" the rest of the sentence was left out. The
+  page said it so, and saying each example of a page once found it. Test: `test_spellbook`.
+- **"Heals the living only" was said to harm the undead** (`rules/spellbook.py: story, strike`): each healing spell harms them, and the two lines about it came with this one, too. And one that heals only the
+  undead harmed them. Whatever is said of whom a spell is for goes before what all of its kind do. Test: `test_a_spell_for_one_kind_of_creature`.
+- **"A spell that turns undead" became a wave of shadow that harmed everybody, and an ice shield threw its own strength at the target.** The spell maker took every number before "damage" for harm,
+  also the one behind "absorbs", and the dice behind "hurts attackers for". "undead" was only a word for a dark look. Whom alone a spell touches (`ONLY`), what a skin takes until it is used up
+  (`absorbs`) and what a shield does to attackers are now taken out of the sentence before the dice are looked for. A number belongs to its verb: look at who does what to whom before you look at how
+  much.
+- **A whole sentence was neither made nor named as left over** (`aurora_mcp.py`, `without_whole`; `libraries/messages/library.py`): "a cutscene: ... the words 'The End' stand in the middle of the
+  screen" was claimed by the library for texts on the screen as well. Two that claim the same: none takes it, and the engine, which got it back, could do nothing with it and said nothing. What two
+  libraries claim is told now, and who claims a sentence asks `demands.apart` whose it is.
 - **"In it" is not "on it".** One rule for "two watchtowers with archers on them" also took "a hut with a witch in it", and she stood beside her hut; "a tower 30 m high with a wizard in it" had him
   beside "the high". Now a building, a room, a tent and a cage hold who is in them, a size between the noun and "with" is stepped over, and what comes behind "in it" ("stands by the pond") is said of
   the hut (`demands.IN_IT`). - **A place without a verb is a place all the same.** "A troll stands at the end" went to the end of the cave, "a troll at the end" to its middle: the library life only
@@ -2338,6 +2355,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **Three systems of a module did nothing in Play, and each shop that a click opens stayed shut** (`gamescripts/playthrough.py`): the module's own OnHeartbeat never ran there, a script that another
+  one hangs somewhere (`SetEventScript`) was forgotten, and a click was a word that somebody listens for (`GetListenPatternNumber` is -1 for a click, and an unknown number is 0). Who stands near, of
+  what race and look they are, and what kind of damage a script has done were questions to the user, though the module says it. And whoever rises ten seconds after they fell rose within the same deed:
+  nobody could use a stake in between. A system is played through from its first to its last step before it is called done, as a player would: buy the stake, fight, use it, wait. Tests:
+  `test_playtime.Longer`.
 - **Who walks to something is on the way.** "A maid walks to the well" named one place, a round needs two, and so nothing was understood and she stood somewhere. One place is enough now: she goes
   there from the far side of the place, and back. Who does something else there, "walks to the bar and drinks", does only that.
 - **What no hand can hold stands beside them.** `make_person` says of "a maid with a bucket" that nobody in the game can hold one, and that it can stand beside her. In a wish nobody took up that hint,
@@ -2871,6 +2893,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"A dark crypt called the Silent Vault" was full of chests of gold** (`rooms/interiors.py: for_what`): the name of a place was asked first what kind of room it is, and "vault" is a treasury. Every
+  wish of the test was met, for both sarcophagi were there; only the picture told. What somebody says a place is comes before how it is called, and the name helps where the words say no more than "a
+  hall", or only name one room after the other: "an entrance, a hall, a library" in the Old Crypt lost all its graves for an hour, and only a kept result saw it. Test: `test_furnishing: test_what_rooms_without_a_name_become`. - **"A crypt with two sarcophagi" had forty-two** (`rooms/interiors.py: furnish`, `rooms/sites.py: hung_at_once`): the number
+  came in a call of its own, when the rows of the crypt stood there already, and the check was content with two of them. A number of the dead now goes into the call that makes the crypt, and coffins and
+  sarcophagi count together, for the game calls both so. Tests: `test_furnishing`, `test_sites`.
+- **"Fade in, then a wide shot of the hall ... along the carpet" gave the throne room a second floor** (`libraries/rooms/sites.py`): the words of a cutscene are read by all who look for rooms, stairs
+  and furniture in a wish. What a camera sees is there already, so a whole scene is blanked before sites are looked for, and `scenewish.hears` takes all of it as one demand. - **A demand of a new kind
+  was gone without a word** (`aurora_mcp/demands.py`): only kinds that stand in `KINDS` are kept. Whoever adds a library with a demand of its own adds its kind there first. - **The camera looked past
+  the king on his throne** (`libraries/cutscenes/filming.py`, `seen_at`): somebody who sits was placed up to a meter behind the chair and goes to it in the game. What is seen is the chair
+  (`scenes.posed`), so everything that looks at somebody asks for that, and not for XPosition. - **"He says 'You are too late.' He bows" was one sentence** (`libraries/cutscenes/directing.py`): the
+  dot stood within the quotes. A quoted text ends a piece when a capital letter follows. - **"Take the text at the chest away" was not understood, "take away the text at the chest" was**
+  (`posting.GONE`, `ambushes.GONE`): both words belong together, wherever the thing stands between them.
 - **"Whoever kills Gorbag finds the key of the cage on him" gave nobody anything** (`libraries/levels/stash.py: on_somebody`): the axe lay somewhere on the ground, and the key was heard by no library.
   What somebody has on them is one call of `grade` now, and a key locks what it is for. A cage with people in it is four sides of bars, none of which was ever a door, so its front becomes one
   (`keyholes.py`). Test: `test_stash.py Stash.test_whoever_falls_leaves_the_key_and_the_cage_can_be_opened` - **A cursed axe came out as a plain one, though the answer said "cursed"** (`stash.py:
@@ -3768,6 +3802,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **Play broke off in the middle of a cutscene, and what was written there read "XXXXXXXX".** A camera that glides is turned twenty-five times in each second, each time by a piece that was put off.
+  Play allowed 400 of those and then spoke of a script without an end; and each turn was a line of its own. The letters of a title lie in a picture, so the script writes them with characters that mean
+  nothing by themselves. Now the pieces that wait have a much higher limit than the things that happen, one glide is one line ("The camera moves"), and a library that has letters of its own says
+  through `scenes.LETTERS` what one reads there. A limit against what never ends has to count what a good script does too: take the longest one you have and play it to its end.
 - **The book that a script had just given was taken away again, and only in Play** (`gamescripts/playthrough.py: _GetItemPossessor`): a script that asks who has the item got "nobody", for that
   question was unknown there and an unknown one is answered with no. In the game it was right. A function that gives an answer about something that Play keeps itself (who has what, what stands on it,
   which item is used) has to be answered from there. Test: `test_playthrough.Plays.test_a_thing_of_the_bag_is_used_and_the_module_hears_of_it`. - **The small game of the tests ran a ready script, and

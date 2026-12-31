@@ -330,7 +330,8 @@ note of where it came from, and `make_release` lists them. Your own modules and 
 
 ## Text in color, and on the screen
 - **In color:** every text that players read can have colors, written in words: [words in color](../aurora_mcp/study/colors.md).
-- **On the screen:** "when they open the chest: 'Empty...'" appears for a moment and goes: [texts on the screen](../aurora_mcp/libraries/messages/study/screen_texts.md). Nobody has seen these in the running game yet.
+- **On the screen:** "when they open the chest: 'Empty...'" appears for a moment and goes: [texts on the screen](../aurora_mcp/libraries/messages/study/screen_texts.md).
+- **A cutscene:** "when they enter for the first time: the camera circles the altar, then it looks at the priest, who says 'You are too late.'" plays as in a film: [cutscenes](../aurora_mcp/libraries/cutscenes/study/cutscenes.md).
 
 ## People from a sentence
 Say who it is, and where: "a red skinned tiefling blackguard in black armor with a purplish red glowing axe, next to the well".

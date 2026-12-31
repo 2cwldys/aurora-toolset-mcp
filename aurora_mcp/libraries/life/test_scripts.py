@@ -63,9 +63,14 @@ class Machine(VM):
                 self.ip = here + i.extra[0]
         elif i.op == Opcode.RUNSTACK_ADD and i.aux in OWN_KINDS:  # room for one of the kinds that only the game knows
             self._stack.push_vmtype(OWN_KINDS[i.aux], None)
+        elif i.op in (Opcode.ADD, Opcode.SUB) and i.aux == Auxcode.TYPETYPE_VECTOR_VECTOR:
+            b, a = ([self._stack.pop_float() for _ in range(3)][::-1] for _ in range(2))
+            for one, other in zip(a, b):
+                self._stack.push_float(one + other if i.op == Opcode.ADD else one - other)
         elif i.op == Opcode.STORE_STATE:
             base, top = i.extra[0] // 4, i.extra[1] // 4
-            self.later = here + i.aux.value, self._stack._stack[self._bp - base:self._bp], self._stack._stack[self.sp - top:self.sp]
+            kept = [[type(one)(one.type, one.value) for one in those] for those in (self._stack._stack[self._bp - base:self._bp], self._stack._stack[self.sp - top:self.sp])]  # as they are now: a loop counts on
+            self.later = here + i.aux.value, *kept
         elif i.op == Opcode.EXECUTE_COMMAND:
             what, args = self._spec.functions[i.extra[0]], []
             for one in what.args:

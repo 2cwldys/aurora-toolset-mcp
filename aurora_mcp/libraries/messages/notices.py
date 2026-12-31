@@ -123,6 +123,11 @@ def split(what):
     return words, texts
 
 
+def held(what):
+    """The texts in quotes, as they stand there"""
+    return [next(filter(None, hit.groups())) for hit in QUOTE.finditer(what)]
+
+
 def parts(what):
     """A sentence for each text: "when they enter 'A', when they leave 'B', both in red" -> [(words, text or "", title)]"""
     words, texts = split(what)
@@ -207,7 +212,7 @@ def one_of(words, text, title=""):
         _, _, when, hit = min(whens, key=lambda one: (one[0], not one[1]))
         lead = (hit.groupdict().get("lead") or "").lower()
         found |= {"when": when, "of": thing_of(hit["thing"] or "")}
-        if re.search(r"first\s+time", lead):
+        if re.search(r"first\s+time", f"{lead} {hit['thing']}", re.I):
             found["often"] = "once"
         elif re.search(r"each|every|whenever", lead):
             found["often"] = "always"
@@ -233,7 +238,7 @@ IT = re.compile(r"(?:it|them|him|her|that|that\s+one)", re.I)
 
 def thing_of(words):
     """"the old bridge there" -> "the old bridge"; the area itself is "" """
-    words = re.sub(r"\s+(?:there|here|again|for\s+the\s+first\s+time|together)$", "", " ".join(words.split()), flags=re.I)
+    words = re.sub(r"(?:^|\s+)(?:there|here|again|for\s+the\s+first\s+time|together)$", "", " ".join(words.split()), flags=re.I)
     return "" if re.fullmatch(r"(?:(?:the|this|that)\s+)?(?:area|map|place|module|game|server|here|there|in|it|first\s+time|(?:very\s+)?(?:start|beginning))", words, re.I) else words
 
 

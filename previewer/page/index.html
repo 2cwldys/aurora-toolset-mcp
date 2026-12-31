@@ -26,6 +26,7 @@ addEventListener('error', ({ target }) => {
 <main id="stage"><canvas id="view" tabindex="0" aria-label="The model. Drag to turn it, scroll to come closer."></canvas></main>
 
 <canvas id="onscreen" aria-hidden="true"></canvas>
+<button type="button" id="endfilm" hidden>End <kbd>Esc</kbd></button>
 <div id="tags" aria-hidden="true"></div>
 <div id="flags" role="group" aria-label="Your tags in the picture"></div>
 <form id="note" hidden>
@@ -72,6 +73,7 @@ addEventListener('error', ({ target }) => {
     <div id="odd" aria-live="polite" hidden></div>
   </section>
   <section id="texts" hidden><h2>Texts on the screen</h2><div class="list"></div></section>
+  <section id="reels" hidden><h2>Cutscenes</h2><div class="list"></div></section>
   <section id="heard" hidden><h2>Sounds</h2><div class="list"></div></section>
   <section id="notes" hidden><h2>Good to know</h2><ul></ul></section>
 </aside>

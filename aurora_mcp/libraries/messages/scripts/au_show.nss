@@ -14,7 +14,7 @@
 //   only   night, day                   title  of a window
 //   text   always the last one, a new line in it is a new line on the screen
 //
-// In a talk it stands at the actions of a line, with the parameter AU_SHOW, which is such a row.
+// In a talk it stands at the actions of a line, with the parameter AU_SHOW, which is such a row. A script can do the same: SetScriptParam("AU_SHOW", sRow), then ExecuteScript("au_show", oPlayer).
 // What stood in the event before runs first: AU_SHOW_NEXT_ENTER, AU_SHOW_NEXT_USED and so on.
 
 const int MOST = 6;  // lines at one place of the screen
@@ -183,7 +183,7 @@ void main()
     string sSaid = GetScriptParam("AU_SHOW");
     if (sSaid != "")
     {
-        Row(GetPCSpeaker(), sSaid);
+        Row(GetIsObjectValid(GetPCSpeaker()) ? GetPCSpeaker() : OBJECT_SELF, sSaid);  // another script can ask for it, too, on behalf of a player
         return;
     }
     string sWhen = When(), sNext = GetLocalString(OBJECT_SELF, "AU_SHOW_NEXT_" + GetStringUpperCase(sWhen));

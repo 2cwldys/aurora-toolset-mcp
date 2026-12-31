@@ -174,6 +174,7 @@ class Sites(unittest.TestCase):
     def test_what_hangs_behind_the_throne_comes_with_its_room(self):
         """In a call of its own it found the room's banners there, and the portrait of the queen hung 2 m to the side"""
         rooms = lambda wish: [one["rooms"] for one in self.calls(wish).values()]
+        self.assertEqual(rooms("A dark crypt with two sarcophagi."), ["a dark crypt with two sarcophagi"])  # forty-two stood there, for the room was made before anybody told it how many
         self.assertEqual(rooms("A throne room. A portrait of the old queen hangs behind the throne."), ["a throne room with a portrait of the old queen behind the throne"])
         self.assertEqual(rooms("A castle with a throne room, a kitchen and a guard room. A wall map hangs behind the throne."), ["a castle, a throne room with a wall map behind the throne, a kitchen, a guard room"])
         self.assertEqual(rooms("A castle with a kitchen and a guard room. A wall map hangs behind the king."), ["a castle, a kitchen, a guard room"])  # nobody can tell in which

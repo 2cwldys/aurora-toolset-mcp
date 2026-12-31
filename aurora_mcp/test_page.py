@@ -385,6 +385,43 @@ class Drawn(unittest.TestCase):
         self.assertEqual(saw["pause"], "Go on")  # it stands still there
         self.assertLessEqual(saw["wide"], 0)  # nothing is cut off
 
+    def test_a_cutscene_is_played_as_players_see_it(self):
+        """scenes.REELS: a click plays it. The camera circles, a title stands in the middle between two black bars, somebody walks and the camera goes with them, and Esc puts back all that was moved"""
+        about = self.page.about(self.scene)
+        at = next(thing for thing in about["things"] if "throne" in thing["name"].lower())["at"]
+        sheet = Image.new("RGBA", (40, 100), "white")  # two letters that are full slots: what is drawn of them is one patch of color
+        sheet.save(self.page.folder / "pictures" / "reel-letters.png")
+        letters = {kind: {"picture": "reel-letters.png", "slot": 20, "tall": tall, "spots": {"A": [0, 0], "B": [20, 0]}} for kind, tall in (("big", 100), ("small", 50))}
+        there = [at[0], at[1] - 3, at[2]]
+        reel = {"name": "The empty throne", "when": "when somebody enters", "lasts": 12, "black": True, "bars": True, "letters": letters, "actors": {"1": at}, "moments": [
+            {"do": "bright", "from": 0, "for": 2},
+            {"do": "shot", "from": 0, "for": 6, "at": at, "on": "1", "even": True, "view": [0, 30, 6, 1], "ends": [180, 30, 6, 1]},
+            {"do": "title", "from": 4, "for": 2, "film": {"lines": ["A" * 20], "at": "middle", "color": "#ff2020"}},
+            {"do": "shot", "from": 6, "for": 6, "at": at, "on": "1", "follow": True, "view": [90, 10, 4, 1], "ends": [90, 10, 4, 1]},
+            {"do": "walks", "from": 6, "for": 4, "who": "1", "at": there},
+            {"do": "says", "from": 9, "for": 3, "who": "1", "film": {"lines": ["B" * 20], "name": "AB", "color": "#ffffff"}}]}
+        (self.page.folder / "scenes" / "keep-71.json").write_text(json.dumps(about | {"id": "keep-71", "reels": [reel]}), "utf-8")
+        self.page.start()
+        self.page.tell(show="keep-71")
+        saw = self.used("page_reel.mjs")
+        self.assertEqual((saw["list"], saw["begun"]), (["The empty throne12 seconds, when somebody enters"], [True, False, ["true"]]))
+        near = lambda one, other: self.assertLess(max(abs(a - b) for a, b in zip(one, other, strict=True)), 0.12, (one, other))  # a step of the film is a tenth of a second
+        x, y, z = at
+        near(saw["dark"]["view"], [x, z + 1 + 3, -(y - 6 * 0.866), x, z + 1, -y, 55])
+        near(saw["circles"]["view"], [x + 6 * 0.866, z + 4, -y, x, z + 1, -y, 55])  # half way around
+        self.assertEqual((saw["dark"]["middle"], saw["circles"]["middle"]), ([0, 0, 0, 255], [0, 0, 0, 0]))
+        self.assertEqual((saw["circles"]["top"], saw["circles"]["side"]), ([0, 0, 0, 255], [0, 0, 0, 0]))
+        red, green, _, seen = saw["title"]["middle"]
+        self.assertTrue(red > 200 > 80 > green and seen > 200, saw["title"])
+        self.assertEqual(saw["title"]["side"][3], 0)
+        moved = [(a, b) for a, b in zip(saw["before"][1], saw["walks"]["stands"], strict=True) if a != b]
+        self.assertEqual(len(moved), 1)
+        near(moved[0][1], [x, z, -(y - 1.5)])
+        near(saw["walks"]["view"][3:6], [x, z + 1, -(y - 1.5)])  # it goes with whoever walks
+        self.assertGreater(min(saw["line"]["low"]), 200)  # white, and above the lower bar
+        self.assertEqual((saw["after"], saw["ended"]), (saw["before"], [False, True, ["false"], [0, 0, 0, 0]]))
+        self.assertEqual((saw["alone"], saw["again"], saw["pressed"]), (["endfilm"], [True, True], False))  # nothing lies over the film but the way out of it
+
     def test_a_text_on_the_screen_stands_where_a_player_reads_it(self):
         """scenes.SHOWS: in a picture the newest one of an area is drawn, in its color. The one of a corner stands in that corner, and black covers the area"""
         about, folder = self.page.about(self.scene), self.page.folder / "scenes"

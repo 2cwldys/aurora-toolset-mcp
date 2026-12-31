@@ -40,7 +40,7 @@ def landmarks(wish, some):
 
 # "beside the cart", "on a crate", "by the well": what it is, the other libraries know
 STOOD_AT = re.compile(r"\b(?:at|on|in|inside|by|(?<=walks )to|(?<=walk )to|(?<=runs )to|(?<=run )to|behind|beside|near|before|under|underneath|beneath|around|against|in front of|next to|close to|on top of)\s+(?P<what>(?P<first>the|an?|his|her|their|some)\s+(?P<it>(?:(?!(?:of|and|or|to|who|that|other|same|one|left|right|far)\b)"
-                      r"[a-z][\w-]*\s+){0,2}?(?P<noun>[a-z][\w-]{2,})))(?=\s*(?:$|[.,;:!?\n])|\s+(?:and|or|of|in|on|at|with|by|while|who|that|which|near|beside|before|behind|under|from|for|to|as|because|when|where|until|all|every|day|night)\b)", re.I)
+                      r"[a-z][\w-]*\s+){0,2}?(?P<noun>[a-z][\w-]{2,})))(?=\s*(?:$|[.,;:!?\n])|\s+(?:and|or|of|in|on|at|with|by|while|who|that|which|near|beside|before|behind|under|from|for|to|as|because|when|where|until|all|every|day|night|stands?|sits?|waits?|kneels?|leans?|works?|sleeps?)\b)", re.I)  # "at the door stands a guard": nobody means a door stand
 # parts of the land and of the house, which are there or belong to the place, and what is none
 NO_PROP = re.compile(r"(?:doors?|doorways?|gates?|gateways?|windows?|stairs?|staircase|steps|stairway|walls?|floors?|ceiling|roofs?|corners?|ends?|heads?|foot|feet|edges?|sides?|middle|centers?|centres?|top|bottom|entrances?|exits?|ways?|roads?|streets?|paths?|alleys?|crossroads?|bridges?|rivers?|"
                      r"banks?|shores?|beach|sea|water|lakes?|ponds?|streams?|cliffs?|slopes?|hills?|green|ground|grass|snow|sand|mud|dust|sun|moon|stars?|sky|rain|wind|shade|shadows?|dark|light|night|day|noon|dawn|dusk|morning|evening|time|moment|work|war|peace|rest|sleep|knees?|back|belly|legs?|arms?|"

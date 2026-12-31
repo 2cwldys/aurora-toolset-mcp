@@ -382,7 +382,8 @@ FUNCTIONS = {
         "GetDistanceBetween(object,object) StringToFloat(string)",
     "location": "GetStartingLocation() GetLocalLocation(object,string) GetLocation(object) GetSpellTargetLocation() Location(object,vector,float)",
     "vector": "GetPosition(object) GetPositionFromLocation(location) Vector(float=0.0f,float=0.0f,float=0.0f)"}
-NUMBERS = ("VFX_IMP_MAGICAL_VISION=141 CAMERA_TRANSITION_TYPE_SNAP=0 "
+NUMBERS = ("CREATURE_TYPE_RACIAL_TYPE=0 SPELLABILITY_TURN_UNDEAD=308 VFX_FNF_SMOKE_PUFF=263 VFX_IMP_DUST_EXPLOSION=460 "
+           "VFX_IMP_MAGICAL_VISION=141 CAMERA_TRANSITION_TYPE_SNAP=0 "
            "DAMAGE_POWER_ENERGY=6 EVENT_SCRIPT_DOOR_ON_FAIL_TO_OPEN=10014 EVENT_SCRIPT_MODULE_ON_MODULE_LOAD=3002 EVENT_SCRIPT_MODULE_ON_PLAYER_TARGET=3018 MOUSECURSOR_MAGIC=29 MOUSECURSOR_NOMAGIC=31 "
            "SKILL_BLUFF=23 SKILL_PERFORM=11 "
            "ABILITY_CHARISMA=5 ACTION_MOVETOPOINT=0 AC_DEFLECTION_BONUS=4 AC_DODGE_BONUS=0 AC_NATURAL_BONUS=1 AC_VS_DAMAGE_TYPE_ALL=4103 ANIMATION_FIREFORGET_BOW=105 ANIMATION_FIREFORGET_DODGE_DUCK=115 "
@@ -415,7 +416,8 @@ NUMBERS = ("VFX_IMP_MAGICAL_VISION=141 CAMERA_TRANSITION_TYPE_SNAP=0 "
            "EVENT_SCRIPT_MODULE_ON_CLIENT_EXIT=3005 EVENT_SCRIPT_MODULE_ON_LOSE_ITEM=3008 EVENT_SCRIPT_MODULE_ON_PLAYER_DEATH=3009 EVENT_SCRIPT_MODULE_ON_RESPAWN_BUTTON_PRESSED=3011 "
            "EVENT_SCRIPT_PLACEABLE_ON_SPELLCASTAT=9009 SPELL_RAISE_DEAD=142 SPELL_RESURRECTION=153 VFX_DUR_CUTSCENE_INVISIBILITY=355 VFX_IMP_RAISE_DEAD=90 "
            "ABILITY_CONSTITUTION=2 ABILITY_DEXTERITY=1 ABILITY_INTELLIGENCE=3 ABILITY_STRENGTH=0 ABILITY_WISDOM=4 ALIGNMENT_NEUTRAL=1 VFX_FNF_FIREBALL=22 VFX_FNF_LOS_EVIL_10=185 VFX_FNF_SCREEN_SHAKE=286 "
-           "VFX_FNF_STRIKE_HOLY=184 VFX_FNF_SUMMON_MONSTER_1=33 VFX_IMP_HEALING_M=68 VFX_IMP_LIGHTNING_M=74 VFX_IMP_MAGBLUE=76")
+           "VFX_FNF_STRIKE_HOLY=184 VFX_FNF_SUMMON_MONSTER_1=33 VFX_IMP_HEALING_M=68 VFX_IMP_LIGHTNING_M=74 VFX_IMP_MAGBLUE=76 "
+           "EVENT_SCRIPT_MODULE_ON_PLAYER_CANCEL_CUTSCENE=3014 SCREEN_ANCHOR_BOTTOM_LEFT=2 STANDARD_FACTION_COMMONER=1")
 
 CHAIR = """// Whoever uses this chair sits down on it
 void main()
@@ -428,7 +430,11 @@ void main()
 
 LATER = [("void", "SetTransitionTarget(object,object) SetWeather(object,int)"), ("object", "GetTransitionTarget(object)"),
          ("void", "ActionInteractObject(object) SetCameraFacing(float,float=-1.0,float=-1.0,int=0) SetCameraLimits(object,float=-1.0,float=-1.0,float=-1.0,float=-1.0) SetCutsceneMode(object,int=TRUE,int=FALSE) SqlBindFloat(sqlquery,string,float) SqlBindInt(sqlquery,string,int)"),
-         ("int", "GetPlayerBuildVersionMajor(object) GetPlayerBuildVersionMinor(object)"), ("void", 'ReplaceObjectAnimation(object,string,string="") SetDescription(object,string="",int=TRUE)')]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
+         ("int", "GetPlayerBuildVersionMajor(object) GetPlayerBuildVersionMinor(object)"), ("void", 'ReplaceObjectAnimation(object,string,string="") SetDescription(object,string="",int=TRUE)'),
+         ("void", "ActionForceMoveToLocation(location,int=FALSE,float=30.0) AttachCamera(object,object,int=FALSE) DeleteLocalLocation(object,string) MusicBackgroundPlay(object) MusicBackgroundStop(object) MusicBattlePlay(object) MusicBattleStop(object) "
+                  "RestoreCameraFacing() SetCameraHeight(object,float=0.0) SetCutsceneCameraMoveRate(object,float) StopFade(object) StoreCameraFacing()"),
+         ("object", 'CopyObject(object,location,object=OBJECT_INVALID,string="",int=FALSE) GetLastPCToCancelCutscene()'), ("effect", "EffectCutsceneGhost() EffectEthereal()"), ("int", "GetPlayerDeviceProperty(object,string)"), ("float", "VectorMagnitude(vector)"),
+         ("void", "SetIsDestroyable(int,int=TRUE,int=FALSE,object=OBJECT_SELF)"), ("int", "GetDamageDealtByType(int) GetAppearanceType(object)"), ("location", "GetItemActivatedTargetLocation()")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
 
 
 def functions():

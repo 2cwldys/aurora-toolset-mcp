@@ -5997,7 +5997,8 @@ def without_whole(name, given):
             where = belongs(name, given, {key: value for key, value in spot.items() if value not in (None, "")})
             where.update(area=where["area"] or session and session.front_area() or "")
             where.alone, where.before, where.spoken = True, text[:one.start], roomsense.spoken_last(text[:one.start]) if name == "new_area" else ""
-            if one.many and not one.about and any(library in map(shelf.of, demands.WHOLE) for library, *_ in shelf.shared_out([(one.words, where)])[0]):  # "no ambush" and what somebody does stay with the rest
+            mine, open_ = shelf.shared_out([(one.words, where)])
+            if one.many and not one.about and (any(library in map(shelf.of, demands.WHOLE) for library, *_ in mine) or any(len(calls) > 1 for _, calls in open_)):  # "no ambush" and what somebody does stay with the rest. What two libraries claim is told, for the engine can't do it either
                 theirs.append(one)
                 lost.append((one.words, where))
         return demands.without(text, theirs) if theirs else text

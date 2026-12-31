@@ -9,6 +9,7 @@ Everything is sorted, and rounded so far that a real change shows and another co
 some steps, and "~100" by a little. Nothing of the game comes into it: names of files, numbers, and words that are ours or the user's. Engine."""
 import difflib
 import io
+import itertools
 import json
 import math
 import re
@@ -42,6 +43,7 @@ HERE = Path(__file__).resolve().parent
 LONG = 40  # letters: a passage of this length that stands in the game's own texts is the game's
 FEW = 12   # so many facts stand in one line, more are parted by the beginning of their names
 MANY = 3   # so many files that say the same but for their size are told as one
+NUMBERS = re.compile(r"^\s*[-\d.]+(?:\s+[-\d.]+)*$")
 STEPS = 6  # of 255 that a color may differ
 # what no digest tells, and why
 LEFT_OUT = {".itp": "the palettes of blueprints list only those, and they are told", ".gic": "only the notes of the maker", ".ncs": "the compiled script follows from its code", ".ndb": "only for the debugger"}
@@ -290,7 +292,7 @@ class Teller:
         """The code of a script without its comments, or which one of ours it is. Of one that is much like one before only what is different"""
         rows = bare(data.decode("cp1252", "replace"))
         for folder in (HERE / "scripts", *sorted(HERE.glob("libraries/*/scripts"))):
-            if (ours := folder / name).is_file() and bare(ours.read_text("utf-8", "replace")) == rows:
+            if (ours := folder / name).is_file() and bare(ours.read_bytes().decode("cp1252", "replace")) == rows:
                 return [f"{name}: as in {folder.relative_to(HERE).as_posix()}"]
         common = {other: sum((Counter(rows) & Counter(those)).values()) for other, those in self.scripts.items()}
         like = max(common, key=lambda other: (common[other], other), default=None)
@@ -303,7 +305,14 @@ class Teller:
 
     def words(self, name, data):
         rows = [row.rstrip() for row in data.decode("utf-8", "replace").replace("\r", "").split("\n") if row.strip()]
-        return [f"{name}: {len(rows)} lines", *deeper(f"| {self.own(row)}" for row in rows)]
+        out = []
+        for numbers, those in itertools.groupby(rows, key=lambda row: bool(NUMBERS.match(row))):
+            those = [*those]
+            if numbers and len(those) > LONG:  # the corners of all letters of a font, say
+                out.append(f"| {len(those)} rows of numbers, {zlib.crc32(' '.join(those).encode()):08x}")
+            else:
+                out += [f"| {self.own(row)}" for row in those]
+        return [f"{name}: {len(rows)} lines", *deeper(out)]
 
     def texts(self, name, data):
         """The texts of a .tlk of ours, by their numbers"""

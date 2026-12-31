@@ -112,6 +112,8 @@ def alike(move):
 WAITS = ["pause1", "cpause1"]  # all the movements that somebody needs who isn't there yet
 COMES = Hook("scenes.COMES")  # libraries that know who isn't there yet, but will come: comes(the fields of a .git) -> [(blueprint, x, y, z, where they look to in degrees from north against the clock, words such as "Ambush 1, at once")]
 SHOWS = Hook("scenes.SHOWS", tools=False)  # libraries that let texts appear for a moment: shows(the fields of a .are, of its .git) -> [{"text", "how", "at", "seconds", "color": "#ff8800", "fades", "chat", "title", "when": in words, "spot": [x, y, z]}], the newest one last, see previewer/page/messages.js
+REELS = Hook("scenes.REELS", tools=False)  # libraries that have films in an area: reels(the fields of a .are, of its .git) -> [{"name", "when": in words, "lasts", "black", "actors": {number: [x, y, z]}, "moments": [{"do", "from", "for", ...}]}], see previewer/page/reel.js
+LETTERS = Hook("scenes.LETTERS", tools=False)  # letters of one's own on the screen: letters(font, text) -> what somebody reads there, "" if it is only a picture, None if the font isn't theirs. A script writes them with characters that mean nothing by themselves
 LINES = Hook("scenes.LINES")  # libraries that draw ways and spots onto an area when somebody asks to see them, "Old Crypt > patrols": lines(the words behind the >, the files, haks, the area) -> None if they mean something else, or
 # ([{"who", "said", "night", "stops": [[x, y, z, words, the way it points if that counts]], "ways": [[[x, y, z]]], "gaps": the same for where no way leads, "lost": [[x, y, z, words]]}], [what to say])
 POSERS = Hook("scenes.POSERS")  # libraries that know how somebody who was placed is seen: poser(entry, the placeables and waypoints of the area) -> (the name of a movement or "", the thing they sit on or None, or {"X", "Y", "Z", "Bearing"} of where they lie)
@@ -585,6 +587,8 @@ class Stage:
         if shows := [one for show in SHOWS for one in show(are, git)]:
             words["shows"] = shows
             tags = tags + [[*one["spot"], f"Text: {colortext.plain(one['text']).splitlines()[0][:34]}"] for one in shows if one.get("spot") and not stands]
+        if reels := [one for reel in REELS for one in reel(are, git, self.folder)]:
+            words["reels"] = reels
         if tags:
             words["tags"] = tags
         if heard := earshot.of_area(self, git, are):
@@ -648,7 +652,7 @@ class Stage:
         at = [round(float(entry.get(name, entry.get(name[0], 0)) or 0), 3) for name in ("XPosition", "YPosition", "ZPosition")]
         name = palette_name(entry)
         if kind == "creature":
-            pose, seat = next((found for one in POSERS if (found := one(entry, around)) != ("", None)), ("", None))
+            pose, seat = posed(entry, around)
             piece = self.creature(entry, name, [*dict.fromkeys([*alike(pose), *WAITS, *(one for move in moves for one in alike(move))])], start=pose)
             turn = math.degrees(math.atan2(float(entry.get("YOrientation", 1)), float(entry.get("XOrientation", 0)))) - 90
             if seat is not None:
@@ -680,6 +684,11 @@ class Stage:
         light, fixed = lights_of(None, tileset) if tileset.interior else (None, False)  # houses are shown from the front, and out there that is the dark side
         return self.written(name, {"title": title, "tiles": ground, "lamps": lamps, "things": flames, "places": places, "tags": [[(p[0] + p[2]) / 2, p[1], 0, p[4]] for p in places], "shot": [960, 640] if len(places) > 6 else None, "size": box, "view": [-20, 42],
                                    "light": light, "fixed": fixed, "facts": [["Buildings", str(len(entries))], ["Tileset", tileset.title]]} | words)
+
+
+def posed(entry, around):
+    """How somebody who was placed is seen -> (the name of a movement or "", the thing on which they sit or lie, or None)"""
+    return next((found for one in POSERS if (found := one(entry, around)) != ("", None)), ("", None))
 
 
 class Worn(dict):

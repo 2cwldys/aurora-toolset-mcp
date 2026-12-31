@@ -21,7 +21,7 @@ PLACED = Hook("demands.PLACED", tools=False)  # settles(the wish, [Demand]) -> t
 MEANT = Hook("demands.MEANT", tools=False)  # finds(words such as "the queen" or "the long table", {name: bytes}, areas) -> [(the area, its entry in the .git)]: whom or what they mean, so that one library can say where the other's things are
 STATUES = Hook("demands.STATUES", tools=False)  # named(words such as "a statue of a woman", what stands right behind them) -> how many letters of that belong to the statue, too (" with a jug"), or None if this library has no such statue
 # What a demand is about, in the order in which things are made: nobody can sit at a table before it stands there
-KINDS = ("world", "area", "room", "thing", "person", "looks", "doing", "talk", "text", "shop", "mood", "loot", "trap", "fight", "way", "quest", "rule")
+KINDS = ("world", "area", "room", "thing", "person", "looks", "doing", "talk", "text", "scene", "shop", "mood", "loot", "trap", "fight", "way", "quest", "rule")
 OPEN, THERE, WRONG, MISSING, CROSSED, EYES = "open", "there", "wrong", "missing", "crossed out", "for your eyes"
 UNHEARD = "no library knows how to check this"
 ASKED = "What was asked for:"  # so begins the count in the answer of a preview
@@ -266,6 +266,8 @@ def apart(wish, before=()):
                 left = left[:one.start] + "beside".ljust(at) + left[one.start + at:]
                 continue
             left = left[:one.start] + does.ljust(len(one.words) - 1) + ends + left[one.end:]
+    films = [one for one in out if one.kind == "scene"]  # the words that appear in a cutscene are a part of it
+    out = [one for one in out if one.kind == "scene" or not any(film.start <= one.start and one.end <= film.end for film in films)]
     screen = [one for one in out if one.kind == "text"]  # "when somebody comes in, 'You feel cold' appears on the screen": nobody there says it
     return [one for one in out if one.kind == "text" or not any(text.start <= one.start and one.end <= text.end for text in screen)], left
 
@@ -506,7 +508,7 @@ def gap(some, area="", most=5):
 
 # In which order a long wish is made, for people and models alike: (what the part is called, the kinds in it)
 PARTS = (("The place, in one new_area call with rooms and mood", ("world", "area", "room", "way", "mood")), ("What stands there", ("thing",)), ("Who is there, all in one make_person call with a line for each, dressed and busy as I said", ("person",)),
-         ("What they say", ("talk", "quest")), ("What appears on the screen", ("text",)), ("What they sell", ("shop",)), ("What lies and waits there", ("loot", "trap", "fight")), ("And also", ("rule", "")))
+         ("What they say", ("talk", "quest")), ("What appears on the screen", ("text", "scene")), ("What they sell", ("shop",)), ("What lies and waits there", ("loot", "trap", "fight")), ("And also", ("rule", "")))
 LONG = 12  # demands: a shorter wish needs no order
 
 

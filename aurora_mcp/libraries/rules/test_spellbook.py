@@ -179,6 +179,41 @@ class Sentences(Made):
         with self.assertRaisesRegex(ValueError, "Nothing was made"):
             self.read("a ball of fire, 200d6 damage")
 
+    def test_a_spell_for_one_kind_of_creature(self):
+        """"turns all undead" became a wave of shadow that harmed everybody"""
+        for text, only, does, way in (("turns all undead around the caster, cleric 3", "undead", ["turn"], "wave"), ("a spell that turns undead", "undead", ["turn"], "wave"),
+                                      ("a wave of holy light, 1d10 divine damage per level up to 20d10 to the undead, will save or they are turned 1 round per level", "undead", ["turn"], "wave"),
+                                      ("a bolt of light, 5d6 damage to undead only", "undead", [], "bolt"), ("a cone of fire that only hurts animals, 4d6", "animals", [], "cone"), ("a wave that heals all living creatures for 2d8", "living", [], "wave"),
+                                      ("6d6 negative damage, turns the target to stone", "", ["petrify"], "bolt"), ("a ball of fire, 5d6 fire damage", "", [], "ball")):
+            one = self.read(text)
+            self.assertEqual((one.only, [key for key, *_ in one.does], one.way, one.unused), (only, does, way, []), text)
+        self.assertEqual(self.read("a spell that heals the living only, 3d8").heal.words(), "3d8")
+        for text, harms in (("a spell that heals 3d8", True), ("a spell that heals the living only, 3d8", False), ("a spell that heals undead only, 3d8", False)):  # "The undead are harmed instead", for a spell that passes them by
+            one = self.read(text)
+            self.assertEqual(("harmed instead" in spellbook.story(one), "DAMAGE_TYPE_POSITIVE" in spellbook.strike(one, {"hit": 68, "stays": []})), (harms, harms), text)
+        self.assertEqual(self.read("a bolt of light, 5d6 damage to undead only").damage[0][1], "divine")
+        said = spellbook.strike(self.read("turns all undead around the caster, cleric 3"), {"hit": 98, "stays": []})
+        self.assertIn("if (nRace != RACIAL_TYPE_UNDEAD)  // it does nothing to others\n        return;\n    SignalEvent", said)
+        self.assertIn("effect eLasting = EffectTurned();", said)
+        self.assertIn("nRace == RACIAL_TYPE_UNDEAD || nRace == RACIAL_TYPE_CONSTRUCT", spellbook.strike(self.read("a wave that heals all living creatures for 2d8"), {"hit": 68, "stays": []}))
+
+    def test_a_shield_that_wears_out(self):
+        """What it absorbs was thrown at the target as damage, and so was what it does to attackers"""
+        one = self.read("Ice Shield: damage reduction 25/+5 that absorbs 10 points per level up to 150, hurts attackers for 1d6 cold damage, the skin turns to ice, 1 turn per level, wizard 5")
+        self.assertEqual((one.damage, one.harms, one.absorbs, one.skin, one.power, one.who, one.unused), ([], False, (10, True, 150), "ice", "cold", "friends", []))
+        said = spellbook.strike(one, {"hit": 0, "stays": [465]})
+        self.assertIn("EffectDamageReduction(25, DAMAGE_POWER_PLUS_FIVE, (nLevel > 15 ? 150 : nLevel * 10))", said)
+        self.assertIn("EffectDamageShield(0, DAMAGE_BONUS_1d6, DAMAGE_TYPE_COLD)", said)
+        self.assertIn("gone sooner when it has taken 10 points of damage per caster level, to a maximum of 150", spellbook.story(one))
+        self.assertIn("for 1d6 points of cold damage", spellbook.story(one))
+        for text, absorbs in (("stone skin that absorbs 100 points", (100, False, 0)), ("a spell that absorbs 50 damage", (50, False, 0)), ("damage reduction 10/+3, absorbs 5 points per level", (5, True, 0)), ("damage reduction 25/+5 that absorbs 10 damage per level up to 150", (10, True, 150)), ("stone skin", None)):
+            one = self.read(text)
+            self.assertEqual((one.absorbs, one.damage, one.harms), (absorbs, [], False), text)
+        self.assertIn("EffectDamageReduction(10, DAMAGE_POWER_PLUS_THREE, 100)", spellbook.strike(self.read("stone skin that absorbs 100 points"), {"hit": 0, "stays": []}))
+        one = self.read("whoever strikes the caster takes 3d6 fire damage")
+        self.assertEqual(one.does, [("damageshield", 0, "2d10 fire")])
+        self.assertTrue(any("can't throw 3d6" in note for note in one.notes), one.notes)
+
     def test_which_sentences_are_spells(self):
         for text in ("a spell Ice Burst: shards of ice fly from the hand, 6d6 cold damage", "A new spell Ice Burst, 6d6 cold damage", "make a cold spell Ice Burst that deals 6d6 cold damage", "the spell: Ice Burst, a ball of ice"):
             self.assertEqual(self.read(text).title, "Ice Burst", text)  # it became "Arcane Burst"

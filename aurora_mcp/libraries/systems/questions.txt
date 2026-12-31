@@ -67,3 +67,13 @@ about make_system: travel stones; players who walk the same way again; return qu
 about make_system: bank for players; interest; loans; storage for gold; banker; take the bank away
 about make_system: players get hungry; food and water for players; survival rules; players have to drink; bread that fills the stomach
 about make_system: take the hunger away; how hungry are they; food lasts longer; nobody shall starve
+
+guide undead ~ One call: zombies come back to life; undead that do not stay dead; monsters that resurrect; vampires that return
+guide undead ~ What can be said: vampires sleep in coffins; skeletons do not come back; how many times a zombie rises; stake through the heart
+guide undead ~ How it goes: what kills a vampire for good; holy damage against zombies; how to use a stake
+guide undead ~ Holy spells: spell that hurts only undead; rebuke undead scroll
+guide undead ~ What it is made of: variables of the undead; which script lets them rise; one zombie that stays dead
+guide undead ~ When it goes wrong: a zombie does not rise again; players farm experience from zombies
+lesson undead: undead; vampires; stakes; zombies come back; ice shield; turn undead
+
+about make_system: zombies rise again after a while; vampires come back in their coffins; only a stake ends a vampire; undead stay dead again; how is it with the undead

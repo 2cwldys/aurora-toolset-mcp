@@ -557,8 +557,11 @@ export class World {
       burning([...this.lamps.map((lamp) => (lamp.off ? { ...lamp, color: BLACK } : lamp)), ...this.still]);
     }
     this.news?.frame(passed);
-    this.upward();
-    this.controls.update();
+    if (this.film) this.film.frame(this.moving ? passed : 0); // a cutscene has the camera, see reel.js
+    if (!this.film) {
+      this.upward();
+      this.controls.update();
+    }
     this.misty();
     if (this.torch.intensity) this.torch.position.copy(this.camera.position).lerp(this.middle ?? this.camera.position, 0.45).add(new THREE.Vector3(0, (this.wide ?? 1) * 0.5, 0));
     if (!this.unseen()) this.renderer.render(this.scene, this.camera);
@@ -624,8 +627,9 @@ export class World {
     else this.camera.clearViewOffset();
     const [place, target] = [this.camera.position.clone(), this.controls.target.clone()];
     const { fov } = this.camera;
-    if (!here) this.view();
-    const [room] = here ? [] : this.stages; // of an area inside the agent sees what the user sees on their phone: a room with its people, and not a plan of it from far above
+    if (this.film) this.camera.updateProjectionMatrix();
+    else if (!here) this.view();
+    const [room] = here || this.film ? [] : this.stages; // of an area inside the agent sees what the user sees on their phone: a room with its people, and not a plan of it from far above
     if (room) {
       this.camera.fov = 60;
       this.camera.updateProjectionMatrix();
@@ -654,17 +658,18 @@ export class World {
     pen.lineWidth = 3.5;
     pen.strokeStyle = 'rgb(12 14 20 / 85%)';
     pen.fillStyle = '#f4ecd8';
-    for (const { x, y, name } of this.names(wide, high).filter(({ seen }) => seen)) {
+    for (const { x, y, name } of (this.film ? [] : this.names(wide, high)).filter(({ seen }) => seen)) {
       pen.strokeText(name, x, y + 15);
       pen.fillText(name, x, y + 15);
     }
-    this.ondraw(pen, wide, high);
+    if (this.film) this.film.draw(pen, wide, high);
+    else this.ondraw(pen, wide, high);
     if (this.news) this.news.group.visible = true;
     this.camera.fov = fov;
     this.fit();
     this.camera.position.copy(place);
     this.controls.target.copy(target);
-    this.controls.update();
+    if (!this.film) this.controls.update();
     this.misty();
     this.renderer.render(this.scene, this.camera);
     return page;

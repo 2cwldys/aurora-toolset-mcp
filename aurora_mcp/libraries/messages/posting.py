@@ -4,6 +4,7 @@ import math
 import re
 import zlib
 from pathlib import Path
+from types import SimpleNamespace
 from typing import NamedTuple
 
 from nwn import gff
@@ -12,9 +13,10 @@ import colortext
 import lairs
 import notices
 import waves
+import ways
 import whole
 import yardstick
-from module_check import in_front, scripts_of, taken_out, variables_of, with_variables
+from module_check import in_front, load_gff, packed, scripts_of, taken_out, variables_of, with_variables
 
 SCRIPTS, SCRIPT, TAG, WAS = Path(__file__).with_name("scripts"), "au_show", "AU_SHOW_", "AU_SHOW_WAS"
 FIELDS = {"area": {"enter": "OnEnter", "leave": "OnExit"}, "place": {"enter": "ScriptOnEnter", "leave": "ScriptOnExit"}, "thing": {"used": "OnUsed", "opened": "OnOpen", "broken": "OnDeath"},
@@ -22,8 +24,9 @@ FIELDS = {"area": {"enter": "OnEnter", "leave": "OnExit"}, "place": {"enter": "S
 KEEPS = {field: f"AU_SHOW_NEXT_{when.upper()}" for events in FIELDS.values() for when, field in events.items()}  # {event: the variable with the script that stood there before}
 HEARD = 20.0   # meters in which one reads what somebody says
 NEAR = 5.0     # meters to each side of a thing in the open where its text comes
+OURS = re.compile(rf"{TAG}\d|au_scene_at_|(?:text|scene): ", re.I)  # strips of ground for texts and cutscenes: nobody means them by a name
 ASKS = re.compile(r"^\W*(?:(?:please|can\s+you|tell\s+me|show\s+me)\s+)*(?:which|what|list|are\s+there|is\s+there|do\s+we\s+have|have\s+we|how\s+many)\b", re.I)
-GONE = re.compile(r"^\W*(?:please\s+)?(?:remove|delete|take\s+(?:away|out|off)|get\s+rid\s+of|drop|switch\s+off|turn\s+off|no\s+more)\b(?P<what>.*)", re.I | re.S)
+GONE = re.compile(r"^\W*(?:please\s+)?(?:remove|delete|take\s+(?:away|out|off)|take(?=\s[^\x22']{1,60}\s(?:away|out|off)\W*$)|get\s+rid\s+of|drop|switch\s+off|turn\s+off|no\s+more)\b(?P<what>.*?)(?:\s+(?:away|out|off)[\s.!]*)?$", re.I | re.S)
 CHANGES = re.compile(r"\b(?:change|replace|rewrite|reword|rephrase|correct)\b|\b(?:should|shall|must|let\s+it|make\s+it|make\s+them)\s+(?:now\s+)?(?:say|read)\b|\binstead\b", re.I)
 ALL = re.compile(r"\b(?:all|every|each|both)\b(?!\s+(?:(?:single\s+)?time|night|day|player|character|one\s+of\s+the\s+party|the\s+(?:time|players?)))|\btexts\b|\bmessages\b", re.I)
 A_ROOM = re.compile(r"^room\s+\d+$", re.I)
@@ -48,6 +51,33 @@ class Site(NamedTuple):
     title: str
     lairs: object    # lairs.Lairs, which finds the ways
     boxes: object    # boxes(name) of all that is called so, ValueError with what there is
+
+
+def on_site(bench, work, area, code, title, what):
+    """All that is needed to hang something into an area by the user's words -> site: a Site, words: with the rooms by their numbers, plan, rooms: what is told about them, keeps(more files): writes it down. LookupError: a room that isn't there"""
+    lost, rooms, halls = [], [], work.indoors(code)
+    texts = notices.held(what)
+    held = notices.QUOTE.sub(lambda hit: f"\"{texts.index(next(filter(None, hit.groups())))}\"", what)  # a room that somebody only reads of is no room to look for
+    held = all_of_it(held, title)
+    said, there = bench.rooms_named(held, area, lost=lost, told=rooms, anywhere=True) if halls else (held, True)
+    if not there:
+        raise LookupError(" ".join(lost))
+    words = notices.QUOTE.sub(lambda hit: f"\"{texts[int(next(filter(None, hit.groups())))]}\"", said)
+    plan = work.plan()  # which saves what the user has open
+    files = plan.drv.check.files()
+    (are, are_kind), (git, git_kind) = load_gff(files[f"{code}.are"]), load_gff(files[f"{code}.git"])
+    boxes = [row for row in work.all_in(code) if not OURS.match(row[0] or "")]
+
+    def called(name):
+        if hits := [box for _, box in work.called_so(code, name, boxes)]:
+            return hits
+        there = sorted({one for one, _ in boxes if one})
+        raise ValueError(f"Nothing in {title} is called {name}. Place it first and say this again, or name something that is there: {', '.join(there[:16])}. Nothing was changed.")
+
+    def keeps(more):
+        plan.drv.check.kept |= {f"{code}.are": packed(are, are_kind), f"{code}.git": packed(git, git_kind)} | more
+    site = Site(are, git, code, title, lairs.Lairs(ways.Ways(work.ground(code), ways.entrances(git, code, files, plan.entry)), called, {n: tiles for n, (tiles, _) in halls.items()}, title), called)
+    return SimpleNamespace(site=site, words=words, plan=plan, rooms=rooms, keeps=keeps)
 
 
 def script_files():
@@ -250,6 +280,11 @@ def things(site, words):
     return sorted(out, key=lambda one: site.lairs.ways.meters(*one.spot))
 
 
+def holders_of(git, key):
+    """All of one list as Holders, whether they show a text or not"""
+    return [Holder(kind_of(one, key), one, one, name_of(one), waves.spot(one)) for one in git.get(key) or ()]
+
+
 def fitting(when, holder):
     """The event that a thing really has: a door is opened, not used, a chest too, and a statue is destroyed where a monster dies"""
     if holder.kind == "somebody":
@@ -281,6 +316,13 @@ def the_only(site, when, told):
     return sorted(can, key=lambda one: site.lairs.ways.meters(*one.spot))
 
 
+def strip_at(site, name):
+    """A new strip of ground at a place that has this name -> Holder"""
+    room = bool(A_ROOM.match(bare(name)))
+    strip = site.lairs.strip(f"in {name}" if room else f"at {name}")
+    return trigger(site, strip, name, room or bool(re.search(r"\b(?:bridge|gate|door|way|road|path|entrance|exit|corridor|tunnel|pass|street)s?\b", name, re.I)))
+
+
 def where(site, one, told, aim=None):
     """What a new text hangs on -> [Holder, one for each]. aim: over whom it stands"""
     when = one.when or ("enter" if not one.of or is_the_area(site, one.of) else "")
@@ -293,9 +335,7 @@ def where(site, one, told, aim=None):
         for holder in holders(site.are, site.git):  # there is one at this place already
             if holder.kind == "place" and bare(holder.name) == bare(name):
                 return [holder]
-        room = bool(A_ROOM.match(bare(name)))
-        strip = site.lairs.strip(f"in {name}" if room else f"at {name}")
-        return [trigger(site, strip, name, room or bool(re.search(r"\b(?:bridge|gate|door|way|road|path|entrance|exit|corridor|tunnel|pass|street)s?\b", name, re.I)))]
+        return [strip_at(site, name)]
     those = things(site, one.of) if one.of and not notices.IT.fullmatch(one.of) else the_only(site, when, told)
     if not those:
         raise ValueError(f"{'Nobody is there who could die' if when == 'dies' else f'What has to be {when}'}? Say it: \"when they open the chest: ...\", \"when the ogre dies: ...\". Nothing was changed.")

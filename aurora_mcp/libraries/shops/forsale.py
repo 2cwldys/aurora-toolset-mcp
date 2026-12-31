@@ -36,7 +36,7 @@ BEFORE = re.compile(r"[.;!?\n]\s*|,\s*(?:and\s+)?(?=(?:an?|the|one|two|three|fou
 def keeper_in(before):
     """Who is spoken of right before "who sells ..": "a tavern with a stage, a fat innkeeper with a red beard" -> "a fat innkeeper with a red beard" """
     text = trading.SAID.sub(lambda said: "_" * len(said[0]), before)
-    starts = [0, *(hit.end() for hit in BEFORE.finditer(text))]
+    starts = sorted({0, *(hit.end() for one in (BEFORE, STANDS) for hit in one.finditer(text))})
     tidy = lambda start: re.sub(r"[\s,]*(?:\b(?:and|but))?[\s,]*$", "", before[start:]).strip(" ,")
     start = next((start for start in reversed(starts) if tidy(start) and trading.somebody(tidy(start))), starts[-1])
     called = CALLED.search(text[:start])  # "Hilda, a blacksmith" is one of several blacksmiths, maybe
@@ -44,6 +44,7 @@ def keeper_in(before):
 
 
 NAME = r"(?P<name>(?!(?:An?|The|His|Her|Their|One|Two|Three|Four|Five|Six|And|But|With|In|At)\b)[A-Z][\w'-]*(?:\s+(?:(?:of|the|von|van|de)\s+)?[A-Z][\w'-]*)*)"
+STANDS = re.compile(r"\b(?:stands?|sits?|waits?|works?|lives?|leans?)\s+(?=(?:an?|the|one|two|three|his|her|their)\s|(?-i:[A-Z])[\w'-]+(?:\s|,|$))", re.I)  # "at the door stands an innkeeper": who it is comes last
 CALLED = re.compile(rf"(?:^|[.;:!?\n,]\s*|\b(?:and|with|where|but|then|plus|by|in|at|of)\s+){NAME}\s*,\s*$")
 CALLED_FIRST = re.compile(rf"{NAME}\s*[,:]\s")
 MORE_THAN_A_NAME = re.compile(r"[:,]|\bwho\b", re.I)  # "Berta: an innkeeper in blue who sells ale"
@@ -83,7 +84,7 @@ def checks(demand, files, areas):
             if (tag := keeping.store_of(entry)) not in stores:
                 continue
             had = keeping.known(entry)
-            titles = {name for one in had.goods for name in (one.title, one.said)} - {""} if had else set()
+            titles = {name for one in had.goods if one.title for name in (one.title, one.said)} if had else set()  # one without a title was asked for, and the game has none of it
             missing = [one.said for one in asked if not {one.title or one.said, one.said} & titles] if had else []  # what a shop made by hand has the user knows best
             if stores[tag] and not missing:
                 return THERE, ""

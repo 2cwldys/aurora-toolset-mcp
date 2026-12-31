@@ -13,7 +13,7 @@ import palette
 import spellfx
 from levels import Rules
 from module_check import load_gff, packed
-from spellparts import ABILITIES, CURES, DAMAGE, DEALS, DOES, FINE, GONE, KINDS_OF_DAMAGE, LIKE, RANGES, SCHOOLS, SIZES, SKILLS, STAYS, UNITS, WAYS, apart, fine_gifts
+from spellparts import ABILITIES, CURES, DAMAGE, DEALS, DOES, FINE, GONE, KINDS_OF_DAMAGE, LIKE, ONLY, RANGES, SCHOOLS, SHIELDS, SIZES, SKILLS, SKINS, STAYS, TURNING, UNITS, WAYS, apart, fine_gifts
 
 MARK = "make_rule: "  # stands in the script of a spell made here, before its sentence
 
@@ -65,6 +65,9 @@ class Spell:
     leaves_for: tuple | None = None
     summons: str = ""
     teleports: bool = False
+    only: str = ""  # a key of ONLY: nobody else is touched by it
+    absorbs: tuple | None = None  # what a hard skin takes until it is used up: (points, whether for every caster level, at most)
+    skin: str = ""  # a key of SKINS
     power: str = ""
     color: tuple | None = None
     tone: str = ""
@@ -107,7 +110,7 @@ NUMBERS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5
 COUNT = r"(\d+|" + "|".join(NUMBERS) + ")"
 LONG = rf"(?:(?:lasts?|lasting|holds?|stays?|remains?|for|during)\s+)+(?:about |up to )?(?:the )?(?:{COUNT}\s+)?(?:an? )?(round|turn|minute|hour|second|day)s?((?:\s*(?:per|/|for each|for every|each|a)\s*(?:caster )?level)?)|" \
        rf"{COUNT}\s+(round|turn|minute|hour)s?(\s*(?:per|/|for each|for every|each)\s*(?:caster )?level)|{COUNT}[- ](round|turn|minute|hour|second)s?(?: long| duration)?()"
-IDLE = set("""a an the of that which who whom it its this and or with without for in on at to from by as is are be spell spells magic magical make makes made making deals deal dealing does do doing damage damages hurts harms hits hit
+IDLE = set("""they them a an the of that which who whom it its this and or with without for in on at to from by as is are be spell spells magic magical make makes made making deals deal dealing does do doing damage damages hurts harms hits hit
 strikes strike target targets targeted enemy enemies foe foes creature creatures everyone everybody all any one single them him her his their someone somebody caster level levels class own new like but also then when while has have
 having gives give grants grant causes cause creates create sends send shoots shoot throws throw hurls hurl fires launches launch calls call uses use small big large area radius circle around inside within near ground floor air
 effect effects lasting lasts short long strong powerful weak light bright color colored colour coloured can could will would if save saves you your me my i want please should shall so very little some more much bit look looks
@@ -268,7 +271,7 @@ def understood(sentence, title="", haks=(), creatures=(), sounds=None, before=No
 
     def looked_for(some, into):
         for key, do in some.items():
-            if key == "curse":
+            if key in ("curse", "turn"):  # they mean something else in most sentences, and are looked for on their own
                 continue
             for hit in words.every(apart(do.words)):
                 parts = {k[0]: v for k, v in hit.groupdict().items() if v is not None}
@@ -280,6 +283,26 @@ def understood(sentence, title="", haks=(), creatures=(), sounds=None, before=No
     skills = tuple(re.escape(name) for name in own_skills(rules))
     each = "|".join([*SKILLS, *skills, *ABILITIES, "fortitude|reflex|will"])
     words.text = re.sub(rf"([+-]\d+) (?:to |on )?((?:{each})(?:\s*(?:,|and|&)\s*(?:and )?(?:{each}))+)(?!\w)", lambda hit: ", ".join(f"{hit[1]} {one}" for one in re.split(r"\s*(?:,|\band\b|&)\s*", hit[2]) if one), words.text)
+    # a skin that wears out, and what it does to whoever strikes it: before the dice, or they are thrown at the target
+    limit = (hit := words.take(r"(?:(?:that|which|it|and)\s+)*(?:absorbs?|soaks?(?: up)?|takes?|lasts? for)\s+(?:up to )?(\d+)(?: points?)?(?:(?: of)? (?:weapon )?damage)?\s+(?:per|for (?:each|every)|each|every|a)\s+(?:caster )?level(?:\s*,?\s*(?:(?:up )?to|at most|max(?:imum)?(?: of)?)(?: a maximum of)?\s+(\d+)(?: points?)?)?(?: in all)?")) or (
+        words.take(r"(?:(?:that|which|it|and)\s+)*(?:(?:absorbs?|soaks?(?: up)?|until it has (?:absorbed|taken))\s+(?:up to )?(\d+)(?: points? of (?:weapon )?damage| points?| (?:weapon )?damage)|(?:breaks?|ends?) after\s+(\d+)(?: points?)?(?: of (?:weapon )?damage)?)(?! (?:from|of|with|at) (?:each|every|a)| (?:per|each|every) (?:hit|attack|blow|strike))(?: (?:in all|altogether|in total))?"))
+    if limit:
+        spell.absorbs = (int(limit[1]), True, int(limit[2] or 0)) if hit else (int(limit[1] or limit[2]), False, 0)
+        if not re.search(r"damage reduction|stone ?skin|iron skin", words.text) and not any(key in ("reduction", "toughness") for key, *_ in spell.does):
+            gifts.append(("toughness", 10, ""))
+    if hit := words.take(r"(?:(?:and|it|that|which)\s+)*(?:(?:burn|hurt|harm|damage|strike|freeze|chill)s?(?: back)?(?: at)? (?:all |the |its )?(?:attackers?|(?:those|anyone|anybody|everyone|everybody|all|enemies|whoever)(?: (?:who|that))? (?:hit|attack|strike|touch)(?:s|es)?(?: (?:it|him|her|them|you|the \w+))?(?: in melee)?)(?: (?:for|with|by))?|"
+                         r"(?:all |the )?(?:attackers?|(?:those|anyone|anybody|everyone|everybody|whoever|enemies)(?: (?:who|that))? (?:hit|attack|strike|touch)(?:s|es)?(?: (?:it|him|her|them|you|the \w+))?(?: in melee)?) (?:takes?|suffers?|gets?)) (\d*)d(\d+)(?: ?\+ ?(\d+))?(?: points? of)?(?: (\w+))?(?: damage)?"):
+        much = int(hit[1] or 1) * (int(hit[2]) + 1) / 2
+        dice = min(SHIELDS, key=lambda one: abs(SHIELDS[one] - much))
+        if dice != f"{hit[1] or 1}d{hit[2]}":
+            spell.notes.append(f"A shield can't throw {hit[1] or 1}d{hit[2]} in the game, so it throws {dice}")
+        kind = next((kind for pattern, kind in KINDS_OF_DAMAGE if re.fullmatch(pattern, hit[4] or "")), "")
+        gifts.append(("damageshield", int(hit[3] or 0), f"{dice} {kind}".strip()))
+        taken.add(("damageshield", ""))
+        spell.power = kind if kind in spellfx.POWERS else spell.power
+    if hit := words.take(r"(?:(?:the|its|his|her|their|your)\s+)?(?:caster's\s+|target's\s+)?(?:skin|body)\s+(?:turns?|freezes?|becomes?|is)\s+(?:(?:in)?to\s+|covered (?:with|in|by)\s+)?(?:solid\s+|hard\s+)?(ice|bark)|(icy|frozen)\s+skin|(?:an?\s+)?skin\s+of\s+(?:solid\s+|hard\s+)?(ice|bark)"):
+        spell.skin = hit[1] or hit[3] or "ice"
+        spell.power = spell.power or {"ice": "cold", "bark": "nature"}[spell.skin]
     looked_for(fine_gifts(skills), gifts)
     # what stays behind
     if hit := words.take(rf"(?:and )?(?:leav(?:es?|ing)|leaves behind)\s+(?:behind\s+)?(.*?)\s*(?:on the (?:ground|floor)|behind|on the spot|where it (?:hits|lands)|(?=,|;|\.|$))(?:\s*(?:for\s+{COUNT}\s+(round|turn|minute|second)s?))?"):
@@ -313,6 +336,15 @@ def understood(sentence, title="", haks=(), creatures=(), sounds=None, before=No
     elif hit := words.take(rf"(?:in |within |over )(?:an? |the )?(?:circle|area|radius)|everyone near(?:by)?|(?:all|everyone|everybody|enemies|foes|friends|allies) (?:around|near|within|in the area)"):
         spell.radius = 5.0
     # whom
+    kinds = "|".join(pattern for pattern, _ in ONLY.values())
+    if hit := words.take(rf"(?:(?:hurts?|harms?|burns?|strikes?|hits?|touch(?:es)?|affects?|works? (?:on|against))\s+)?(?:(?:(?:only|just)\s+(?:hurts?|harms?|burns?|strikes?|hits?|affects?|heals?)|only|just|to|against|on|among|all|every|each|any)\s+)+(?:the\s+|of the\s+)*(?P<k>{kinds})(?:\s+(?:only|alone))?(?! the caster)|(?:the\s+)?(?P<l>{kinds})\s+(?:only|alone)|(?:turn|rebuk)e?(?:s|ing)?\s+(?:the\s+)?(?P<m>undead)|undead (?P<q>)(?=(?:are|is|flee)\b)"):
+        said = next((word for word in hit.groups() if word), "undead")
+        spell.only = next(name for name, (pattern, _) in ONLY.items() if re.fullmatch(pattern, said))
+        words.text = (" heals " + words.text) if re.search(r"\bheals?\b", hit[0]) else words.text
+        words.text = re.sub(r"\b(heals?|cures?|restores?)[\s,;]+", r"\1 ", words.text)  # "heals the living only, 3d8"
+    if spell.only and (re.search(r"\b(?:turn|rebuk)", hit[0]) if hit else False) or spell.only and words.take(TURNING) or words.take(r"rebuk(?:es?|ed|ing)"):
+        gifts.append(("turn", 0, ""))
+        spell.power = spell.power or "divine"
     if words.take(r"(?:only |all |the )?(?:his |her |my |your |the caster's )?(?:friends|allies|party|companions|comrades)|friendly creatures|(?:one|an?) (?:friend|ally|companion)(?P<one>)"):
         spell.who = "friends"
         spell.radius = spell.radius or (0 if re.search(r"\b(?:an?|one) (?:friend|ally|companion)\b", text.lower()) else 10.0)
@@ -395,11 +427,14 @@ def understood(sentence, title="", haks=(), creatures=(), sounds=None, before=No
     if re.search(r"\bfireballs?\b", text.lower()) and not like:
         seen = "fire"
     spell.power = seen or spell.power
+    if any(key == "turn" for key, *_ in spell.does):
+        spell.power = "divine" if spell.power in ("", "magic") else spell.power
+        spell.way = spell.way or ("" if fresh else "wave")
     for power in spellfx.POWERS.values():
         for _ in words.every(power.words):
             pass
     if fresh:
-        own = DEALS.get(spell.power, spell.power) if spell.power in DAMAGE or spell.power in DEALS else ""
+        own = DEALS.get(spell.power, spell.power) if spell.power in DAMAGE or spell.power in DEALS else "divine" if spell.only == "undead" else ""
         first = next((kind for _, kind in fresh if kind), "") or (spell.damage[0][1] if before and not seen and spell.damage else "") or own or (spell.damage[0][1] if spell.damage else "magic")
         spell.damage = [(dice, kind or first) for dice, kind in fresh]
     elif before and seen and spell.damage:
@@ -536,7 +571,7 @@ def strength(spell):
             much = dice.usual(max(1, level))
             worth.append(much / 6.5 + (0.6 if area else 0) if much < 40 else min(9, 5 + much / 40))
     worth += [CURES[key][4] for key, _ in spell.cures] + [2.5] * bool(spell.summons) + [3.5] * spell.teleports
-    return max(0, min(9, int(max(worth, default=1) + 0.3 * (len(worth) - 1) + spell.drains + 0.25)))
+    return max(0, min(9, int(-1.0 * bool(spell.only) + max(worth, default=1) + 0.3 * (len(worth) - 1) + spell.drains + 0.25)))
 
 
 def titled(spell, of=""):
@@ -583,6 +618,10 @@ def fine(text):
 
 def says(spell, one):
     key, number, word = one
+    if key == "damageshield" and word:
+        dice, _, kind = word.partition(" ")
+        kind = kind or DEALS.get(spell.power, spell.power)
+        return f"hurts everyone who strikes it in melee for {dice}{f'+{number}' if number else ''} points of {'magical' if kind == 'magic' else kind} damage"
     return DOES[key].says.format(n=number, x={"fort": "fortitude", "traps?": "traps"}.get(word, word)).replace("  ", " ")
 
 
@@ -609,13 +648,18 @@ def story(spell):
     if spell.damage:
         parts = [f"{dice.words()} points of {'magical' if kind == 'magic' else kind} damage" for dice, kind in spell.damage]
         out.append(f"{who} takes {' and '.join(parts)}" + (f"; a successful {spell.save} save halves this" if spell.half else "") + ".")
+    if spell.only:
+        out.append(f"It does nothing to anybody but {'the ' if spell.only in ('undead', 'living') else ''}{spell.only}.")
     if spell.drains:
         out.append("The caster is healed by half of it.")
     if spell.heal:
-        out.append(f"{who} is healed for {spell.heal.words() if spell.heal.many < 250 else 'all'} points of damage." + (" The undead are harmed instead." if not spell.radius else ""))
+        out.append(f"{who} is healed for {spell.heal.words() if spell.heal.many < 250 else 'all'} points of damage." + (" The undead are harmed instead." if not spell.radius and not spell.only else ""))
     if spell.does:
         doing = " and ".join(says(spell, one) for one in spell.does)
         out.append(f"{who} {doing}" + (f", unless a {spell.save} save succeeds" if spell.save not in ("", "none") else "") + "." + (f" This lasts {time_in_words(spell.seconds)}." if spell.lasting and spell.seconds and spell.way != "field" else ""))
+    if spell.absorbs and any(key in ("reduction", "toughness") for key, *_ in spell.does):
+        much, each, most = spell.absorbs
+        out.append(f"The protection is gone sooner when it has taken {much} points of damage{' per caster level' if each else ''}{f', to a maximum of {most}' if most else ''}.")
     out += [f"{who} {CURES[key][2].format(x=word)}." for key, word in spell.cures]
     if spell.summons:
         out.append(f"A {spell.summons.split('=')[1]} comes and serves the caster.")
@@ -686,6 +730,13 @@ def effect_code(spell, one):
     poison = ("POISON_TINY_SPIDER_VENOM", "POISON_SMALL_SPIDER_VENOM", "POISON_MEDIUM_SPIDER_VENOM", "POISON_LARGE_SCORPION_VENOM", "POISON_LARGE_SPIDER_VENOM", "POISON_WYVERN_POISON", "POISON_HUGE_SPIDER_VENOM", "POISON_PURPLE_WORM_POISON",
               "POISON_BEBILITH_VENOM", "POISON_PIT_FIEND_ICHOR")[max(0, spell.level)]
     n = min(number, do.most)
+    if key == "damageshield" and word:
+        dice, _, kind = word.partition(" ")
+        return f"EffectDamageShield({n}, DAMAGE_BONUS_{dice}, DAMAGE_TYPE_{DAMAGE[kind][0] if kind else own})"
+    if key in ("reduction", "toughness") and spell.absorbs:
+        much, each, most = spell.absorbs
+        limit = f"(nLevel > {most // much} ? {most} : nLevel * {much})" if each and most else f"nLevel * {much}" if each else str(much)
+        return do.code.format(n=n, x=x or own)[:-1] + f", {limit})"
     return do.code.format(n=n, x=x or own, own=own, bonus=f"DAMAGE_BONUS_{max(1, n)}", light=light.get(near, 176), poison=poison)
 
 
@@ -695,6 +746,11 @@ def strike(spell, fx, name="Strike", stays=False):
     save = f"MySavingThrow(SAVING_THROW_{ {'Reflex': 'REFLEX', 'Will': 'WILL', 'Fortitude': 'FORT'}.get(spell.save, '') }, oTarget, nDC, SAVING_THROW_TYPE_{against or 'NONE'}, oCaster, fDelay)".replace("_ ", "_")
     saves, hits, lines = spell.save not in ("", "none"), "nHit", []
     add = lambda text, deep=1: lines.append("    " * deep + text if text else "")
+    if spell.only:
+        races = ONLY[spell.only][1]
+        add("int nRace = GetRacialType(oTarget);")
+        add(f"if ({' && '.join(f'nRace != RACIAL_TYPE_{one}' for one in races) if races else 'nRace == RACIAL_TYPE_UNDEAD || nRace == RACIAL_TYPE_CONSTRUCT || nRace == RACIAL_TYPE_INVALID'})  // it does nothing to others")
+        add("return;", 2)
     add(f"SignalEvent(oTarget, EventSpellCastAt(oCaster, THIS_SPELL, {'TRUE' if spell.harms else 'FALSE'}));")
     if spell.resist and spell.harms:
         add("if (MyResistSpell(oCaster, oTarget, fDelay) > 0)")
@@ -736,17 +792,18 @@ def strike(spell, fx, name="Strike", stays=False):
             add("return;", 2)
     if spell.heal:
         add(f"int nHeal = {rolled(spell.heal)};")
-        add("if (GetRacialType(oTarget) == RACIAL_TYPE_UNDEAD)  // what heals the living harms them")
-        add("{")
-        add("if (!GetIsReactionTypeFriendly(oTarget, oCaster) && MyResistSpell(oCaster, oTarget, fDelay) <= 0)", 2)
-        add("{", 2)
-        add("if (MySavingThrow(SAVING_THROW_WILL, oTarget, nDC, SAVING_THROW_TYPE_POSITIVE, oCaster, fDelay))", 3)
-        add("nHeal = nHeal / 2;", 4)
-        add("DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectDamage(nHeal, DAMAGE_TYPE_POSITIVE), oTarget));", 3)
-        add("DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect(VFX_IMP_SUNSTRIKE), oTarget));", 3)
-        add("}", 2)
-        add("return;", 2)
-        add("}")
+        if not spell.only:
+            add("if (GetRacialType(oTarget) == RACIAL_TYPE_UNDEAD)  // what heals the living harms them")
+            add("{")
+            add("if (!GetIsReactionTypeFriendly(oTarget, oCaster) && MyResistSpell(oCaster, oTarget, fDelay) <= 0)", 2)
+            add("{", 2)
+            add("if (MySavingThrow(SAVING_THROW_WILL, oTarget, nDC, SAVING_THROW_TYPE_POSITIVE, oCaster, fDelay))", 3)
+            add("nHeal = nHeal / 2;", 4)
+            add("DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectDamage(nHeal, DAMAGE_TYPE_POSITIVE), oTarget));", 3)
+            add("DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect(VFX_IMP_SUNSTRIKE), oTarget));", 3)
+            add("}", 2)
+            add("return;", 2)
+            add("}")
         add("DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectHeal(nHeal), oTarget));")
         add(f"DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect({fx['hit']}), oTarget));")
     for key, word in spell.cures:
@@ -939,6 +996,8 @@ def look_of(spell, fx):
     for do in does:
         if do.stays and do.seconds:
             out["stays"].append(fx.effect(do.stays, color if do.stays not in (6,) else None, moment="ends" if do.stays in (206, 207) else "stays"))
+    if spell.skin and spell.lasting:
+        out["stays"].insert(0, fx.effect(SKINS[spell.skin], None, moment="stays"))
     if does and color and any(d.seconds for d in does) and not any(d.stays == 6 for d in does):
         out["stays"].append(spellfx.aura(color))
     out["stays"] = list(dict.fromkeys(out["stays"]))

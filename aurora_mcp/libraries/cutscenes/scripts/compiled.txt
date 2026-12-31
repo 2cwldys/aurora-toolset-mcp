@@ -1,0 +1,2 @@
+# au_scene.ncs was compiled from a source with this hash. After a change of the source compile it again, and put both here, see libraries/life/scripts/compiled.txt
+au_scene d2100ad56b0ea05cf00bd46ed64a2e8d534a5493f495cbd62fba8a0098887fde
