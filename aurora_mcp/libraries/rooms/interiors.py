@@ -645,9 +645,10 @@ def for_all(goal, without_names=False):
 
 
 def for_what(goal, name):
-    """The recipe for the whole place. What it is comes before how it is called, for "a dark crypt called the Silent Vault" is no treasury. Where the words only say "a hall with a kitchen", the name tells more than what is in it"""
+    """The recipe for the whole place. What it is comes before how it is called, for "a dark crypt called the Silent Vault" is no treasury. Where the words only say "a hall with a kitchen", or name one room after the other, the name tells more than what is in it"""
     said = for_all(goal, without_names=True)
-    return recipe_of(re.split(r"[,;.:]|\b(?:and|with)\b", said or "")[0]) or recipe_of(name) or recipe_of(said)
+    first, *others = [recipe_of(re.split(r"\b(?:and|with)\b", part)[0]) for part in re.split(r"[,;.:]", said or "")]
+    return (first if first is not entrance and not any(others) else None) or recipe_of(name) or recipe_of(said)
 
 
 HOUSES = r"\b(?:temple|church|chapel|shrine|abbey|monastery|cathedral|castle|palace|manor|keep|inn|tavern|mill|smithy|shop|barn|cemetery|graveyard)e?s?\s*$"

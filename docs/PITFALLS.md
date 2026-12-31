@@ -2893,7 +2893,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## A place, and who and what is in it
 - **"A dark crypt called the Silent Vault" was full of chests of gold** (`rooms/interiors.py: for_what`): the name of a place was asked first what kind of room it is, and "vault" is a treasury. Every
   wish of the test was met, for both sarcophagi were there; only the picture told. What somebody says a place is comes before how it is called, and the name helps where the words say no more than "a
-  hall". Test: `test_furnishing: test_what_rooms_without_a_name_become`. - **"A crypt with two sarcophagi" had forty-two** (`rooms/interiors.py: furnish`, `rooms/sites.py: hung_at_once`): the number
+  hall", or only name one room after the other: "an entrance, a hall, a library" in the Old Crypt lost all its graves for an hour, and only a kept result saw it. Test: `test_furnishing: test_what_rooms_without_a_name_become`. - **"A crypt with two sarcophagi" had forty-two** (`rooms/interiors.py: furnish`, `rooms/sites.py: hung_at_once`): the number
   came in a call of its own, when the rows of the crypt stood there already, and the check was content with two of them. A number of the dead now goes into the call that makes the crypt, and coffins and
   sarcophagi count together, for the game calls both so. Tests: `test_furnishing`, `test_sites`.
 - **"Fade in, then a wide shot of the hall ... along the carpet" gave the throne room a second floor** (`libraries/rooms/sites.py`): the words of a cutscene are read by all who look for rooms, stairs

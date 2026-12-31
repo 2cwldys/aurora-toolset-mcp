@@ -400,6 +400,8 @@ class Furnishing(unittest.TestCase):
         self.assertEqual(interiors.recipes(goal("Dungeon"), "Depths")[3], interiors.VARIED[""][0])
         self.assertEqual(set(interiors.recipes(goal("Crypt", "a dark crypt"), "The Silent Vault").values()), {interiors.crypt})  # thirty chests of gold stood there: what it is comes before how it is called
         self.assertIn(interiors.temple, interiors.recipes(goal("Dungeon", "a hall with a kitchen"), "Temple of the Moon").values())
+        for words, name in (("an entrance, a hall, a library, a bedroom", "Old Crypt"), ("a kitchen, a hall, a bedroom", "Old Crypt")):  # rooms one after the other say nothing of the whole
+            self.assertIs(interiors.for_what(goal("Crypt", words), name), interiors.crypt)
 
     def test_what_is_said_of_one_place_is_that_ones(self):
         """The smithy of a village with a temple was furnished as "a smithy, holy\""""
