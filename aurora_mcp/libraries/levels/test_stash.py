@@ -146,8 +146,28 @@ class Stash(unittest.TestCase):
 
 
     def test_what_lies_in_a_chest_is_heard_in_other_orders_too(self):
-        for wish, what in (("In a locked chest lie a golden ring and 200 gold.", "a locked chest holds a golden ring and 200 gold"), ("A yard with a chest in the corner, which holds a map.", "a chest holds a map")):
+        for wish, what in (("In a locked chest lie a golden ring and 200 gold.", "a locked chest holds a golden ring and 200 gold"), ("A yard with a chest in the corner, which holds a map.", "a chest holds a map"),
+                           ("In the cellar two rats live, and the broken blade lies in a chest behind the barrels.", "a chest holds the broken blade"), ("A silver ring and a letter are hidden in a locked chest.", "a locked chest holds a silver ring and a letter")):
             self.assertTrue([one for one in demands.heard(wish) if one.kind == "loot" and what in one.how], wish)
+        self.assertFalse([one for one in demands.heard("A knight with a sword is in a chest.") if one.kind == "loot"])
+
+    def test_a_chest_is_no_chest_of_drawers(self):
+        """"The blade lies in a chest" stood in the drawers beside two chests, for they were the last thing in the area that is called a chest"""
+        self.root["Placeable List"] = gff.List([chest(x=2.0), chest("Chest of Drawers", 9.0)])
+        self.put("a chest holds the broken blade")
+        self.assertEqual([len(one.get("ItemList") or ()) for one in self.root["Placeable List"]], [1, 0])
+        self.root["Placeable List"] = gff.List([chest("Chest of Drawers", 9.0)])
+        self.put("a chest holds the broken blade")
+        self.assertEqual(len(self.root["Placeable List"][0]["ItemList"]), 1)
+
+    def test_a_blade_is_a_sword_and_a_key_fits_what_is_locked(self):
+        """The palette has no blade by that name, and "the key lies in a chest" put nothing there"""
+        made = stash.Stash("a chest holds the broken blade and the key")
+        blade, key = [*stash.re.finditer(stash.THINGS, made.holds[0]["list"], stash.re.I)]
+        with mock.patch.object(stash.hoard, "of_the_palette", lambda haks: PALETTE), mock.patch.object(stash.yardstick, "Yard", lambda haks: mock.Mock(get=GAME.get)):
+            self.assertEqual(made.thing(blade, "den", {}, (), 3)[1], "Broken Blade, like Longsword")
+            things, told = made.thing(key, "den", {}, (), 3)
+        self.assertEqual((things[0][0], told, str(stash.load_gff(things[0][1])[0]["Tag"])), ("key_den", "the key", "KEY_DEN"))
 
     def test_a_ring_gets_the_name_of_the_wish_and_gold_its_number(self):
         with mock.patch.object(stash.hoard, "of_the_palette", lambda haks: PALETTE):

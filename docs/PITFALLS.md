@@ -2824,6 +2824,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"A chest" isn't a chest of drawers.** Both have the word in their names, and what should lie in the chest was put into the drawers, for they were the last in the list. `Stash.box` takes one whose
+  name ends with what was said, and another only when there is none.
 - **"In the second" is one of what was counted before.** Behind "a prison with three cells" nobody knew what "in the second lies a skeleton" means: the skeleton lay anywhere, and "the first is
   flooded" left "first" over. `roomsense.in_which` writes the word into each call, "in the second cell", and the checks ask for exactly that room: "the first cell" was true in any cell
   (`fittings.rooms_meant`).
