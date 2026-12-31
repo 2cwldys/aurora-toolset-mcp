@@ -56,7 +56,8 @@ class Settled(unittest.TestCase):
         for wish, lines in (("A house. In the cellar giant bears live.", ["two giant bears live in the cellar"]), ("A house. On the roof trolls sit.", ["two trolls sit on the roof"]), ("In the hall grumpy cooks work.", ["two grumpy cooks work in the hall"]), ("A fort. At the gate three old guards stand.", ["three old guards stand at the gate"]), ("A fort. At the gate guards stand.", ["two guards stand at the gate"]),
                             ("In the hall soldiers drink and in the yard children play.", ["two soldiers drink in the hall", "two children play in the yard"]), ("In the kitchen cooks work, and on the stairs two boys play.", ["two cooks work in the kitchen", "two boys play on the stairs"]),
                             ("In the kitchen a cook works, and in the hall, Tom sleeps.", ["a cook works in the kitchen", "Tom sleeps in the hall"]), ("A hall. The soldiers sleep there.", ["The soldiers sleep there"]), ("A hall. The guard sleeps there.", ["The guard sleeps there"]),
-                            ("Behind the bar a fat innkeeper stands.", ["Innkeeper: a fat innkeeper stands behind the bar"])):
+                            ("A house. In the cellar, which is dark and damp, giant bears live.", ["two giant bears live in the cellar"]),
+                            ("In the yard four pupils train. Two older pupils sit on a bench. At night the pupils sleep in the hall.", ["four pupils train in the yard", "Two older pupils sit on the bench"]), ("Behind the bar a fat innkeeper stands.", ["Innkeeper: a fat innkeeper stands behind the bar"])):
             self.assertEqual(self.lines(wish), lines, wish)
 
     def test_a_rack_with_spears_is_one_thing(self):

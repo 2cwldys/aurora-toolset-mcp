@@ -271,7 +271,7 @@ def figures(wish, folk, talks=(), things=(), played=()):
         if again:
             one = again
             if one.title == "" and one.many > 1 and (does := re.match(rf"\s+(?:{DOES}|speaks?)\b[^,.;]*", wish[end:stop], re.I)):  # "the fire teacher speaks to six pupils": one of the four
-                which = [word for word in re.findall(r"[a-z]+", said.lower()) if word not in ("the", "his", "her", "their", single(what))]
+                which = [word for word in re.findall(r"[a-z]+", said.lower()) if word not in ("the", "his", "her", "their") and furniture.one_of(word) != single(what)]  # "the pupils" are all of them, and no kind of pupil
                 lines = one.line.split("\n")
                 if which and (k := next((k for k, line in enumerate(lines) if all(word in line.lower() for word in which)), None)) is not None:
                     act = does[0]
