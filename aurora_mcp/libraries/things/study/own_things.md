@@ -215,6 +215,15 @@ You get everything else: the path that people take around it, its row in the tab
 
 Faces that look inward, gaps, surfaces that flicker, far too many triangles, a picture with a seam: the answer names what was wrong and is right now. After **LOOK** stands what only you can decide. Your own file stays as it is. *"Look for faults in hut.glb"* does this alone.
 
+**An `.fbx` or an `.obj` works as well:** *"Make a placeable of dovecote.obj, called Dovecote."* SMAK reads it, the Studio Model Agent Kit. It is optional, about 13 MB, and [one command fetches it](../../../../submodules/README.md#smak-for-models-in-fbx-and-obj). The answer says what stayed behind: bones and movements don't come along.
+
+**No picture, and nothing that says how one lies on it?** Say *"Look for faults in dovecote.obj"*, and you get a page with every face of the model on it. Paint on it in any painting program, put it beside the model under the name that the answer gives, and make the placeable once more:
+
+<div align="center">
+<img src="../../../../docs/images/things_dovecote.webp" alt="On the left the page twice: first plain faces in beige, red and brown with their edges, then painted with white planks, red shingles, a round door and a red heart. On the right the dovecote on its post in a village, wearing all of it, beside a girl in a blue dress" width="95%">
+<br><sub>Above the page as it came, below it painted, and on the right what became of it.</sub>
+</div>
+
 To build in the right size, ask for a model of the game to put beside yours: *"Give me the game's chest for Blender."* It is only there to measure. The game's models belong to those who made them.
 
 ## When it goes wrong
@@ -226,6 +235,8 @@ To build in the right size, ask for a model of the game to put beside yours: *"G
 | There are two chests now | The second time it got another name, or none | Say the name that it has. Take the other one away |
 | A line that says it changes a thing in another module, too | Both modules use the same hak, and the thing has the same name there | If only this module is meant, give it a new name |
 | Players see nothing where the chest stands | They don't have your hak | They need `my_things.hak`. A release packs it for them |
+| *"Reading this file needs SMAK"* or *"needs Node.js"* | An `.fbx` or `.obj` needs both, and one of them isn't there | The answer has the command. Or export the model as `.glb`, which needs neither |
+| An `.obj` stands there as large as a house | Such a file says no unit, so 1 was taken for a meter | Say how high it is: *"2.9 m high"* |
 | A model is gray | Its picture wasn't there, or it had only colors that Blender mixes | Export the picture with it. The answer says which part has none |
 | It is far too large, or too small | The model wasn't built in meters | Say how high it is: *"2.7 m high"* |
 
