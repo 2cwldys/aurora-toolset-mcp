@@ -26,6 +26,15 @@ HALL = [at(TABLE, "long table", 10, 10, 90), at(CHAIR, "throne", 11.2, 10, 270),
 
 
 class OnTop(unittest.TestCase):
+    def test_a_sheet_of_water_is_no_table(self):
+        """It hangs over the floor, flat and large, and what was put into the flooded room was set down on it. A rug is as flat, but it lies on the floor"""
+        store, entry = furniture.Store(), {"TemplateResRef": "none"}
+        store.models = {"a throne": "throne"}
+        for low, high, stands in ((1.0, 1.0, False), (0.01, 0.01, True), (0.7, 0.8, True)):
+            with mock.patch.object(furniture.walk, "model_of", lambda *_: "sheet"), mock.patch.object(furniture.walk, "stage", lambda name, haks=(): None), mock.patch.object(store, "of_model", lambda *_: mock.Mock(box=(-5, -5, low, 5, 5, high))), \
+                    mock.patch("jobs.names_of", lambda entry: ["Water"]):
+                self.assertEqual(store.standing(entry) is not None, stands, (low, high))
+
     def test_the_spot_closest_to_somebody_is_taken(self):
         """The table is turned, so it is 1 m wide and 2 m deep: its edge before the throne is at x 10.5"""
         spot = ontop.free_spot(HALL[0], GOBLET, HALL, (11.2, 10))

@@ -61,6 +61,12 @@ class Fittings(unittest.TestCase):
     def states(self, wish, files):
         return [(one.words, one.state) for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind in ("area", "room", "thing")]
 
+    def test_several_of_a_thing_of_our_own_are_several(self):
+        """furnish knows that "gongs" are two at least, and make_thing made one"""
+        ways = {one.words: one.how for one in demands.heard("a hall with gongs and two bells") if one.kind == "thing"}
+        self.assertIn('make_thing(what="2 gongs", area="AREA")', ways["gongs"])
+        self.assertIn('make_thing(what="two bells", area="AREA")', ways["two bells"])
+
     def test_rooms_and_their_things_in_the_users_words(self):
         self.assertEqual(self.heard("Make a dining hall in a castle interior, with two long tables, many candles and food on the table"),
                          [("a dining hall", "room", 1, ""), ("a castle interior", "area", 1, ""), ("two long tables", "thing", 2, ""), ("many candles", "thing", 5, ""), ("food", "thing", 1, ""), ("on the table", "thing", 1, "food")])

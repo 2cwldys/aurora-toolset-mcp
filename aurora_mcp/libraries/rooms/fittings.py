@@ -163,7 +163,8 @@ def hears(wish, so_far=()):
         turned = turned if turned and (items_like(turned["what"]) or whose(turned["what"], so_far)) else None
         what = f"{what} {turned['at'][0].lower()}{turned['at'][1:]}" if turned else what
         both = f"{what} {at[0][0].lower()}{at[0][1:]}" if at else what
-        ways = [f'furnish(area="AREA", what="{both}")', *([f'furnish(area="AREA", what="{what}")'] if at else []), f'make_thing(what="{both}", area="AREA")']  # in the middle there may be no room left
+        several = f"{demands.number(words, noun)} " if (noun := words.split()[-1].lower()) != furniture.one_of(noun) and not re.match(rf"{demands.FIRST}\s", words, re.I) else ""  # furnish knows that "nets" are two at least, and make_thing makes one
+        ways = [f'furnish(area="AREA", what="{both}")', *([f'furnish(area="AREA", what="{what}")'] if at else []), f'make_thing(what="{several}{both}", area="AREA")']  # in the middle there may be no room left
         if any(role in ("statue", "great statue") for _, _, role in furniture.spans(words.lower())) and our_statue(wish[begin:jug or (shows.end() if shows else end)] + (statue_with(wish, shows.end() if shows else end) if not jug else "")):
             ways = [ways[-1], *([f'make_thing(what="{what}", area="AREA")'] if at else []), *ways[:-1]]
         out.append(Demand(words, "thing", 0 if no else demands.number(words, wish[start:end].lower()), start=begin, how="" if no else "\n".join(ways)))
@@ -234,7 +235,7 @@ def meant_by(words, files, areas):
 def rooms_meant(words, files, areas):
     """The rooms of these words, "the galley", by the name that they were planned with or by what stands in them: their floors"""
     noun = re.sub(rf"^(?:(?:{demands.FIRST})\s+)+", "", words.lower().strip())
-    if not re.fullmatch(rf"(?:[\w'’-]+\s+){{0,2}}(?:{rooms.KINDS.pattern})", noun, re.I) and not roomsense.name_in(noun) and not re.fullmatch(ships.WITHIN, noun):
+    if not re.fullmatch(rf"(?:[\w'’-]+\s+){{0,2}}(?:{rooms.KINDS.pattern})", noun, re.I) and not roomsense.name_in(noun) and not re.fullmatch(rf"{roomsense.ANY}|{ships.WITHIN}", noun):
         return []
     out, plan, recipe = [], plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()), interiors.recipe_of(noun)
     plan.drv.rooms = (getattr(bench.open_now(), "rooms", None) if hasattr(bench, "open_now") else None) or {}
@@ -268,6 +269,8 @@ def called_so(words, plan, areas):
         return None
     plan.drv.rooms = told
     every, asked = [names for area in areas if (names := getattr(plan.as_told(area), "names", None))], roomsense.marks(roomsense.name_in(words))
+    if every and not asked and (plain := roomsense.PLAIN.search(words.strip())):  # "a chamber", as one of them was called: a word that says nothing else tells of no other room
+        return sum(re.sub(r"^(?:left|right) ", "", name) == roomsense.single(plain[0].lower()) for names in every for name in names.values()) or None
     return sum(asked <= roomsense.marks(name) for names in every for name in names.values()) if every and asked else None
 
 
@@ -377,7 +380,7 @@ def its_name(ready, words):
 
 
 def checks(demand, files, areas):
-    if demand.kind not in ("area", "room", "thing") or demand.kind == "area" and not AREA.search(demand.words) or demand.kind == "room" and not rooms.KINDS.search(f"{demand.words} {demand.how}".lower()) and not roomsense.name_in(demand.words):
+    if demand.kind not in ("area", "room", "thing") or demand.kind == "area" and not AREA.search(demand.words) or demand.kind == "room" and not rooms.KINDS.search(f"{demand.words} {demand.how}".lower()) and not roomsense.name_in(demand.words) and not roomsense.PLAIN.search(demand.words):
         return None
     areas = [area for area in areas if f"{area}.are" in files and f"{area}.git" in files]
     if not areas:

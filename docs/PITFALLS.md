@@ -2755,6 +2755,31 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **The chamber was called "Stone" in the plan** (`rooms.title`): a room without a name got that of its floor, and with two of them an agent had to guess. It has the word that the user said for it.
+  Test: `test_furnishing.Furnishing.test_a_chamber_is_called_so_in_the_plan`.
+- **A temple with a hall and a guard room had two altars** (`rooms.THE_HALL`): who begins a list of rooms with a shop wants the shop, too, so the place itself became a room beside the others. A plain
+  hall is that room already: it is furnished as what the place is, and has its floor. Test: `test_furnishing.Furnishing.test_a_temple_with_a_hall_has_one_altar`.
+- **"Something growls in the dark passage" stood in the hall** (`jobs.in_the_passage`): passages are what is left between the rooms, so no list of rooms has them. They are the tiles that belong to
+  none. "In the corridor", "at the end of the tunnel" and "a broken bridge in the passage" get a spot there. `ground.up` is no answer to whether a tile has a floor: it gives a height inside walls,
+  too. Test: `test_roomsense.OnPaper.test_who_is_in_a_passage_stands_between_the_rooms`.
+- **"In the chamber" was no room of a house with one chamber** (`roomsense.plainly`): a chamber, a hall or a room is a word that says nothing, so it was left out of the names. If only one is called so
+  and it has no other name, it is that one; of two that lie left and right it is "the left chamber". Test: `test_roomsense.ByName.test_the_chamber_that_has_no_other_name`.
+- **The altar stood in the small chamber, and the hall of the temple was a study** (`interiors.recipes`): both had the same number of tiles, and the first one won. A hall counts as larger than it is
+  and a chamber, a niche or a side room as smaller, when it is asked where the main thing of a place belongs. Test:
+  `test_furnishing.Furnishing.test_the_altar_stands_in_the_hall_and_not_in_the_chamber_beside_it`.
+- **"On the left is a tavern" asked for the left side of a village** (`sites.aside`): a room has a side, for one comes in by a door. A house under the open sky has none. What the place is says
+  `first_place`, and not `made`, which only knows places with names nobody has heard of. Test: `test_sites.Sites.test_a_room_on_the_left_is_planned_and_checked_there`.
+- **The kitchen "on the left" lay on the right, and nobody said so** (`rooms.Draft.sided`, `leftright.room_side`): the words were read and dropped. The plan now tries for it, swaps rooms of about the
+  same size and tells of each whether it worked. Left is seen from the way in toward the middle of all the other rooms, so it holds for a door in any wall. A check says "it lies on the left" when it
+  should not (`sites.lies_aside`). Tests: `test_furnishing.Furnishing.test_a_room_lies_on_the_side_that_was_said`, `test_leftright.Words.test_a_room_lies_left_or_right_of_who_comes_in`.
+- **A sheet of water was a table** (`furniture.Store.standing`): it is flat, large and level, so whatever was put into the room was set down on it. What nobody can stand on and nobody bumps into
+  carries nothing. Test: `test_ontop.OnTop.test_a_sheet_of_water_is_no_table`.
+- **"A hall, a chamber with knee-deep water" stood under water from the door to the last corner** (`flooding.said`): water without a room is water everywhere, and the room was named before the word
+  "with". In a tileset with water of its own the same sentence did nothing at all. Whoever hears a state of a room tries it in all three orders: "a flooded cellar", "a cellar with water in it", "in
+  the cellar the water stands high". Test: `test_flooding.OnPaper.test_a_room_with_water_is_not_all_of_the_house`.
+- **"A flooded cellar" was dry, or had a lake behind its walls** (`rooms/flooding.py`): only five tilesets for indoors have water of their own, and none of it lies on the floor of a room. The game has
+  flat sheets of water among its things, of one, four and sixteen tiles. They have no walk map, so people wade through them, and each lies one meter above its own zero: Z is the floor plus the depth
+  minus one. "Knee-deep", "waist-deep", "half a meter" say how high. Test: `test_flooding.OnPaper.test_it_lies_in_the_room_that_was_named_and_goes_again`.
 - **A pearl of which nobody said where stood in a dead end between two rooms, and its guards at the front door.** The spot nearest to the middle of a temple belonged to no room at all. Inside a house
   a thing goes into the largest room if its spot lies in none (jobs.in_a_passage). And living.where compares rooms only by what somebody is "at": whom or what they guard is in Act.to, for no furniture
   is called a pearl, so it looks there, too. (test_roomsense, OnPaper.test_a_thing_of_which_nobody_said_where_stands_in_a_room, and test_life, Places.test_who_sits_goes_where_seats_are_at_the_table)

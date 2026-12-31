@@ -252,6 +252,17 @@ class Places(unittest.TestCase):
 
 class ByName(unittest.TestCase):
     """A lair whose rooms have names, only on paper, and shown first: the names have to come along with the yes"""
+    def test_the_chamber_that_has_no_other_name(self):
+        """"In the chamber" was no room of the place, for all that was said of it is that it is one"""
+        self.assertEqual(roomsense.plainly({2: "a hall with six pillars", 3: "a chamber on the left with nets", 4: "a guard room"}), {3: "chamber"})  # the others have names
+        self.assertEqual(roomsense.plainly({2: "a chamber on the left", 3: "a chamber on the right"}), {2: "left chamber", 3: "right chamber"})
+        self.assertEqual(roomsense.plainly({2: "a chamber", 3: "a chamber", 4: "four cells", 5: "a hall of the chief"}), {})  # nobody knows which, and the last has a name
+
+    def test_of_which_room_was_spoken_last(self):
+        for text, its in (("a temple, a hall, a chamber on the left with nets and ", "the chamber"), ("a temple, a hall with six pillars, a flooded passage with ", "the passage"), ("a temple with ", ""),
+                          ("a prison, four cells with ", "")):
+            self.assertEqual(roomsense.spoken_last(text), its, text)
+
     def test_each_gets_into_the_room_that_was_meant(self):
         for first in (False, True):
             with self.subTest(shown_first=first), paper.opened(test_smallgame.world(), looks_first=first) as module:
@@ -283,6 +294,16 @@ class OnPaper(unittest.TestCase):
 
     def said(self, tool, **values):
         return "\n".join(one for one in self.module.call(tool, area="Old Keep", **values) if isinstance(one, str))
+
+    def test_who_is_in_a_passage_stands_between_the_rooms(self):
+        """"Something in the dark passage" stood where most room was, in the largest hall"""
+        for line in ("a goblin in the dark passage", "a goblin at the end of the corridor", "a goblin in one of the tunnels"):
+            with self.subTest(line=line):
+                new = self.work.in_the_passage("oldkeep", line, 0.6)
+                self.assertRegex(new, r"^a goblin at [\d.]+, [\d.]+$")
+                self.assertIn(self.room(*map(float, re.findall(r"[\d.]+", new))), (0,))
+        for line in ("a goblin in the hall", "a goblin by the passage of time", "Ada: a guard who says 'I was in the passage'"):
+            self.assertEqual(self.work.in_the_passage("oldkeep", line, 0.6), line)
 
     def test_rooms_in_the_order_in_which_one_comes_to_them(self):
         """Also when nobody remembers how they were planned"""

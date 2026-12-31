@@ -141,7 +141,11 @@ class Store:
                 self.models = self.models or {walk.model_of(self.fields(one), self.haks): one for one in reversed(ROLE_OF)}
                 code = self.models.get(model, code)
             role = goes_for or ROLE_OF.get(code) or next((ask.role for ask in asked(" ".join(names_of(entry)))), "")
-            return self.of_model(code, model, scale), role or ("stage" if walk.stage(model, tuple(self.haks)) else "")  # as high as a table, and people stand on it
+            piece = self.of_model(code, model, scale)
+            role = role or ("stage" if walk.stage(model, tuple(self.haks)) else "")
+            if not role and piece.box[5] - piece.box[2] < 0.005 and piece.box[2] >= FLAT:  # a sheet of water that hangs over the floor: chairs and people stand in it
+                return None
+            return piece, role  # as high as a table, and people stand on it
         except (ValueError, KeyError, IndexError, TypeError):  # a row that no table has, a model that shows nothing
             return None
 

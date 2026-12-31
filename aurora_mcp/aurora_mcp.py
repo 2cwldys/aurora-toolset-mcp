@@ -4216,6 +4216,10 @@ def placed_so(sentence, area="", x=None, y=None, next_to="", lost=None, lines=()
     sentence, there = rooms_named(sentence, area, front, lost, told)
     if not there:
         return sentence, ()
+    if front and next_to == "" and x is None and (new := work.in_the_passage(front, sentence, 0.6)) != sentence:
+        if told is not None:
+            told.append("the passage is what lies between the rooms")
+        sentence = new
     names, known = lambda where: [name for used in (False, True) for name, _ in work.all_in(where, used)], len(lost or ())
     sentence, said = whereto.taken_out(sentence, {code: work.shown(code) for code in work.drv.areas()}, names, front, LAST[0] if LAST else None, lost, lines, on_top, work.rooms_in if re.search(rf"\b{roomsense.NUMBERS.pattern}", sentence, re.I) else work.indoors)  # outdoors only a number means a room: no wall of a village is one to stand at
     if next_to or x is not None:  # the settings say it as well
@@ -4525,7 +4529,7 @@ def lines_about(who, name=""):
     """-> (a sentence for each person, with a mark in place of what somebody says in it, what these marks stand for). name: all of it is about this one"""
     heard, who = [], colors.in_plain_words(who)
     who = life.first(who) if (life := shelf.life()) else who
-    return shelf.folk().lines_of("\n".join(dialogs.spoken(line, heard) for line in who.split("\n")), name), heard
+    return shelf.folk().lines_of("\n".join(nearest.said_plainly(dialogs.spoken(line, heard)) for line in who.split("\n")), name), heard
 
 
 class Unmade(ValueError):
@@ -5973,11 +5977,16 @@ def without_whole(name, given):
     lost = []
 
     def ours(text, **spot):
-        theirs = []
-        for one in demands.apart(text)[0]:
+        theirs, whole = [], []
+        for one in sorted(demands.apart(text)[0], key=lambda one: one.start):
+            if whole and one.how.startswith("make_thing(") and whole[-1].how == one.how and one.start - whole[-1].end < 5:  # "a pearl on a pedestal" is one thing, and was two
+                whole[-1] = whole[-1]._replace(words=text[whole[-1].start:max(one.end, whole[-1].end)])
+            else:
+                whole.append(one)
+        for one in whole:
             where = belongs(name, given, {key: value for key, value in spot.items() if value not in (None, "")})
             where.update(area=where["area"] or session and session.front_area() or "")
-            where.alone, where.before = True, text[:one.start]
+            where.alone, where.before, where.spoken = True, text[:one.start], roomsense.spoken_last(text[:one.start]) if name == "new_area" else ""
             if one.many and not one.about and any(library in map(shelf.of, demands.WHOLE) for library, *_ in shelf.shared_out([(one.words, where)])[0]):  # "no ambush" and what somebody does stay with the rest
                 theirs.append(one)
                 lost.append((one.words, where))

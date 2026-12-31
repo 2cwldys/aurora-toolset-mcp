@@ -153,6 +153,38 @@ class Furnishing(unittest.TestCase):
                     self.assertLess(len(its & those), 0.4 * min(len(its), len(those)) + 1, f"{one.role} in {other.role}")
 
     # ---- the space ---------------------------------------------------------------------------------------------
+    def test_a_room_lies_on_the_side_that_was_said(self):
+        """"On the left is a kitchen, on the right a guard room": the plan put them anywhere, and said nothing of it"""
+        for number in ("", ", plan 2", ", plan 3"):
+            plan, area, said = self.planned(f"a hall, a kitchen on the left, a guard room on the right{number}", 12, 12)
+            told = "\n".join(said)
+            rooms, begins = plan.shaped.rooms, plan.shaped.way_in or plan.shaped.rooms[1]
+            start = tuple(sum(v) / len(begins) + 0.5 for v in zip(*begins))
+            for name, side in (("Kitchen", "left"), ("Guard room", "right")):
+                n = int(re.search(rf"^(\d+)[^:\n]*: {name} \(said to be on the {side}\)", told, re.M)[1])
+                self.assertEqual(leftright.room_side(rooms, start, n), side, told)
+            self.assertNotIn("NOT where", told)
+
+    def test_the_altar_stands_in_the_hall_and_not_in_the_chamber_beside_it(self):
+        """Of a temple with a hall and a chamber as large, the chamber became the temple, and the hall a study"""
+        for number in (1, 2, 3):  # in the last two the chamber came first, or has a tile more
+            plan, area, _ = self.planned(f"a temple, a hall, a chamber, plan {number}", 7, 6)
+            names = {n: kind.said for n, kind in plan.shaped.kinds.items()}
+            altars = {n for n in plan.shaped.rooms if (area, n) in plan.layouts and any(thing.role == "altar" for thing in plan.layouts[area, n].things)}
+            self.assertEqual({names[n] for n in altars}, {"a hall"}, names)
+
+    def test_a_temple_with_a_hall_has_one_altar(self):
+        """"A temple, a hall, a guard room" were three rooms, two of them temples, each with its altar and its pews. Whoever says only what lies beside it still gets the temple, too"""
+        for words, rooms in (("a temple, a hall, a guard room", ["Guard room", "Hall"]), ("a temple with a kitchen and two bedrooms", ["Bedroom", "Bedroom", "Kitchen", "Temple"])):
+            plan, area, said = self.planned(words, 12, 12)
+            self.assertEqual(sorted(re.findall(r"^\d+: ([^,(\n]+?)(?: \(|,)", "\n".join(said), re.M)), rooms)
+            self.assertEqual(sum(thing.role == "altar" for (code, _), layout in plan.layouts.items() if code == area for thing in layout.things), 1, words)
+
+    def test_a_chamber_is_called_so_in_the_plan(self):
+        """Two of them were "Stone", after the floor that they have, and nobody knew which was meant"""
+        _, _, said = self.planned("a hall, a chamber on the left with a chest, a small room", 12, 12)
+        self.assertEqual(sorted(re.findall(r"^\d+: ([^,(\n]+?)(?: \(|,)", "\n".join(said), re.M)), ["Chamber", "Hall", "Room"])
+
     def test_a_room_knows_its_depth(self):
         plan, area, layout, _ = self.hall()
         room = layout.room

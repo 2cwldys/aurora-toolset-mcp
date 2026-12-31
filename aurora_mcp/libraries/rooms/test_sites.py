@@ -37,6 +37,14 @@ class Sites(unittest.TestCase):
     def places(self, wish):
         return {one.words: one.place for one in demands.heard(wish) if one.kind in ("person", "thing", "room")}
 
+    def test_a_room_on_the_left_is_planned_and_checked_there(self):
+        """"On the left is a chamber with nets" was heard as a chamber, and nobody heard on which side"""
+        wish = "A temple with a hall. On the left is a chamber with two barrels. A kitchen on the right has a stove. On the left stands a guard."
+        self.assertEqual(self.calls(wish)["Temple"]["rooms"], "a temple, a hall, a chamber on the left with two barrels, A kitchen on the right")
+        sides = [(one.words, one.about) for one in demands.heard(wish) if one.kind == "looks"]
+        self.assertEqual(sides, [("On the left", "a chamber"), ("on the right", "A kitchen")])
+        self.assertEqual([one.words for one in demands.heard("A village. On the left is a tavern.") if one.kind == "looks"], [])  # on the left of whom?
+
     def test_in_which_land_a_place_lies(self):
         """"At the edge of the desert" chose the tileset, and then it was told as something that nobody can check"""
         lands = lambda wish: [(one.words, one.place) for one in demands.heard(wish) if one.kind == "land"]
@@ -167,7 +175,7 @@ class Sites(unittest.TestCase):
     def test_rooms_of_the_same_house_that_a_sentence_of_their_own_tells(self):
         """ "On the left is a chamber with nets" was no room, and the steps to the hall of a temple led into another area, where nobody was"""
         wish = "The temple of the drowned god. Wide steps lead down to a hall with a statue. On the left is a chamber with two chests. Behind it lies a small room with a stool."
-        self.assertEqual({at: one["rooms"] for at, one in self.calls(wish).items()}, {"Temple of the Drowned God": "a temple of the drowned god, a hall with a statue, a chamber with two chests, a small room with a stool behind it"})
+        self.assertEqual({at: one["rooms"] for at, one in self.calls(wish).items()}, {"Temple of the Drowned God": "a temple of the drowned god, a hall with a statue, a chamber on the left with two chests, a small room with a stool behind it"})
         self.assertEqual([*self.calls("A temple. Stairs lead down to a cellar with a chest.")], ["Temple", "Cellar"])
         self.assertEqual([*self.calls("A city of the drowned. A well stands there.")], ["City of the Drowned"])
 

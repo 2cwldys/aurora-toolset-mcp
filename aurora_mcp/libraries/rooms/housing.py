@@ -9,6 +9,7 @@ from typing import NamedTuple
 
 import demands
 import fixed
+import flooding
 import furniture
 import insides
 import interiors
@@ -146,6 +147,11 @@ def behind(work, name, area, called, tileset, rooms, mood):
 
 
 def furnished(plan, area, goal):
+    """Furniture into the rooms of a plan, and then the water that stands in them -> [what is told about each]"""
+    return in_place(plan, area, goal) + flooding.flooded(plan, area, goal)
+
+
+def in_place(plan, area, goal):
     """Furniture into the rooms of a plan, each in the way its words ask for. Ready-made ones have their own. -> [what is told about each]"""
     name, mood, kept, store = plan.shown(area), goal.mood or "", plan.drv.check.kept, furniture.Store(plan.haks(), plan.drv.check.kept)
     recipes = interiors.recipes(goal, name)
@@ -359,6 +365,8 @@ def fire_as(words, house):
 def fitted_out(plan, area, words, where="", anew=False):
     """Furniture into a room that is there already, see interiors.wished. where: a room, see room_called, or several, "each cell", and how it lies there: "along the walls". anew: what stands in it goes
     first, if it has no script, no conversation and nothing in it -> [what is told]"""
+    if water := flooding.asked(plan, area, words, where):
+        return water
     if not where and not anew and (said := strung(plan, area, words)):
         return said
     said_so, him, who = somebody(plan, area, words)

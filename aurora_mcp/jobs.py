@@ -790,6 +790,20 @@ class Jobs:
         rooms = [tiles for tiles, _ in self.rooms_in(area).values()]
         return bool(rooms) and any(all((int(x // TILE), int(y // TILE)) not in tiles for tiles in rooms) for x, y, *_ in spots)
 
+    def passages(self, area):
+        """The tiles between the rooms of an area on which one can walk, and those of rooms that are called a corridor"""
+        rooms, ground = self.rooms_in(area).values(), self.ground(area)
+        rows = [spot for spot in self.land(area).tiles() if ground.some_floor(*spot)]
+        return {*rows} - {tile for tiles, _ in rooms for tile in tiles} | {tile for tiles, kind in rooms if re.search(rf"\b{roomsense.PASSAGE}\b", kind or "", re.I) for tile in tiles}
+
+    def in_the_passage(self, area, sentence, room):
+        """"Something in the dark passage" -> "Something at 25, 15": in the middle of what lies between the rooms, at its freest spot. As it was where there is none, and where a room is called so"""
+        if not (hit := roomsense.IN_A_PASSAGE.search(roomsense.unspoken(sentence))) or not self.tileset(area).interior or not self.rooms_in(area):
+            return sentence
+        tiles, ground = self.passages(area), self.ground(area)
+        spots = tiles and sorted(ground.somewhere(12, room, tiles), key=lambda spot: -min([2.5, *(math.dist(spot[:2], one) for one in ground.small)]))  # not in the boards of a broken bridge, though nobody bumps into them
+        return f"{sentence[:hit.start()]}at {spots[0][0]:g}, {spots[0][1]:g}{sentence[hit.end():]}" if spots else sentence
+
     def halls(self, area, rooms):
         """{number: its tiles} of these rooms, or of the largest one if none is told"""
         if not rooms:
@@ -2083,7 +2097,8 @@ class Jobs:
                 air = self.atmosphere(area, goal)
             said += air
             if goal.rooms:
-                self.drv.rooms[area] = roomsense.Rooms(goal.rooms, {n: roomsense.name_in(getattr(kind, "called", "")) or ("" if goal.set.interior else openair.name_of(getattr(kind, "called", "") or getattr(kind, "said", ""))) for n, kind in goal.kinds.items()})
+                plain = roomsense.plainly({n: getattr(kind, "said", "") for n, kind in goal.kinds.items()}) if goal.set.interior else {}
+                self.drv.rooms[area] = roomsense.Rooms(goal.rooms, {n: plain.get(n) or roomsense.name_in(getattr(kind, "called", "")) or ("" if goal.set.interior else openair.name_of(getattr(kind, "called", "") or getattr(kind, "said", ""))) for n, kind in goal.kinds.items()})
                 said += self.furnished(area, goal)
                 said.append(self.on_foot(area, goal.rooms))
             if walled and not self.ground(area).bare():

@@ -1043,7 +1043,7 @@ class Insides(unittest.TestCase):
             self.assertEqual((len(kinds), kinds[0], kinds[1], kinds[-1]), (10, "kitchen", "library", "treasury"), number)
             self.assertNotIn("NOT where", "\n".join(said))
             told = "\n".join(self.planned(f"a cave with four chambers, stairs down in the last chamber, plan {number}", 14, 14)[2])
-            last, down = re.search(r"\n(\d+): Floor[^\n]*(?!.*\n\d+: Floor)", told, re.S)[1], re.search(r"\(leads on\): Stairs Down[^\n]*, to ([\d, ]+)", told)[1]
+            last, down = re.search(r"\n(\d+): Chamber[^\n]*(?!.*\n\d+: Chamber)", told, re.S)[1], re.search(r"\(leads on\): Stairs Down[^\n]*, to ([\d, ]+)", told)[1]
             self.assertIn(last, down.split(", "), told)
 
     def test_a_guard_room_makes_way_for_the_king(self):

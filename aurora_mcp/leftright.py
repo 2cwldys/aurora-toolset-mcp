@@ -8,6 +8,7 @@ from module_check import load_gff
 
 IN_CORNER = 5  # meters from where its walls meet: something may stand there already
 OWN = 4  # meters: so far from its opening may the door of a room stand
+BESIDE_THEM = 0.6  # tiles from the way straight ahead, at least: else it lies in front of whoever comes in
 ASIDE = 1 / 8  # of the width: nearer to the middle line nobody says "on the left"
 
 
@@ -28,6 +29,17 @@ def wall(room, doors, side):
     way, frame = seen(room, doors).right, room.frame()
     way = way if side == "right" else tuple(-v for v in way)
     return {frame.ahead: "head", tuple(-v for v in frame.ahead): "entry", frame.right: "right"}.get(way, "left")
+
+
+def room_side(rooms, start, n):
+    """On which side of all the others room n of an area lies, as whoever comes in sees it: "left", "right", "middle", or "" if nobody can tell. rooms: {number: its tiles}, start: where one comes in, in tiles"""
+    others = [tile for k, tiles in rooms.items() if k != n and len(tiles) > 1 for tile in tiles]  # a way in of one tile is no room
+    if not others or not rooms.get(n):
+        return ""
+    (ahead_x, ahead_y), (x, y) = (tuple(sum(v) / len(those) + 0.5 - at for v, at in zip(zip(*those), start)) for those in (others, rooms[n]))
+    far = math.hypot(ahead_x, ahead_y)
+    off = (ahead_x * y - ahead_y * x) / far if far > 0.5 else 0
+    return "" if far <= 0.5 else "middle" if abs(off) < BESIDE_THEM else "left" if off > 0 else "right"
 
 
 def side_named(words):

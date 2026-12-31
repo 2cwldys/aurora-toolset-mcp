@@ -271,6 +271,9 @@ def stands(model, haks, x, y, turns=0, room=ROOM):
     return True
 
 
+IN_TILE = 0.5, 0.3, 0.7, 0.15, 0.85  # where Walk.some_floor looks, its middle first
+
+
 class Walk:
     """The walk map of a saved area. git_data: its objects, if they count, too."""
     small = ()  # where something lies that is in nobody's way, [(x, y)]
@@ -379,6 +382,10 @@ class Walk:
         """Something stands at these spots now, and needs so much room around its middle"""
         self.people += spots if people else []
         self.things += [(x, y, 0, (0.1 - room, 0.1 - room, room - 0.1, room - 0.1)) for x, y in spots]
+
+    def some_floor(self, x, y):
+        """Whether one can stand somewhere in a tile: else it is wall through and through, and water or a lamp there would show behind the walls"""
+        return any(self.stands((x + a) * TILE, (y + b) * TILE) is not False for a in IN_TILE for b in IN_TILE)
 
     def somewhere(self, many, room=ROOM, within=()):
         """So many spots for those of whom nobody said where: together on open floor, as near to the middle of the area as there is some. In a house or a cave the middle itself is

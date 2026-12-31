@@ -365,6 +365,7 @@ class Maker(NamedTuple):
     behind: Callable | None = None  # behind(name or "", sentence) -> what it goes by besides these words, such as the steps of a sculpture, or None. When that is another, the same words change what is shown
     lines: Callable | None = None  # lines(words) -> each thing of it in these words as a line for make_thing, or []: "a note on the map in the hall that says 'Hall', and one in the cellar that says 'Wine'" are two.
     # A library that has it and no tool also gets its words out of the calls of others, as with Tool.takes
+    within: tuple = ()  # ("new_area",): only what these tools of the engine leave over. What nobody can wear is no thing that stands beside them
 
 
 class Net(NamedTuple):
@@ -505,6 +506,7 @@ class Where(dict):
     tool = ""  # the tool of the engine that got them: "for level 5" is about the place in the words for new_area, and about nobody in those for make_person
     room = ""  # "the last chamber", "room 3", if it was called for one room
     before = ""  # what stood before these words in the same sentence: which room "there" and "the second one" are
+    spoken = ""  # "the chamber", if those words spoke of it last, in what new_area got
     alone = False  # they are one thing by themselves: two ambushes in one sentence are two calls
     beside = ""  # what else they say about the mood of the place, which the engine does: "dim light" beside a sky of its own
 
@@ -523,7 +525,10 @@ def makes(library):
     """[Tool]: make_thing as if it was the tool of a library that has none and knows its things in the words for others, see Maker.lines"""
     def tool(maker):
         def takes(pieces, where):
-            lines = [line for piece in pieces for line in maker.lines(piece)]
+            if maker.within and getattr(where, "tool", "") not in maker.within:
+                return None
+            room = (where.room or where.spoken) if maker.within else ""  # "a chamber with nets": they hang there, and not where there is most room
+            lines = [line for piece in pieces for line in maker.lines(f"{piece} in {room}" if room and not re.search(r"\bin (?:room \d|the )", piece, re.I) else piece)]
             return {"what": "\n".join(lines), **{key: where[key] for key in ("area", "x", "y", "next_to") if where.get(key) not in (None, "")}} if lines else None
         return Tool(make_thing, (), False, False, True, "", (), takes=takes)
     return [tool(maker) for maker in MAKERS if maker.lines and not library.tools and of(maker.made) is library]

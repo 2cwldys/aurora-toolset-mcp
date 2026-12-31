@@ -2,6 +2,7 @@
 lies behind which door, interiors.py holds a recipe for each kind of room, one more is one more function there"""
 import demands
 import fittings
+import flooding
 import housing
 import insides
 import interiors
@@ -20,7 +21,7 @@ here = Library(__file__, "1.0", "rooms planned from words, what lies behind door
 PLANNERS.append(Planner(rooms.plan, lambda words, tileset: rooms.Wish(words, tileset, 144).side(), housing.begun, housing.behind, insides.door, insides.front, housing.furnished, housing.fitted_out,
                         interiors.kind_of, interiors.recipe_of, housing.stands))
 jobs.MORE.append(ships.launched)
-demands.HEARS += [fittings.hears, sites.hears]
-demands.PLACED.insert(0, sites.settles)  # before all who want to know in which place somebody is
+demands.HEARS += [fittings.hears, sites.hears, sites.aside]
+demands.PLACED[:0] = [sites.settles, flooding.settles]  # before all who want to know in which place somebody is
 demands.MEANT += [fittings.meant_by, ships.meant_by]
-demands.CHECKS += [fittings.checks, ships.checks, sites.checks]
+demands.CHECKS += [flooding.checks, fittings.checks, ships.checks, sites.checks]

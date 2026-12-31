@@ -62,6 +62,12 @@ WHERE_THEY = re.compile(r"\s+(?:where|in which)\s+(?P<who>(?:(?:the|an?|his|her|
 BEHIND_IT = re.compile(r"\s+(?:behind|beyond|after) (?:it|that)\b", re.I)  # "their chief in the hall behind it"
 
 
+PASSAGE = r"(?:passages?|passageways?|corridors?|hallways?|tunnels?)"  # what lies between the rooms, and is none itself
+IN_A_PASSAGE = re.compile(rf"\b(?:in|inside|within|at the end of|halfway (?:down|along))\s+(?:the|an?|its|one of the)\s+(?:(?!(?:the|an?|of|and|with)\b)[\w'’-]+\s+){{0,2}}?{PASSAGE}(?![\w'’-])(?!\s+(?:of|to|between|behind)\b)", re.I)
+PLAIN = re.compile(rf"\b{ANY}$", re.I)  # "a chamber", of which nobody says more
+ON_A_SIDE = re.compile(r"\b(?:on|to) (?:the|its|your) (?P<side>left|right)\b(?:[ -](?:hand )?side)?(?! of\b)", re.I)  # "a chamber on the left" of whoever comes in
+
+
 class Rooms(dict):
     """{number: its tiles, or with what it is}, and in names what the user called them when they were planned: {number: "hall of the chief"}"""
     def __init__(self, every=(), names=None):
@@ -90,10 +96,19 @@ def name_in(words):
     return name if marks(name) else ""
 
 
+def plainly(said):
+    """{number: "chamber"} of rooms of which nobody said more than that, and that are the only one of this word. said: {number: "a chamber with nets"}. Without it "the chamber" was none of them"""
+    those = {n: hit["noun"].lower() for n, words in said.items() if (hit := SAID.match(" ".join(str(words).split()))) and re.fullmatch(ANY, hit["noun"], re.I) and not hit["which"] and set(hit["before"].lower().split()) <= SIZES and not name_in(str(words))}  # "a hall of the chief" has a name
+    sides = {n: hit["side"].lower() for n in those if (hit := ON_A_SIDE.search(str(said[n])))}  # of two chambers there is a left one and a right one
+    return {n: noun if [*those.values()].count(noun) == 1 else f"{sides[n]} {noun}" for n, noun in those.items() if single(noun) == noun and ([*those.values()].count(noun) == 1 or n in sides)}
+
+
 def called(words, every):
     """The rooms that these words mean by the name that the user gave them, as meant(). None if none is called so, or if several are and nobody can tell which: then it counts what kind of room it is"""
     if not (hit := ASKED.match(words)) or not (hit["which"] or hit["lead"]) or not (names := getattr(every(), "names", None)):
         return None
+    if (hit["lead"] or "").lower().strip() == "the" and not hit["which"] and set(hit["before"].lower().split()) <= SIZES and len(those := [n for n, name in names.items() if name == hit["noun"].lower()]) == 1 and re.match(ENDS, words[hit.end():], re.I):
+        return those, hit.end(), False  # "the chamber", as somebody called one of them
     names, plain, owner = {n: marks(name) for n, name in names.items()}, f"{hit['before']}{hit['noun']}", OWNER.match(words, hit.end())
     longer = [words[hit.end():owner.end()], words[hit.end():owner.end()].rpartition(" ")[0]] if owner else []
     for more in [one for one in longer if len(one.split()) > 1] + [""]:
@@ -148,6 +163,16 @@ def place_in(text):
         what = re.sub(r"\b(?:in|inside|at|on|by|near|along|against|beside|before|behind|around)(?: (?:the|its|all|each|every|both|far|very))*\s*$", "", text[:hit.start()], flags=re.I) + text[end:]
         return Place(" ".join(what.split()), " ".join(text[:hit.start()].split()), " ".join(f"{text[:begin]}{'each' if which == 'each' else 'the'} room{text[end:]}".split()), " ".join(room.split()), noun, which)
     return None
+
+
+def spoken_last(before):
+    """The room of which these words spoke last, "the chamber" after "a temple, a hall, a chamber on the left with nets and ", or "" if they name only the place itself or several rooms of a kind"""
+    text = unspoken(before)
+    hits = sorted([*re.finditer(rf"(?<![\w'’-])(?:an?|the|its|one)\s+(?:(?!(?:the|an?|of|and|with)\b)[\w'’-]+\s+){{0,2}}?(?P<passage>{PASSAGE})(?![\w'’-])", text, re.I), *(hit for hit in SAID.finditer(text) if hit["lead"])], key=lambda hit: hit.start())
+    if len({hit.end() for hit in hits}) < 2:
+        return ""
+    last = hits[-1].groupdict()
+    return "the passage" if last.get("passage") else f"the {last['before'] or ''}{last['noun']}".lower() if single(last["noun"]) == last["noun"] else ""
 
 
 def as_place(words):

@@ -1,0 +1,294 @@
+# a temple with a room on the left, one on the right and a flooded passage: the plan keeps the sides, there is one altar, the water lies between the rooms, and what the plan has no word for is made in its room
+world: test_flooding.world
+call: new_area(name="Drowned Temple", tileset="tkeep", width=10, height=10, rooms="a temple, a hall, a chamber on the left with amphoras, a guard room on the right")
+call: furnish(area="Drowned Temple", what="flooded", where="the chamber")
+call: make_thing(what="a pearl as big as a fist on a pedestal in the hall", area="Drowned Temple")
+call: furnish(area="Drowned Temple", what="waist-deep water", where="the passage")
+call: furnish(area="Drowned Temple", what="dry", where="the chamber")
+shows: life jobs.FINISHES, rooms shelf.PLANNERS, things shelf.MAKERS
+accepted: after update 673, 2026-12-30, 706cdd07: the first one
+---
+said 1
+  - Made and saved: drownedtemple (Drowned Temple), Keep, 10 x 10 tiles
+  - 3 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 95, y 15, to 2
+  - 2: Guard room (said to be on the right), about 2 x 2 tiles, middle at x 90, y 40, to 1, 3
+  - 3: Hall, about 5 x 4 tiles, middle at x 75, y 80, to 2, 4
+  - 4: Chamber (said to be on the left), about 3 x 3 tiles, middle at x 25, y 85, to 3
+  - Exit 1 at tile (9, 1), turned 1x
+  - Doors: in 1 doorways
+  - Room 2 is furnished as barracks, holy: 3 bunks, 3 chests, 1 long table, 4 benches, 2 weapon racks, 1 shield rack, 1 barrel, 2 banners, 4 shields, 6 torches. Spots: open floor 3 x 10 m around 86.8, 40
+  - Room 3 is furnished as a temple, holy: 11 banners, 1 great statue, 1 rug, 1 altar, 2 standing lights, 5 runners, 68 pews, 1 lectern, 8 statues, 3 plants, 6 torches. Spots: altar 59.6, 80; lectern 61.6, 82.2; open floor 39 x 8 m around 75.2, 69
+  - Room 4 is furnished as a crypt, holy: 1 tomb, 2 standing lights, 16 coffins, 2 statues, 5 urns, 5 bones, 1 skulls, 5 torches. Spots: tomb 17.4, 85; open floor 17 x 5 m around 23.6, 78.9
+  - Every room can be reached on foot.
+  - Players begin in Drowned Temple at 95.0, 15.0, looking west
+  - 1 door in Drowned Temple leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (99.0, 15.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+  - Library things took 'amphoras', with make_thing:
+  - Placed in drownedtemple and saved, nothing more to do: OK: 2 x placeable Amphora at (26.75, 94.66), (26.75, 75.34) m.
+  - Made 'Amphora', blueprint amphora, scenery, 0.41 x 0.44 x 1.05 m. Amphora, 0.50 x 0.50 x 1.05 m, of clay. Size 0.41 x 0.44 x 1.05 m (wide, deep, tall), 1280 triangles. People walk around it. placeables.2da row 229, blueprint amphora, static.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - 'the chamber' is room 4 at 25, 85 m
+  - To change it: make_thing again with name='Amphora'. To go on by hand in Blender: HOME/data/for_blender/things/amphora.glb, then make_placeable.
+said 2
+  - Water stands 0.45 m high over 9 tiles, where the chamber is: people wade through it, and it stops nobody
+said 3
+  - Placed in drownedtemple and saved, nothing more to do: OK: placeable Pearl on a Pedestal at (76, 94.55) m.
+  - Made 'Pearl on a Pedestal', blueprint on_pedestal, scenery, 0.70 x 0.70 x 1.21 m. Pedestal, 0.70 x 0.70 x 1.10 m, of stone, pattern panels. Pearl, 0.12 x 0.12 x 0.11 m, of white porcelain. Size 0.70 x 0.70 x 1.21 m (wide, deep, tall), 760 triangles. People walk around it. placeables.2da row 230, blueprint on_pedestal, static.
+  - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - 'the hall' is room 3 at 75, 80 m
+  - To change it: make_thing again with name='Pearl on a Pedestal'. To go on by hand in Blender: HOME/data/for_blender/things/on_pedestal.glb, then make_placeable.
+  picture: 990 x 346
+    | #404552 #444851 #40434e #464a51
+    | #585b65 #42454d #383c45 #4c4d53
+    | #4d4e57 #44444e #3a3d47 #4f4d57
+    | #41444e #3d4049 #373a45 #494a51
+said 4
+  - Water stands 0.95 m high over 4 tiles, where the passage is: people wade through it, and it stops nobody
+said 5
+  - The water is gone from 9 tiles
+module
+  amphora.utp: Appearance 229, CurrentHP 15, Faction 1, HP 15, Hardness 5, LocName "Amphora", Static 1
+  au_barred.nss: as in libraries/life/scripts
+  drownedtemple.are: "Drowned Temple", tileset tkeep, 10 x 10 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 9 1, turned 1
+    tiles, north on top: number/turns^height
+      | 0/1 6/1 14/0 6/0 0/2 6/1 14/0 14/0 14/0 6/0
+      | 0/1 14/1 33/2 14/3 0/3 14/1 33/2 33/1 33/0 14/3
+      | 0/2 6/2 14/2 7/3 3/3 15/1 33/1 33/0 33/3 14/3
+      | 0/1 0/1 0/1 0/3 0/1 6/2 14/2 14/2 14/2 8/3
+      | 0/0 0/2 0/0 0/1 0/3 0/3 0/0 0/2 0/1 3/0
+      | 0/2 0/2 0/0 0/2 0/2 0/0 0/2 0/2 6/1 7/0
+      | 0/2 0/1 0/3 0/1 0/3 0/3 0/2 0/0 7/2 6/3
+      | 0/1 0/1 0/1 0/3 0/3 0/1 0/1 0/1 3/0 0/3
+      | 0/1 0/3 0/1 0/1 0/1 0/2 0/0 0/1 2/0 39/1
+      | 0/0 0/0 0/2 0/2 0/3 0/0 0/0 0/1 0/1 0/3
+    lights: a is 4 14 3 3
+  drownedtemple.git
+    door nw_door_normal: at 99.0 15.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable amphora: at 26.8 75.3, 180°
+    placeable amphora: at 26.8 94.7, 0°
+    placeable on_pedestal: at 76.0 94.6, 0°
+    placeable plc_altrgood: at 59.6 80.0, 90°
+    placeable plc_barrel: at 94.4 35.5, 0°
+    placeable plc_bones: at 15.6 75.5, 0°
+    placeable plc_bones: at 15.6 94.5, 0°
+    placeable plc_bones: at 19.1 83.4, 328°
+    placeable plc_bones: at 32.6 79.6, 55°
+    placeable plc_bones: at 33.6 80.6, 109°
+    placeable plc_candelabra: at 17.4 82.4, 0°
+    placeable plc_candelabra: at 17.4 87.6, 0°
+    placeable plc_candelabra: at 59.6 77.8, 0°
+    placeable plc_candelabra: at 59.6 82.2, 0°
+    placeable plc_lecturn: at 61.6 82.2, 90°
+    placeable plc_pileskulls: at 28.6 93.6, 239°
+    placeable plc_urn: at 23.0 75.3, 180°, 0.70 times as large
+    placeable plc_urn: at 24.0 75.3, 180°, 0.70 times as large
+    placeable plc_urn: at 24.0 94.7, 0°, 0.70 times as large
+    placeable plc_urn: at 26.0 75.3, 180°, 0.70 times as large
+    placeable plc_urn: at 26.0 94.7, 0°, 0.70 times as large
+    placeable plc_weaponrack: at 94.6 38.5, 270°
+    placeable plc_weaponrack: at 94.6 40.5, 270°
+    placeable tm_pl_candle06: at 59.6 79.4, 1.0 up, 88°
+    placeable tm_pl_candle06: at 59.6 80.6, 1.0 up, 168°
+    placeable tm_pl_candle06: at 90.0 38.3, 0.7 up, 70°
+    placeable tm_pl_candle06: at 90.0 41.7, 0.7 up, 82°
+    placeable tm_pl_gbltgoldfl: at 89.8 38.8, 0.7 up, 163°
+    placeable tm_pl_gbltgoldfl: at 90.2 38.8, 0.7 up, 353°
+    placeable tm_pl_gbltgoldfl: at 89.8 40.8, 0.7 up, 113°
+    placeable tm_pl_gbltgoldfl: at 90.2 40.8, 0.7 up, 341°
+    placeable tm_pl_gbltjewlfl: at 89.8 39.7, 0.7 up, 248°
+    placeable tm_pl_gbltjewlfl: at 90.2 39.7, 0.7 up, 19°
+    placeable tm_pl_gbltjewlfl: at 89.8 41.8, 0.7 up, 196°
+    placeable tm_pl_gbltjewlfl: at 90.2 41.8, 0.7 up, 239°
+    placeable tm_pl_grndwtg1x1: at 45.0 75.0, -0.1 up, 0°, Plot 1
+    placeable tm_pl_grndwtg1x1: at 85.0 15.0, -0.1 up, 0°, Plot 1
+    placeable tm_pl_grndwtg1x1: at 85.0 25.0, -0.1 up, 0°, Plot 1
+    placeable tm_pl_grndwtg1x1: at 95.0 55.0, -0.1 up, 0°, Plot 1
+    placeable tm_pl_platesteak: at 90.3 38.5, 0.7 up, 60°
+    placeable tm_pl_platesteak: at 89.7 39.4, 0.7 up, 244°
+    placeable tm_pl_platesteak: at 90.3 41.5, 0.7 up, 235°
+    placeable tm_pl_platestew: at 89.7 38.5, 0.7 up, 199°
+    placeable tm_pl_platestew: at 90.3 40.6, 0.7 up, 158°
+    placeable tm_pl_platestew: at 89.7 41.5, 0.7 up, 270°
+    placeable tm_pl_rugoriblu1: at 60.2 80.0, 180°
+    placeable tm_pl_rugoriblu2: at 69.4 80.0, 90°
+    placeable tm_pl_rugoriblu2: at 75.0 80.0, 90°
+    placeable tm_pl_rugoriblu2: at 80.6 80.0, 90°
+    placeable tm_pl_rugoriblu2: at 86.2 80.0, 90°
+    placeable tm_pl_rugoriblu2: at 91.8 80.0, 90°
+    placeable tm_pl_tablelong: at 90.0 40.0, 90°, 0.80 times as large
+    placeable tm_pl_vasefrnblu: at 55.4 65.3, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 55.4 94.7, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 94.6 94.7, 0°, 0.55 times as large
+    placeable tm_pl_vasefwrblu: at 58.4 76.8, 0°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 58.4 83.2, 0°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 90.0 39.4, 0.7 up, 350°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 90.0 40.6, 0.7 up, 298°, 0.45 times as large
+    placeable x0_hangshield: at 85.3 39.5, 90°
+    placeable x0_hangshield: at 89.5 44.7, 0°
+    placeable x0_hangshield: at 94.7 39.5, 270°
+    placeable x0_hangshield: at 95.5 44.3, 180°
+    placeable x0_plate: at 90.3 39.4, 0.7 up, 308°
+    placeable x0_plate: at 89.7 40.6, 0.7 up, 133°
+    placeable x0_tomb: at 17.4 85.0, 90°
+    placeable x2_plc_bunkbed: at 94.6 37.2, 270°
+    placeable x2_plc_bunkbed: at 94.6 39.5, 270°
+    placeable x2_plc_bunkbed: at 94.6 41.8, 270°
+    placeable x2_plc_statue_f: at 25.0 75.6, 180°
+    placeable x2_plc_statue_f: at 25.0 94.4, 0°
+    placeable x2_plc_statue_f: at 55.6 79.5, 90°
+    placeable x2_plc_statue_f: at 55.6 86.5, 90°
+    placeable x2_plc_statue_f: at 75.0 94.4, 0°
+    placeable x2_plc_statue_f: at 80.0 94.4, 0°
+    placeable x2_plc_statue_h: at 55.5 80.5, 90°
+    placeable x3_plc_bench003: at 63.9 74.1, 270°
+    placeable x3_plc_bench003: at 63.9 76.6, 270°
+    placeable x3_plc_bench003: at 63.9 83.4, 270°
+    placeable x3_plc_bench003: at 63.9 85.9, 270°
+    placeable x3_plc_bench003: at 65.6 74.1, 270°
+    placeable x3_plc_bench003: at 65.6 76.6, 270°
+    placeable x3_plc_bench003: at 65.6 83.4, 270°
+    placeable x3_plc_bench003: at 65.6 85.9, 270°
+    placeable x3_plc_bench003: at 67.3 74.1, 270°
+    placeable x3_plc_bench003: at 67.3 76.6, 270°
+    placeable x3_plc_bench003: at 67.3 83.4, 270°
+    placeable x3_plc_bench003: at 67.3 85.9, 270°
+    placeable x3_plc_bench003: at 69.0 74.1, 270°
+    placeable x3_plc_bench003: at 69.0 76.6, 270°
+    placeable x3_plc_bench003: at 69.0 83.4, 270°
+    placeable x3_plc_bench003: at 69.0 85.9, 270°
+    placeable x3_plc_bench003: at 70.7 74.1, 270°
+    placeable x3_plc_bench003: at 70.7 76.6, 270°
+    placeable x3_plc_bench003: at 70.7 83.4, 270°
+    placeable x3_plc_bench003: at 70.7 85.9, 270°
+    placeable x3_plc_bench003: at 72.4 74.1, 270°
+    placeable x3_plc_bench003: at 72.4 76.6, 270°
+    placeable x3_plc_bench003: at 72.4 83.4, 270°
+    placeable x3_plc_bench003: at 72.4 85.9, 270°
+    placeable x3_plc_bench003: at 74.1 74.1, 270°
+    placeable x3_plc_bench003: at 74.1 76.6, 270°
+    placeable x3_plc_bench003: at 74.1 83.4, 270°
+    placeable x3_plc_bench003: at 74.1 85.9, 270°
+    placeable x3_plc_bench003: at 75.8 74.1, 270°
+    placeable x3_plc_bench003: at 75.8 76.6, 270°
+    placeable x3_plc_bench003: at 75.8 83.4, 270°
+    placeable x3_plc_bench003: at 75.8 85.9, 270°
+    placeable x3_plc_bench003: at 77.5 74.1, 270°
+    placeable x3_plc_bench003: at 77.5 76.6, 270°
+    placeable x3_plc_bench003: at 77.5 83.4, 270°
+    placeable x3_plc_bench003: at 77.5 85.9, 270°
+    placeable x3_plc_bench003: at 79.2 74.1, 270°
+    placeable x3_plc_bench003: at 79.2 76.6, 270°
+    placeable x3_plc_bench003: at 79.2 83.4, 270°
+    placeable x3_plc_bench003: at 79.2 85.9, 270°
+    placeable x3_plc_bench003: at 80.9 74.1, 270°
+    placeable x3_plc_bench003: at 80.9 76.6, 270°
+    placeable x3_plc_bench003: at 80.9 83.4, 270°
+    placeable x3_plc_bench003: at 80.9 85.9, 270°
+    placeable x3_plc_bench003: at 82.6 74.1, 270°
+    placeable x3_plc_bench003: at 82.6 76.6, 270°
+    placeable x3_plc_bench003: at 82.6 83.4, 270°
+    placeable x3_plc_bench003: at 82.6 85.9, 270°
+    placeable x3_plc_bench003: at 84.3 74.1, 270°
+    placeable x3_plc_bench003: at 84.3 76.6, 270°
+    placeable x3_plc_bench003: at 84.3 83.4, 270°
+    placeable x3_plc_bench003: at 84.3 85.9, 270°
+    placeable x3_plc_bench003: at 86.0 74.1, 270°
+    placeable x3_plc_bench003: at 86.0 76.6, 270°
+    placeable x3_plc_bench003: at 86.0 83.4, 270°
+    placeable x3_plc_bench003: at 86.0 85.9, 270°
+    placeable x3_plc_bench003: at 87.7 74.1, 270°
+    placeable x3_plc_bench003: at 87.7 76.6, 270°
+    placeable x3_plc_bench003: at 87.7 83.4, 270°
+    placeable x3_plc_bench003: at 87.7 85.9, 270°
+    placeable x3_plc_bench003: at 88.9 39.0, 90°, 0.80 times as large
+    placeable x3_plc_bench003: at 88.9 41.0, 90°, 0.80 times as large
+    placeable x3_plc_bench003: at 89.4 74.1, 270°
+    placeable x3_plc_bench003: at 89.4 76.6, 270°
+    placeable x3_plc_bench003: at 89.4 83.4, 270°
+    placeable x3_plc_bench003: at 89.4 85.9, 270°
+    placeable x3_plc_bench003: at 91.1 39.0, 270°, 0.80 times as large
+    placeable x3_plc_bench003: at 91.1 41.0, 270°, 0.80 times as large
+    placeable x3_plc_bench003: at 91.1 74.1, 270°
+    placeable x3_plc_bench003: at 91.1 76.6, 270°
+    placeable x3_plc_bench003: at 91.1 83.4, 270°
+    placeable x3_plc_bench003: at 91.1 85.9, 270°
+    placeable x3_plc_chest001: at 93.8 37.2, 270°
+    placeable x3_plc_chest001: at 93.8 39.5, 270°
+    placeable x3_plc_chest001: at 93.8 41.8, 270°
+    placeable x3_plc_flgtorm2: at 55.4 80.5, 90°
+    placeable x3_plc_flgtorm2: at 55.4 83.0, 90°
+    placeable x3_plc_flgtorm2: at 55.4 85.5, 90°
+    placeable x3_plc_flgtorm2: at 68.8 94.6, 0°
+    placeable x3_plc_flgtorm2: at 70.0 65.4, 180°
+    placeable x3_plc_flgtorm2: at 74.5 65.4, 180°
+    placeable x3_plc_flgtorm2: at 73.8 94.6, 0°
+    placeable x3_plc_flgtorm2: at 78.2 94.6, 0°
+    placeable x3_plc_flgtorm2: at 79.0 65.4, 180°
+    placeable x3_plc_flgtorm2: at 85.4 40.5, 90°
+    placeable x3_plc_flgtorm2: at 94.5 94.6, 0°
+    placeable x3_plc_flgtorm2: at 94.6 40.5, 270°
+    placeable x3_plc_flgtorm2: at 95.5 65.6, 0°
+    placeable x3_plc_sarcoph: at 21.1 81.9, 90°
+    placeable x3_plc_sarcoph: at 21.1 83.0, 90°
+    placeable x3_plc_sarcoph: at 21.1 87.0, 90°
+    placeable x3_plc_sarcoph: at 21.1 88.1, 90°
+    placeable x3_plc_sarcoph: at 24.5 81.9, 90°
+    placeable x3_plc_sarcoph: at 24.5 83.0, 90°
+    placeable x3_plc_sarcoph: at 24.5 87.0, 90°
+    placeable x3_plc_sarcoph: at 24.5 88.1, 90°
+    placeable x3_plc_sarcoph: at 27.9 81.9, 90°
+    placeable x3_plc_sarcoph: at 27.9 83.0, 90°
+    placeable x3_plc_sarcoph: at 27.9 87.0, 90°
+    placeable x3_plc_sarcoph: at 27.9 88.1, 90°
+    placeable x3_plc_sarcoph: at 31.3 81.9, 90°
+    placeable x3_plc_sarcoph: at 31.3 83.0, 90°
+    placeable x3_plc_sarcoph: at 31.3 87.0, 90°
+    placeable x3_plc_sarcoph: at 31.3 88.1, 90°
+    placeable x3_plc_srack001: at 90.5 35.5, 180°
+    placeable x3_plc_statuec: at 65.0 94.4, 0°
+    placeable x3_plc_statuec: at 70.0 94.4, 0°
+    placeable x3_plc_statuec: at 94.4 78.5, 270°
+    placeable x3_plc_statuec: at 94.4 81.5, 270°
+    placeable x3_plc_torch003: at 15.4 85.0, 90°
+    placeable x3_plc_torch003: at 23.8 75.4, 180°
+    placeable x3_plc_torch003: at 23.8 94.6, 0°
+    placeable x3_plc_torch003: at 34.4 74.5, 90°
+    placeable x3_plc_torch003: at 34.6 85.5, 270°
+    placeable x3_plc_torch003: at 71.0 65.4, 180°
+    placeable x3_plc_torch003: at 71.8 94.6, 0°
+    placeable x3_plc_torch003: at 75.5 65.4, 180°
+    placeable x3_plc_torch003: at 76.2 94.6, 0°
+    placeable x3_plc_torch003: at 80.0 65.4, 180°
+    placeable x3_plc_torch003: at 81.2 94.6, 0°
+    placeable x3_plc_torch003: at 84.5 35.6, 0°
+    placeable x3_plc_torch003: at 85.4 41.5, 90°
+    placeable x3_plc_torch003: at 90.5 35.4, 180°
+    placeable x3_plc_torch003: at 90.5 44.6, 0°
+    placeable x3_plc_torch003: at 94.6 41.5, 270°
+    placeable x3_plc_torch003: at 95.6 46.0, 270°
+  module.ifo: Mod_Entry_Area drownedtemple, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 95.00, Mod_Entry_Y 15.00
+    Mod_HakList: my_things
+  on_pedestal.utp: Appearance 230, CurrentHP 15, Faction 1, HP 15, Hardness 5, LocName "Pearl on a Pedestal", Static 1
+hak my_things
+  amphora.dds: 1024 x 1024
+    | #6a3b23 #6a3b23 #6a3b23 #553d2e
+    | #9f5835 #9f5835 #9b5634 #6f442c
+    | #a45b37 #a35a37 #a45b38 #894e30
+    | #9f5936 #a05a36 #a15a37 #9f5a37
+  amphora.mdl: 1280 triangles, 0.41 x 0.44 x 1.05 m
+    pictures: amphora 1280 triangles
+  amphora.pwk: 19 triangles, 0.41 x 0.44 x 0.00 m, ground 7 19 triangles
+  on_pedestal.dds: 1024 x 1024
+    | #676163 #262625 #706f6e #797574
+    | #6f7070 #4b4947 #4d4b4c #64605f
+    | #595558 #353332 #3e3c39 #5c4c4a
+    | #373533 #393836 #434140 #797571
+  on_pedestal.mdl: 760 triangles, 0.70 x 0.70 x 1.21 m
+    pictures: on_pedestal 760 triangles
+  on_pedestal.pwk: 6 triangles, 0.70 x 0.70 x 0.00 m, ground 7 6 triangles
+  placeables.2da: 231 rows
+    row 229, new: Label Amphora, ModelName amphora
+    row 230, new: Label "Pearl on a Pedestal", ModelName on_pedestal

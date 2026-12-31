@@ -11,6 +11,7 @@ import demands
 import furniture
 import insides
 import interiors
+import leftright
 import moods
 import naming
 import plans
@@ -165,7 +166,7 @@ def hears(wish, so_far=()):
     """demands.HEARS: a place that is only known by where its name stands in the wish, and how many chambers it shall have"""
     out, taken = [], [(one.start, one.end) for one in so_far if one.kind]
     for hit in BESIDE_IT_IS.finditer(wish):
-        if all(hit.end("what") <= a or hit.start("what") >= b for a, b in taken) and not (EVENT.match(wish) or is_open(main["what"] if (main := made(wish)) else "")):
+        if all(hit.end("what") <= a or hit.start("what") >= b or (a, b) == hit.span("what") for a, b in taken) and not (EVENT.match(wish) or is_open(main["what"] if (main := made(wish)) else "")):
             out.append(Demand(hit["what"], "room", start=hit.start("what")))
     if (hit := made(wish)) and not EVENT.match(wish) and not NOUN.search(hit["what"]) and not any(
             one.end == hit.end("what") if one.kind in ("person", "thing", "looks") else one.kind and one.start < hit.end("what") and one.end > hit.start("what") for one in so_far):  # "a smuggler ship's hold" is no smuggler, but "The entrance with a cart" is heard already
@@ -174,6 +175,15 @@ def hears(wish, so_far=()):
         if all(hit.end() <= a or hit.start() >= b for a, b in taken) and not KNOWN.search(wish[:hit.start()]):
             out.append(Demand(hit[0], "room", demands.number(hit["many"], "x"), start=hit.start()))
     return out
+
+
+def aside(wish, so_far=()):
+    """demands.HEARS, after all that hears a room: on which side of whoever comes in it lies"""
+    taken = [(one.start, one.end) for one in so_far if one.kind and not (one.kind == "looks" and roomsense.ON_A_SIDE.fullmatch(one.words))]  # each round answers anew
+    sides = {side[1:]: one for one in so_far if one.kind == "room" and one.many and not re.search(rf"\b{roomsense.PASSAGE}$", one.words, re.I) and (side := side_of(wish, one)) and all(side[2] <= a or side[1] >= b for a, b in taken)}
+    if sides and (first := first_place(wish, so_far)) and is_open(wish[slice(*first)]):  # the tavern of a village lies on nobody's left
+        return []
+    return [Demand(wish[start:end], "looks", about=one.words, start=start) for (start, end), one in sides.items()]
 
 
 def made(wish):
@@ -525,6 +535,9 @@ def surrounds(wish, site, some):
     return next((one for one in some if one.kind == "area" and one.start >= site.end and AROUND.fullmatch(way(one)) and is_open(one.words)), None)
 
 
+UPON = re.compile(r"\s+(?:up)?on\s+an?\s+(?:[\w-]+\s+){0,2}?(?:pedestals?|plinths?)\b", re.I)
+
+
 def told(wish, site, mine):
     """What is in a place, for its call: the rooms with what they shall have, or what stands under the open sky"""
     mine = sorted(mine, key=lambda one: (one.start, -one.end))
@@ -537,6 +550,8 @@ def told(wish, site, mine):
             continue
         known.append(one.words)
         end, words = one.end, one.words
+        if not site.outside and one.kind == "room" and (side := side_of(wish, one)):  # "On the left is a chamber with nets": the plan puts it there
+            words, end = f"{words} on the {side[0].lower()}", max(end, side[2])
         if (lives := roomsense.WHERE_THEY.match(wish, end)) and not site.outside:  # "the small room where the teacher sleeps": what it is for tells what stands in it
             whose = re.sub(r"^(?:the|an?|his|her|their|its)\s+", "", (lives["who"] or "").strip(), flags=re.I)
             words, end = " ".join(filter(None, (re.sub(r"\s*\w+$", "", words), whose and f"{whose}{"'" if whose.endswith("s") else "'s"}", "bedroom"))), lives.end()
@@ -547,6 +562,8 @@ def told(wish, site, mine):
             words, end = words + re.sub(r"^\s+(?:upstairs|downstairs|next door|nearby)\b", "", more[0]), more.end()
             while not site.outside and (also := next((other for other in mine if other.kind == "thing" and other.many and not other.about and re.fullmatch(r"\s*(?:,|,?\s*and)\s*", wish[end:other.start])), None)):  # "with a blackboard, three rows of desks and a globe": all of it stands there from the beginning
                 words, end = f"{words} and {also.words}", also.end
+                if up := UPON.match(wish, end):  # "a pearl on a pedestal" is one thing
+                    words, end = words + up[0], up.end()
         elif not site.outside and out and (more := roomsense.BEHIND_IT.match(wish, end)):
             words, end = f"{words} behind it", more.end()
         elif not site.outside and (more := BESIDE.match(wish, end)):
@@ -559,6 +576,15 @@ def told(wish, site, mine):
         known += [other.words for other in those if one.start < other.start < end]
         out.append(re.sub(r"^(?:the|his|her|its|their)\s+", lambda hit: "an " if words[hit.end():hit.end() + 1].lower() in "aeiou" else "a ", re.sub(r"^one\s+", "a ", words, flags=re.I), flags=re.I))
     return ", ".join(out)
+
+
+def side_of(wish, one):
+    """Where the wish says that a room lies as one comes in -> ("left", start, end of these letters), or None"""
+    before, behind = re.search(r"(?:^|[.;,!?\n]|\band\b)\s*(?:and\s+)?(?P<all>(?:on|to)\s+(?:the|its|your)\s+(?P<side>left|right)(?:\s+(?:hand\s+)?side)?)\s*,?\s+(?:(?:there\s+)?(?:is|are|lies?|opens?)\s+)?$", wish[:one.start], re.I), None
+    if not before:
+        behind = re.match(r"\s+(?P<all>(?:on|to)\s+(?:the|its|your)\s+(?P<side>left|right)(?:\s+(?:hand\s+)?side)?)\b(?!\s+(?:of|is|are|lies?|stands?|sits?)\b)", wish[one.end:], re.I)
+    hit, at = before or behind, 0 if before else one.end
+    return hit and (hit["side"], at + hit.start("all"), at + hit.end("all"))
 
 
 def is_mood(one, outside):
@@ -637,6 +663,26 @@ def land_of(wish, site):
     return there[0] if not own or there[0] not in ("ttr01", "tcn01") and own[0] in ("ttr01", "tcn01") else ""
 
 
+def lies_aside(words, side, files, areas):
+    """Whether the room of these words lies on that side of whoever comes in. None if nobody knows which one it is"""
+    plan = plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
+    plan.drv.rooms = (getattr(bench.open_now(), "rooms", None) if hasattr(bench, "open_now") else None) or {}
+    asked, plain, seen = roomsense.marks(roomsense.name_in(words)), roomsense.PLAIN.search(words), []
+    for area in areas:
+        if f"{area}.are" not in files or f"{area}.git" not in files or not plan.tileset(area).interior or not (every := plan.as_told(area)):
+            continue
+        names = getattr(every, "names", {})
+        those = [n for n, name in names.items() if (asked <= roomsense.marks(name) if asked else plain and name in (one := roomsense.single(plain[0].lower()), f"{side} {one}"))]
+        first = every.get(1, ())
+        doors = [(float(one["X"]) / terrain.TILE, float(one["Y"]) / terrain.TILE) for one in demands.opened(files[f"{area}.git"]).get("Door List") or ()] if len(first) > 1 else []
+        others = [tile for tiles in every.values() if len(tiles) > 1 for tile in tiles]
+        middle = [sum(v) / len(others) for v in zip(*others)] if others else [0, 0]
+        near = [door for door in doors if min(math.dist(door, (x + 0.5, y + 0.5)) for x, y in first) < 1.2]
+        start = max(near, key=lambda door: math.dist(door, middle)) if near else tuple(sum(v) / len(first) + 0.5 for v in zip(*first)) if first else None
+        seen += [leftright.room_side(every, start, n) for n in those] if start else []
+    return None if not seen else (demands.THERE, "") if side in seen else (demands.WRONG, f"it lies {'straight ahead' if 'middle' in seen else f'on the {seen[0]}' if seen[0] else 'nowhere beside the others'}")
+
+
 def quoted(words):
     return '"' + " ".join(words.replace("\\", "").replace('"', "'").split()) + '"'
 
@@ -651,6 +697,8 @@ def checks(demand, files, areas):
             if any(math.dist(door, thing) <= 5 for door in doors for thing in things):
                 return demands.THERE, ""
         return demands.MISSING, "nothing stands before that door"
+    if demand.kind == "looks" and (side := roomsense.ON_A_SIDE.fullmatch(demand.words)) and (rooms.KINDS.search(demand.about) or re.search(rf"\b{roomsense.ANY}\b", demand.about, re.I)):
+        return lies_aside(demand.about, side["side"].lower(), files, areas)
     if demand.kind == "land":
         return lies_there(demand.words, files, areas)
     if demand.kind != "area" or not demand.place or not FLOOR.fullmatch(demand.words) and titled(demand.words) not in demand.place and demand.place.lower() not in demand.words.lower():

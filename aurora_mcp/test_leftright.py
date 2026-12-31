@@ -24,6 +24,15 @@ def room(wide, deep, *doors):
 
 
 class Words(unittest.TestCase):
+    def test_a_room_lies_left_or_right_of_who_comes_in(self):
+        """Seen from the door toward all the other rooms, whatever wall that door is in"""
+        hall, one, other = {(4, y) for y in range(3, 7)}, {(1, 5), (1, 6)}, {(7, 5), (7, 6)}
+        rooms = {1: {(4, 0)}, 2: hall, 3: one, 4: other}
+        self.assertEqual([leftright.room_side(rooms, (4.5, 0.5), n) for n in (2, 3, 4)], ["middle", "left", "right"])
+        around = {n: {(9 - x, 9 - y) for x, y in tiles} for n, tiles in rooms.items()}  # the same house, and one comes in from the north
+        self.assertEqual([leftright.room_side(around, (5.5, 9.5), n) for n in (3, 4)], ["left", "right"])
+        self.assertEqual(leftright.room_side({1: {(4, 0)}, 2: hall}, (4.5, 0.5), 2), "")  # beside nothing
+
     def test_which_words_mean_a_side_of_the_room(self):
         for words, side in (("on the left", "left"), ("at the right wall", "right"), ("on the left-hand side of the hall", "left"), ("against the right wall of the chapel", "right"), ("to the left", "left"), ("on the right side", "right"),
                             ("on the far left", "left"), ("along the left wall", "left")):
