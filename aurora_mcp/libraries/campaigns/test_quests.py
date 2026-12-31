@@ -628,7 +628,11 @@ class Chapters(unittest.TestCase):
                               ("this module goes on after the module Dragon Keep", Story("before", "Dragon Keep")), ("this is chapter 2 of the campaign Winter, it follows the module Dragon Keep.mod", Story("before", "Dragon Keep", "Winter")),
                               ("the quests stay when the server restarts", Story("keep")), ("remember how far everybody is in the campaign Winter", Story("keep", campaign="Winter")),
                               ("the story ends here", Story("ends")), ("there is no next module", Story("ends")),
-                              ("Rolf sends the players to Fort Elm", None), ("Marta has lost her ring in the Old Crypt", None), ("Marta wants to keep her quest book", None)):
+                              ("Rolf sends the players to Fort Elm", None), ("Marta has lost her ring in the Old Crypt", None), ("Marta wants to keep her quest book", None),
+                              ("the quests are not lost when the server restarts", Story("keep")), ("nobody's progress shall be never lost", Story("keep")),
+                              # a lost thing and the word "quest" make a quest, not the wish to keep how far somebody is
+                              ("Marta has lost her ring, a quest called The Ring", None), ("a quest \"The Silver Bell\": Marta has lost her silver bell in the Old Crypt", None),
+                              ("Marta has lost her ring in the Old Crypt. A quest \"The Ring\": asks: \"Will you fetch it?\"", None)):
             self.assertEqual(chaptering.read(words, titles), wanted, words)
 
     def two(self, name, *calls):
