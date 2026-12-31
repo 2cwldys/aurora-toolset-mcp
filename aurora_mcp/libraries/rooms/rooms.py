@@ -50,6 +50,7 @@ NUMBERS |= {"thirty": 30, "forty": 40, "a": 1, "an": 1, "single": 1, "couple": 2
 ROOM = re.compile(r"\b(rooms?|chambers?|caves?|caverns?|halls?|cells?|niches?|grottoe?s?|dens?|lairs?|vaults?|tombs?|crypts?|clearings?|islands?|platforms?|bedrooms?|kitchens?|cellars?|closets?|parlou?rs?"
                   r"|librar(?:y|ies)|jails?|prisons?|studys?|studies|shops?|taprooms?|storerooms?|storages?|barracks|armou?r(?:y|ies)|burrows?|pods?|living ?rooms?|pantr(?:y|ies)|dormitor(?:y|ies)|workshops?"
                   r"|glades?|meadows?|hollows?|squares?|plazas?|courtyards?|yards?|streets?|alleys?)\b")
+A_THING = re.compile(r"(?:(?:an?|the|some|many|several|more|\d+|two|three|four|five|six|seven|eight|nine|ten|twelve)\s+\w|(?:(?!(?:from|to|per|as|is|are|no|not|of|with|in|at|on)\b)[a-z'’-]+\s+){0,2}[a-z'’-]+(?:s|folk|men)$)", re.I)  # stands somewhere, as "level 3 to 8" does not
 THE_HALL = re.compile(r"(?:(?:an?|the|one|its)\s+)?(?:(?!of\b)[a-z-]+\s+){0,2}hall\b(?!\s+of\b)", re.I)  # the hall of a temple is where its altar stands: with a temple beside it there were two
 WHOLE = re.compile(r"\b(caves?|caverns?|mines?|crypts?|tombs?|dungeons?|houses?|home|cottage|farm(?:house)?|hut|castle|keep|palace|sewers?|temple|hideout|inn|tavern|pub|tower|ruins?|underdark|forest|woods?|area|interior|barrows?|jail|prison|city|town|village|shop|store|smithy|fort(?:ress)?|manor|monastery|guild ?(?:house|hall)?|lair|ship)\b")
 LEVEL = re.compile(r"\b(cellars?|basement|attic|level|floor|storey)\b")  # the same when something follows: "a cellar with two storage rooms"
@@ -596,7 +597,7 @@ class Wish:
             self.people += [part] * somebody(part)
         elif not WHOLE.search(part) and re.search(r"[a-z]{4,}", part) and not LAYOUT.search(part) and not (whole and self.outside and (WILD.search(part) or any(said.search(part) for said, _ in SCENES))):  # what of it this tileset
             self.unknown.append(still)  # hasn't is told by itself
-            self.lost[still] = self.speaks_of
+            self.lost[still] = self.speaks_of if A_THING.match(still) else None
 
     def lies_around(self, part):
         """Outdoors: "pines" are there as soon as the tileset has a wood, rocks and logs lie at the rim of the open ground, and an altar or three barrels stand in the clearing that they were said for

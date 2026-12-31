@@ -1342,6 +1342,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"The third is empty, harder from chamber to chamber, level 3 to 8": the level went into the third room** (`rooms.A_THING`): what a plan doesn't know is told with the room it was said of, and that
+  was done with everything. Only things stand somewhere: "nets", "a star chart", "three gleebs", and no rule. Tests:
+  `test_furnishing.Furnishing.test_only_a_thing_that_nobody_knows_belongs_to_the_room_before_it`, `test_levels.Sentences.test_one_room_of_a_place_that_gets_harder`.
 - **Candles that "burn blue" were yellow** (`wished.burning`, `wished.burns_so`): the color stood behind the verb, and whoever heard the candles had stopped before it. "With green flames" and "glow
   red" are heard the same way, made with a light of that color, and the check reads the sentence from which the thing was made. Test: `test_wished.Wished.test_a_flame_has_the_color_that_was_said`.
 - **"A broken bridge" got a whole one** (`rooms.Wish`, `wished.OURS`): the planner hears "bridge" and lays one over a gap that it digs for it. Broken, collapsed or ruined it is a thing of our own,

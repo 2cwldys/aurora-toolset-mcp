@@ -4,6 +4,7 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 HERE = Path(__file__).resolve().parent
@@ -171,6 +172,13 @@ class Measures(Made):
 
 
 class Sentences(unittest.TestCase):
+    def test_one_room_of_a_place_that_gets_harder(self):
+        """"Harder from room to room, level 3 to 8", said of one of six rooms, broke with KeyError: 1"""
+        way = SimpleNamespace(meters=lambda x, y: x)
+        some = rising.parts({0: 3, 5: 8}, {3: {(0, 0)}}, [3], way, (6, 1))
+        self.assertEqual((some[0].level, some[-1].level), (3, 8))
+        self.assertEqual(sum(len(part.tiles) for part in some), 6)
+
     def test_level_and_people(self):
         for said, level, party, asks in (("make this fit for a level 10 party", 10, 4, False), ("for one player of level 3", 3, 1, True), ("does it fit a party of six of 5th level?", 5, 6, True), ("levels 4 to 8, two players", 6, 2, True), ("loot for level 4", 4, 4, False),
                                          ("how hard is it?", 0, 4, True), ("", 0, 4, True), ("fit it for a level 7 character", 7, 1, False), ("make it fit for a level 5 party of three", 5, 3, False)):

@@ -130,7 +130,7 @@ def parts(at, every, order, ways, size, but=()):
     if len(order) > 1:
         return of_rooms(dict(zip(order, spread(at, len(order)))), every, all_, but)
     far = {(x, y): ways.meters((x + 0.5) * yardstick.TILE, (y + 0.5) * yardstick.TILE) for x, y in all_}
-    low, high = at[0], at[1]
+    low, high = at[min(at)], at[max(at)]  # of six rooms the last one has number 5, also if only one of them is meant
     many = min(BANDS, abs(high - low) + 1)
     wide = max(max(far.values(), default=0.0), 1.0) / many
     out = []

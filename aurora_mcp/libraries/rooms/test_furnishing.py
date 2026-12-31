@@ -153,6 +153,14 @@ class Furnishing(unittest.TestCase):
                     self.assertLess(len(its & those), 0.4 * min(len(its), len(those)) + 1, f"{one.role} in {other.role}")
 
     # ---- the space ---------------------------------------------------------------------------------------------
+    def test_only_a_thing_that_nobody_knows_belongs_to_the_room_before_it(self):
+        """"The third is empty, harder from chamber to chamber, level 3 to 8": the level went into room 3, and the rest of the keep had none"""
+        words = "a hall, a chamber on the left with gleebs, the hall is empty, harder from room to room, level 3 to 8, a bleeb"
+        told = "\n".join(self.planned(words, 12, 12)[2])
+        lost = re.search(r"Not understood: (.+)", told)[1].split("; ")
+        self.assertRegex(next(one for one in lost if "gleebs" in one), r"^gleebs in room \d$")
+        self.assertIn("level 3 to 8", lost)
+
     def test_a_room_lies_on_the_side_that_was_said(self):
         """"On the left is a kitchen, on the right a guard room": the plan put them anywhere, and said nothing of it"""
         for number in ("", ", plan 2", ", plan 3"):
