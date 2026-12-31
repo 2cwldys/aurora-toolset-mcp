@@ -4585,7 +4585,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **An area called "City Gate" was "there", with a gate or without one** (`rooms/sites.py`): only its name was asked. For a gate and a hill the ground is asked, too, and the answer of `new_area` no longer says "No room
   for: City Gate" above the line that tells of the gate it built. "A palace gate" was a door with panels and is a gate with its wall now. Tests: `test_a_name_alone_makes_no_gate_and_no_hill`.
 - **"A tower stands on a hill" was the inside of a tower** (`rooms/sites.py`): a building in a land is its inside, for most wishes go on with who is in there. If nothing else is told, the land is what they want to see, with
-  the building in it. The country has no hill that can be climbed, and the check says so. Tests: `test_a_building_alone_in_its_land_is_seen_from_outside`.
+  the building in it. Tests: `test_a_building_alone_in_its_land_is_seen_from_outside`.
 - **A place is only heard by the library that has the thing** (`rooms/fittings.py`: `settles`): "a snowman stands by the lake" is heard by things, for `make_thing` makes it, and that library knows no lake. So the place is put
   into the call once all have heard, whoever heard the thing. The test for it was red on GitHub alone: without the game no signpost is ready, and then `make_thing` has that one, too. A check that shows only its last line
   hides that. Tests: `test_what_another_library_has_heard_stands_there_too`.
@@ -4597,3 +4597,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   dwarves. What each piece is made of was seen on the models, for the names of their pictures don't tell it: one sheet, `plc_rck`, holds stone and gold. What the game lacks, such as an iron chest, is left over, and
   `make_thing` makes it, but only if it has a shape for it: else each of the two sends the user to the other one. Of a piece that isn't in the table nobody says that it is wrong. A "throne room" with a wooden throne names two
   thrones, and only one of them tells its material. Tests: `test_madeof.py`, `test_a_stone_bench_is_of_stone`, `test_a_wooden_chest_is_no_iron_one`, `test_furnish_leaves_only_what_has_a_shape`.
+- **"A tower on a hill" was a tower on flat ground** (`rooms/rooms.py`: `heighten`; `villages/hamlet.py`: `on_a_hill`): the plan put twenty small clearings into the wood, and no hill fits into one of twelve corners. Who asks
+  for a hill gets a clearing for it, and a single house stands on top. In the three oldest countries, Rural, Rural Winter and Tropical, each slope is a cliff, but one with a road on it leads up. That was missed at first, for
+  only slopes without a road were measured: ask the walk map for each kind of tile before a page says that a tileset can't do it. Tests: `test_a_hill_is_climbed_and_the_tower_stands_on_it`,
+  `test_a_house_that_comes_after_the_plan_stands_on_the_hill_as_well`.

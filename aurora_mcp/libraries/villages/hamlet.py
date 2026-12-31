@@ -1,4 +1,5 @@
 """Buildings from everyday words: which one of a tileset "a cottage" or "House 3" is, and those that the words for a new area outside speak of"""
+import collections
 import heapq
 import json
 import math
@@ -7,6 +8,7 @@ import re
 import furniture
 import people
 import shelf
+import tilesense
 from land import turned
 
 # words for the same kind of building. The first tilesets that know none of them simply have none
@@ -17,6 +19,7 @@ SAME = [re.compile(rf"\b(?:{words})s?\b", re.I) for words in (
 ROAD = re.compile(r"\b(?:roads?|streets?|paths?|trails?|lanes?)\b(?! ?side)", re.I)
 BRIDGE = re.compile(r"\b(?:foot)?bridges?$", re.I)
 BROKEN = re.compile(r"\b(?:broken|collapsed|ruined|fallen|destroyed|burnt|burned|shattered|half)(?:[ -](?!(?:and|or|with|over)\b)[a-z]+){0,2} (?:foot)?bridges?$", re.I)  # no tileset has one, and a whole one stood there
+HILL = re.compile(r"\b(?:an?|the|one) (?:[a-z]+ ){0,2}hill\b", re.I)
 GATE = re.compile(r"\bgates?$", re.I)
 UNLIKE = re.compile(r"\b(?:burned|destroyed|ruined|ruin|evil|breach|door|gate|webbed|wizard|floating|exit)\b", re.I)  # only who says so means such a one
 APART = re.compile(r"[,;.\n]|\b(?:and|with|around|beside|near|next to|behind|between|along|by|at|in|on|of)\b")
@@ -188,6 +191,33 @@ def hill(plan, area, what):
             pass
         plan.drv.check.kept.clear()
         plan.drv.check.kept.update(kept)
+    return []
+
+
+def on_a_hill(plan, area, thing):
+    """Of "a tower on a hill" the tower stands up there, as near to the middle as it can, and people get to it -> [what place() tells]"""
+    land, (_, x, y, *_) = plan.land(area), plan.entry(area)
+    levels = collections.Counter(high for _, high in land.corner.values())
+    top = {spot for spot, (_, high) in land.corner.items() if high > levels.most_common(1)[0][0]}
+    if not top:
+        return []
+    middle, kept, noted = [sum(v) / len(top) for v in zip(*top)], dict(plan.drv.check.kept), [*plan.notes]
+    above = lambda tiles: all((a + i, b + j) in top for a, b in tiles for i in (0, 1) for j in (0, 1))
+    for entry in kin(land, thing["what"]):
+        spots = [spot for spot in land.room_for(entry["group"]) if above(land.covers(entry["group"], *spot))]
+        near = lambda spot: math.dist(middle, [sum(v) / len(v) + 0.5 for v in zip(*land.covers(entry["group"], *spot))])
+        for a, b, turns in sorted(spots, key=lambda spot: (round(near(spot), 2), spot))[:12]:
+            name = " > ".join(entry["path"]) + (f"#{entry['number']}" if entry["number"] else "")
+            if told := [line for line in plan.place(area, [thing | {"what": name, "x": a, "y": b, "turns": turns}])[0] if "NOT POSSIBLE" not in line]:
+                walk, its = plan.ground(area), land.covers(entry["group"], a, b, turns)
+                beside = {(c + i, d + j) for c, d in its for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))} - its.keys()
+                ground = tilesense.Ground([(n % walk.width, n // walk.width, *tile, high) for n, (tile, high) in enumerate(zip(walk.tiles, walk.levels))], walk.set, walk.width, walk.height)
+                begin = ground.at(x, y)
+                if any(above([tile]) and ground.at(tile[0] * 10 + 5, tile[1] * 10 + 5) == begin for tile in beside):
+                    return told
+            plan.drv.check.kept.clear()
+            plan.drv.check.kept.update(kept)
+            plan.notes[:] = noted
     return []
 
 
@@ -410,6 +440,8 @@ def built(plan, area, words):
             told = at_the_way_in(plan, area, thing, words, begin)
         if BRIDGE.search(thing["what"]):
             told = onto_a_stream(plan, area, thing)
+        if not told and len(todo) == 1 and HILL.search(words):
+            told = on_a_hill(plan, area, thing)
         told = told or beside_bridges(plan, area, thing)
         if not told and re.search(r"cave|cavern|grotto", thing["what"]) and (told := hill(plan, area, thing["what"])):
             plan.notes[start:] = [line for line in plan.notes[start:] if not ("NOT POSSIBLE" in line and thing["what"] in line)]

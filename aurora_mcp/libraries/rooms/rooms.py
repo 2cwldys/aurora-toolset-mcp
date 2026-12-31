@@ -240,6 +240,7 @@ def set_pieces(tileset, solid):
 
 
 BURNS = r"(?:burn|roar|crackle|blaze|flicker)s?"
+A_HOUSE = re.compile(r"\b(?:towers?|watchtowers?|house|cottage|hut|cabin|lodge|inn|tavern|temple|church|chapel|shrine|castle|keep|fort|(?:wind)?mill|lighthouse|farm(?:house)?|barn|mausoleum|crypt|tomb|manor|mansion)\b")
 A_FIRE = re.compile(rf"\b(?P<where>(?:where|in which) )?(?:{BURNS} )?(?:an?|one|the) (?:(?:big|large|great|huge|small|warm|open|roaring|blazing|crackling|log|cooking|merry) )?fire\b(?! ?(?:places?|pits?|wood|light|traps?|elementals?|giants?|beetles?|gods?)\b)(?: {BURNS}\b)?")
 
 
@@ -380,6 +381,9 @@ class Wish:
             gorges.shared(self.rooms, self.crossing.ground)
         if self.outside and (SQUARE.search(text) or settled):  # so many corners a side are one tile less: 4 x 4 tiles at least, 5 x 5 with stalls and a crowd
             next((room for room in self.rooms if SQUARE.search(room["said"])), self.rooms[0])["side"] = next((side for side in (*(range(11, 6, -1) if settled and not SMALL.search(parts[0]) else ()), 6 if CROWD.search(text) or settled else 5, 5, 4, 3) if side * side * (2.4 if side > 6 else 1.6) < tiles), 0)
+        self.crowned = self.ledges == 1 and bool(self.landmarks or A_HOUSE.search(text))  # a house stands on the hill, and some come only after the plan
+        for room in [room for room in self.rooms if "cell" not in room and not {"side", "rect"} & room.keys() and room["size"] != "small"][:self.ledges or 0] if self.outside else ():
+            room["side"] = next((side for side in (8, 7, 6, 5, 4) if side * side * (2.4 if self.ledges == 1 else 3.5 * self.ledges) < tiles and (side < 8 or self.crowned)), 0)  # a hill needs a clearing around it
         if self.outside and self.bridge and self.gap and len(self.rooms) == 1 and tiles > 30 and "bridge" in (str(name).lower() for name in tileset.crossers):  # a bridge leads somewhere: the other side of the water
             self.rooms.append({"size": "small", "ground": self.floor(text), "said": ""})
         below = (tileset.interior or "underdark" in tileset.title.lower()) and not any(n in self.floors for n in ("livingroom", "rich")) or bool(re.search(r"\b(cellar|basement|vaults?|dungeon)\b", text)) and len(self.rooms) < 3
@@ -1315,39 +1319,90 @@ class Draft:
         land, wish, many = self.land, self.wish, self.wish.ledges
         if many is None:
             many = max(1, round((self.box[2] - self.box[0]) * (self.box[3] - self.box[1]) / 110)) if wish.wide else 0
-        slope = lambda ground, side: shape(tuple((ground, int(corner not in (side, (side + 1) % 4))) for corner in range(4)), ("",) * 4)  # its foot is on this side
-        grounds = {n for n in wish.floors if land.set.heights and any(tilesense.climbs(land.set, look) for look, _ in land.set.shapes.get(slope(n, 2), ()))} if many else set()
+        slope = lambda ground, side, what="": shape(tuple((ground, int(corner not in (side, (side + 1) % 4))) for corner in range(4)), tuple(what if edge in (side, (side + 2) % 4) else "" for edge in range(4)))  # its foot is on this side
+        rises = lambda what: {n for n in wish.floors if land.set.heights and any(tilesense.climbs(land.set, look) for look, _ in land.set.shapes.get(slope(n, 2, what), ()))}
+        grounds, road = rises("") if many else set(), ""
+        if wish.ledges and not grounds and wish.lines.get("road"):  # all of its slopes are cliffs, but a road leads up
+            grounds, road = rises(wish.lines["road"]), wish.lines["road"]
         for _ in range(many if grounds else 0):
-            taken = {(x + a, y + b) for x, y in self.reserved for a in (-1, 0, 1) for b in (-1, 0, 1)}  # not right before a gate, stairs or something to see
+            house = self.built_on if len(wish.landmarks) == 1 and wish.outside and wish.ledges and not self.ledges else set()  # "a hill, a tower": it stands on top
+            taken = {(x + a, y + b) for x, y in self.reserved - house for a in (-1, 0, 1) for b in (-1, 0, 1)}  # not right before a gate, stairs or something to see
             low = {spot for n in self.open_rooms() for spot in self.rooms[n].spots if land.corner[spot][0] in grounds and land.corner[spot][1] == 0}
-            found = []
-            for wide, deep in ((4, 3), (3, 4), (3, 3), (3, 2), (2, 3), (2, 2)):
-                for x, y in sorted(low):
-                    if all((x + a, y + b) in low for a in range(-1, wide + 1) for b in range(-1, deep + 1)):
-                        tiles = {(x + a, y + b) for a in range(-1, wide) for b in range(-1, deep)}
-                        if not tiles & taken and all(self.inside(*t) and not any(land.edges_of(*t)) for t in tiles):
-                            found.append(({(x + a, y + b) for a in range(wide) for b in range(deep)}, tiles))
-                if found:
+            for found in self.room_for_a_hill(house, low, taken):
+                if self.lifted(*self.deal.choice(found), house, slope, grounds, road) or road and any(self.lifted(*one, house, slope, grounds, road) for one in self.deal.sample(found, min(len(found), 12))):
                     break
-            if not found:
+                if not road:
+                    return self.no_hill(grounds)
+            else:
                 break
-            top, tiles = self.deal.choice(found)
-            land.set_heights(dict.fromkeys(top, 1))
-            for spot in self.deal.sample(sorted(top), len(top)) if len(top) > 6 else ():  # no plain rectangle
-                if sum((spot[0] + dx, spot[1] + dy) in top for dx, dy in SIDES) == 2:
-                    land.set_heights({spot: 0})
-                    if all(land.fits(*tile) for tile in tiles):
-                        top.discard(spot)
-                        break
-                    land.set_heights({spot: 1})
-            ways = [(tile, side) for tile in sorted(tiles) for side in range(4) if shape(land.corners_of(*tile), land.edges_of(*tile)) in {slope(n, side) for n in grounds}]
-            if not ways or any(not land.fits(*tile) for tile in tiles):
-                land.set_heights(dict.fromkeys(top, 0))
-                break
-            self.reserved |= tiles
-            self.ledges.append((top, *self.deal.choice(ways)))
+        self.no_hill(grounds)
+
+    def no_hill(self, grounds):
+        """Tells of those that found no place"""
+        wish = self.wish
         if wish.ledges and len(self.ledges) < wish.ledges:
             self.left += ["a ledge" if grounds else "a ledge, this tileset has no slope to walk up"] * (wish.ledges - len(self.ledges) if grounds else 1)
+
+    def room_for_a_hill(self, house, low, taken):
+        """Yields what can be raised, the best first: [(its corners, its tiles and those of its slopes)] of one size. house: the tiles of what stands on it, low: the corners that may rise, taken: tiles that stay free"""
+        wish, land = self.wish, self.land
+        if house and (found := self.under(house, low, taken)):
+            yield found
+        for wide, deep in ((5, 4), (4, 5), (4, 4)) * bool(wish.outside and wish.crowned) + ((4, 3), (3, 4), (3, 3), (3, 2), (2, 3), (2, 2)):
+            found = []
+            for x, y in sorted(low):
+                if all((x + a, y + b) in low for a in range(-1, wide + 1) for b in range(-1, deep + 1)):
+                    tiles = {(x + a, y + b) for a in range(-1, wide) for b in range(-1, deep)}
+                    if not tiles & (taken | house) and all(self.inside(*t) and not any(land.edges_of(*t)) for t in tiles):
+                        found.append(({(x + a, y + b) for a in range(wide) for b in range(deep)}, tiles))
+            if found:
+                yield found
+
+    def lifted(self, top, tiles, house, slope, grounds, road):
+        """Raises this piece of ground, with a way up -> whether that worked. If not, all is as it was. slope(ground, side): what a slope looks like, road: what has to lead up, or "" """
+        land = self.land
+        land.set_heights(dict.fromkeys(top, 1))
+        for spot in self.deal.sample(sorted(top), len(top)) if len(top) > 6 else ():  # no plain rectangle
+            if sum((spot[0] + dx, spot[1] + dy) in top for dx, dy in SIDES) == 2 and not {(spot[0] - dx, spot[1] - dy) for dx, dy in AROUND} & house:
+                land.set_heights({spot: 0})
+                if all(land.fits(*tile) for tile in tiles):
+                    top = top - {spot}
+                    break
+                land.set_heights({spot: 1})
+        ways = [(tile, side) for tile in sorted(tiles) for side in range(4) if shape(land.corners_of(*tile), land.edges_of(*tile)) in {slope(n, side) for n in grounds}]
+        fits = all(land.fits(*tile) for tile in tiles)
+        way = self.deal.choice(ways) if ways and not road else self.road_up(ways, road) if ways and fits else None
+        if not way or not fits:
+            land.set_heights(dict.fromkeys(top, 0))
+            return False
+        self.reserved |= tiles
+        self.ledges.append((top, *way))
+        return True
+
+    def under(self, house, low, taken):
+        """Ground to raise below a house, with as much space around it as there is -> [(its corners, its tiles and those of its slopes)], at most one. house: its tiles, low: the corners that may rise"""
+        (x1, x2), (y1, y2) = ((min(v), max(v) + 1) for v in zip(*house))
+        for west, south, east, north in sorted(itertools.product((1, 0), repeat=4), key=sum, reverse=True)[:5]:  # one side may lack it
+            left, right, down, up = x1 - west, x2 + east, y1 - south, y2 + north
+            tiles = {(x, y) for x in range(left - 1, right + 1) for y in range(down - 1, up + 1)}
+            if all((x, y) in low for x in range(left - 1, right + 2) for y in range(down - 1, up + 2)) and not tiles & taken and all(self.inside(*t) and not any(self.land.edges_of(*t)) for t in tiles):
+                return [({(x, y) for x in range(left, right + 1) for y in range(down, up + 1)}, tiles)]
+        return []
+
+    def road_up(self, ways, what):
+        """Leads a short piece of road up one of these slopes: [(its tile, the side its foot is on)] -> that one, or None"""
+        land = self.land
+        for (x, y), side in self.deal.sample(ways, len(ways)):
+            (dx, dy), before = SIDES[side], dict(land.edge)
+            those = [(x + dx, y + dy), (x, y), (x - dx, y - dy)]
+            if self.inside(*those[0]) and not {*those} & self.reserved and not any(any(land.edges_of(*tile)) for tile in those):
+                land.link(those, what)
+                if all(land.fits(*tile) for tile in those):
+                    self.reserved |= {those[0]}
+                    self.laid |= land.edge.keys() - before.keys()
+                    return (x, y), side
+                land.edge = before
+        return None
 
     # ---- ways between the rooms --------------------------------------------------------------
     def plan_links(self):
