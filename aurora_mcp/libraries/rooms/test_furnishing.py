@@ -400,6 +400,8 @@ class Furnishing(unittest.TestCase):
         self.assertEqual(interiors.recipes(goal("Dungeon"), "Depths")[3], interiors.VARIED[""][0])
         self.assertEqual(set(interiors.recipes(goal("Crypt", "a dark crypt"), "The Silent Vault").values()), {interiors.crypt})  # thirty chests of gold stood there: what it is comes before how it is called
         self.assertIn(interiors.temple, interiors.recipes(goal("Dungeon", "a hall with a kitchen"), "Temple of the Moon").values())
+        for words, name in (("an entrance, a hall, a library, a bedroom", "Old Crypt"), ("a kitchen, a hall, a bedroom", "Old Crypt")):  # rooms one after the other say nothing of the whole
+            self.assertIs(interiors.for_what(goal("Crypt", words), name), interiors.crypt)
 
     def test_what_is_said_of_one_place_is_that_ones(self):
         """The smithy of a village with a temple was furnished as "a smithy, holy\""""
@@ -529,6 +531,49 @@ class Furnishing(unittest.TestCase):
         self.assertEqual(housing.before_houses(plan, "green"), [(30.7, 59.0), (65.0, 50.7), (30.7, 55.0), (61.0, 50.7)])  # each house first, and no well
         self.assertTrue(all(housing.BEFORE.search(words) for words in ("two torches before the houses", "lanterns burn in front of all the houses", "a bench outside the houses")))
         self.assertFalse(any(housing.BEFORE.search(words) for words in ("a bench before the house of the mayor", "lanterns between the houses")))
+
+    def test_before_and_behind_one_house(self):
+        """"Barrels before the inn" stood anywhere: "nobody and nothing there is known as the inn", which is a part of the ground"""
+        root = gff.Struct(0xFFFFFFFF, **{"Door List": gff.List([gff.Struct(8, X=gff.Float(25.0), Y=gff.Float(20.5))])})
+        plan = mock.Mock()
+        plan.drv.check.kept = {"green.git": packed(root, FileMagic(b"GIT "))}
+        inn = {"Tag": "Inn", "X": 25.0, "Y": 25.0, "Covers": [(2, 2)], "Building": True}
+        self.assertEqual(housing.front_of(plan, "green", inn["Covers"]), ((25.0, 20.5), (0, -1)))
+        self.assertIsNone(housing.front_of(plan, "green", [(4, 4)]))
+        with mock.patch.object(housing.onground, "ground_of", lambda *_: mock.Mock(stands=lambda x, y: max(abs(x - 25), abs(y - 25)) > 5)):
+            for how in ("before", "in front of", "outside", "at the door of"):
+                spots = housing.spots_at(plan, "green", inn, how)
+                self.assertTrue(len(spots) > 7 and all(y < 20 and 1.9 < abs(x - 25) < 5 for x, y in spots), (how, spots))  # and the door stays free
+            for how in ("behind", "in the garden of"):
+                self.assertTrue(all(y > 25 for _, y in housing.spots_at(plan, "green", inn, how)[:3]), how)
+        for words, said in (("barrels outside the inn", True), ("two barrels in the garden of the old inn", True), ("a bench in the back yard of the tavern", True), ("barrels outside the village", False), ("a guard outside the inn door", False), ("a bed in the middle of the inn", False)):
+            self.assertEqual(bool(housing.AT_HOUSE.search(words)), said, words)
+
+    def test_a_bed_takes_the_corner_that_has_room(self):
+        """In a castle hall statues stood in the far corners. The bed stood 7 m from one of them, and the other two corners were empty"""
+        plan, area, _ = self.planned("a large hall")
+        ground, tiles = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), plan.shaped.rooms[self.largest(plan)]
+        put = lambda there, *asks: interiors.furnish(ground, tiles, [], "", store=furniture.Store(), recipe=False, asks=asks, there=there)
+        first = put([], ("bed", 1, "corner"))
+        f, bed = first.frame, first.new[0]
+        far = lambda thing: min(math.dist(f.of(thing.x, thing.y), (u, v)) for u in (0, f.long) for v in (-f.broad / 2, f.broad / 2))
+        full = f.at(f.long, f.broad / 2)
+        taken = [bed._replace(x=full[0] + a, y=full[1] + b) for a in range(-8, 9) for b in range(-8, 9)]
+        with mock.patch.object(arrange.Layout, "corner", lambda *_, **__: []):  # the corners of that hall are round, and none of them is a real one
+            self.assertLess(far(put(taken, ("bed", 1, "corner")).new[0]), 5)
+        self.assertEqual((arrange.near_to((0, 0), (3, 4)), arrange.near_to((0, 0), [(30, 4), (0, 2)])), (5, 2))
+
+    def test_one_candle_on_the_table_is_one(self):
+        """Each of six tables in a tavern got one, for "candles on the tables" are meant so"""
+        plan, area, _ = self.planned("a large hall")
+        ground, tiles = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), plan.shaped.rooms[self.largest(plan)]
+        asks = lambda words: interiors.wished(words, ())[1]
+        first = interiors.furnish(ground, tiles, [], "", store=furniture.Store(), recipe=False, asks=(("table", 3, ""),))
+        tables = [thing for thing in first.things if thing.role == "table"]
+        self.assertEqual(len(tables), 3)
+        for words, many in (("a candle on the table", 1), ("a book on the desk", 1), ("candles on the tables", 3)):
+            made = interiors.furnish(ground, tiles, [], "", store=furniture.Store(), recipe=False, asks=asks(words), there=tables).new
+            self.assertEqual(len(made) >= many and (many > 1 or len(made) == 1), True, (words, made))
 
     def test_a_stage_in_the_open_is_a_thing(self):
         """Its room brought 65 pews onto the village green"""
@@ -1237,9 +1282,25 @@ class Furnishing(unittest.TestCase):
         done, go = job([area], {**whole.area_files(plan.drv.check.kept, area), f"{area}.git": plan.drv.check.kept[f"{area}.are"]})
         self.assertEqual((go(), done), ([], [("folder", names)]))
 
+    def test_a_camp_beside_a_hill_stands_on_one_level(self):
+        """The fire stood at the edge of the hill, with beds above the cliff and below it"""
+        high = {(x, y): 5.0 if x >= 90 else (x - 80) / 2 if x > 80 else 0.1 * (y % 3) for x in range(130) for y in range(20)}  # a meadow that isn't quite even, a slope, and the hill
+        room = lambda some=high: SimpleNamespace(high=dict(some), cell=lambda x, y: (int(x), int(y)))
+        for up, those in ((False, lambda z: z < 1), (True, lambda z: z > 4)):
+            its = room()
+            interiors.on_one_level(its, up)
+            self.assertEqual(its.high, {cell: z for cell, z in high.items() if those(z)}, up)
+        self.assertEqual([round(one) for one in interiors.raised(room(), [SimpleNamespace(x=x, y=3) for x in (5, 100)])], [0, 5])
+        for some, up in (({cell: z for cell, z in high.items() if cell[0] < 84}, True), ({cell: z for cell, z in high.items() if cell[0] < 93 and z != 5 or cell == (92, 0)}, True)):  # no hill, and one on which nothing has room
+            its = room(some)
+            interiors.on_one_level(its, up)
+            self.assertEqual(its.high, some)
+        for said, up in (("a camp on a hill", True), ("a camp on top of a snowy hill", True), ("a camp at the foot of a hill", False), ("a camp, a tower on a hill", False), ("a hill, a camp", False)):
+            self.assertEqual(bool(rooms.CAMP_UP.search(said)), up, said)
+
     def test_what_a_room_brings_by_itself_leaves_a_way_too(self):
         """In one room of six the recipe shut a corner off: the bench of a judge from wall to wall, a row of chests"""
-        ground = SimpleNamespace(ground=SimpleNamespace(haks=()), tile=lambda col, row: ("hall", 0, 0.0) if (col, row) == (0, 0) else None, walls=lambda *_: [])
+        ground = SimpleNamespace(set=SimpleNamespace(interior=True), ground=SimpleNamespace(haks=()), tile=lambda col, row: ("hall", 0, 0.0) if (col, row) == (0, 0) else None, walls=lambda *_: [])
         with mock.patch.object(space, "floor", lambda *_: [0.0] * space.CELLS ** 2):
             seen = []
             def recipe(a):

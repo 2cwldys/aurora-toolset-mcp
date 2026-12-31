@@ -332,6 +332,72 @@ class Fittings(unittest.TestCase):
                 there = area(*[thing("lantern", *spot, name="Lantern") for spot in spots])
                 self.assertEqual(fittings.thing_checked(place, plan, there, ["hall"])[0], its)
 
+    def ways(self, wish):
+        """{the words: (what they are said of, the first call)}"""
+        return {one.words: (one.about, one.how.split("\n")[0]) for one in demands.heard(wish) if one.kind == "thing"}
+
+    def test_what_is_said_of_a_list_holds_for_each(self):
+        """"A cart and a barrel stand by the road": the barrel got the place, and the cart stood anywhere"""
+        for wish, things, where in (("A hall. A bed and a chest stand in the corner.", ("A bed", "a chest"), "in the corner"), ("A village with a road. A barrel, a crate and a chest stand by the road.", ("A barrel", "a crate", "a chest"), "by the road"),
+                                    ("A hall. A chest and a barrel stand beside the throne.", ("A chest", "a barrel"), "beside the throne")):
+            ways, abouts = self.ways(wish), {one.about for one in demands.heard(wish) if one.words == where}
+            for one in things:
+                self.assertRegex(ways[one][1], rf'what="{one} (?:stand )?{where}"', wish)
+            self.assertEqual(abouts, {*things}, wish)
+        ways = self.ways("A tavern with a chest, two guards stand at the door.")
+        self.assertNotIn("door", ways["a chest"][1])  # that is said of the guards
+
+    def test_it_is_what_was_spoken_of_before(self):
+        """"Before it stands an obelisk": nobody heard "before", and the obelisk stood anywhere"""
+        for wish, one, its, where in (("A temple. A statue stands at the far end. Before it stands a chest.", "a chest", "Before it", "before the statue"), ("A hall. A table stands in the corner, and a candle stands on it.", "a candle", "on it", "on the table"),
+                                      ("A hall. A table stands in the corner. On it lies a book. Beside it stands a chest.", "a chest", "Beside it", "beside the table"),
+                                      ("A village with a church. Before it stands a chest.", "a chest", "Before it", "before the church")):
+            ways = self.ways(wish)
+            self.assertEqual((ways[one], ways[its]), (("", f'furnish(area="AREA", what="{one} {where}")'), (one, f'furnish(area="AREA", what="{one} {where}")')), wish)
+        self.assertNotIn("Before it", self.ways("A temple. Before it stands a chest."))  # from inside of it nobody sees that
+        wish = "A hall. A table stands there. On it stands a candle."
+        for up, its in ((0.9, THERE), (0, WRONG)):
+            self.assertIn(("On it", its), self.states(wish, area(thing("table", 5, 5), thing("candle", 5, 5, up))))
+
+    def test_what_a_table_is_told_to_have_stands_on_it(self):
+        """"A table with a candle and a book stands in the corner": the book stood in the corner, and the candle somewhere"""
+        ways = self.ways("A hall. A table with a candle and a book stands in the corner.")
+        self.assertEqual([ways[one] for one in ("A table", "a candle", "a book")], [("", f'furnish(area="AREA", what="{what}")') for what in ("A table in the corner", "a candle on the table", "a book on the table")])
+        self.assertEqual((ways["with a candle"][0], ways["and a book"][0]), ("a candle", "a book"))
+        self.assertNotIn("on the table", str(self.ways("A hall. A table with four chairs stands in the corner.")))
+        self.assertNotIn("on the altar", self.ways("A crypt. A grave with flowers lies there. An altar stands at the end.")["flowers"][1])
+        for spot, its in (((5, 5, 0.9), THERE), ((15, 5, 0.9), WRONG)):
+            self.assertIn(("with a candle", its), self.states("A hall. A table with a candle stands there.", area(thing("table", 5, 5), thing("candle", *spot))))
+
+    def test_between_two_of_them(self):
+        """"An altar stands between two pillars": no pillar was made, or two "between two cracked pillars" anywhere"""
+        ways = self.ways("A temple. An altar stands between two braziers.")
+        self.assertEqual([ways[one] for one in ("An altar", "two braziers", "between two braziers")], [("", 'furnish(area="AREA", what="An altar")'), ("", 'furnish(what="two braziers beside the altar", area="AREA")'), ("An altar", 'furnish(what="two braziers beside the altar", area="AREA")')])
+        both = 'furnish(area="AREA", what="an altar, two braziers beside the altar")'
+        self.assertEqual({how for _, how in self.ways("A temple. Between two braziers stands an altar.").values()}, {both})  # neither can have its place before the other is there
+        for spots, its in (((3, 7), THERE), ((6, 7), WRONG), ((3,), WRONG)):
+            self.assertIn(("between two braziers", its), self.states("A temple. An altar stands between two braziers.", area(thing("altar", 5, 5), *[thing("brazier", x, 5) for x in spots])))
+
+    def test_outside_a_house(self):
+        """"Barrels stand outside the inn": they stood anywhere in the village, and nobody checked it"""
+        for where in ("outside the inn", "in the garden of the inn", "at the door of the inn"):
+            how = f'furnish(area="AREA", what="Barrels {where}")'
+            ways = self.ways(f"A village with an inn. Barrels stand {where}.")
+            self.assertEqual((ways["Barrels"], ways[where]), (("", how), ("Barrels", how)))
+        self.assertNotIn("outside", str(self.ways("A village. Barrels stand outside the village.")))
+        place, self.interior = next(one for one in demands.heard("A village with an inn. Barrels stand outside the inn.") if one.about), False
+        plan = SimpleNamespace(tileset=lambda area: SimpleNamespace(interior=False))
+        inn = ("hall", {"Tag": "Inn", "X": 25.0, "Y": 25.0, "Z": 0.0, "Building": True, "Covers": [(2, 2)]})
+        for there, spot, its in (([inn], (33, 25), THERE), ([inn], (55, 25), WRONG), ([], (33, 25), None)):
+            with mock.patch.object(demands, "meant", lambda *_: there):
+                self.assertEqual((fittings.thing_checked(place, plan, area(thing("barrel", *spot, name="Barrel")), ["hall"]) or [None])[0], its)
+
+    def test_a_cart_of_our_own_stands_before_the_house_too(self):
+        """make_thing knows "in front of the inn" and "beside the inn", and dropped every other word for it"""
+        for where, says in (("outside the inn", "in front of the inn"), ("before the inn", "in front of the inn"), ("behind the inn", "beside the inn"), ("in the garden of the inn", "beside the inn")):
+            ways = self.ways(f"A village with an inn. A snowman stands {where}.")
+            self.assertEqual((ways["A snowman"], ways[where]), (("", f'make_thing(what="A snowman {says}", area="AREA")'), ("A snowman", f'make_thing(what="A snowman {says}", area="AREA")')))
+
 
 if __name__ == "__main__":
     unittest.main()

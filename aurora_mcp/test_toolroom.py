@@ -77,8 +77,11 @@ class Room(unittest.TestCase):
             toolroom.fitted([lamp, bell], room=10)
             self.assertEqual(([*lamp.parameters["properties"]], [*bell.parameters["properties"]]), (["what"], ["what", "hak"]))  # what must be said stays
             self.assertEqual(toolroom.silent, {"make_lamp": ["hak"], "make_bell": []})
-        name = next(name for name, some in toolroom.silent.items() if some)
-        self.assertEqual(aurora_mcp.all_heard(name, {"hak": "my_own"}), ({"hak": "my_own"}, []))
+        left = [(name, one) for name, some in toolroom.silent.items() for one in some]
+        self.assertGreater(len({one for _, one in left}), 1, left)  # with cutscenes the name of the hak was not enough any more: a code, a title, a repair
+        for name, one in left:
+            self.assertEqual(aurora_mcp.all_heard(name, {one: "my_own"}), ({one: "my_own"}, []))
+        name = left[0][0]
         self.assertIn("LEFT OVER: level=5", aurora_mcp.all_heard(name, {"level": 5})[1][0])
 
     def test_a_short_text_says_what_for_and_what_it_needs(self):

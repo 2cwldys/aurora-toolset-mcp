@@ -360,6 +360,25 @@ class Things(base.WithToolset):
 
 class InAModule(unittest.TestCase):
     """make_thing as an agent calls it, on paper. The blueprint lay in the hak. There the toolset can't open it, edit_blueprint took it for one of the game, and made once more it was as on its first day"""
+    def test_a_stage_on_a_meadow_is_higher_than_its_grass(self):
+        """In the real game grass came up through the boards, around the feet of the mayor"""
+        higher = lambda what, grass: workshop.above_grass(what, maker.first_of(what), grass)
+        for what, grass, high in (("a stage", 1.2, 1.3), ("a wooden stage with red cloth", 1.5, 1.6), ("a stage, 5 m wide", 1.0, 1.1), ("a stage", 0.8, 0.9)):
+            self.assertAlmostEqual(maker.first_of(higher(what, grass)).size[2], high, 2, what)
+            self.assertEqual(maker.first_of(higher(what, grass)).size[:2], maker.first_of(what).size[:2], what)
+        for what, grass in (("a stage", 0.0), ("a stage", 0.5), ("a stage, 0.5 m high", 1.2), ("a dock", 1.2), ("a round table", 1.2), ("a stage", 3.0)):  # indoors, short grass, as it was said, no stage, and grass that is higher than anybody can stand
+            self.assertEqual(higher(what, grass), what)
+        asked = []
+        with paper.opened(test_smallgame.world()) as module, mock.patch.object(workshop.onground, "blades", lambda files, areas, haks=(): asked.append({*areas}) or (1.2 if areas else 0.0)):
+            hall(module)
+            code, (area,) = self.make(module, "Red Stage: a stage"), [name[:-4] for name in module.files() if name.endswith(".git")]
+            module.call("place", area=area, things=[{"kind": "placeable", "what": code, "x": 15, "y": 15}])
+            again = module.call("make_thing", what="Red Stage: a red stage")[0]
+            first = module.call("make_thing", what="Blue Stage: a blue stage", area=area, x=5, y=5)[0]
+        self.assertIn("x 1.30 m", first)
+        self.assertEqual(asked, [set(), {area}, {area}])  # whoever changes one that stands somewhere names no area, and it sank back into the grass
+        self.assertIn("x 1.30 m", again)
+
     def test_the_walk_map_of_a_stage_is_only_its_edge(self):
         """The mayor "on the stage" stood before it: all of its ground was closed. Now nobody walks onto it, and whoever was put there can stand"""
         with paper.opened(test_smallgame.world()) as module:

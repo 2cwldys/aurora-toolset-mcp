@@ -25,6 +25,20 @@ if not shelf.SHELF:
     shelf.load()
 
 
+class Grass(unittest.TestCase):
+    def test_how_high_the_grass_of_a_land_grows(self):
+        """It is in the .set file, and nobody had looked: the boards of a stage were lower"""
+        sets = {"high.set": "[GENERAL]\nName=HIGH\n[GRASS]\nGrass=1\nDensity=5.000\nHeight=1.200\nAmbientRed=0.5\n[TERRAIN TYPES]\nHeight=9", "none.set": "[GRASS]\nGrass=0\nHeight=2.0\n[PRIMARY RULES]", "old.set": "[GENERAL]\nName=OLD"}
+        def found(name, haks=()):
+            if name not in sets:
+                raise ValueError(name)
+            return sets[name].encode(), "here"
+        area = lambda name: SimpleNamespace(set=name)
+        files = {f"{one}.are": area(tileset) for one, tileset in (("meadow", "HIGH"), ("snow", "none"), ("hall", "old"), ("lost", "gone"))}
+        with mock.patch.object(onground.terrain, "found_file", found), mock.patch.object(onground.terrain, "load_gff", lambda data: ({"Tileset": data.set}, "ARE ")):
+            self.assertEqual([onground.blades(files, those) for those in (["Meadow"], ["snow"], ["hall"], ["lost"], ["nowhere"], [], ["snow", "meadow"])], [1.2, 0.0, 0.0, 0.0, 0.0, 0.0, 1.2])
+
+
 class Country(unittest.TestCase):
     """A land of 6 x 6 tiles: a road through its middle column, a stream through the first one, and a lake in the southeast"""
     def setUp(self):

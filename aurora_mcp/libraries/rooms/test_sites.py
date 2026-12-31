@@ -541,7 +541,7 @@ class Sites(unittest.TestCase):
             self.assertEqual([*made], [name], wish)
             self.assertLessEqual(given.items(), made[name].items(), wish)
             self.assertIn(f'place(area="AREA", things=[{{"kind": "building", "what": "{house}"}}])', [one.how for one in demands.heard(wish)], wish)
-        for wish, name in (("A tavern in a village. A bard sings.", "Tavern"), ("A post office in a busy city.", "Post Office"), ("A tower in a city.", "Tower"), ("A crypt under a hill.", "Crypt")):
+        for wish, name in (("A tavern in a village. A bard sings.", "Tavern"), ("A post office in a busy city.", "Post Office"), ("A tower in a city.", "Tower")):
             self.assertEqual([*self.calls(wish)], [name], wish)  # somebody is in it, or the city has no such building
 
     def test_a_hill_is_made_also_for_a_house_with_somebody_in_it(self):
@@ -556,8 +556,36 @@ class Sites(unittest.TestCase):
             self.assertLessEqual(given.items(), made[land].items(), wish)
             self.assertEqual((made[inner]["inside_of"], "hill" in made[inner].get("rooms", "")), (door, False), wish)
         self.assertEqual(self.places("A tavern on a hill. A bard sings.")["A bard"], "Tavern")
-        for wish in ("A crypt under a hill.", "A tavern in a village. A bard sings."):
-            self.assertNotIn("Hill", self.calls(wish), wish)
+        self.assertNotIn("Hill", self.calls("A tavern in a village. A bard sings."))
+
+    def test_what_lies_under_a_house_has_the_house_above_it(self):
+        """"A crypt under a church" was a crypt with a church in it, and "a dungeon under a castle" had no castle"""
+        for wish, above, door, below in (("A crypt under a church.", "Church", "Stairs Down", "Crypt"), ("A dungeon under a castle.", "Castle", "Stairs Down", "Dungeon"), ("A cellar lies beneath an old inn.", "Old Inn", "Stairs Down", "Cellar"),
+                                         ("A crypt under a hill.", "Hill", "crypt", "Crypt"), ("A cave under a village.", "Village", "cave", "Cave"), ("A temple with a crypt under it.", "Temple", "Stairs Down", "Crypt"),
+                                         ("A church with a crypt below.", "Church", "Stairs Down", "Crypt"), ("A church. Below it lies a crypt.", "Church", "Stairs Down", "Crypt")):
+            made = self.calls(wish)
+            self.assertEqual([*made], [above, below], wish)
+            self.assertEqual(made[below]["inside_of"], f"{above} > {door}", wish)
+            self.assertNotIn(below.lower() if door == "Stairs Down" else "church", made[above].get("rooms", ""), wish)
+        places = self.places("A cellar under an inn. A bard sings in the inn, and a guard stands in the cellar.")
+        self.assertEqual((places["A bard"], places["a guard"]), ("Inn", "Cellar"))
+        places = self.places("A tomb under a tower: two coffins and a chest.")
+        self.assertEqual((places["two coffins"], places["a chest"]), ("Tomb", "Tomb"))
+        self.assertEqual([one.place for one in demands.heard("A dark cave under a village.") if one.kind == "mood"], ["Dark Cave"])
+        under = [one.words for one in demands.heard("An auction house. A hatch under a carpet leads to a cellar with a rat.") if one.kind == "way" and one.words == "under"]
+        self.assertEqual(under, [])  # the carpet lies above the hatch, and nobody looked for it
+        for wish in ("A sewer under a city.", "A crypt under the old church.", "A camp under a tree."):
+            self.assertEqual(len(self.calls(wish)), 1, wish)  # nobody asks for the city, "the" church is there already, and what is above a camp is no house
+
+    def test_whether_something_lies_above_a_crypt(self):
+        """"under" was a word that nobody checked"""
+        under = next(one for one in demands.heard("A crypt under a church.") if one.words == "under")
+        self.assertEqual((under.kind, under.place), ("way", "Crypt"))
+        for goal, state in (("church_to_crypt", demands.THERE), ("", demands.MISSING), ("crypt_door", demands.MISSING)):
+            root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
+            root["Door List"] = gff.List([gff.Struct(8, Tag=gff.CExoString("crypt_door"), LinkedTo=gff.CExoString(goal))])
+            gff.write(out, root, b"GIT ")
+            self.assertEqual(sites.checks(under, {"crypt.git": out.getvalue()}, ("crypt",))[0], state, goal)
 
     def test_what_lies_on_a_hill_or_at_its_foot_is_no_longer_lost(self):
         """"A graveyard on a hill" was a hill without a grave, and "foot" was heard by nobody"""
@@ -568,7 +596,10 @@ class Sites(unittest.TestCase):
             self.assertEqual([*made], [name], wish)
             self.assertLessEqual(given.items(), made[name].items(), wish)
         heard = lambda wish: [(one.words, one.about) for one in demands.heard(wish) if one.kind == "looks"]
-        self.assertEqual((heard("A village at the foot of a hill."), heard("A hut on top of a hill."), heard("A camp at the foot of a hill.")), ([("foot", "A village")], [("top", "A hut")], []))
+        self.assertEqual((heard("A village at the foot of a hill."), heard("A hut on top of a hill."), heard("A camp at the foot of a hill.")), ([("foot", "A village")], [("top", "A hut")], [("foot", "A camp")]))
+        for wish, said in (("A camp at the foot of a hill.", "A camp at the foot of a hill"), ("A camp with three tents at the foot of a hill.", "A camp at the foot of a hill"), ("A camp at the foot of a hill with three tents.", "A camp at the foot of a hill"),
+                           ("A camp on a hill.", "A camp on a hill"), ("A camp on top of a hill.", "A camp on a hill")):
+            self.assertEqual(self.calls(wish)["Camp"]["rooms"], said, wish)
 
     def test_whether_a_house_stands_on_the_hill_or_below_it(self):
         corners = {(x, y): ("grass", int(x > 3 and y > 3)) for x in range(9) for y in range(9)}
@@ -581,6 +612,13 @@ class Sites(unittest.TestCase):
         self.assertEqual((state("foot"), state("top")), (demands.THERE, demands.MISSING))
         houses[:] = [{"covers": [(5, 5)]}]
         self.assertEqual((state("foot"), state("top")), (demands.WRONG, demands.THERE))
+        houses[:] = []
+        for spots, foot, top in (([(15, 15), (35, 35)], demands.THERE, demands.MISSING), ([(55, 55)], demands.WRONG, demands.THERE), ([], demands.MISSING, demands.MISSING)):  # the second one stands on the tile with the cliff
+            root, out = gff.Struct(0xFFFFFFFF), io.BytesIO()
+            root["Placeable List"] = gff.List([gff.Struct(9, LocName=creatures.text("Tent"), TemplateResRef=gff.ResRef("x"), X=gff.Float(x), Y=gff.Float(y)) for x, y in spots])
+            gff.write(out, root, b"GIT ")
+            state = lambda words, data=out.getvalue(): sites.checks(demands.Demand(words, "looks", about="A camp", place="Camp"), {"land.are": b"", "land.git": data}, ("land",))[0]
+            self.assertEqual((state("foot"), state("top")), (foot, top), spots)
 
     def test_a_name_alone_makes_no_gate_and_no_hill(self):
         """An area called City Gate was "there", with a gate or without one"""

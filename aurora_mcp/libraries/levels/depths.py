@@ -38,8 +38,9 @@ def hears(wish, so_far=()):
 
     def lies(start, end):
         """The same of a thing, only right beside these words: "an altar at the end", "a treasure chamber at the end with a chest" """
-        return next((one for one in things if re.fullmatch(r"\s+(?:(?:with|has|there is|is|are|stands?|lies?|hangs?)\s+)*", wish[end:one.start], re.I)
-                     or re.fullmatch(r"\s+(?:(?:that|which|is|are|stands?|lies?|hangs?)\s+)*", wish[one.end:start], re.I)), None)
+        till = lambda one: max((other.end for other in things if other.about == one.words and re.match(r"of\b", other.words) and one.end < other.start < one.end + 3), default=one.end)  # "a statue of a lion"
+        return next((one for one in things if not one.about and (re.fullmatch(r"\s+(?:(?:with|has|there is|is|are|stands?|lies?|hangs?)\s+)*", wish[end:one.start], re.I)
+                     or re.fullmatch(r"\s+(?:(?:that|which|is|are|stands?|lies?|hangs?)\s+)*", wish[till(one):start], re.I))), None)
 
     for said in (END, LAST):
         for hit in said.finditer(wish):

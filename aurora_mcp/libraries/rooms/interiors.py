@@ -645,9 +645,10 @@ def for_all(goal, without_names=False):
 
 
 def for_what(goal, name):
-    """The recipe for the whole place. What it is comes before how it is called, for "a dark crypt called the Silent Vault" is no treasury. Where the words only say "a hall with a kitchen", the name tells more than what is in it"""
+    """The recipe for the whole place. What it is comes before how it is called, for "a dark crypt called the Silent Vault" is no treasury. Where the words only say "a hall with a kitchen", or name one room after the other, the name tells more than what is in it"""
     said = for_all(goal, without_names=True)
-    return recipe_of(re.split(r"[,;.:]|\b(?:and|with)\b", said or "")[0]) or recipe_of(name) or recipe_of(said)
+    first, *others = [recipe_of(re.split(r"\b(?:and|with)\b", part)[0]) for part in re.split(r"[,;.:]", said or "")]
+    return (first if first is not entrance and not any(others) else None) or recipe_of(name) or recipe_of(said)
 
 
 HOUSES = r"\b(?:temple|church|chapel|shrine|abbey|monastery|cathedral|castle|palace|manor|keep|inn|tavern|mill|smithy|shop|barn|cemetery|graveyard)e?s?\s*$"
@@ -749,11 +750,16 @@ def wished(words, rows=()):
         made = dict(madeof.left_over(part))  # "an iron chest": the game's are of wood, and make_thing makes one
         each = next((many for role, many, _ in reversed(asks) if role in TABLES), 1) if re.search(r"\beach\b(?! (?:side|end|corner|wall))|\bat each\b", part) else 1  # "two tables with four chairs each"
         asks += [(ask.role, wanted(ask, each if ask.role in furniture.SEATS else 1), ask.where or f"beside {ask.role}" * bool(re.search(r"\b(?:another|second)\b", ask.before))) for ask in furniture.asked(part, more) if not (of_animals and ask.role == "market stall") and ask.role not in made]
+        if ONE_TABLE.search(part):
+            asks = [(role, many, ONE_TOP if role in ON_TOP and many == 1 and where == "top" else where) for role, many, where in asks]
         lost += made.values()
     for role in dict.fromkeys(role for role, *_ in asks if role not in (*furniture.SEATS, *ON_TOP)):  # "two bakery stalls and a stall with bread" are three
         if len(its := [ask for ask in asks if ask[0] == role and ask[1] and not ask[2]]) > 1:
             asks = [(role, type(its[0][1])(sum(many for _, many, _ in its)), "") if ask is its[0] else ask for ask in asks if ask is its[0] or not any(ask is one for one in its)]
     return recipe, asks, [one for one in lost if not any(one in name.lower() for _, name in furniture.shown(words))]  # "a portrait of the king and his queen"
+
+
+ONE_TABLE, ONE_TOP = re.compile(r"\b(?:an?|one)\s+(?:[\w'’-]+\s+){1,3}?(?:up)?on\s+(?:the|his|her|its|an?)\s+(?:[\w'’-]+\s+)?(?:table|desk|altar|counter)\b", re.I), "top one"  # "a candle on the table" is one candle
 
 
 CEREMONY = ("altar", "lectern", "throne")  # people come to see what happens there
@@ -768,12 +774,38 @@ def sitting(asks):
     return out
 
 
-def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=None, seed="", asks=(), recipe=None, there=(), busy=(), none=(), at=None, names=None, him=None, stuff=None):
+HILL = 2.5  # meters: from there on the ground is another level, and no uneven meadow
+
+
+def usual(room):
+    """How high most of the ground of a place lies"""
+    return collections.Counter(round(high) for high in room.high.values()).most_common(1)[0][0] if room.high else 0
+
+
+def raised(room, there):
+    """How far above the usual ground each thing of a place stands"""
+    low = usual(room)
+    return [room.high[cell] - low for thing in there if (cell := room.cell(thing.x, thing.y)) in room.high]
+
+
+def on_one_level(room, up):
+    """Keeps only the ground at the foot of a hill, or with up that on top of it: a fire stood at the edge, with one bed above the cliff and one below"""
+    if not room.high or max(room.high.values()) - min(room.high.values()) < HILL:
+        return
+    low, top = usual(room), max(room.high.values())
+    own = {cell: high for cell, high in room.high.items() if (high > top - 1 if up else abs(high - low) < 1)}
+    if len(own) >= 100:
+        room.high = own
+
+
+def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=None, seed="", asks=(), recipe=None, there=(), busy=(), none=(), at=None, names=None, him=None, stuff=None, up=False):
     """-> the Layout of a furnished room, or None if there is no recipe for these words. ground: a Walk of the area, tiles: those of the room, doors: [(x, y)] of the area,
     first: a spot that people come from. name, mood: of the area, they tell the style where the words of the room don't. asks: [(role, how many, where)] that shall be in it, 0: not.
     recipe: another one than the words ask for, False: none. there, busy: see Layout. none: the kinds that it brings none of. at: (x, y) where
-    what is asked for shall stand, for whoever names a spot means it. names: of what stands there, for a place under the open sky, see openair.Scene. him: the Thing for whoever is "somebody" in asks. stuff: {role: what it shall be made of}, else the words tell it. Its .missing are those that found no place, its .kind says what it is"""
+    what is asked for shall stand, for whoever names a spot means it. names: of what stands there, for a place under the open sky, see openair.Scene. him: the Thing for whoever is "somebody" in asks. stuff: {role: what it shall be made of}, else the words tell it. up: on the hill, see on_one_level. Its .missing are those that found no place, its .kind says what it is"""
     recipe, room = recipe_of(words) if recipe is None else recipe, space.Room(space.Space(ground), tiles, doors, first)
+    if not ground.set.interior and at is None:
+        on_one_level(room, up or 2 * sum(high > 1 for high in raised(room, there)) > len(raised(room, there)) > 0)
     if not (recipe or asks) or len(room.high) < 100:
         return None
     none = [*none, *dict(madeof.left_over(words))]  # "a throne room with a throne of ice": that one is made, and there is no second one
@@ -1057,7 +1089,7 @@ def extra(a, role, many, where=""):
         tops = [thing for thing in a.things if thing.piece.top and not thing.up and thing.role in ((other,) if beside else TOPS)]
         for n in range(max(many, len(tops)) if where == "top" and tops else many):
             if tops:
-                thing = tops[n % len(tops)]
+                thing = tops[-1] if where == ONE_TOP else tops[n % len(tops)]  # the last one that was made is spoken of
                 a.on(thing, role, (n // len(tops) + 1) // 2 * (-1) ** (n // len(tops)) * 0.8 + 0.15)
         return len(a.things) - before
     if role in HANGING and beside and relation in ("behind", "above"):
@@ -1114,7 +1146,7 @@ def extra(a, role, many, where=""):
     elif where == "corner":
         corners = leftright.corners(a.room, a.doors, side) if side else ()
         a.corner(role, many, at=corners)
-        near = f.of(*corners[0]) if side else (f.long, f.broad / 2)
+        near = f.of(*corners[0]) if side else [(u, v) for u in (f.long, 0) for v in (f.broad / 2, -f.broad / 2)]  # statues may stand in one corner, and the next one has room
         a.at_wall(role, many=many - (len(a.things) - before), before=0.3, near=near) if len(a.things) - before < many else None
     elif beside or role in FREE or where == "middle" or a.at and not where and role not in LYING and a.room.away.get(a.room.cell(*f.at(*a.at)), 0) > 1.5 and many < 3:  # not at a wall, if somebody has named a spot away from it
         a.near(role, *(spots.get(where) or (f.long * 0.6, 0)), many, a.facing("back") if role != "throne" or where != "door" else None, beside if relation == "beside" else None)

@@ -8,7 +8,7 @@ import re
 ENGINE, LIBRARIES = 48_000, 8_000  # characters, together what a talk may cost before anything is done
 MOST = 170  # so long is the beginning of a short text
 CLOSER = (MOST, 130, 100, 75, 60)  # and so long while there are too many tools even for that
-UNSAID = ("hak",)  # when even that is too much, these go out of the arguments of a tool that works without them: in which hak it lands. guide(NAME) tells of them, and they are heeded as before
+UNSAID = ("hak", "code", "title", "repair", "keep_all", "foundation", "movements_file")  # when even that is too much, these go out of the arguments of a tool that works without them: in which hak it lands, under which code. guide(NAME) tells of them, and they are heeded as before
 BARE = 0  # the last step cuts no words any more. A tool only stops saying its own name once more behind them, and what it needs, which its arguments say as well: a third of what is left
 
 

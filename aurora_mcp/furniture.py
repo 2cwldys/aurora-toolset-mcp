@@ -302,16 +302,27 @@ PLACE_AHEAD = re.compile(rf"(?:^|[,;:.]|\b(?:and|while|but)\b)\s*(?P<place>{LIES
 AT_REST = r"(?:stands?|lies?|lay|hangs?|leans?|rests?|burns?|is|are)"
 OF_ROOM = r"(?:\s+of\s+(?:the|this|that|its|his|her|their)\s+(?:(?!(?:and|with|where|while|that|which|who)\b)[\w'’-]+\s+)?(?!" + AT_REST + r"\b)[\w'’-]+)?"  # "in the middle of the great hall"
 OF_ITS_ROOM = "(?:" + "|".join(rf"(?<={part})" for part in "side wall left right corner middle center centre end head back".split()) + r")\s+of\s+the\s+[\w'’-]+"  # behind "in the middle" and its like: only whose middle it is
+COUNTED = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
 LISTED = (r"(?:(?:an?|some|several|many|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(?:(?!(?:and|with)\b)[\w'’-]+\s+){0,2}?(?!(?:and|with)\b)[\w'’-]+(?:\s*,\s*(?:and\s+)?|\s+and\s+))*$")  # "in the corner stand a barrel and a chest"
 BEFORE_IT = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)\s*(?P<at>(?:(?:up)?on\s+(?:(?:the|its|all|each|every|both|one|far|back|side|long|opposite|other|four)\s+)*(?:walls?|floors?|ground)(?![\w'’-])|{LIES}){OF_ROOM})(?:\s*,?\s+(?:there\s+)?{AT_REST}\s+|\s+)"
                        rf"{LISTED}", re.I)  # "on the left stands a fountain", and then "on the right a statue"
 AFTER_IT = re.compile(rf"(?:\s+with\s+(?:(?!\b{AT_REST}\b)[^.;,:!?\n])+?\s+(?={AT_REST}\b)|\s+)(?:(?:who|that|which)\s+)?(?:{AT_REST}\s+)?(?P<at>{LIES}(?:{OF_ROOM}(?=\s*(?:$|[.;,:!?\n]|\b(?:and|with|where|while|that|which|who|but)\b)))?)", re.I)
 
 
+BEGUN = re.compile(rf"(?:^|[.;:!?\n])\s*{LISTED}", re.I)
+GOES_ON = re.compile(rf"(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?:an?|some|several|many|{'|'.join(COUNTED)}|\d+)\s+(?:(?!(?:and|with)\b)[\w'’-]+\s+){{0,2}}?(?!(?:and|with)\b)[\w'’-]+)+(?=\s+(?:stand|lie|hang|lean|rest|burn|are)\b)", re.I)
+
+
+def past_list(text, start, end):
+    """Where the list ends in which something is named: what is said behind it holds for each of them. "A cart and a barrel stand by the road" was a barrel by the road, and a cart anywhere"""
+    hit = GOES_ON.match(text, end) if BEGUN.search(text[:start]) else None
+    return hit.end() if hit else end
+
+
 def laid(text, start, end):
     """Where in the room something is said to be, whose name stands there in the text: (the words, where they begin), or None. "In the middle stands a statue" and "a barrel stands in the corner" """
-    after, before = AFTER_IT.match(text, end), BEFORE_IT.search(text[:start])
-    if after and re.search(r"\bwith\s+$", text[:start], re.I) and re.match(rf"\s+{AT_REST}\b", text[end:], re.I):  # "a table with eight chairs stands in the middle": the table does
+    after, before = AFTER_IT.match(text, past_list(text, start, end)), BEFORE_IT.search(text[:start])
+    if after and re.search(rf"\bwith\s+{LISTED}", text[:start], re.I) and re.match(rf"\s+{AT_REST}\b", text[end:], re.I):  # "a table with eight chairs stands in the middle": the table does
         return None
     hit = after or before
     return hit and (hit["at"], hit.start("at"))
@@ -396,7 +407,6 @@ def whole_name(text, start, end):
     return max((start + hit.end() for said in CALLED.values() for hit in re.finditer(rf"\b(?:{said})\b", near) if hit.start() < end - start < hit.end()), default=end)
 
 
-COUNTED = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
 IN_A_ROW = re.compile(rf"(?:\b(?P<many>an?|one|{'|'.join(COUNTED)}|\d+|several|some|a few|the) )?\b(?:(?:long|short|neat|straight|orderly|tidy) )?(?:rows?|lines?) of (?P<rest>[^,;]*)$")
 
 

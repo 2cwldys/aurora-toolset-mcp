@@ -62,7 +62,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | levels/watched_chest | new_area, make_person x 2, grade, preview |  | 1 / 1 / 1 | 1 / 1 / 1 | 2 / 2 / 2 |  |  | 359 / 163 / 163 | 2092 / 1101 / 1138 |
 | life/kings_court | new_area, make_person, preview | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 390 / 390 / 390 | 1236 / 1192 / 1130 |
 | life/market | new_area, make_person x 4, preview |  | 1 / 1 / 1 | 1 / 3 / 1 | 1 / 3 / 1 |  |  | 289 / 295 / 289 | 1228 / 1311 / 1023 |
-| life/on_the_stage | new_area, make_thing, make_person, set_properties, review_area | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 2 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 79 / 75 / 78 | 1584 / 1221 / 1026 |
+| life/on_the_stage | new_area, make_thing, make_person, set_properties, review_area | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 2 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 79 / 75 / 78 | 1585 / 1222 / 1027 |
 | loading/hall_by_night | new_area, make_person, loading_screen | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 | 109 / 105 / 108 | 530 / 517 / 456 |
 | memory/decided | new_area, story x 4 |  | 1 / 1 / 1 |  |  |  |  |  | 153 / 132 / 133 |
 | messages/in_the_wish | new_area |  | 1 / 1 / 1 |  |  |  |  | 4 / 4 / 4 | 278 / 258 / 258 |

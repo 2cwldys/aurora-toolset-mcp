@@ -653,7 +653,7 @@ def story(spell):
     if spell.drains:
         out.append("The caster is healed by half of it.")
     if spell.heal:
-        out.append(f"{who} is healed for {spell.heal.words() if spell.heal.many < 250 else 'all'} points of damage." + (" The undead are harmed instead." if not spell.radius else ""))
+        out.append(f"{who} is healed for {spell.heal.words() if spell.heal.many < 250 else 'all'} points of damage." + (" The undead are harmed instead." if not spell.radius and not spell.only else ""))
     if spell.does:
         doing = " and ".join(says(spell, one) for one in spell.does)
         out.append(f"{who} {doing}" + (f", unless a {spell.save} save succeeds" if spell.save not in ("", "none") else "") + "." + (f" This lasts {time_in_words(spell.seconds)}." if spell.lasting and spell.seconds and spell.way != "field" else ""))
@@ -792,17 +792,18 @@ def strike(spell, fx, name="Strike", stays=False):
             add("return;", 2)
     if spell.heal:
         add(f"int nHeal = {rolled(spell.heal)};")
-        add("if (GetRacialType(oTarget) == RACIAL_TYPE_UNDEAD)  // what heals the living harms them")
-        add("{")
-        add("if (!GetIsReactionTypeFriendly(oTarget, oCaster) && MyResistSpell(oCaster, oTarget, fDelay) <= 0)", 2)
-        add("{", 2)
-        add("if (MySavingThrow(SAVING_THROW_WILL, oTarget, nDC, SAVING_THROW_TYPE_POSITIVE, oCaster, fDelay))", 3)
-        add("nHeal = nHeal / 2;", 4)
-        add("DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectDamage(nHeal, DAMAGE_TYPE_POSITIVE), oTarget));", 3)
-        add("DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect(VFX_IMP_SUNSTRIKE), oTarget));", 3)
-        add("}", 2)
-        add("return;", 2)
-        add("}")
+        if not spell.only:
+            add("if (GetRacialType(oTarget) == RACIAL_TYPE_UNDEAD)  // what heals the living harms them")
+            add("{")
+            add("if (!GetIsReactionTypeFriendly(oTarget, oCaster) && MyResistSpell(oCaster, oTarget, fDelay) <= 0)", 2)
+            add("{", 2)
+            add("if (MySavingThrow(SAVING_THROW_WILL, oTarget, nDC, SAVING_THROW_TYPE_POSITIVE, oCaster, fDelay))", 3)
+            add("nHeal = nHeal / 2;", 4)
+            add("DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectDamage(nHeal, DAMAGE_TYPE_POSITIVE), oTarget));", 3)
+            add("DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect(VFX_IMP_SUNSTRIKE), oTarget));", 3)
+            add("}", 2)
+            add("return;", 2)
+            add("}")
         add("DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectHeal(nHeal), oTarget));")
         add(f"DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect({fx['hit']}), oTarget));")
     for key, word in spell.cures:

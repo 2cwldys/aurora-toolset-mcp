@@ -873,6 +873,19 @@ class Places(World):
         noble, values = self.people()[0]
         self.assertEqual((scenes.adjusted(noble).get("off"), values.get("AU_HIGH")), (None, None))  # down again
 
+    def test_who_stands_before_the_stage_is_in_front_of_it(self):
+        """A pair stood beside it and behind it, for what is found by its name has no front. A crowd looked away from it"""
+        for said, trade, many in (("a farmer stands in front of the stage", "commoner", 1), ("two farmers stand before the stage", "commoner", 2), ("three women stand before the stage and listen", "commoner", 3), ("six farmers stand before the stage", "commoner", 6)):
+            with self.subTest(said):
+                self.on_a_stage((said, trade, many, "Farmer"))
+                (left, top), turn = spot_of(self.table)[:2], float(self.table["Bearing"])
+                those = [entry for entry, _ in self.people()]
+                self.assertEqual(len(those), many)
+                for one in those:
+                    x, y = spot_of(one)[:2]
+                    self.assertGreater((x - left) * math.sin(turn) - (y - top) * math.cos(turn), 0.7, (said, x - left, y - top))
+                    self.assertGreater(float(one["XOrientation"]) * (left - x) + float(one["YOrientation"]) * (top - y), 0, said)  # they look at it
+
     def test_a_small_wooden_platform_is_a_stage(self):
         """ "No small wooden platform is there", though one had just been made: its name is only Platform"""
         told = self.on_a_stage(("a fiddler plays on a small wooden platform", "noble"))

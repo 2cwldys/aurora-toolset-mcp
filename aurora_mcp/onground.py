@@ -1,5 +1,6 @@
 """Things that stand by a path, a stream or a lake, or in its water: "a signpost by the path", "a statue in the water". Paths and streams cross the edges of tiles and are no objects, so nothing could be put beside them.
 One can wade through a stream. The lakes of the game are too deep to stand in: what shall be in one stands at its shore, and the answer says so"""
+import contextlib
 import math
 import re
 
@@ -28,6 +29,17 @@ def ways(land, kind):
     """{tile: the sides over which a road or a stream leaves it}"""
     like = lambda name: re.search(NAMES[kind], str(land.set.called.get(str(name), name)).lower() + f" {name}".lower())
     return {tile: those for tile in land.tiles() if (those := [side for side, name in enumerate(land.edges_of(*tile)) if name and like(name)])}
+
+
+def blades(files, areas, haks=()):
+    """How high the grass of these areas grows, in meters, or 0. The game draws it on the ground wherever something stands, so it comes up through what is lower"""
+    out = [0.0]
+    for data in (data for area in areas if (data := files.get(f"{str(area).lower()}.are"))):
+        with contextlib.suppress(ValueError, KeyError):
+            book = terrain.found_file(f"{terrain.load_gff(data)[0]['Tileset']}.set".lower(), tuple(haks))[0].decode("cp1252", "replace")
+            grass = dict(re.findall(r"(?mi)^\s*(\w+)\s*=\s*([\d.]+)\s*$", re.split(r"(?m)^\s*\[", book.partition("[GRASS]")[2])[0]))
+            out.append(float(grass.get("Height", 0)) if grass.get("Grass") == "1" else 0.0)
+    return max(out)
 
 
 def ground_of(plan, area):

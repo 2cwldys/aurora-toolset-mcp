@@ -67,6 +67,11 @@ class Thing(NamedTuple):
 OPENED, REACH = ("chest", "wardrobe", "drawers"), 0.7  # what somebody opens, and so many meters before it stay free for them
 
 
+def near_to(spot, near):
+    """How far a spot is from this one, or from the closest of several"""
+    return min(math.dist(spot, one) for one in ([near] if isinstance(near[0], (int, float)) else near))
+
+
 def cells(x, y, wide, deep, turn=0.0):
     """The cells under something whose middle is at x, y"""
     cos, sin = math.cos(math.radians(turn)), math.sin(math.radians(turn))
@@ -472,7 +477,7 @@ class Layout:
     # ---- along the walls ----------------------------------------------------------------------------------
     def at_wall(self, role, walls=SIDES, many=1, before=0.5, near=None, apart=0.0, number=None):
         """Stands pieces with their backs to the walls, in a formal room opposite of each other. before: so many meters in front of them are free. near: a spot (u, v) of the
-        frame they shall be close to -> [things]"""
+        frame they shall be close to, or several of which any will do -> [things]"""
         out = []
         for n in range(min(many, max(0, self.left(role)))):
             piece, best = self.piece(role, number if number is not None else n // 2 if self.formal else None), None
@@ -506,7 +511,7 @@ class Layout:
         for cell in self.deal.sample(some, min(len(some), 60)):
             x, y = self.room.spot(cell)
             way = min(range(0, 360, 30), key=lambda way: next((n for n in range(1, 12) if self.room.cell(x - n * STEP * math.sin(math.radians(way)), y + n * STEP * math.cos(math.radians(way))) not in self.room.high), 12))
-            worth = -math.dist(self.frame.of(x, y), near) if near else self.deal.uniform(0, 3)
+            worth = -near_to(self.frame.of(x, y), near) if near else self.deal.uniform(0, 3)
             if (best is None or worth > best[0]) and self.free(cells(x, y, piece.wide, piece.deep, way)):
                 best = worth, x, y, way + self.deal.uniform(-8, 8)
         return best
@@ -516,7 +521,7 @@ class Layout:
         if apart and any(math.dist(spot, other) < apart for other in others):
             return None
         if near:
-            return -math.dist(spot, near)
+            return -near_to(spot, near)
         if self.formal and len(others) % 2:  # opposite of the one before
             return -3 * abs(spot[0] - others[-1][0]) - (4 if spot[1] * others[-1][1] > 0 else 0)
         return -0.4 * abs(spot[0] - self.frame.long / 2) if self.formal else self.deal.uniform(0, 3)
