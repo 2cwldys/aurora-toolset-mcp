@@ -126,7 +126,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | villages/what_is_missing | new_area, place, review_area |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 289 / 224 / 202 |
 | waypoints/rounds | new_area, make_person, make_thing, preview x 2, review_area |  | 1 / 1 / 1 | 1 / 3 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 118 / 119 / 118 | 1141 / 1145 / 1032 |
 | weapons/soulbiting | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 171 / 91 / 91 | 93 / 67 / 67 |
-| writs/captain_rolf | new_area x 2, make_person, make_writs x 3, write_conversation |  | 1 / 1 / 1 | 4 / 5 / 4 | 1 / 1 / 1 |  |  | 229 / 147 / 175 | 3218 / 1814 / 2407 |
+| writs/captain_rolf | new_area x 2, make_person, make_writs x 3, write_conversation |  | 1 / 1 / 1 | 4 / 5 / 4 | 1 / 1 / 1 |  |  | 229 / 147 / 175 | 3405 / 1884 / 2541 |
 
 | Tool | Library | haks written | module opened anew | imports | saves | pictures drawn | pictures in answers | tables read | files taken apart | Seen in |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -165,5 +165,5 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | make_tileset | tilesets |  |  |  |  |  |  |  |  | tilesets/red_desert |
 | study_places | tilesets |  |  |  |  | 22 | 1 |  | 1 | tilesets/blue_keep |
 | use_tileset | tilesets |  | 1 |  |  |  |  |  | 4 | tilesets/red_desert |
-| make_writs | writs |  |  | 1 |  |  |  | 30 | 773 | writs/captain_rolf |
+| make_writs | writs |  |  | 1 |  |  |  | 30 | 799 | writs/captain_rolf |
 <!-- until here -->
