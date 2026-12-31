@@ -601,19 +601,19 @@ class Insides(unittest.TestCase):
     def test_a_hill_is_climbed_and_the_tower_stands_on_it(self):
         """"A tower on a hill" was a tower on flat ground: the clearings were too small for a hill, and in most countries only a road leads up"""
         for base in ("tdown", "troad"):
-            for words, size, hills in (("a hill", 8, 1), ("a hill", 12, 1), ("a hill, a tower", 12, 1), ("two hills", 16, 2)):
+            for words, size, hills in (("a hill", 8, 1), ("a hill", 12, 1), ("a hill, a tower", 12, 1), ("a hill, a tower at its foot", 12, 1), ("two hills", 16, 2)):
                 with self.subTest(base=base, words=words, size=size):
                     plan, area, said = self.planned(words, size, size, base=base)
                     told, (top, reached) = "\n".join(said), self.on_foot(plan, area)
                     self.assertEqual((told.count("The slope to walk up"), "No room for" in told, reached), (hills, False, True))
                     houses = [tuple(tile) for one in plan.standing(area) for tile in one["covers"]]
                     self.assertEqual(len(houses), "tower" in words)
-                    self.assertTrue(all((x + a, y + b) in top for x, y in houses for a in (0, 1) for b in (0, 1)))
+                    self.assertEqual({(x + a, y + b) in top for x, y in houses for a in (0, 1) for b in (0, 1)}, {"foot" not in words} if houses else set())
 
     def test_a_house_that_comes_after_the_plan_stands_on_the_hill_as_well(self):
         import hamlet
         for base in ("tdown", "troad"):
-            for words, up in (("a hill, a watchtower", True), ("a wood, a watchtower", False)):  # nobody speaks of a hill there
+            for words, up in (("a hill, a watchtower", True), ("a hill, a village, a watchtower at its foot", False), ("a wood, a watchtower", False)):  # nobody speaks of a hill there
                 with self.subTest(base=base, words=words):
                     plan, area, _ = self.planned("a hill, a house", 12, 12, base=base)  # it has no house
                     self.assertEqual(plan.standing(area), [])

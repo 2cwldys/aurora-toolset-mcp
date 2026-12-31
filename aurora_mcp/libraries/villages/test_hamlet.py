@@ -4,6 +4,7 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
@@ -100,6 +101,15 @@ class Hamlet(unittest.TestCase):
 
     def stands(self):
         return sorted(one["name"] for one in self.plan.standing(self.area))
+
+    def test_a_castle_is_no_piece_of_its_wall_and_a_church_no_shrine(self):
+        def those(what, *names):
+            entries = [{"path": ["Groups", name], "group": n, "number": 0} for n, name in enumerate(names)]
+            groups = [{"name": name, "rows": 1 + ("Temple" in name), "columns": 1} for name in names]
+            return [one["path"][-1] for one in hamlet.kin(SimpleNamespace(set=SimpleNamespace(entries=entries, groups=groups)), what)]
+        self.assertEqual(those("a castle", "Castle Wall Entrance", "Castle Crosser, Passage", "Small castle (3x2)"), ["Small castle (3x2)"])
+        self.assertEqual(those("a church", "Shrine 1", "Neutral Temple 2x2"), ["Neutral Temple 2x2", "Shrine 1"])  # nobody goes into a shrine
+        self.assertEqual(those("a shrine", "Shrine 1", "Neutral Temple 2x2"), ["Shrine 1"])
 
     def test_what_words_speak_of(self):
         land = self.plan.land(self.area)

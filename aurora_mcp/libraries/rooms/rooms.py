@@ -241,6 +241,7 @@ def set_pieces(tileset, solid):
 
 BURNS = r"(?:burn|roar|crackle|blaze|flicker)s?"
 A_HOUSE = re.compile(r"\b(?:towers?|watchtowers?|house|cottage|hut|cabin|lodge|inn|tavern|temple|church|chapel|shrine|castle|keep|fort|(?:wind)?mill|lighthouse|farm(?:house)?|barn|mausoleum|crypt|tomb|manor|mansion)\b")
+AT_ITS_FOOT = re.compile(r"\b(?:at|by|near) (?:the|its|his) (?:foot|bottom|base)\b|\bbelow (?:it|the hill)\b")  # there the houses stand, and none on the hill
 A_FIRE = re.compile(rf"\b(?P<where>(?:where|in which) )?(?:{BURNS} )?(?:an?|one|the) (?:(?:big|large|great|huge|small|warm|open|roaring|blazing|crackling|log|cooking|merry) )?fire\b(?! ?(?:places?|pits?|wood|light|traps?|elementals?|giants?|beetles?|gods?)\b)(?: {BURNS}\b)?")
 
 
@@ -381,9 +382,12 @@ class Wish:
             gorges.shared(self.rooms, self.crossing.ground)
         if self.outside and (SQUARE.search(text) or settled):  # so many corners a side are one tile less: 4 x 4 tiles at least, 5 x 5 with stalls and a crowd
             next((room for room in self.rooms if SQUARE.search(room["said"])), self.rooms[0])["side"] = next((side for side in (*(range(11, 6, -1) if settled and not SMALL.search(parts[0]) else ()), 6 if CROWD.search(text) or settled else 5, 5, 4, 3) if side * side * (2.4 if side > 6 else 1.6) < tiles), 0)
-        self.crowned = self.ledges == 1 and bool(self.landmarks or A_HOUSE.search(text))  # a house stands on the hill, and some come only after the plan
+        self.crowned = self.ledges == 1 and not AT_ITS_FOOT.search(text) and bool(self.landmarks or A_HOUSE.search(text))  # a house stands on the hill, and some come only after the plan
+        most = 7 + bool(self.landmarks or self.crowned)  # corners a side, with the slopes and some ground around it
+        if self.crowned and self.landmarks:  # a castle needs a larger one
+            most = max(most, 5 + max(tileset.groups[self.landmarks[0][0]["group"]][side] for side in ("rows", "columns")), 8 + (len(self.landmarks) > 1))
         for room in [room for room in self.rooms if "cell" not in room and not {"side", "rect"} & room.keys() and room["size"] != "small"][:self.ledges or 0] if self.outside else ():
-            room["side"] = next((side for side in (8, 7, 6, 5, 4) if side * side * (2.4 if self.ledges == 1 else 3.5 * self.ledges) < tiles and (side < 8 or self.crowned)), 0)  # a hill needs a clearing around it
+            room["side"] = next((side for side in range(most, 3, -1) if side * side * (2.4 if self.ledges == 1 else 3.5 * self.ledges) < tiles), 0)  # a hill needs a clearing around it
         if self.outside and self.bridge and self.gap and len(self.rooms) == 1 and tiles > 30 and "bridge" in (str(name).lower() for name in tileset.crossers):  # a bridge leads somewhere: the other side of the water
             self.rooms.append({"size": "small", "ground": self.floor(text), "said": ""})
         below = (tileset.interior or "underdark" in tileset.title.lower()) and not any(n in self.floors for n in ("livingroom", "rich")) or bool(re.search(r"\b(cellar|basement|vaults?|dungeon)\b", text)) and len(self.rooms) < 3
@@ -796,6 +800,7 @@ class Draft:
         self.rooms, self.entered, self.extras, self.reserved, self.lake, self.left, self.bridged, self.built_on = [], [], [], set(), set(), [], False, set()
         self.links, self.trunk, self.doorsteps = [], [], []  # doorsteps: the tiles of each way in
         self.cut = gorges.cut(box, wish.crossing, deal, next((side for side, kind, _ in wish.ways_in if side in SIDE and not kind), None)) if wish.crossing else None
+        self.crown = set()  # the tiles of the house that stands on the hill
         self.ledges = []  # [(the corners of ground that lies higher, the tile with the slope that leads up, the side its foot is on)]
         self.laid, self.lanes = set(), []  # roads and streams: their edges, and [(which of both, its tiles)]
 
@@ -1179,7 +1184,8 @@ class Draft:
         crowds = lambda s: 0 if self.land.set.interior else 4 * max(0, 3 - min((math.dist(a, b) for a in self.land.covers(entry["group"], *s[:3]) for b in built), default=9))  # outside there is a way between two houses
         doors = lambda entry: any(self.land.set.doors.get(number) for number in self.land.covers(entry["group"], 0, 0, 0).values())
         before = {(x + dx, y + dy) for cover in self.doorsteps for x, y in cover for dx, dy in SIDES} if self.cut else set()  # the road over the gorge begins there
-        for entry, where in self.wish.landmarks if self.land.set.interior else sorted(self.wish.landmarks, key=lambda one: doors(one[0])):  # the well first, and the houses around it
+        order_of = self.wish.landmarks if self.land.set.interior else sorted(self.wish.landmarks, key=lambda one: doors(one[0]) != self.wish.crowned)  # the well first, and the houses around it. On a hill the house comes first
+        for number, (entry, where) in enumerate(order_of):
             spots = self.in_rooms(entry["group"])
             if not spots and isinstance(where, gorges.Spot):
                 level = lambda x, y: all(self.land.corner[x + dx, y + dy] == (self.wish.crossing.ground, 0) for dx, dy in AROUND)
@@ -1190,15 +1196,18 @@ class Draft:
             for n in order:
                 if inside := [s for s in spots if s[3] == n and set(self.land.covers(entry["group"], *s[:3])) <= self.rooms[n].tiles - before]:
                     middle = [sum(v) / len(self.rooms[n].spots) for v in zip(*self.rooms[n].spots)]
-                    spot = min(inside, key=lambda s: (abs(s[0] + 0.5 - middle[0]) + abs(s[1] + 0.5 - middle[1]) + crowds(s) + 0.01 * self.deal.random(), s))[:3]
+                    aside = -1 if self.wish.outside and self.wish.ledges and (number or not self.wish.crowned) else 1  # the hill comes into the middle
+                    spot = min(inside, key=lambda s: (aside * (abs(s[0] + 0.5 - middle[0]) + abs(s[1] + 0.5 - middle[1])) + crowds(s) + 0.01 * self.deal.random(), s))[:3]
                     self.stand(entry, *spot)
                     if isinstance(where, gorges.Spot):
                         gorges.at_the_door(self, entry["group"], *spot)
                     built |= {*self.land.covers(entry["group"], *spot)}
+                    self.crown = self.crown if number else {*built}
                     self.built_on |= built
                     break
             else:
-                self.left.append(entry["path"][-1])
+                name = entry["path"][-1]
+                self.left.append(size[1].lower() if (size := re.fullmatch(r"(.+?) \(\d+x\d+\)", name)) else name)  # "castle": a small one may come after the plan, and then it isn't missing
 
     def spot(self, where):
         """The rooms for a building of a gorges.Spot: the one it was named with, or those on its side of the gorge"""
@@ -1325,7 +1334,7 @@ class Draft:
         if wish.ledges and not grounds and wish.lines.get("road"):  # all of its slopes are cliffs, but a road leads up
             grounds, road = rises(wish.lines["road"]), wish.lines["road"]
         for _ in range(many if grounds else 0):
-            house = self.built_on if len(wish.landmarks) == 1 and wish.outside and wish.ledges and not self.ledges else set()  # "a hill, a tower": it stands on top
+            house = self.crown if wish.outside and wish.crowned and not self.ledges else set()  # "a hill, a tower": it stands on top
             taken = {(x + a, y + b) for x, y in self.reserved - house for a in (-1, 0, 1) for b in (-1, 0, 1)}  # not right before a gate, stairs or something to see
             low = {spot for n in self.open_rooms() for spot in self.rooms[n].spots if land.corner[spot][0] in grounds and land.corner[spot][1] == 0}
             for found in self.room_for_a_hill(house, low, taken):

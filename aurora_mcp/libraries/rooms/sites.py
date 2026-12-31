@@ -1,5 +1,6 @@
 """The places of a wish: one hall, a pass with an inn and a cave, a mine with two levels, a hideout with three ways out. For demands.PLACED: each demand gets the name of the place where it belongs, and each
 place the one call that makes it whole, with its rooms, its light and its sounds, and with what it lies behind."""
+import collections
 import json
 import math
 import re
@@ -33,11 +34,14 @@ TRACKS = re.compile(r"\b(?:wol(?:f|ves)|bear|animal|foot|goblin|orc|deer|troll)\
 NOUN = re.compile(rf"(?<![\w'’-])(?!(?:(?<=\bto )|(?<=\bcan )|(?<=\bmay )|(?<=\bcould ))store\b){NOUNS}(?![\w'’-]|\s+(?:days?|stalls?|booths?)\b|{demands.NAMES_A_THING.pattern})", re.I)  # on market day one is on a square, and who can store gold needs no shop
 OF = re.compile(rf"\s+of\s+(?:(?:the|an?)\s+)?(?:(?:ancient|old|young|great|mighty|evil|dark|dead|lost|mad|wild|giant|{demands.SHADES}|(?:drowned|sunken|fallen|forgotten|burned|burnt|broken|hidden|sleeping|weeping|hanged|blind|silent|bleeding|nameless|faceless)(?!\s+(?:stands?|lies?|is|are|has|with|in|on|at|by|near|and|where|who|under|below)\b))\s+)*[\w'’-]+", re.I)  # "the lair of an ancient red dragon"
 OF_A_PLACE = re.compile(rf"\s+of\s+(?:(?:the|an?)\s+)?(?:(?!(?:and|with|who|which|that|where|in|on|at|by|near)\b)[\w'’-]+\s+){{0,2}}?{NOUNS}(?![\w'’-])", re.I)  # "the town hall of a small town"
-AROUND = re.compile(r"\s*(?:(?:deep|high|far)\s+)?(?:at the (?:edge|foot|end|shore|heart|middle|outskirts|border) of|in|on|at|by|near|under|beside|outside|of|above|below)\s+", re.I)  # how a house lies in its land: "a post office in a busy city"
-LIES = re.compile(r"\s+(?:(?:that|which)\s+(?:stands?|lies|is)\s+)?(?:(?:deep|high|far)\s+)?(?:in|on|at|by|near|under|beside|inside|within|above|at the (?:edge|foot) of)\s+(?=an?\s)", re.I)  # "a lodge deep in a snowy forest"
+AROUND = re.compile(r"\s*(?:(?:deep|high|far)\s+)?(?:on top of|at the (?:edge|foot|end|shore|heart|middle|outskirts|border) of|in|on|at|by|near|under|beside|outside|of|above|below)\s+", re.I)  # how a house lies in its land: "a post office in a busy city"
+LIES = re.compile(r"\s+(?:(?:that|which)\s+(?:stands?|lies|is)\s+)?(?:(?:deep|high|far)\s+)?(?:on top of|in|on|at|by|near|under|beside|inside|within|above|at the (?:edge|foot) of)\s+(?=an?\s)", re.I)  # "a lodge deep in a snowy forest"
 OUT_IN = re.compile(rf"(?:,?\s+(?:about\s+)?[\d.,]+\s*(?:m|meters?|metres?)\s+(?:high|tall))?(?:\s+(?:stands?|lies?|rises?|is|are)(?=\s))?(?:{LIES.pattern})", re.I)  # "a house 8 m high stands in a village"
 OUTDOORS = re.compile(r"\b(?:houses?|cottages?|huts?|cabins?|farmhouses?|lodges?|inns?|taverns?|temples?|churches|church|chapels?|shrines?|barns?|stables?|(?:watch)?towers?|(?:wind|water)?mills?|smithy|smithies|barracks|mausoleums?)$", re.I)
 ROCK = re.compile(r"an?\s+(?:[\w-]+\s+){0,2}(?:mountain|volcano|hill|cliff|rock|iceberg|glacier|tree)\b", re.I)  # what lies inside of it has no open sky around it
+ON_A_HILL = re.compile(r"(?:\s+(?:that|which))?(?:\s+(?:stands?|lies|sits?|is|rises))?\s+(?:(?:high\s+)?(?:up)?on(?:\s+(?P<top>top)\s+of)?|atop|at\s+the\s+(?P<foot>foot|bottom|base)\s+of)\s+(?P<hill>an?\s+(?:[\w-]+\s+){0,2}?hill)\b(?!\s+(?:giants?|dwar(?:f|ves)|fort)\b)", re.I)
+A_CASTLE = re.compile(r"\bcastle$", re.I)
+SMALL_LAND = re.compile(r"\b(?:graveyard|cemetery|churchyard|farm|village|hamlet)$", re.I)  # it lies on the hill or below it, and is not all of the land
 WAITS_OUT = re.compile(rf"(?<!you )\b(?:{demands.STANDS}|is|are)\s+(?P<out>outside)\b(?!\s+(?:of|the|his|her|their|its|an?|and)\b)", re.I)  # "his brother waits outside in a rowboat"
 OUT = re.compile(r"(?:^|(?<=[.;!?\n]))\s*(?P<out>outside)\b(?!\s+of\b)", re.I)
 OUT_THERE = re.compile(r"\s*,?\s+(?:in|on|at)\s+(?:the|its)\s+(?=[\w'’-]+)", re.I)  # "Outside, in the market square, a crier calls": where that is
@@ -181,6 +185,11 @@ def hears(wish, so_far=()):
     if (hit := made(wish)) and not EVENT.match(wish) and not NOUN.search(hit["what"]) and not any(
             one.end == hit.end("what") if one.kind in ("person", "thing", "looks") else one.kind and one.start < hit.end("what") and one.end > hit.start("what") for one in so_far):  # "a smuggler ship's hold" is no smuggler, but "The entrance with a cart" is heard already
         out.append(Demand(hit["what"], "area", start=hit.start("what")))
+    for hit in ON_A_HILL.finditer(wish):  # where a house or a village stands, see checks
+        which = "foot" if hit["foot"] else "top"
+        if hit[which] and (house := next((noun for noun in NOUN.finditer(wish, 0, hit.start()) if noun.end() == hit.start()), None)):
+            its = wish[slice(*phrase(wish, house))]
+            out += [Demand(hit[which], "looks", about=its, start=hit.start(which))] if any(kind.search(its) for kind in (OUTDOORS, A_CASTLE, SMALL_LAND)) else []
     for hit in CHAMBERS.finditer(wish):
         if all(hit.end() <= a or hit.start() >= b or (a, b) == hit.span() for a, b in taken) and not KNOWN.search(wish[:hit.start()]):  # the same words are its own of the round before
             out.append(Demand(hit[0], "room", demands.number(hit["many"], "x"), start=hit.start()))
@@ -289,7 +298,7 @@ def sites(wish, some):
                 start = hit.start("what")
                 out.append(Site(titled(hit["what"]), start, hit.end("what"), hit["what"], f"{name} > {noun[0].lower()}"))
         return out
-    out = around(wish, main)
+    out = on_a_hill(wish, around(wish, main))
     return further(wish, out, out[-1])
 
 
@@ -354,9 +363,20 @@ def seen_from_outside(wish, main, some):
     if any(one.kind in ("person", "thing", "room", "doing", "talk", "way") and not (main.start <= one.start < end) or one.kind == "area" and one.start >= end for one in some):
         return None
     words = wish[lies.end():end]
-    if not OUTDOORS.search(main.words) or re.search(r"towers?$", main.words, re.I) and insides.fitting(titled(words), words, "")[0] == "tcn01":  # no tileset has a building for a post office, and the city a tower only on a slope
+    if not OUTDOORS.search(main.words) and not (A_CASTLE.search(main.words) and ON_A_HILL.match(wish, main.end)) or re.search(r"towers?$", main.words, re.I) and insides.fitting(titled(words), words, "")[0] == "tcn01":  # no tileset has a building for a post office, and the city a tower only on a slope
         return None
     return Site(titled(words), lies.end(), end, words, outside=True, lone=(main.start, main.end))
+
+
+def on_a_hill(wish, those):
+    """The hill on which a house stands of which more is told, and the house behind its door: "a hut on a hill. Inside are shelves" -> [Site, Site]. Nobody made the hill. those: what around() says"""
+    main = those[-1]
+    if not (hill := ON_A_HILL.match(wish, main.end)) or not (OUTDOORS.search(main.words) or A_CASTLE.search(main.words)):
+        return those
+    if len(those) > 1:  # what lies outside lies on the hill
+        return [those[0]._replace(words=f"{those[0].words}, {hill['hill']}"), main] if not re.search(r"\bhill\b", those[0].words, re.I) else those
+    land = Site(titled(hill["hill"]), hill.start("hill"), hill.end("hill"), hill["hill"], "", True)
+    return [land, main._replace(of=f"{land.name} > {main.words.split()[-1].lower()}")]
 
 
 def outside_of(main):
@@ -764,6 +784,14 @@ def call(wish, site, mine, doors=(), ground=()):
     if what:  # "a hall 20 m long"
         what += measures.behind(wish, site.end)[0]
     parts = [part for part in (what, has) if part]
+    if site.outside and not site.of and re.search(r"\bhill$", site.words, re.I) and not re.search(r"\bhill\b", ", ".join(parts), re.I):
+        parts = [site.words[:1].lower() + site.words[1:], *parts]  # the house is no longer all that it has
+    if site.outside and not site.of and doors and any(hit["foot"] for hit in ON_A_HILL.finditer(wish)):
+        parts = [", ".join(f"{part} at its foot" if part in [f"{'an' if door[:1] in 'aeiou' else 'a'} {door}" for door in doors] else part for part in ", ".join(parts).split(", "))]
+    if hill := site.outside and next((hit for at in (site.end, *site.lone[1:]) if (hit := ON_A_HILL.match(wish, at))), None):  # "a village at the foot of a hill" was the hill alone
+        its = wish[slice(*site.lone)] if site.lone else site.words if SMALL_LAND.search(site.words) else ""
+        parts = [part.replace(its, "").strip(" ,") for part in parts] if its else parts
+        parts = [*dict.fromkeys(re.sub(r"(?:,\s*)+", ", ", part) for part in parts if part), *([its + " at its foot" * bool(hill["foot"])] if its else [])]
     parts += [f"a {word}" for word in ground if not any(re.search(kind, word) and re.search(kind, ", ".join(parts), re.I) for kind in OF_ONE_KIND)]
     light = ", ".join(dict.fromkeys(re.sub(r"^(?:to\s+)?(?:hear|listen to)\s+", "", one.words, flags=re.I) for one in mine if one.kind == "mood" and is_mood(one, site.outside) and "darker" not in one.words and not re.fullmatch(r"(?:laugh|clap|cheer|applaud|giggle)s?|(?:bubbl|hammer|sing|chant)ing", one.words, re.I)))
     roof = insides.under_roof(site.name, site.name, "") if "> stairs" in site.of.lower() and not site.level and insides.ROOF.search(site.name) else ""  # up from a cave one comes into a barn, and into no other cave
@@ -773,6 +801,8 @@ def call(wish, site, mine, doors=(), ground=()):
     wild = land_of(wish, site) if site.outside and not site.of else ""
     if site.lone and not wild and (not (there := insides.fitting(site.name, ", ".join(parts), "")) or insides.roofed(there[0])):  # "an inn at a crossroads" was made as the inside of one
         wild = insides.fitting(site.name, site.words, "")[0]
+    if site.outside and not site.of and re.search(r"\bhill$", site.words, re.I) and (doors and "tower" in doors or any(A_CASTLE.search(part.strip()) for part in ", ".join(parts).split(","))):  # these have a castle on a rock, and a tower that one can enter
+        wild = "trs02" if re.search(r"\b(?:snow\w*|winter\w*|icy|frozen)\b", wish, re.I) else "trm02"
     if site.outside and ships.spoken_of(wish):
         wild, parts = ships.FILE, ["a ship"]
     if site.of.endswith(ships.HULL):
@@ -835,6 +865,8 @@ def checks(demand, files, areas):
         return demands.MISSING, "nothing stands before that door"
     if demand.kind == "looks" and (side := roomsense.ON_A_SIDE.fullmatch(demand.words)) and (rooms.KINDS.search(demand.about) or re.search(rf"\b{roomsense.ANY}\b", demand.about, re.I)):
         return lies_aside(demand.about, side["side"].lower(), files, areas)
+    if demand.kind == "looks" and re.fullmatch("foot|bottom|base|top", demand.words, re.I) and demand.about:
+        return by_the_hill(files, areas, demand.words.lower() == "top")
     if demand.kind == "land":
         return lies_there(demand.words, files, areas)
     if demand.kind != "area" or not demand.place or not FLOOR.fullmatch(demand.words) and titled(demand.words) not in demand.place and demand.place.lower() not in demand.words.lower():
@@ -847,6 +879,22 @@ def checks(demand, files, areas):
     if demand.many and re.search(r"\bgate(?:$|\s+of\b)", demand.words, re.I) and not a_gate(files, areas):
         return demands.WRONG, "no gate stands there", True, 'place(area="AREA", things=[{"kind": "building", "what": "gate"}])'
     return demands.THERE, ""
+
+
+def by_the_hill(files, areas, up):
+    """Whether a house stands on a hill, or, if it isn't up, beside one and none on it"""
+    plan = plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
+    seen = False
+    for area in (area for area in areas if f"{area}.are" in files and not plan.tileset(area).interior):
+        corners = plan.land(area).corner
+        usual = collections.Counter(high for _, high in corners.values()).most_common(1)[0][0]
+        top = {spot for spot, (_, high) in corners.items() if high > usual}
+        houses = [tuple(tile) for one in plan.standing(area) for tile in one["covers"]]
+        high = any((x + i, y + j) in top for x, y in houses for i in (0, 1) for j in (0, 1))
+        if high and not up:
+            return demands.WRONG, "a house stands on the hill"
+        seen = seen or (high if up else bool(top and houses))
+    return (demands.THERE, "") if seen else (demands.MISSING, f"no house stands {'on' if up else 'beside'} a hill")
 
 
 def a_hill(files, areas):
@@ -880,7 +928,9 @@ def settles(wish, some):
     some = [one._replace(kind="", how="", why=demands.UNHEARD) if one is land else one for one in some]
     place = belongs(wish, those)
     # A number is where in the wish somebody is found again: another place than the one where they are named first
-    at = lambda one: next((site.name for site in those if len(those) > 1 and not site.level and site.start == int(one.place)), "") or place(int(one.place)) if one.place.isdigit() else next((site.name for site in those if not site.level and site.start <= one.start < site.end and len(those) > 1), place(one.start))
+    hill = ON_A_HILL.match(wish, those[1].end) if len(those) > 1 and those[0].outside and those[1].of.startswith(f"{those[0].name} > ") else None
+    slope = {hill.start("hill"), hill.start("foot"), hill.start("top")} if hill else set()  # these are said of the land, and not of the house in it
+    at = lambda one: those[0].name if one.start in slope else next((site.name for site in those if len(those) > 1 and not site.level and site.start == int(one.place)), "") or place(int(one.place)) if one.place.isdigit() else next((site.name for site in those if not site.level and site.start <= one.start < site.end and len(those) > 1), place(one.start))
     placed = [one._replace(place=at(one)) for one in some if one.kind in ("area", "mood") or one.kind == "room" and one.start == those[0].start and not any(other.kind == "area" and other.start == one.start for other in some) or one.kind == "looks" and CALLED.match(wish, one.start) or not any(site.start <= one.start and one.end <= site.end and site.start < site.end and not (one.kind == "person" and LIVES_IN.search(wish[site.start:one.start])) for site in those)]  # "a school" of "a school of magic". The name of an inn stands on its sign, too
     known = lambda one: any(other.kind == "room" and other.start < one.start and other.place == one.place and is_same(one.words, other.words) for other in placed) or any(site is not those[0] and site.start < one.start and is_same(one.words, site.words) for site in those)
     placed = [one for one in placed if not (one.kind == "room" and re.match(r"(?:the|his|her|their|its)\s", one.words, re.I) and known(one))]  # "in the library a ghost" after "a library"

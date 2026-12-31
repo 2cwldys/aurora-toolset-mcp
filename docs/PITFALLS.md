@@ -4601,3 +4601,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   for a hill gets a clearing for it, and a single house stands on top. In the three oldest countries, Rural, Rural Winter and Tropical, each slope is a cliff, but one with a road on it leads up. That was missed at first, for
   only slopes without a road were measured: ask the walk map for each kind of tile before a page says that a tileset can't do it. Tests: `test_a_hill_is_climbed_and_the_tower_stands_on_it`,
   `test_a_house_that_comes_after_the_plan_stands_on_the_hill_as_well`.
+- **A hill that a house stands on was named by nobody** (`rooms/sites.py`: `on_a_hill`, `by_the_hill`; `villages/hamlet.py`: `by_a_hill`): "a hut on a hill. Inside are shelves" was the hut alone, for a house of which more is told
+  is its inside. A hill is made now, with the house on it, and the inside lies behind its door. "A graveyard on a hill" was a hill without a grave: the land took the place of what lies in it. "At the foot of" is a place of its
+  own, and houses stood on the hill there. A castle on a hill needs Medieval Rural 2 or Early Winter 2: these have one that brings its rock with it, while the larger one next to it needs a stream and a cliff. What is said of
+  the land and what is said of the house in it are two places: a demand for the hill that was put into the house stayed red. Tests: `test_a_hill_is_made_also_for_a_house_with_somebody_in_it`,
+  `test_what_lies_on_a_hill_or_at_its_foot_is_no_longer_lost`, `test_whether_a_house_stands_on_the_hill_or_below_it`, `test_a_castle_is_no_piece_of_its_wall_and_a_church_no_shrine`.

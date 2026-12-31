@@ -15,10 +15,11 @@ from land import turned
 SAME = [re.compile(rf"\b(?:{words})s?\b", re.I) for words in (
     "house|cottage|home|hut|cabin|hovel|dwelling|shack|lodge|farmhouse", "well", "inn|tavern|pub|alehouse", "temple|church|chapel|shrine", "barn|stable|granary", "watchtower|guard tower|tower", "windmill|mill",
     "farm|farmstead", "market|market stall|stall|bazaar", "field|crop", "garden", "grave|graveyard|cemetery", "barracks|garrison", "mausoleum|crypt|tomb", "camp|campsite|encampment", "ship|boat", "fountain", "wagon|cart|caravan",
-    "bridge|footbridge", "sewer entrance|manhole|sewer grate|sewer hole", "cave|cavern|grotto", "city gate|castle gate|gate")]
+    "bridge|footbridge", "sewer entrance|manhole|sewer grate|sewer hole", "cave|cavern|grotto", "city gate|castle gate|gate", "castle(?! wall| crosser| gate)")]
 ROAD = re.compile(r"\b(?:roads?|streets?|paths?|trails?|lanes?)\b(?! ?side)", re.I)
 BRIDGE = re.compile(r"\b(?:foot)?bridges?$", re.I)
 BROKEN = re.compile(r"\b(?:broken|collapsed|ruined|fallen|destroyed|burnt|burned|shattered|half)(?:[ -](?!(?:and|or|with|over)\b)[a-z]+){0,2} (?:foot)?bridges?$", re.I)  # no tileset has one, and a whole one stood there
+FOOT = re.compile(r"\b(?:at|by|near) (?:the|its) (?:foot|bottom|base)\b|\bbelow (?:it|the hill)\b", re.I)
 HILL = re.compile(r"\b(?:an?|the|one) (?:[a-z]+ ){0,2}hill\b", re.I)
 GATE = re.compile(r"\bgates?$", re.I)
 UNLIKE = re.compile(r"\b(?:burned|destroyed|ruined|ruin|evil|breach|door|gate|webbed|wizard|floating|exit)\b", re.I)  # only who says so means such a one
@@ -37,7 +38,7 @@ def kin(land, what):
     size = lambda entry: (info := land.set.groups[entry["group"]])["columns"] * info["rows"]
     those = [one for one in land.set.entries if kind and kind.search(one["path"][-1]) and all(word in said for word in UNLIKE.findall(one["path"][-1].lower()))]
     own = [one for one in those if furniture.one_of(said.split()[-1]) in one["path"][-1].lower()] if said.split() else []
-    return sorted(own or those, key=lambda entry: ("slum" in entry["path"][-1].lower() and "slum" not in said, size(entry)))
+    return sorted(own or those, key=lambda entry: (any(poor in entry["path"][-1].lower() and poor not in said for poor in ("slum", "shrine")), size(entry)))
 
 
 def alike(land, what, standing=()):
@@ -194,17 +195,35 @@ def hill(plan, area, what):
     return []
 
 
-def on_a_hill(plan, area, thing):
-    """Of "a tower on a hill" the tower stands up there, as near to the middle as it can, and people get to it -> [what place() tells]"""
+def heights(land):
+    """The corners of the hills: those that lie higher than most of the ground"""
+    usual = collections.Counter(high for _, high in land.corner.values()).most_common(1)[0][0]
+    return {spot for spot, (_, high) in land.corner.items() if high > usual}
+
+
+def not_on_the_hill(plan, area, thing):
+    """beside_bridges(), but at the foot of the hill -> [what place() tells]"""
+    there, kept, noted = plan.standing(area), dict(plan.drv.check.kept), [*plan.notes]
+    told = beside_bridges(plan, area, thing)
+    top = heights(plan.land(area))
+    if not any((x + i, y + j) in top for one in plan.standing(area) if one not in there for x, y in one["covers"] for i in (0, 1) for j in (0, 1)):
+        return told
+    plan.drv.check.kept.clear()
+    plan.drv.check.kept.update(kept)
+    plan.notes[:] = noted
+    return by_a_hill(plan, area, thing, False)
+
+
+def by_a_hill(plan, area, thing, up=True):
+    """Of "a tower on a hill" the tower stands up there, as near to the middle as it can, and people get to it. up=False: "a tower at the foot of a hill" stands beside it -> [what place() tells]"""
     land, (_, x, y, *_) = plan.land(area), plan.entry(area)
-    levels = collections.Counter(high for _, high in land.corner.values())
-    top = {spot for spot, (_, high) in land.corner.items() if high > levels.most_common(1)[0][0]}
-    if not top:
+    if not (top := heights(land)):
         return []
     middle, kept, noted = [sum(v) / len(top) for v in zip(*top)], dict(plan.drv.check.kept), [*plan.notes]
-    above = lambda tiles: all((a + i, b + j) in top for a, b in tiles for i in (0, 1) for j in (0, 1))
+    above = lambda tiles: all(((a + i, b + j) in top) is up for a, b in tiles for i in (0, 1) for j in (0, 1))
+    bridges, roads = over_bridges(plan, area), on_roads(plan, area)
     for entry in kin(land, thing["what"]):
-        spots = [spot for spot in land.room_for(entry["group"]) if above(land.covers(entry["group"], *spot))]
+        spots = [spot for spot in land.room_for(entry["group"]) if above(its := land.covers(entry["group"], *spot)) and not its.keys() & roads.keys()]
         near = lambda spot: math.dist(middle, [sum(v) / len(v) + 0.5 for v in zip(*land.covers(entry["group"], *spot))])
         for a, b, turns in sorted(spots, key=lambda spot: (round(near(spot), 2), spot))[:12]:
             name = " > ".join(entry["path"]) + (f"#{entry['number']}" if entry["number"] else "")
@@ -213,7 +232,7 @@ def on_a_hill(plan, area, thing):
                 beside = {(c + i, d + j) for c, d in its for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))} - its.keys()
                 ground = tilesense.Ground([(n % walk.width, n // walk.width, *tile, high) for n, (tile, high) in enumerate(zip(walk.tiles, walk.levels))], walk.set, walk.width, walk.height)
                 begin = ground.at(x, y)
-                if any(above([tile]) and ground.at(tile[0] * 10 + 5, tile[1] * 10 + 5) == begin for tile in beside):
+                if bridges.items() <= over_bridges(plan, area).items() and any(above([tile]) and ground.at(tile[0] * 10 + 5, tile[1] * 10 + 5) == begin for tile in beside):
                     return told
             plan.drv.check.kept.clear()
             plan.drv.check.kept.update(kept)
@@ -433,6 +452,7 @@ def built(plan, area, words):
             left.remove(name)
     todo = [{"kind": "building", "what": what} | ({"next_to": near} if near and what != near else {}) for what, many, _ in those for _ in range(many - stand[what])]
     out, way = [], None
+    upon = None if homes or not todo else next((thing for thing in todo if not NO_HOUSE.search(thing["what"])), todo[0])  # of a church with a graveyard the church stands on the hill
     for thing in sorted(todo, key=lambda thing: bool(GATE.search(thing["what"]))):
         told = []
         if begin and GATE.search(thing["what"]):
@@ -440,8 +460,8 @@ def built(plan, area, words):
             told = at_the_way_in(plan, area, thing, words, begin)
         if BRIDGE.search(thing["what"]):
             told = onto_a_stream(plan, area, thing)
-        if not told and len(todo) == 1 and HILL.search(words):
-            told = on_a_hill(plan, area, thing)
+        if not told and HILL.search(words):
+            told = not_on_the_hill(plan, area, thing) if FOOT.search(words) else by_a_hill(plan, area, thing) if thing is upon else told
         told = told or beside_bridges(plan, area, thing)
         if not told and re.search(r"cave|cavern|grotto", thing["what"]) and (told := hill(plan, area, thing["what"])):
             plan.notes[start:] = [line for line in plan.notes[start:] if not ("NOT POSSIBLE" in line and thing["what"] in line)]

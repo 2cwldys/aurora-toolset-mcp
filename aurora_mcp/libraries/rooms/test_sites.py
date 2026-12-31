@@ -536,8 +536,46 @@ class Sites(unittest.TestCase):
             self.assertEqual([*made], [name], wish)
             self.assertLessEqual(given.items(), made[name].items(), wish)
             self.assertIn(f'place(area="AREA", things=[{{"kind": "building", "what": "{house}"}}])', [one.how for one in demands.heard(wish)], wish)
-        for wish, name in (("A tavern in a village. A bard sings.", "Tavern"), ("A wizard tower on a hill with a library.", "Wizard Tower"), ("A post office in a busy city.", "Post Office"), ("A tower in a city.", "Tower"), ("A crypt under a hill.", "Crypt")):
+        for wish, name in (("A tavern in a village. A bard sings.", "Tavern"), ("A post office in a busy city.", "Post Office"), ("A tower in a city.", "Tower"), ("A crypt under a hill.", "Crypt")):
             self.assertEqual([*self.calls(wish)], [name], wish)  # somebody is in it, or the city has no such building
+
+    def test_a_hill_is_made_also_for_a_house_with_somebody_in_it(self):
+        """"A hut on a hill. Inside are shelves" was the inside of a hut, and nobody said that the hill was not made"""
+        for wish, land, given, inner, door in (("A hut on a hill. Inside are shelves.", "Hill", {"rooms": "a hill, a hut"}, "Hut", "Hill > any hut"), ("A tavern on a hill. A bard sings.", "Hill", {"rooms": "a hill, a tavern"}, "Tavern", "Hill > tavern"),
+                                               ("A wizard tower on a hill with a library.", "Hill", {"rooms": "a hill, a tower", "tileset": "trm02"}, "Wizard Tower", "Hill > tower"),
+                                               ("A castle on a hill. A king sits on the throne.", "Hill", {"rooms": "a hill, a castle", "tileset": "trm02"}, "Castle", "Hill > castle"),
+                                               ("An inn at the foot of a hill. A bard sings.", "Hill", {"rooms": "a hill, an inn at its foot"}, "Inn", "Hill > inn"),
+                                               ("A small inn stands on a hill. A cook works in the kitchen. A dog sleeps outside.", "Outside the Inn", {"rooms": "a hill, an inn"}, "Small Inn", "Outside the Inn > inn")):
+            made = self.calls(wish)
+            self.assertEqual([*made], [land, inner], wish)
+            self.assertLessEqual(given.items(), made[land].items(), wish)
+            self.assertEqual((made[inner]["inside_of"], "hill" in made[inner].get("rooms", "")), (door, False), wish)
+        self.assertEqual(self.places("A tavern on a hill. A bard sings.")["A bard"], "Tavern")
+        for wish in ("A crypt under a hill.", "A tavern in a village. A bard sings."):
+            self.assertNotIn("Hill", self.calls(wish), wish)
+
+    def test_what_lies_on_a_hill_or_at_its_foot_is_no_longer_lost(self):
+        """"A graveyard on a hill" was a hill without a grave, and "foot" was heard by nobody"""
+        for wish, name, given in (("A graveyard on a hill.", "Graveyard", {"rooms": "a hill, A graveyard"}), ("A castle on a hill.", "Hill", {"rooms": "a hill, A castle", "tileset": "trm02"}), ("A castle on a snowy hill.", "Snowy Hill", {"tileset": "trs02"}),
+                                  ("A village at the foot of a hill.", "Village", {"rooms": "a hill, A village at its foot"}), ("A tower at the foot of a hill.", "Hill", {"rooms": "a hill, A tower at its foot"}),
+                                  ("A hut on top of a hill.", "Hill", {"rooms": "a hill, A hut"})):
+            made = self.calls(wish)
+            self.assertEqual([*made], [name], wish)
+            self.assertLessEqual(given.items(), made[name].items(), wish)
+        heard = lambda wish: [(one.words, one.about) for one in demands.heard(wish) if one.kind == "looks"]
+        self.assertEqual((heard("A village at the foot of a hill."), heard("A hut on top of a hill."), heard("A camp at the foot of a hill.")), ([("foot", "A village")], [("top", "A hut")], []))
+
+    def test_whether_a_house_stands_on_the_hill_or_below_it(self):
+        corners = {(x, y): ("grass", int(x > 3 and y > 3)) for x in range(9) for y in range(9)}
+        houses = []
+        plan = SimpleNamespace(tileset=lambda area: SimpleNamespace(interior=False), land=lambda area: SimpleNamespace(corner=corners), standing=lambda area: houses)
+        self.enterContext(mock.patch.object(sites.plans, "Plan", lambda *_: plan))
+        state = lambda words: sites.checks(demands.Demand(words, "looks", about="a hut", place="Hill"), {"land.are": b""}, ("land",))[0]
+        self.assertEqual((state("foot"), state("top")), (demands.MISSING, demands.MISSING))
+        houses[:] = [{"covers": [(1, 1)]}]
+        self.assertEqual((state("foot"), state("top")), (demands.THERE, demands.MISSING))
+        houses[:] = [{"covers": [(5, 5)]}]
+        self.assertEqual((state("foot"), state("top")), (demands.WRONG, demands.THERE))
 
     def test_a_name_alone_makes_no_gate_and_no_hill(self):
         """An area called City Gate was "there", with a gate or without one"""
