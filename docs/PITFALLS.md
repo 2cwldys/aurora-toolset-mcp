@@ -3807,6 +3807,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A thing for 7 gold was sold for 13** (`playthrough.py: asked_for`, `yardstick.py: worth`): the field Cost of an item has its AddCost in it already, as each book of the game shows (7 and 6), and
+  both were added. Tests: `test_playsteps: test_a_shop_asks_what_a_thing_is_worth_and_not_more`, `test_levels: test_the_additional_cost_is_not_counted_twice`.
 - **Play broke off in the middle of a cutscene, and what was written there read "XXXXXXXX".** A camera that glides is turned twenty-five times in each second, each time by a piece that was put off.
   Play allowed 400 of those and then spoke of a script without an end; and each turn was a line of its own. The letters of a title lie in a picture, so the script writes them with characters that mean
   nothing by themselves. Now the pieces that wait have a much higher limit than the things that happen, one glide is one line ("The camera moves"), and a library that has letters of its own says

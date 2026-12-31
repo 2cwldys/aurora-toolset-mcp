@@ -240,6 +240,10 @@ class Steps:
                 continue
             if not on or self.now["uses"][n][0] != "other":
                 return self.deed("employs", n)
+            if re.fullmatch(r"(?:the |this )?(?:ground|floor|spot|place)|here", on, re.I):
+                return self.deed("employs", n)
+            if re.fullmatch(r"(?:my|your|them|one)sel(?:f|ves)|me", on, re.I):
+                return self.deed("employs", n, playthrough.YOURSELF)
             key, one = self.one(on, KINDS["use"])
             self.walks(key, one)
             return self.deed("employs", n, key)

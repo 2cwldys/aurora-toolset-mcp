@@ -79,6 +79,17 @@ class Told(unittest.TestCase):
         self.assertIn("  (unseen) You use Fairy dust on Tom", said)
         self.assertEqual(said[said.index("6. look at Fairy dust") + 1], "  Nothing stands on it.")
         self.assertIn("is in the bag, and that can only be done with what is here", self.play("play: take little bell; talk to little bell")[0])
+        said = self.play("play: take fairy dust; use fairy dust; use fairy dust on the ground; use fairy dust on myself")
+        self.assertEqual([line for line in said if "You use" in line], ["  (unseen) You use Fairy dust on the ground"] * 2 + ["  (unseen) You use Fairy dust on yourself"])
+
+    def test_a_shop_asks_what_a_thing_is_worth_and_not_more(self):
+        """Cost has the additional cost in it already, and Play asked for both"""
+        potion = lambda **costs: test_playthrough.gff_of(b"UTI ", LocalizedName=text("Healing draught"), Tag=gff.CExoString("DRAUGHT"), **{name: gff.Dword(many) for name, many in costs.items()})
+        for costs, asks in (({"Cost": 30, "AddCost": 20}, 60), ({"Cost": 0, "AddCost": 20}, 40), ({"Cost": 30}, 60)):
+            self.now["zz_potion.uti"] = potion(**costs)
+            world = test_playthrough.playthrough
+            fields = world.fields_in(self.now["zz_potion.uti"])
+            self.assertEqual(world.asked_for(fields, 200), asks)
 
     def test_something_is_put_into_a_chest(self):
         self.now |= test_smallgame.functions()

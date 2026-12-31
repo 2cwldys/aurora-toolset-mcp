@@ -41,6 +41,7 @@ EVENTS = {  # what hangs where, and how the constants for GetCurrentlyRunningEve
     "placeable": {"OnOpen": "OPEN", "OnClosed": "CLOSED", "OnUsed": "USED", "OnUnlock": "UNLOCK", "OnInvDisturbed": "INVENTORYDISTURBED", "OnTrapTriggered": "TRAPTRIGGERED", "OnMeleeAttacked": "MELEEATTACKED", "OnDamaged": "DAMAGED", "OnDeath": "DEATH"},
     "door": {"OnOpen": "OPEN", "OnClosed": "CLOSE", "OnUnlock": "UNLOCK", "OnFailToOpen": "FAIL_TO_OPEN", "OnClick": "CLICKED", "OnTrapTriggered": "TRAPTRIGGERED", "OnMeleeAttacked": "MELEE_ATTACKED", "OnDamaged": "DAMAGE", "OnDeath": "DEATH"}}
 CASTS, ONCE = 15, 1  # itempropdef.2da: Cast Spell. iprp_chargecost.2da: a single time
+YOURSELF = "yourself"  # stands for the key of whoever plays, where a thing of the bag is used on somebody
 ON_THEMSELVES, ON_OTHERS = (335, 359), (329, 344, 513, 537)  # iprp_spells.2da: what only tells the module that the thing is used, at whoever has it or at something that they choose
 TURNS, PATIENT = 60, 600.0  # so often time is stopped with one deed because they are somewhere else, and so many seconds they wait at most
 VEILS = {"FadeToBlack": True, "BlackScreen": True, "FadeFromBlack": False, "StopFade": False}  # {what a script calls: whether the screen of the player is dark then}
@@ -65,6 +66,11 @@ def fields_in(data):
 def named(row):
     """What the one is called that these fields belong to"""
     return " ".join(part for part in (str(spoken(row.get(one)) or "").strip() for one in ("FirstName", "LastName", "LocName", "LocalizedName")) if part)
+
+
+def asked_for(fields, more):
+    """What a shop asks for a thing, with its MarkUp in percent. Cost has the additional cost in it already"""
+    return max(1, (int(fields.get("Cost", 0) or 0) or int(fields.get("AddCost", 0) or 0)) * more // 100)
 
 
 class Played(Wounded, Comrades, World):
@@ -973,8 +979,8 @@ class Game(Fights):
         name = item.name or item.tag
         if not how:
             return world.tell(f"{name} can't be used: it has no property that tells a script of it, such as Unique Power Self Only", "note")
-        at = self.one(key)[0] if key and how == "other" else world.player if how == "self" else None
-        world.tell(f"you use {name}{f' on {at}' if at and at is not world.player else ''}", "note")
+        at = world.player if how == "self" or key == YOURSELF else self.one(key)[0] if key else None  # none: on the ground before them
+        world.tell(f"you use {name}{f' on {at}' if at and at is not world.player else ' on yourself' if key == YOURSELF else ' on the ground' if how == 'other' and not at else ''}", "note")
         world.used = item, at
         if not self.hangs(world.module, "Mod_OnActvtItem", own=True):
             world.tell(f"nothing happens with {name}: no script of the module hangs at OnActivateItem", "note")
@@ -1045,7 +1051,7 @@ class Game(Fights):
             return []
         store, dearer, _ = self.shop
         more = int(self.world.row(store).get("MarkUp", 100) or 100) + dearer
-        return [(code, name, max(1, (int(fields.get("Cost", 0) or 0) + int(fields.get("AddCost", 0) or 0)) * more // 100)) for code, fields, name, _, _ in self.wares(store)]
+        return [(code, name, asked_for(fields, more)) for code, fields, name, _, _ in self.wares(store)]
 
     def _buys(self, n):
         world, those = self.world, self.goods()

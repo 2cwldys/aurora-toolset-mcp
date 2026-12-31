@@ -25,7 +25,7 @@ import find_game  # noqa: E402,F401  must come before nwn.environ is used
 from PIL import Image  # noqa: E402
 from nwn import gff  # noqa: E402
 from nwn.nwscript.comp import Compiler  # noqa: E402
-from nwn.types import GenderedLanguage  # noqa: E402
+from nwn.types import FileMagic, GenderedLanguage  # noqa: E402
 import browser  # noqa: E402
 import colortext  # noqa: E402
 import creatures  # noqa: E402
@@ -1144,6 +1144,22 @@ class ByHand(unittest.TestCase):
         self.assertEqual(saw["puts"], ["Chest", "It is empty.", "Your bag", "Book of Writs", "Put in", "Close"])
         self.assertEqual((saw["bag"], saw["looks"], saw["away"]), (["Book of Writs Use Look"], ["Book of Writs Use Put away", "All stands in it."], ["Book of Writs Use Look"]))
         self.assertEqual(saw["reads"][1:], ["Its pages are empty: you have no writ at the moment.", "Close the book."])
+
+    def test_somebody_uses_a_thing_of_the_bag_on_themselves_and_on_the_ground(self):
+        import whole
+
+        def with_dust(files):
+            files = plays(files)
+            root, form = load_gff(files["hall.git"])
+            root["Placeable List"][0]["ItemList"] = gff.List([gff.Struct(0, InventoryRes=gff.ResRef("my_dust"), TemplateResRef=gff.ResRef("my_dust"))])
+            use = gff.Struct(0, PropertyName=gff.Word(15), Subtype=gff.Word(329), CostTable=gff.Byte(3), CostValue=gff.Word(13), Param1=gff.Byte(255), Param1Value=gff.Byte(0), ChanceAppear=gff.Byte(100))
+            dust = gff.Struct(0xFFFFFFFF, TemplateResRef=gff.ResRef("my_dust"), Tag=gff.CExoString("DUST"), BaseItem=gff.Int(24), LocalizedName=whole.words("Fairy Dust"), PropertiesList=gff.List([use]))
+            return files | {"hall.git": packed(root, form), "my_dust.uti": packed(dust, FileMagic(b"UTI "))}
+        saw, _ = self.seen("with_play_aims.mjs", before=with_dust)
+        self.assertEqual(saw["errors"], [])
+        self.assertEqual(saw["asks"][:3], ["Use Fairy Dust on what?", "Yourself", "The ground here"])
+        self.assertIn("Fairy Dust on yourself", saw["self"])
+        self.assertIn("Fairy Dust on the ground", saw["ground"])
 
     def test_somebody_plays_the_hall_while_it_is_being_built(self):
         saw, folder = self.seen("with_play.mjs", before=plays)

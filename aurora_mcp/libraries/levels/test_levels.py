@@ -986,5 +986,11 @@ class TooEarly(unittest.TestCase):
             self.assertEqual(sorted(one for one in module.files() if one.endswith(".are")), ["castlelibrary.are", "castletower.are"])
 
 
+class Worth(unittest.TestCase):
+    def test_the_additional_cost_is_not_counted_twice(self):
+        """Each book of the game costs 7 gold, and 6 of that are its AddCost"""
+        self.assertEqual([yardstick.worth(one) for one in ({"Cost": 7, "AddCost": 6}, {"Cost": 0, "AddCost": 6}, {"Cost": 7}, {})], [7, 6, 7, 0])
+
+
 if __name__ == "__main__":
     unittest.main()

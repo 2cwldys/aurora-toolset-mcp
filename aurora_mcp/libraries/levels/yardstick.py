@@ -320,6 +320,11 @@ def opened(entry):
     return bool(int(entry.get("HasInventory", 0)) and int(entry.get("Useable", 1)) and not int(entry.get("Static", 0)))
 
 
+def worth(fields):
+    """What a thing costs, from its own fields. Cost has the additional cost in it already: each of the game's books costs 7, and 6 of that are AddCost"""
+    return int(fields.get("Cost", 0) or 0) or int(fields.get("AddCost", 0) or 0)
+
+
 def price_of(resref, files, yard, brought=None):
     """What a thing costs as it was saved, or None if nobody knows it. brought: its fields in the container"""
     fields = brought or {}
@@ -328,7 +333,7 @@ def price_of(resref, files, yard, brought=None):
         if not data:
             return None
         fields = load_gff(data)[0]
-    return int(fields.get("Cost", 0)) + int(fields.get("AddCost", 0))
+    return worth(fields)
 
 
 def report(area, root, files, yard, level=None, party=PARTY):

@@ -148,7 +148,7 @@ def of_the_game(haks):
         code = row["resref"].lower()
         if row["tab"] == "Standard" and not any(hoard.APART.search(part) for part in row["path"][:-1]) and (data := yard.get(f"{code}.uti")):
             fields = load_gff(data)[0]
-            price, kind = int(fields.get("Cost", 0)) + int(fields.get("AddCost", 0)), int(fields.get("BaseItem", 0))
+            price, kind = yardstick.worth(fields), int(fields.get("BaseItem", 0))
             if (price or kind in ROUNDS) and not any(int(fields.get(bad, 0)) for bad in ("Plot", "Cursed", "Stolen")):
                 out[code] = Ware(code, row["path"][-1], " > ".join(row["path"][:-1]), price, bool(fields.get("PropertiesList")), kind)
     return tuple(sorted(out.values(), key=lambda one: (one.price, one.code)))
@@ -163,7 +163,7 @@ def of_the_module(files):
             title = yardstick.store.spoken(fields.get("LocalizedName")) or str(fields.get("Tag") or name[:-4])
             if any(ware.code == name[:-4] and ware.name == title for ware in HOMEMADE):  # a shop made it, and there is more than one of it
                 continue
-            out.append(Ware(name[:-4], title, "", int(fields.get("Cost", 0)) + int(fields.get("AddCost", 0)), bool(fields.get("PropertiesList")), int(fields.get("BaseItem", 0)), True))
+            out.append(Ware(name[:-4], title, "", yardstick.worth(fields), bool(fields.get("PropertiesList")), int(fields.get("BaseItem", 0)), True))
     return out
 
 

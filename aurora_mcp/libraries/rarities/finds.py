@@ -235,7 +235,7 @@ class Bench:
     def found(self, code, fields):
         tier = min(int(variables_of(fields).get(RARITY, 1)), len(self.tiers)) - 1
         level = int(variables_of(fields).get(yardstick.OURS) or self.yard.level_of(int(fields.get("Cost", 0))))
-        return Find(code, colortext.title(fields.get("LocalizedName")), self.tiers[tier], level, fields, int(fields.get("Cost", 0)) + int(fields.get("AddCost", 0)), self.yard.dearest(level) * self.tiers[tier].share // 100,
+        return Find(code, colortext.title(fields.get("LocalizedName")), self.tiers[tier], level, fields, yardstick.worth(fields), self.yard.dearest(level) * self.tiers[tier].share // 100,
                     tuple(itemeffects.Effects(fields, self.book).told()), self.kind(fields).word)
 
     def retold(self, code, want, tier=None, level=0):

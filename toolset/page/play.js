@@ -753,13 +753,18 @@ export class Play {
       const all = this.usable().sort((a, b) => a[3] - b[3]).slice(0, 40), list = element('ol', undefined, { className: 'answers' });
       const n = this.aims; // the thing of the bag that is to be used on one of these
       if (n !== undefined) none(`Use ${now?.items?.[n]?.[0] ?? 'it'} on what?`);
+      for (const [words, key] of n === undefined ? [] : [['Yourself', 'yourself'], ['The ground here', '']]) {
+        const row = element('li');
+        row.append(this.button(words, () => { this.open = ''; this.aims = undefined; this.draw(); this.deed('employs', n, key); }));
+        list.append(row);
+      }
       for (const one of all) {
         const row = element('li'), button = this.button(this.called(one), () => { this.open = ''; this.aims = undefined; this.draw(); if (n === undefined) this.uses(one[0]); else this.deed('employs', n, one[0]); });
         button.append(element('em', `${Math.max(1, Math.round(one[3]))} m`));
         row.append(button);
         list.append(row);
       }
-      if (all.length) box.append(list); else none('Nothing here can be used, and nobody is here to talk to.');
+      if (list.children.length) box.append(list); else none('Nothing here can be used, and nobody is here to talk to.');
     } else if (this.open === 'bag') {
       for (const [n, [name, many]] of (now?.items ?? []).entries()) {
         const row = element('p', many > 1 ? `${name} (${many})` : name), [how, about] = now.uses?.[n] ?? ['', ''];
