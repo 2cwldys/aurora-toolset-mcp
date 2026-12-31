@@ -31,6 +31,7 @@ DRAWN = re.compile(r"\b(?:painted|drawn|carved|embroidered)\s+$|\b(?:painting|pi
 TOWNS = re.compile(rf"\b(?:(?:harbou?r|fishing|mining|farming|mountain|market|trading|port|desert|forest)\s+)?(?:{TOWN})(?:\s+(?:streets?|alleys?|lanes?|roads?))?\b(?!['’]|\s+(?:gates?|walls?|squares?|guards?|masters?|hall|watch|folk|houses?|interior)\b)", re.I)
 KNOWN = re.compile(r"\b(?:between|at|to|from|by|near|on|in|over|behind|before|beside|around|of|watch(?:es)?|guards?|into|through|along|beyond)\s+(?:the|his|her|their|its)\s+(?:[\w-]+\s+)?$", re.I)  # "walks to the inn" asks for a walk
 NEW_THERE = re.compile(r"(?:^|[.;!?\n])\s*outside\s*,?\s+(?:in|on|at|along)\s+(?:the|its)\s+(?:[\w-]+\s+)?$", re.I)  # "Outside, in the market square": nobody spoke of one before
+IN_WATER = re.compile(r"\s+(?:(?:that|which)\s+)?(?:(?:lies?|floats?|swims?|drifts?|is|are)\s+)?(?:(?:in|on)\s+(?P<water>(?:the|an?)\s+(?:lake|pond|stream|river|brook|creek|sea|water))|(?:at|by)\s+(?P<pier>(?:the|an?)\s+(?:pier|jetty|dock|wharf|quay)))\b", re.I)
 NO = re.compile(r"\b(?:no|without(?: any)?)\s+$", re.I)
 
 
@@ -63,6 +64,11 @@ def hears(wish, so_far=()):
         if re.match("gate", hit[0], re.I) and re.search(r"\b(?:temple|palace|fort|fortress|monastery|town|village|north|south|east|west|main)\s+$", wish[:hit.start()], re.I):  # that is a place, see insides.GATES
             continue
         if hamlet.GATE.search(hit[0]) and any(one.start < hit.start() and re.search(r"\b(?:palisade|stockade|fence|hedge)$", one.words, re.I) for one in so_far):  # it has its own gate
+            continue
+        if re.fullmatch("boats?", hit[0], re.I) and hamlet.OWN_BOAT.search(wish[:hit.start()]):
+            place = IN_WATER.match(wish, hit.end())
+            what = wish[demands.whole(wish, hit.start()):hit.end()]
+            add(hit, "thing", lambda one: f'make_thing(what="{what[0].lower()}{what[1:]}{(f" in {place['water']}" if place["water"] else f" at {place['pier']}") if place else ""}", area="AREA")')
             continue
         many = min(demands.number(wish[demands.whole(wish, hit.start()):hit.end()], hit[0].lower()), hamlet.LARGEST)
         add(hit, "room", lambda one: f"place(area=\"AREA\", things={json.dumps([{'kind': 'building', 'what': one}] * many)})")
@@ -159,7 +165,8 @@ def checks(demand, files, areas):
         else:
             good = any(re.search(said, str(name).lower()) for land in lands for name in (*("water" if corner in terrain.wet(land.set) else corner for corner, _ in land.corner.values()), *land.edge.values()))
         good = good or bool(demands.meant(hit[0], files, areas)) or bool(re.match("quay|dock|whar", hit[0])) and any(map(is_quay, lands))
-        return ((WRONG, "it is still there") if good else (THERE, "")) if demand.many == 0 else (THERE, "") if good else (MISSING, "the ground has none")
+        pier = bool(hamlet.PIERS.search(hit[0])) and any(hamlet.kin(plan.land(area), hit[0]) for area in outside)
+        return ((WRONG, "it is still there") if good else (THERE, "")) if demand.many == 0 else (THERE, "") if good else (MISSING, "the ground has none", True, place_one("pier")) if pier else (MISSING, "the ground has none")
     if demand.kind == "room" and outside and (hit := HOUSES.search(low) or OTHERS.search(low) or re.search(r"\bcastles?$", low)):  # that is only heard where it stands on a hill
         have = sum(bool(one.get("Building")) for _, one in demands.meant(hit[0], files, areas)) or signs(furniture.one_of(hit[0]), files, outside)
         if furniture.one_of(hit[0].lower()) == "camp":  # it is no building: a fire with something to sleep on or under beside it

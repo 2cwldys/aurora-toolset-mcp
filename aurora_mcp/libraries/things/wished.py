@@ -14,6 +14,7 @@ import madeof
 import maker
 import naming
 import onground
+import plans
 import recipes
 import roomsense
 import statues
@@ -567,6 +568,19 @@ def opened(demand, files, areas):
     if way["what"].lower().startswith("gat") and not any(area == its and math.dist(at, (x, y)) < 1 for area, at in gates for its, x, y, *_ in found):
         return MISSING, "no gate stands in the gap", True
     return THERE, ""
+
+
+def floats(demand, files, areas):
+    """demands.CHECKS: whether a boat lies on water. No room is called "the stream", and the ground under it is no water where a lake is deep"""
+    if demand.kind != "thing" or not demand.about or not BOAT.search(demand.about) or not re.match(r"\s*(?:[a-z]+\s+)?(?:in|on)\s+(?:the|an?)\s+(?:lake|pond|stream|river|brook|creek|sea|water)\b", demand.words, re.I):
+        return None
+    those = demands.meant(demand.about, files, areas)
+    plan = plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
+    seen = sum(bool(one.get("Building")) or plan.ground(area).surface(*demands.spot(one)[:2], walk.lakes) is not None for area, one in those)
+    return (THERE, "", demand.how) if seen >= demand.many else (WRONG, f"{seen} of {demand.many} are on water", demand.how) if those else (MISSING, f"no {demand.about} there", demand.how)
+
+
+BOAT = re.compile(r"\b(?:boats?|ships?|rowboats?|dingh(?:y|ies)|canoes?)$", re.I)
 
 
 def kind_of_tree(words):

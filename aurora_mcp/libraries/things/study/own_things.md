@@ -21,6 +21,7 @@ You need no Blender for that, no table of the game and no editor for haks. Shape
 | *"A dozen barrels"* | One barrel of your own, twelve times, in rows |
 | *"A hedge around the garden"*, *"a low fence around the well"* | It closes the place in, piece by piece, with one gap to come in. The answer names the spot of the gap |
 | *"A palisade around the village"*, *"a fence around the camp"* | It goes around all the houses, or all that belongs to the fire and the tents. Every road gets a gap, and trees, rocks or water close the rest |
+| *"A red boat lies in the lake"*, *"a white boat at the pier"* | It floats, turned along the water, and beside the ship that lies there already |
 | *"A camp behind a palisade. It has a gate in the south"*, *"The inn stands behind a low wall with an iron gate"* | The gap is on the side that you say, and an open gate stands in it. One walks through between its leaves |
 | *"A stage 4 m wide"*, on a meadow | Its boards lie above the grass, which is up to 1.5 m high in some lands. The answer names its height, and *"0.8 m high"* gives it yours |
 | *"Three trees"* | Three trees where nothing else stands. *"Among the trees"* means the wood that is there |

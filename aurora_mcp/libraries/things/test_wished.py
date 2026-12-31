@@ -4,6 +4,7 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
@@ -194,6 +195,16 @@ class Wished(unittest.TestCase):
                                         ("The palisade has a gate in the east", camp("east", "there"), THERE), ("a gap", {}, MISSING)):
                 self.assertEqual(wished.opened(demands.Demand(words, "looks", about="the palisade"), files, ("mine",))[0], state, words)
         self.assertIsNone(wished.opened(demands.Demand("red", "looks", about="the palisade"), {}, ("mine",)))
+
+    def test_whether_a_boat_lies_on_water(self):
+        """No room is called "the stream", so a boat in the middle of it was said to be somewhere else"""
+        ground = SimpleNamespace(surface=lambda x, y, lakes: -0.5 if x > 20 else None)
+        boat = lambda words: demands.Demand(words, "thing", 1, about="A red boat", how="make_thing()")
+        with mock.patch.object(wished.plans, "Plan", lambda *_: SimpleNamespace(ground=lambda area: ground)):
+            for those, state in (([("lake", {"X": 30.0, "Y": 5.0})], THERE), ([("lake", {"X": 10.0, "Y": 5.0})], wished.WRONG), ([("lake", {"X": 10.0, "Y": 5.0, "Building": True})], THERE), ([], MISSING)):
+                with mock.patch.object(demands, "meant", lambda *_: those), mock.patch.object(demands, "spot", lambda one: (one["X"], one["Y"], 0.0)):
+                    self.assertEqual(wished.floats(boat("in the stream"), {}, ("lake",))[0], state, those)
+            self.assertIsNone(wished.floats(boat("in the barn"), {}, ("lake",)))
 
     def test_an_open_gate_is_open(self):
         """An open gate was one of bars from post to post, and nobody came through"""

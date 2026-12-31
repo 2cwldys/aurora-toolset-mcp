@@ -4675,6 +4675,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   row finds a hole that the trees close. And a house behind a wall needs a place around it: "a temple behind a wall" alone is the inside of a temple. Tests: `test_the_gap_is_where_somebody_wants_it`,
   `test_a_ring_that_trees_close_in_part_is_one_ring`, `test_a_house_behind_a_wall_and_a_gap_with_a_gate`, `test_whether_its_gap_is_there_and_a_gate_in_it`, `test_an_open_gate_is_open`,
   `test_a_gate_stands_in_the_gap_of_the_palisade`, `test_a_castle_is_no_piece_of_its_wall_and_a_church_no_shrine`.
+- **"A pier with a boat at it": "the ground has none", and a red boat was a brown ship** (`villages/hamlet.py`: `A_PIER`, `OWN_BOAT`; `jobs.py`: `on_open_water`, `BOATS`; `things/wished.py`: `floats`): "Ship Docked 2" lies at a pier of
+  planks, "Ship Docked 1" at a gangway to the grass, and neither name says so: look at a picture before you say what a tileset lacks. The ship counts as the boat at the pier. A boat with a color is one of our own. It stood at the shore
+  of a lake "for the water is too deep to stand in", or on the bed of a stream: a boat floats now, turned along the water, and never where a ship of the game lies. No room is called "the stream", so the check looks for water under it.
+  Tests: `test_the_boat_at_the_pier_is_there_with_it`, `test_a_red_boat_is_one_of_our_own`, `test_a_pier_that_is_missing_can_be_built`, `test_whether_a_boat_lies_on_water`, `test_a_boat_lies_on_the_water_and_not_on_its_bed`.
 - **A bed "in the corner" stood 7 m from it** (`rooms/interiors.py`; `arrange.py`: `near_to`): what finds no free corner goes to a wall close to one, and that was always the same one. In a castle hall statues stand there. Any of the
   four will do now, unless a side was named. Test: `test_a_bed_takes_the_corner_that_has_room`.
 - **"A statue of a lion at the far end" was looked for as "of a lion"** (`levels/depths.py`: `lies`): what a statue shows is a demand of its own, and it stands nearer to the place than the statue. Whoever looks for the thing right before
