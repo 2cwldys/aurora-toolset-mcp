@@ -11,6 +11,7 @@ import test_harness as base  # noqa: E402,F401  (first: it keeps the tests away 
 import aurora_mcp  # noqa: E402,F401
 import creatures  # noqa: E402
 import farmyard  # noqa: E402
+import motionsense  # noqa: E402
 import moves  # noqa: E402
 import nearest  # noqa: E402
 import paper  # noqa: E402
@@ -83,6 +84,11 @@ class Movements(unittest.TestCase):
                 first, last = (self.at(bones, every[name], time) for time in (0, every[name].long))
                 far = max(math.dist(first[bone], last[bone]) for bone in first)
                 self.assertLess(far, 0.03 * kind.head[2], f"{kind.name} {name}")
+
+    def test_nothing_snaps_trembles_or_stands_still(self):
+        """A sheep that turned its head stood there like one of stone until it turned back"""
+        for kind, bones, every in self.ready:
+            self.assertEqual([f"{kind.name} {name}: {one.said}" for name, move in every.items() for one in motionsense.faults(bones, move)], [])
 
     def test_no_foot_goes_into_the_ground(self):
         for kind, bones, every in self.ready:

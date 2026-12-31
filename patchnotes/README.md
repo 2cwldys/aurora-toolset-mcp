@@ -11,6 +11,11 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 697 | 2026-12-31 | [Use and look at what is in the bag while you play in the toolset](0697-use-and-look-at-what-is-in-the-bag-while-you-play.md) |
+| 696 | 2026-12-31 | [A writ is a paper you carry, and a Book of Writs lists all of them](0696-a-writ-is-a-paper-you-carry-and-a-book-of-writs-li.md) |
+| 695 | 2026-12-31 | [The key is in the pocket of whoever you defeat, and it opens the cage](0695-the-key-is-in-the-pocket-of-whoever-you-defeat-and.md) |
+| 694 | 2026-12-31 | [Compiled models begin like the game's own](0694-compiled-models-begin-like-the-game-s-own.md) |
+| 693 | 2026-12-31 | [Movements that go wrong are found and shown](0693-movements-that-go-wrong-are-found-and-shown.md) |
 | 692 | 2026-12-31 | [A hill to climb, and what stands on it](0692-a-hill-to-climb-and-what-stands-on-it.md) |
 | 691 | 2026-12-31 | [A stone bench is of stone](0691-a-stone-bench-is-of-stone.md) |
 | 690 | 2026-12-31 | [Models in .fbx and .obj, and a page to paint on](0690-models-in-fbx-and-obj-and-a-page-to-paint-on.md) |

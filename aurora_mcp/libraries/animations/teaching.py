@@ -8,6 +8,7 @@ import hakbox
 import kindred
 from nwn import gff
 import living
+import motionsense
 import moves
 import ownmoves
 import puppet
@@ -98,6 +99,7 @@ def worked_out(name, sheet, pace, other, place, bones):
     hits = tuple(time / pace for time in sheet.hits)
     move, short = rhythm.movement(own.node, bones, acted, own.long, own.loops, hits)
     wrong = judged(bones, move, short, sheet.by == MAKER) + (looked_at(bones, sheet, acted, own, hits) if sheet.by == MAKER and own.long <= WHILE else [])
+    wrong += [one.said for one in motionsense.faults(bones, move, own.loops) if sheet.by == MAKER and one.kind != "doesn't close"]
     return Learned(own, move, [f"CHECK {name}: {one}" for one in wrong], acted, hits, sheet.shaft)
 
 

@@ -109,6 +109,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A new blueprint was in the module and in no palette** (`libraries/systems/dying.py`): its `PaletteID` was 1, and placeables and items have no folder 1. The toolset says nothing about that, and
   `place` said that nothing is called so. The numbers stand in `placeablepalstd.itp` and `itempalstd.itp` of the game: look the folder up, and don't guess. Test:
   `test_the_body_lies_in_a_folder_that_the_palette_has`.
+- **The Book of Writs lay among keys and odds and ends, and not among the books** (`libraries/writs/writbook.py: FOLDER`): paper and book got the same `PaletteID`. Each kind of item has its folders, and a book
+  belongs into 60 (Books) or 54 (Plot Item). `LIE` in `test_kept.py` names them all, and the kept results are asked. Run `test_kept.py` after each new blueprint, not only the tests of its library.
 - **A new folder of the palette would not have been empty** (`folders.py`): a blueprint keeps only the number of its folder, and one whose number no folder has shows nowhere, without a word. A new folder that takes that number
   has it in it at once, and can't be taken away. So the number is one that neither a folder of the module, of the game or of a hak has, nor any blueprint of the module. Test:
   `test_its_number_belongs_to_nobody`.
@@ -934,6 +936,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   all of it is a gradient. On a map both mean "nothing here". So what is all black in the tileset is left out, and one color lies behind it.
 - **A library no longer knew its own hair after the model was compiled** (`modelpack.py: beginning`): it wrote its notes into the first lines, and a compiled model has no lines. They stand at the end
   of the file now, where the game never looks. Read them with `modelpack.beginning`, never from the text itself. Test: `test_modelpack.Packing.test_a_library_knows_its_own_again`
+- **A compiled well stood in the area, and nobody saw it** (`modelpack.py: MARK`): in the running game the place was empty, though its row, blueprint and walk map were right, and our own reader drew it
+  well. Our reader passes over the first eight bytes of the head, so no test had looked at them: ours held 0, and not one of the game's 25,597 compiled models does. We write 4 now, as the game's newest
+  compiler does. *A reader of our own proves only what it reads: count what stands at EACH place of the game's own files, also at those that seem to mean nothing.* Test:
+  `test_modelpack.AsTheGames.test_none_of_theirs_begins_with_nothing`
 - **The number of a part is no number of ours to choose** (`modelpack.py: numbers_of`): a movement of the model above finds the arm by it. Whoever has the same name gets the number from there. A part
   that the one above lacks gets none, and what hangs from that keeps its place behind all of the ones above. Found by holding 18,000 parts of the game against it, for no text tells it. Test:
   `test_modelpack.AsTheGames.test_parts_have_their_numbers`
@@ -1219,6 +1225,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   library says `needs=("things",)`. A program of your own that opens all of them first doesn't show it, a test in a module does: `test_a_flock_stands_in_the_module`.
 
 ## Models from Blender
+- **A sheep that turned its head was one of stone until it turned back** (`motionsense.py`, `monsters/farmyard.py`): the head was held for a second and nothing else moved, and of the 42 movements of an
+  animal nobody had watched that one. What everybody would see is measured now: a joint that snaps out and back, trembles or flips, a knee that bends forward, a loop that doesn't close, a body that stands
+  still in the middle. Of the 172 movements of the game's people only 5 are questioned, so the limits hold; test them there again before you change one. What a donor has already is not told. Tests:
+  `test_motionsense.py`, `test_nothing_snaps_trembles_or_stands_still`.
+- **One wrong key in the walk of a sheep was no fault, though its neck leaped by 62 degrees and back** (`motionsense.one_key`): with twelve keys a second such a leap takes five pictures, and between two of
+  them it was 24.8 degrees where 25 count. The keys themselves are measured, too, if they lie closer than 0.12 s. "Ten times the usual step" keeps the game's own quiet; five times would question a zombie's
+  hand and each parry with a two-handed sword. Test: `test_one_wrong_key_among_few_snaps_too`.
 - **A monster walks on the spot: its WALKDIST is 0.000** (`moves.py`: `judged`): a walk of its own whose feet stand still still moved them by less than a hair, and that was taken for its way. Below a
   tenth of what the feet of its donor do, the way of the donor stays, and a CHECK says that it slides. Test: `test_a_walk_without_steps_keeps_the_way_of_its_donor`.
 - **A monster seems to walk backwards, and nothing was said** (`moves.py`: `judged`): only feet that push back were looked at. Feet that push forward are told now, if the creature that it moves like has
@@ -2858,6 +2871,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"Whoever kills Gorbag finds the key of the cage on him" gave nobody anything** (`libraries/levels/stash.py: on_somebody`): the axe lay somewhere on the ground, and the key was heard by no library.
+  What somebody has on them is one call of `grade` now, and a key locks what it is for. A cage with people in it is four sides of bars, none of which was ever a door, so its front becomes one
+  (`keyholes.py`). Test: `test_stash.py Stash.test_whoever_falls_leaves_the_key_and_the_cage_can_be_opened` - **A cursed axe came out as a plain one, though the answer said "cursed"** (`stash.py:
+  thing`): the file stood first in the line that gives it back, so it was written before the curse was laid on it. *Python works out what stands in one line from left to right: change first, write
+  then. And look into the file that was made, not at the answer.* The same test sees it.
+- **"A guard captain named Rolf hands out writs" made Rolf, and then the call broke off** (`writs/library.py`, `writwords.py: NAMED`, `APART`): the person got the name Rolf, and the sentence was still
+  looked for as "a guard captain named Rolf". Whoever makes somebody and looks for them afterwards splits what they are from what they are called at the very beginning, and takes the new one, not the
+  one with the same words. Test: `test_writs.Words.test_who_they_are_and_what_they_are_called`.
 - **The first of two houses in a sentence isn't the only one.** Of "a smith works in the smithy, and in the hut by the pond lives a witch" only the first house was looked for, and the witch stood in
   the village. Where a search takes the `next(...)` that fits, ask whether the sentence can hold two of them. - **The gate of a town may be missing.** "Two guards stand before the gate" of a town that
   nobody gave one: they took the door of the nearest house, for a gate counts as a door, and the check called it wrong three times. Now the gate is built with the town, as a path is, and a gate that
@@ -3747,6 +3768,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **The book that a script had just given was taken away again, and only in Play** (`gamescripts/playthrough.py: _GetItemPossessor`): a script that asks who has the item got "nobody", for that
+  question was unknown there and an unknown one is answered with no. In the game it was right. A function that gives an answer about something that Play keeps itself (who has what, what stands on it,
+  which item is used) has to be answered from there. Test: `test_playthrough.Plays.test_a_thing_of_the_bag_is_used_and_the_module_hears_of_it`. - **The small game of the tests ran a ready script, and
+  nothing happened** (`toolset/test_by_hand.py`): a compiled script knows the functions of the game by their numbers, and the small game has fewer, so its numbers are others. A test that puts a script
+  of ours into it compiles the source for it. Test: `test_by_hand.ByHand.test_somebody_looks_at_a_thing_of_the_bag_and_uses_it`.
 - **A line that stays for nine seconds was read after ten** (`toolset/with_tells.mjs: shown`): the test waited until "Claude has heard it" stood there and asked for the line then. GitHub's computer
   took longer for the way back, and the line said again who is there: red on main after it was green twice. What stays only for a while is read in the same moment in which it is seen. Test:
   `test_by_hand.ByHand.test_somebody_tells_their_agents_what_they_want`.

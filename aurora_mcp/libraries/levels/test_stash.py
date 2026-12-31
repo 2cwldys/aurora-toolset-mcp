@@ -105,7 +105,80 @@ class Stash(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Mill has no trap at 'secret way out'"):  # one at the other end of the area is not the one that was meant
             said.after(self.root, "Mill")
 
+    # ---- what somebody has on them
+    def cage(self):
+        """Somebody sits in it: four sides of bars and a lid, and none of them was ever a door"""
+        piece = lambda code, name, x, y, turn: gff.Struct(9, TemplateResRef=gff.ResRef(code), LocName=text(name), Tag=gff.CExoString(name), X=gff.Float(x), Y=gff.Float(y), Bearing=gff.Float(turn), Static=gff.Byte(1), Useable=gff.Byte(0), HasInventory=gff.Byte(0))
+        self.root["Placeable List"] = gff.List([piece("x0_cagetop", "Cage", 10.0, 10.0, 0.0), *(piece("x0_cagewall", "Iron Bars", 10.0 + x, 10.0 + y, 0.0) for x, y in ((0.93, 0.0), (-0.93, 0.0), (0.0, 0.93), (0.0, -0.93)))])
+        return self.root["Placeable List"]
+
+    def test_whoever_falls_leaves_the_key_and_the_cage_can_be_opened(self):
+        lid, *bars = self.cage()
+        with mock.patch.object(stash, "cursed", lambda fields, haks: fields.update(Cursed=gff.Byte(1)) or " (cursed)"):
+            said = stash.Stash("the troll has the key of the cage and a cursed sword on them")
+            new, told = said.put(self.root, "mill", "Mill", {}, (), 2)
+        troll = self.root["Creature List"][1]
+        self.assertEqual([(str(one["InventoryRes"]), int(one["Dropable"])) for one in troll["ItemList"]], [("key_cage_mill", 1), ("cursed_sword", 1)])
+        self.assertEqual(int(stash.load_gff(new["cursed_sword.uti"])[0]["Cursed"]), 1)  # the file was written before the curse was laid on it
+        doors = [one for one in bars if int(one.get("Locked", 0))]
+        self.assertEqual([(str(one["KeyName"]), str(one["OnOpen"]), int(one["Useable"]), int(one["HasInventory"]), int(one["Static"])) for one in doors], [("KEY_CAGE_MILL", "au_free", 1, 1, 0)])
+        self.assertIs(doors[0], bars[3])  # the side that looks into the room
+        self.assertEqual(str(stash.load_gff(new["key_cage_mill.uti"])[0]["Tag"]), "KEY_CAGE_MILL")
+        self.assertIn("DestroyObject", said.scripts["au_free"])
+        self.assertIn("Whoever defeats them finds it", "\n".join(told))
+        self.assertFalse(int(lid.get("Locked", 0)))
+
+    def test_a_second_key_fits_the_same_lock(self):
+        self.root["Door List"] = gff.List([gff.Struct(8, LocName=text("Cellar Door"), Tag=gff.CExoString("cellar"), X=gff.Float(0.0), Y=gff.Float(0.0))])
+        for who in ("reeve", "troll"):
+            new, _ = self.put(f"the {who} has the key to the cellar door on them")
+        self.assertEqual(str(self.root["Door List"][0]["KeyName"]), str(stash.load_gff(next(iter(new.values())))[0]["Tag"]))
+        self.assertIn("NOTHING THERE HAS THAT LOCK", "\n".join(self.put("the troll has the key of the vault on them")[1]))
+        with self.assertRaisesRegex(ValueError, "(?s)'bishop'.*Nothing was changed"):
+            self.put("the bishop has a letter on them")
+
+    def test_it_is_an_order_and_no_question(self):
+        import grading
+        self.assertFalse(grading.only_looks("Gorbag has the key of the cage and a cursed axe on them"))
+        self.assertTrue(grading.only_looks("how hard is it?"))
+
+    def test_a_curse_is_laid_on_what_can_have_it(self):
+        """A ring has no attack"""
+        done = []
+
+        class Effects:
+            def __init__(self, fields, book):
+                pass
+
+            def changed(self, rows):
+                if rows[0]["effect"] == "Decreased Attack Modifier":
+                    raise ValueError("not on a ring")
+                done.append(rows[0]["effect"])
+        fields = gff.Struct(0)
+        with mock.patch.object(stash.itemeffects, "Effects", Effects), mock.patch.object(stash.reckoning, "Book", lambda haks: None):
+            told = stash.cursed(fields, ())
+        self.assertEqual((int(fields["Cursed"]), int(fields["Identified"]), done), (1, 0, ["Decreased AC"]))
+        self.assertIn("nobody can lay it down", told)
+
     # ---- in a wish
+    def test_a_wish_says_it_in_many_ways(self):
+        for wish, what in (("An orc camp. The chieftain Gorbag sits on a throne. Whoever kills Gorbag finds the key of the cage and a cursed axe on him.", "Gorbag has the key of the cage and a cursed axe on them"),
+                           ("A crypt. A dead king sits on a throne. The dead king drops 300 gold when he dies.", "the dead king has 300 gold on them"),
+                           ("A den. A thief stands at the fire. He has a letter from the baron on him.", "the thief has a letter from the baron on them")):
+            self.assertEqual([given["what"] for tool, given in self.calls(wish, "loot")], [what], wish)
+        self.assertFalse(self.calls("A guard has a sword in his hand and a red cloak.", "loot"))
+
+    def test_whether_they_have_it_is_looked_up(self):
+        self.cage()
+        wish = "A camp. A cave troll sits at the fire. Whoever kills the troll finds the key of the cage on it."
+        one = next(one for one in demands.heard(wish) if one.kind == "loot")
+        out = lambda new=(): {"mill.git": stash.written(self.root, b"GIT ")} | dict(new)
+        self.assertEqual(stash.checks(one, out(), ("mill",))[0], MISSING)
+        new, _ = self.put("the troll has the key of the cage on them")
+        self.assertEqual(stash.checks(one, out(new), ("mill",))[0], THERE)
+        next(one for one in self.root["Placeable List"] if int(one.get("Locked", 0)))["KeyName"] = gff.CExoString("ANOTHER")
+        self.assertEqual(stash.checks(one, out(new), ("mill",)), (MISSING, "the key fits nothing that is locked"))
+
     def calls(self, wish, kind):
         return [call for one in demands.heard(wish) if one.kind == kind for call in ready.calls(one.how)]
 

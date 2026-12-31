@@ -10,14 +10,55 @@
 //   AU_WRIT_1_PART     which of its parts
 //   AU_WRIT_1_BIT      only of an area: 1, 2, 4, 8 ... so that each place counts once
 //   AU_WRIT_1_LAYS     only of a chest: the blueprint of what lies in it, and AU_WRIT_1_MANY so many of them
-//   AU_NEXT_WRIT       the script that stood there before. It runs first. The module has two: AU_NEXT_WRIT_GOT when somebody gets a thing, and AU_NEXT_WRIT_IN
-//                      when somebody comes in
+//   AU_NEXT_WRIT       the script that stood there before. It runs first. The module has more: AU_NEXT_WRIT_GOT when somebody gets a thing, and AU_NEXT_WRIT_IN
+//                      when somebody comes in. A third is AU_NEXT_WRIT_USED, when somebody uses a thing: the book of writs opens then
 #include "au_writ_inc"
 
 const float FAR = 40.0;
 const float AGAIN = 600.0;  // so many seconds after it was opened something lies in a chest again
 const int TAKEN = 10;  // the entries of the journal
 const int DONE = 20;
+
+object Carried(object oPC, string sTag)
+{
+    object oItem = GetFirstItemInInventory(oPC);
+    while (GetIsObjectValid(oItem) && GetTag(oItem) != sTag)
+        oItem = GetNextItemInInventory(oPC);
+    return oItem;
+}
+
+// They have this thing from now on. Whoever has no room for it gets it the next time that something counts: on the ground anybody could take it
+object Given(object oPC, string sTag, string sFile)
+{
+    object oItem = Carried(oPC, sTag);
+    if (GetIsObjectValid(oItem) || sFile == "")
+        return oItem;
+    oItem = CreateItemOnObject(sFile, oPC);
+    if (GetIsObjectValid(oItem) && GetItemPossessor(oItem) != oPC)
+    {
+        DestroyObject(oItem);
+        return OBJECT_INVALID;
+    }
+    return oItem;
+}
+
+// The paper of a writ says how far they are, and is gone with it. Nothing depends on it: a writ without its paper counts and pays as well
+void Paper(object oPC, string sWrit)
+{
+    int bBare = GetLocalInt(GetModule(), "AU_WRITS_BARE");
+    object oPaper;
+    if (!Taken(oPC, sWrit) || bBare)
+    {
+        oPaper = Carried(oPC, sWrit + "_WR");
+        if (GetIsObjectValid(oPaper))
+            DestroyObject(oPaper);
+        return;
+    }
+    Given(oPC, "AU_WRIT_BOOK", GetLocalString(GetModule(), "AU_WRITS_BOOK"));
+    oPaper = Given(oPC, sWrit + "_WR", Says(sWrit + "_PAPER"));
+    if (GetIsObjectValid(oPaper))
+        SetDescription(oPaper, Filled(Filled(Says(sWrit + "_SAYS"), TOKEN, Pays(oPC, sWrit, "_GOLD")), TOKEN + 1, Pays(oPC, sWrit, "_XP")) + "\n\n" + (Ready(oPC, sWrit) ? "It is done: " : "So far: ") + Far(oPC, sWrit) + ".");
+}
 
 // The journal says what they have to do. It has no entry of a writ that isn't theirs, for they can take it once more
 void Note(object oPC, string sWrit)
@@ -27,6 +68,7 @@ void Note(object oPC, string sWrit)
         RemoveJournalQuestEntry(sWrit, oPC, FALSE, FALSE);
     else if (GetLocalInt(oPC, "NW_JOURNAL_ENTRY" + sWrit) != nTo)
         AddJournalQuestEntry(sWrit, nTo, oPC, FALSE, FALSE, TRUE);
+    Paper(oPC, sWrit);
 }
 
 void Takes(object oPC, string sWrit)
@@ -216,6 +258,8 @@ void main()
         sBefore = "AU_NEXT_WRIT_GOT";
     else if (nEvent == EVENT_SCRIPT_MODULE_ON_CLIENT_ENTER)
         sBefore = "AU_NEXT_WRIT_IN";
+    else if (nEvent == EVENT_SCRIPT_MODULE_ON_ACTIVATE_ITEM)
+        sBefore = "AU_NEXT_WRIT_USED";
     sBefore = GetLocalString(OBJECT_SELF, sBefore);
     if (sBefore != "" && sBefore != "au_writ")
         ExecuteScript(sBefore, OBJECT_SELF);
@@ -241,6 +285,12 @@ void main()
     }
     else if (nEvent == EVENT_SCRIPT_MODULE_ON_CLIENT_ENTER)
         Remember(GetEnteringObject());
+    else if (nEvent == EVENT_SCRIPT_MODULE_ON_ACTIVATE_ITEM)
+    {
+        oPC = GetItemActivator();
+        if (GetTag(GetItemActivated()) == "AU_WRIT_BOOK")
+            AssignCommand(oPC, ActionStartConversation(oPC, "au_writ_book", TRUE, FALSE));
+    }
     else if (GetIsPC(GetEnteringObject()))
         Counts(OBJECT_SELF, GetEnteringObject());
 }

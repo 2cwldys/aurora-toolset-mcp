@@ -35,6 +35,7 @@
 - **How many:** *"three a day"*, *"2 every 12 hours"*, *"no limit"*. Hours are those of the game. Usual are 3 in 24 hours.
 - **Ranks:** 0, 3, 10 and 25 writs done for that person. *"For Trusted: the bugbear chief"* is only told to who has come so far. Own names: *"Ranks: Recruit, Scout, Captain"*.
 - **After a quest:** *"after The Lost Ring"*, with the name that it has in the journal.
+- **Nothing to carry:** *"Captain Rolf hands out writs without items: ..."*. *"Captain Rolf hands out writs with items"* brings the papers and the book back.
 - **A name, a greeting, another word:** *"'Rats!': 8 rats for 40 gold"*, *says: "Looking for work?"*, *"Hilda offers bounties: ..."*
 
 </details>
@@ -48,6 +49,22 @@
 
 *"Do you have any writs for me?"* stands in the talk beside all that was there before. From there players hear what a writ is about and what it pays **them**, take it, ask how far they are, give it up, hand it in, and hear how long they still have to wait. In between a line over their head counts: *"4 / 10 goblins"*. The journal has it as long as they have the writ.
 
+## A paper for each writ, and a book for all of them
+
+<div align="center">
+<img src="../../../../docs/images/toolset_writ_paper.webp" alt="Somebody plays a tavern in our toolset. Their bag is open and has a Book of Writs and two writs. One is looked at: kill three goblins in Gull Harbor, whom to go to, what it pays, and so far 0 of 3 goblins" width="49%">
+<img src="../../../../docs/images/toolset_writ_book.webp" alt="The same tavern with the Book of Writs open: the text of one writ with how far it is, and two answers, I go on with it and I give it up" width="49%">
+</div>
+
+| What they carry | What it does |
+|---|---|
+| **A paper for each writ** | Says what is to be done, whom to go to, what it pays and how far they are. It is gone when the writ is handed in or given up |
+| **The Book of Writs**, with the first one | Used anywhere it lists all of their writs, from whomever they are. One click shows how far a writ is, another gives it up, after one question |
+
+Nobody can drop, sell or steal them. **Nothing hangs on them, either:** a paper that is lost comes again with the next goblin or when the player comes back, and a writ counts and pays without it.
+
+**Try it without the game:** press *Play* in [our toolset](../../../study/toolset.md), take a writ, and open *Bag*. *Look* shows the paper, *Use* opens the book.
+
 ## Step by step
 
 1. **First the places,** and a way between them where they need one: *"Fort Elm, a guards' hall"*, *"an Old Crypt with four rooms"*.
@@ -58,8 +75,6 @@
 6. **Change what you don't like:** *"the writ Wolf Pelts is for levels 3 to 6"*, *"the writ Goblins of the Old Crypt pays 300 gold"*, *"the ranks of Captain Rolf are called: Rat, Fox"*. *"Remove the writ Wolf Pelts"* takes it away again. The beginning of a name is enough, *"the writ Goblins"*, if only one writ begins like that. If two do, you are asked **"Which one?"** with both names: say the whole one.
 
 **In the toolset** all numbers stand in the variables of the module, told at the top of the script `au_writ_inc`: gold, XP, levels, how many a day. Whoever runs the server changes them there, without a script. **On a server** how far everybody is, their rank and their waiting are kept in a campaign database over a restart.
-
-The scripts compile and the checks pass, and the talk was played without the game. **What it looks like in the toolset and in the running game has not been seen yet.**
 
 ## When it goes wrong
 
@@ -87,4 +102,5 @@ make_writs(what="Captain Rolf hands out writs: 10 goblins in the Old Crypt for 2
 - **Look before:** `make_writs(what="which writs are there?")` lists them and says of each what keeps it from being done, or from being done twice.
 - **Change:** `make_writs(what="the writ Goblins of the Old Crypt pays 300 gold")`. The very same sentence said again is made anew, not twice. Take away: `make_writs(what="remove the writ Wolf Pelts")`. "the writ Goblins" does it too, if only one writ begins so; else the answer asks which one: then give the whole name.
 - A story told once is `make_quest`, see [Quests](../../campaigns/study/quests.md).
-- Nobody has seen it in the running game: say that it has to be tried.
+- **Writs that were made before there were papers** get them with `make_writs(what="Captain Rolf hands out writs with items")`. His name is the one of whoever hands them out.
+- **Play it for the user:** `inspect_module(name="play: talk to Rolf; 1; 1; say I will do it.; use the Book of Writs; 1")`.

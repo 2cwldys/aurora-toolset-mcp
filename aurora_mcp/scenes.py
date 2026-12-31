@@ -25,6 +25,7 @@ import hakbox
 import loadpane
 import modelbox
 import modeltext
+import motionsense
 import palette
 import stage
 import terrain
@@ -196,7 +197,8 @@ class Stage:
         """-> (its file, {size: [low, high], moves: [names], spots: {end of a node's name: [x, y, z, radius]}}). still: a tile, where nothing moves"""
         name = name.lower()
         own = f"{name}.mdl" in self.files
-        code = hashlib.sha1(repr((name, still, mirrors, moves, self.print if own else "", self.mark)).encode()).hexdigest()[:20]  # the same shape in iron has pictures of the same names
+        brought = not still and self.brought(name)
+        code = hashlib.sha1(repr((name, still, mirrors, moves, self.print if own else "", self.mark, *(["odd"] if brought else []))).encode()).hexdigest()[:20]  # the same shape in iron has pictures of the same names
         path, about = self.folder / "models" / f"{code}.glb", self.folder / "models" / f"{code}.json"
         if about.exists() and path.exists() and self.whole(path):
             for file in (path, about) if time.time() - path.stat().st_mtime > 1800 else ():
@@ -212,11 +214,15 @@ class Stage:
                     spots[end] = [round(v, 3) for v in where[node.name.lower()][0]] + [stage.number(node, "radius", 7)]
                     model.nodes.remove(node)
         size = stage.sized(model)
-        stage.keep(path, stage.exported(model, self.pictures, what, mirrors=mirrors, still=still))
+        stage.keep(path, stage.exported(model, self.pictures, what, mirrors=mirrors, still=still, odd=motionsense.of_model(model, what) if brought else None))
         told = {"size": [[round(v, 3) for v in side] for side in size], "moves": [move[0] for move in what], "spots": spots, "void": still and self.is_void(model),
                 "missing": self.missing(model) if own else []}
         stage.keep(about, json.dumps(told))
         return f"models/{path.name}", told
+
+    def brought(self, name):
+        """Whether somebody made this model: they may still mend how it moves. The game's own are as they are"""
+        return f"{name}.mdl" in self.files or any(f"{name}.mdl" in hak for hak in self.pictures.haks)
 
     def whole(self, path):
         """Whether a model that was made before is still good: all of it, with all its pictures"""
@@ -236,7 +242,7 @@ class Stage:
 
     def kept(self, model, moves=(), mirrors=""):
         """The same for a model that was put together here -> (its file, its box)"""
-        data = stage.exported(model, self.pictures, moves, mirrors=mirrors)
+        data = stage.exported(model, self.pictures, moves, mirrors=mirrors, odd=motionsense.of_model(model, moves) if moves and self.brought(model.name.lower()) else None)
         path = self.folder / "models" / f"{hashlib.sha1(data).hexdigest()[:20]}.glb"
         if not path.exists():
             stage.keep(path, data)

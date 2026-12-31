@@ -4,6 +4,7 @@ import re
 
 import glb
 import modelbox
+import motionsense
 import moves
 from moves import Bone
 from gamemodels import rotated
@@ -264,6 +265,8 @@ def moving(code, parts, path, wanted, scale, shift, high, breaks):
         speed, bone, time = moves.widest(move)[1]
         if speed > 1500:
             said.append(moves.jerk(move.name, bone, time, speed))
+        elif word in map(WORDS.get, drawn):  # by numbers it is even anyway, and a lid may wait on its way
+            said += [f"CHECK {move.name}: {one.said}." for one in motionsense.faults(bones, move) if one.kind in ("snaps", "trembles")]
     made = states(given, bones, high, breaks)
     grouped = {}
     for part in parts:

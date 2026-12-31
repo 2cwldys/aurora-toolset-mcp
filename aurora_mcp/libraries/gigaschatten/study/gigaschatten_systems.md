@@ -786,8 +786,6 @@ Gigaschatten is meant to be built upon. **Start from the module and bring your a
 | Gold of a dead player is gone | The server was restarted, or nobody was in that area for an hour of the game |
 | A player gets no more experience | They have enough for the next level, and haven't taken it yet |
 
-**Nobody here has seen it in the running game.** What stands above is what the scripts do.
-
 ## Reference: database files
 
 These are the names as the scripts write them. **`<character>`** is the public CD key and the name, joined by `_`, at most 32 letters. **`<area>`**, **`<board>`** and the like are tags. **`n`** is a number from 1 on. On the disk the name of a file ends in `.sqlite3` in the Enhanced Edition.

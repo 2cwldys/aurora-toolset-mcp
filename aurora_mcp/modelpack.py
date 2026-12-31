@@ -14,6 +14,7 @@ OURS_TO_CHANGE = b"# Made by nwntilemaker"  # tiles of our own: whoever changes 
 HEAD, MODEL, MOVE, NODE = 112, 232, 196, 112
 KINDS = {"dummy": (1, 0), "light": (3, 92), "emitter": (5, 216), "reference": (17, 68), "trimesh": (33, 512), "skin": (97, 612), "animmesh": (161, 568), "danglymesh": (289, 536), "aabb": (545, 516)}  # {kind: (its bits, how much more it needs)}
 MESH = 32
+MARK = 4  # what the head of each model from the game's newest compiler begins with. The older ones have one of two other numbers there, and none has 0
 OF_NO_USE = {"wirecolor", "center", "gizmo", "showdispl", "displtype", "danglymesh", "inheritcolor", "multimaterial", "update_sel", "render_sel", "blend_sel", "spawntype_sel", "p2p_type", "opacity", "lightningsubdiv", "lensflares",
              "clipu", "clipv", "clipw", "cliph", "tangents", "dummy", "node", "data", "aabb", "parent", "period", "tightness", "displacement", "sampleperiod"}  # what the programs that wrote the text needed for themselves, or what is worked out anew
 SLIPS = {"setfillumcolor": "selfillumcolor", "m_istnited": "m_istinted", "isdynamic": "ndynamictype", "ambient_only": "ambientonly", "n_dynamic_type": "ndynamictype", "affect_dynamic": "affectdynamic", "fading_light": "fadinglight"}  # as the game's own have them now and then
@@ -117,6 +118,7 @@ def packed(model, above=None, notes=b""):
     count = len(model.nodes) + (above[1] + 1 if above else 0)
     file = File()
     head(file, 0, model.name, count, 2)
+    file.put("I", 0, MARK)
     file.room(MODEL - HEAD)
     file.put("4B", 112, 0, 0, KIND.get(model.kind.lower(), 0), getattr(model, "fog", 1))
     file.words(168, model.over or "null", 64)

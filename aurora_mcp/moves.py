@@ -442,6 +442,13 @@ def jerk(name, bone, time, speed):
             "changed their sign there: use q.make_compatible(the key before), or rotation_mode XYZ.")
 
 
+def wrong(bones, move, before=None, loops=None):
+    """What everybody would see is wrong with it, without what the movement before had already: some of the game's own snap, too"""
+    import motionsense
+    known = {(one.kind, one.bone) for one in (motionsense.faults(bones, before, loops) if before else ())}
+    return [f"CHECK {move.name}: {one.said}." for one in motionsense.faults(bones, move, loops) if (one.kind, one.bone) not in known]
+
+
 def judged(bones, move, before, tall):
     """A new movement against the donor's -> ([what looks wrong], its stride as a part of the donor's or None)"""
     new, old, out = measured(bones, move), measured(bones, before), []
@@ -454,6 +461,7 @@ def judged(bones, move, before, tall):
     speed, bone, at_ = new["fastest"]
     if speed > max(1500, 1.3 * old["fastest"][0]):
         out.append(jerk(move.name, bone, at_, speed))
+    out += [line for line in wrong(bones, move, before) if not any(f": {bone} jerks" in one and line.startswith(f"CHECK {move.name}: {bone} ") for one in out)]
     steps = move.name in ("cwalk", "crun", "walk", "run") and old["stride"] > 0.15 * tall  # what flies or glides has no feet to judge
     part = new["stride"] / old["stride"] if steps else 1
     if part < -0.1:
@@ -494,5 +502,6 @@ def studied(bones, found, wanted=None):
                        + "".join(f". {b}: {', '.join(sorted(what))}" for b, what in list(move.other.items())[:10]))
         out.append(f"Lowest spot {min(seen['low']):.2f} to {max(seen['low']):.2f} m, the body travels {seen['travel']:.2f} m, "
                    f"fastest {seen['fastest'][1] or 'nothing'} with {seen['fastest'][0]:.0f} degrees a second at {seen['fastest'][2]:.2f} s."
+                   + "".join(f" {one}" for one in wrong(bones, move))
                    + (f" The feet push back {seen['stride']:.2f} m in one round: {seen['stride'] / move.long:.2f} m/s." if name in ("cwalk", "crun", "walk", "run") and move.long else ""))
     return out

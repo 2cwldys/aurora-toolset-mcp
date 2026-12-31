@@ -370,6 +370,8 @@ const plan = new Plan($('plan'), $('around'), (key) => hand?.look(key), (id, key
 
 const mover = () => (scene?.tiles ? null : world.acting ? { moves: [], now: null } : world.models.find((model) => model.moves.length) ?? null); // in an area everybody just stands there
 
+const oddIn = (name) => mover()?.moves.find((move) => move.name === name)?.userData?.odd ?? []; // [[time, what everybody would see is wrong with it]]
+
 function moves() {
   const model = mover();
   $('moves').hidden = !model;
@@ -379,6 +381,7 @@ function moves() {
     const made = element('button', called(name), { type: 'button', title: name });
     made.setAttribute('role', 'option');
     made.dataset.move = name;
+    if (oddIn(name).length) made.classList.add('odd');
     made.addEventListener('click', () => {
       for (const one of world.models) if (one.moves.some((move) => move.name === name)) one.play(name);
       world.moving = true;
@@ -392,6 +395,7 @@ function moves() {
   list.replaceChildren(...few.map(button));
   if (known.length && others.length) {
     const more = element('button', `${others.length} more`, { type: 'button', className: 'more' });
+    more.classList.toggle('odd', others.some((name) => oddIn(name).length));
     more.addEventListener('click', () => more.replaceWith(...others.map(button)));
     list.append(more);
   }
@@ -401,6 +405,17 @@ function moves() {
 function playing() {
   const name = mover()?.now?.clip.name;
   for (const button of $('moves').querySelectorAll('[data-move]')) button.setAttribute('aria-selected', button.dataset.move === name);
+  const wrong = oddIn(name).map(([time, said]) => {
+    const made = element('button', `${said}.`, { type: 'button', title: 'Show that moment' });
+    made.addEventListener('click', () => {
+      world.moving = false;
+      for (const model of world.models) model.at(Math.max(0, time));
+      playing();
+    });
+    return made;
+  });
+  $('odd').hidden = !wrong.length;
+  $('odd').replaceChildren(...wrong);
   $('pause').innerHTML = world.moving ? '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>';
   $('pause').setAttribute('aria-label', world.moving ? 'Pause' : 'Go on');
 }

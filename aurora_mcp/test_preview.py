@@ -189,6 +189,16 @@ def hills():
     return made
 
 
+def snapping():
+    """A trunk whose lid snaps open and shut again within two pictures while it only stands there, and opens well"""
+    def lid(name, turns):
+        turned = modeltext.Node("dummy", "lid", "trunk")
+        turned.tables = {"orientationkey": [[n / 30, 1, 0, 0, turns(n)] for n in range(31)]}
+        return modeltext.Move(name, 1.0, 0.25, "trunk", [], [modeltext.Node("dummy", "trunk", None), turned])
+    moves = [lid("default", lambda n: 1.2 if n == 15 else 0.1 * n / 30), lid("open", lambda n: 1.2 * n / 30)]
+    return {"placeables.2da": b"2DA V2.0\n\n ModelName\n0 trunk\n", "trunk.mdl": model("trunk", box("all", (-1, -1, 0), (1, 1, 1)), box("lid", (-1, 0, 0), (1, 2, 0.2)), moves=moves)}
+
+
 class Tried(unittest.TestCase):
     """A small game of its own, which lies in self.game"""
     call, setUp_, tearDown_ = base.Tests.call, base.Tests.setUp, getattr(base.Tests, "tearDown", lambda self: None)
@@ -661,6 +671,17 @@ class Scenes(Tried):
         self.assertEqual(self.stage(mine).placeable({"Appearance": 0}, "Altar").notes, ["The picture lost_picture is nowhere, so what should have it is white"])
         self.game |= mine
         self.assertEqual(self.stage().placeable({"Appearance": 0}, "Altar").notes, [])  # the game's own are as they are
+
+    def test_a_movement_of_ones_own_says_what_is_wrong_with_it(self):
+        """The lid snaps open and shut again within two pictures. Of the game's own nobody hears, for nobody can mend them"""
+        mine = snapping()
+        odd = lambda on: [move["extras"].get("odd") for move in told((on.folder / on.placeable({"Appearance": 0}, "Trunk").thing["model"]).read_bytes())[0]["animations"]]
+        ((time_, said),), good = odd(self.stage(mine))
+        self.assertIsNone(good)
+        self.assertAlmostEqual(time_, 14 / 30, places=1)
+        self.assertRegex(said, r"^lid snaps \d+ degrees and back at 0\.4\d s")
+        self.game |= mine
+        self.assertEqual(odd(self.stage()), [None, None])
 
 
 class Planned(Tried):

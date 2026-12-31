@@ -28,6 +28,7 @@ import test_rarities  # noqa: E402
 import test_scripts  # noqa: E402
 import test_smallgame  # noqa: E402
 import writasked  # noqa: E402
+import writbook  # noqa: E402
 import writing  # noqa: E402
 import writtalk  # noqa: E402
 import writwords  # noqa: E402
@@ -72,6 +73,13 @@ class Words(unittest.TestCase):
         self.assertEqual(writwords.read("Rolf hands out writs: 5 rats, no limit. Ranks: Recruit, Scout and Captain").limit, (0, 0))
         for words in ("Rolf hands out writs: 5 rats. Ranks: Recruit, Scout and Captain", "The ranks of Captain Rolf are called: Recruit, Scout, Captain", "the ranks are Recruit, Scout, Captain", "the ranks for Rolf: Recruit, Scout, Captain"):
             self.assertEqual(writwords.read(words).ranks, ("Recruit", "Scout", "Captain"), words)
+
+    def test_who_they_are_and_what_they_are_called(self):
+        """ "A guard captain named Rolf hands out writs" made him, and then the call broke off, for nobody has all of these words for a name"""
+        for words, who in (("A guard captain named Rolf hands out writs: 5 rats", "Rolf: A guard captain"), ("Old Hilda, a witch, offers bounties: 5 rats", "Old Hilda: a witch"), ("a smith called Bertram the Red hands out jobs: 5 rats", "Bertram the Red: a smith"),
+                           ("Captain Rolf hands out writs: 5 rats", "Captain Rolf"), ("A guard captain hands out writs: 5 rats", "A guard captain")):
+            said = writwords.read(words)
+            self.assertEqual((said.who, [part.what for writ in said.writs for part in writ.parts]), (who, ["rats"]), words)
 
     def test_in_a_whole_wish(self):
         """The goblins of a writ stand nowhere in the village, and whoever hands it out does"""
@@ -129,6 +137,31 @@ class Game(test_quests.Game):
 
     def walks_into(self, area):
         self.runs("au_writ", 4002, me=next(who for who, one in self.beings.items() if one.get("name") == area), who=self.HERO)
+
+    def carries(self, tag):
+        """What stands on each thing with this tag that they carry"""
+        return [self.one(it).get("about", "") for it in self.beings[self.HERO]["items"] if self.one(it)["tag"] == tag]
+
+    def bag(self):
+        """All that they have but the papers and the book"""
+        return [it for it in self.beings[self.HERO]["items"] if self.one(it)["tag"] != writbook.BOOK_TAG and not self.one(it)["tag"].endswith("_WR")]
+
+    def reads(self, *answers):
+        """Uses the book of writs, wherever they are, and gives these answers -> all that stands in it"""
+        self.opened = None
+        book, = (it for it in self.beings[self.HERO]["items"] if self.one(it)["tag"] == writbook.BOOK_TAG)
+        assert "au_writ" in module_check.scripts_of(self.info, "Mod_OnActvtItem")
+        self.runs("au_writ", 3006, item=book)
+        assert self.opened and self.opened[0] == self.HERO, "the book doesn't open"
+        self.beings[self.HERO]["talk"] = self.opened[1]
+        return self.talks("Hero", *answers)
+
+    def ActionStartConversation(self, who, talk, private, hello):
+        self.opened = who, talk
+
+    GetItemActivated, GetItemActivator = lambda self: self.event["item"], lambda self: self.HERO
+    GetItemPossessor = lambda self, it, *_: next((who for who, one in self.beings.items() if it in one["items"]), NOBODY)
+    SetDescription = lambda self, it, text, *_: self.beings[it].__setitem__("about", text)
 
     def comes_in(self):
         self.runs("au_writ", 3004)
@@ -249,7 +282,7 @@ class Played(unittest.TestCase):
         game.hunts(code, 5)
         self.assertEqual(game.at("GOBLIN_EARS"), 20)
         game.talks("Captain Rolf", WORK, "I have brought you four goblin ears.")
-        self.assertEqual((game.gold, len(game.beings[game.HERO]["items"])), (80, 1))  # the fifth is theirs, and counts the next time
+        self.assertEqual((game.gold, len(game.bag())), (80, 1))  # the fifth is theirs, and counts the next time
         self.takes(game, "Goblin Ears")
         self.assertEqual(game.talks("Captain Rolf", WORK, "How far am I with")[-1], "1 / 4 goblin ears.")
 
@@ -266,13 +299,13 @@ class Played(unittest.TestCase):
         for _ in range(2):  # opened twice in one minute it is empty
             for box in boxes:
                 game.opens_box(box)
-        self.assertEqual((len(game.beings[game.HERO]["items"]), game.at(next(iter(self.tags())))), (3, 20))
+        self.assertEqual((len(game.bag()), game.at(next(iter(self.tags())))), (3, 20))
         game.talks("Captain Rolf", WORK, "I have brought you three silver spoons")
         self.takes(game, "Silver Spoons of the Old Crypt")
         game.passes(601)
         for box in boxes:
             game.opens_box(box)
-        self.assertEqual(len(game.beings[game.HERO]["items"]), 3)
+        self.assertEqual(len(game.bag()), 3)
 
     def tags(self):
         return [tag for tag, *_ in writing.known(self.held())]
@@ -335,6 +368,113 @@ class Played(unittest.TestCase):
         self.assertEqual(len({*got}), 3)
         self.assertEqual(game.gold % 4, 0)  # so much for each of four levels
 
+    def test_a_writ_is_a_paper_that_says_how_far_they_are(self):
+        said = self.writs("Captain Rolf hands out writs: 3 goblins for 100 gold and 40 xp, 2 wolf pelts")
+        self.assertIn("a Book of Writs", said)
+        game, code = self.game(), self.code("GOBLINS")
+        self.assertEqual((game.carries("GOBLINS_WR"), game.carries(writbook.BOOK_TAG)), ([], []))
+        self.takes(game, "Goblins")
+        text = "Kill three goblins.\n\nGo to Captain Rolf in Millbrook when it is done. It pays 100 gold and 40 XP.\n\n"
+        self.assertEqual((game.carries("GOBLINS_WR"), len(game.carries(writbook.BOOK_TAG)), game.carries("WOLF_PELTS_WR")), ([f"{text}So far: 0 / 3 goblins."], 1, []))
+        game.hunts(code, 2)
+        self.assertEqual(game.carries("GOBLINS_WR"), [f"{text}So far: 2 / 3 goblins."])
+        game.hunts(code)
+        self.assertEqual(game.carries("GOBLINS_WR"), [f"{text}It is done: 3 / 3 goblins."])
+        game.talks("Captain Rolf", WORK, "I have killed three goblins.")
+        self.assertEqual((game.carries("GOBLINS_WR"), len(game.carries(writbook.BOOK_TAG)), game.gold), ([], 1, 100))
+
+    def test_nobody_can_drop_or_sell_them_and_the_book_can_be_used_for_ever(self):
+        self.writs("Captain Rolf hands out bounties: 3 goblins for 100 gold")
+        files = self.module.files()
+        paper, = (load_gff(data)[0] for name, data in files.items() if name.endswith(".uti") and str(load_gff(data)[0].get("Tag", "")) == "GOBLINS_WR")
+        book = load_gff(files["au_writ_book.uti"])[0]
+        for one in (paper, book):
+            self.assertEqual((int(one["Plot"]), int(one["Cursed"]), int(one["Identified"])), (1, 1, 1))
+        self.assertEqual(questing.name_of(paper), "Bounty: Goblins")
+        self.assertEqual([(int(one["PropertyName"]), int(one["Subtype"]), int(one["CostValue"])) for one in book["PropertiesList"]], [(15, 335, 13)])
+        self.assertNotIn("<CUSTOM", next(iter(paper["Description"].entries.values())))
+
+    def test_the_book_shows_all_of_them_anywhere_and_one_can_be_given_up_in_it(self):
+        self.writs("Captain Rolf hands out writs: 3 goblins for 100 gold, 2 trolls for 300 gold, for levels 1 to 9")
+        game, code = self.game(), self.code("GOBLINS")
+        self.takes(game, "Goblins")
+        self.takes(game, "Trolls")
+        game.hunts(code)
+        self.assertEqual(game.reads("Goblins")[-1], "Kill three goblins. Go to Captain Rolf in Millbrook when it is done. It pays 100 gold. So far: 1 / 3 goblins.")
+        self.assertEqual(game.reads("Goblins", "I give it up.", "No,")[-1], '"Goblins": what was done for it so far is lost. Is it to be given up?')
+        self.assertEqual(len(game.carries("GOBLINS_WR")), 1)
+        self.assertEqual(game.reads("Goblins", "I give it up.", "Yes")[-1], "It is struck out.")
+        self.assertEqual((game.at("GOBLINS"), game.carries("GOBLINS_WR"), len(game.carries("TROLLS_WR"))), (0, [], 1))
+        with self.assertRaisesRegex(AssertionError, "nobody can say"):
+            game.reads("Goblins")
+        game.hunts(self.code("TROLLS"), 2)
+        self.assertIn("It is done: 2 / 2 trolls.", game.reads("Trolls", "I go and hand it in.")[-1])
+        game.talks("Captain Rolf", WORK, "I have killed two trolls.")
+        self.assertEqual(game.reads(), ["Its pages are empty: you have no writ at the moment."])
+
+    def test_who_is_new_and_has_a_name_hands_them_out(self):
+        self.assertIn("Hilda in Millbrook hands out 1 bounty", self.writs("A hunter named Hilda offers bounties: 2 goblins for 100 gold", area="Millbrook"))
+        game = self.game()
+        self.assertEqual(game.talks("Hilda", "Do you have any bounties for me?", "What is the bounty", TAKE)[-1], "Good. Come back to me when it is done.")
+        self.assertIn("Hilda hands out no bounties any more", self.writs("Hilda hands out no more bounties"))
+
+    def test_what_is_lost_comes_again_and_blocks_nothing(self):
+        self.writs("Captain Rolf hands out writs: 3 goblins for 100 gold")
+        game, code = self.game(), self.code("GOBLINS")
+        self.takes(game, "Goblins")
+        game.beings[game.HERO]["items"] = []
+        game.hunts(code)
+        self.assertEqual((len(game.carries("GOBLINS_WR")), len(game.carries(writbook.BOOK_TAG))), (1, 1))
+        game.beings[game.HERO]["items"] = []
+        game.comes_in()
+        self.assertEqual((len(game.carries("GOBLINS_WR")), len(game.carries(writbook.BOOK_TAG))), (1, 1))
+        game.comes_in()
+        self.assertEqual((len(game.carries("GOBLINS_WR")), len(game.carries(writbook.BOOK_TAG))), (1, 1))
+
+    def test_who_has_no_room_leaves_nothing_on_the_ground(self):
+        self.writs("Captain Rolf hands out writs: 2 goblins for 100 gold")
+        game, code, given = self.game(), self.code("GOBLINS"), []
+        makes = game.CreateItemOnObject
+
+        def falls(code, who, *_):
+            it = makes(code, who)
+            game.beings[who]["items"].remove(it)
+            given.append(it)
+            return it
+        game.CreateItemOnObject = falls
+        gone = []
+        game.DestroyObject = lambda it, *_: gone.append(it)
+        self.takes(game, "Goblins")
+        self.assertTrue(given)
+        self.assertEqual(gone, given)
+        game.hunts(code, 2)
+        self.assertEqual(game.at("GOBLINS"), 20)
+
+    def test_without_things_to_carry(self):
+        said = self.writs("Captain Rolf hands out writs without items: 3 goblins for 100 gold")
+        self.assertIn("Nobody carries a paper or a book for them.", said)
+        game = self.game()
+        self.takes(game, "Goblins")
+        self.assertEqual(game.beings[game.HERO]["items"], [])
+        self.writs("Captain Rolf hands out writs with items")
+        game = self.game()
+        self.takes(game, "Goblins")
+        self.assertEqual((len(game.carries("GOBLINS_WR")), len(game.carries(writbook.BOOK_TAG))), (1, 1))
+        for words, rest, bare in (("Rolf hands out writs: 5 rats, without papers", "Rolf hands out writs: 5 rats", True), ("Rolf hands out writs with no items: 5 rats", "Rolf hands out writs: 5 rats", True),
+                                  ("Rolf hands out writs: 5 rats, with a book", "Rolf hands out writs: 5 rats, with a book", None), ("Rolf hands out writs: 5 rats, with a rare ring", "Rolf hands out writs: 5 rats, with a rare ring", None),
+                                  ("Rolf hands out writs: 5 rats, without a paper or a book. Ranks: Recruit, Scout", "Rolf hands out writs: 5 rats. Ranks: Recruit, Scout", True)):
+            self.assertEqual(writbook.said_of(words), (rest, bare), words)
+
+    def test_writs_of_before_work_without_a_paper(self):
+        self.writs("Captain Rolf hands out writs: 2 goblins for 100 gold")
+        game, code = self.game(), self.code("GOBLINS")
+        for name in [name for who, name in game.vars if who == game.module and (name.endswith("_PAPER") or name in ("AU_WRITS_BOOK", "AU_WRIT_GOBLINS_SAYS"))]:
+            del game.vars[game.module, name]
+        self.takes(game, "Goblins")
+        game.hunts(code, 2)
+        game.talks("Captain Rolf", WORK, "I have killed two goblins.")
+        self.assertEqual((game.gold, game.beings[game.HERO]["items"]), (100, []))
+
     def test_a_server_that_began_anew_knows_them_and_nobody_waits_for_its_calendar(self):
         self.writs("Captain Rolf hands out writs: 2 goblins for 100 gold, one a day")
         game, code = self.game(key="ABC"), self.code("GOBLINS")
@@ -362,7 +502,7 @@ class Played(unittest.TestCase):
         self.assertIn("hands out 3 writs", self.writs("Captain Rolf also hands out a writ: 2 trolls, for 500 gold"))
         self.writs("Captain Rolf hands out no more writs")
         files = self.module.files()
-        self.assertEqual([name for name, data in files.items() if re.search(rb"AU_WRIT|au_writ", data) and not name.startswith(("au_writ", "q_"))], [])
+        self.assertEqual([name for name, data in files.items() if re.search(rb"AU_WRIT|au_writ", data) and not name.startswith(("au_writ", "q_", "itempalcus"))], [])  # the blueprints stay in the palette, and nothing gives them to anybody
         self.assertEqual([name for name, data in files.items() if name.endswith(".utc") and (b"au_writ" in data or b"goblin_ear" in data)], [])  # nobody carries ears any more that nobody asks for
         self.assertIn("Nobody hands out writs", self.writs("which writs are there?"))
 

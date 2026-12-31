@@ -121,6 +121,9 @@ class Packing(unittest.TestCase):
         near(sway.nodes[1].tables["orientationkey"][1], 2, 0, 0, 1, 1.5)
         near(sway.nodes[1].tables["positionkey"][0], 0, 1, 2, 3)
 
+    def test_it_begins_with_the_mark_of_a_model_that_is_ready(self):
+        self.assertEqual(Look(self.ready("mill", node("trimesh", "w", "mill", "  bitmap a\n" + QUAD))).get("2I", 0), (4, 0))
+
     def test_each_corner_gets_its_light_and_each_face_its_neighbours(self):
         """What the game would have to work out each time"""
         look = Look(self.ready("box", node("trimesh", "hard", "box", "  bitmap a\n" + cube(2)) + node("trimesh", "round", "box", "  bitmap a\n" + cube(2, 1))))
@@ -281,6 +284,12 @@ class AsTheGames(unittest.TestCase):
         share = {what: right[what] / all_of[what] for what in all_of}
         for what, least in {"order": 0.7, "box": 0.95, "reach": 0.9, "neighbours": 0.95, "side": 0.995, "light": 0.94}.items():
             self.assertGreater(share[what], least, f"{what}: {share}")
+
+    def test_none_of_theirs_begins_with_nothing(self):
+        """Every number at the front of a file is held against theirs, also those that no reader looks at"""
+        begins = collections.Counter(Look(data).get("2I", 0) for name, data in GAME.items() if name.endswith(".mdl") and modelpack.is_ready(data) and len(data) > 300)
+        self.assertGreater(begins[modelpack.MARK, 0], 1000)
+        self.assertFalse([one for one in begins if not one[0]])
 
     def test_bones_and_movements_are_as_theirs(self):
         for name, theirs, ours in self.pairs(6, lambda look: any(look.one(at + 108) & 64 for at in look.nodes().values()) and look.data[180:184] != b"NULL" and not look.text(8, 64).startswith("c_wing")):

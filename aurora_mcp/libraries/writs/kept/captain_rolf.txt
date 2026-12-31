@@ -9,11 +9,11 @@ call: make_writs(what="the writ Goblins of the Old Crypt pays 300 gold")
 call: make_writs(what="which writs are there?")
 also: shown first, and made after a yes
 shows: writs jobs.TALKS, writs make_writs
-accepted: after update 383, 2026-12-27, 73de50ae: an old talk that nobody speaks any more no longer offers the writs
-accepted: after update 394, 2026-12-27, 22ff2202: the answer calls a room by the name of the wish now, such as Hall, and no longer Floor
 accepted: after update 638, 2026-12-30, e2414c5f: a wolf pelt in a quest looks like a fur of the shops and no longer like an arrow
 accepted: after update 655, 2026-12-30, 51758150: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
 accepted: after update 681, 2026-12-30, bc51b59f: a chamber is called Chamber in the plan, and no longer Floor after what lies on its ground
+accepted: after update 690, 2026-12-31, 96349185: each writ is a paper that players carry, and a Book of Writs lists all of theirs
+accepted: after update 690, 2026-12-31, 0f5b88e8: the Book of Writs lies among the books
 ---
 said 1
   - Made and saved: oldcrypt (Old Crypt), Keep, 12 x 12 tiles
@@ -60,6 +60,7 @@ said 4
   - For 4 players that is a fight for level 5, harder than level 3: somebody weaker would fit.
   - It begins anew 10 minutes after the last one is dead.
   - Captain Rolf in Millbrook hands out 4 writs, at most 3 for each player in 24 hours of the game. Players say "Do you have any writs for me?" to them.
+  - Whoever takes one gets it as a paper that says how far they are, and a Book of Writs: used anywhere it shows all of theirs, and one can be given up in it.
   - Ranks by writs done: Recruit (0), Trusted (3), Captain (10). Each one pays a tenth more.
   - - Goblins of the Old Crypt (GOBLINS_OF_THE_OLD): kill ten goblins in the Old Crypt. Levels 1 to 5. It pays 200 gold.
   - Those of the encounter in Old Crypt count, and they come again.
@@ -80,6 +81,7 @@ said 5
   - Captain Rolf still hands out writs in it. Players say "Do you have any writs for me?" to them.
 said 6
   - Captain Rolf in Millbrook hands out 4 writs, at most 3 for each player in 24 hours of the game. Players say "Do you have any writs for me?" to them.
+  - Whoever takes one gets it as a paper that says how far they are, and a Book of Writs: used anywhere it shows all of theirs, and one can be given up in it.
   - Ranks by writs done: Recruit (0), Trusted (3), Captain (10). Each one pays a tenth more.
   - - Goblins of the Old Crypt (GOBLINS_OF_THE_OLD): kill ten goblins in the Old Crypt. Levels 1 to 5. It pays 300 gold.
   - Those of the encounter in Old Crypt count, and they come again.
@@ -94,6 +96,73 @@ module
   au_barred.nss: as in libraries/life/scripts
   au_writ.nss and its like: 3 files, as in libraries/writs/scripts
     each: writ, writ_if, writ_inc
+  au_writ_book.dlg
+    | These are the writs that you have taken. Which one do you want to look at? (if au_writ_if is=held)
+    |   you: Goblins of the Old Crypt (if au_writ_if is=held writ=GOBLINS_OF_THE_OLD)
+    |     Kill ten goblins in the Old Crypt. Go to Captain Rolf in Millbrook when it is done. It pays <CUSTOM47110> gold. It is done: <CUSTOM47112>. (if au_writ_if is=done writ=GOBLINS_OF_THE_OLD)
+    |       you: I go and hand it in.
+    |       you: I give it up.
+    |         "Goblins of the Old Crypt": what was done for it so far is lost. Is it to be given up?
+    |           you: Yes, strike it out. (do au_writ does=drops writ=GOBLINS_OF_THE_OLD)
+    |             It is struck out.
+    |           you: No, I go on with it.
+    |     Kill ten goblins in the Old Crypt. Go to Captain Rolf in Millbrook when it is done. It pays <CUSTOM47110> gold. So far: <CUSTOM47112>.
+    |       you: I go on with it.
+    |       you: I give it up.
+    |         "Goblins of the Old Crypt": what was done for it so far is lost. Is it to be given up?
+    |           you: Yes, strike it out. (do au_writ does=drops writ=GOBLINS_OF_THE_OLD)
+    |             It is struck out.
+    |           you: No, I go on with it.
+    |   you: Wolf Pelts (if au_writ_if is=held writ=WOLF_PELTS)
+    |     Bring Captain Rolf four wolf pelts. Go to Captain Rolf in Millbrook when it is done. It pays <CUSTOM47110> gold and <CUSTOM47111> XP. It is done: <CUSTOM47112>. (if au_writ_if is=done writ=WOLF_PELTS)
+    |       you: I go and hand it in.
+    |       you: I give it up.
+    |         "Wolf Pelts": what was done for it so far is lost. Is it to be given up?
+    |           you: Yes, strike it out. (do au_writ does=drops writ=WOLF_PELTS)
+    |             It is struck out.
+    |           you: No, I go on with it.
+    |     Bring Captain Rolf four wolf pelts. Go to Captain Rolf in Millbrook when it is done. It pays <CUSTOM47110> gold and <CUSTOM47111> XP. So far: <CUSTOM47112>.
+    |       you: I go on with it.
+    |       you: I give it up.
+    |         "Wolf Pelts": what was done for it so far is lost. Is it to be given up?
+    |           you: Yes, strike it out. (do au_writ does=drops writ=WOLF_PELTS)
+    |             It is struck out.
+    |           you: No, I go on with it.
+    |   you: The Way to the Old Crypt (if au_writ_if is=held writ=WAY_TO_THE_OLD_CRYPT)
+    |     Go to the Old Crypt. Go to Captain Rolf in Millbrook when it is done. It pays <CUSTOM47110> gold and <CUSTOM47111> XP. It is done: <CUSTOM47112>. (if au_writ_if is=done writ=WAY_TO_THE_OLD_CRYPT)
+    |       you: I go and hand it in.
+    |       you: I give it up.
+    |         "The Way to the Old Crypt": what was done for it so far is lost. Is it to be given up?
+    |           you: Yes, strike it out. (do au_writ does=drops writ=WAY_TO_THE_OLD_CRYPT)
+    |             It is struck out.
+    |           you: No, I go on with it.
+    |     Go to the Old Crypt. Go to Captain Rolf in Millbrook when it is done. It pays <CUSTOM47110> gold and <CUSTOM47111> XP. So far: <CUSTOM47112>.
+    |       you: I go on with it.
+    |       you: I give it up.
+    |         "The Way to the Old Crypt": what was done for it so far is lost. Is it to be given up?
+    |           you: Yes, strike it out. (do au_writ does=drops writ=WAY_TO_THE_OLD_CRYPT)
+    |             It is struck out.
+    |           you: No, I go on with it.
+    |   you: Troll (if au_writ_if is=held writ=TROLL)
+    |     Kill the troll. Go to Captain Rolf in Millbrook when it is done. It pays <CUSTOM47110> gold, <CUSTOM47111> XP and a rare ring. It is done: <CUSTOM47112>. (if au_writ_if is=done writ=TROLL)
+    |       you: I go and hand it in.
+    |       you: I give it up.
+    |         "Troll": what was done for it so far is lost. Is it to be given up?
+    |           you: Yes, strike it out. (do au_writ does=drops writ=TROLL)
+    |             It is struck out.
+    |           you: No, I go on with it.
+    |     Kill the troll. Go to Captain Rolf in Millbrook when it is done. It pays <CUSTOM47110> gold, <CUSTOM47111> XP and a rare ring. So far: <CUSTOM47112>.
+    |       you: I go on with it.
+    |       you: I give it up.
+    |         "Troll": what was done for it so far is lost. Is it to be given up?
+    |           you: Yes, strike it out. (do au_writ does=drops writ=TROLL)
+    |             It is struck out.
+    |           you: No, I go on with it.
+    |   you: Close the book.
+    | Its pages are empty: you have no writ at the moment.
+    |   you: Close the book.
+  au_writ_book.uti: BaseItem 74, Cursed 1, DescIdentified "All that you have promised to do stands in it, and how far you are. Use it to look at a writ or to give one up.", Description "All that you have promised to do stands in it, and how far you are. Use it to look at a writ or to give one up.", Identified 1, LocalizedName "Book of Writs", ModelPart1 3, PaletteID 60, Plot 1, StackSize 1
+    PropertiesList 1: ChanceAppear 100, CostTable 3, CostValue 13, Param1 255, PropertyName 15, Subtype 335
   captain_rolf.dlg
     | Good day to you.
   captain_rolf.utc
@@ -160,8 +229,8 @@ module
     placeable x3_plc_torch003: at 44.6 32.2, 270°
     waypoint nw_waypoint001: at 6.8 54.4, 180°, Appearance 1, LocalizedName "POST_CAPTAIN_ROLF", Tag POST_CAPTAIN_ROLF
       VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
-  module.ifo: Mod_Entry_Area oldcrypt, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 115.00, Mod_Entry_Y 15.00, Mod_OnAcquirItem au_writ, Mod_OnClientEntr au_writ
-    VarTable: AU_NEXT_WRIT_GOT x2_mod_def_aqu, AU_NEXT_WRIT_IN x3_mod_def_enter, AU_RARITY_1 "600 in 1000, Common, white, from level 1, 10 % of the magic", AU_RARITY_2 "250 in 1000, Uncommon, green, from level 1, 25 % of the magic", AU_RARITY_3 "100 in 1000, Rare, blue, from level 3, 45 % of the magic", AU_RARITY_4 "40 in 1000, Epic, purple, from level 7, 70 % of the magic", AU_RARITY_5 "10 in 1000, Legendary, orange, from level 12, 100 % of the magic", AU_WRITER_ROLF "Captain Rolf", AU_WRITER_ROLF_HOURS 24, AU_WRITER_ROLF_MANY 3, AU_WRITER_ROLF_NOUN writs, AU_WRITER_ROLF_RANK_0_NAME Recruit, AU_WRITER_ROLF_RANK_1 3, AU_WRITER_ROLF_RANK_1_NAME Trusted, AU_WRITER_ROLF_RANK_2 10, AU_WRITER_ROLF_RANK_2_NAME Captain, AU_WRITS "WOLF_PELTS WAY_TO_THE_OLD_CRYPT TROLL GOBLINS_OF_THE_OLD", AU_WRIT_GOBLINS_OF_THE_OLD "Goblins of the Old Crypt", AU_WRIT_GOBLINS_OF_THE_OLD_1 10, AU_WRIT_GOBLINS_OF_THE_OLD_1_WHAT goblins, AU_WRIT_GOBLINS_OF_THE_OLD_BY ROLF, AU_WRIT_GOBLINS_OF_THE_OLD_GOLD 300, AU_WRIT_GOBLINS_OF_THE_OLD_HIGH 5, AU_WRIT_GOBLINS_OF_THE_OLD_LOW 1, AU_WRIT_GOBLINS_OF_THE_OLD_RANK 0, AU_WRIT_KEPT writs_on_paper, AU_WRIT_TROLL Troll, AU_WRIT_TROLL_1 1, AU_WRIT_TROLL_1_WHAT troll, AU_WRIT_TROLL_BY ROLF, AU_WRIT_TROLL_EACH 1, AU_WRIT_TROLL_GIVES "the_kings_excuse windloop seven_hundred_st", AU_WRIT_TROLL_GOLD 10, AU_WRIT_TROLL_HIGH 5, AU_WRIT_TROLL_LOW 1, AU_WRIT_TROLL_LUCK 100, AU_WRIT_TROLL_RANK 1, AU_WRIT_TROLL_XP 20, AU_WRIT_WAY_TO_THE_OLD_CRYPT "The Way to the Old Crypt", AU_WRIT_WAY_TO_THE_OLD_CRYPT_1 1, AU_WRIT_WAY_TO_THE_OLD_CRYPT_1_WHAT "the Old Crypt", AU_WRIT_WAY_TO_THE_OLD_CRYPT_BY ROLF, AU_WRIT_WAY_TO_THE_OLD_CRYPT_EACH 1, AU_WRIT_WAY_TO_THE_OLD_CRYPT_GOLD 12, AU_WRIT_WAY_TO_THE_OLD_CRYPT_HIGH 5, AU_WRIT_WAY_TO_THE_OLD_CRYPT_LOW 1, AU_WRIT_WAY_TO_THE_OLD_CRYPT_RANK 0, AU_WRIT_WAY_TO_THE_OLD_CRYPT_XP 25, AU_WRIT_WOLF_PELTS "Wolf Pelts", AU_WRIT_WOLF_PELTS_1 4, AU_WRIT_WOLF_PELTS_1_TAG WOLF_PELTS_IT, AU_WRIT_WOLF_PELTS_1_WHAT "wolf pelts", AU_WRIT_WOLF_PELTS_BY ROLF, AU_WRIT_WOLF_PELTS_EACH 1, AU_WRIT_WOLF_PELTS_GOLD 20, AU_WRIT_WOLF_PELTS_HIGH 5, AU_WRIT_WOLF_PELTS_LOW 1, AU_WRIT_WOLF_PELTS_RANK 0, AU_WRIT_WOLF_PELTS_XP 40
+  module.ifo: Mod_Entry_Area oldcrypt, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 115.00, Mod_Entry_Y 15.00, Mod_OnAcquirItem au_writ, Mod_OnActvtItem au_writ, Mod_OnClientEntr au_writ
+    VarTable: AU_NEXT_WRIT_GOT x2_mod_def_aqu, AU_NEXT_WRIT_IN x3_mod_def_enter, AU_NEXT_WRIT_USED x2_mod_def_act, AU_RARITY_1 "600 in 1000, Common, white, from level 1, 10 % of the magic", AU_RARITY_2 "250 in 1000, Uncommon, green, from level 1, 25 % of the magic", AU_RARITY_3 "100 in 1000, Rare, blue, from level 3, 45 % of the magic", AU_RARITY_4 "40 in 1000, Epic, purple, from level 7, 70 % of the magic", AU_RARITY_5 "10 in 1000, Legendary, orange, from level 12, 100 % of the magic", AU_WRITER_ROLF "Captain Rolf", AU_WRITER_ROLF_HOURS 24, AU_WRITER_ROLF_MANY 3, AU_WRITER_ROLF_NOUN writs, AU_WRITER_ROLF_RANK_0_NAME Recruit, AU_WRITER_ROLF_RANK_1 3, AU_WRITER_ROLF_RANK_1_NAME Trusted, AU_WRITER_ROLF_RANK_2 10, AU_WRITER_ROLF_RANK_2_NAME Captain, AU_WRITS "WOLF_PELTS WAY_TO_THE_OLD_CRYPT TROLL GOBLINS_OF_THE_OLD", AU_WRITS_BOOK au_writ_book, AU_WRIT_GOBLINS_OF_THE_OLD "Goblins of the Old Crypt", AU_WRIT_GOBLINS_OF_THE_OLD_1 10, AU_WRIT_GOBLINS_OF_THE_OLD_1_WHAT goblins, AU_WRIT_GOBLINS_OF_THE_OLD_BY ROLF, AU_WRIT_GOBLINS_OF_THE_OLD_GOLD 300, AU_WRIT_GOBLINS_OF_THE_OLD_HIGH 5, AU_WRIT_GOBLINS_OF_THE_OLD_LOW 1, AU_WRIT_GOBLINS_OF_THE_OLD_PAPER writ_goblins_of, AU_WRIT_GOBLINS_OF_THE_OLD_RANK 0, AU_WRIT_GOBLINS_OF_THE_OLD_SAYS "Kill ten goblins in the Old Crypt.\n\nGo to Captain Rolf in Millbrook when it is done. It pays <CUSTOM47110> gold.", AU_WRIT_KEPT writs_on_paper, AU_WRIT_TROLL Troll, AU_WRIT_TROLL_1 1, AU_WRIT_TROLL_1_WHAT troll, AU_WRIT_TROLL_BY ROLF, AU_WRIT_TROLL_EACH 1, AU_WRIT_TROLL_GIVES "the_kings_excuse windloop seven_hundred_st", AU_WRIT_TROLL_GOLD 10, AU_WRIT_TROLL_HIGH 5, AU_WRIT_TROLL_LOW 1, AU_WRIT_TROLL_LUCK 100, AU_WRIT_TROLL_PAPER writ_troll, AU_WRIT_TROLL_RANK 1, AU_WRIT_TROLL_SAYS "Kill the troll.\n\nGo to Captain Rolf in Millbrook when it is done. It pays <CUSTOM47110> gold, <CUSTOM47111> XP and a rare ring.", AU_WRIT_TROLL_XP 20, AU_WRIT_WAY_TO_THE_OLD_CRYPT "The Way to the Old Crypt", AU_WRIT_WAY_TO_THE_OLD_CRYPT_1 1, AU_WRIT_WAY_TO_THE_OLD_CRYPT_1_WHAT "the Old Crypt", AU_WRIT_WAY_TO_THE_OLD_CRYPT_BY ROLF, AU_WRIT_WAY_TO_THE_OLD_CRYPT_EACH 1, AU_WRIT_WAY_TO_THE_OLD_CRYPT_GOLD 12, AU_WRIT_WAY_TO_THE_OLD_CRYPT_HIGH 5, AU_WRIT_WAY_TO_THE_OLD_CRYPT_LOW 1, AU_WRIT_WAY_TO_THE_OLD_CRYPT_PAPER writ_the_way_to, AU_WRIT_WAY_TO_THE_OLD_CRYPT_RANK 0, AU_WRIT_WAY_TO_THE_OLD_CRYPT_SAYS "Go to the Old Crypt.\n\nGo to Captain Rolf in Millbrook when it is done. It pays <CUSTOM47110> gold and <CUSTOM47111> XP.", AU_WRIT_WAY_TO_THE_OLD_CRYPT_XP 25, AU_WRIT_WOLF_PELTS "Wolf Pelts", AU_WRIT_WOLF_PELTS_1 4, AU_WRIT_WOLF_PELTS_1_TAG WOLF_PELTS_IT, AU_WRIT_WOLF_PELTS_1_WHAT "wolf pelts", AU_WRIT_WOLF_PELTS_BY ROLF, AU_WRIT_WOLF_PELTS_EACH 1, AU_WRIT_WOLF_PELTS_GOLD 20, AU_WRIT_WOLF_PELTS_HIGH 5, AU_WRIT_WOLF_PELTS_LOW 1, AU_WRIT_WOLF_PELTS_PAPER writ_wolf_pelts, AU_WRIT_WOLF_PELTS_RANK 0, AU_WRIT_WOLF_PELTS_SAYS "Bring Captain Rolf four wolf pelts.\n\nGo to Captain Rolf in Millbrook when it is done. It pays <CUSTOM47110> gold and <CUSTOM47111> XP.", AU_WRIT_WOLF_PELTS_XP 40
   module.jrl
     Categories 0: Name "Goblins of the Old Crypt", Picture 65535, Priority 2, Tag GOBLINS_OF_THE_OLD
       EntryList 0: ID 10, Text "Captain Rolf in Millbrook pays for this: kill ten goblins in the Old Crypt."
@@ -477,3 +546,7 @@ module
     PropertiesList 1: ChanceAppear 100, CostTable 1, CostValue 1, Param1 255, Subtype 1
     PropertiesList 2: ChanceAppear 100, CostTable 1, CostValue 1, Param1 255, PropertyName 41, Subtype 3
     VarTable: AU_LEVEL 3, AU_RARE_TALE river, AU_RARE_THEME wind, AU_RARITY 3, AU_RARITY_NAME Rare
+  writ_goblins_of.uti: BaseItem 29, Cursed 1, DescIdentified "Kill ten goblins in the Old Crypt.\n\nGo to Captain Rolf in Millbrook when it is done. It pays 300 gold.", Description "Kill ten goblins in the Old Crypt.\n\nGo to Captain Rolf in Millbrook when it is done. It pays 300 gold.", Identified 1, LocalizedName "Writ: Goblins of the Old Crypt", ModelPart1 44, PaletteID 23, Plot 1, StackSize 1, Tag GOBLINS_OF_THE_OLD_WR
+  writ_the_way_to.uti: BaseItem 29, Cursed 1, DescIdentified "Go to the Old Crypt.\n\nGo to Captain Rolf in Millbrook when it is done. It pays 12 gold for each level and 25 XP for each level.", Description "Go to the Old Crypt.\n\nGo to Captain Rolf in Millbrook when it is done. It pays 12 gold for each level and 25 XP for each level.", Identified 1, LocalizedName "Writ: The Way to the Old Crypt", ModelPart1 44, PaletteID 23, Plot 1, StackSize 1, Tag WAY_TO_THE_OLD_CRYPT_WR
+  writ_troll.uti: BaseItem 29, Cursed 1, DescIdentified "Kill the troll.\n\nGo to Captain Rolf in Millbrook when it is done. It pays 10 gold for each level, 20 XP for each level and a rare ring.", Description "Kill the troll.\n\nGo to Captain Rolf in Millbrook when it is done. It pays 10 gold for each level, 20 XP for each level and a rare ring.", Identified 1, LocalizedName "Writ: Troll", ModelPart1 44, PaletteID 23, Plot 1, StackSize 1, Tag TROLL_WR
+  writ_wolf_pelts.uti: BaseItem 29, Cursed 1, DescIdentified "Bring Captain Rolf four wolf pelts.\n\nGo to Captain Rolf in Millbrook when it is done. It pays 20 gold for each level and 40 XP for each level.", Description "Bring Captain Rolf four wolf pelts.\n\nGo to Captain Rolf in Millbrook when it is done. It pays 20 gold for each level and 40 XP for each level.", Identified 1, LocalizedName "Writ: Wolf Pelts", ModelPart1 44, PaletteID 23, Plot 1, StackSize 1, Tag WOLF_PELTS_WR

@@ -428,7 +428,7 @@ void main()
 
 LATER = [("void", "SetTransitionTarget(object,object) SetWeather(object,int)"), ("object", "GetTransitionTarget(object)"),
          ("void", "ActionInteractObject(object) SetCameraFacing(float,float=-1.0,float=-1.0,int=0) SetCameraLimits(object,float=-1.0,float=-1.0,float=-1.0,float=-1.0) SetCutsceneMode(object,int=TRUE,int=FALSE) SqlBindFloat(sqlquery,string,float) SqlBindInt(sqlquery,string,int)"),
-         ("int", "GetPlayerBuildVersionMajor(object) GetPlayerBuildVersionMinor(object)"), ("void", 'ReplaceObjectAnimation(object,string,string="")')]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
+         ("int", "GetPlayerBuildVersionMajor(object) GetPlayerBuildVersionMinor(object)"), ("void", 'ReplaceObjectAnimation(object,string,string="") SetDescription(object,string="",int=TRUE)')]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
 
 
 def functions():
