@@ -4661,9 +4661,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   "between two" the pillars come beside the altar, and if they are named first, both come in one call, for neither has a place before the other is there. "On the table" put a candle on each of six tables: that is right for
   "candles", and "a candle" is one now, on the table that was made last. Tests: `test_it_is_what_was_spoken_of_before`, `test_what_a_table_is_told_to_have_stands_on_it`, `test_between_two_of_them`,
   `test_one_candle_on_the_table_is_one`.
-- **"Barrels before the inn": "nobody and nothing there is known as the inn"** (`rooms/housing.py`: `spots_at`, `AT_HOUSE`): a house is a part of the ground, and `furnish` only knew "beside" for it. "Before", "outside" and "at the door
-  of" are both sides of its door now, and the garden of a house is behind it. A cart comes from `make_thing`, which knows "in front of" and "beside" alone, so the call says one of these. "Outside the village" is no such place, and
-  from inside of the inn nobody can check what stands outside. Tests: `test_before_and_behind_one_house`, `test_outside_a_house`, `test_a_cart_of_our_own_stands_before_the_house_too`.
+- **"Barrels before the inn": "nobody and nothing there is known as the inn"** (`onground.py`: `spots_at`, `AT_HOUSE`): a house is a part of the ground, and `furnish` only knew "beside" for it. "Before", "outside" and "at the door
+  of" are both sides of its door now, and the garden of a house is behind it. "Outside the village" is no such place, and
+  from inside of the inn nobody can check what stands outside. Tests: `test_before_and_behind_one_house`, `test_outside_a_house`.
+- **"A cart in front of the inn" stood beside it, and the check was content** (`jobs.py`: `at_the_house`; `onground.py`: `on_that_side`): `make_thing` looked for room at any wall of a house, whatever word was said, and
+  the check asked for 5 m alone. The words become a spot now, as those of a path do: before the house is where its door is, behind it and in its garden is the other side, and something wide gets the spots further out if those
+  at the wall are taken. The check asks for the side that was named. A house without a door has none, and there every side will do. Tests: `test_before_the_inn_is_before_its_door`, `test_outside_a_house`,
+  `test_a_cart_of_our_own_stands_before_the_house_too`.
 - **A bed "in the corner" stood 7 m from it** (`rooms/interiors.py`; `arrange.py`: `near_to`): what finds no free corner goes to a wall close to one, and that was always the same one. In a castle hall statues stand there. Any of the
   four will do now, unless a side was named. Test: `test_a_bed_takes_the_corner_that_has_room`.
 - **"A statue of a lion at the far end" was looked for as "of a lion"** (`levels/depths.py`: `lies`): what a statue shows is a demand of its own, and it stands nearer to the place than the statue. Whoever looks for the thing right before

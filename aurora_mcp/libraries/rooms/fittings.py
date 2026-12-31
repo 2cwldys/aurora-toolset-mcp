@@ -35,7 +35,7 @@ SHOWS = re.compile(r"(?:of|showing|depicting)\s", re.I)
 SITS_BEHIND = re.compile(r"\bbehind\s+(?P<thing>an?\s+(?:(?!(?:and|of|with|or)\b)[a-z-]+\s+){0,2}(?:tables?|desks?))\b", re.I)
 TURNED = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)\s*(?P<at>(?:{furniture.NEXT_TO}|on|upon|beside|by|next to|near|close to|around|behind|in front of|before|under|above|over)\s+(?:the|an?|his|her|its|their)\s+(?P<what>(?:[a-z'’-]+\s+)?[\w'’-]+))\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "Above the fireplace hangs a portrait"
 FOUGHT_OVER = re.compile(r"\b(?:fight|squabbl|quarrel|bicker)(?:e?s|ing|e)?\s+over\s+$", re.I)  # "two beggars quarrel over a loaf": it belongs to what they do
-STRUNG = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)(?P<at>{housing.BETWEEN.pattern}|{housing.BEFORE.pattern}|{onground.bare(onground.BY)}|{onground.bare(onground.IN)}|{onground.bare(housing.AT_HOUSE)}|{onground.bare(housing.BY_HOUSE)})\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "Between the houses hang garlands"
+STRUNG = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)(?P<at>{housing.BETWEEN.pattern}|{housing.BEFORE.pattern}|{onground.bare(onground.BY)}|{onground.bare(onground.IN)}|{onground.bare(onground.AT_HOUSE)}|{onground.bare(onground.BY_HOUSE)})\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "Between the houses hang garlands"
 APART = {"on": 1.8, "upon": 1.8, "under": 2.5, "above": 2.5, "over": 2.5}  # meters. All else is near when it is
 NEAR = 5
 EATEN = r"stew|steak|soup|chicken|turkey|vegetables|sausages?|ham|fish"  # a plate with stew is called a plate, but there is food on it
@@ -161,10 +161,10 @@ def hears(wish, so_far=()):
         place = AT.match(wish, till)
         place = None if place and (onground.BY.match(wish, till) or HIM.match(place[2]) or furniture.part_of(place[0]) in ("left", "right")) else place  # who "him" is, a sentence before said
         what = words if not place else re.sub(r"\s+in\s+an?\s+(?:wide\s+|half\s+)?(?:circle|ring)(?=\s)", "", said(place.end()), flags=re.I)
-        hung = None if no else housing.BEFORE.match(wish, till) or None if place else next((hit for one in (housing.BETWEEN, housing.BEFORE, onground.BY, onground.IN, housing.AT_HOUSE) if (hit := one.match(wish, till))), None) or STRUNG.search(wish[:begin])
+        hung = None if no else housing.BEFORE.match(wish, till) or None if place else next((hit for one in (housing.BETWEEN, housing.BEFORE, onground.BY, onground.IN, onground.AT_HOUSE) if (hit := one.match(wish, till))), None) or STRUNG.search(wish[:begin])
         if hung:  # "lanterns hang between the houses"
             its = hung[0] if hung.start() == till else hung["at"]
-            shift = by.start("how") if (by := onground.BY.match(its) or onground.IN.match(its) or housing.AT_HOUSE.match(its)) else re.search(r"(?:in )?between|from house|before|in front of|outside|at the door", its, re.I).start()
+            shift = by.start("how") if (by := onground.BY.match(its) or onground.IN.match(its) or onground.AT_HOUSE.match(its)) else re.search(r"(?:in )?between|from house|before|in front of|outside|at the door", its, re.I).start()
             where, begins = its[shift:], (hung.start() if hung.start() == till else hung.start("at")) + shift
             how = f'furnish(area="AREA", what="{words} {where[0].lower()}{where[1:]}")'
             out += [Demand(words, "thing", demands.number(words, wish[start:end].lower()), start=begin, how=f'{how}\nfurnish(area="AREA", what="{words}")\nmake_thing(what="{words}", area="AREA")'), Demand(where, "thing", about=words, start=begins, how=how)]
@@ -363,10 +363,10 @@ def thing_checked(demand, plan, files, areas):
         if its and (two := BETWEEN_TWO.fullmatch(demand.words)):
             pair, those = items_like(two["two"]), [(area, item) for area, item in items if its(item)]
             return (THERE, "") if any(on_both_sides(item, [other for where, other in items if where == area and pair(other)]) for area, item in those) else (WRONG, "it does not stand between two of them") if those else (MISSING, f"no {demand.about} there")
-        if its and (house := housing.AT_HOUSE.fullmatch(demand.words)):  # "outside the inn", seen from inside of it, nobody can tell
+        if its and (house := onground.AT_HOUSE.fullmatch(demand.words)):  # "outside the inn", seen from inside of it, nobody can tell
             homes = [(area, one) for area, one in demands.meant(house["who"], files, areas) if one.get("Building")]
             those = [(area, item) for area, item in items if its(item)]
-            return None if not homes or not those else (THERE, "") if any(area == where and onground.from_building(one, item.at) <= NEAR for area, item in those for where, one in homes) else (WRONG, "it stands somewhere else")
+            return None if not homes or not those else (THERE, "") if any(area == where and onground.from_building(one, item.at) <= NEAR and onground.on_that_side(plan, area, one, house["how"], item.at) for area, item in those for where, one in homes) else (WRONG, "it stands somewhere else")
         if its and its_spots:
             open_air = [area for area in areas if f"{area}.are" in files and not plan.tileset(area).interior]
             spots = [(area, spot) for area in open_air for spot in its_spots(plan, area)]
@@ -385,7 +385,7 @@ def thing_checked(demand, plan, files, areas):
         others = [(area, Item(entry)) for area, entry in demands.meant(place[2], files, areas)]
         if not there or not others:
             return MISSING, f"no {(demand.about if not there else place[2])} there"
-        good = any(area == where and item.entry is not one.entry and (at_the_back(item, one, plan, area) if how == "behind" and ("XOrientation" in one.entry or "Bearing" in one.entry) and item.roles & {*interiors.HANGING} else (onground.from_building(one.entry, item.at) if one.entry.get("Building") else math.dist(item.at, one.at)) <= most) and (how not in ("on", "upon") or item.up > one.up + 0.2) for area, item in there for where, one in others)
+        good = any(area == where and item.entry is not one.entry and (at_the_back(item, one, plan, area) if how == "behind" and ("XOrientation" in one.entry or "Bearing" in one.entry) and item.roles & {*interiors.HANGING} else ((onground.from_building(one.entry, item.at) if onground.on_that_side(plan, area, one.entry, how, item.at) else math.inf) if one.entry.get("Building") else math.dist(item.at, one.at)) <= most) and (how not in ("on", "upon") or item.up > one.up + 0.2) for area, item in there for where, one in others)
         return (THERE, "") if good else (WRONG, "it stands somewhere else")
     wanted = demands.LEAVE_OUT.sub("", re.sub(r"^(?:no|without(?: any)?)\s+", "", demand.words, flags=re.I))
     plain = wanted[:hit.start()] if (hit := madeof.BEHIND.search(wanted)) and madeof.named(wanted) else wanted  # "a bench made of stone" is a bench, and no stone
@@ -465,7 +465,7 @@ def bound(wish, some):
             its = next((other for begin, end in ((here, min(one.start, hit.start("at"))), (last, here)) for other in things if begin <= other.start and other.end <= end), None)
             its = it.get(its, its)
             if its is None and any(other.kind == "area" for other in some):  # "a village with a church. Before it stands a well"
-                its = next((other for begin, end in ((here, min(one.start, hit.start("at"))), (last, here)) for other in some if other.kind == "room" and other.many == 1 and re.search(rf"\b{housing.A_HOUSE}$", other.words, re.I) and begin <= other.start and other.end <= end), None)
+                its = next((other for begin, end in ((here, min(one.start, hit.start("at"))), (last, here)) for other in some if other.kind == "room" and other.many == 1 and re.search(rf"\b{onground.A_HOUSE}$", other.words, re.I) and begin <= other.start and other.end <= end), None)
             if its and its.many == 1:
                 it[one] = its
                 out += stands_so(one, f"{hit['at'][:-2].strip().lower()} {is_called(its.words)}", Demand(hit["at"], "thing", start=hit.start("at")))
@@ -504,17 +504,15 @@ def settles(wish, some):
     for one in some:
         hit = None
         if one.kind == "thing" and one.many and not one.about and one.start >= 0 and re.match(r"(?:make_thing|furnish)\(", one.how):
-            near = lambda at: onground.BY.match(wish, at) or onground.IN.match(wish, at) or housing.AT_HOUSE.match(wish, at) or housing.BY_HOUSE.match(wish, at)
+            near = lambda at: onground.BY.match(wish, at) or onground.IN.match(wish, at) or onground.AT_HOUSE.match(wish, at) or onground.BY_HOUSE.match(wish, at)
             hit = near(furniture.past_list(wish, one.start, one.end))
             if not hit and (before := STRUNG.search(wish[:one.start])):  # "By the path stands a cart"
                 hit = near(before.start("at"))
         whole = hit and wish[hit.start("how"):hit.end()]
         if hit and not any(other.start <= hit.start("how") < other.end for other in some if other.kind and other.kind != "land" and not (other.kind == "thing" and other.about not in ("", one.words) and other.words == whole)):
-            where = where_of = whole
-            if hit.re in (housing.AT_HOUSE, housing.BY_HOUSE) and one.how.startswith("make_thing("):  # it knows these two ways
-                where_of = f"{'beside' if re.match(r'in the|be(?:hind|side)|next|near|by', hit['how'], re.I) else 'in front of'} {hit['who']}"
+            where = whole
             land = [*land, (hit.start("how"), hit.end())]
-            how = re.sub(rf'(?m)^((?:make_thing|furnish)\([^\n]*?what="[^"\n]+)(?<!{re.escape(where_of)})"', lambda call: f'{call[1]} {where_of[0].lower()}{where_of[1:]}"', one.how, flags=re.I)
+            how = re.sub(rf'(?m)^((?:make_thing|furnish)\([^\n]*?what="[^"\n]+)(?<!{re.escape(where)})"', lambda call: f'{call[1]} {where[0].lower()}{where[1:]}"', one.how, flags=re.I)
             some = [other for other in some if other.kind or not hit.start() <= other.start < hit.end()]  # what nobody had heard of it
             one = one._replace(how=how)
             out.append(Demand(where, "thing", about=one.words, start=hit.start("how"), place=one.place, how=how))

@@ -6,6 +6,7 @@ import re
 
 import terrain
 import walk
+from module_check import load_gff
 from terrain import TILE
 
 ROADS, STREAMS, LAKES = r"(?:foot ?)?paths?|roads?|roadside|wayside|streets?|lanes?|trails?", r"streams?|brooks?|creeks?|rivers?", r"water|waterside|lakes?|ponds?|pools?|sea|shores?|banks?"
@@ -104,6 +105,54 @@ def around_it(ground, middle, covers, small):
     out = [(round(middle[0] + dx * r, 1), round(middle[1] + dy * r, 1), r) for dx, dy in TURNS if (r := next((r for r in far if ground.stands(middle[0] + dx * r, middle[1] + dy * r)), None))]
     near = min((r for *_, r in out), default=0)
     return [(x, y) for x, y, r in sorted(out, key=lambda one: one[2]) if r <= near + 2]
+
+
+NO_HOUSE = re.compile(r"\b(?:wells?|fountain|bridge|boat|ship|cave|field|garden|graveyard|camp|wagon|cart|exit|road|stream|market|stall)\b", re.I)
+
+
+def front_of(plan, area, covers):
+    """The door of the building on these tiles, and the way in which one comes out: ((x, y), (1, 0)), or None if it has none"""
+    doors = [(float(one["X"]), float(one["Y"])) for one in load_gff(plan.drv.check.files()[f"{area}.git"])[0].get("Door List") or ()]
+    those = [(x, y) for x, y in doors if (int(x // TILE), int(y // TILE)) in {tuple(cell) for cell in covers}]
+    if not those:
+        return None
+    x, y = those[0]
+    at = (sum(x for x, _ in covers) / len(covers) + 0.5) * TILE, (sum(y for _, y in covers) / len(covers) + 0.5) * TILE
+    return (x, y), ((math.copysign(1, x - at[0]), 0) if abs(x - at[0]) > abs(y - at[1]) else (0, math.copysign(1, y - at[1])))
+
+
+def by_the_door(front, aside, far=1.6):
+    """[(x, y)] on both sides of a door: so far aside of it, and so far before it"""
+    (x, y), ahead = front
+    return [(round(x + far * ahead[0] + side * aside * ahead[1], 1), round(y + far * ahead[1] + side * aside * ahead[0], 1)) for side in (-1, 1)]
+
+
+A_HOUSE = r"(?:inns?|taverns?|houses?|cottages?|huts?|temples?|church(?:es)?|chapels?|cathedral|castle|keep|towers?|(?:wind|water)?mills?|smith(?:y|ies)|forges?|shops?|stores?|bakery|barns?|stables?|farm(?:house)?s?|manor|mansion|villa|palace|school|barracks|town hall|guild ?hall|monastery|abbey)"
+AT_HOUSE = re.compile(rf"\s*\b(?:hangs?|stands?|burns?|lies?|lie|are|is)?\s*(?P<how>outside(?: of)?|at the doors? of|in the (?:(?!(?:middle|corner)\b)[a-z]+ )?(?:gardens?|(?:back|court)?yards?) (?:of|behind|beside))\s+(?P<who>(?:the|an?|his|her|its|their)\s+(?:[\w'’-]+\s+){{0,2}}?{A_HOUSE})(?![\w'’-])(?!\s*['’]|\s+(?:door|gate|wall|yard|garden)s?\b)", re.I)  # "barrels outside the inn"
+
+
+BY_HOUSE = re.compile(rf"\s*\b(?:hangs?|stands?|burns?|lies?|lie|are|is)?\s*(?P<how>before|in front of|behind|beside|next to|near|by)\s+(?P<who>(?:the|an?|his|her|its|their)\s+(?:[\w'’-]+\s+){{0,2}}?{A_HOUSE})(?![\w'’-])(?!\s*['’]|\s+(?:door|gate|wall|yard|garden)s?\b)", re.I)
+
+
+def spots_at(plan, area, one, how):
+    """[(x, y)] for what shall be before a building, behind it or beside it. one: its entry, see homes.py"""
+    around = around_it(ground_of(plan, area), (one["X"], one["Y"]), one["Covers"], bool(NO_HOUSE.search(one["Tag"])))
+    if re.match(r"by|beside|next to|near|around", how, re.I) or not (front := front_of(plan, area, one["Covers"])):
+        return around
+    (x, y), (ahead, up) = front
+    if re.match(r"in the|behind", how, re.I):  # a garden is behind the house, where nobody comes out
+        return sorted(around, key=lambda spot: (spot[0] - x) * ahead + (spot[1] - y) * up)
+    return [spot for far in (1.6, 2.9) for aside in (2.0, 3.2, 4.4) for spot in by_the_door(front, aside, far)]
+
+
+def on_that_side(plan, area, one, how, at):
+    """Whether a spot is on the side of a building that these words name: "before" is where its door is, and "behind" is not"""
+    if not (front := front_of(plan, area, one["Covers"])):
+        return True
+    (x, y), (ahead, up) = front
+    if re.match(r"before|in front|at the door", how, re.I):
+        return (at[0] - x) * ahead + (at[1] - y) * up > -0.5
+    return not re.match(r"behind|in the", how, re.I) or (at[0] - one["X"]) * ahead + (at[1] - one["Y"]) * up < 0
 
 
 def from_building(entry, at):

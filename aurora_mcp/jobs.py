@@ -1861,10 +1861,12 @@ class Jobs:
         return [(x, y, 0.0 if at is None else math.degrees(math.atan2(x - at[0], at[1] - y)) % 360) for x, y in beside for at in (middle(x, y),)], down
 
     def on_the_ground(self, area, sentence):
-        """"A statue in the stream" -> ("A statue at 75, 57", ""), and so by a path or a lake. For a lake, in which nobody can stand, a spot at its shore and what to say of that. As it was if nobody speaks of
+        """"A statue in the stream" -> ("A statue at 75, 57", ""), and so by a path or a lake, and before or behind a house. For a lake, in which nobody can stand, a spot at its shore and what to say of that. As it was if nobody speaks of
         such ground, if none is there, or if it is only on a picture"""
         said = roomsense.unspoken(sentence)
         hit = onground.IN.search(said) or onground.BY.search(said)
+        if not hit and (house := onground.AT_HOUSE.search(said) or onground.BY_HOUSE.search(said)) and self.is_outside(area) and (spot := self.at_the_house(area, house)):
+            return f"{sentence[:house.start()].rstrip()} at {spot[0]:g}, {spot[1]:g}{sentence[house.end():]}", ""
         if not hit or not self.is_outside(area) or any(start <= hit.start() <= end + 1 for start, end in furniture.on_pictures(said)):
             return sentence, ""
         ground, inside, told = self.ground(area), hit.re is onground.IN, ""
@@ -1873,6 +1875,17 @@ class Jobs:
         if not spot and inside and (spot := free(onground.beside(self, area, onground.BY.search("by the water")))):
             told = f"NOT {hit['how'].strip()}: the water here is too deep to stand in, so it is at the shore"
         return (f"{sentence[:hit.start()].rstrip()} at {spot[0]:g}, {spot[1]:g}{sentence[hit.end():]}", told) if spot else (sentence, "")
+
+    def at_the_house(self, area, hit):
+        """A free spot before the inn or behind it, as far from its wall as a cart needs -> (x, y), or None: "beside" it has more sides, and there is none if no such building stands there"""
+        if re.match(r"beside|next to|near|by", hit["how"], re.I) or not (those := self.called_so(area, hit["who"], [(one["name"], one["covers"]) for one in self.standing(area)])):
+            return None
+        (name, covers), ground = those[0], self.ground(area)
+        one = {"Tag": name, "Covers": covers, "X": (sum(x for x, _ in covers) / len(covers) + 0.5) * TILE, "Y": (sum(y for _, y in covers) / len(covers) + 0.5) * TILE}
+        stands = onground.ground_of(self, area).stands
+        spots = [(round(x + a, 1), round(y + b, 1)) for x, y in onground.spots_at(self, area, one, hit["how"]) for a, b in ((0, 0), *((a * far, b * far) for far in (1, 2.5, 4) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))))]
+        good = [at for at in spots if onground.on_that_side(self, area, one, hit["how"], at) and onground.from_building(one, at) < 5 and stands(*at) and all(walk.away(thing, *at) >= 1.5 for thing in ground.things if min(thing[3][2] - thing[3][0], thing[3][3] - thing[3][1]) < TILE - 1)]
+        return next((at for at in good if all(stands(at[0] + a, at[1] + b) for a in (-1.5, 0, 1.5) for b in (-1.5, 0, 1.5))), good[0] if good else None)
 
     def woods(self, area):
         """Where the trees begin, in meters, what is nearest to the middle of the area first: for "at the edge of the wood". A spot lies on open ground, two steps before a tile that shows trees.
