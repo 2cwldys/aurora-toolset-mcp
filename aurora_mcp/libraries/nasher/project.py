@@ -97,7 +97,7 @@ def made(folder, bench):
     place = gitfolder.place_of(folder, module, True)
     with open(module, "rb") as file:
         told = gitfolder.saved(module, modfile.read(file).files, place)
-    return f"{told}\nIts nasher.cfg has one target, \"default\": {module.stem.removesuffix('_agent')}.mod. use_nasher(\"pack\") builds it, use_nasher(\"add a target rules: rules.hak from src/rules/**\") adds one."
+    return f"{told}\nIts nasher.cfg has one target, \"default\": {module.stem.removesuffix('_agent')}.mod. use_nasher(\"pack\") builds it, use_nasher(\"add a target rules: rules.hak from src/rules\") adds one."
 
 
 def config(there):
@@ -110,8 +110,9 @@ def added(there, name, file, sources):
     if re.search(rf'(?m)^\s*name\s*=\s*"{re.escape(name)}"', text):
         raise ValueError(f"There is a target {name} already. Nothing was written.")
     patterns = [one.strip().strip("\"'").replace("\\", "/") for one in re.split(r"\s*(?:;|\band\b|,(?![^{]*\}))\s*", sources) if one.strip()]
+    patterns = [one if re.search(r"[*?{]|\.\w+$", one) else f"{one.rstrip('/')}/**" for one in patterns]  # "from src/rules" is all that lies there
     if odd := [one for one in patterns if FULL.match(one) or ".." in one.split("/") or '"' in one]:
-        raise ValueError(f"{odd[0]} lies outside of the project. A target takes files from its own folder, such as src/rules/**. Nothing was written.")
+        raise ValueError(f"{odd[0]} lies outside of the project. A target takes files from its own folder, such as src/rules. Nothing was written.")
     lines = ["", "[target]", f'name = "{name}"', f'file = "{file.strip()}"', "", "  [target.sources]", *(f'  include = "{one}"' for one in patterns)]
     (there / "nasher.cfg").write_text(text.rstrip() + "\n" + "\n".join(lines) + "\n", "utf-8", newline="\n")
     some = sorted({path for one in patterns for path in there.glob(one if "{" not in one else one.split("{")[0] + "*") if path.is_file()})

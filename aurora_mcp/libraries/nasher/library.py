@@ -16,7 +16,7 @@ here = Library(
 def use_nasher(what: str, folder: str = ""):
     """nasher, which builds a module out of a folder of text files, and the programs of neverwinter.nim.
 
-    what: "make a project of my module", "targets", "compile", "pack", "pack haks", "unpack", "unpack D:\\\\their.mod", "install", "add a target rules: rules.hak from src/rules/**", "help pack",
+    what: "make a project of my module", "targets", "compile", "pack", "pack haks", "unpack", "unpack D:\\\\their.mod", "install", "add a target rules: rules.hak from src/rules", "help pack",
     or a program with its words: "nwn_gff -i area.are -k json".
     folder: the project, where its nasher.cfg lies. Empty: that of the open module.
     pack writes the file into the project, install copies it to the game's folder too. A file that is there already is replaced only with "over it" in what: ask the user first.

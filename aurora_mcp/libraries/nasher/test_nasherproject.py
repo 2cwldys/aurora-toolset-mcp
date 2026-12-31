@@ -152,7 +152,7 @@ class Projects(unittest.TestCase):
         self.assertRegex(said, "The target scripts is in")
         text = (self.there / "nasher.cfg").read_text("utf-8")
         self.assertTrue(text.startswith(CONFIG.rstrip()))
-        self.assertEqual(re.findall(r'include = "(.+)"', text)[1:], ["src/**/*.{nss,ncs}", "src/more", "extra/*"])
+        self.assertEqual(re.findall(r'include = "(.+)"', text)[1:], ["src/**/*.{nss,ncs}", "src/more/**", "extra/*"])
         self.assertEqual([name for name, _ in project.targets(text)], ["default", "Rules", "scripts"])
         for wrong, why in (("add a target scripts: b.hak from src/*", "already"), ("add a target b: b.hak from ../src/*", "outside")):
             with self.subTest(wrong), self.assertRaisesRegex(ValueError, why):

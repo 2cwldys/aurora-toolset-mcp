@@ -16,7 +16,7 @@
 |---|---|
 | *"Make a nasher project of my module"* | A folder with all of it, and a `nasher.cfg` that says what is built |
 | *"Which targets does it have?"* | A list of what the project can build |
-| *"Add a target rules: rules.hak from src/rules/\*\*"* | The same folder now also gives a hak |
+| *"Add a target rules: rules.hak from src/rules"* | The same folder now also gives a hak |
 | *"Pack it with nasher"* | The scripts are compiled, and the module is built into the folder |
 | *"Install it"* | It also goes to where the game looks for modules |
 | *"Unpack D:\their.mod into the project"* | What a friend sent you comes into the folder, file by file |
@@ -67,7 +67,7 @@ nasher and neverwinter.nim lie in [submodules](../../../../submodules) as their 
 
 ## For agents
 
-- `use_nasher("make a project of my module")`, `use_nasher("targets")`, `use_nasher("add a target rules: rules.hak from src/rules/**")`, `use_nasher("pack rules")`
+- `use_nasher("make a project of my module")`, `use_nasher("targets")`, `use_nasher("add a target rules: rules.hak from src/rules")`, `use_nasher("pack rules")`
 - `use_nasher("unpack D:\\their.mod", folder="D:\\repo")`. The answer names what is new and what has changed in the folder: tell the user that, not only that it is done.
 - `use_nasher("install over it")` only after the user said that the old file may go.
 - `use_nasher("nwn_erf --help")` runs a program of neverwinter.nim with its own words.

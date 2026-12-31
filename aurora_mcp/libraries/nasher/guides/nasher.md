@@ -9,7 +9,7 @@ With `folder="D:\\repo"` it is that folder, and so is a project that somebody el
 | what | What happens |
 |---|---|
 | "targets" | Lists what the project can build, and from which files |
-| "add a target rules: rules.hak from src/rules/**" | One more target at the end of nasher.cfg. All else in it stays |
+| "add a target rules: rules.hak from src/rules" | One more target at the end of nasher.cfg. All else in it stays |
 | "compile" | Compiles the scripts that are new or changed, with the compiler of neverwinter.nim. Faults come with file and line |
 | "pack", "pack rules", "pack all targets" | Builds the file into the project's folder. If a script has a fault, nothing is packed |
 | "install" | The same, and copies the file to where the game looks for it. One that is there already stays, unless what says "over it": ask the user first, for it may be their own module |

@@ -2,10 +2,10 @@
 world: test_nasherproject.world
 call: new_area(name="Hall", tileset="tkeep", width=5, height=5, rooms="an empty hall")
 call: use_nasher(what="make a project of my module")
-call: use_nasher(what="add a target scripts: scripts.hak from src/scripts/**")
+call: use_nasher(what="add a target scripts: scripts.hak from src/scripts")
 call: use_nasher(what="nasher play")
 shows: life jobs.FINISHES, nasher use_nasher, rooms shelf.PLANNERS
-accepted: after update 714, 2026-12-31, 90f7f98b: the first one
+accepted: after update 716, 2026-12-31, 4f2b5e72: the first one
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles
@@ -22,9 +22,9 @@ said 2
   - New: 6 (module.ifo.json, repute.fac.json, au_barred.nss, hall.are.json, hall.git.json, hall.gic.json)
   - Compiled scripts are not in it: they are made again when the folder is taken in.
   - It is no git repository yet. The user makes it one with GitHub Desktop (File > Add local repository), or with git init.
-  - Its nasher.cfg has one target, "default": on_paper.mod. use_nasher("pack") builds it, use_nasher("add a target rules: rules.hak from src/rules/**") adds one.
+  - Its nasher.cfg has one target, "default": on_paper.mod. use_nasher("pack") builds it, use_nasher("add a target rules: rules.hak from src/rules") adds one.
 said 3
-  - The target scripts is in HOME/workspace/git/on_paper/nasher.cfg: scripts.hak from src/scripts/**. 1 files are there for it now. use_nasher("pack scripts") builds it.
+  - The target scripts is in HOME/workspace/git/on_paper/nasher.cfg: scripts.hak from src/scripts/**. 1 file is there for it now. use_nasher("pack scripts") builds it.
 refused 4
   - ValueError: nasher play would start the game or a server, and that is the user's own doing. "install" puts the module where the game finds it. Nothing was started.
 module
