@@ -3513,6 +3513,7 @@ class Jobs:
             raise ValueError("Say it as 'AREA > BUILDING', such as 'millbrook > Cave at 3, 4', or 'AREA > tag of the door'. Nothing was made.")
         area, said = (part.strip() for part in where.split(">", 1))
         area, (called, at) = self.area(area), name_and_spot(said)
+        called, whichever = re.subn(r"^any\s+(?=\w)", "", called, flags=re.I)  # "any house": a wish for a smithy doesn't say which of the houses it is
         tileset, doors, files = self.tileset(area), self.drv.check.fields(f"{area}.git", "Door List"), self.drv.check.files()
         slots = doors_near(door_slots(files[f"{area}.are"], tileset), doors)
         standing = [[next((e["path"][-1] for e in tileset.entries if e["group"] == b["group"]), b["name"]), b] for b in self.standing(area)]
@@ -3538,6 +3539,9 @@ class Jobs:
             own = [min(own, key=lambda one: math.dist(one[1], at))]
         elif len(own) > 1:
             free = [one for one in own if not one[3]]
+            if whichever and len(free) > 1:
+                self.notes.append(f"Of the houses that are free it is {free[0][0]} at {free[0][1][0]}, {free[0][1][1]}")
+                free = free[:1]
             if len(free) != 1:
                 raise ValueError(f"{area} has several{'' if free else ', and each leads somewhere already'}: " + "; ".join(f"{name} at {tile[0]}, {tile[1]}" + (f" to {to}" if to else "") for name, tile, _, to in own)
                                  + (". Say which, as here." if free else ". Place another one first.") + " Nothing was made.")

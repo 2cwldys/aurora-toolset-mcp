@@ -2838,6 +2838,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **The area isn't one of its own rooms.** For "six barrels stand in the forest" the first call was `furnish(area="Forest", what="six barrels", where="the forest")`, and it was refused, for no room of
+  the forest is called so. Only the next one without `where` worked. A place that is the area itself is no `where`.
+- **"Say which" is no answer to somebody who doesn't mind.** The smithy of a village lies behind any of its houses, and with two of them free the call came back with "Say which", for a wish that never
+  says it. `inside_of="Village > any house"` takes the first one that leads nowhere yet and tells which it was; without "any" the engine still asks, for then somebody may have meant a certain one.
+- **What is counted for one wish is used up for the next.** "A house, a hut" built one house: the hut was looked for among everything of its kind, and the house that had just been counted was still
+  there. Then the smithy and the witch wanted the same door, and the second one was refused. Count what stands there once, and take away what a wish has got.
+- **What is only named in passing has to be made as well.** "Two wolves wait by the path" puts wolves beside a path that nobody has laid, and "a village by the river" had no river: the call for a
+  place took its rooms and buildings, and the ground stood in nobody's list. `sites.in_passing` finds a path, a road, a pond, a lake and a stream behind "by", "at", "along" and the like, and the call
+  for that place gets it, unless it has one of that kind already.
+- **The inn of a village has no inside until somebody asks for one.** Only "In the inn a cook works" did that. "A cook works in the inn" says the same, and there the inn stayed a wall with a door,
+  with the cook before it. `sites.in_there` finds what is told of the inside of a building that was named before (or that every village has: a smithy, a temple, a mill), clause by clause, and leaves
+  out what only happens at night, what is told of the inn and what belongs to its garden.
 - **A road is no thing, and people don't find what is no thing.** "Two wolves stand by the path" left them anywhere in the grass, while a cart by the same path stood right: only `make_thing` asked the
   edges of the tiles. `Jobs.roads(area)` gives both what is beside a road, with the way one looks from there, and the line down its middle; people take the first for "by", the line for "on" and "walks
   along". Whoever adds a kind of ground of this sort adds it in four places: a word in `doing.places`, a target in `company.named_target`, a spot in `living.where` and the check in `deeds.is_near`. -

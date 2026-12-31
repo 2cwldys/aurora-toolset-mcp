@@ -769,6 +769,11 @@ class Settled(unittest.TestCase):
                 self.assertEqual([(one.task, one.gold) for one in asks], [("bring back the prize, a silver cup", 75)])
         self.assertEqual(favors.favor("The mayor asks the player for help."), [])  # nobody said what the matter is
 
+    def test_the_place_itself_is_no_room_of_it(self):
+        """furnish refused "the forest" in the area Forest, and the first call was wasted for each thing under the open sky"""
+        for wish in ("A forest. Six barrels stand in the forest.", "A dark forest. In the forest are six barrels."):
+            self.assertNotIn("where=", "".join(self.hows(wish, "thing")), wish)
+
     def test_barrels_lie_in_the_room_that_was_named(self):
         """Thirty barrels for "a side cave" closed the hall where the vats stand"""
         self.assertEqual(self.hows("A brewery with a side cave. Thirty barrels are stacked in the side cave.", "thing"), ['furnish(area="AREA", what="Thirty barrels")'])  # "are" stands between them

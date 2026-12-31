@@ -109,6 +109,9 @@ def into_rooms(wish, some):
         plain = re.match(r'furnish\(area="AREA", what="([^"]+)"\)(?=\n|$)', one.how) if one.kind == "thing" and one.many and rooms else None
         room = plain and re.match(rf"\s+(?:[a-z]+\s+)?(?:in|inside)\s+(?:the|an?|his|her|its|their)\s+(?P<room>(?:[\w-]+\s+){{0,2}}?(?:{rooms}))\b(?!['’])", wish[one.start + len(one.words):], re.I)
         room = room or plain and re.match(rf".*\b(?:in|inside)\s+(?:the|an?|his|her|its|their)\s+(?P<room>(?:[\w-]+\s+){{0,2}}?(?:{rooms}))\b(?!['’])[^.;:!?\n]*\bwith\s+$", wish[:one.start], re.I | re.S)
+        whole = room and any(other.kind == "area" and one.place and other.place == one.place and other.words.lower().split()[-1:] == room["room"].lower().split()[-1:] for other in some)
+        if whole and not re.search(r"(?:hall|room|chamber|cave|cavern|crypt|vault|cellar)s?$", room["room"], re.I):
+            continue  # "a table stands in the inn", and the inn is the area itself: no room of it is called so
         if room and not re.search(rf"\b{re.escape(room['room'].split()[-1])}\b", one.words, re.I):
             some[n] = one._replace(how=f'furnish(area="AREA", what="{plain[1]}", where="the {room["room"].lower()}")\n{one.how}')
 

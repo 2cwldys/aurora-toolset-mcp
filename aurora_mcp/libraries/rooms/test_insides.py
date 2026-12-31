@@ -731,7 +731,9 @@ class Insides(unittest.TestCase):
         plan = self.village()
         with self.assertRaisesRegex(ValueError, "village has several: House at 5, 2; House at 5, 5. Say which"):
             plan.begin("Home", inside_of="village > House")
+        self.assertEqual((plan.doorway("village > any house")[2]["tile"], plan.notes[-1]), ([5, 2], "Of the houses that are free it is House at 5, 2"))
         plan.begin("Home", inside_of="village > House at 5, 2")
+        self.assertEqual(plan.doorway("village > any house")[2]["tile"], [5, 5])  # that one is still free
         plan.begin("Second Home", inside_of="village > House")  # the other one is free, so that one is meant
         with self.assertRaisesRegex(ValueError, "each leads somewhere already: House at 5, 2 to home; House at 5, 5 to secondhome"):
             plan.begin("Third Home", inside_of="village > House")

@@ -126,6 +126,14 @@ class Hamlet(unittest.TestCase):
         spots = {tuple(one["tile"]): one["name"] for one in self.plan.standing(self.area)}
         self.assertTrue(all(abs(a[0] - b[0]) + abs(a[1] - b[1]) > 1 for a in spots for b in spots if a != b), spots)  # with a way between them
 
+    def test_a_house_and_a_hut_are_two(self):
+        """The plan of the ground had put the house there, and it was counted as the hut, too: then two insides wanted its one door"""
+        self.plan.place(self.area, [{"kind": "building", "what": "House 1", "x": 5, "y": 5}])
+        before = len(self.stands())
+        hamlet.built(self.plan, self.area, "a house, a hut")
+        self.assertEqual(len(self.stands()) - before, 1, self.stands())
+        self.assertEqual(hamlet.built(self.plan, self.area, "a house, a hut"), [])
+
     def test_a_village_has_houses(self):
         """"A small village with a well" was a well on a meadow, and nobody lived there"""
         for words, homes, others in (("a small village with a well", 3, ["Well"]), ("a village", 4, []), ("Millbrook, a quiet hamlet by a river", 3, []), ("a village with an inn and a temple", 2, ["Inn 2", "Temple"]),
