@@ -13,6 +13,8 @@ import furniture
 import madeof
 import maker
 import naming
+import onground
+import plans
 import recipes
 import roomsense
 import statues
@@ -495,31 +497,90 @@ def played(wish, so_far=()):
     return out
 
 
-RINGED = re.compile(rf"(?:an?|some|{demands.NUMBER.pattern})\s+(?:(?!(?:and|or|of|with|in|on|at|by|for|the|an?)\b)[\w'’-]+,?\s+){{0,3}}?(?:hedge(?:s|rows?)?|fences?|railings?|palisades?|walls?)(?:\s+(?:that\s+)?(?:goes|runs|stands))?(?:\s+all)?\s+a?round\s+(?P<it>it\b|(?:the|an?|his|her|their)\s+(?P<what>(?:(?!(?:and|or|of|with|in|on|at|by|for|that|which|is|where)\b)[\w'’-]+\s+){{0,2}}?[\w'’-]+)(?=\s*(?:$|[.,;:!?\n]|(?:and|or|of|with|in|on|at|by|for|that|which|is|where)\b)))", re.I)
+RINGED = re.compile(rf"(?:an?|some|{demands.NUMBER.pattern})\s+(?:(?!(?:and|or|of|with|in|on|at|by|for|the|an?)\b)[\w'’-]+,?\s+){{0,3}}?(?:hedge(?:s|rows?)?|fences?|railings?|palisades?|walls?)(?P<with>\s+with\s+{enclosing.UNNAMED})?(?:\s+(?:that\s+)?(?:goes|runs|stands))?(?:\s+all)?\s+a?round\s+(?P<it>it\b|(?:the|an?|his|her|their)\s+(?P<what>(?:(?!(?:and|or|of|with|in|on|at|by|for|that|which|is|where)\b)[\w'’-]+\s+){{0,2}}?[\w'’-]+)(?=\s*(?:$|[.,;:!?\n]|(?:and|or|of|with|in|on|at|by|for|that|which|is|where)\b)))", re.I)
 OF_TOWNS = re.compile(r"\b(?:cit(?:y|ies)|castles?|forts?)$", re.I)  # their walls are ground, which villages knows
 
 
 A_RING = r"(?P<ring>(?:an?|some)\s+(?:(?!(?:and|or|of|with|in|on|at|by|for|the|an?)\b)[\w'’-]+,?\s+){0,3}?(?:hedge(?:s|rows?)?|fences?|railings?|palisades?))"
 ITS_PLACE = r"(?P<it>it\b|(?:the|an?|his|her|their)\s+(?P<what>(?:(?!(?:and|or|of|with|in|on|at|by|for|that|which|is|where)\b)[\w'’-]+\s+){0,2}?[\w'’-]+))"
+A_WALL = A_RING.replace("palisades?))", "palisades?|walls?))")
 RINGS = [re.compile(said, re.I) for said in (  # other ways to say it
     rf"{A_RING}\s+(?:(?:that|which)\s+)?(?:surrounds|encloses|encircles)\s+{ITS_PLACE}(?=\s*(?:$|[.,;:!?\n]|(?:and|with|in|on|at|by|that|which)\b))", rf"{A_RING}\s+(?:(?:that|which)\s+)?closes\s+{ITS_PLACE}\s+in\b",
-    rf"\b(?:all\s+)?a?round\s+{ITS_PLACE}\s+(?:runs|goes|stands|is)\s+{A_RING}\b", rf"(?:lies\s+|stands\s+)?\b(?:behind|inside|within)\s+{A_RING}\b(?P<it>)(?P<what>)")]
-BEFORE_IT = re.compile(r"\bcamp\s+$", re.I)  # "a camp behind a palisade", but "a man behind a hedge"
+    rf"\b(?:all\s+)?a?round\s+{ITS_PLACE}\s+(?:runs|goes|stands|is)\s+{A_RING}\b", rf"(?:lies\s+|stands\s+)?\b(?:behind|inside|within)\s+{A_WALL}\b(?P<it>)(?P<what>)")]
+PLACE = r"(?:(?:en)?camp(?:ment)?|villages?|hamlets?|settlements?|farms?(?:tead)?|homesteads?|outposts?|gardens?|graveyards?|yards?)"
+BEFORE_IT = re.compile(rf"\b(?P<what>{PLACE}|{onground.A_HOUSE})\s+(?:(?:that|which)\s+)?(?:(?:stands?|lies|lie|is|are|sits?)\s+)?$", re.I)  # "a camp behind a palisade", but "a man behind a hedge"
+HAS_ONE = re.compile(rf"\b(?P<what>{PLACE})\s+with\s+$", re.I)  # "a village with a palisade": no single piece of it
+A_ROW = re.compile(rf"{A_RING}\b", re.I)
+WAY_IN = re.compile(rf"\s*,?\s+(?:(?:and|that|which)\s+)?(?:with|has|having)\s+(?P<it>{enclosing.WAY_IN})", re.I)
+ITS_WAY_IN = re.compile(rf"(?:^|(?<=[.;!?\n]))\s*(?:(?:the|this)\s+(?:[\w'’-]+\s+){{0,2}}?(?P<noun>hedge|fence|railing|palisade|wall)|it)\s+has\s+(?P<it>{enclosing.WAY_IN})", re.I)
 TOWN = re.compile(r"\btowns?$", re.I)  # so are the walls of a town, but not its palisade
 
 
 def closes(wish, so_far=()):
-    """demands.WHOLE: a hedge, a fence or a wall that goes around something: make_thing closes it in and leaves a gap. "It" is what was named last"""
-    out = []
-    for hit in (*RINGED.finditer(wish), *(hit for ring in RINGS for hit in ring.finditer(wish) if hit["it"] or BEFORE_IT.search(wish[:hit.start()]))):
+    """demands.WHOLE: a hedge, a fence or a wall that goes around something: make_thing closes it in and leaves a gap. "It" is what was named last. Where somebody wants the gap, or a gate in it, stands in the call as well"""
+    out, hits = [], [*RINGED.finditer(wish), *(hit for ring in RINGS for hit in ring.finditer(wish))]
+    for hit in (*hits, *(hit for hit in A_ROW.finditer(wish) if HAS_ONE.search(wish[:hit.start()]) and all(hit.end() <= one.start() or hit.start() >= one.end() for one in hits))):
+        around, before = hit.groupdict().get("it"), wish[:hit.start()]
         its = next((one for one in reversed(so_far) if one.kind in ("area", "room", "thing") and not one.about and one.end <= hit.start()), None)
-        said = [*re.finditer(r"\b(?:an?|the)\s+(?:[\w'’-]+\s+){0,2}?([\w'’-]+)(?=\s*(?:[.,;:!?\n]|(?:and|with|in|on|at|by|that|which|is|has)\b))", wish[:hit.start()], re.I)]  # who heard it before may leave it out this time
-        what = hit["what"] or "camp" * (hit["it"] == "") or (its.words.split()[-1].lower() if its else said[-1][1].lower() if said else "")
+        said = [*re.finditer(r"\b(?:an?|the)\s+(?:[\w'’-]+\s+){0,2}?([\w'’-]+)(?=\s*(?:[.,;:!?\n]|(?:and|with|in|on|at|by|that|which|is|has)\b))", before, re.I)]  # who heard it before may leave it out this time
+        if not around:
+            place = (HAS_ONE if hit.re is A_ROW else BEFORE_IT).search(before)
+            if not place or not re.fullmatch(PLACE, place["what"], re.I) and not re.search(rf"\b(?:towns?|city|{PLACE})\b", before[:place.start()], re.I):  # the house itself may be the area, with nothing outside of it
+                continue
+            what = place["what"].lower()
+        else:
+            what = hit["what"] or (its.words.split()[-1].lower() if its else said[-1][1].lower() if said else "")
         if not what or OF_TOWNS.search(what) or TOWN.search(what) and re.search(r"walls?\b", hit[0], re.I):
             continue
-        goes = f"{hit[0][:hit.start('it') - hit.start()]}the {what}" if hit.re is RINGED else f"{hit['ring']} around the {what}"
-        out.append(Demand(hit[0], "thing", 1, start=hit.start(), how=f'make_thing(what="{goes[0].lower()}{goes[1:]}", area="AREA")'))
+        ring = hit["ring"] if hit.re is not RINGED else hit[0]
+        noun = re.sub(r"(?:rows?|s)$", "", [*re.finditer(r"hedge\w*|fences?|railings?|palisades?|walls?", ring, re.I)][0][0].lower())
+        goes = f"{hit[0][:hit.start('it') - hit.start()].replace(hit['with'] or '', '')}the {what}" if hit.re is RINGED else f"{ring} around the {what}"
+        way = hit.re is RINGED and hit["with"] and WAY_IN.match(wish, hit.start("with")) or WAY_IN.match(wish, hit.end()) or next((one for one in ITS_WAY_IN.finditer(wish, hit.end()) if (one["noun"] or noun).lower() == noun), None)
+        side = f" with a gap in the {way['side'].lower()}" if way and way["side"] else ""
+        call = f'make_thing(what="{goes[0].lower()}{goes[1:]}{side}", area="AREA")'
+        out.append(Demand(hit[0], "thing", 1, start=hit.start(), how=call))
+        if way:
+            if way["what"].lower().startswith("gat"):
+                low = bool(noun in ("fence", "railing") or re.search(r"\blow\b", ring, re.I))
+                look = re.sub(r"\bopen\s+", "", way["how"], flags=re.I) or ("iron " if noun in ("wall", "railing") else "wooden ")
+                call += f', then make_thing(what="{"a low" if low else "an"} open {look}gate in the gap of the {noun}{side.removeprefix(" with a gap")}", area="AREA")'
+            begins = way.start("it") if way.re is WAY_IN else way.start() + len(way[0]) - len(way[0].lstrip())  # "the palisade" of the next sentence is no second one
+            out.append(Demand(wish[begins:way.end()], "looks", about=f"the {noun}", start=begins, how=call))
     return out
+
+
+def opened(demand, files, areas):
+    """demands.CHECKS: whether a ring has its gap on the side that was named, and a gate in it"""
+    if demand.kind != "looks" or not (noun := re.fullmatch(r"the (hedge|fence|railing|palisade|wall)", demand.about)) or not (way := re.search(rf"{enclosing.WAY_IN}$", demand.words, re.I)):
+        return None
+    found, gates, haks = [], [], tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()
+    for area in (area for area in areas if f"{area}.git" in files):
+        some = [(creatures.called(one), one) for one in demands.opened(files[f"{area}.git"]).get("Placeable List") or ()]
+        ring = [one for name, one in some if re.search(rf"\b{noun[1]}", name, re.I)]
+        found += [(area, *one) for one in onground.gaps_of(ring, haks)]
+        gates += [(area, demands.spot(one)[:2]) for name, one in some if re.search(r"\bgate", name, re.I)]
+    if not found:
+        return MISSING, f"no {noun[1]} with a gap goes around anything", True
+    if way["side"]:
+        found = [one for one in found if one[3] == way["side"].lower()]
+        if not found:
+            return WRONG, f"its gap is not in the {way['side'].lower()}"
+    if way["what"].lower().startswith("gat") and not any(area == its and math.dist(at, (x, y)) < 1 for area, at in gates for its, x, y, *_ in found):
+        return MISSING, "no gate stands in the gap", True
+    return THERE, ""
+
+
+def floats(demand, files, areas):
+    """demands.CHECKS: whether a boat lies on water. No room is called "the stream", and the ground under it is no water where a lake is deep"""
+    if demand.kind != "thing" or not demand.about or not BOAT.search(demand.about) or not re.match(r"\s*(?:[a-z]+\s+)?(?:in|on)\s+(?:the|an?)\s+(?:lake|pond|stream|river|brook|creek|sea|water)\b", demand.words, re.I):
+        return None
+    those = demands.meant(demand.about, files, areas)
+    plan = plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
+    seen = sum(bool(one.get("Building")) or plan.ground(area).surface(*demands.spot(one)[:2], walk.lakes) is not None for area, one in those)
+    return (THERE, "", demand.how) if seen >= demand.many else (WRONG, f"{seen} of {demand.many} are on water", demand.how) if those else (MISSING, f"no {demand.about} there", demand.how)
+
+
+BOAT = re.compile(r"\b(?:boats?|ships?|rowboats?|dingh(?:y|ies)|canoes?)$", re.I)
 
 
 def kind_of_tree(words):
@@ -567,12 +628,9 @@ def checks(demand, files, areas):
     return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many}")
 
 
-NEXT = 4.6  # meters from the middle of one piece of a hedge to that of the next one, at most: over the gap it is more
-
-
 def closed_in(demand, files, areas):
     """demands.CHECKS, before those that look for one thing of that name: whether pieces of it stand all around what these words name"""
-    if demand.kind != "thing" or not demand.many or not (ring := RINGED.fullmatch(demand.words) or next((hit for some in RINGS if (hit := some.fullmatch(demand.words))), None)):
+    if demand.kind != "thing" or not demand.many or not (ring := RINGED.fullmatch(demand.words) or next((hit for some in (*RINGS, *[A_ROW] * (' around the ' in demand.how)) if (hit := some.fullmatch(demand.words))), None)):
         return None
     noun = re.sub(r"(?:rows?|s)$", "", re.search(r"hedge\w*|fences?|railings?|palisades?|walls?", ring[0], re.I)[0].lower())
     what = re.search(r"\baround (?:the )?([^\"]+)\"", demand.how)
@@ -580,12 +638,7 @@ def closed_in(demand, files, areas):
     for area in (area for area in areas if f"{area}.git" in files):
         left = [demands.spot(one)[:2] for one in demands.opened(files[f"{area}.git"]).get("Placeable List") or () if re.search(rf"\b{noun}", creatures.called(one), re.I)]
         pieces = max(pieces, len(left))
-        while left:
-            row = [left.pop()]
-            for one in row:
-                near = [spot for spot in left if math.dist(one, spot) < NEXT]
-                left = [spot for spot in left if spot not in near]
-                row += near
+        for row in enclosing.rows(left):
             (low_x, high_x), (low_y, high_y) = ((min(spot[n] for spot in row), max(spot[n] for spot in row)) for n in (0, 1))
             if len(row) > 3 and min(high_x - low_x, high_y - low_y) > 3:
                 rings.append((area, low_x, low_y, high_x, high_y))

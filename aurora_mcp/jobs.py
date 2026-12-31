@@ -92,6 +92,8 @@ COUNTED = re.compile(r"\s*(\w+)/(\d+)\s*")  # "placeable/12": what stands there 
 COMPASS = {"north": 0, "northwest": 45, "west": 90, "southwest": 135, "south": 180, "southeast": 225, "east": 270, "northeast": 315}  # degrees as the toolset counts them
 SUNKEN = {"rock", "statue", "great statue", "fish", "plant", "skeleton", "bones", "skulls", "treasure", "mushrooms", "crystal", "pedestal", "fountain"}  # what may be meant to lie or stand in deep water
 FLOATS = re.compile(r"\bwater[ _]?lil|\blotus|\blily[ _]?pads?", re.I)  # nobody wants it on dry land
+BOATS = re.compile(r"\b(?:boats?|rowboats?|dingh(?:y|ies)|skiffs?|canoes?|punts?|rafts?)\b", re.I)  # these float where they are put on water, and lie on land else
+AT_A_PIER = re.compile(r"\s+(?:(?:lies?|is|are|floats?|docked|moored|tied up|waits?)\s+)*(?:at|by|beside|next to)?\s*(?P<pier>(?:the|an?)\s+(?:(?:old|wooden|stone|long)\s+)?(?:piers?|jett(?:y|ies)|docks?|whar(?:f|fs|ves)|quays?))\b", re.I)
 WADES = re.compile(r"\b(?:octopus|kraken|squid|cuttlefish)", re.I)  # it stands in the water if there is any where one can stand
 WATERSIDE = re.compile(r"(?:(?:the|a|an|wooden|old|stone|fishing)\s+)*(?:piers?|docks?|quays?|whar(?:f|fs|ves)|jett(?:y|ies)|shores?|banks?|harbou?rs?|waterfront|waterside|sea|lake|river|pond|water|stream|brook|creek|canal|ford)(?:['’]?s? edge)?", re.I)
 A_TREE = re.compile(r"\b(?:trees?|oaks?|pines?|firs?|birch(?:es)?|willows?|beech(?:es)?|spruces?)\b", re.I)
@@ -709,7 +711,8 @@ class Jobs:
         if any(2 * sum(any(math.dist(one[:2], spot) < 1.5 for spot in same) for one in bare.pieces) > len(bare.pieces)
                or whole and len(same) > 2 and 1.3 * sum(any(math.dist(one[:2], spot) < 1.5 for one in bare.pieces) for spot in same) > len(same) for bare in (enclosing.ring(enclosing.wide_enough(box, piece.wide, deep), piece.wide, deep, way, middle, lambda x, y: True, roads) for box in boxes) if same):
             raise ValueError(f"It goes around {name} in {area} already")  # the same call again made a second one outside of the first
-        found = enclosing.best(boxes, piece.wide, deep, way, middle, lambda x, y: ground.free(x, y, 0.35), roads, nature)
+        wanted = enclosing.side_said(footprint.wish_in(load_gff(files[f"{code.lower()}.utp"])[0].get("Comment", "")) or "") if f"{code.lower()}.utp" in files else None
+        found = enclosing.best(boxes, piece.wide, deep, way, middle, lambda x, y: ground.free(x, y, 0.35), roads, nature, wanted)
         for _ in range(4 * bool(whole and found and not paths.guessed)):  # who comes through the gap has to get out of it on the other side, too
             lost = enclosing.cut_off(paths, found.pieces, piece.wide, deep)
             if len(lost) * paths.step ** 2 < 12:
@@ -721,7 +724,7 @@ class Jobs:
             (px, py, (_, to_y)), spot = shut
             flat = to_y != py  # it stands on the south or north side
             roads = [*roads, (spot[0] if flat else px, py if flat else spot[1], flat, not flat)]
-            found = enclosing.best(boxes, piece.wide, deep, way, middle, lambda x, y: ground.free(x, y, 0.35), roads, nature) or found
+            found = enclosing.best(boxes, piece.wide, deep, way, middle, lambda x, y: ground.free(x, y, 0.35), roads, nature, wanted) or found
         if not found:
             raise ValueError(f"No ring of it finds room around {name} in {area}: too much stands there")
         wide = enclosing.ROAD_GAP if any(math.dist(found.gap, spot[:2]) < 5.1 for spot in roads) else enclosing.GAP
@@ -1501,6 +1504,10 @@ class Jobs:
                 spots = [(x, y, self.on_ground(area, x, y))] * 2
             else:
                 self.notes.append(f"No open water was found in {area}, so {thing['what']} lies on the ground")
+        elif kind == "placeable" and thing.get("z") is None and BOATS.search(self.known_as(kind, thing["what"])):
+            if spot := self.of_the_boats(area, self.tag_of(kind, thing["what"]), x, y):
+                x, y, thing = *spot[:2], {**thing, "z": spot[2]}
+                spots = [(x, y, self.on_ground(area, x, y))] * 2
         if second := self.tag_beside(self.tag_of(kind, thing["what"])) if kind == "creature" and "Tag" not in wishes else "":
             wishes["Tag"] = second
         old, exact = self.objects(area, kind), {key: thing[key] for key in ("facing", "scale", "z") if thing.get(key) is not None}
@@ -1514,18 +1521,18 @@ class Jobs:
         return f"{kind} {name} at ({x:g}, {y:g}) m" + (f", {json.dumps(wishes | exact)}" if wishes or exact else ""), lambda: landed(
             old, self.objects(area, kind), (x, y), wishes.get("Tag"))
 
-    def afloat(self, area, x, y, room=0.8, apart=1.7):
-        """(x, y, meters above the ground) of the nearest open water, where something floats that is no wider than twice this room and that far from what was put there before. None if there is no water"""
+    def afloat(self, area, x, y, room=0.8, apart=1.7, shut=()):
+        """shut: tiles on which it shall not be. (x, y, meters above the ground) of the nearest open water, where something floats that is no wider than twice this room and that far from what was put there before. None if there is no water"""
         ground = self.ground(area)
         taken = [(one["x"], one["y"]) for one in self.standing_there(area)] + [new[1] for new in self.new_ones]
 
         def level(a, b):
             over, floor = ground.surface(a, b, walk.lakes)
             return over if over is not None and (floor is None or over > floor + 0.05) else None
-        tiles = sorted(((col + 0.5) * TILE, (row + 0.5) * TILE) for col in range(ground.width) for row in range(ground.height))
+        tiles = sorted(((col + 0.5) * TILE, (row + 0.5) * TILE) for col in range(ground.width) for row in range(ground.height) if (col, row) not in shut)
         for middle in sorted(tiles, key=lambda at: math.dist(at, (x, y))):
             here = [(middle[0] + a, middle[1] + b) for a in range(-4, 5) for b in range(-4, 5)]
-            if math.dist(middle, (x, y)) < 0.8 * TILE:
+            if math.dist(middle, (x, y)) < 0.8 * TILE and (x // TILE, y // TILE) not in shut:
                 here.insert(0, (x, y))
             for a, b in sorted(here, key=lambda at: math.dist(at, (x, y))):
                 if min((math.dist(spot, (a, b)) for spot in taken), default=apart) >= apart and (up := level(a, b)) is not None and all(
@@ -1861,18 +1868,71 @@ class Jobs:
         return [(x, y, 0.0 if at is None else math.degrees(math.atan2(x - at[0], at[1] - y)) % 360) for x, y in beside for at in (middle(x, y),)], down
 
     def on_the_ground(self, area, sentence):
-        """"A statue in the stream" -> ("A statue at 75, 57", ""), and so by a path or a lake. For a lake, in which nobody can stand, a spot at its shore and what to say of that. As it was if nobody speaks of
+        """"A statue in the stream" -> ("A statue at 75, 57", ""), and so by a path or a lake, and before or behind a house. For a lake, in which nobody can stand, a spot at its shore and what to say of that. As it was if nobody speaks of
         such ground, if none is there, or if it is only on a picture"""
+        if (pier := AT_A_PIER.search(sentence)) and BOATS.search(sentence[:pier.start()]) and self.is_outside(area) and (spot := self.on_open_water(area, pier["pier"])):
+            return f"{sentence[:pier.start()].rstrip()} at {spot[0]:g}, {spot[1]:g} facing {spot[2]}{sentence[pier.end():]}", ""
+        if gap := enclosing.IN_THE_GAP.search(sentence):
+            return self.in_the_gap(area, sentence, gap), ""
         said = roomsense.unspoken(sentence)
         hit = onground.IN.search(said) or onground.BY.search(said)
+        if not hit and (house := onground.AT_HOUSE.search(said) or onground.BY_HOUSE.search(said)) and self.is_outside(area) and (spot := self.at_the_house(area, house)):
+            return f"{sentence[:house.start()].rstrip()} at {spot[0]:g}, {spot[1]:g}{sentence[house.end():]}", ""
         if not hit or not self.is_outside(area) or any(start <= hit.start() <= end + 1 for start, end in furniture.on_pictures(said)):
             return sentence, ""
         ground, inside, told = self.ground(area), hit.re is onground.IN, ""
+        if inside and (boat := BOATS.search(said[:hit.start()])) and not re.search(r"\b(?:with|of|on|in|for)\b", said[:boat.start()], re.I) and (spot := self.on_open_water(area, hit["how"] + (hit["stream"] or hit["lake"]))):
+            return f"{sentence[:hit.start()].rstrip()} at {spot[0]:g}, {spot[1]:g} facing {spot[2]}{sentence[hit.end():]}", ""
         free = lambda spots: next((spot for spot in spots if all(walk.away(thing, *spot) >= 1.5 for thing in ground.things)), None)
         spot = free(onground.within(self, area) if inside else onground.beside(self, area, hit))
         if not spot and inside and (spot := free(onground.beside(self, area, onground.BY.search("by the water")))):
             told = f"NOT {hit['how'].strip()}: the water here is too deep to stand in, so it is at the shore"
         return (f"{sentence[:hit.start()].rstrip()} at {spot[0]:g}, {spot[1]:g}{sentence[hit.end():]}", told) if spot else (sentence, "")
+
+    def of_the_boats(self, area, tag, x, y):
+        """(x, y, meters above the ground) of a boat that is put on water, or None on land. The second of two lies beside the first, and not in a row that ends on land"""
+        on_water = lambda at: spot if (spot := self.afloat(area, *at, 0.5, 0)) and math.dist(spot[:2], at) < 0.1 else None
+        first = next((new[1] for new in reversed(self.new_ones) if new[0] == "placeable" and new[4] == tag and on_water(new[1])), None)
+        return first and self.afloat(area, *first, 1.6, 3.5, {tuple(tile) for one in self.standing(area) for tile in one["covers"]}) or on_water((x, y))
+
+    def on_open_water(self, area, name):
+        """(x, y, "north" or "east") for a boat of 4 m: where it has water all around, or else along a stream that is narrower than it is long. None if there is no such water"""
+        standing = self.standing(area)
+        pier = self.called_so(area, re.sub(r"^.*\b(?:the|an?)\s+", "", name, flags=re.I), [(one["name"], one["covers"]) for one in standing]) if AT_A_PIER.search(f" {name}") else ()
+        start = next((((sum(x for x, _ in covers) / len(covers) + 0.5) * TILE, (sum(y for _, y in covers) / len(covers) + 0.5) * TILE) for _, covers in pier), None) or next(iter(self.shore(area, name)), None)
+        shut = {tuple(tile) for one in standing for tile in one["covers"]}  # there lies a ship of the game already
+        if not start:
+            return None
+        wet = lambda x, y: (spot := self.afloat(area, x, y, 0.3, 0)) and math.dist(spot[:2], (x, y)) < 0.1
+        for room in (2.4, 1.6, 0.9):
+            if spot := self.afloat(area, *start, room, 3.0, shut):
+                x, y = spot[:2]
+                return x, y, max(("north", "east"), key=lambda way: sum(bool(wet(x + far * (way == "east"), y + far * (way == "north"))) for far in (-2.4, -1.6, 1.6, 2.4)))
+        return None
+
+    def in_the_gap(self, area, sentence, hit):
+        """"An open gate in the gap of the palisade" -> "An open gate at 40, 12.5 facing south": where one comes in, and as wide as that is"""
+        those = [one for one in load_gff(self.drv.check.files()[f"{area}.git"])[0].get("Placeable List") or () if re.search(rf"\b{hit['what']}", " ".join(names_of(one)), re.I)]
+        ground = self.ground(area)
+        ways = [way for way in onground.gaps_of(those, self.haks()) if ground.stands(*way[:2])]
+        if not ways:
+            raise ValueError(f"No {hit['what']} goes around anything in {self.shown(area)} yet, so it has no gap. Make that first: a {hit['what']} around the camp")
+        side = enclosing.side_said(f"a gap {sentence[hit.end():].strip()}")
+        x, y, looks, wide = next((one for one in ways if one[2] == side), ways[0])
+        rest = re.sub(rf"^\s*{enclosing.SIDE}", "", sentence[hit.end():], flags=re.I)
+        size = f", {round(wide + 0.6, 1):g} m wide" if wide > 2.5 and not re.search(r"\d\s*m\b", sentence) else ""
+        return f"{sentence[:hit.start()].rstrip()}{size} at {x:.4g}, {y:.4g} facing {looks}{rest}"
+
+    def at_the_house(self, area, hit):
+        """A free spot before the inn or behind it, as far from its wall as a cart needs -> (x, y), or None: "beside" it has more sides, and there is none if no such building stands there"""
+        if re.match(r"beside|next to|near|by", hit["how"], re.I) or not (those := self.called_so(area, hit["who"], [(one["name"], one["covers"]) for one in self.standing(area)])):
+            return None
+        (name, covers), ground = those[0], self.ground(area)
+        one = {"Tag": name, "Covers": covers, "X": (sum(x for x, _ in covers) / len(covers) + 0.5) * TILE, "Y": (sum(y for _, y in covers) / len(covers) + 0.5) * TILE}
+        stands = onground.ground_of(self, area).stands
+        spots = [(round(x + a, 1), round(y + b, 1)) for x, y in onground.spots_at(self, area, one, hit["how"]) for a, b in ((0, 0), *((a * far, b * far) for far in (1, 2.5, 4) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))))]
+        good = [at for at in spots if onground.on_that_side(self, area, one, hit["how"], at) and onground.from_building(one, at) < 5 and stands(*at) and all(walk.away(thing, *at) >= 1.5 for thing in ground.things if min(thing[3][2] - thing[3][0], thing[3][3] - thing[3][1]) < TILE - 1)]
+        return next((at for at in good if all(stands(at[0] + a, at[1] + b) for a in (-1.5, 0, 1.5) for b in (-1.5, 0, 1.5))), good[0] if good else None)
 
     def woods(self, area):
         """Where the trees begin, in meters, what is nearest to the middle of the area first: for "at the edge of the wood". A spot lies on open ground, two steps before a tile that shows trees.

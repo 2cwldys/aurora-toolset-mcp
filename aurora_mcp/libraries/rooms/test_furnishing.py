@@ -32,6 +32,7 @@ import housing
 import interiors
 import jobs
 import leftright
+import onground
 import openair
 import placed
 import plans
@@ -527,7 +528,7 @@ class Furnishing(unittest.TestCase):
         houses = [{"name": "House 1", "covers": [(3, 5)]}, {"name": "Cottage", "covers": [(6, 5), (6, 6)]}, {"name": "Well", "covers": [(8, 8)]}]
         root = gff.Struct(0xFFFFFFFF, **{"Door List": gff.List([gff.Struct(8, X=gff.Float(x), Y=gff.Float(y)) for x, y in ((32.3, 57.0), (63.0, 52.3), (85.0, 85.0))])})
         plan = mock.Mock(standing=lambda area: houses)
-        plan.drv.check.kept = {"green.git": packed(root, FileMagic(b"GIT "))}
+        plan.drv.check.files = lambda: {"green.git": packed(root, FileMagic(b"GIT "))}
         self.assertEqual(housing.before_houses(plan, "green"), [(30.7, 59.0), (65.0, 50.7), (30.7, 55.0), (61.0, 50.7)])  # each house first, and no well
         self.assertTrue(all(housing.BEFORE.search(words) for words in ("two torches before the houses", "lanterns burn in front of all the houses", "a bench outside the houses")))
         self.assertFalse(any(housing.BEFORE.search(words) for words in ("a bench before the house of the mayor", "lanterns between the houses")))
@@ -536,18 +537,20 @@ class Furnishing(unittest.TestCase):
         """"Barrels before the inn" stood anywhere: "nobody and nothing there is known as the inn", which is a part of the ground"""
         root = gff.Struct(0xFFFFFFFF, **{"Door List": gff.List([gff.Struct(8, X=gff.Float(25.0), Y=gff.Float(20.5))])})
         plan = mock.Mock()
-        plan.drv.check.kept = {"green.git": packed(root, FileMagic(b"GIT "))}
+        plan.drv.check.files = lambda: {"green.git": packed(root, FileMagic(b"GIT "))}
         inn = {"Tag": "Inn", "X": 25.0, "Y": 25.0, "Covers": [(2, 2)], "Building": True}
-        self.assertEqual(housing.front_of(plan, "green", inn["Covers"]), ((25.0, 20.5), (0, -1)))
-        self.assertIsNone(housing.front_of(plan, "green", [(4, 4)]))
-        with mock.patch.object(housing.onground, "ground_of", lambda *_: mock.Mock(stands=lambda x, y: max(abs(x - 25), abs(y - 25)) > 5)):
+        self.assertEqual(onground.front_of(plan, "green", inn["Covers"]), ((25.0, 20.5), (0, -1)))
+        self.assertIsNone(onground.front_of(plan, "green", [(4, 4)]))
+        with mock.patch.object(onground, "ground_of", lambda *_: mock.Mock(stands=lambda x, y: max(abs(x - 25), abs(y - 25)) > 5)):
             for how in ("before", "in front of", "outside", "at the door of"):
-                spots = housing.spots_at(plan, "green", inn, how)
+                spots = onground.spots_at(plan, "green", inn, how)
                 self.assertTrue(len(spots) > 7 and all(y < 20 and 1.9 < abs(x - 25) < 5 for x, y in spots), (how, spots))  # and the door stays free
             for how in ("behind", "in the garden of"):
-                self.assertTrue(all(y > 25 for _, y in housing.spots_at(plan, "green", inn, how)[:3]), how)
+                self.assertTrue(all(y > 25 for _, y in onground.spots_at(plan, "green", inn, how)[:3]), how)
+        sides = {how: [onground.on_that_side(plan, "green", inn, how, at) for at in ((23, 19), (20, 28), (25, 31))] for how in ("before", "in front of", "behind", "in the garden of", "outside", "beside")}
+        self.assertEqual(sides, {"before": [True, False, False], "in front of": [True, False, False], "behind": [False, True, True], "in the garden of": [False, True, True], "outside": [True] * 3, "beside": [True] * 3})
         for words, said in (("barrels outside the inn", True), ("two barrels in the garden of the old inn", True), ("a bench in the back yard of the tavern", True), ("barrels outside the village", False), ("a guard outside the inn door", False), ("a bed in the middle of the inn", False)):
-            self.assertEqual(bool(housing.AT_HOUSE.search(words)), said, words)
+            self.assertEqual(bool(onground.AT_HOUSE.search(words)), said, words)
 
     def test_a_bed_takes_the_corner_that_has_room(self):
         """In a castle hall statues stood in the far corners. The bed stood 7 m from one of them, and the other two corners were empty"""

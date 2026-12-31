@@ -110,12 +110,24 @@ class Hamlet(unittest.TestCase):
         self.assertEqual(those("a castle", "Castle Wall Entrance", "Castle Crosser, Passage", "Small castle (3x2)"), ["Small castle (3x2)"])
         self.assertEqual(those("a church", "Shrine 1", "Neutral Temple 2x2"), ["Neutral Temple 2x2", "Shrine 1"])  # nobody goes into a shrine
         self.assertEqual(those("a shrine", "Shrine 1", "Neutral Temple 2x2"), ["Shrine 1"])
+        self.assertEqual(those("a pier", "Ship Docked 1 2x2", "Ship Docked 2 2x2", "Dock Door", "Docked Ship 2x4"), ["Ship Docked 2 2x2"])  # one looks at it: that ship lies at a pier, the first one has a gangway
+        self.assertEqual(those("the jetty", "Jetty", "Ship Docked 1 2x2", "Docks (2x1)", "Merchant Ship - Ship to Dock"), ["Jetty", "Docks (2x1)"])
+        some = "House 1", "Turf House", "Merchant house (2x2) Temple", "Slum House 2", "House Tower 5"
+        self.assertEqual(those("a manor", *some), ["Merchant house (2x2) Temple"])  # the largest house, for no tileset of the game has a manor
+        self.assertEqual(those("the mansion", *some, "Old Mansion"), ["Old Mansion"])
 
     def test_what_words_speak_of(self):
         land = self.plan.land(self.area)
         for words, those in (("three cottages around a well in the middle", [("well", 1, True), ("cottages", 3, False)]), ("a tavern, without a temple", [("tavern", 1, False)]), ("the innkeeper's yard, a windmill", []),
                              ("the well's keeper", []), ("some houses", [("houses", 3, False)]), ("a chapel and two homes", [("chapel", 1, False), ("homes", 2, False)])):
             self.assertEqual(hamlet.named(land, words), those, words)
+
+    def test_the_boat_at_the_pier_is_there_with_it(self):
+        """"A pier with a boat at it" was a ship at a gangway, and "the ground has none" was said of the pier"""
+        entries = [{"path": ["Groups", name], "group": n, "number": 0} for n, name in enumerate(("Ship Docked 1 2x2", "Ship Docked 2 2x2"))]
+        land = SimpleNamespace(set=SimpleNamespace(entries=entries, groups=[{"name": one["path"][-1], "rows": 2, "columns": 2} for one in entries]), edge={}, crossings=lambda: [])
+        for words, those in (("a pier with a boat at it", [("pier", 1, False)]), ("a pier, two boats", [("boats", 1, False), ("pier", 1, False)]), ("a boat", [("boat", 1, False)]), ("a lake without a pier", []), ("a red boat", [])):
+            self.assertEqual(sorted(hamlet.named(land, words)), sorted(those), words)
 
     def test_another_one_each_time_but_no_ruin(self):
         land = self.plan.land(self.area)

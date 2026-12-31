@@ -21,6 +21,11 @@ You need no Blender for that, no table of the game and no editor for haks. Shape
 | *"A dozen barrels"* | One barrel of your own, twelve times, in rows |
 | *"A hedge around the garden"*, *"a low fence around the well"* | It closes the place in, piece by piece, with one gap to come in. The answer names the spot of the gap |
 | *"A palisade around the village"*, *"a fence around the camp"* | It goes around all the houses, or all that belongs to the fire and the tents. Every road gets a gap, and trees, rocks or water close the rest |
+| *"A cart in front of the inn"*, *"a kennel in the garden of the inn"* | Before the inn is where its door is, and the garden is behind it. *"Beside the inn"* takes the side that has room |
+| *"A village with a manor. The manor stands behind a high wall"* | The largest house of that land is the manor, and the wall goes around it |
+| *"A village at a lake. A pier with a boat at it"* | A real pier of planks, with the ship that lies at it |
+| *"A red boat lies in the lake"*, *"a white boat at the pier"* | It floats, turned along the water, and beside the ship that lies there already |
+| *"A camp behind a palisade. It has a gate in the south"*, *"The inn stands behind a low wall with an iron gate"* | The gap is on the side that you say, and an open gate stands in it. One walks through between its leaves |
 | *"A stage 4 m wide"*, on a meadow | Its boards lie above the grass, which is up to 1.5 m high in some lands. The answer names its height, and *"0.8 m high"* gives it yours |
 | *"Three trees"* | Three trees where nothing else stands. *"Among the trees"* means the wood that is there |
 | *"The chest shall be of black iron, with silver bands"* | The same chest looks different now, wherever it stands |
@@ -43,7 +48,7 @@ A good sentence says what it is, what it is made of, and what is special about i
 | A room | table, round table, bench, stool, chair, throne, bed, shelf, bookcase, mirror, weapon rack, blackboard, stuffed owl, rug, banner |
 | Light and fire | torch, candle, candelabra, lantern, lamp post, brazier, campfire |
 | The kitchen, and the witch | cauldron, pot, pan, urn, bowl, goblet, bottle, bucket, basket, trough |
-| Village and road | well, fountain, market stall (a stall with vegetables, fruit, bread, cheese, fish, cloth or flowers), tent, sunshade with a roof of palm leaves, awning of cloth, fishing nets that dry, boardwalk, broken bridge, cart, sign, signpost, noticeboard, fence, palisade, gate, wall, arch, stairs, platform, barricade |
+| Village and road | well, fountain, market stall (a stall with vegetables, fruit, bread, cheese, fish, cloth or flowers), tent, sunshade with a roof of palm leaves, awning of cloth, fishing nets that dry, boardwalk, broken bridge, cart, sign, signpost, noticeboard, fence, palisade, gate, open gate, wall, arch, stairs, platform, barricade |
 | Graves and temples | altar, pedestal, obelisk, pillar, cracked pillar, broken pillar, octopus idol, amphora, crown, skull on a pole, sarcophagus, coffin, gravestone, grave cross, painted cross |
 | A feast, a farm, a stage | maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery, rose arch, winch, wig, herbs, sledge, hammock |
 | A yard, a harbor, a house | barrier, boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock, mantel clock, pool, bathtub, cradle, trapdoor, parcel, pillow |

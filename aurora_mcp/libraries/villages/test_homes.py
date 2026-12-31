@@ -43,6 +43,19 @@ class Homes(unittest.TestCase):
         self.assertEqual(self.heard("a captain. The captain tells of a ship that never came back"), [])
         self.assertEqual(self.heard("a village without a road"), [("a village", "area", 1), ("without a road", "area", 0)])
 
+    def test_a_red_boat_is_one_of_our_own(self):
+        """The ships of the game are brown, and "a red boat" was there as soon as one of them was"""
+        for wish, how in (("A red boat lies in the stream.", "a red boat in the stream"), ("A village. A white boat lies at the pier.", "a white boat at the pier"), ("Two blue rowing boats lie at the shore.", "two blue rowing boats")):
+            one = next(one for one in homes.hears(wish) if "boat" in one.words)
+            self.assertEqual((one.kind, one.how), ("thing", f'make_thing(what="{how}", area="AREA")'), wish)
+        self.assertEqual([one.kind for one in homes.hears("A boat lies in the lake.") if "boat" in one.words], ["room"])
+
+    def test_a_pier_that_is_missing_can_be_built(self):
+        pier = next(one for one in homes.hears("A village with a pier.") if one.words == "a pier")
+        self.assertEqual(homes.checks(pier, self.plan.drv.check.files(), (self.area,)), (MISSING, "the ground has none"))  # this land has no such building
+        with mock.patch.object(homes.hamlet, "kin", lambda land, what: [{}]):
+            self.assertEqual(homes.checks(pier, self.plan.drv.check.files(), (self.area,))[3], 'place(area="AREA", things=[{"kind": "building", "what": "pier"}])')
+
     def test_a_camp_is_a_fire_with_something_to_sleep_on(self):
         """It was made as a building that nobody could place, or one bedroll was the whole camp"""
         camp = next(one for one in demands.heard("A bridge over a river. A camp of travelers with tents stands beside it.") if one.words == "A camp")

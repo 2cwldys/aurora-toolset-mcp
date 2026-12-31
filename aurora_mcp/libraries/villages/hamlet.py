@@ -5,6 +5,7 @@ import json
 import math
 import re
 
+import demands
 import furniture
 import people
 import shelf
@@ -15,7 +16,13 @@ from land import turned
 SAME = [re.compile(rf"\b(?:{words})s?\b", re.I) for words in (
     "house|cottage|home|hut|cabin|hovel|dwelling|shack|lodge|farmhouse", "well", "inn|tavern|pub|alehouse", "temple|church|chapel|shrine", "barn|stable|granary", "watchtower|guard tower|tower", "windmill|mill",
     "farm|farmstead", "market|market stall|stall|bazaar", "field|crop", "garden", "grave|graveyard|cemetery", "barracks|garrison", "mausoleum|crypt|tomb", "camp|campsite|encampment", "ship|boat", "fountain", "wagon|cart|caravan",
-    "bridge|footbridge", "sewer entrance|manhole|sewer grate|sewer hole", "cave|cavern|grotto", "city gate|castle gate|gate", "castle(?! wall| crosser| gate)")]
+    "bridge|footbridge", "sewer entrance|manhole|sewer grate|sewer hole", "cave|cavern|grotto", "city gate|castle gate|gate", "manor house|manor|mansion|villa", "castle(?! wall| crosser| gate)")]
+PIERS = re.compile(r"\b(?:piers?|jett(?:y|ies)|docks?|whar(?:f|fs|ves)|quays?)\b", re.I)
+A_PIER = re.compile(r"^(?!.*\b(?:door|ship|boat|crane)).*\b(?:pier|jetty|docks?|wharf|quay)\b|^ship docked 2\b", re.I)  # the second one lies at a pier of planks on posts, the first one has a gangway to the grass
+AT_THE_PIER = re.compile(r"\b(?:boat|ship)s?$", re.I)
+OWN_BOAT = re.compile(rf"\b(?:{demands.SHADES}|painted|rowing|row)\s+(?:(?:rowing|row|fishing|wooden|little|small)\s+)*$", re.I)  # before "boat": the ships of the game are brown and large, so make_thing builds this one
+GRAND = SAME[-2]  # few tilesets have one by that name: it is the largest house then
+SMALL = re.compile(r"\b(?:turf|slum|thatched|farm ?house|halfling|round ?house|boat ?house|gate ?house|light ?house|tower|two houses|near raised|hut|wall)\b", re.I)
 ROAD = re.compile(r"\b(?:roads?|streets?|paths?|trails?|lanes?)\b(?! ?side)", re.I)
 BRIDGE = re.compile(r"\b(?:foot)?bridges?$", re.I)
 BROKEN = re.compile(r"\b(?:broken|collapsed|ruined|fallen|destroyed|burnt|burned|shattered|half)(?:[ -](?!(?:and|or|with|over)\b)[a-z]+){0,2} (?:foot)?bridges?$", re.I)  # no tileset has one, and a whole one stood there
@@ -35,7 +42,12 @@ def kin(land, what):
     """The buildings of a tileset that are of this kind, the smallest first"""
     said = re.sub(r"\d+|x\d+", " ", what.lower())
     kind = next((same for same in SAME if same.search(said)), None)
+    if PIERS.search(said):
+        return [one for one in land.set.entries if A_PIER.search(one["path"][-1])]
     size = lambda entry: (info := land.set.groups[entry["group"]])["columns"] * info["rows"]
+    if kind is GRAND and not any(kind.search(one["path"][-1]) for one in land.set.entries):
+        those = [one for one in kin(land, "house") if not SMALL.search(one["path"][-1])]
+        return [one for one in those if size(one) == max(map(size, those))]
     those = [one for one in land.set.entries if kind and kind.search(one["path"][-1]) and all(word in said for word in UNLIKE.findall(one["path"][-1].lower()))]
     own = [one for one in those if furniture.one_of(said.split()[-1]) in one["path"][-1].lower()] if said.split() else []
     return sorted(own or those, key=lambda entry: (any(poor in entry["path"][-1].lower() and poor not in said for poor in ("slum", "shrine")), size(entry)))
@@ -57,10 +69,17 @@ def named(land, words):
             continue
         if "bridge" in hit[0] and (BROKEN.search(low[:hit.end()]) or any("bridge" in str(what).lower() for what in land.edge.values()) or land.crossings()):  # the plan of the ground has led one over the water already
             continue
+        if re.fullmatch("boats?", hit[0]) and OWN_BOAT.search(before):
+            continue
         clause = re.split(r"[,;.]|\b(?:and|with|around|beside|near|next to|behind|between)\b", after)[0]
         number = max((people.number_in(before[n.start():] + " x")[0] for n in re.finditer(r"\b\w+", before)), default=1)
         plural = hit[0].endswith("s") and number == 1 and hit[0] != "barracks"
         out.append((hit[0], min(3 if plural else number, LARGEST), bool(re.search(r"\b(?:middle|center|centre|heart)\b", clause))))
+    if (hit := PIERS.search(low)) and not re.search(r"\b(?:no|without)\s+(?:an?\s+)?$", low[:hit.start()]) and (pier := kin(land, hit[0])):
+        if AT_THE_PIER.search(re.sub(r"\W*\d+(?:x\d+)?|\W*docked", "", pier[0]["path"][-1].lower())):  # one of the boats lies at it already
+            boat = next((one for one in reversed(out) if AT_THE_PIER.search(one[0])), None)
+            out = [(what, many - (one is boat), middle) for one in out for what, many, middle in (one,) if one is not boat or many > 1]
+        out.append((hit[0], 1, False))
     return sorted([*{one[0]: one for one in reversed(out)}.values()][::-1], key=lambda one: -one[2])
 
 

@@ -11,7 +11,7 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
 - **A shape** (needed), the first or the main word:
   - to keep things in: box, lidded box, open box, crate, chest, barrel, cabinet, sack
   - furniture: table, round table, bench, stool, chair, throne, bed, shelf, bookcase, mirror, weapon rack, blackboard, stuffed owl
-  - buildings and graves: post, pillar, broken pillar, obelisk, pedestal, altar, sarcophagus, coffin, gravestone, grave cross, painted cross, fence, palisade (pointed logs, 2.8 m), gate, wall, arch, stairs, platform,
+  - buildings and graves: post, pillar, broken pillar, obelisk, pedestal, altar, sarcophagus, coffin, gravestone, grave cross, painted cross, fence, palisade (pointed logs, 2.8 m), gate (shut), open gate (one walks through), wall, arch, stairs, platform,
     barricade, well, fountain, tent, sunshade (a palm roof on four posts, or an awning of cloth), market stall (with vegetables, fruit, bread, cheese, fish, cloth or flowers on it)
   - signs: sign, signpost, noticeboard, banner, rug
   - light: brazier, campfire, lamp post, lantern, torch, candle, candelabra
@@ -31,7 +31,7 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
   - nature and magic: log pile, hay bale, haystack, crystal, gem, boulder, ore, stalagmite, mushroom, heap, portal, orb, book
   - what grows: tree (an oak), birch tree, willow tree, apple tree, fir tree, blossom tree, autumn tree, bare tree, hedge. A color is that of the leaves: "a tree with red leaves", "a hedge
     with white flowers". One walks under a tree up to its trunk; a hedge is in the way, so leave a gap of 2 m between two of them where people pass
-  - **all around a place:** "a hedge around the garden", "a low stone wall around the inn", "an iron fence around the grave", "a palisade around the village" (or the camp: around all its houses or tents, open where a road goes through): a hedge, fence, railing, palisade or wall closes it in, piece by piece, and leaves a gap of
+  - **all around a place:** "a hedge around the garden", "a low stone wall around the inn", "an iron fence around the grave", "a palisade around the village" (or the camp, or the yard of a farm: around all its houses or tents, open where a road goes through; "with a gap in the north" says where the gap is, then "an open wooden gate in the gap of the palisade"): a hedge, fence, railing, palisade or wall closes it in, piece by piece, and leaves a gap of
     2 m where one comes to it. The answer names that spot, for a gate or a guard
   - plain bodies: cylinder, cone, ball, dome, pyramid, ring, ramp, roof, prism
 - **What it is made of:** black metal, iron, steel, silver, gold, brass, bronze, copper, lead; oak, walnut, mahogany, pine, driftwood, ebony, bamboo, wicker, bark; stone, granite,

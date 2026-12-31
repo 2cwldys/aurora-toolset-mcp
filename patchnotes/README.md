@@ -11,6 +11,9 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 708 | 2026-12-31 | [A pier with a boat at it, and boats that float](0708-a-pier-with-a-boat-at-it-and-boats-that-float.md) |
+| 707 | 2026-12-31 | [A wall around the manor, and a gate in the palisade](0707-a-wall-around-the-manor-and-a-gate-in-the-palisade.md) |
+| 706 | 2026-12-31 | [In front of the inn is where its door is](0706-in-front-of-the-inn-is-where-its-door-is.md) |
 | 705 | 2026-12-31 | [A shop sells what a library brings, and a crypt has as many dead as you say](0705-a-shop-sells-what-a-library-brings-and-a-crypt-has.md) |
 | 704 | 2026-12-31 | [Play in the toolset: shops open, the world goes on, and who fell lies there](0704-play-in-the-toolset-shops-open-the-world-goes-on-a.md) |
 | 703 | 2026-12-31 | [Spells for the undead only, turning, and shields that wear out](0703-spells-for-the-undead-only-turning-and-shields-tha.md) |

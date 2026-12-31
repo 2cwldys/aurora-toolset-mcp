@@ -2,6 +2,7 @@
 import re
 
 import demands
+import onground
 import plans
 import roomsense
 from demands import MISSING, THERE, WRONG, Demand
@@ -64,7 +65,7 @@ def settles(wish, some):
 
 def checks(demand, files, areas):
     """demands.CHECKS: whether they stand in that room"""
-    room = re.search(r'where="(the [^"]+)"|make_thing\(what="[^"]* in (the [^"]+)"', demand.how) if demand.kind == "thing" and demand.about and INSIDE.match(demand.words) else None
+    room = re.search(r'where="(the [^"]+)"|make_thing\(what="[^"]* in (the [^"]+)"', demand.how) if demand.kind == "thing" and demand.about and INSIDE.match(demand.words) and not onground.AT_HOUSE.fullmatch(demand.words) else None  # "in the garden of the inn" is a side of a house
     if not room:
         return None
     room, there, seen = room[1] or room[2], demands.meant(demand.about, files, areas), 0

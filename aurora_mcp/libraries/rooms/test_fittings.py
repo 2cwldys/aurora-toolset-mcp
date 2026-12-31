@@ -389,14 +389,26 @@ class Fittings(unittest.TestCase):
         plan = SimpleNamespace(tileset=lambda area: SimpleNamespace(interior=False))
         inn = ("hall", {"Tag": "Inn", "X": 25.0, "Y": 25.0, "Z": 0.0, "Building": True, "Covers": [(2, 2)]})
         for there, spot, its in (([inn], (33, 25), THERE), ([inn], (55, 25), WRONG), ([], (33, 25), None)):
-            with mock.patch.object(demands, "meant", lambda *_: there):
+            with mock.patch.object(demands, "meant", lambda *_: there), mock.patch.object(fittings.onground, "front_of", lambda *_: None):
                 self.assertEqual((fittings.thing_checked(place, plan, area(thing("barrel", *spot, name="Barrel")), ["hall"]) or [None])[0], its)
+        place = next(one for one in demands.heard("A village with an inn. Barrels stand before the inn.") if one.about)
+        for front, its in ((((29, 25), (1, 0)), THERE), (((21, 25), (-1, 0)), WRONG)):  # the same spot, and the door on this side or on the other
+            with mock.patch.object(demands, "meant", lambda *_: [inn]), mock.patch.object(fittings.onground, "front_of", lambda *_: front):
+                self.assertEqual(fittings.thing_checked(place, plan, area(thing("barrel", 32, 25, name="Barrel")), ["hall"])[0], its)
+
+    def test_a_garden_of_a_house_is_no_room(self):
+        """"In the garden of the inn" was looked for as a room of that name, and a kennel behind the inn was not there"""
+        import wherein
+        ask = lambda words: demands.Demand(words, "thing", 1, about="A kennel", how=f'make_thing(what="A kennel {words}", area="AREA")')
+        with mock.patch.object(demands, "meant", lambda *_: [("hall", {})]), mock.patch.object(wherein.plans, "Plan", mock.MagicMock()):
+            self.assertIsNone(wherein.checks(ask("in the garden of the inn"), {}, ("hall",)))
+            self.assertIsNotNone(wherein.checks(ask("in the kitchen"), {}, ()))
 
     def test_a_cart_of_our_own_stands_before_the_house_too(self):
-        """make_thing knows "in front of the inn" and "beside the inn", and dropped every other word for it"""
-        for where, says in (("outside the inn", "in front of the inn"), ("before the inn", "in front of the inn"), ("behind the inn", "beside the inn"), ("in the garden of the inn", "beside the inn")):
+        """make_thing took "in front of the inn" for any side of it, and dropped every other word"""
+        for where in ("outside the inn", "in front of the inn", "before the inn", "behind the inn", "in the garden of the inn"):
             ways = self.ways(f"A village with an inn. A snowman stands {where}.")
-            self.assertEqual((ways["A snowman"], ways[where]), (("", f'make_thing(what="A snowman {says}", area="AREA")'), ("A snowman", f'make_thing(what="A snowman {says}", area="AREA")')))
+            self.assertEqual((ways["A snowman"], ways[where]), (("", f'make_thing(what="A snowman {where}", area="AREA")'), ("A snowman", f'make_thing(what="A snowman {where}", area="AREA")')))
 
 
 if __name__ == "__main__":

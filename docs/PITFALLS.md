@@ -4717,9 +4717,25 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   "between two" the pillars come beside the altar, and if they are named first, both come in one call, for neither has a place before the other is there. "On the table" put a candle on each of six tables: that is right for
   "candles", and "a candle" is one now, on the table that was made last. Tests: `test_it_is_what_was_spoken_of_before`, `test_what_a_table_is_told_to_have_stands_on_it`, `test_between_two_of_them`,
   `test_one_candle_on_the_table_is_one`.
-- **"Barrels before the inn": "nobody and nothing there is known as the inn"** (`rooms/housing.py`: `spots_at`, `AT_HOUSE`): a house is a part of the ground, and `furnish` only knew "beside" for it. "Before", "outside" and "at the door
-  of" are both sides of its door now, and the garden of a house is behind it. A cart comes from `make_thing`, which knows "in front of" and "beside" alone, so the call says one of these. "Outside the village" is no such place, and
-  from inside of the inn nobody can check what stands outside. Tests: `test_before_and_behind_one_house`, `test_outside_a_house`, `test_a_cart_of_our_own_stands_before_the_house_too`.
+- **"Barrels before the inn": "nobody and nothing there is known as the inn"** (`onground.py`: `spots_at`, `AT_HOUSE`): a house is a part of the ground, and `furnish` only knew "beside" for it. "Before", "outside" and "at the door
+  of" are both sides of its door now, and the garden of a house is behind it. "Outside the village" is no such place, and
+  from inside of the inn nobody can check what stands outside. Tests: `test_before_and_behind_one_house`, `test_outside_a_house`.
+- **"A cart in front of the inn" stood beside it, and the check was content** (`jobs.py`: `at_the_house`; `onground.py`: `on_that_side`): `make_thing` looked for room at any wall of a house, whatever word was said, and
+  the check asked for 5 m alone. The words become a spot now, as those of a path do: before the house is where its door is, behind it and in its garden is the other side, and something wide gets the spots further out if those
+  at the wall are taken. The check asks for the side that was named. A house without a door has none, and there every side will do. "In the garden of the inn" is no room by that name, see `rooms/wherein.py`. Tests: `test_before_the_inn_is_before_its_door`, `test_outside_a_house`, `test_a_garden_of_a_house_is_no_room`,
+  `test_a_cart_of_our_own_stands_before_the_house_too`.
+- **"The manor stands behind a high wall", "a palisade with a gate", "a gap in the north"** (`enclosing.py`: `side_said`, `ways_in`, `gaps_of`; `things/wished.py`: `closes`, `opened`; `jobs.py`: `in_the_gap`;
+  `villages/hamlet.py`: `GRAND`): only a camp could be behind something, a village "with a palisade" got one piece of it, a yard was no place, and a gap was wherever the way from the entry came in. All of this is one call now, with the
+  side in it: "a palisade around the camp with a gap in the north". A gate is a second call, "an open wooden gate in the gap of the palisade", for it is a thing of its own. The gate that there was is closed from post to
+  post, and nobody would have come in: "open gate" is another shape. No tileset of the game has a manor, so the largest house is one. Where rocks, trees or roads part a ring, its pieces stand in several rows: whoever looks for the gap in one
+  row finds a hole that the trees close. And a house behind a wall needs a place around it: "a temple behind a wall" alone is the inside of a temple. Tests: `test_the_gap_is_where_somebody_wants_it`,
+  `test_a_ring_that_trees_close_in_part_is_one_ring`, `test_a_house_behind_a_wall_and_a_gap_with_a_gate`, `test_whether_its_gap_is_there_and_a_gate_in_it`, `test_an_open_gate_is_open`,
+  `test_a_gate_stands_in_the_gap_of_the_palisade`, `test_a_castle_is_no_piece_of_its_wall_and_a_church_no_shrine`.
+- **"A pier with a boat at it": "the ground has none", and a red boat was a brown ship** (`villages/hamlet.py`: `A_PIER`, `OWN_BOAT`; `jobs.py`: `on_open_water`, `BOATS`; `things/wished.py`: `floats`): "Ship Docked 2" lies at a pier of
+  planks, "Ship Docked 1" at a gangway to the grass, and neither name says so: look at a picture before you say what a tileset lacks. The ship counts as the boat at the pier. A boat with a color is one of our own. It stood at the shore
+  of a lake "for the water is too deep to stand in", or on the bed of a stream: a boat floats now, turned along the water, and never where a ship of the game lies. No room is called "the stream", so the check looks for water under it.
+  Tests: `test_the_boat_at_the_pier_is_there_with_it`, `test_a_red_boat_is_one_of_our_own`, `test_a_pier_that_is_missing_can_be_built`, `test_whether_a_boat_lies_on_water`, `test_a_boat_lies_on_the_water_and_not_on_its_bed`,
+  `test_the_second_boat_floats_as_well`.
 - **A bed "in the corner" stood 7 m from it** (`rooms/interiors.py`; `arrange.py`: `near_to`): what finds no free corner goes to a wall close to one, and that was always the same one. In a castle hall statues stand there. Any of the
   four will do now, unless a side was named. Test: `test_a_bed_takes_the_corner_that_has_room`.
 - **"A statue of a lion at the far end" was looked for as "of a lion"** (`levels/depths.py`: `lies`): what a statue shows is a demand of its own, and it stands nearer to the place than the statue. Whoever looks for the thing right before

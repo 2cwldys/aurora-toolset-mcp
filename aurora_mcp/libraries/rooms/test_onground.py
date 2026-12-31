@@ -172,6 +172,39 @@ class Made(unittest.TestCase):
         self.wade = []
         self.assertEqual(self.put("an obelisk in the lake"), ("an obelisk at 38.4, 25", "NOT in the lake: the water here is too deep to stand in, so it is at the shore"))
 
+    def test_before_the_inn_is_before_its_door(self):
+        """"A cart in front of the inn" stood beside it, at whichever wall had room, and so did a kennel in its garden"""
+        flat = SimpleNamespace(stands=lambda x, y: not (20 <= x <= 40 and 20 <= y <= 30), up=lambda x, y: 0.0)
+        work = SimpleNamespace(is_outside=lambda area: True, standing=lambda area: [{"name": "Inn", "covers": [(2, 2), (3, 2)]}], called_so=lambda area, name, rows: rows if "inn" in name else [])
+        work.at_the_house = lambda *given: jobs.Jobs.at_the_house(work, *given)
+        around = [(16.5, 25.0), (30.0, 32.5), (43.5, 25.0), (30.0, 17.5)]
+        for door, ahead, axis in (((30.0, 20.0), (0, -1), 1), ((40.0, 25.0), (1, 0), 0)):
+            with mock.patch.object(onground, "front_of", lambda *_: (door, ahead)), mock.patch.object(onground, "ground_of", lambda *_: flat), mock.patch.object(onground, "around_it", lambda *_: around):
+                where, work.ground = {}, lambda area: SimpleNamespace(things=[])
+                for how in ("in front of", "before", "outside", "behind", "in the garden of"):
+                    said, told = jobs.Jobs.on_the_ground(work, "green", f"a red cart {how} the inn")
+                    self.assertRegex(said, r"^a red cart at [\d.]+, [\d.]+$", how)
+                    where[how] = [float(one) for one in said.removeprefix("a red cart at ").split(", ")]
+                    self.assertEqual(told, "")
+                before = {how: (at[axis] - door[axis]) * ahead[axis] > 0 for how, at in where.items()}
+                self.assertEqual(before, {"in front of": True, "before": True, "outside": True, "behind": False, "in the garden of": False}, (door, where))
+        for same in ("a red cart beside the inn", "a red cart in front of the temple"):  # what make_thing knows of itself, and a house that is not there
+            self.assertEqual(jobs.Jobs.on_the_ground(work, "green", same), (same, ""))
+
+    def test_a_gate_stands_in_the_gap_of_the_palisade(self):
+        import enclosing
+        ring = enclosing.best([(10, 10, 40, 40)], 3.0, 0.4, [], (0, 0), lambda x, y: True, wanted="west")
+        pieces = [{"LocName": "Palisade", "X": x, "Y": y} for x, y, _ in ring.pieces]
+        work = SimpleNamespace(haks=lambda: (), shown=lambda area: "Camp", drv=SimpleNamespace(check=SimpleNamespace(files=lambda: {"camp.git": b""})), ground=lambda area: SimpleNamespace(stands=lambda x, y: True))
+        work.in_the_gap = lambda *given: jobs.Jobs.in_the_gap(work, *given)
+        put = lambda sentence: jobs.Jobs.on_the_ground(work, "camp", sentence)
+        with mock.patch.object(jobs, "load_gff", lambda data: ({"Placeable List": pieces}, "GIT ")), mock.patch.object(jobs, "names_of", lambda one: [one["LocName"]]), mock.patch.object(onground.walk, "ground_of", lambda *_: (-1.5, -0.2, 1.5, 0.2)):
+            x, y = ring.gap
+            for said in ("an open gate in the gap of the palisade", "an open gate in the gap of the palisade in the west"):
+                self.assertEqual(put(said), (f"an open gate at {x:.4g}, {y:.4g} facing west", ""))
+            with self.assertRaisesRegex(ValueError, "No fence goes around anything in Camp yet"):
+                put("an open gate in the gap of the fence")
+
     def test_a_path_is_found_by_its_name(self):
         for name in ("the path", "path", "the old road", "the roadside", "the road's edge"):
             self.assertTrue(onground.A_ROAD.fullmatch(name), name)
