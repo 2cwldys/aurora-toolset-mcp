@@ -3756,6 +3756,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   (`AS_IT_IS`).
 - **A program that is built here finds none of its packages, though they lie there.** "cannot open file: taskpools": the settings of neverwinter.nim say `--noNimblePath`, which turns the search for
   packages off, and that wins over a `--nimblePath` on the command line. Name each package folder with its own `--path`, as nimble does (`tools/extra_nim.py`, `shelves`).
+- **"Spawn three goblins by the old gate" gave the goblins the tag of the gate** (`dmwords.py`): in nwn-dm-mcp `target_tag` is the tag that a new creature gets, and `actor_tag` the one at whose feet it appears. So its script would
+  have refused each of them with "tag already exists". `dm_area_objects` wants the tag of an area and got that of the person. Both were green, for the stand-in of the tests took what its writer believed. What we hand to another
+  program is held against that program itself now: its input schema, the sentences of its descriptions that we rely on, and the row that it writes. "Freeze" had no way back and no time, more than 100 of an item is refused there, and
+  a comma before the next order made one long name of both. Tests: `test_dmseat.TheRealOne`, `test_a_comma_stands_between_two_orders_but_not_in_what_is_said`.
 - **"Spawn a wolf by Ana" broke off, though each test of it was green** (`dmseat.py: names`): the tests handed in their own list of names, so nobody ever read one out of an open module, and that part
   asked the wrong reader. The kept result found it in its first minute. What a tool gathers by itself needs one test that lets it gather, on a module on paper (`test_dmseat.py: Names`). In the same
   words "a torch and 5 potions" was one thing with a long name.

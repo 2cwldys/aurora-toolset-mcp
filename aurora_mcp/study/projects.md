@@ -13,7 +13,7 @@ Other people have built good things for Neverwinter Nights. This project doesn't
 | Project | What your agent does with it | Say |
 |---|---|---|
 | [Anvil](https://github.com/nwn-dotnet/Anvil), C# for servers | Finds samples, functions and events. Begins a project of your own with the sample that fits | *"How does a chat command look in Anvil?"*, *"Make an Anvil plugin called Bells that greets players"* |
-| [nwn-dm-mcp](https://github.com/tim4net/nwn-dm-mcp), an agent as Dungeon Master | Joins your server and leads the game there, in plain words | *"Greet everyone, then spawn three goblins by the old gate"* |
+| [nwn-dm-mcp](https://github.com/tim4net/nwn-dm-mcp), an agent as Dungeon Master | Gives it a seat on your server as Dungeon Master, and turns plain words into its actions. It needs a login, and for most actions a server with NWNX: [see below](#your-agent-as-dungeon-master) | *"What is missing to join my server as Dungeon Master?"* |
 | [nasher](https://github.com/squattingmonk/nasher), modules in git | Saves your module as a nasher project, and reads one. Answers from its manual | *"Save the module as a folder for git"*, *"What do rules do in nasher?"* |
 | [neverwinter.nim](https://github.com/niv/neverwinter.nim), the files of the game | Shows how each kind of file is built. Our compiler is tested with all scripts of the game that lie in it | *"How is a .gff file built?"* |
 | [SMAK](../../submodules), models | Reads .fbx and .obj, and lays a picture around a model | *"Make a placeable of my well.fbx"* |
@@ -55,13 +55,21 @@ look_up("all", where="projects")
 
 ## Your agent as Dungeon Master
 
-The Dungeon Master, *DM* for short, leads the game: speaks for everybody who isn't a player, brings in monsters, gives rewards. On a server of yours your agent can do that.
+The Dungeon Master, *DM* for short, leads the game: speaks for everybody who isn't a player, brings in monsters, gives rewards. nwn-dm-mcp gives your agent such a seat on a server of yours, and our words lead to its actions.
 
 Say it as you would say it to a person, several things at once:
 
 > *"Say The bells ring at midnight. Then spawn three goblins by the old gate and give the mayor a healing potion."*
 
 People and things are called as in the module that is open. Before the first of these things is done, all of them have to be understood. If one isn't, nothing happens, and you hear which.
+
+| You say | What it orders |
+|---|---|
+| *"Spawn two wolves by Ana"* | Two wolves, where Ana stands. Without a place: where the DM stands |
+| *"Give the mayor 5 healing potions"* | Up to 100 of one item. Of something that can't be stacked, such as a sword, only one comes: say it twice |
+| *"Freeze the mayor for ten seconds"*, *"release the mayor"* | They can't walk for so long, or until you release them |
+| *"What is around the old gate?"* | All that is in the same area |
+| *"Go to the mayor"* | The DM's own character goes there |
 
 **What it needs from you once,** in the folder `dm_login` of this project. git leaves that folder out:
 
@@ -71,12 +79,19 @@ People and things are called as in the module that is open. Before the first of 
 | `cdkey.ini` | The CD key of the account that joins, from your own copy of the game |
 | `flood.txt` | A recording of one login of the real game. Its [README](https://github.com/tim4net/nwn-dm-mcp#readme) says how it is made |
 | `libhydrogen-old.so` or `.dll` | A program library. Its README says how it is built |
-| `login.env` | Lines such as `NWN_DM_HOST=...`, `NWN_PUBLIC_ID=...` and `NWN_DM_CHARACTER=...` |
+| `login.env` | Lines such as `NWN_DM_HOST=...`, `NWN_PUBLIC_ID=...` and `NWN_DM_CHARACTER=...`. For all orders but speaking also `NWN_BRIDGE_DB=...`, the SQLite database that the server writes to, on this computer |
 
 - **You are asked before it joins,** with the address of the server. "Always" is the line `join as dungeon master` in `permissions.txt`.
 - **Nobody hears the password.** The agent only learns whether the file is there, and no answer ever shows what stands in it.
 - **Only on a server of yours,** or one whose owner allows it.
-- Bringing in monsters, giving things and moving people need a script in the module that takes the orders. nwn-dm-mcp says so in its README, under *Bridge*. Speaking and reading the chat don't.
+
+**What each half can do,** as its own [README](https://github.com/tim4net/nwn-dm-mcp#readme) says it:
+
+| | Speaks, reads the chat, sees who is there | Brings in, gives, moves, freezes, looks |
+|---|---|---|
+| How | Over the network, as a client of the game | Writes each order into a database. A script in the module takes one every six seconds |
+| Needs | The login above | The scripts from its folder `module-scripts` in your module, a server with NWNX and its SQL plugin, and `NWN_BRIDGE_DB` |
+| Its makers say | In their tests with two such clients no chat came through, in neither direction | The answer *"Queued"* means that the order is written down. Whether it was carried out stands in the database, not in the answer |
 
 ## For other programs
 
