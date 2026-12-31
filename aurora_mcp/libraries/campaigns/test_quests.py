@@ -606,6 +606,14 @@ class Heard(unittest.TestCase):
         self.assertEqual(questwords.placed("a ring in the crypt", ("Old Crypt", "New Crypt")), ("a ring", "crypt"))  # which one? nothing is guessed
         self.assertEqual(as_said("Marta has lost her ring at the ruins, for 5 gold")["spot"].removeprefix("the "), "ruins")  # "at" is a thing beside which it lies
 
+    def test_a_title_in_the_middle_of_the_wish_leaves_nothing_behind(self):
+        """The thing was called "Marta's ring. A quest", in the bag and in the journal"""
+        for words in ('Marta has lost her ring in the Old Crypt. A quest "The Lost Ring"', 'Marta has lost her ring in the Old Crypt, a quest called "The Lost Ring"',
+                      'Marta has lost her ring in the Old Crypt, for 10 gold. The quest is called "The Lost Ring".',
+                      'Marta has lost her ring in the Old Crypt. A quest "The Lost Ring": asks: "Where is it?"', 'a quest "The Lost Ring": Marta has lost her ring in the Old Crypt'):
+            said = as_said(words)
+            self.assertEqual((said["title"], said["what"], said["where"]), ("The Lost Ring", "Marta's ring", "Old Crypt"), words)
+
     def test_somebody_is_nobody_who_could_ask(self):
         for words in ("somebody lost a ring in the Old Crypt", "somebody has lost a ring", "everybody wants the goblins dead"):
             self.assertNotIn("giver", as_said(words), words)

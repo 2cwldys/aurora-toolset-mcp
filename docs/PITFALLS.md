@@ -1379,6 +1379,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **What was lost was called "silver bell . A quest"** (`libraries/campaigns/questwords.py`: `LEFT`): a title that came after the sentence, '... A quest "The Silver Bell"', was taken out, and "A quest" stayed: on the thing in
+  the bag and three times in the journal. Only a title in front had its words read away (`BEGIN`). *Whoever takes a quoted name out of a sentence looks at the words that led to it, wherever they stand.* Test:
+  `test_quests.Words.test_a_title_in_the_middle_of_the_wish_leaves_nothing_behind`.
 - **A quest about something lost was no quest** (`libraries/campaigns/chaptering.py`: `KEEP`): "Marta has lost her ring ... a quest called The Ring" was heard as "keep how far everybody is in each quest", for the sentence
   holds "lost" and later "quest". Nothing was made, and the answer spoke of a campaign database. Only "not lost" and "never lost" say that now. *What keeps and what loses is told apart by the word before it, for a lost thing is
   what most quests begin with.* Test: `test_quests.Chapters.test_what_is_said`.
