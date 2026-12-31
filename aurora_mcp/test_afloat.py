@@ -60,6 +60,17 @@ class Afloat(unittest.TestCase):
                 return Lake.surface(self, x, y if 3.5 <= y <= 6.5 else -1)
         self.assertEqual(told("a red boat in the stream", water=Stream)[2], "east")  # along it, for it is as narrow as the boat is long
 
+    def test_the_second_boat_floats_as_well(self):
+        """Two boats at a pier are a row, and the row went on over the shore"""
+        at = work(Lake())
+        at.standing, at.afloat = lambda area: [], types.MethodType(jobs.Jobs.afloat, at)
+        self.assertIsNone(jobs.Jobs.of_the_boats(at, "pond", "BOAT", 5.0, 5.0))  # on land it lies on the ground
+        self.assertEqual(jobs.Jobs.of_the_boats(at, "pond", "BOAT", 23.0, 5.0)[:2], (23.0, 5.0))
+        at.new_ones.append(("placeable", (23.0, 5.0), 0.0, [], "BOAT"))
+        x, y, _ = jobs.Jobs.of_the_boats(at, "pond", "BOAT", 15.0, 5.0)
+        self.assertTrue(x > 21 and math.dist((x, y), (23, 5)) >= 3.5, (x, y))
+        self.assertIsNone(jobs.Jobs.of_the_boats(at, "pond", "RED_BOAT", 15.0, 5.0))  # another one was told to lie there
+
     def test_an_octopus_stands_where_it_is_shallow(self):
         for start in ((5, 5), (38, 5)):
             x, _ = jobs.Jobs.wading(work(Lake()), "pond", *start)

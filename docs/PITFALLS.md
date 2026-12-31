@@ -4704,7 +4704,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   from inside of the inn nobody can check what stands outside. Tests: `test_before_and_behind_one_house`, `test_outside_a_house`.
 - **"A cart in front of the inn" stood beside it, and the check was content** (`jobs.py`: `at_the_house`; `onground.py`: `on_that_side`): `make_thing` looked for room at any wall of a house, whatever word was said, and
   the check asked for 5 m alone. The words become a spot now, as those of a path do: before the house is where its door is, behind it and in its garden is the other side, and something wide gets the spots further out if those
-  at the wall are taken. The check asks for the side that was named. A house without a door has none, and there every side will do. Tests: `test_before_the_inn_is_before_its_door`, `test_outside_a_house`,
+  at the wall are taken. The check asks for the side that was named. A house without a door has none, and there every side will do. "In the garden of the inn" is no room by that name, see `rooms/wherein.py`. Tests: `test_before_the_inn_is_before_its_door`, `test_outside_a_house`, `test_a_garden_of_a_house_is_no_room`,
   `test_a_cart_of_our_own_stands_before_the_house_too`.
 - **"The manor stands behind a high wall", "a palisade with a gate", "a gap in the north"** (`enclosing.py`: `side_said`, `ways_in`, `gaps_of`; `things/wished.py`: `closes`, `opened`; `jobs.py`: `in_the_gap`;
   `villages/hamlet.py`: `GRAND`): only a camp could be behind something, a village "with a palisade" got one piece of it, a yard was no place, and a gap was wherever the way from the entry came in. All of this is one call now, with the
@@ -4716,7 +4716,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"A pier with a boat at it": "the ground has none", and a red boat was a brown ship** (`villages/hamlet.py`: `A_PIER`, `OWN_BOAT`; `jobs.py`: `on_open_water`, `BOATS`; `things/wished.py`: `floats`): "Ship Docked 2" lies at a pier of
   planks, "Ship Docked 1" at a gangway to the grass, and neither name says so: look at a picture before you say what a tileset lacks. The ship counts as the boat at the pier. A boat with a color is one of our own. It stood at the shore
   of a lake "for the water is too deep to stand in", or on the bed of a stream: a boat floats now, turned along the water, and never where a ship of the game lies. No room is called "the stream", so the check looks for water under it.
-  Tests: `test_the_boat_at_the_pier_is_there_with_it`, `test_a_red_boat_is_one_of_our_own`, `test_a_pier_that_is_missing_can_be_built`, `test_whether_a_boat_lies_on_water`, `test_a_boat_lies_on_the_water_and_not_on_its_bed`.
+  Tests: `test_the_boat_at_the_pier_is_there_with_it`, `test_a_red_boat_is_one_of_our_own`, `test_a_pier_that_is_missing_can_be_built`, `test_whether_a_boat_lies_on_water`, `test_a_boat_lies_on_the_water_and_not_on_its_bed`,
+  `test_the_second_boat_floats_as_well`.
 - **A bed "in the corner" stood 7 m from it** (`rooms/interiors.py`; `arrange.py`: `near_to`): what finds no free corner goes to a wall close to one, and that was always the same one. In a castle hall statues stand there. Any of the
   four will do now, unless a side was named. Test: `test_a_bed_takes_the_corner_that_has_room`.
 - **"A statue of a lion at the far end" was looked for as "of a lion"** (`levels/depths.py`: `lies`): what a statue shows is a demand of its own, and it stands nearer to the place than the statue. Whoever looks for the thing right before

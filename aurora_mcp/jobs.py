@@ -1504,8 +1504,10 @@ class Jobs:
                 spots = [(x, y, self.on_ground(area, x, y))] * 2
             else:
                 self.notes.append(f"No open water was found in {area}, so {thing['what']} lies on the ground")
-        elif kind == "placeable" and thing.get("z") is None and BOATS.search(self.known_as(kind, thing["what"])) and (spot := self.afloat(area, x, y, 0.5, 0)) and math.dist(spot[:2], (x, y)) < 0.1:
-            thing = {**thing, "z": spot[2]}
+        elif kind == "placeable" and thing.get("z") is None and BOATS.search(self.known_as(kind, thing["what"])):
+            if spot := self.of_the_boats(area, self.tag_of(kind, thing["what"]), x, y):
+                x, y, thing = *spot[:2], {**thing, "z": spot[2]}
+                spots = [(x, y, self.on_ground(area, x, y))] * 2
         if second := self.tag_beside(self.tag_of(kind, thing["what"])) if kind == "creature" and "Tag" not in wishes else "":
             wishes["Tag"] = second
         old, exact = self.objects(area, kind), {key: thing[key] for key in ("facing", "scale", "z") if thing.get(key) is not None}
@@ -1886,6 +1888,12 @@ class Jobs:
         if not spot and inside and (spot := free(onground.beside(self, area, onground.BY.search("by the water")))):
             told = f"NOT {hit['how'].strip()}: the water here is too deep to stand in, so it is at the shore"
         return (f"{sentence[:hit.start()].rstrip()} at {spot[0]:g}, {spot[1]:g}{sentence[hit.end():]}", told) if spot else (sentence, "")
+
+    def of_the_boats(self, area, tag, x, y):
+        """(x, y, meters above the ground) of a boat that is put on water, or None on land. The second of two lies beside the first, and not in a row that ends on land"""
+        on_water = lambda at: spot if (spot := self.afloat(area, *at, 0.5, 0)) and math.dist(spot[:2], at) < 0.1 else None
+        first = next((new[1] for new in reversed(self.new_ones) if new[0] == "placeable" and new[4] == tag and on_water(new[1])), None)
+        return first and self.afloat(area, *first, 1.6, 3.5, {tuple(tile) for one in self.standing(area) for tile in one["covers"]}) or on_water((x, y))
 
     def on_open_water(self, area, name):
         """(x, y, "north" or "east") for a boat of 4 m: where it has water all around, or else along a stream that is narrower than it is long. None if there is no such water"""

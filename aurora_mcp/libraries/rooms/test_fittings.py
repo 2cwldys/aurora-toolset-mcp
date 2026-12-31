@@ -396,6 +396,14 @@ class Fittings(unittest.TestCase):
             with mock.patch.object(demands, "meant", lambda *_: [inn]), mock.patch.object(fittings.onground, "front_of", lambda *_: front):
                 self.assertEqual(fittings.thing_checked(place, plan, area(thing("barrel", 32, 25, name="Barrel")), ["hall"])[0], its)
 
+    def test_a_garden_of_a_house_is_no_room(self):
+        """"In the garden of the inn" was looked for as a room of that name, and a kennel behind the inn was not there"""
+        import wherein
+        ask = lambda words: demands.Demand(words, "thing", 1, about="A kennel", how=f'make_thing(what="A kennel {words}", area="AREA")')
+        with mock.patch.object(demands, "meant", lambda *_: [("hall", {})]), mock.patch.object(wherein.plans, "Plan", mock.MagicMock()):
+            self.assertIsNone(wherein.checks(ask("in the garden of the inn"), {}, ("hall",)))
+            self.assertIsNotNone(wherein.checks(ask("in the kitchen"), {}, ()))
+
     def test_a_cart_of_our_own_stands_before_the_house_too(self):
         """make_thing took "in front of the inn" for any side of it, and dropped every other word"""
         for where in ("outside the inn", "in front of the inn", "before the inn", "behind the inn", "in the garden of the inn"):
