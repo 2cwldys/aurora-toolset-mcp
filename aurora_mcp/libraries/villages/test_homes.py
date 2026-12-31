@@ -1,4 +1,5 @@
 """Tests of houses, roads and water in a wish. With the made-up meadow of test_hamlet.py: neither the game nor the toolset is needed"""
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -132,6 +133,13 @@ class Homes(unittest.TestCase):
     def test_the_ground(self):
         self.assertEqual(self.states("a river"), [(MISSING, "the ground has none")])
         self.assertEqual(self.states("no river"), [(THERE, "")])
+
+    def test_the_last_word_of_each_kind_is_whole(self):
+        """"mill" was looked for as "mil", so a village with a mill had none, and nobody said so"""
+        for wish, words in (("A village with a mill.", "a mill"), ("A city with a gate.", "a gate"), ("A farm with a granary.", "a granary")):
+            self.assertIn((words, "room", 1), self.heard(wish), wish)
+        for wish in ("A kitchen with a pepper mill.", "A village with a palisade and a gate.", "A forest with a footbridge."):
+            self.assertFalse([one for one in self.heard(wish) if re.search("mill|gate|bridge", one[0])], wish)
 
     def test_a_stall_is_no_building(self):
         """"Two bakery stalls" became two bakeries, and lanterns "between the houses" more houses"""

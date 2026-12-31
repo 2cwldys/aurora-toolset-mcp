@@ -439,10 +439,11 @@ class Heard(unittest.TestCase):
 
     def test_who_stands_at_a_gate_is_no_part_of_it(self):
         """"A palace gate with two guards" was a door with guards for a pattern, and nobody made them"""
-        for wish, gate, other in (("A palace gate with two guards.", "A palace gate", "two guards"), ("A prison gate with an orc.", "A prison gate", "an orc"), ("An iron gate with two torches.", "An iron gate", "two torches")):
+        for wish, gate, other in (("A prison gate with an orc.", "A prison gate", "an orc"), ("An iron gate with two torches.", "An iron gate", "two torches")):
             ways = {one.words: one.how for one in demands.heard(wish)}
             self.assertEqual(ways[gate], f'make_door(what="{gate}", area="AREA")', wish)
             self.assertIn(other, ways)
+        self.assertEqual({one.words: one.how for one in demands.heard("A palace gate with two guards.")}["A palace gate"], 'new_area(name="Palace Gate", rooms="a palace gate")')  # it has a wall on both sides
         self.assertIn("An iron door with two bolts", [one.words for one in demands.heard("An iron door with two bolts.")])
 
     def test_whether_it_hangs_there(self):

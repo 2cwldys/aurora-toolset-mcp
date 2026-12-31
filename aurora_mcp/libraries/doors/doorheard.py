@@ -51,7 +51,9 @@ def spans(wish):
 
 
 def is_own(words):
-    """Whether they say more of a door than that there is one"""
+    """Whether they say more of a door than that there is one. "A palace gate" says only whose it is: that one is built with its wall, as the gate of a castle or a city"""
+    if re.fullmatch(r"\s*(?:(?:an?|the|one)\s+)?palace\s+gates?\s*", words, re.I):
+        return False
     try:
         wish = doorwords.read(words)
     except ValueError:

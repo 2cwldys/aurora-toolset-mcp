@@ -487,6 +487,31 @@ class Sites(unittest.TestCase):
         self.assertIsNone(sites.checks(mill._replace(words="a river"), files("The Old Mill"), ("mill",)))  # it belongs to the mill, and is not the mill
         self.assertIsNone(sites.checks(mill._replace(kind="thing"), files("The Old Mill"), ("mill",)))
 
+    def test_a_building_alone_in_its_land_is_seen_from_outside(self):
+        """"A tower stands on a hill" was the inside of a tower, for nobody asked what they want to see"""
+        for wish, name, given, house in (("A house 8 m high stands in a village.", "Village", {"rooms": "a village, A house 8 m high"}, "house"), ("A tower on a hill.", "Hill", {"rooms": "a hill, A tower"}, "tower"),
+                                         ("A tower stands on a hill.", "Hill", {"rooms": "a hill, A tower"}, "tower"), ("An inn at a crossroads.", "Crossroads", {"rooms": "a crossroads, An inn"}, "inn")):
+            made = self.calls(wish)
+            self.assertEqual([*made], [name], wish)
+            self.assertLessEqual(given.items(), made[name].items(), wish)
+            self.assertIn(f'place(area="AREA", things=[{{"kind": "building", "what": "{house}"}}])', [one.how for one in demands.heard(wish)], wish)
+        for wish, name in (("A tavern in a village. A bard sings.", "Tavern"), ("A wizard tower on a hill with a library.", "Wizard Tower"), ("A post office in a busy city.", "Post Office"), ("A tower in a city.", "Tower"), ("A crypt under a hill.", "Crypt")):
+            self.assertEqual([*self.calls(wish)], [name], wish)  # somebody is in it, or the city has no such building
+
+    def test_a_name_alone_makes_no_gate_and_no_hill(self):
+        """An area called City Gate was "there", with a gate or without one"""
+        root, out, high, gates = gff.Struct(0xFFFFFFFF), io.BytesIO(), [0], []
+        root["Name"] = creatures.text("Hill with a City Gate")
+        gff.write(out, root, b"ARE ")
+        plan = SimpleNamespace(tileset=lambda area: SimpleNamespace(interior=False), land=lambda area: SimpleNamespace(corner={(0, 0): ("grass", high[0])}))
+        self.enterContext(mock.patch.object(sites.plans, "Plan", lambda *_: plan))
+        self.enterContext(mock.patch.object(demands, "meant", lambda words, files, areas: gates))
+        state = lambda words, place: sites.checks(demands.Demand(words, "area", 1, place=place), {"land.are": out.getvalue()}, ("land",))
+        self.assertEqual(state("A city gate", "City Gate")[:3], (demands.WRONG, "no gate stands there", True))
+        self.assertEqual(state("a hill", "Hill"), (demands.WRONG, "the ground is flat there", True))
+        high[0], gates[:] = 1, [("land", {})]
+        self.assertEqual([state("A city gate", "City Gate"), state("a hill", "Hill")], [(demands.THERE, "")] * 2)
+
     def test_who_is_in_a_house_with_a_name_is_put_into_it(self):
         """"A bard sings in the Stone Lion Inn" put the bard into the village around it"""
         for wish in ("A village. A bard sings in the Stone Lion Inn.", "A village with an inn. A bard sings in the Stone Lion Inn.", "A bard sings in the Stone Lion Inn."):

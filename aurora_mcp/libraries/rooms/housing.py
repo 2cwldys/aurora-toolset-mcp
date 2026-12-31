@@ -266,7 +266,7 @@ def in_rooms(words, meant, named=False):
     return out
 
 
-NEXT_TO = re.compile(r"\b(?P<how>behind|before|in front of|beside|next to|near|above|over|around)\s+(?P<who>(?:(?:the|an?|his|her|their|old)\s+)*[\w'’-]+(?:\s+[\w'’-]+){0,3})", re.I)
+NEXT_TO = re.compile(r"\b(?P<how>behind|before|in front of|beside|next to|near|above|over|around|by(?=\s+(?:the|his|her|their|an?)\s))\s+(?P<who>(?:(?:the|an?|his|her|their|old)\s+)*[\w'’-]+(?:\s+[\w'’-]+){0,3})", re.I)
 
 
 def nowhere(words, asks):
@@ -348,10 +348,30 @@ def strung(plan, area, words):
     """What shall be between or before the houses, one at each spot -> [what is told], or None if the words say nothing of it or there are no such houses"""
     if by := onground.BY.search(words) or onground.IN.search(words):
         return by_the_ground(plan, area, words, by)
-    if not (hit := BETWEEN.search(words) or BEFORE.search(words)) or plan.land(area).set.interior or not (spots := (between_houses if hit.re is BETWEEN else before_houses)(plan, area)):
+    if not (hit := BETWEEN.search(words) or BEFORE.search(words)):
+        return by_a_building(plan, area, words)
+    if plan.land(area).set.interior or not (spots := (between_houses if hit.re is BETWEEN else before_houses)(plan, area)):
         return None
     how = "between" if hit.re is BETWEEN else "before"
     return put_there(plan, area, words, hit, spots, f"{how} the houses of {plan.shown(area)}", f"{how} them")
+
+
+def by_a_building(plan, area, words):
+    """What shall be beside the well or the inn, where that is a part of the ground and no object with a place of its own, or None"""
+    if plan.land(area).set.interior:
+        return None
+    for hit in NEXT_TO.finditer(words):
+        some = hit["who"].split() if re.match(r"by|beside|next to|near|around", hit["how"], re.I) else []
+        for many in range(len(some), 0, -1):
+            those = demands.meant(" ".join(some[:many]), plan.drv.check.files(), [area])
+            if those and all(one.get("Building") for _, one in those):
+                spots = onground.around_it(onground.ground_of(plan, area), (those[0][1]["X"], those[0][1]["Y"]), those[0][1]["Covers"], bool(NO_HOUSE.search(those[0][1]["Tag"])))
+                said = words[:hit.start("who")] + " ".join(some[:many])
+                place = re.compile(re.escape(said[hit.start():])).match(words, hit.start())
+                return put_there(plan, area, words, place, spots, f"{place[0].lower()}, in {plan.shown(area)}", place[0].lower()) if spots and place else None
+            if those:  # an object, see somebody and near_to
+                break
+    return None
 
 
 def by_the_ground(plan, area, words, hit):

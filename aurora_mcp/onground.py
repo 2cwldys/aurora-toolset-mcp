@@ -12,6 +12,7 @@ VERB = r"\s*\b(?:(?:stands?|lies?|lie|hangs?|burns?|grows?|is|are)\s+)?"
 OF = r"(?:the|its)\s+(?:(?!(?:and|or|with|of)\b)[a-z-]+\s+)?"
 BY = re.compile(rf"{VERB}(?P<how>(?:right |close |just )?(?:by|beside|next to|near|along|alongside|at (?:the (?:side|edge|bank|shore) of)?)\s*{OF}(?:(?P<road>{ROADS})|(?P<stream>{STREAMS})|(?P<lake>{LAKES})))\b(?!\s*['’]|\s+(?:house|bed|barrel|mill|wheel|gate|sign|lamp)s?\b)", re.I)
 IN = re.compile(rf"{VERB}(?P<how>(?:half )?(?:in|into) (?:the (?:middle|cent(?:er|re)) of )?{OF}(?:(?P<stream>{STREAMS})|(?P<lake>{LAKES.replace('|shores?|banks?', '').replace('waterside|', '')})))\b(?!\s*['’]|\s+(?:barrel|jug|bucket|trough|house)s?\b)", re.I)
+A_ROAD = re.compile(rf"(?:(?:the|an?|its|old|muddy|dusty|narrow|main|village|forest)\s+)*(?:{ROADS})(?:['’]?s? (?:edge|side))?", re.I)
 NAMES = {"road": r"road|street|path|trail|track", "stream": r"stream|river|brook"}
 BESIDE, FAR = {"road": 3.4, "stream": 4.4}, 6.5  # meters from the middle of a road or a stream. So near to it the check still says that something stands by it
 ALONG = re.compile(r"torch|lantern|lamp|light|\balong\b|\btrees?\b|\bbench|\bflags?\b|banner|statues|signposts|milestone|graves", re.I)
@@ -82,6 +83,23 @@ def beside(plan, area, hit):
             break
     out = out or (pavement(land, stands) if kind == "road" else [])
     return nearest(land, out)
+
+
+def around_it(ground, middle, covers, small):
+    """[(x, y)] around something that is a part of the ground, as near to its middle as somebody can stand. small: a well is the middle of its tile, and a house fills it"""
+    half = TILE * min(len({x for x, _ in covers}), len({y for _, y in covers})) / 2
+    far = [step / 5 for step in range(9 if small else int(half * 2.5), int(half * 5 + 25))]
+    out = [(round(middle[0] + dx * r, 1), round(middle[1] + dy * r, 1), r) for dx, dy in TURNS if (r := next((r for r in far if ground.stands(middle[0] + dx * r, middle[1] + dy * r)), None))]
+    near = min((r for *_, r in out), default=0)
+    return [(x, y) for x, y, r in sorted(out, key=lambda one: one[2]) if r <= near + 2]
+
+
+def from_building(entry, at):
+    """How far a spot is from a building: from the middle of a well, and from the ground that a house covers"""
+    x, y = entry["X"], entry["Y"]
+    if re.search(r"\b(?:well|fountain)\b", str(entry.get("Tag", "")), re.I):
+        return math.dist(at, (x, y))
+    return min(math.dist(at, (min(max(at[0], a * TILE), (a + 1) * TILE), min(max(at[1], b * TILE), (b + 1) * TILE))) for a, b in entry["Covers"])
 
 
 def within(plan, area, hit=None):

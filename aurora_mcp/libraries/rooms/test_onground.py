@@ -11,8 +11,10 @@ from unittest import mock
 sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]  # the engine, and its library
 import find_game  # noqa: F401  must come before nwn.environ is used
 
+import creatures
 import demands
 import emptied
+import jobs
 import onground
 import paper
 import shelf
@@ -67,10 +69,16 @@ class Heard(unittest.TestCase):
 
     def test_where_a_thing_stands_is_heard(self):
         for wish, words, what in (("A forest with a path. A signpost stands by the path.", "by the path", "A signpost by the path"), ("A village with a stream. A statue stands in the water.", "in the water", "A statue in the water"),
-                                  ("A forest with a path. By the path stands a signpost.", "By the path", "a signpost by the path")):
+                                  ("A forest with a path. By the path stands a barrel.", "By the path", "a barrel by the path")):
             kind, about, how = self.ways(wish)[words]
-            self.assertEqual((kind, how), ("thing", f'furnish(area="AREA", what="{what}")'), wish)
+            self.assertIn((kind, how), [("thing", f'furnish(area="AREA", what="{what}")'), ("thing", f'make_thing(what="{what}", area="AREA")')], wish)  # without the game nobody has a signpost ready
             self.assertIn(about, self.ways(wish))
+
+    def test_what_another_library_has_heard_stands_there_too(self):
+        """"A snowman stands by the lake": make_thing has the snowman, and nobody asked where it stood"""
+        ways = self.ways("A village with a lake. A snowman stands by the lake.")
+        self.assertEqual(ways["A snowman"], ("thing", "", 'make_thing(what="A snowman by the lake", area="AREA")'))
+        self.assertEqual(ways["by the lake"], ("thing", "A snowman", 'make_thing(what="A snowman by the lake", area="AREA")'))
 
     def test_a_lake_in_a_forest_has_water(self):
         """ The tileset called Forest has a pit instead"""
@@ -95,6 +103,56 @@ class Heard(unittest.TestCase):
             self.assertEqual(ways[words][:2], ("looks", rooms.partition(",")[0]), wish)
             self.assertIn(rooms, " ".join(how for *_, how in ways.values()), wish)
         self.assertNotIn("The third is empty", self.ways("A crypt with four coffins. The third is empty."))  # a coffin is no room
+
+
+class Beside(unittest.TestCase):
+    def test_what_is_a_part_of_the_ground_has_a_beside_too(self):
+        """The well of a village is a tile and no object: a bench "by the well" stood 8 m away, and the answer said that no well is known"""
+        well, house = (SimpleNamespace(stands=lambda x, y, far=far: max(abs(x - 25), abs(y - 25)) > far) for far in (0.9, 4.2))
+        spots = onground.around_it(well, (25, 25), [(2, 2)], True)
+        self.assertTrue(spots and all(1 < math.dist(spot, (25, 25)) < 4 for spot in spots), spots)
+        spots = onground.around_it(house, (25, 25), [(2, 2)], False)
+        self.assertTrue(spots and all(4.1 < max(abs(x - 25), abs(y - 25)) < 7 for x, y in spots), spots)
+        far = lambda tag, *at: onground.from_building({"Tag": tag, "X": 25.0, "Y": 25.0, "Covers": [(2, 2)]}, at)
+        self.assertEqual((far("Well", 33, 25), far("House 1", 33, 25), far("House 1", 26, 26)), (8, 3, 0))
+
+    def test_by_the_well_is_beside_it(self):
+        """"A bench by the well" stood where there was room, and nobody asked for more"""
+        for wish, words in (("A village with a well. A bench stands by the well.", "by the well"), ("A village with a well. By the well stands a bench.", "By the well"), ("A village with a well. A bench beside the well.", "beside the well")):
+            heard = {one.words: (one.kind, one.about.lower()) for one in demands.heard(wish)}
+            self.assertEqual(heard.get(words), ("thing", "a bench"), wish)
+        module = self.enterContext(paper.opened(small.world()))
+        module.call("new_area", name="Hall", tileset="tkeep", width=8, height=8, rooms="a large hall")
+        module.call("furnish", area="Hall", what="a table")
+        module.call("furnish", area="Hall", what="a barrel by the table")
+        root = demands.opened(module.files()["hall.git"])
+        table, barrel = (next(demands.spot(one)[:2] for one in root["Placeable List"] if word in creatures.called(one).lower()) for word in ("table", "barrel"))
+        self.assertLess(math.dist(table, barrel), 4)
+
+
+class Made(unittest.TestCase):
+    """What make_thing does with such words, see jobs.on_the_ground"""
+    def setUp(self):
+        self.work = SimpleNamespace(is_outside=lambda area: True, ground=lambda area: SimpleNamespace(things=[]))
+        self.wade = [(5.0, 25.0)]
+        for name, new in (("within", lambda plan, area, hit=None: self.wade), ("beside", lambda plan, area, hit: [(38.4, 25.0)])):
+            self.enterContext(mock.patch.object(onground, name, new))
+        self.put = lambda sentence: jobs.Jobs.on_the_ground(self.work, "wood", sentence)
+
+    def test_the_words_become_a_spot(self):
+        self.assertEqual(self.put("a mossy altar with runes by the path"), ("a mossy altar with runes at 38.4, 25", ""))
+        self.assertEqual(self.put("a black obelisk stands in the stream"), ("a black obelisk at 5, 25", ""))
+        for same in ("a painting of a boat in the water", "a mossy altar", "a barrel by the water barrel"):
+            self.assertEqual(self.put(same), (same, ""))
+
+    def test_a_lake_is_too_deep(self):
+        self.wade = []
+        self.assertEqual(self.put("an obelisk in the lake"), ("an obelisk at 38.4, 25", "NOT in the lake: the water here is too deep to stand in, so it is at the shore"))
+
+    def test_a_path_is_found_by_its_name(self):
+        for name in ("the path", "path", "the old road", "the roadside", "the road's edge"):
+            self.assertTrue(onground.A_ROAD.fullmatch(name), name)
+        self.assertFalse(onground.A_ROAD.fullmatch("the street lamp"))
 
 
 class Empty(unittest.TestCase):

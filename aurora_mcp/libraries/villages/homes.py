@@ -16,9 +16,9 @@ from shelf import bench
 TILE = 10
 TOWN = r"villages?|towns?|cit(?:y|ies)|hamlets?|settlements?|ports?|harbou?rs?"
 MORE = r"smith(?:y|ies)|warehouses?|shops?|stores?|bakery|lighthouses?|guild ?halls?|boat ?houses?|boats?|ships?|town ?halls?|libraries|library|school|towers?|gatehouses?"
-FEW = r"fields?|gardens?|crops?|camps?|graves?|carts?|wagons?|caravans?|crypts?|tombs?|stalls?|wells?|fountains?|homes?"  # these can be things or rooms as well, and others hear them
+FEW = r"fields?|gardens?|crops?|camps?|graves?|carts?|wagons?|caravans?|crypts?|tombs?|stalls?|wells?|fountains?|homes?|footbridges?|grottos?|bazaars?|encampments?|garrisons?"  # these can be things or rooms as well, and others hear them
 OF_MARKET = r"halls?|squares?|gates?|tents?|cross(?:es)?|carts?|wagons?|streets?|roads?|days?|towers?"  # "two market halls" are two halls, and were "two market" as well
-HOUSES = re.compile(rf"\b(?!(?:{FEW})\b)(?!(?:(?<=\bto )|(?<=\bcan )|(?<=\bmay )|(?<=\bcould ))store\b)(?!market\s+(?:{OF_MARKET})\b)(?:{'|'.join(same.pattern[5:-6].replace('|', 's?|') + 's?' for same in hamlet.SAME)}|{MORE})\b(?!['’]|\s+(?:interior|inside|door|gates?|yard|keeper|table|bell|stalls?|stands?|booths?|{TOWN})\b)", re.I)
+HOUSES = re.compile(rf"\b(?!(?:{FEW})\b)(?!(?:(?<=\bto )|(?<=\bcan )|(?<=\bmay )|(?<=\bcould ))store\b)(?!market\s+(?:{OF_MARKET})\b)(?:{'|'.join(same.pattern[5:-5].replace('|', 's?|') + 's?' for same in hamlet.SAME)}|{MORE})\b(?!['’]|\s+(?:interior|inside|door|gates?|yard|keeper|table|bell|stalls?|stands?|booths?|{TOWN})\b)", re.I)
 SIGNED = r"warehouse|shop|store|bakery|library|school"
 OTHERS = re.compile(r"\b(?:wells?|fountains?|gardens?|fields?|graveyards?|camps?)\b(?!['’])", re.I)  # where nobody knows a thing of that name, it can still be a part of the ground
 # words for the ground: what the terrains and the crossings of a tileset are called then
@@ -57,6 +57,12 @@ def hears(wish, so_far=()):
             add(hit, "area", lambda one: "")
     for hit in HOUSES.finditer(wish):
         if re.search(r"\b(?:stalls?|stands?|booths?)$", hit[0], re.I):  # nobody lives in one, and make_thing builds it
+            continue
+        if re.match("mill", hit[0], re.I) and re.search(r"\b(?:pepper|coffee|salt|spice|hand|toy)\s+$", wish[:hit.start()], re.I):
+            continue
+        if re.match("gate", hit[0], re.I) and re.search(r"\b(?:temple|palace|fort|fortress|monastery|town|village|north|south|east|west|main)\s+$", wish[:hit.start()], re.I):  # that is a place, see insides.GATES
+            continue
+        if hamlet.GATE.search(hit[0]) and any(one.start < hit.start() and re.search(r"\b(?:palisade|stockade|fence|hedge)$", one.words, re.I) for one in so_far):  # it has its own gate
             continue
         many = min(demands.number(wish[demands.whole(wish, hit.start()):hit.end()], hit[0].lower()), hamlet.LARGEST)
         add(hit, "room", lambda one: f"place(area=\"AREA\", things={json.dumps([{'kind': 'building', 'what': one}] * many)})")
