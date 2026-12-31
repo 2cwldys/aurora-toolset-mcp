@@ -35,7 +35,7 @@ SHOWS = re.compile(r"(?:of|showing|depicting)\s", re.I)
 SITS_BEHIND = re.compile(r"\bbehind\s+(?P<thing>an?\s+(?:(?!(?:and|of|with|or)\b)[a-z-]+\s+){0,2}(?:tables?|desks?))\b", re.I)
 TURNED = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)\s*(?P<at>(?:{furniture.NEXT_TO}|on|upon|beside|by|next to|near|close to|around|behind|in front of|before|under|above|over)\s+(?:the|an?|his|her|its|their)\s+(?P<what>(?:[a-z'’-]+\s+)?[\w'’-]+))\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "Above the fireplace hangs a portrait"
 FOUGHT_OVER = re.compile(r"\b(?:fight|squabbl|quarrel|bicker)(?:e?s|ing|e)?\s+over\s+$", re.I)  # "two beggars quarrel over a loaf": it belongs to what they do
-STRUNG = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)(?P<at>{housing.BETWEEN.pattern}|{housing.BEFORE.pattern}|{onground.bare(onground.BY)}|{onground.bare(onground.IN)})\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "Between the houses hang garlands"
+STRUNG = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)(?P<at>{housing.BETWEEN.pattern}|{housing.BEFORE.pattern}|{onground.bare(onground.BY)}|{onground.bare(onground.IN)}|{onground.bare(housing.AT_HOUSE)}|{onground.bare(housing.BY_HOUSE)})\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "Between the houses hang garlands"
 APART = {"on": 1.8, "upon": 1.8, "under": 2.5, "above": 2.5, "over": 2.5}  # meters. All else is near when it is
 NEAR = 5
 EATEN = r"stew|steak|soup|chicken|turkey|vegetables|sausages?|ham|fish"  # a plate with stew is called a plate, but there is food on it
@@ -156,14 +156,16 @@ def hears(wish, so_far=()):
         if no:
             begin = no.start()
             words = wish[begin:end]
-        place = AT.match(wish, end)
-        place = None if place and (onground.BY.match(wish, end) or HIM.match(place[2]) or furniture.part_of(place[0]) in ("left", "right")) else place  # who "him" is, a sentence before said
-        what = words if not place else re.sub(r"\s+in\s+an?\s+(?:wide\s+|half\s+)?(?:circle|ring)(?=\s)", "", wish[begin:place.end()], flags=re.I)
-        hung = None if no else housing.BEFORE.match(wish, end) or None if place else housing.BETWEEN.match(wish, end) or housing.BEFORE.match(wish, end) or onground.BY.match(wish, end) or onground.IN.match(wish, end) or STRUNG.search(wish[:begin])
+        till = furniture.past_list(wish, begin, end)  # "a bed and a chest stand in the corner": both do
+        said = lambda upto: wish[begin:upto] if till == end else f"{words}{wish[till:upto]}"
+        place = AT.match(wish, till)
+        place = None if place and (onground.BY.match(wish, till) or HIM.match(place[2]) or furniture.part_of(place[0]) in ("left", "right")) else place  # who "him" is, a sentence before said
+        what = words if not place else re.sub(r"\s+in\s+an?\s+(?:wide\s+|half\s+)?(?:circle|ring)(?=\s)", "", said(place.end()), flags=re.I)
+        hung = None if no else housing.BEFORE.match(wish, till) or None if place else next((hit for one in (housing.BETWEEN, housing.BEFORE, onground.BY, onground.IN, housing.AT_HOUSE) if (hit := one.match(wish, till))), None) or STRUNG.search(wish[:begin])
         if hung:  # "lanterns hang between the houses"
-            its = hung[0] if hung.start() == end else hung["at"]
-            shift = by.start("how") if (by := onground.BY.match(its) or onground.IN.match(its)) else re.search(r"(?:in )?between|from house|before|in front of|outside|at the door", its, re.I).start()
-            where, begins = its[shift:], (hung.start() if hung.start() == end else hung.start("at")) + shift
+            its = hung[0] if hung.start() == till else hung["at"]
+            shift = by.start("how") if (by := onground.BY.match(its) or onground.IN.match(its) or housing.AT_HOUSE.match(its)) else re.search(r"(?:in )?between|from house|before|in front of|outside|at the door", its, re.I).start()
+            where, begins = its[shift:], (hung.start() if hung.start() == till else hung.start("at")) + shift
             how = f'furnish(area="AREA", what="{words} {where[0].lower()}{where[1:]}")'
             out += [Demand(words, "thing", demands.number(words, wish[start:end].lower()), start=begin, how=f'{how}\nfurnish(area="AREA", what="{words}")\nmake_thing(what="{words}", area="AREA")'), Demand(where, "thing", about=words, start=begins, how=how)]
             continue
@@ -190,13 +192,13 @@ def hears(wish, so_far=()):
             out.append(Demand(its, "thing", about=words, start=wish.index(its, shows.start()), how=ways[0]))
         if turned:
             out.append(Demand(turned["at"], "thing", about=words, start=turned.start("at"), how=f'furnish(area="AREA", what="{what}")'))
-        if at and at[1] not in {one.start for one in out if one.about}:
+        if at and (till > end or at[1] not in {one.start for one in out if one.about}):
             out.append(Demand(at[0], "thing", about=words, start=at[1]))
         if place and not no and (items_like(place[2]) or whose(place[2], so_far)):
-            till = place.end() if items_like(place[2].split()[-1]) or " " not in place[2] else place.start(2) + len(place[2].split()[0])
-            ring = re.search(r"\bin\s+an?\s+(?:wide\s+|half\s+)?(?:circle|ring)\s+$", wish[end:place.start(1)], re.I)
-            begins = end + ring.start() if ring else place.start(1)
-            out.append(Demand(wish[begins:till], "thing", about=words, start=begins, how=f'{"make_thing" if ways[0].startswith("make_thing") else "furnish"}(area="AREA", what="{wish[begin:till]}")'))
+            last = place.end() if items_like(place[2].split()[-1]) or " " not in place[2] else place.start(2) + len(place[2].split()[0])
+            ring = re.search(r"\bin\s+an?\s+(?:wide\s+|half\s+)?(?:circle|ring)\s+$", wish[till:place.start(1)], re.I)
+            begins = till + ring.start() if ring else place.start(1)
+            out.append(Demand(wish[begins:last], "thing", about=words, start=begins, how=f'{"make_thing" if ways[0].startswith("make_thing") else "furnish"}(area="AREA", what="{said(last)}")'))
     for hit in SITS_BEHIND.finditer(wish):  # "a judge sits between two guards behind a high table": nobody asks for the table in any other way
         his = next((one for one in reversed(so_far) if one.kind == "doing" and one.start < hit.start() and one.about and not re.search(r"[.;!?\n]", wish[one.start:hit.start()])), None)
         noun = furniture.one_of(hit["thing"].lower().split()[-1])
@@ -348,6 +350,8 @@ def thing_checked(demand, plan, files, areas):
             return WRONG, f"it is a statue of the game that is one {demand.words} only by its name"
         those = [item for item in those if item not in plain]
         return (THERE, "") if any(whom <= says(item.words) and (jug <= says(item.words) or beside and any(beside(other) for _, other in items)) for item in those) else (WRONG, "its name does not say so") if those else (MISSING, f"no {demand.about} there")
+    if demand.about and re.search(r"\sit$|^(?:with|and)\s", demand.words, re.I) and (its := re.search(r"\b(?:on|upon|beside|by|next to|near|close to|around|behind|in front of|before|under|above|over) the [\w'’-]+(?=\"\)?)", demand.how)):
+        demand = demand._replace(words=its[0])  # its call says what "it" is, and that a candle "with" the table is one on it
     if demand.about:
         place = None if furniture.part_of(demand.words) in ("left", "right") else AT.match(f" {demand.words}")  # nothing in the files is called "the right"
         like = items_like(demand.about)
@@ -356,6 +360,13 @@ def thing_checked(demand, plan, files, areas):
         if its and (onground.BY.fullmatch(demand.words) or onground.IN.fullmatch(demand.words)):
             those = [near for area, item in items if its(item) and f"{area}.are" in files and (near := onground.lies_by(plan, area, demand.words, *item.at)) is not None]
             return (THERE, "") if any(those) else (WRONG, "it stands somewhere else") if those else None
+        if its and (two := BETWEEN_TWO.fullmatch(demand.words)):
+            pair, those = items_like(two["two"]), [(area, item) for area, item in items if its(item)]
+            return (THERE, "") if any(on_both_sides(item, [other for where, other in items if where == area and pair(other)]) for area, item in those) else (WRONG, "it does not stand between two of them") if those else (MISSING, f"no {demand.about} there")
+        if its and (house := housing.AT_HOUSE.fullmatch(demand.words)):  # "outside the inn", seen from inside of it, nobody can tell
+            homes = [(area, one) for area, one in demands.meant(house["who"], files, areas) if one.get("Building")]
+            those = [(area, item) for area, item in items if its(item)]
+            return None if not homes or not those else (THERE, "") if any(area == where and onground.from_building(one, item.at) <= NEAR for area, item in those for where, one in homes) else (WRONG, "it stands somewhere else")
         if its and its_spots:
             open_air = [area for area in areas if f"{area}.are" in files and not plan.tileset(area).interior]
             spots = [(area, spot) for area in open_air for spot in its_spots(plan, area)]
@@ -418,21 +429,101 @@ def its_name(ready, words):
     return bool(ready) and any(furniture.one_of(word) in ready for word in words.lower().split() if len(word) > 3)
 
 
+ITS_PLACE = r"(?P<at>(?:on|upon|beside|by|next to|near|close to|around|behind|in front of|before|under|above|over)\s+it)(?![\w'’-])"
+IT_FIRST = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)\s*{ITS_PLACE}\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "Before it stands an obelisk"
+IT_LAST = re.compile(rf"\s+{furniture.AT_REST}\s+{ITS_PLACE}", re.I)  # "and a candle stands on it"
+WITH = re.compile(rf"(?P<at>\bwith\s+)(?:(?!(?:{demands.FIRST})\b)[a-z-]+\s+$|{furniture.LISTED})", re.I)  # "with a book and ", "with black "
+BETWEEN_TWO = re.compile(r"\bbetween\s+(?P<two>(?:two|a pair of)\s+(?:(?!(?:and|or|of|with|in|on|at)\b)[\w'’-]+\s+){0,2}?[\w'’-]+s)(?=\s*(?:$|[.,;:!?\n]|(?:and|while|but|with|where)\b|" + furniture.AT_REST + r"\s))", re.I)
+TABLE = re.compile(r"\b(?:tables?|desks?|altars?|counters?|sideboards?|pedestals?|plinths?)$", re.I)
+
+
+def is_called(words):
+    """How another call names what these words name: "A statue of a lion" is there as "the statue" """
+    plain = words[:hit.start()] if (hit := madeof.BEHIND.search(words)) else words
+    return f"the {plain.split()[-1].lower()}"
+
+
+def stands_so(one, where, demand):
+    """What is asked for, with a place that another thing gives it -> [the Demand with it in its calls, the Demand for the place]"""
+    how = re.sub(r'(?m)^((?:make_thing|furnish)\([^\n]*?what="[^"\n]+)"', lambda call: f'{call[1]} {where}"', one.how)
+    return [one._replace(how=how), demand._replace(about=one.words, place=one.place, how=how.partition("\n")[0])]
+
+
+def bound(wish, some):
+    """What is said of a place by another thing: "before it", what a table is told to stand there with, and "between two pillars" -> the same Demands, with these places"""
+    out, it = [], {}
+    things = [one for one in some if one.kind == "thing" and one.many and not one.about and one.start >= 0 and re.match(r"(?:make_thing|furnish)\(", one.how)]
+    told = {one.about for one in some if one.kind == "thing" and one.about and not SHOWS.match(one.words)}
+    for one in some:
+        if one not in things or one.words in told:
+            out.append(one)
+            continue
+        hit = IT_FIRST.search(wish[:one.start]) or IT_LAST.match(wish, furniture.past_list(wish, one.start, one.end))
+        if hit:
+            here = max((sign.end() for sign in re.finditer(r"[.;!?\n]", wish[:min(one.start, hit.start("at"))])), default=0)
+            last = max((sign.end() for sign in re.finditer(r"[.;!?\n]", wish[:max(here - 1, 0)])), default=0)
+            its = next((other for begin, end in ((here, min(one.start, hit.start("at"))), (last, here)) for other in things if begin <= other.start and other.end <= end), None)
+            its = it.get(its, its)
+            if its is None and any(other.kind == "area" for other in some):  # "a village with a church. Before it stands a well"
+                its = next((other for begin, end in ((here, min(one.start, hit.start("at"))), (last, here)) for other in some if other.kind == "room" and other.many == 1 and re.search(rf"\b{housing.A_HOUSE}$", other.words, re.I) and begin <= other.start and other.end <= end), None)
+            if its and its.many == 1:
+                it[one] = its
+                out += stands_so(one, f"{hit['at'][:-2].strip().lower()} {is_called(its.words)}", Demand(hit["at"], "thing", start=hit.start("at")))
+                continue
+        if (hit := WITH.search(wish[:one.start])) and {role for _, _, role in furniture.spans(one.words.lower())} & {*interiors.ON_TOP}:
+            its = next((other for other in things if other.many == 1 and TABLE.search(other.words) and other.end <= hit.start("at") and not wish[other.end:hit.start("at")].strip()), None)
+            if its:
+                so, place = stands_so(one, f"on {is_called(its.words)}", one)
+                joint = re.search(r"\b(?:with|and)\s+$", wish[:one.start], re.I)
+                out += [so, *([place._replace(words=wish[joint.start():one.end], many=1, start=joint.start())] if joint else [])]
+                continue
+        out.append(one)
+    for hit in BETWEEN_TWO.finditer(wish):
+        its = next((one for one in things if one.many == 1 and (re.fullmatch(rf"\s+(?:{furniture.AT_REST}\s+)?", wish[one.end:hit.start()], re.I) or re.fullmatch(rf"\s*,?\s+{furniture.AT_REST}\s+", wish[hit.end():max(one.start, hit.end())], re.I))), None)
+        if its and items_like(hit["two"]):
+            those = [one for one in out if one.kind == "thing" and hit.start() <= one.start and one.end <= hit.end()]
+            tools = ["make_thing"] if any(one.how.startswith("make_thing(") for one in those) else ["furnish", "make_thing"]
+            both = f"{its.words}, {hit['two']} beside {is_called(its.words)}"
+            how = f'furnish(area="AREA", what="{both}")' if its.start > hit.start() and tools[0] == its.how.partition("(")[0] == "furnish" else "\n".join(f'{tool}(what="{hit["two"]} beside {is_called(its.words)}", area="AREA")' for tool in tools)
+            out = [one for one in out if one not in those]
+            if both in how:  # "between two braziers stands an altar": neither has a place before the other is there
+                out = [one._replace(how=how) if one == its else one for one in out]
+            out += [Demand(hit["two"], "thing", 2, start=hit.start("two"), place=its.place, how=how), Demand(hit[0], "thing", about=its.words, start=hit.start(), place=its.place, how=how)]
+    return out
+
+
+def on_both_sides(one, those):
+    """Whether something stands between two of these: both are near, and not on the same side of it"""
+    near = [other.at for other in those if other.entry is not one.entry and math.dist(other.at, one.at) <= NEAR]
+    return any((a[0] - one.at[0]) * (b[0] - one.at[0]) + (a[1] - one.at[1]) * (b[1] - one.at[1]) < 0 for n, a in enumerate(near) for b in near[n + 1:])
+
+
 def settles(wish, some):
     """demands.PLACED: "a cart stands by the road", where make_thing has the cart and another library heard it: its call says where, too"""
-    out, land = [], []
+    out, land, some = [], [], bound(wish, some)
     for one in some:
         hit = None
         if one.kind == "thing" and one.many and not one.about and one.start >= 0 and re.match(r"(?:make_thing|furnish)\(", one.how):
-            hit = onground.BY.match(wish, one.end) or onground.IN.match(wish, one.end)
+            near = lambda at: onground.BY.match(wish, at) or onground.IN.match(wish, at) or housing.AT_HOUSE.match(wish, at) or housing.BY_HOUSE.match(wish, at)
+            hit = near(furniture.past_list(wish, one.start, one.end))
             if not hit and (before := STRUNG.search(wish[:one.start])):  # "By the path stands a cart"
-                hit = onground.BY.match(wish, before.start("at")) or onground.IN.match(wish, before.start("at"))
-        if hit and not any(other.start <= hit.start("how") < other.end for other in some if other.kind and other.kind != "land"):
-            where, land = hit["how"], [*land, hit.span("how")]
-            how = re.sub(r'(?m)^((?:make_thing|furnish)\([^\n]*?what="[^"\n]+)"', lambda call: f'{call[1]} {where[0].lower()}{where[1:]}"', one.how)
+                hit = near(before.start("at"))
+        whole = hit and wish[hit.start("how"):hit.end()]
+        if hit and not any(other.start <= hit.start("how") < other.end for other in some if other.kind and other.kind != "land" and not (other.kind == "thing" and other.about not in ("", one.words) and other.words == whole)):
+            where = where_of = whole
+            if hit.re in (housing.AT_HOUSE, housing.BY_HOUSE) and one.how.startswith("make_thing("):  # it knows these two ways
+                where_of = f"{'beside' if re.match(r'in the|be(?:hind|side)|next|near|by', hit['how'], re.I) else 'in front of'} {hit['who']}"
+            land = [*land, (hit.start("how"), hit.end())]
+            how = re.sub(rf'(?m)^((?:make_thing|furnish)\([^\n]*?what="[^"\n]+)(?<!{re.escape(where_of)})"', lambda call: f'{call[1]} {where_of[0].lower()}{where_of[1:]}"', one.how, flags=re.I)
             some = [other for other in some if other.kind or not hit.start() <= other.start < hit.end()]  # what nobody had heard of it
             one = one._replace(how=how)
             out.append(Demand(where, "thing", about=one.words, start=hit.start("how"), place=one.place, how=how))
+        elif one.kind == "thing" and one.many and not one.about and one.start >= 0 and not WITH.search(wish[:one.start]):
+            till, held = furniture.past_list(wish, one.start, one.end), {}
+            for other in some:
+                if other.kind == "thing" and other.about and other.start > till and not re.match(r"(?:with|and|of|showing|depicting)\b", other.words, re.I) and re.fullmatch(rf"\s+(?:{furniture.AT_REST}\s+)?", wish[till:other.start], re.I):
+                    held.setdefault((other.start, other.words), set()).add(other.about)
+            out += [Demand(words, "thing", about=one.words, start=start, place=one.place, how=one.how.partition("\n")[0]) for (start, words), whose in held.items() if one.words not in whose]  # the same words count once when they are heard, so only the first in a list had them
         out.append(one)
     kept = {id(one) for one in some}
     return sorted((one for one in out if (one.kind or id(one) in kept) and not (one.kind == "land" and any(a <= one.start < b for a, b in land))), key=lambda one: one.start)

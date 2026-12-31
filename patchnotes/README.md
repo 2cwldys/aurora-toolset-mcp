@@ -11,6 +11,9 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 700 | 2026-12-31 | [What you say of two things holds for both](0700-what-you-say-of-two-things-holds-for-both.md) |
+| 699 | 2026-12-31 | [A stage above the grass, and people before it](0699-a-stage-above-the-grass-and-people-before-it.md) |
+| 698 | 2026-12-31 | [What lies under a house, and a camp on a hill](0698-what-lies-under-a-house-and-a-camp-on-a-hill.md) |
 | 697 | 2026-12-31 | [Use and look at what is in the bag while you play in the toolset](0697-use-and-look-at-what-is-in-the-bag-while-you-play.md) |
 | 696 | 2026-12-31 | [A writ is a paper you carry, and a Book of Writs lists all of them](0696-a-writ-is-a-paper-you-carry-and-a-book-of-writs-li.md) |
 | 695 | 2026-12-31 | [The key is in the pocket of whoever you defeat, and it opens the cage](0695-the-key-is-in-the-pocket-of-whoever-you-defeat-and.md) |

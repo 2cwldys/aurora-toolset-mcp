@@ -179,7 +179,7 @@ def in_place(plan, area, goal):
         own = own_names(shown, asks, n)
         its = {role: what for role, what in stuff.items() if any(ask[0] == role for ask in asks.get(n, ()))}
         made, own = statuary.fitting(asks[n], own, plan.blueprints("placeable") if own else (), lambda some, n=n, recipe=recipe, its=its: interiors.furnish(
-            ground, goal.rooms[n], doors, goal.kinds[n].said, name, f"{interiors.of_all(goal)} {mood}", store, first or None, asks=some, recipe=recipe, none=[*none.get(n, ()), *made_there], stuff=its))
+            ground, goal.rooms[n], doors, goal.kinds[n].said, name, f"{interiors.of_all(goal)} {mood}", store, first or None, asks=some, recipe=recipe, none=[*none.get(n, ()), *made_there], stuff=its, up=bool(rooms.CAMP_UP.search(goal.said))))
         if made:
             plan.layouts[area, n] = made
             kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], (puts := with_names(own, made)[0]), store)
@@ -329,18 +329,26 @@ def between_houses(plan, area):
 BEFORE = re.compile(rf"\s*\b(?:hangs?|stands?|burns?|lies?|lie|glows?)?\s*(?:before|in front of|outside(?: of)?|at the doors? of) (?:the |all |all the |each of the |some )?(?:[a-z]+ )?{HOUSES}\b", re.I)  # "two torches before the houses"
 
 
+def front_of(plan, area, covers):
+    """The door of the building on these tiles, and the way in which one comes out: ((x, y), (1, 0)), or None if it has none"""
+    doors = [spot_of(one)[:2] for one in load_gff(plan.drv.check.kept[f"{area}.git"])[0].get("Door List") or ()]
+    those = [(x, y) for x, y in doors if (int(x // TILE), int(y // TILE)) in {tuple(cell) for cell in covers}]
+    if not those:
+        return None
+    x, y = those[0]
+    at = (sum(x for x, _ in covers) / len(covers) + 0.5) * TILE, (sum(y for _, y in covers) / len(covers) + 0.5) * TILE
+    return (x, y), ((math.copysign(1, x - at[0]), 0) if abs(x - at[0]) > abs(y - at[1]) else (0, math.copysign(1, y - at[1])))
+
+
+def by_the_door(front, aside, far=1.6):
+    """[(x, y)] on both sides of a door: so far aside of it, and so far before it"""
+    (x, y), ahead = front
+    return [(round(x + far * ahead[0] + side * aside * ahead[1], 1), round(y + far * ahead[1] + side * aside * ahead[0], 1)) for side in (-1, 1)]
+
+
 def before_houses(plan, area):
     """[(x, y)] beside the doors of the houses, on the side where one comes out: one for each house first, and then the other side of each"""
-    root = load_gff(plan.drv.check.kept[f"{area}.git"])[0]
-    doors, out = [spot_of(one)[:2] for one in root.get("Door List") or ()], []
-    for b in plan.standing(area):
-        those = [(x, y) for x, y in doors if (int(x // TILE), int(y // TILE)) in {tuple(cell) for cell in b["covers"]}]
-        if NO_HOUSE.search(b["name"]) or not those:
-            continue
-        x, y = those[0]
-        at = (sum(x for x, _ in b["covers"]) / len(b["covers"]) + 0.5) * TILE, (sum(y for _, y in b["covers"]) / len(b["covers"]) + 0.5) * TILE
-        ahead = (math.copysign(1, x - at[0]), 0) if abs(x - at[0]) > abs(y - at[1]) else (0, math.copysign(1, y - at[1]))
-        out.append([(round(x + 1.6 * ahead[0] + side * 2.0 * ahead[1], 1), round(y + 1.6 * ahead[1] + side * 2.0 * ahead[0], 1)) for side in (-1, 1)])
+    out = [by_the_door(front, 2.0) for b in plan.standing(area) if not NO_HOUSE.search(b["name"]) and (front := front_of(plan, area, b["covers"]))]
     return [pair[n] for n in (0, 1) for pair in out]
 
 
@@ -359,18 +367,36 @@ def strung(plan, area, words):
     return put_there(plan, area, words, hit, spots, f"{how} the houses of {plan.shown(area)}", f"{how} them")
 
 
+A_HOUSE = r"(?:inns?|taverns?|houses?|cottages?|huts?|temples?|church(?:es)?|chapels?|cathedral|castle|keep|towers?|(?:wind|water)?mills?|smith(?:y|ies)|forges?|shops?|stores?|bakery|barns?|stables?|farm(?:house)?s?|manor|mansion|villa|palace|school|barracks|town hall|guild ?hall|monastery|abbey)"
+AT_HOUSE = re.compile(rf"\s*\b(?:hangs?|stands?|burns?|lies?|lie|are|is)?\s*(?P<how>outside(?: of)?|at the doors? of|in the (?:(?!(?:middle|corner)\b)[a-z]+ )?(?:gardens?|(?:back|court)?yards?) (?:of|behind|beside))\s+(?P<who>(?:the|an?|his|her|its|their)\s+(?:[\w'’-]+\s+){{0,2}}?{A_HOUSE})(?![\w'’-])(?!\s*['’]|\s+(?:door|gate|wall|yard|garden)s?\b)", re.I)  # "barrels outside the inn"
+
+
+BY_HOUSE = re.compile(rf"\s*\b(?:hangs?|stands?|burns?|lies?|lie|are|is)?\s*(?P<how>before|in front of|behind|beside|next to|near|by)\s+(?P<who>(?:the|an?|his|her|its|their)\s+(?:[\w'’-]+\s+){{0,2}}?{A_HOUSE})(?![\w'’-])(?!\s*['’]|\s+(?:door|gate|wall|yard|garden)s?\b)", re.I)
+
+
+def spots_at(plan, area, one, how):
+    """[(x, y)] for what shall be before a building, behind it or beside it. one: its entry, see homes.py"""
+    around = onground.around_it(onground.ground_of(plan, area), (one["X"], one["Y"]), one["Covers"], bool(NO_HOUSE.search(one["Tag"])))
+    if re.match(r"by|beside|next to|near|around", how, re.I) or not (front := front_of(plan, area, one["Covers"])):
+        return around
+    (x, y), (ahead, up) = front
+    if re.match(r"in the|behind", how, re.I):  # a garden is behind the house, where nobody comes out
+        return sorted(around, key=lambda spot: (spot[0] - x) * ahead + (spot[1] - y) * up)
+    return [spot for far in (1.6, 2.9) for aside in (2.0, 3.2, 4.4) for spot in by_the_door(front, aside, far)]
+
+
 def by_a_building(plan, area, words):
-    """What shall be beside the well or the inn, where that is a part of the ground and no object with a place of its own, or None"""
+    """What shall be beside the well or before the inn, where that is a part of the ground and no object with a place of its own, or None"""
     if plan.land(area).set.interior:
         return None
-    for hit in NEXT_TO.finditer(words):
-        some = hit["who"].split() if re.match(r"by|beside|next to|near|around", hit["how"], re.I) else []
+    for hit in (*AT_HOUSE.finditer(words), *NEXT_TO.finditer(words)):
+        some = hit["who"].split() if not re.match(r"above|over", hit["how"], re.I) else []
         for many in range(len(some), 0, -1):
             those = demands.meant(" ".join(some[:many]), plan.drv.check.files(), [area])
             if those and all(one.get("Building") for _, one in those):
-                spots = onground.around_it(onground.ground_of(plan, area), (those[0][1]["X"], those[0][1]["Y"]), those[0][1]["Covers"], bool(NO_HOUSE.search(those[0][1]["Tag"])))
+                spots = spots_at(plan, area, those[0][1], hit["how"])
                 said = words[:hit.start("who")] + " ".join(some[:many])
-                place = re.compile(re.escape(said[hit.start():])).match(words, hit.start())
+                place = re.compile(re.escape(said[hit.start("how"):])).match(words, hit.start("how"))
                 return put_there(plan, area, words, place, spots, f"{place[0].lower()}, in {plan.shown(area)}", place[0].lower()) if spots and place else None
             if those:  # an object, see somebody and near_to
                 break

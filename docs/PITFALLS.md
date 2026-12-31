@@ -4679,6 +4679,35 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   for a hill gets a clearing for it, and a single house stands on top. In the three oldest countries, Rural, Rural Winter and Tropical, each slope is a cliff, but one with a road on it leads up. That was missed at first, for
   only slopes without a road were measured: ask the walk map for each kind of tile before a page says that a tileset can't do it. Tests: `test_a_hill_is_climbed_and_the_tower_stands_on_it`,
   `test_a_house_that_comes_after_the_plan_stands_on_the_hill_as_well`.
+- **"Two farmers stand before the stage", and one was behind it** (`life/company.py`: `at_target`): a thing that is found by its name is a target without a front. For one person "before" was south of it then, and several stood all
+  around. A stage gets its front back for "before" and "in front of". They stand along all of its width now, and not in one line behind each other, and the last of a crowd no longer look away from it, as somebody on the stage
+  does. Test: `test_who_stands_before_the_stage_is_in_front_of_it`.
+- **Grass came up through the boards of the stage** (`things/workshop.py`: `above_grass`; `onground.py`: `blades`): the game draws grass on the ground whatever stands there, and no preview shows it. How high it grows is in the
+  `.set` file under `[GRASS]`: 1.2 m in Rural, 1.5 m in Tropical, 0.5 m in Early Winter 2. A stage on grass is 10 cm higher than that now, unless its height was said. Tests: `test_a_stage_on_a_meadow_is_higher_than_its_grass`,
+  `test_how_high_the_grass_of_a_land_grows`.
+- **A camp at the foot of a hill had its fire on top, and beds on both sides of the cliff** (`rooms/interiors.py`: `on_one_level`; `rooms/sites.py`: `A_CAMP`): a hill lies in the middle of its clearing, and so does a fire. Under
+  the open sky furniture keeps to one level now: to the usual one, or to the top if the words say "a camp on a hill". What comes later goes to the level where most of the rest stands. The camp itself was not even asked for, only
+  "a hill". A tent close to the cliff stands on the tile of the slope: ask all four corners before you say that it is up there. Tests: `test_a_camp_beside_a_hill_stands_on_one_level`,
+  `test_what_lies_on_a_hill_or_at_its_foot_is_no_longer_lost`, `test_whether_a_house_stands_on_the_hill_or_below_it`.
+- **"A cart and a barrel stand by the road", and only the barrel did** (`furniture.py`: `past_list`; `rooms/fittings.py`: `settles`): a place was looked for right behind each thing, so the last in a list got it. `past_list` tells where the
+  list ends, and only if a sentence begins with it and its verb is one of several: in "a tavern with a chest, two guards stand at the door" the door is not the chest's. The same words at the same place count once when they are
+  heard, so `settles` says them again for each. Tests: `test_what_is_said_of_a_list_holds_for_each`.
+- **"Before it stands an obelisk", "an altar between two pillars", "a table with a candle"** (`rooms/fittings.py`: `bound`): nobody heard these places, and all of it stood anywhere. They are settled when everything is heard, for
+  only then one knows what "it" is: the first thing in the same sentence before it, else in the last sentence, and if that spoke of "it", the same one again. The call names it, and the check reads there what "it" was. For
+  "between two" the pillars come beside the altar, and if they are named first, both come in one call, for neither has a place before the other is there. "On the table" put a candle on each of six tables: that is right for
+  "candles", and "a candle" is one now, on the table that was made last. Tests: `test_it_is_what_was_spoken_of_before`, `test_what_a_table_is_told_to_have_stands_on_it`, `test_between_two_of_them`,
+  `test_one_candle_on_the_table_is_one`.
+- **"Barrels before the inn": "nobody and nothing there is known as the inn"** (`rooms/housing.py`: `spots_at`, `AT_HOUSE`): a house is a part of the ground, and `furnish` only knew "beside" for it. "Before", "outside" and "at the door
+  of" are both sides of its door now, and the garden of a house is behind it. A cart comes from `make_thing`, which knows "in front of" and "beside" alone, so the call says one of these. "Outside the village" is no such place, and
+  from inside of the inn nobody can check what stands outside. Tests: `test_before_and_behind_one_house`, `test_outside_a_house`, `test_a_cart_of_our_own_stands_before_the_house_too`.
+- **A bed "in the corner" stood 7 m from it** (`rooms/interiors.py`; `arrange.py`: `near_to`): what finds no free corner goes to a wall close to one, and that was always the same one. In a castle hall statues stand there. Any of the
+  four will do now, unless a side was named. Test: `test_a_bed_takes_the_corner_that_has_room`.
+- **"A statue of a lion at the far end" was looked for as "of a lion"** (`levels/depths.py`: `lies`): what a statue shows is a demand of its own, and it stands nearer to the place than the statue. Whoever looks for the thing right before
+  some words leaves out those that are said of another one. Test: `test_the_statue_stands_there_and_not_what_it_shows`.
+- **"A crypt under a church" was a crypt with a church in it** (`rooms/sites.py`: `under_another`, `leads_there`): "The church. Under it lies a crypt" was right, but the other order made the lower place the only one. What
+  is named second lies above, is made first, and leads down by stairs, or under a hill by a mausoleum or a cave. That holds for what lies in the ground, such as a cellar or a dungeon, and with "a" church: "the" church is there
+  already. "Under" was a word that nobody checked, and is there now if a way leads into another area. "A hatch under a carpet leads to the cellar" says nothing of the cellar: look what the word stands before. A sentence that
+  tells of both, "a bard sings in the inn, and a rat sits in the cellar", is shared by its clauses. Tests: `test_what_lies_under_a_house_has_the_house_above_it`, `test_whether_something_lies_above_a_crypt`.
 - **A hill that a house stands on was named by nobody** (`rooms/sites.py`: `on_a_hill`, `by_the_hill`; `villages/hamlet.py`: `by_a_hill`): "a hut on a hill. Inside are shelves" was the hut alone, for a house of which more is told
   is its inside. A hill is made now, with the house on it, and the inside lies behind its door. "A graveyard on a hill" was a hill without a grave: the land took the place of what lies in it. "At the foot of" is a place of its
   own, and houses stood on the hill there. A castle on a hill needs Medieval Rural 2 or Early Winter 2: these have one that brings its rock with it, while the larger one next to it needs a stream and a cliff. What is said of

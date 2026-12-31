@@ -242,6 +242,7 @@ def set_pieces(tileset, solid):
 BURNS = r"(?:burn|roar|crackle|blaze|flicker)s?"
 A_HOUSE = re.compile(r"\b(?:towers?|watchtowers?|house|cottage|hut|cabin|lodge|inn|tavern|temple|church|chapel|shrine|castle|keep|fort|(?:wind)?mill|lighthouse|farm(?:house)?|barn|mausoleum|crypt|tomb|manor|mansion)\b")
 AT_ITS_FOOT = re.compile(r"\b(?:at|by|near) (?:the|its|his) (?:foot|bottom|base)\b|\bbelow (?:it|the hill)\b")  # there the houses stand, and none on the hill
+CAMP_UP = re.compile(r"\bcamp\b[^,.;]*?\b(?:up)?on (?:top of )?(?:an?|the) (?:[\w-]+ ){0,2}?hill\b", re.I)  # there it is put up on top, and else at the foot
 A_FIRE = re.compile(rf"\b(?P<where>(?:where|in which) )?(?:{BURNS} )?(?:an?|one|the) (?:(?:big|large|great|huge|small|warm|open|roaring|blazing|crackling|log|cooking|merry) )?fire\b(?! ?(?:places?|pits?|wood|light|traps?|elementals?|giants?|beetles?|gods?)\b)(?: {BURNS}\b)?")
 
 

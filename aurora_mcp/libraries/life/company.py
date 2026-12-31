@@ -2,6 +2,7 @@
 Nobody stands in a doorway, in the way of one, in a thing or in somebody else, and two never share a seat. They keep a natural distance unless a crowd was asked for."""
 import collections
 import functools
+import itertools
 import math
 import random
 import re
@@ -527,6 +528,8 @@ class Company:
     def at_target(self, one, goal, how, n):
         """-> (x, y, turn) at something that was named or that suits the trade, or None"""
         gap, group = CLOSE if one.huddle else TALK if one.talks else 1.6, one.title if one.huddle or one.talks else None
+        if goal.kind == "stage" and goal.turn is None and how in ("before", "in front of") and (stage := self.stage_of(goal)):
+            goal = goal._replace(turn=stage[0].turn)  # it was found by its name, and that tells no front: people stood behind it
         if goal.kind == "between":
             spot = self.near(goal.x, goal.y, 5, gap, group=group)
             return spot and (*spot, (goal.turn + 180) % 360)
@@ -555,15 +558,19 @@ class Company:
         if one.trade in ("priest", "witness") and goal.thing is not None and goal.thing.role == "altar" and not how:
             ways = ("right", "left", "front")  # before it is the place of who gets married
         focus = self.frame.at(0) if one.trade == "priest" else None
-        for far in (0.8, 1.6, 2.4, 3.2, 4.0, 5.0, 6.0) if how in ("before", "in front of") and goal.turn is not None else ():  # a table may stand before a throne: then beyond it
-            if spot := self.near(*self.side(goal, "front", far), 0.8, gap, group=group, ok=lambda a, b: (a - goal.x) * math.sin(math.radians(goal.turn)) - (b - goal.y) * math.cos(math.radians(goal.turn)) > goal.deep / 2 + 0.25):
+        before = how in ("before", "in front of")
+        front, right = ((math.sin(math.radians(goal.turn)), -math.cos(math.radians(goal.turn))), (math.cos(math.radians(goal.turn)), math.sin(math.radians(goal.turn)))) if goal.turn is not None else ((0, 0), (0, 0))
+        beside = sorted((k * 1.6 for k in range(-3, 4) if abs(k) * 1.6 <= goal.wide / 2 + 0.6), key=abs) if goal.kind == "stage" else (0,)  # those who listen stand all along its front, and not in one line behind each other
+        for far, along in itertools.product((0.8, 1.6, 2.4, 3.2, 4.0, 5.0, 6.0), beside) if before and goal.turn is not None else ():  # a table may stand before a throne: then beyond it
+            x, y = self.side(goal, "front", far)
+            if spot := self.near(x + right[0] * along, y + right[1] * along, 0.8, gap, group=group, ok=lambda a, b: (a - goal.x) * front[0] + (b - goal.y) * front[1] > goal.deep / 2 + 0.25):
                 return *spot, toward(*spot, goal.x, goal.y)
         for less in (gap, 1.0):
             for way in ways:
                 x, y = self.side(goal, way)
                 if spot := self.near(x, y, 1.2, less, group=group, ok=lambda a, b, way=way: self.gap_to_target(goal, a, b) > 0.25):
                     look = toward(*spot, *focus) if focus else (goal.turn + 180) % 360 if goal.turn is not None and (behind or goal.kind == "somebody" and not (one.act and one.act.to)) else toward(*spot, goal.x, goal.y)
-                    look = (look + 180) % 360 if goal.kind == "stage" else look  # whoever speaks or plays there looks at those who listen
+                    look = (look + 180) % 360 if goal.kind == "stage" and not before else look  # whoever speaks or plays there looks at those who listen
                     return *spot, look
         spot = self.near(goal.x, goal.y, max(goal.wide, goal.deep) / 2 + 4, gap, group=group)
         return spot and (*spot, toward(*spot, goal.x, goal.y))

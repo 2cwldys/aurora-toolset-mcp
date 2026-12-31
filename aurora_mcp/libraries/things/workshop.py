@@ -17,6 +17,7 @@ import hakbox
 import maker
 import modelbox
 import naming
+import onground
 import palette
 from mender import across
 from module_check import load_gff
@@ -115,9 +116,16 @@ def picture_of(things, side=330, most=4):
     return page
 
 
+def above_grass(sentence, wish, grass):
+    """A stage on a meadow is higher than its grass, for that came up between the feet of whoever stood on it. Who says how high it shall be gets that"""
+    if wish.shape != "platform" or not re.search(r"\b(?:stages?|platforms?)\b", sentence, re.I) or min(wish.size[:2]) < STAGE or not wish.size[2] <= grass <= HIGH - 0.1 or maker.sizes_in(sentence)[0].get(2):
+        return sentence
+    return f"{sentence}, {grass + 0.1:.1f} m high"
+
+
 # ---- all of it ----------------------------------------------------------------------------------------------
-def built(what, name="", hak="my_things", haks=(), tables=None, folder=None, size=None, material="", pattern="", trim="", use="", solid=None, parts=None, own=()):
-    """-> ({file: bytes}, [Made]). tables: gives a table by its name, the same one each time. own: {file: bytes} of the module"""
+def built(what, name="", hak="my_things", haks=(), tables=None, folder=None, size=None, material="", pattern="", trim="", use="", solid=None, parts=None, own=(), areas=()):
+    """-> ({file: bytes}, [Made]). tables: gives a table by its name, the same one each time. own: {file: bytes} of the module. areas: those in which it will stand"""
     rows = [(name, " ".join(str(what).split()))] if parts else naming.lines_of(what)
     if not rows:
         raise ValueError('what: say what it is, such as "a box of black metal with an X lattice"')
@@ -134,6 +142,9 @@ def built(what, name="", hak="my_things", haks=(), tables=None, folder=None, siz
             first = maker.first_of(one, parts, **given)
             title = each_of(title, many)
             code, title_ = naming.named(title or (maker.title_of(first) if parts or any(given.values()) else maker.title_upon(one, first)), sentence, bool(title), there, names)
+            if first.shape == "platform" and not parts and not size:  # one that stands somewhere already stays above the grass there, whatever is changed of it
+                stands = {name[:-4] for name, data in dict(own).items() if name.endswith(".git") and code.encode() in data} if code in there else set()
+                one = above_grass(one, first, onground.blades(dict(own), {*areas, *stands}, haks))
             says = title_ if title and first.shape == "sign" and not first.says and not parts else ""  # an inn's sign has the inn's name on it
             shapes, moves, sounds, told, whole = maker.made(one, parts, code=code, says=says, **given)
         except ValueError as err:
@@ -192,7 +203,7 @@ def all_made(rows, tools):
     what, name = (rows[0][1], rows[0][0]) if len(rows) == 1 else ("\n".join(f"{name}: {sentence}" if name else sentence for name, sentence in rows), "")
     files, out = built(what, name, tools.hak, tools.haks, tools.table, bench.data / "for_blender" / "things", parts=tools.parts, own=tools.own, **tools.look)
     prints = {file: files.pop(file) for file in [*files] if file.endswith(".utp")}  # they live in the module, where they can be opened and changed
-    short, plain = tools.trying or len(out) > 3, not tools.parts and not any(tools.look.values())
+    short, plain = tools.trying or len(out) > 3, not tools.parts and not any(value for key, value in tools.look.items() if key != "areas")
     return files, prints, [Thing(n, one.code, one.title, one.fresh, told_of(one, short) + (ready_made(one, tools.own, tools.haks) if plain else ""), picture_of(out) if not n and tools.pictures else None, one.many, "placeable", max(one.size[:2]) / 2 + 0.1, one.film,
                              f"To change it: make_thing again with name={one.title!r}. To go on by hand in Blender: {one.file}, then make_placeable.") for n, one in enumerate(out)]
 
