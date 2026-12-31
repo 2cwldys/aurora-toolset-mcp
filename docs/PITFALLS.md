@@ -4492,3 +4492,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_is_a_part_of_the_ground_has_a_beside_too`, `test_by_the_well_is_beside_it`.
 - **`make_thing` knew no path** (`jobs.py`): "an altar by the path" stood anywhere, "in the stream" too, and next_to="the path" placed nothing. The words become a spot before anybody else reads them, but not behind "a
   painting of a boat". Tests: `test_the_words_become_a_spot`, `test_a_path_is_found_by_its_name`.
+- **"mill" was looked for as "mil"** (`villages/homes.py`): the pattern of all buildings is put together from other patterns by cutting off their ends, and one letter too many went with it. So the last word of each kind
+  was heard by nobody: a village with a mill had none, a city with a gate no gate, and since nobody hears it, nobody says that it is missing. Whoever cuts a pattern out of another one tests its last word. Tests:
+  `test_the_last_word_of_each_kind_is_whole`.
+- **An area called "City Gate" was "there", with a gate or without one** (`rooms/sites.py`): only its name was asked. For a gate and a hill the ground is asked, too, and the answer of `new_area` no longer says "No room
+  for: City Gate" above the line that tells of the gate it built. "A palace gate" was a door with panels and is a gate with its wall now. Tests: `test_a_name_alone_makes_no_gate_and_no_hill`.
+- **"A tower stands on a hill" was the inside of a tower** (`rooms/sites.py`): a building in a land is its inside, for most wishes go on with who is in there. If nothing else is told, the land is what they want to see, with
+  the building in it. The country has no hill that can be climbed, and the check says so. Tests: `test_a_building_alone_in_its_land_is_seen_from_outside`.

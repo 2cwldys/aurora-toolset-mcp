@@ -35,6 +35,8 @@ OF = re.compile(rf"\s+of\s+(?:(?:the|an?)\s+)?(?:(?:ancient|old|young|great|migh
 OF_A_PLACE = re.compile(rf"\s+of\s+(?:(?:the|an?)\s+)?(?:(?!(?:and|with|who|which|that|where|in|on|at|by|near)\b)[\w'’-]+\s+){{0,2}}?{NOUNS}(?![\w'’-])", re.I)  # "the town hall of a small town"
 AROUND = re.compile(r"\s*(?:(?:deep|high|far)\s+)?(?:at the (?:edge|foot|end|shore|heart|middle|outskirts|border) of|in|on|at|by|near|under|beside|outside|of|above|below)\s+", re.I)  # how a house lies in its land: "a post office in a busy city"
 LIES = re.compile(r"\s+(?:(?:that|which)\s+(?:stands?|lies|is)\s+)?(?:(?:deep|high|far)\s+)?(?:in|on|at|by|near|under|beside|inside|within|above|at the (?:edge|foot) of)\s+(?=an?\s)", re.I)  # "a lodge deep in a snowy forest"
+OUT_IN = re.compile(rf"(?:,?\s+(?:about\s+)?[\d.,]+\s*(?:m|meters?|metres?)\s+(?:high|tall))?(?:\s+(?:stands?|lies?|rises?|is|are)(?=\s))?(?:{LIES.pattern})", re.I)  # "a house 8 m high stands in a village"
+OUTDOORS = re.compile(r"\b(?:houses?|cottages?|huts?|cabins?|farmhouses?|lodges?|inns?|taverns?|temples?|churches|church|chapels?|shrines?|barns?|stables?|(?:watch)?towers?|(?:wind|water)?mills?|smithy|smithies|barracks|mausoleums?)$", re.I)
 ROCK = re.compile(r"an?\s+(?:[\w-]+\s+){0,2}(?:mountain|volcano|hill|cliff|rock|iceberg|glacier|tree)\b", re.I)  # what lies inside of it has no open sky around it
 OUT = re.compile(r"(?:^|(?<=[.;!?\n]))\s*(?P<out>outside)\b(?!\s+of\b)", re.I)
 OUT_THERE = re.compile(r"\s*,?\s+(?:in|on|at)\s+(?:the|its)\s+(?=[\w'’-]+)", re.I)  # "Outside, in the market square, a crier calls": where that is
@@ -117,6 +119,7 @@ class Site(NamedTuple):
     of: str = ""         # what it lies behind: "Snowy Pass > inn"
     outside: bool = False
     level: int = 0       # 1, 2 ... of several, the first one is where one comes in
+    lone: tuple = ()     # (start, end) of the building in this land of which nothing more is told, see seen_from_outside
 
 
 def sentences(wish):
@@ -261,6 +264,7 @@ def sites(wish, some):
     if (flows := flowing(wish, first[1]))[0]:
         first, words = (first[0], flows[1]), words + flows[0]
     main = Site(name, *first, words, outside=bool(event) or (is_open(name) or bool(in_the_land(wish, words, first[1])) or first[0] == first_of(MADE_THERE, wish) and not insides.fitting(name, words, "")) and not low)
+    main = seen_from_outside(wish, main, some) or main
     out = [main]
     if way := WAYS.search(wish):
         return ways_out(wish, main, way)
@@ -334,6 +338,22 @@ def both(wish):
         if any(hit["up"] for hit in those) and any(hit["down"] for hit in those):
             out += those
     return out
+
+
+def seen_from_outside(wish, main, some):
+    """The land in which a building stands of which nothing else is told: "A tower on a hill". Nobody speaks of its inside then, but that was all that was made, and neither tower nor hill were to be seen.
+    None if somebody or something is there, too: a miller sleeps in the mill"""
+    lies = None if main.outside or main.level else OUT_IN.match(wish, main.end)
+    land = NOUN.search(wish, lies.end()) if lies else None
+    if not land or not is_open(land[0]) or not re.fullmatch(r"an?\s+(?:[\w-]+\s+){0,3}", wish[lies.end():land.start()], re.I) or ROCK.match(wish, lies.end()) and re.search(r"\b(?:in|inside|within)\s*$", lies[0], re.I):
+        return None
+    end = phrase(wish, land)[1]
+    if any(one.kind in ("person", "thing", "room", "doing", "talk", "way") and not (main.start <= one.start < end) or one.kind == "area" and one.start >= end for one in some):
+        return None
+    words = wish[lies.end():end]
+    if not OUTDOORS.search(main.words) or re.search(r"towers?$", main.words, re.I) and insides.fitting(titled(words), words, "")[0] == "tcn01":  # no tileset has a building for a post office, and the city a tower only on a slope
+        return None
+    return Site(titled(words), lies.end(), end, words, outside=True, lone=(main.start, main.end))
 
 
 def around(wish, main):
@@ -641,7 +661,7 @@ def call(wish, site, mine, doors=()):
         has = ", ".join(filter(None, (many, has, "an exit" if stairs and site.of and site.level < 2 else "", *stairs)))
     else:
         has = ", ".join(filter(None, (has, *(f"{'an' if door[:1] in 'aeiou' else 'a'} {door}" for door in doors if door not in has.lower()))))  # the way into what lies behind it
-    what = "" if not site.outside and is_its_rooms(site.words, has) else "" if site.outside and has and site.words.lower().split()[-1] not in ("sea", "lake", "river", "ocean", "water") and not DRAWN.search(site.words) else re.sub(rf"^(?:(?:the|an?)\s+)?", lambda hit: hit[0].lower().replace("the", "a") or ("an " if site.words[0].lower() in "aeiou" else "a "), site.words, flags=re.I)
+    what = "" if not site.outside and is_its_rooms(site.words, has) else "" if site.outside and has and site.words.lower().split()[-1] not in ("sea", "lake", "river", "ocean", "water") and not site.lone and not DRAWN.search(site.words) else re.sub(rf"^(?:(?:the|an?)\s+)?", lambda hit: hit[0].lower().replace("the", "a") or ("an " if site.words[0].lower() in "aeiou" else "a "), site.words, flags=re.I)
     if site.of and not site.level and not has:
         what = "a storage room" if re.search(r"\bcellar$", site.words, re.I) else "a courtroom" if re.search(r"\bcourt ?room$", site.words, re.I) else site.words if re.search(r"(?:rooms|chambers|cells|dormitories)$", site.words, re.I) and re.match(r"(?:two|three|four|five|six|seven|eight|nine|ten|twelve|\d+)\s", site.words, re.I) else ""  # "upstairs are four small bedrooms". What usually lies behind such a door is more than its name says, but a cellar became an infirmary and a laboratory
     if what:  # "a hall 20 m long"
@@ -653,6 +673,8 @@ def call(wish, site, mine, doors=()):
         door = insides.choices(site.of.split(" > ")[1])
         roof = "" if own[0] in {one[0] for one in door} else own[0]  # a chapel behind the door of a house is no living room
     wild = land_of(wish, site) if site.outside and not site.of else ""
+    if site.lone and not wild and (not (there := insides.fitting(site.name, ", ".join(parts), "")) or insides.roofed(there[0])):  # "an inn at a crossroads" was made as the inside of one
+        wild = insides.fitting(site.name, site.words, "")[0]
     if site.outside and ships.spoken_of(wish):
         wild, parts = ships.FILE, ["a ship"]
     if site.of.endswith(ships.HULL):
@@ -720,7 +742,27 @@ def checks(demand, files, areas):
     if demand.kind != "area" or not demand.place or not FLOOR.fullmatch(demand.words) and titled(demand.words) not in demand.place and demand.place.lower() not in demand.words.lower():
         return None
     names = [colortext.title(demands.opened(files[f"{area}.are"])["Name"]).lower() for area in areas if f"{area}.are" in files]
-    return (demands.THERE, "") if any(demand.place.lower() in name for name in names) else (demands.MISSING, "no area has this name")
+    if not any(demand.place.lower() in name for name in names):
+        return demands.MISSING, "no area has this name"
+    if demand.many and re.search(r"\bhills?$", demand.words, re.I) and not a_hill(files, areas):  # its name alone makes none
+        return demands.WRONG, "the ground is flat there", True
+    if demand.many and re.search(r"\bgate(?:$|\s+of\b)", demand.words, re.I) and not a_gate(files, areas):
+        return demands.WRONG, "no gate stands there", True, 'place(area="AREA", things=[{"kind": "building", "what": "gate"}])'
+    return demands.THERE, ""
+
+
+def a_hill(files, areas):
+    """Whether the ground is higher somewhere. Inside of a building nobody can say it"""
+    plan = plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
+    outside = [area for area in areas if f"{area}.are" in files and not plan.tileset(area).interior]
+    return not outside or any(high for area in outside for _, high in plan.land(area).corner.values())
+
+
+def a_gate(files, areas):
+    """Whether a gate stands in these areas, or something of ours that is called so. Inside of a building nobody can say it"""
+    plan = plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
+    outside = [area for area in areas if f"{area}.are" in files and not plan.tileset(area).interior]
+    return not outside or bool(demands.meant("gate", files, outside))
 
 
 def settles(wish, some):
@@ -731,6 +773,10 @@ def settles(wish, some):
     some = [one for one in some if not (one.kind in ("area", "room") and any(start <= one.start < end for start, end in painted))]
     if not (those := sites(wish, some)):
         return some
+    if those[0].lone:  # see seen_from_outside
+        start, end = those[0].lone
+        house = f'place(area="AREA", things=[{{"kind": "building", "what": "{furniture.one_of(wish[start:end].lower().split()[-1])}"}}])'
+        some = [*(one for one in some if one.kind not in ("area", "room") or one.start >= end), Demand(wish[start:end], "room", start=start, how=house)]
     some = [one for one in some if not (one.kind == "person" and those[0].start <= one.start and one.end < those[0].end and (re.match(r"['’]s\s", wish[one.end:]) or ships.spoken_of(wish)))]  # in "a pirate ship's hold" no pirate is asked for
     land = surrounds(wish, those[0], some)
     some = [one._replace(kind="", how="", why=demands.UNHEARD) if one is land else one for one in some]
