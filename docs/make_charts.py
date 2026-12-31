@@ -110,6 +110,7 @@ FRIENDS = {"say": ("\U0001f4ac", "Your sentence", "friends shall play"), "folder
 RELEASE = {"save": ("\U0001f4be", "save_module", "your work"), "check": ("\U0001fa7a", "check_haks", "nothing missing"), "make": ("\U0001f381", "make_release", "folder and .zip"), "try": ("\U0001f9ea", "Somebody tries", "a clean game")}
 
 NWFOLDER = {"say": ("\U0001f4ac", "Run my module", "your words"), "tool": ("\U0001f427", "nwnx_server", "reads the module"), "folder": ("\U0001f4c2", "A server folder", "module and settings"), "start": ("\u25b6\ufe0f", "Start on Linux", "after your yes")}
+PROJECTS = {"they": ("\U0001f465", "Their makers", "add something"), "offer": ("\U0001f916", "A helper on GitHub", "offers the update"), "check": ("\U0001f9ea", "All checks", "run on it"), "agent": ("\U0001f9e9", "Your agent", "knows it")}
 SERVER = {"line": ("\u25b6\ufe0f", "The start line", "wins over all"), "file": ("\u2699\ufe0f", "settings.tml", "what you wrote"), "game": ("\U0001f3f0", "The game", "what it comes with")}
 NWGUARD = {"one": ("\U0001f44b", "The usual part", "says Welcome"), "ask": ("\u2753", "Is NWNX there?", "and the plugin"), "call": ("\U0001f427", "The NWNX call", "a new name"), "on": ("\u2705", "Goes on", "without it")}
 
@@ -409,6 +410,9 @@ CHARTS = {
                         ("one.r", "merge.l-16", "", "over"), ("two.r", "merge.l+16", "", "over"), ("merge.r", "both.l", "", "over")]),
                     "tall": ((360, 460), {"one": (92, 60, 150, 90), "two": (268, 60, 150, 90), "merge": (180, 232, 150, 90), "both": (180, 396, 170, 90)}, [
                         ("one.b", "merge.t-30", "", "right"), ("two.b", "merge.t+30", "", "right"), ("merge.b", "both.t", "", "right")])}),
+    "projects": (PROJECTS, 'The makers of a project add something, a helper on GitHub offers it as an update, all checks run on it, and your agent knows it', {
+                    "": ((830, 160), {"they": (110, 80, 150, 92), "offer": (315, 80, 150, 92), "check": (520, 80, 150, 92), "agent": (725, 80, 150, 92)}, [("they.r", "offer.l", "", "over"), ("offer.r", "check.l", "", "over"), ("check.r", "agent.l", "", "over")]),
+                    "tall": ((360, 540), {"they": (180, 62, 170, 92), "offer": (180, 200, 170, 92), "check": (180, 338, 170, 92), "agent": (180, 476, 170, 92)}, [("they.b", "offer.t", "", "right"), ("offer.b", "check.t", "", "right"), ("check.b", "agent.t", "", "right")])}),
     "nwnx_folder": (NWFOLDER, 'A sentence such as run my module goes to nwnx_server, which reads the module and prepares a folder for a server; on Linux it starts after your yes', {
                     "": ((830, 160), {"say": (110, 80, 150, 92), "tool": (315, 80, 150, 92), "folder": (520, 80, 150, 92), "start": (725, 80, 150, 92)}, [("say.r", "tool.l", "", "over"), ("tool.r", "folder.l", "", "over"), ("folder.r", "start.l", "", "over")]),
                     "tall": ((360, 540), {"say": (180, 62, 170, 92), "tool": (180, 200, 170, 92), "folder": (180, 338, 170, 92), "start": (180, 476, 170, 92)}, [("say.b", "tool.t", "", "right"), ("tool.b", "folder.t", "", "right"), ("folder.b", "start.t", "", "right")])}),

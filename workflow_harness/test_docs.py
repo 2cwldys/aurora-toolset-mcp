@@ -491,6 +491,42 @@ class Theirs(unittest.TestCase):
                 self.assertIn(text[:80], moonglow.answer(head, (), (), None))
 
 
+    def test_what_each_project_is_and_needs_can_be_read(self):
+        """An update of theirs is taken as it is. If one says it in another way than before, this is red before anybody takes it"""
+        import projects
+        for one in projects.all_of():
+            with self.subTest(one.name):
+                self.assertTrue(one.about and one.license, "it has no row in submodules/README.md")
+                self.assertIn(one.url, projects.answer(one.name))
+        some = {one.name for one in projects.all_of() if one.here}
+        for name, program in {"nasher": "nim", "neverwinter.nim": "nim", "anvil": "dotnet", "nwn-dm-mcp": "python", "smak": "node"}.items():
+            if name in some:
+                with self.subTest(name):
+                    self.assertIn(program, [needed for needed, *_ in projects.needs(name)[0]])
+                    self.assertIn("README.md", projects.written(name))
+
+    def test_what_anvil_can_do_can_be_read(self):
+        sys.path.append(str(ROOT / "aurora_mcp/libraries/nwnx"))
+        import anvil
+        import reference
+        home = reference.HOME / anvil.FOLDER
+        if not (home / anvil.SOURCE).is_dir():
+            self.skipTest("Anvil isn't fetched here")
+        samples, members, *_ = anvil.known(home, 0)
+        self.assertGreater(len(samples), 8)  # 13 in release 8193.37.3, and 5764 members
+        self.assertGreater(len(members), 4000, "They write it in another way now: aurora_mcp/libraries/nwnx/anvil.py has to learn it")
+        self.assertRegex(" ".join(anvil.release(home)), r"^\d+\.\d+\S* net\d")
+
+    def test_the_dungeon_master_still_has_what_our_words_need(self):
+        sys.path.append(str(ROOT / "aurora_mcp/libraries/nwnx"))
+        import dmseat
+        import reference
+        if not (reference.HOME / dmseat.FOLDER / "src").is_dir():
+            self.skipTest("nwn-dm-mcp isn't fetched here")
+        self.addCleanup(lambda: dmseat.now.end())
+        self.assertEqual(dmseat.lost(dmseat.seat().can), [])
+
+
 class PicturesOfTheToolset(unittest.TestCase):
     """docs/make_shots.py takes them in the real window with the installed game. What can be looked at without both: that each picture it cuts is one that the wiki has, and that its screen is taken"""
     def test_each_picture_it_takes_is_in_the_wiki_and_its_screen_is_taken(self):

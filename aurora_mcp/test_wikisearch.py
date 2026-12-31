@@ -104,6 +104,30 @@ class Wiki(unittest.TestCase):
     def test_what_comes_from_the_net_is_only_taken_in_its_form(self):
         self.assertEqual(wikisearch.right({"pages": [["a", "b", "c", "d", "e"], ["a", "b"], "x", ["a", "b", "c", "d", "e", ["make_shop", "rm -rf", 5]], None, [1, "b", "c", "d", "e"]]}), [["a", "b", "c", "d", "e", []], ["a", "b", "c", "d", "e", ["make_shop"]]])
 
+    def test_a_program_gets_the_pages_and_their_text(self):
+        with mock.patch.object(findindex, "of_now", lambda _: json.dumps({"Shops": {"title": "Shops", "text": "All about shops."}})):
+            got = json.loads(aurora_mcp.its_wiki("who sells swords?"))
+            self.assertEqual((got["live"], got["pages"][0]["address"], got["pages"][0]["newer"]), (False, "Shops", False))
+            self.assertRegex(got["pages"][0]["calls"][0], "^make_shop")
+            self.assertEqual(json.loads(aurora_mcp.its_wiki("page shops"))["text"], "All about shops.")
+            self.assertEqual(len(json.loads(aurora_mcp.its_wiki("all"))["pages"]), 4)
+            self.assertIn("no page", json.loads(aurora_mcp.its_wiki("page Airships"))["trouble"])
+            self.assertEqual(self.asked, [], "nobody allowed the net")
+            allowed.go_online("wiki", True)
+            self.assertTrue(json.loads(aurora_mcp.its_wiki("a zeppelin"))["pages"][0]["newer"])
+            self.said = OSError("no answer")
+            wikisearch.kept.clear()
+            self.assertFalse(json.loads(aurora_mcp.its_wiki("who sells swords?"))["live"], "the site is away, and this copy answers")
+
+    def test_a_newer_page_is_read_from_the_site_and_nothing_else(self):
+        def fetch(url):
+            self.asked.append(url)
+            return self.said if url == wikisearch.LIVE else b"All about airships."
+        with mock.patch.object(findindex, "of_now", lambda _: "{}"):
+            self.assertEqual(wikisearch.page("Airships", fetch), ("Airships", "All about airships."))
+            self.assertIsNone(wikisearch.page("../secret", fetch))
+        self.assertEqual(self.asked, [wikisearch.LIVE, wikisearch.SITE + "wiki/Airships.md"])
+
 
 if __name__ == "__main__":
     unittest.main()

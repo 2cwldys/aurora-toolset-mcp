@@ -17,6 +17,10 @@ Use it only if the user has or wants such a server. What the game can do by itse
 `look_up("SetPCNameOverride", where="nwnx")` finds the lines in the include files, and `read_script("nwnx_rename")` reads one of them. All this needs the optional folder `submodules/nwnx`; if it is
 missing, the answer says how to get it.
 
+**C# instead of NWScript:** `look_up("chat command", where="anvil")` gives a sample of Anvil and the functions that fit; "NwPlayer.SendServerMessage" or "ChatHandler" gives that one. It runs only on a server with the
+DotNET plugin, and is built outside of the module. Offer it only to somebody who writes C#.
+**An agent as Dungeon Master on a running server** goes through another program, nwn-dm-mcp: `lead_server()` says what is missing, then `lead_server("greet everyone, then spawn three goblins by the old gate")`. Only on the user's own server, or one whose owner allows it. Never ask for the password in the chat.
+
 ## A script that also works without NWNX
 Without NWNX a script **stops** at its first NWNX call: what comes after isn't done, and nobody is told. So ask first. `NWNXGetIsAvailable()` belongs to the game and is always there:
 

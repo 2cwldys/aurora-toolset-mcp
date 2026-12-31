@@ -18,6 +18,10 @@ Thank you to everyone who made these. Each keeps its own license.
 | [nwscript_utility_scripts](https://github.com/Finaldeath/nwscript_utility_scripts) | Finaldeath | MIT |
 | [nwnexplorer](https://github.com/virusman/nwnexplorer) | Edward T. Smith and the Open Knights Consortium, kept by virusman | BSD style |
 | [NWNX:EE](https://github.com/nwnxee/unified) | The NWNX:EE team | GPLv3 |
+| [Anvil](https://github.com/nwn-dotnet/Anvil) | Jorteck and those who help | MIT |
+| [neverwinter.nim](https://github.com/niv/neverwinter.nim) | niv | MIT |
+| [nasher](https://github.com/squattingmonk/nasher) | Michael A. Sinclair | MIT |
+| [nwn-dm-mcp](https://github.com/tim4net/nwn-dm-mcp) | Tim Fournet | MIT |
 | [Moonglow Toolset](https://github.com/jadzziaa/moonglow-toolset) | jadzziaa and those who help | GPLv3 |
 | [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS), the recorded instruments for music from words | [S. Christian Collins](http://www.schristiancollins.com) | Its own, free: any use in music, private or commercial, and changes are allowed |
 | [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), the painter for image help | leejet | MIT |

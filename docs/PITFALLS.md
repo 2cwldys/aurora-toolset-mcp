@@ -3745,6 +3745,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **A second list of what another project can do grows old in silence** (`projects.py`, `libraries/nwnx/anvil.py`, `dmseat.py`): versions, functions, actions and needs of a submodule are read out of
+  its own files when somebody asks, never written down here. Where our words need a certain action of theirs, a test on the real submodule names it, so an update by Dependabot that renames it is red
+  before anybody takes it. A tag is no commit: `git ls-remote URL 'refs/tags/NAME^{}'` gives the commit that a submodule has to point to. Tests: `test_projects`,
+  `test_dmseat.Seat.test_the_real_one_still_has_what_the_words_need`, `test_anvil.Anvil.test_the_real_one`.
 - **A file that the running game writes may be locked, or not have everything in it yet** (`gametour.rows_of`): a database of the game is opened for reading only, and if that fails, a copy of it is
   read together with the `-wal` or `-journal` beside it. Test: `test_a_file_that_the_game_keeps_for_itself_is_read_as_a_copy`.
 - **Whoever photographs what a player sees has the player's back in the middle of each picture** (`au_tour.nss`): the camera of the game stands behind them. In the walk through the real game they

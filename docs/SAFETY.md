@@ -84,6 +84,7 @@ built, if it is stuck and nothing on this computer tells, and the painter for im
 ## A server for your module
 - **On Windows it only prepares a folder.** You copy it to your server and start it there yourself.
 - **On Linux it asks before it starts one:** that downloads the server, about 300 MB from Docker Hub, and opens a port for players. "Always" is the line `start game server` in `permissions.txt`.
+- **As Dungeon Master on a server** it only joins after your yes, which names the server. "Always" is the line `join as dungeon master` in `permissions.txt`. The login lies in the folder `dm_login`, which git leaves out: the agent learns whether a file is there, never what stands in it, and passwords and keys are taken out of each answer.
 - **It isn't in the public list** of servers, unless you ask for that. Passwords stand only in `passwords.env`, which git ignores. Without one, whoever knows the address can enter, and the agent says so.
 
 ## Where it may go

@@ -12,6 +12,7 @@ import shutil
 import sys
 import time
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 import examples
 import plainwords
@@ -133,6 +134,28 @@ def site(folder):
     for name in ("find.js", "find.css"):
         shutil.copy(ROOT / "previewer" / "page" / name, folder / name)
     shutil.copy(ROOT / "docs" / "site" / "index.html", folder / "index.html")
+    for_programs(folder)
+
+
+SITE = "https://2cwldys.github.io/aurora-toolset-mcp/"
+
+
+def for_programs(folder):
+    """What a program finds that only knows the address of the site: llms.txt with a line about each page, the pages themselves as text, and sitemap.xml with the addresses of all that"""
+    made, about = pages(), {}
+    for title, address, line, *_ in index()["pages"]:
+        about.setdefault(address, line)
+    for address, page in made.items():
+        put(folder / "wiki" / f"{address}.md", f"{page['text'].strip()}\n")
+    line = lambda address: f"- [{made[address]['title']}]({SITE}wiki/{address}.md)" + (f": {about[address]}" if about.get(address) else "")
+    guides, others = [one for one in made if one.startswith("Guide-")], [one for one in made if not one.startswith("Guide-")]
+    put(folder / "llms.txt", "\n".join([
+        "# Aurora toolset MCP", "", "> Builds modules for Neverwinter Nights: Enhanced Edition from plain words: areas, people, talks, quests, items, scripts. An MCP server for Claude and for local models, and a toolset of its own.", "",
+        f"The wiki for people: {WIKI}. All its pages lie here as Markdown.",
+        f"The list for a search, as JSON: {SITE}find/find.json. Each row of `pages`: title, address, one line about it, words that people ask with, words that lead to it, the tools it needs. `calls` has one example for each tool.",
+        "Once an hour is often enough: it only changes with an update.", "", "## Pages", "", *map(line, others), "", "## Guides, short and for agents", "", *map(line, guides), ""]))
+    there = [SITE, f"{SITE}llms.txt", f"{SITE}find/find.json", *(f"{SITE}wiki/{address}.md" for address in made)]
+    put(folder / "sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{escape(one)}</loc></url>\n" for one in there) + "</urlset>\n")
 
 
 if __name__ == "__main__":

@@ -11,6 +11,10 @@ They are linked here, not copied. All are optional, and each keeps its own licen
 | [nwnx](https://github.com/nwnxee/unified): NWNX:EE, by the NWNX:EE team | Gives a Linux server of the game more script functions and events. The agent reads its functions, events and include files | GPLv3 |
 | [moonglow-toolset](https://github.com/jadzziaa/moonglow-toolset) by jadzziaa and those who help | Another toolset for the same modules, written from nothing, for Linux, Windows and macOS. The agent reads what its makers found out about the game and the Aurora toolset | GPLv3 |
 | [smak](smak), the Studio Model Agent Kit | Reads models in .fbx and .obj, and lays out a model that has no place for a picture. The agent calls it when you give it such a file | MIT |
+| [neverwinter.nim](https://github.com/niv/neverwinter.nim) by niv | Reads and writes all files of the game, and has the source of its official script compiler. The agent looks up how such a file is built, and our checks compile the game's own scripts with it | MIT: see below |
+| [anvil](https://github.com/nwn-dotnet/Anvil) by Jorteck and those who help | Scripts in C# for a server with NWNX. The agent reads its samples and functions | MIT |
+| [nasher](https://github.com/squattingmonk/nasher) by Michael A. Sinclair | Turns a module into files for git, and back. What our agent saves for git is a nasher project, too. The agent reads its manual | MIT |
+| [nwn-dm-mcp](https://github.com/tim4net/nwn-dm-mcp) by Tim Fournet | Lets an agent join a server as its Dungeon Master, the person who leads the game: it speaks, watches and acts there | MIT |
 | [ES](https://github.com/voidtools/ES) by voidtools | Finds files in a moment through the program Everything, if you have it: a last way to find the game's folders | MIT |
 | [hex](https://github.com/anomalyco/hex) by anomalyco | Writes down what you say, so that you can [speak instead of typing](../aurora_mcp/study/speak.md). To speak you don't need its source: see below | MIT |
 | [deltapatcher](https://github.com/2cwldys/deltapatcher) by 2cwldys, who also makes this project | Brings a folder to your testers and players, and later only what changed in it | MIT |
@@ -32,6 +36,41 @@ git submodule update --init --depth 1 submodules/nwnx
 
 About 65 MB. It is the release for build 8193.37-17 of the game: a server of that build needs an NWNX of that build, and scripts its include files.<br>
 Ask for example: *"Run my module on a server with NWNX"* or *"Which NWNX function renames players?"* The programs of NWNX are not in it: the server gets them itself.
+
+## Anvil, for scripts in C#
+
+```text
+git submodule update --init --depth 1 submodules/anvil
+```
+
+About 6 MB, the release for build 8193.37-17 of the game, as our NWNX. Ask for example: *"How does a chat command look in Anvil?"* or *"Which Anvil event tells that a chest was opened?"*<br>
+Such scripts run only on a server with NWNX and its DotNET plugin.
+
+## nwn-dm-mcp, an agent as Dungeon Master
+
+```text
+git submodule update --init --depth 1 submodules/nwn-dm-mcp
+```
+
+About 14 MB. It is an MCP server of its own, for Linux: its README says how it is built and started. Use it only on a server that you run, or whose owner has allowed it.<br>
+It needs the DM password of that server, a CD key and a recorded login. **Keep them out of git:** put the password into `.nwn-dm-pass` in your own user folder, where it looks by itself, or all of it into a folder `dm_login`
+in this project. Git leaves out both, as well as `cdkey.ini`, `nwncdkey.ini`, `nwn-dm-mcp.env` and recordings (`*.pcap`).
+
+## nasher, for modules in git
+
+```text
+git submodule update --init --depth 1 submodules/nasher
+```
+
+Under 1 MB. *"Save the module as a folder for git"* works without it, and writes a `nasher.cfg`. Ask for example: *"What does nasher do with rules in its config?"*
+
+## neverwinter.nim, for the files of the game
+
+```text
+git submodule update --init --depth 1 submodules/neverwinter.nim
+```
+
+About 30 MB. For whoever writes programs for the game's files. Ask for example: *"How is a .gff file built?"* Our test of the compiler uses the scripts of the game that lie in it.
 
 ## Moonglow, for what its makers found out
 
@@ -93,6 +132,11 @@ If you pass on NWNX itself, changed or not, pass on its source and this license 
 Parts it brings along have licenses of their own, among them MIT and BSD: see the license file in each folder.
 
 **moonglow-toolset: GNU General Public License, version 3, as this project.** Nothing of it is copied into this repository. An answer that comes from it names its makers.
+
+**anvil: MIT License, Copyright (c) 2020 Jorteck. nasher: MIT License, Michael A. Sinclair. nwn-dm-mcp: MIT License, Copyright (c) 2026 Tim Fournet.** Nothing of them is copied into this repository.
+A copy of a substantial part keeps the copyright line and the license text.
+
+**neverwinter.nim: MIT License, by niv.** Nothing of it is copied into this repository. The scripts of the game in its folder `tests` belong to BioWare and Beamdog: our test compiles them where they lie.
 
 **hex: MIT License.** Nothing of it is copied into this repository. The speech models that it fetches are made by others, each under a licence of its own.
 

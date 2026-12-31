@@ -4,11 +4,17 @@ updates:
     directory: /
     schedule:
       interval: monthly
-  # Moonglow is read here for what its makers found out about the game, so its newest state counts. The other projects stay as they are:
-  # NWNX belongs to one build of the game, and the rest changes nothing that is used
+  # These are read and called where they lie, so what their makers add is there with the update: findings, functions, actions, versions, needs.
+  # The others stay as they are: NWNX belongs to one build of the game, Hex to the program that is fetched, and the rest changes nothing that is used
   - package-ecosystem: gitsubmodule
     directory: /
     schedule:
       interval: daily
     allow:
       - dependency-name: submodules/moonglow-toolset
+      - dependency-name: submodules/anvil
+      - dependency-name: submodules/nasher
+      - dependency-name: submodules/neverwinter.nim
+      - dependency-name: submodules/nwn-dm-mcp
+      - dependency-name: submodules/smak
+    open-pull-requests-limit: 10

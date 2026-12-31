@@ -3,6 +3,7 @@ exchange.py, and what NWSync takes is its nwsync.py"""
 import crew
 import friends
 import gitfolder
+import projects
 import shelf
 import sharing
 from shelf import Library, bench
@@ -57,3 +58,4 @@ def play_with_friends(what: str):
 shelf.TAKEN.append(crew.taken)
 shelf.OPENED.append(crew.opened)
 shelf.CREW.append(crew.shown)
+projects.USES.append({"nasher": "share_work(\"save as a folder for git\") writes a nasher project, nasher.cfg and all, and reads one", "deltapatcher": "play_with_friends(\"with DeltaPatcher\")"})

@@ -119,7 +119,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || startsWith(github.ref, 'refs/heads/try/') && 'origin/main' || github.event.before }}
         run: runtime\python.exe -X utf8 workflow_harness\old_stays.py check --base "$env:BASE"
   windows:
-    # covers: aurora_mcp local_agent tools window toolset vendor previewer upscaler linux limits.ini *.cmd *.sh docs/ENGINE.md docs/PITFALLS.md docs/SPEED.md docs/TOOLSET_PARITY.md docs/WITHOUT_TOOLSET.md docs/wiki_*.py .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py submodules/smak .gitmodules !aurora_mcp/*study/*.md
+    # covers: aurora_mcp local_agent tools window toolset vendor previewer upscaler linux limits.ini *.cmd *.sh docs/ENGINE.md docs/PITFALLS.md docs/SPEED.md docs/TOOLSET_PARITY.md docs/WITHOUT_TOOLSET.md docs/wiki_*.py .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py submodules/smak submodules/neverwinter.nim .gitmodules !aurora_mcp/*study/*.md
     name: Windows setup and tests
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'windows')
@@ -141,6 +141,9 @@ jobs:
       - name: SMAK in the state that this project names, for the tests of .fbx and .obj
         shell: bash
         run: git submodule update --init --depth 1 submodules/smak || echo "::warning::SMAK can't be fetched now, so nobody tried models in .fbx and .obj"
+      - name: The scripts of the original game that lie in neverwinter.nim, for the test of the compiler
+        if: always()
+        run: git submodule update --init --depth 1 submodules/neverwinter.nim || echo "::warning::neverwinter.nim can't be fetched now, so nobody compiled the scripts of the original game"
       - name: Tests
         shell: pwsh
         run: |
@@ -186,9 +189,12 @@ jobs:
           persist-credentials: false
       - name: Links in the docs, and the wiki
         run: python3 -m compileall -q docs && python3 docs/make_wiki.py --check
-      - name: Moonglow in the state that this project names, for the next step reads it
+      - name: What others make, in the state that this project names, for the next step reads it
         if: always()
-        run: git submodule update --init --depth 1 submodules/moonglow-toolset || echo "::warning::Moonglow can't be fetched now, so nobody looked whether its findings can still be read"
+        run: |
+          for one in moonglow-toolset anvil nasher neverwinter.nim nwn-dm-mcp; do
+            git submodule update --init --depth 1 "submodules/$one" || echo "::warning::$one can't be fetched now, so nobody looked whether it can still be read"
+          done
       - name: Cards, buttons and flow charts, and each page of the wiki
         if: always()
         run: |  # what is red stands on the page of the run, where one reads it without an account

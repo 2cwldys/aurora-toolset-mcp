@@ -33,7 +33,8 @@ the .2da tables. Use it before guessing how a function is used or what a number 
   `// From nwscript_utility_scripts, Copyright (c) 2020 Finaldeath, MIT License`
 - where="moonglow" answers plain questions with what the makers of another toolset found out about the game, and how they checked it: "hak over 2 GB", "creature of faction 0".
   Say whose finding it is.
-- The campaigns, the utilities and moonglow are optional downloads. If they are missing, the answer says how to get them. The game's own scripts and tables are read from the installed game.
+- where="formats" shows how a file of the game is built, for whoever writes a program: "gff.nim" gives the whole file.
+- The campaigns, the utilities, moonglow and formats are optional downloads. If they are missing, the answer says how to get them. The game's own scripts and tables are read from the installed game.
 
 ## Changing the game's own scripts
 `read_script` shows them too: "nw_c2_default7", or "nw_i0_generic" with contains="DetermineCombatRound". The game's files are never

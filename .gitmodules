@@ -64,3 +64,27 @@
 	branch = main
 	shallow = true
 	ignore = dirty
+[submodule "submodules/neverwinter.nim"]
+	path = submodules/neverwinter.nim
+	url = https://github.com/niv/neverwinter.nim.git
+	branch = master
+	shallow = true
+	ignore = dirty
+[submodule "submodules/anvil"]
+	path = submodules/anvil
+	url = https://github.com/nwn-dotnet/Anvil.git
+	branch = main
+	shallow = true
+	ignore = dirty
+[submodule "submodules/nasher"]
+	path = submodules/nasher
+	url = https://github.com/squattingmonk/nasher.git
+	branch = master
+	shallow = true
+	ignore = dirty
+[submodule "submodules/nwn-dm-mcp"]
+	path = submodules/nwn-dm-mcp
+	url = https://github.com/tim4net/nwn-dm-mcp.git
+	branch = main
+	shallow = true
+	ignore = dirty
