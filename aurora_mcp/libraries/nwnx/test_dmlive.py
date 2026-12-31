@@ -91,6 +91,16 @@ class Words(unittest.TestCase):
         self.assertEqual([values["actor_tag"].order for name, values in steps if name == "au_go"], [0, 1])
         self.assertEqual({values["target_tag"] for name, values in steps if name == "au_go"}, {"Anna Bright"})
 
+    def test_what_the_guide_tells_an_agent_to_say(self):
+        """Each example of the table in guide('nwnx') is one that is understood"""
+        table = Path(__file__).with_name("guides").joinpath("nwnx.md").read_text("utf-8").split("## An agent as Dungeon Master")[1].split("\n## ")[0]
+        said = [words for row in re.findall(r"(?m)^\| (.*?) \|", table) for words in re.findall(r"`([^`]+)`", row)]
+        self.assertGreater(len(said), 20)
+        tags = {**{name.replace(" Bright", ""): one for name, one in TAGS.items()}, "Ana": "ANA", "Mayor": "MAYOR", "Guard": "GUARD", "Dog": "DOG", "Well": "WELL", "Inn": "INN", "Chest": "CHEST", "Gate": "GATE_01", "Goblin": "RGX_SPAWN_7"}
+        for words in said:
+            with self.subTest(words):
+                self.assertFalse(dmwords.heard(words, tags, CREATURES, ITEMS, AREAS, live=True)[1])
+
     def test_what_cannot_be_is_said(self):
         for words, why in {"tell Marta to hide": "is no player", "Anna says hello": "nobody else speaks for them", "Anna goes to the old gate": "goes where they want", "give Marta 50 gold": "only players", "tell Carl hello": "'Carl' is no player known here"}.items():
             with self.subTest(words):

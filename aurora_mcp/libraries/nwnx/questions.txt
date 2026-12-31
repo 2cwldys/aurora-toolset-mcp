@@ -17,4 +17,4 @@ lesson nwnx: server with nwnx; multiplayer; linux; host
 about nwnx_server: put my module online; server for my friends; linux server; docker; rename a player by script; nwnx; host a persistent world; play with my friends over the internet; always online
 about nwnx_server: my own server; twenty players at once; how do I host this; run it on a raspberry; linux machine in the cellar; the server is down; dungeon master online
 about lead_server: be the dungeon master; lead the game on my server; spawn monsters while my friends play; speak to the players on the server; what did the players say; game master; dm client
-guide nwnx ~ An agent as Dungeon Master: agent joins my server; dm password; what is a dm
+guide nwnx ~ An agent as Dungeon Master: agent joins my server; dm password; what is a dm; lead the game for us tonight; the ai plays the dungeon master; the agent answers when my friends speak

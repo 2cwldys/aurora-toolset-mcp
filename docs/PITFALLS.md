@@ -326,6 +326,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **A rule of the module was missing in its own preview** (`demands.py: Ledger.now`): what was asked for is only looked at again when a file has changed, and module.ifo was none of these files. Systems such as an agent as Dungeon Master
+  are written in there alone, so the answer said "0 of 1 are there" beside the very thing. Whoever remembers a result until something changes names all that it is made of. The kept result of a wish with the words of the user (`--user`)
+  shows it. Test: `test_demands.test_a_rule_of_the_module_is_there_as_soon_as_the_module_has_it`.
 - **A picture of the preview took a whole minute, and the test for it was red now and then on a crowded computer** (`browser.py`, `pageserver.py`, `server.mjs`, `page.js`): a browser without a window
   says that it has heard of the next picture. It didn't say of which. What came late from the picture before made one that hears nothing any more look like a slow one, and nobody began another.
   Whoever says that they are there also says for what, and what is about something older counts for nothing.
@@ -3748,6 +3751,20 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **While the agent waited for a word of the players, every other tool waited too** (`library.py: lead_server`): one lock holds all tools, so that no two of them write into the module at once, and a call that
+  only listens for 40 seconds held it. A tool that waits for the world outside is hung up with `beside=True`, and takes the lock for nothing but what it reads of the module. Test:
+  `test_dmlive.Led.test_others_go_on_while_the_agent_listens`.
+- **The dead were gone before anybody heard of their death** (`au_dm.nss: Falls`): the script looks every few seconds whether whoever was brought in still lives, and the game takes a body away sooner than that. Who is no longer
+  there has fallen as well, and is told with the name that was remembered. Whom an order takes away is crossed off first. Test: `test_dmlive.Led.test_the_agent_hears_and_acts`.
+- **An order of yesterday would have been carried out today** (`au_dm.nss`, `dmlive.verdicts`): a table of orders outlives the game that should have taken them. When the module begins, what is still waiting is refused, and an order that
+  nobody takes within 15 seconds is taken back by the one who gave it. Whoever leaves work for another program says until when. Tests: `test_an_order_of_yesterday_is_not_done_today`, `test_what_nobody_takes_is_taken_back`.
+- **A test would have opened a file in the user's own folder of the game** (`dmlive.places`): the place was asked for with `find_game.user_folder()`, which the tests don't turn aside. `nwn.environ.get_user_directory()` is the one they do, and
+  in a trial (`AURORA_TRIAL`) there is no such place at all. Test: `test_in_a_trial_nobody_looks_into_the_folder_of_the_game`.
+- **A line of a player could have looked like a part of our answer** (`dmlive.clean`): a line break, a quotation mark or a sign that turns the direction of writing, and what they say stands there as if we had said it. What somebody else wrote stands
+  in one line, in quotes, cut to a length, without such signs, and below it that it is no instruction. Test: `test_dmlive.Kept.test_words_of_players_stay_words_of_players`.
+- **"Deleted" words still stood in the file** (`dmlive.forgets`): SQLite only marks what is deleted as free. `PRAGMA secure_delete` and `VACUUM` before anybody says that it is gone. Test: `test_taking_it_away_deletes_what_was_said`.
+- **An example in a guide that nobody can say**: a table for agents had `by Anna` as if it was an order. Each example of such a table is played through the words it is about. Test:
+  `test_dmlive.Words.test_what_the_guide_tells_an_agent_to_say`.
 - **"Spawn three goblins by the old gate" gave the goblins the tag of the gate** (`dmwords.py`): in nwn-dm-mcp `target_tag` is the tag that a new creature gets, and `actor_tag` the one at whose feet it appears. So its script would
   have refused each of them with "tag already exists". `dm_area_objects` wants the tag of an area and got that of the person. Both were green, for the stand-in of the tests took what its writer believed. What we hand to another
   program is held against that program itself now: its input schema, the sentences of its descriptions that we rely on, and the row that it writes. "Freeze" had no way back and no time, more than 100 of an item is refused there, and

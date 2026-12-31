@@ -119,6 +119,34 @@ void main() {
         self.assertEqual(len(said), 3, said)
         self.assertEqual(len([one for one in self.words(self.play(["waits", 13])) if "beat" in one]), 2)
 
+    def hearing(self, text, **more):
+        self.script(text)
+        self.now["module.ifo"] = test_playthrough.gff_of(b"IFO ", Mod_OnPlrChat=gff.ResRef("does"), **more)
+
+    def test_what_they_type_is_heard_by_the_module(self):
+        """A command such as "/roll" did nothing in Play: whatever hangs at OnPlayerChat never ran"""
+        self.hearing('''void main() {
+    string s = GetPCChatMessage();
+    if (s == "/roll") { SetPCChatMessage(""); SpeakString("rolls for " + GetName(GetPCChatSpeaker())); }
+    else SetPCChatMessage(s + ", loud " + IntToString(GetPCChatVolume()));
+}''')
+        self.assertEqual(self.words(self.play(["chats", "Hello"]))[-1:], ["you say: Hello, loud 0"])
+        self.assertIn("you say: Hello, loud 2", self.words(self.play(["chats", "Hello", "SHOUT"])))
+        said = self.words(self.play(["chats", "/roll"]))
+        self.assertIn("nobody reads what you say, for a script takes it away", said)
+        self.assertTrue([one for one in said if "rolls for" in one], said)
+
+    def test_words_that_nobody_waits_for_are_said_aloud(self):
+        self.hearing('void main() { SpeakString("heard " + GetPCChatMessage()); }', Mod_Entry_Area=gff.ResRef("hall"), Mod_Entry_X=gff.Float(1), Mod_Entry_Y=gff.Float(1), Mod_OnClientLeav=gff.ResRef("does"))
+        said = playsteps.told(self.now, self.now.get, 'play: say "Is anybody there?", whisper Psst, leave the game', None)
+        for words in ("you say: Is anybody there?", "heard Is anybody there?", "you say: Psst", "heard Psst", "You leave the game"):
+            self.assertIn(words, said)
+        self.assertNotIn("NOT DONE", said)
+
+    def test_words_are_no_answer_where_nothing_hears_them(self):
+        self.now["module.ifo"] = test_playthrough.gff_of(b"IFO ", Mod_Entry_Area=gff.ResRef("hall"), Mod_Entry_X=gff.Float(1), Mod_Entry_Y=gff.Float(1))
+        self.assertIn("NOT DONE", playsteps.told(self.now, self.now.get, "play: say Hello", None))
+
     def test_a_script_that_another_one_hangs_somewhere_runs(self):
         """SetEventScript changed nothing in Play, and GetEventScript was a question to the user"""
         self.beating('''void main() {

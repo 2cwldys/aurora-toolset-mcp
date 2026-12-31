@@ -333,6 +333,15 @@ class Demands(unittest.TestCase):
             some = demands.Ledger().now("a village with a tavern, four barrels, a bed", "a", {f"{name}.git": b"1" for name in ("village", "tavern", "cellar")}, {"module.ifo": b"1"})
         self.assertEqual([(one.words, one.state, one.area) for one in some if one.kind], [("a village", demands.THERE, "village"), ("four barrels", demands.THERE, "cellar"), ("a bed", demands.MISSING, "tavern")])
 
+    def test_a_rule_of_the_module_is_there_as_soon_as_the_module_has_it(self):
+        """"An agent can lead this module" was missing in its own preview: it stands in module.ifo alone, and nobody looked again when only that had changed"""
+        hears = lambda wish, so_far: [Demand("a rule", "rule")]
+        look = lambda one, files, areas: (demands.THERE, "") if files["module.ifo"] == b"ruled" else (demands.MISSING, "")
+        with mock.patch.multiple(demands, HEARS=(hears,), CHECKS=(look,)):
+            ledger = demands.Ledger()
+            state = lambda module: next(one.state for one in ledger.now("a rule", "a", {"hall.git": b"1", "module.ifo": module}) if one.kind)
+            self.assertEqual([state(b"1"), state(b"ruled"), state(b"1")], [demands.MISSING, demands.THERE, demands.MISSING])
+
     def test_a_rule_of_the_game_is_looked_for_in_the_tables(self):
         """No area tells of it: a table that is only shown counts at once, and after a hak was written each check looks again"""
         hak = {}

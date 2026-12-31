@@ -14,7 +14,7 @@ They are linked here, not copied. All are optional, and each keeps its own licen
 | [neverwinter.nim](https://github.com/niv/neverwinter.nim) by niv | Reads and writes all files of the game, and has the source of its official script compiler. The agent looks up how such a file is built, and our checks compile the game's own scripts with it | MIT: see below |
 | [anvil](https://github.com/nwn-dotnet/Anvil) by Jorteck and those who help | Scripts in C# for a server with NWNX. The agent reads its samples and functions | MIT |
 | [nasher](https://github.com/squattingmonk/nasher) by Michael A. Sinclair | Turns a module into files for git, and back. What our agent saves for git is a nasher project, too. The agent reads its manual | MIT |
-| [nwn-dm-mcp](https://github.com/tim4net/nwn-dm-mcp) by Tim Fournet | Gives an agent a seat on a server as its Dungeon Master, the person who leads the game, and hands its orders to a script in the module | MIT |
+| [nwn-dm-mcp](https://github.com/tim4net/nwn-dm-mcp) by Tim Fournet | Its scripts let an agent lead a module as Dungeon Master, the person who leads the game, while others play it. Or it gives the agent a seat on a server elsewhere | MIT |
 | [ES](https://github.com/voidtools/ES) by voidtools | Finds files in a moment through the program Everything, if you have it: a last way to find the game's folders | MIT |
 | [hex](https://github.com/anomalyco/hex) by anomalyco | Writes down what you say, so that you can [speak instead of typing](../aurora_mcp/study/speak.md). To speak you don't need its source: see below | MIT |
 | [deltapatcher](https://github.com/2cwldys/deltapatcher) by 2cwldys, who also makes this project | Brings a folder to your testers and players, and later only what changed in it | MIT |
@@ -52,7 +52,8 @@ Such scripts run only on a server with NWNX and its DotNET plugin.
 git submodule update --init --depth 1 submodules/nwn-dm-mcp
 ```
 
-About 14 MB. It is an MCP server of its own, for Linux: its README says how it is built and started. Use it only on a server that you run, or whose owner has allowed it.<br>
+About 14 MB. *"An agent can be the Dungeon Master of this module"* lays its scripts into your module, together with one of ours, and your agent [leads the game](../aurora_mcp/libraries/nwnx/study/dungeon_master.md) while you play it on this computer. That needs nothing else.<br>
+It is also an MCP server of its own, for a server elsewhere: its README says how it is built and started. Use that only on a server that you run, or whose owner has allowed it.
 It needs the DM password of that server, a CD key and a recorded login, and for its orders a server with NWNX. **Keep them out of git:** put the password into `.nwn-dm-pass` in your own user folder, where it looks by itself, or all of it into a folder `dm_login`
 in this project. Git leaves out both, as well as `cdkey.ini`, `nwncdkey.ini`, `nwn-dm-mcp.env` and recordings (`*.pcap`).
 
