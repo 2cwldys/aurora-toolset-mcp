@@ -4572,3 +4572,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   was held for what the stone does. "A stone pillar" gave a boulder and no pillar, "stone benches" a boulder and benches, "a hay cart" hay. What stands before the name of a thing and tells what it is made of is a part of that
   name, but "a stone marks the grave" is a stone. Whoever builds "a stone tower" steps back if somebody hears a thing in the same words, so buildings are left out. Tests: `test_what_a_thing_is_made_of_is_no_thing`,
   `test_what_a_thing_is_made_of_is_no_piece_of_its_own`, `test_a_building_of_stone_is_left_to_who_builds_it`.
+- **"A stone bench" was a wooden one, and the check said "there"** (`madeof.py`): the style of a room chose the piece, and nobody read what it shall be made of. The game has a bench, a table and a chair of stone, those of the
+  dwarves. What each piece is made of was seen on the models, for the names of their pictures don't tell it: one sheet, `plc_rck`, holds stone and gold. What the game lacks, such as an iron chest, is left over, and
+  `make_thing` makes it, but only if it has a shape for it: else each of the two sends the user to the other one. Of a piece that isn't in the table nobody says that it is wrong. A "throne room" with a wooden throne names two
+  thrones, and only one of them tells its material. Tests: `test_madeof.py`, `test_a_stone_bench_is_of_stone`, `test_a_wooden_chest_is_no_iron_one`, `test_furnish_leaves_only_what_has_a_shape`.

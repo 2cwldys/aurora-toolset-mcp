@@ -812,6 +812,22 @@ class Furnishing(unittest.TestCase):
         self.assertLess(math.dist((king.x, king.y), (queen.x, queen.y)), 2.2)
         self.assertEqual(round(king.turn), round(queen.turn))
 
+    def test_a_stone_bench_is_of_stone(self):
+        """It was of wood, as the style of the room had it, and nobody said so"""
+        codes = lambda layout, role: {thing.piece.code for thing in layout.things if thing.role == role}
+        for words, role, code in (("a royal dining hall with two stone benches", "bench", "nw_plc_dwarfbnch"), ("a throne room with a wooden throne", "throne", "x0_thronewood"), ("a throne room with a golden throne", "throne", "plc_thronegood")):
+            self.assertEqual(codes(self.hall(words)[2], role), {code}, words)
+        self.assertIn("nw_plc_dwarftabl", codes(self.hall("a tavern with a stone table")[2], "table"))  # it has tables of its own, and none of them is this one
+        plan, area, layout, _ = self.hall("a throne room with a throne of ice")
+        self.assertEqual(codes(layout, "throne"), set())  # make_thing makes it, and it is the only one
+        self.assertEqual(rooms.Wish("a hall with an iron chest and a bench", plan.shaped.set, 200).unknown, ["an iron chest"])
+
+    def test_what_the_game_only_has_of_wood_is_left_to_make_thing(self):
+        self.assertEqual(interiors.wished("an iron chest and a bench"), (None, [("bench", 1, "")], ["an iron chest"]))
+        plan, area, _ = self.planned("two large chambers, empty", 16, 12)
+        with self.assertRaisesRegex(ValueError, 'make_thing\\(what="an iron chest"'):
+            plan.fitted_out(area, "an iron chest", "1")
+
     def test_two_thrones_in_a_new_hall(self):
         for words in ("a throne room with two thrones", "a royal dining hall with two thrones"):
             _, _, layout, _ = self.hall(words)

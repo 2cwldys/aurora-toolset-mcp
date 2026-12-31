@@ -18,6 +18,7 @@ import flooding
 import gorges
 import interiors
 import leftright
+import madeof
 import measures
 import phrases
 import roomsense
@@ -478,6 +479,7 @@ class Wish:
             for room in self.rooms[many:]:
                 room["meant"] = True
         found, asks = self.feature(words), self.counted(place.rest, each) if self.set.interior else []
+        made = self.set.interior and self.made_of(place.rest)
         if WAY_IN.search(words) and not asks:
             return self.way_in(words, place)
         there = somebody(words)
@@ -494,15 +496,22 @@ class Wish:
             self.want(asks, *those[:1])
         if there:
             self.people.append(said.text)
-        elif not asks:
+        elif not asks and not made:
             self.hear(words) if is_layout(words) else self.unknown.append(said.text)
+
+    def made_of(self, part):
+        """ "An iron chest": the game has none, so it is left over, and make_thing makes it -> whether there was any"""
+        those = [what for _, what in madeof.left_over(part)]
+        self.unknown += those
+        return bool(those)
 
     @staticmethod
     def counted(part, each=False):
         """The furniture that these words name: [(role, how many, where)]. A king on his throne needs one. each: it is said of each room, "a chest in each" """
         if (who := PEOPLE.search(OWNED.sub(lambda hit: " " * len(hit[0]), part))) and not [at for at, *_ in furniture.spans(part) if at < who.start()]:
             part = ", ".join(re.sub(r"^(?:the|his|her|their|its) ", "a ", one) for one in STANDS_AT.split(part)[1:])
-        return [(ask.role, wanted(ask, holds=each and ask.role not in LIGHTS), ask.where) for ask in furniture.asked(part)]
+        made = dict(madeof.left_over(part))
+        return [(ask.role, wanted(ask, holds=each and ask.role not in LIGHTS), ask.where) for ask in furniture.asked(part) if ask.role not in made]
 
     def hear(self, part, whole=False, among=False, at=None):
         """One part of the words. whole: the first one, which may be what all of it is. among: a room is one of those that were counted before. at: which one it shall be"""
@@ -545,7 +554,7 @@ class Wish:
                 self.want(asks)
             if somebody(part):  # "a king on a throne" is both
                 self.people.append(part)
-            if asks or somebody(part):
+            if self.made_of(part) or asks or somebody(part):
                 return None
         if self.outside and self.lies_around(part):
             return None
@@ -614,7 +623,7 @@ class Wish:
         self.strewn += [ask for ask in asks if ask[0] in interiors.LYING and not ask[2] and not one]
         if there := [ask for ask in asks if ask not in self.strewn]:
             self.want(there)
-        return bool(asks)
+        return self.made_of(part) or bool(asks)
 
     def strewn_over(self, rooms, bare, ends):
         """Which clearing gets how much of what lies around in all of the land -> {its number: asks}. rooms: {number: its tiles}, bare: those that shall be empty, ends: those in which one only comes in"""

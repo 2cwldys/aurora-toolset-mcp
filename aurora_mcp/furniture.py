@@ -449,12 +449,12 @@ def asked(words, more=None):
     return out
 
 
-def pick(role, style, deal, number=None):
-    """A blueprint and its scale for a role: the ones of the style, or what suits it most. number: always the same one for the same number. "gong=plc_gong" is that blueprint"""
+def pick(role, style, deal, number=None, own=None):
+    """A blueprint and its scale for a role: the ones of the style, or what suits it most. number: always the same one for the same number. "gong=plc_gong" is that blueprint. own: other ones than those of ROLES"""
     if "=" in role:
         code, _, scale = role.partition("=")[2].partition("@")
         return code, float(scale or 1)
-    those = ROLES[role]
+    those = (own or ROLES)[role]
     codes = next((those[name] for name in (style, *LIKE.get(style, ())) if name in those), those["*"])
     code, _, scale = (codes[number % len(codes)] if number is not None else deal.choice(codes)).partition("@")
     return code, float(scale or 1)
