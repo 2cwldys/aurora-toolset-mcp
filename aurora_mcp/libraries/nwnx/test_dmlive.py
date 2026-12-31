@@ -4,6 +4,7 @@ import contextlib
 import importlib.util
 import re
 import sqlite3
+import sys
 import tempfile
 import threading
 import time
@@ -12,7 +13,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import test_harness as base  # noqa: F401  first: it keeps the tests away from the user's own files
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
+import test_harness as base  # noqa: E402, F401  first: it keeps the tests away from the user's own files
 
 import demands
 import dmlaid

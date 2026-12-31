@@ -12,13 +12,13 @@ import sys
 import threading
 from pathlib import Path
 
-import allowed
 import dmlive
 import dmwords
 import papers
 import reference
 
-FOLDER, LOGIN = "nwn-dm-mcp", allowed.HOME / "dm_login"
+HOME = reference.HOME.parent
+FOLDER, LOGIN = "nwn-dm-mcp", HOME / "dm_login"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 JOINS = ("dm_connect", "player_connect", "player_create")  # these go to a server, so the user is asked
 WAITS = 150  # seconds for one answer: a large module takes its time until somebody is in
@@ -84,7 +84,7 @@ class Seat:
         env = {**{name: value for name, value in os.environ.items() if not name.startswith("NWN_")}, **self.have}
         start = f"import runpy, sys; sys.path.insert(0, {str(home)!r}); sys.argv = ['nwn_dm_mcp']; runpy.run_module('nwn_dm_mcp', run_name='__main__')"
         self.program = subprocess.Popen([sys.executable, "-X", "utf8", "-c", start], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
-                                        env=env, cwd=allowed.HOME, creationflags=NO_WINDOW)
+                                        env=env, cwd=HOME, creationflags=NO_WINDOW)
         threading.Thread(target=self.reads, daemon=True).start()
         self.ask("initialize", protocolVersion="2025-06-18", capabilities={}, clientInfo={"name": "aurora", "version": "1"})
         self.send({"method": "notifications/initialized"})
@@ -248,6 +248,7 @@ def told(do="", values=None, known=lambda: ({}, {}, {}, {})):
     if name in JOINS and (lacks := lacking(player=name != "dm_connect")):
         raise ValueError(f"Nobody can join yet. In the folder {LOGIN} is missing:\n" + "\n".join(f"- {what}" for what in lacks) + "\nTell the user. Don't ask for a password or a key in the chat, and never make a key.")
     if name in JOINS:
+        import allowed  # only here: it needs the package nwn, as names() does
         try:
             allowed.online("dm")
         finally:
