@@ -25,7 +25,8 @@ MEANT = {"campfire": "stones around it", "log pile": "round logs, each in the ho
          "playing cards": "cards", "dice": "dice", "flower arch": "roses on their stems, before the leaves", "painted scenery": "two rows of trees", "cannonballs": "a frame around them",
          "apple tree": "apples among the leaves, which are no bodies",
          "piano": "a bench before its keys", "grand piano": "a bench before its keys", "organ": "a bench before its keys",
-         "bag of chestnuts": "some fell out", "mittens": "a pair", "roasting spit": "a fire with stones around it"}
+         "bag of chestnuts": "some fell out", "mittens": "a pair", "roasting spit": "a fire with stones around it",
+         "open gate": "two halves, and the way through between them"}
 
 
 class Built(Exception):
@@ -158,6 +159,15 @@ class Loose(unittest.TestCase):
                     self.assertTrue(found, "nothing of it is loose any more: take it out of MEANT")
                 else:
                     self.assertEqual([told(group) for group in found], [])
+
+    def test_each_half_of_an_open_gate_is_one_piece_from_the_ground_up(self):
+        """Nothing joins the halves, for one walks through between them. So a leaf that came off its post would hide among what is meant"""
+        halves = groups(body("open gate"))
+        self.assertEqual(len(halves), 2, [told(half) for half in halves])
+        for half in halves:
+            low, high = min(p[2] for three in half for p in three), max(p[2] for three in half for p in three)
+            self.assertAlmostEqual(low, 0, delta=0.02)
+            self.assertGreater(high, 2.7)
 
     def test_only_shapes_that_there_are_may_be_loose(self):
         self.assertEqual([name for name in MEANT if name not in recipes.SHAPES], [])
