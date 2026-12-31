@@ -67,6 +67,13 @@ class Fittings(unittest.TestCase):
         self.assertIn('make_thing(what="2 gongs", area="AREA")', ways["gongs"])
         self.assertIn('make_thing(what="two bells", area="AREA")', ways["two bells"])
 
+    def test_what_a_thing_is_made_of_is_no_piece_of_its_own(self):
+        """The palette has a "Stone" and an "Obelisk": the first one was taken, and the second one, right behind it, was held for what the stone does"""
+        with mock.patch.object(fittings, "rows", lambda: [*PALETTE, *({"path": ["Misc", name]} for name in ("Stone", "Obelisk", "Stone Blocks"))]):
+            for wish, words, many in (("A black stone obelisk stands there.", "A black stone obelisk", 1), ("Two stone obelisks stand there.", "Two stone obelisks", 2), ("Stone benches stand there.", "Stone benches", 2), ("Black stone benches stand there.", "Black stone benches", 2),
+                                      ("A black stone lies there.", "A black stone", 1), ("A black stone blocks the way.", "A black stone", 1), ("Six stone blocks lie there.", "Six stone blocks", 6)):
+                self.assertEqual([one[:3] for one in self.heard(wish)], [(words, "thing", many)], wish)
+
     def test_rooms_and_their_things_in_the_users_words(self):
         self.assertEqual(self.heard("Make a dining hall in a castle interior, with two long tables, many candles and food on the table"),
                          [("a dining hall", "room", 1, ""), ("a castle interior", "area", 1, ""), ("two long tables", "thing", 2, ""), ("many candles", "thing", 5, ""), ("food", "thing", 1, ""), ("on the table", "thing", 1, "food")])

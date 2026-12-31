@@ -4589,3 +4589,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A place is only heard by the library that has the thing** (`rooms/fittings.py`: `settles`): "a snowman stands by the lake" is heard by things, for `make_thing` makes it, and that library knows no lake. So the place is put
   into the call once all have heard, whoever heard the thing. The test for it was red on GitHub alone: without the game no signpost is ready, and then `make_thing` has that one, too. A check that shows only its last line
   hides that. Tests: `test_what_another_library_has_heard_stands_there_too`.
+- **"A black stone obelisk" was a black stone** (`naming.py`: `made_of_it`; `rooms/fittings.py`, `things/wished.py`): "stone" is a thing in the palette and a boulder for `make_thing`, so it was taken, and the obelisk behind it
+  was held for what the stone does. "A stone pillar" gave a boulder and no pillar, "stone benches" a boulder and benches, "a hay cart" hay. What stands before the name of a thing and tells what it is made of is a part of that
+  name, but "a stone marks the grave" is a stone. Whoever builds "a stone tower" steps back if somebody hears a thing in the same words, so buildings are left out. Tests: `test_what_a_thing_is_made_of_is_no_thing`,
+  `test_what_a_thing_is_made_of_is_no_piece_of_its_own`, `test_a_building_of_stone_is_left_to_who_builds_it`.

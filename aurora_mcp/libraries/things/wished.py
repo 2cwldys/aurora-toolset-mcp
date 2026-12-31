@@ -11,6 +11,7 @@ import filled
 import footprint
 import furniture
 import maker
+import naming
 import recipes
 import roomsense
 import statues
@@ -89,13 +90,16 @@ def hears(wish, so_far=()):
     for hit in SAID.finditer(wish):
         if re.search(r"\b(?:one|he|she|it|who|that|and)\s+$", wish[:hit.start()], re.I) and hit[0].lower().endswith("s") and re.match(r"\s+(?:the|an?|his|her|their|some|coal|earth|sand|snow|dirt|dung|wood|grain|wheat|ore|gravel)\b", wish[hit.end():], re.I):
             continue  # "one shovels coal" has a shovel in no other way than in their hands
-        start = demands.whole(wish, hit.start())
-        if all(hit.end() <= a or start >= b for a, b in taken) and not REFERS.search(wish[:hit.start()]):
-            words = wish[start:hit.end()]
-            taken.append((start, hit.end()))
+        start, end = demands.whole(wish, hit.start()), naming.made_of_it(wish, *hit.span()) or hit.end()  # "a stone quern" is no stone, "a hay cart" no hay
+        if end > hit.end() and is_built(wish[start:end]):  # whoever builds "a stone hut" hears it
+            continue
+        if all(end <= a or start >= b for a, b in taken) and not REFERS.search(wish[:hit.start()]):
+            words = wish[start:end]
+            noun = words.split()[-1].lower() if end > hit.end() else hit[0].lower()
+            taken.append((start, end))
             if not any(one.start == start and one.kind == "thing" and one.words == words for one in so_far if "furnish" in one.how):  # that one was heard by somebody who can furnish with it
-                out.append(Demand(words, "thing", 1 if hit[0].lower() in ("ore", "firewood", "lumber") else demands.number(words, hit[0].lower()), start=start, how=made(words, wish, hit.end())))
-                out += [*set_on(words, wish, start), *trimmings(words, wish, hit.end())]
+                out.append(Demand(words, "thing", 1 if noun in ("ore", "firewood", "lumber") else demands.number(words, noun), start=start, how=made(words, wish, end)))
+                out += [*set_on(words, wish, start), *trimmings(words, wish, end)]
     for hit in TICKS.finditer(wish):  # "A clock ticks on the wall": it is there. No clock of ours hangs, so it stands at the wall. If another sentence tells where it stands, that one counts
         if all(hit.end("what") <= a or hit.start("what") >= b for a, b in taken) and not CLOCK.search(wish[:hit.start("what")] + wish[hit.end("what"):]):
             taken.append(hit.span("what"))
@@ -112,6 +116,18 @@ def hears(wish, so_far=()):
         if one := next((one for one in (*so_far, *out) if one.kind == "thing" and one.many and not one.about and hit.start() < one.end and re.fullmatch(r"[\s\w-]*", wish[hit.end():max(hit.end(), one.start)]) and one.start - hit.end() < 12), None):
             out.append(Demand(hit[0], "looks", about=one.words, start=hit.start(), how=f'make_thing(what="glowing {re.sub(rf"^{demands.FIRST} ", "", one.words, flags=re.I)}", area="AREA")'))
     return out
+
+
+WORKS_IT = re.compile(r"\b(?:cutters?|masons?|carvers?|breakers?|sellers?|dealers?|traders?|merchants?|gatherers?|burners?|carriers?|collectors?)$", re.I)
+
+
+def is_built(words):
+    """Whether these words name a building, a piece of land or somebody with a trade, and nothing that is made: "a stone tower", "a rock garden", "a stone cutter" """
+    with contextlib.suppress(ImportError):  # that library may not hang on the shelf
+        import homes
+        if homes.HOUSES.search(words) or homes.OTHERS.search(words) and not has_shape(words):
+            return True
+    return bool(WORKS_IT.search(words)) or no_thing(words, worn=False)
 
 
 def no_thing(words, worn=True):

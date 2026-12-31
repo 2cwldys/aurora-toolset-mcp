@@ -57,17 +57,24 @@ A_RUG = re.compile(rf"\b(?:an?|{demands.NUMBER.pattern})\s+(?:[a-z-]+\s+){{0,2}}
 RISES = re.compile(r"(?:^|[.;,!?\n]\s*|\b(?:and|full of|thick|black|of)\s+)$", re.I)  # "Smoke rises from the chimney", but "two guests smoke"
 
 
+OF_IT = re.compile(rf"(?:\b{demands.SHADES}\s+)?{naming.MATERIAL.pattern.replace('$', '')}(?<=\s)$", re.I)  # what a thing is made of, right before it
+
+
 def named(text):
     """[(start, end)] of the things that these words ask for, by the words for furniture and the names in the palette"""
     low = text.lower()
     found = [(start, end) for start, end, role in furniture.spans(low) if furniture.one_of(low[start:end]) not in furniture.VAGUE or low[start:end] == "bar" or A_RUG.search(low[:end]) or low[start:end] == "smoke" and RISES.search(low[:start])]
+    found = [(start, end) for start, end in found if not naming.made_of_it(low, start, end)]  # "a hay cart" is no hay
     found = [(start, end) for start, end in found if not (re.fullmatch(furniture.CALLED["lances"], low[start:end]) and IN_HAND.search(low[:start]))]
     names = "|".join(sorted((re.escape(name) for name in furniture.names_in(rows()) if name.split()[0] not in furniture.VAGUE and name not in naming.MORE and name not in NO_THING), key=lambda one: (len(one), one), reverse=True)) or "(?!)"
     for hit in re.finditer(rf"(?<![\w-])(?:{names})s?(?![\w'’-])", low):
         if any(low[b:hit.start()] == " " for a, b in found if b < hit.start()):  # "a cauldron bubbles" is one thing and what it does
             continue
+        if naming.made_of_it(low, *hit.span()):  # "a stone pillar" is a pillar
+            continue
         if all(hit.end() <= a or hit.start() >= b for a, b in found) and not REFERS.search(low[:hit.start()]):
-            found.append(hit.span())
+            does = re.fullmatch(r"(stone|rock)\s+[a-z]+(?<!s)s", hit[0])
+            found.append((hit.start(), hit.start() + len(does[1])) if does and naming.ONE_OF_IT.search(low[:hit.start()]) else hit.span())  # "a stone blocks the way" is one stone
     return sorted(found)
 
 
@@ -132,6 +139,8 @@ def hears(wish, so_far=()):
         if EVENT.match(wish, end) or re.search(r"\bstands?$", wish[start:end], re.I) and re.match(rf"\s+(?:an?|the|his|her|their|its|{demands.NUMBER.pattern})\s", wish[end:], re.I):  # "at his side stands a queen" sells nothing
             continue
         begin, one = demands.whole(wish, start), furniture.one_of(wish[start:end].lower())
+        if begin == start and (of := OF_IT.search(wish[:start])):  # "Stone benches stand in a park"
+            begin = of.start()
         if not free(begin, end):
             begin = start
         words = wish[begin:end]

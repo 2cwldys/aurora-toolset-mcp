@@ -3,6 +3,20 @@ import re
 
 import colortext
 
+MATERIAL = re.compile(r"(?<![\w'’-])(?:stone|rock|crystal|hay|straw|log|coal|bone|ice)\s*$", re.I)
+NO_NOUN = (r"(?:with|without|and|or|of|in|on|at|by|to|for|from|under|over|above|before|behind|beside|between|near|next|around|along|against|through|across|inside|outside|nearby|there|here|then|now|that|which|who|where|as|is|are|was|were|has|had|have"
+           r"|stands?|stood|lies?|lay|hangs?|hung|leans?|floats?|rests?|sits?|sat|fell|rolled|big|large|small|high|tall|deep|wide|long|broad|thick|heavy|full|half|upright|alone|again|too|also|[a-z]+(?:ly|ed|ing))\b")
+A_NOUN = re.compile(rf"\s*(?P<noun>(?!{NO_NOUN})[a-z][a-z'’-]*[a-z])(?=\s*(?:[.,;:!?)\n]|$)|\s+(?:{NO_NOUN}|[a-z]+s\b))", re.I)
+ONE_OF_IT = re.compile(r"(?:^|[^\w'’-])(?:an?|one|another|each|every|this|that)\s+(?:[\w'’-]+\s+){0,3}$", re.I)
+
+
+def made_of_it(text, start, end):
+    """Where the thing ends that is made of what stands at this place, or loaded with it: "a black stone obelisk" of "a black stone". 0 if the stone itself is meant: "a stone lies there", "a stone marks the grave" """
+    if not MATERIAL.search(text[start:end]) or not (hit := A_NOUN.match(text, end)) or not text[end - 1:end + 1].count(" "):
+        return 0
+    does = re.search(r"(?<!s)s$", hit["noun"]) and ONE_OF_IT.search(text[:MATERIAL.search(text[:end]).start()])  # one stone "marks", and some stone "benches" stand
+    return 0 if does else hit.end("noun")
+
 
 def lines_of(what):
     """[(name or "", sentence)] of a text with one thing in each line, or with semicolons between them. "Old Chest: a mossy oak chest" gives it a name"""
