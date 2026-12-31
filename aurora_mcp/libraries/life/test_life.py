@@ -436,6 +436,26 @@ class Speech(unittest.TestCase):
 
 
 class Places(World):
+    def test_a_half_circle_is_one(self):
+        """Eleven cultists who "kneel in a half circle before the altar" knelt in a wedge, and one of them inside of it. Where a lectern stands the others move up"""
+        plan, area, *_ = self.hall("a great hall with a throne", wide=12, high=12)
+        self.settle(plan, area, ("a king who sits on the throne", "noble", 1, "King"), ("seven knights kneel in a half circle before the throne", "guard", 7, "Knight"))
+        king, *knights = (one for one, _ in self.people())
+        self.assertEqual(len(knights), 7)
+        at, spots = spot_of(king)[:2], [spot_of(one)[:2] for one in knights]
+        far = [math.dist(at, spot) for spot in spots]
+        self.assertLess(max(far) - min(far), 1.6, far)
+        self.assertGreaterEqual(min(math.dist(a, b) for n, a in enumerate(spots) for b in spots[:n]), 0.95)
+        ways = sorted(math.degrees(math.atan2(y - at[1], x - at[0])) % 360 for x, y in spots)
+        gaps = [(b - a) % 360 for a, b in zip(ways, ways[1:] + ways[:1])]
+        self.assertGreater(max(gaps), 150)  # behind him nobody kneels
+        self.assertGreater(360 - max(gaps), 95)  # and they are no heap before him
+
+    def test_which_words_make_a_circle(self):
+        for line, circle in (("eleven cultists kneel in a half circle before the altar", "half"), ("six soldiers stand in a circle around the campfire", "whole"), ("six soldiers stand around the campfire", ""),
+                             ("a druid stands in the stone circle", "")):
+            self.assertEqual(doing.understood(line, {"altar", "campfire"})[1].circle or "", circle, line)
+
     def test_who_gives_somebody_something_looks_at_them(self):
         """The servant held out the cup with his back to the king: whoever is beside somebody looks where they look"""
         plan, area, *_ = self.hall("a great hall with a throne")

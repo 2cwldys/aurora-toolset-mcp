@@ -85,7 +85,8 @@ def spots(wish, creatures=(), placeables=(), haks=()):
             return
         clause = re.split(r"[,.;:]|\b(?:and|with|in|at|by|on|for|where|who)\b", before)[-1]
         found.append((start, low[start:end], what, many_before(clause), role))
-    animals = "|".join(sorted((one_or_more(w) for w in {*furniture.names_in(creatures), *beasts(creatures)}), key=lambda one: (len(one), one), reverse=True)) or "(?!)"
+    long = {name for row in creatures if re.fullmatch(r"[a-z'-]+ with (?:[a-z'-]+ )*[a-z'-]+", name := row["path"][-1].lower())}  # "something with tentacles", as somebody calls it who has to be made yet
+    animals = "|".join(sorted((one_or_more(w) for w in {*furniture.names_in(creatures), *beasts(creatures), *long}), key=lambda one: (len(one), one), reverse=True)) or "(?!)"
     races = r"humans?|dwar(?:f|fs|ves)|elf|elves|gnomes?|halflings?|orcs?|half-(?:elf|elves|orcs?)"  # only as a noun: "two dwarves", not "a dwarven hall"
     for words in (trades(), animals, races):
         for hit in sorted(re.finditer(rf"(?<![\w-])(?:{words})(?![\w-])", low), key=lambda hit: hit.start() - hit.end()):

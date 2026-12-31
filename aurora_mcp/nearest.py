@@ -31,6 +31,14 @@ GAPS = (
     Gap(r"(?:[\w-]+ )*?(?:lion|dragon|eagle|griffin|wolf|bear|stag|skull|sun|moon|star|rose|cross|crown|tree|tower|crest|emblem|sign|coat of arms)s?(?: on (?:it|the front))?",
         "A shield of the game takes colors and no sign of its own", (), f"Armor can carry one: 'plate with a golden lion on the chest'. {MODEL.format('shield')}", r"\bshields?\b"),
 )
+NO_WORD = re.compile(r"\b(?P<it>some(?:thing|body|one)|thing|beast|monster|creature|horror|being)(?P<many>s?)\s+(?:with|of)\s+(?:(?:many|long|slimy|black|green|eight|its|huge|writhing)\s+)*tentacles\b", re.I)
+
+
+def said_plainly(line):
+    """Somebody whom a wish only describes gets the words that name a creature: "something with tentacles" is a tentacled beast. Read as it stands, it was a man called Something"""
+    return NO_WORD.sub(lambda hit: f"tentacled {'beast' if re.match('some|thing', hit['it'], re.I) else hit['it'].lower()}{hit['many']}", line)
+
+
 BRINGS = Hook("nearest.BRINGS", tools=False)  # what a library can make for such a gap: brings(words, the names of all creatures there are) -> [(code, name)] for make_monster
 OURS = "make_monster(hak=\"my_things\", code=\"{}\", name=\"{}\") makes one of our own that {}, walks and flees. After that these words mean it"
 THEIRS = r"(?:bells?|baskets?|bridles?|leash(?:es)?|troughs?|bowls?|hats?|boots|sized?|(?:collars?|saddles?|harness(?:es)?)(?!\s+(?:the|an?|his|her|their|its|up|two|three|all)\b))"  # "a cow bell" is no cow, but "grooms saddle the horses"

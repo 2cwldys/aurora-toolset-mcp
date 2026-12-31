@@ -22,6 +22,12 @@ class Nearest(unittest.TestCase):
             return f"REFUSED {err}"
         return "\n".join(one for one in answer if isinstance(one, str)) if isinstance(answer, (list, tuple)) else answer
 
+    def test_what_a_wish_only_describes(self):
+        """"Something with tentacles" was a man called Something"""
+        for line, plain in (("something with tentacles in the water", "tentacled beast in the water"), ("a creature with long black tentacles", "a tentacled creature"), ("two monsters with tentacles", "two tentacled monsters"),
+                            ("somebody with a sword", "somebody with a sword"), ("a priest with a book of tentacles", "a priest with a book of tentacles")):
+            self.assertEqual(nearest.said_plainly(line), plain)
+
     def test_a_word_the_game_has_nothing_for_brings_the_nearest(self):
         """"Not used: 'pitchfork'" and no more left somebody without a way on"""
         said = self.told("make_person", who="Odo: a farmer in a brown shirt with a pitchfork")

@@ -73,7 +73,7 @@ def number(words, noun):
     words = OF_ITSELF.sub(lambda hit: "-" * len(hit[0]), words)  # one bed, and it has the four posts
     those = [int(hit[0]) if hit[0].isdigit() else naming.MORE[" ".join(hit[0].lower().split())] for hit in NUMBER.finditer(words)]
     said = next((many for many in those if many > 1), those[0] if those else 0)  # "the three guards" are three
-    several = 2 if furniture.one_of(noun.lower()) != noun.lower() and not noun.endswith("folk") else 1  # and Berta is one
+    several = 2 if furniture.one_of(noun.lower()) != noun.lower() and not noun.endswith("folk") and not re.match(r"some(?:thing|body|one)\b", words, re.I) else 1  # and Berta is one, as "something with tentacles" is
     groups = GROUPS.search(words[:len(words) - len(noun)])
     if groups and (of := NUMBER.search(words, groups.start() + groups[0].index(" of "), len(words) - len(noun))):  # "a pack of four wolves"
         return number(of[0], "x")

@@ -35,6 +35,7 @@ class Doing(NamedTuple):
     also: tuple = ()  # what it does besides: "talk", "laugh", "drink", "cheer"
     huddle: bool = False  # close together was wanted
     row: bool = False  # and side by side in one line
+    circle: str = ""  # "half" or "whole": around what they stand at
 
     @property
     def busy(self):
@@ -132,6 +133,7 @@ SO_MANY = rf"\W*(?:[^:]*:)?\W*(?:(?!some\b)(?:{whereto.COUNTS})|many|these|those
 FLAT = r"(?:[\w'-]+ ){0,2}(?:rugs?|carpets?|blankets?|mats?|pelts?|furs?|hides?|grass|sand|straw|cushions?)"  # one sits on these as on the ground
 IN_A_ROW = re.compile(rf"\s+in (?:an?|the|their) (?:(?:long|straight|single|neat|tidy) )?(?:row|line|queue)(?=\s*(?:$|[,.;:!?]|(?:{WHERE}|and|who)\b))", re.I)
 TOGETHER = r"\b(?:hand in hand|arm in arm|in a (?:tight |small |dense |close |half[- ]?|semi-?)?(?:crowd|huddle|group|circle|bunch|heap|cluster)|huddled(?: together)?|crowded(?: together)?|close together|shoulder to shoulder|side by side|tightly packed)\b"
+IN_A_CIRCLE = re.compile(r"\bin an? (?:(?:wide|small|large|tight|close|neat) )?(?P<half>half[- ]?|semi-?)?circle\b", re.I)
 QUOTE = r"(?:\"[^\"]*\"|“[^”]*”)"
 
 
@@ -281,6 +283,7 @@ def understood(sentence, names=(), speech=True, here=()):
     if row := IN_A_ROW.search(covered(text)):  # side by side at one place, and not each at another wall
         hit = row
         huddle, text = True, text[:hit.start()] + text[hit.end():]
+    circle = "" if not (hit := IN_A_CIRCLE.search(covered(text))) else "half" if hit["half"] else "whole"
     if hit := re.search(TOGETHER, covered(text), re.I):
         huddle, text = True, text[:hit.start()].rstrip(" ,") + " " + text[hit.end():]
     if away := AWAY.search(covered(text)):  # "stands apart": a place of its own, away from all others
@@ -365,7 +368,7 @@ def understood(sentence, names=(), speech=True, here=()):
             text = text[:hit.start()] + " " + text[hit.end():]
     text = re.sub(r"\s+([,.;:])", r"\1", " ".join(text.split()))
     text = re.sub(r"(?:[\s,;]+(?:and|who|that|which|while|then|also|he|she|they|is|are))+[\s,;.]*$|[\s,;]+$", "", re.sub(r"^[\s,;]+", "", re.sub(r",\s*(?=[,.])", "", text)))
-    does = settled(acts, says, huddle)._replace(row=bool(row))
+    does = settled(acts, says, huddle)._replace(row=bool(row), circle=circle)
     if dead:
         return text, does._replace(day=(does.day or Act("sleep"))._replace(do="sleep", dead=True), night=None, says=(), also=())
     if away and does.day and not does.day.what and not does.day.stations:

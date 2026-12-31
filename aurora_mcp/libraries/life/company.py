@@ -56,6 +56,7 @@ class Someone(NamedTuple):
     leaves: str = ""  # why they can't be put on a stage, "he goes away at night": nobody gets down from it
     abreast: tuple = (0, 1)  # the number among so many who stand before the same: bride and groom are side by side
     row: bool = False  # all of them on one line
+    circle: str = ""  # "half" or "whole": all of them around what they stand at
     beast: bool = False  # an animal: no chair is for it, it sits where it is
 
 
@@ -634,6 +635,30 @@ class Company:
             self.note(f"only {len(best)} of {one.many} {one.title} have room in one row")
         return best[0] if best else None
 
+    def in_circle(self, one, n, goal):
+        """The spot of the n-th of those who kneel in a half circle before an altar, or stand in a circle around a fire: all as far from it, and each looks at it. None: there is no room for that"""
+        if n and one.title in self.lines:
+            line = self.lines[one.title]
+            return line[n] if n < len(line) else None
+        whole = one.circle == "whole" and (goal.turn is None or goal.thing is not None and goal.thing.role in AROUND)
+        middle = self.open_spot()
+        front = goal.turn if goal.turn is not None and not whole else (toward(goal.x, goal.y, *middle) + 180) % 360  # an altar has a front, and before anything else they are where the floor is
+        span, best = 2 * math.pi if whole else math.radians(170), []
+        for more in range(9):
+            far = max(max(goal.wide, goal.deep) / 2 + 1.0, 1.05 * (one.many - (not whole)) / span) + more / 2
+            there = []
+            for k in range(int(math.degrees(span) / 3) + (not whole)):  # where the lectern stands, and in the middle aisle, is no room for one: the others move up
+                way = math.radians(front) - span / 2 + math.radians(3 * k)
+                spot = round(goal.x + math.sin(way) * far, 2), round(goal.y - math.cos(way) * far, 2)
+                if all(math.dist(spot, other[:2]) >= CLOSE for other in there[-1:] + there[:1] * whole) and self.fits(*spot, CLOSE * 0.9):
+                    there.append((*spot, toward(*spot, goal.x, goal.y)))
+            if len(there) >= one.many:
+                best = [there[round(k * len(there) / one.many) if whole else round(k * (len(there) - 1) / (one.many - 1))] for k in range(one.many)]
+                break
+            best = there if len(there) > len(best) else best
+        self.lines[one.title] = best = best if len(best) > 2 and len(best) >= one.many * 0.6 else []  # two of eleven are no circle
+        return best[0] if best else None
+
     def in_the_middle(self, one, n):
         spot = self.near(*self.open_spot(), 7, CLOSE if one.huddle else 1.8, 0.6 if one.act and one.act.do == "dance" else BODY)
         return spot and (*spot, toward(*spot, *self.focus()))
@@ -851,6 +876,8 @@ class Company:
         found = found or self.in_free_parts(one, n, one.title if one.talks or one.huddle else None)
         if one.row and one.many > 1:
             found = self.in_row(one, n, found, goal.kind if goal else "") or found
+        elif one.circle and one.many > 2 and goal and goal.kind == "thing":
+            found = self.in_circle(one, n, goal) or found
         if not found:
             self.note(f"no room was left for {title}")
             return None

@@ -3,7 +3,7 @@ of a preview, never what somebody says about them. Where the files can't tell, s
 import collections
 import re
 
-import asked, colors, creatures, demands, faces, footprint, furniture, growths, people, wardrobe
+import asked, colors, creatures, demands, faces, footprint, furniture, growths, nearest, people, wardrobe
 from demands import MISSING, THERE, WRONG
 from shelf import bench
 
@@ -122,6 +122,7 @@ OF_THEIRS = re.compile(r'who="(?:(?:his|her|their|my|our)\s+(?:[\w-]+\s+){1,2}?(
 
 
 def person(demand, files, areas):
+    demand = demand._replace(words=nearest.said_plainly(demand.words))
     if re.search(r"\bone$|^another$", demand.words, re.I) and (kind := re.search(r'who="(?:[^":]*:\s*)?(?:an?|another)\s+([\w-]+)', demand.how)):  # "three wolves and a bigger one": a second kind of them
         kinds = {str(one.get("TemplateResRef", "")).lower() for words, one, *_ in folk(files, areas) if re.search(rf"\b{re.escape(kind[1].lower())}", words)}
         return (THERE, "") if len(kinds) > 1 or kinds and demand.words.lower().startswith("another") else (MISSING, f"only one kind of {kind[1]} is there")

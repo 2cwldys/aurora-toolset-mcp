@@ -2266,6 +2266,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **"Something with tentacles" was a man called Something** (`nearest.said_plainly`): a wish may only describe a creature. "Something", "a beast", "a horror with tentacles" is read as "a tentacled
+  beast" before anybody looks for a name. Once it is there it has that very name, so `wanted.spots` knows names of the palette with "with" in them. Tests:
+  `test_nearest.Nearest.test_what_a_wish_only_describes`, `test_wanted.Wanted.test_a_creature_whose_name_tells_what_it_has`.
+- **Eleven cultists "in a half circle before the altar" knelt in a wedge, and one of them inside of it** (`company.in_circle`): each looked for the next free spot by himself. Whoever forms a figure is
+  placed as a group: first all the spots on the circle that fit, then those are shared out evenly, and if they are too few the circle grows. Where a lectern stands the others move up. If fewer than
+  six of ten get a spot it is no circle, and they stand as before. Test: `test_life.Places.test_a_half_circle_is_one`.
 - **Two lizardmen were two men in chain mail, and four mummies were nobody.** The palette of the game says Lizardfolk, and "mummies" doesn't begin with "mummy". people.KNOWN_AS brings what people say
   to what the palette says, and wanted.one_or_more writes each creature in the singular and in the plural. A word that everybody uses and the palette doesn't belongs into KNOWN_AS. (test_people,
   People.test_an_archer_of_any_people_has_a_bow, and test_wanted, Wanted.test_several_of_a_creature_are_the_same_creature)

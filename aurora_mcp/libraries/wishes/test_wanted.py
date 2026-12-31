@@ -32,6 +32,11 @@ class Wanted(unittest.TestCase):
     def names(self, wish):
         return [(what, many) for what, _, many, _ in wanted.named(wish, rows("creature"), rows("placeable"))]
 
+    def test_a_creature_whose_name_tells_what_it_has(self):
+        """"Something with tentacles lies in the water" is nobody of the palette until our own octopus is made under that very name"""
+        creatures = [{"path": ["Undead", name], "resref": name.lower()[:8], "tab": "Standard"} for name in ("Something with Tentacles", "Troll")]
+        self.assertEqual([(words, many) for _, words, _, many, *_ in wanted.spots("something with tentacles and two trolls", creatures)], [("something with tentacles", 1), ("trolls", 2)])
+
     def test_several_of_a_creature_are_the_same_creature(self):
         """"Four mummies" were nobody: the palette knows a mummy"""
         creatures = [{"path": ["Undead", name], "resref": name.lower(), "tab": "Standard"} for name in ("Mummy", "Lich", "Wolf", "Troll")]

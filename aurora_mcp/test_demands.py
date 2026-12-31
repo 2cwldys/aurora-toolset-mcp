@@ -24,6 +24,10 @@ class Demands(unittest.TestCase):
         with mock.patch.object(demands, "HEARS", hears):
             return heard(wish)
 
+    def test_something_is_one(self):
+        """"Something with tentacles" were two, for tentacles are several"""
+        self.assertEqual([demands.number(words, words.split()[-1]) for words in ("something with tentacles", "somebody in boots", "tentacles", "three monsters", "a guard")], [1, 1, 2, 3, 1])
+
     def test_the_second_call_is_about_the_same_one(self):
         """"The captive is tied to a stake, without weapons" made a new captive each time that it was tried again, until four sat there"""
         there = Demand("A captive", "person", state=demands.THERE)
