@@ -101,6 +101,12 @@ For a square, a garden or a tomb: *"a statue of a knight"*, *"a marble statue of
 
 For a camp, a farm or a market: *"a palisade"*, *"a cart with hay"*, *"a barrel of beer"*, *"a sunshade"* of palm leaves, *"a red and white striped awning"*. One can stand and sit below the last two. In a whole wish, too: *"A cart full of hay stands beside the well, and two barrels of cider stand in the corner."*
 
+<div align="center">
+<img src="../../../../docs/images/things_temple.webp" alt="Eight things: a cracked stone pillar, a clay amphora on a stand, a green idol with the head of an octopus and golden eyes, a white pearl on a red cushion on a stone pedestal, fishing nets on a frame, a boardwalk, a wooden bridge with broken planks, and a skull on a pole" width="100%">
+</div>
+
+For a sunken temple, a swamp or a shore: *"a cracked pillar"*, *"an amphora"*, *"an octopus idol"*, *"a pearl as big as a fist on a pedestal"*, *"fishing nets"*, *"a boardwalk"*, *"a broken bridge"*, *"a skull on a pole"*. A size works in words, too: *"as big as a fist"*, *"as tall as a man"*, *"4 m high"*.
+
 For a harvest festival, a wedding and a haunted theater, each from its own few words: *"a tall pole with ribbons"*, *"a pumpkin"*, *"a scarecrow"*, *"an arch of roses"*, *"a white wedding cake"*, *"a torn red curtain"*, *"playing cards"*, *"a hammock"*. The game has none of them.
 
 <details>
