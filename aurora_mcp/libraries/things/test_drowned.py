@@ -129,7 +129,7 @@ class InAWish(Drawn):
         self.assertEqual(self.states(wish, "a pillar")["5 m high"], MISSING)
 
     def test_what_nobody_else_knows_is_heard_anywhere(self):
-        for wish, said in (("Six cracked pillars hold the roof.", {"Six cracked pillars": (6, "Six cracked pillars")}), ("Skulls on poles stand by the path.", {"Skulls on poles": (2, "2 Skulls on poles")}), ("A shore with fishing nets hung up to dry.", {"fishing nets hung up to dry": (1, "fishing nets hung up to dry")}),
+        for wish, said in (("Six cracked pillars hold the roof.", {"Six cracked pillars": (6, "Six cracked pillars")}), ("Skulls on poles stand by the path.", {"Skulls on poles": (2, "2 Skulls on poles by the path")}), ("A shore with fishing nets hung up to dry.", {"fishing nets hung up to dry": (1, "fishing nets hung up to dry")}),
                            ("An idol with the head of an octopus.", {"An idol with the head of an octopus": (1, "An idol with the head of an octopus")}), ("A boardwalk leads over the wet ground.", {"A boardwalk": (1, "A boardwalk")}), ("Water lilies.", {"Water lilies": (1, "Water lilies")}),
                            ("A pillar of smoke rises.", {}), ("He is a pillar of the community.", {})):
             self.assertEqual(self.asked(wish), said, wish)
