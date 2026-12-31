@@ -7,6 +7,7 @@ import re
 from typing import NamedTuple
 
 import colortext
+import company
 import creatures
 import demands
 import dialogs
@@ -325,6 +326,8 @@ def act_of(verb):
         return "dead"
     if doing.shown(low):
         return doing.shown(low)
+    if re.fullmatch(r"l(?:ies?|ying)", low):  # its stem is too short for the list
+        return "sleep"
     if re.match(r"flutter|scurr", low):
         return "patrol"
     if re.match(r"graz|warm", low):
@@ -546,6 +549,9 @@ def deed(demand, files, areas):
             wrong.append(f"{name} does {' and '.join(sorted(its))}")
             continue
         near = is_between(amid["what"], entry, area, files, areas, told) if amid else is_near(place, entry, area, files, areas, told) if place and not wanted.startswith("*points") else True  # one points at what is far away
+        if near and wanted == "sleep" and place and place["how"].lower() in ("on", "upon", "across") and beside_the_slab(place["what"], has, area, files):
+            wrong.append(f"{name} lies on the ground beside it")
+            continue
         good, open_ = good + (near is True), open_ + (near is None)
         spots += [demands.spot(entry)[:2]] * (near is not False)
         if near is False:
@@ -557,6 +563,15 @@ def deed(demand, files, areas):
     if good + open_ >= many:
         return None
     return WRONG, "; ".join(dict.fromkeys([*filter(None, told), *[*dict.fromkeys(wrong)][:3]]))
+
+
+def beside_the_slab(what, has, area, files):
+    """Whether somebody who should lie on an altar or a table lies before it: there is one on which there is room, and they are no higher than the floor"""
+    if float(has.get("AU_UP") or 0) > 0.3:
+        return False
+    store = furniture.Store(tuple(bench.module_haks()) if hasattr(bench, "module_haks") else (), files)
+    those = [store.standing(one) for where, one in demands.meant(what, files, (area,)) if where == area]
+    return any(found and found[1] not in company.SAME["bed"] and company.upon(found[0]) for found in those)
 
 
 def stems(words):

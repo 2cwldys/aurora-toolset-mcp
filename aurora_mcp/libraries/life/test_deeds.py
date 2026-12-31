@@ -59,6 +59,13 @@ class Deeds(unittest.TestCase):
     def states(self, wish, files):
         return [one.state for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind in ("doing", "talk")]
 
+    def test_who_lies_before_the_altar_does_not_lie_on_it(self):
+        wish = "A temple with an altar. A sick man lies on the altar."
+        for does, up, state in (("sleep", None, demands.WRONG), ("stand", None, demands.WRONG), ("sleep", 1.05, demands.THERE)):  # "lies" was no deed at all, so whoever stood there did it, too
+            files = area(somebody("Sick Man", 20, 20, does, **({"AU_UP": up} if up else {})), thing("Altar", 20, 21.5))
+            with mock.patch.object(deeds.furniture.Store, "standing", lambda self, entry: ("its piece", "altar")), mock.patch.object(deeds.company, "upon", lambda piece: (0, 0, 1.05, 90)):
+                self.assertEqual(self.states(wish, files), [state])
+
     def test_guarded_by_is_a_deed_that_can_be_checked(self):
         """"The well is guarded by two beggars": "guarded by" was left over, and nobody knew whether it had been done"""
         well, two = thing("Well", 10, 10), lambda x, does: [somebody("Beggar", x + n, 11, does) for n in (0, 1)]

@@ -2269,6 +2269,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **The bound sailor lay before the altar, under water, and the check said "there"** (`company.upon`, `deeds.beside_the_slab`): people lay down only on what is called a bed, and for all else "on"
+  meant "near". Now the shape of a thing says whether somebody has room on it: flat, at least a meter and a half long, between 0.3 and 1.6 m high. They lie along its longer side, in the middle, and an
+  altar has room for one. The check asks how high they lie. It was found by looking at a picture of a wish that our own list called done. Tests:
+  `test_life.Places.test_somebody_lies_on_the_altar_and_not_before_it`, `test_deeds.Deeds.test_who_lies_before_the_altar_does_not_lie_on_it`.
 - **"Something with tentacles" was a man called Something** (`nearest.said_plainly`): a wish may only describe a creature. "Something", "a beast", "a horror with tentacles" is read as "a tentacled
   beast" before anybody looks for a name. Once it is there it has that very name, so `wanted.spots` knows names of the palette with "with" in them. Tests:
   `test_nearest.Nearest.test_what_a_wish_only_describes`, `test_wanted.Wanted.test_a_creature_whose_name_tells_what_it_has`.

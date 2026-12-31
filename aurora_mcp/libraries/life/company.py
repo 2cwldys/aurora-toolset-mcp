@@ -99,6 +99,7 @@ def toward(x, y, to_x, to_y):
     return degrees((to_x - x, to_y - y)) if math.dist((x, y), (to_x, to_y)) > 0.05 else 0.0
 
 
+LONG_ENOUGH = 1.5  # meters of a slab on which somebody lies: feet may hang over its edge
 FEET, CROWN = 0.6, 1.35  # meters from where somebody stands to their feet and to the top of their head, once they lie on their back (deadbck). Measured at the game's own bodies, the tallest of them
 
 
@@ -113,6 +114,22 @@ def lying(piece):
     left, low, right, high = min(box[0] for box in flat), min(box[1] for box in flat), max(box[2] for box in flat), max(box[3] for box in flat)
     along = max(high - CROWN, low + FEET) if high - low > CROWN else (low + high) / 2 + (CROWN - FEET) / 2
     return (left + right) / 2, along, max((up for up, box in piece.tops if 0.2 < up < 1.0 and (box[2] - box[0]) * (box[3] - box[1]) > 0.6), default=0.0)
+
+
+def upon(piece):
+    """Where somebody lies on an altar, a table or a slab that looks to the south -> (meters to the right of its spot, meters behind it, meters up, degrees that their feet point to, from north). None: nobody
+    has room on it. They lie along its longer side, in the middle of it"""
+    flat = [(high, box, (box[2] - box[0]) * (box[3] - box[1])) for high, box in piece.tops if 0.3 < high < 1.6]
+    if not flat:
+        return None
+    main = max(flat, key=lambda one: one[2])[0]
+    those = [(high, box) for high, box, _ in flat if abs(high - main) < 0.15]  # an old altar is broken into pieces, each a little higher or lower than the next
+    left, low, right, high = min(box[0] for _, box in those), min(box[1] for _, box in those), max(box[2] for _, box in those), max(box[3] for _, box in those)
+    wide, deep = right - left, high - low
+    if max(wide, deep) < LONG_ENOUGH or min(wide, deep) < 0.4:
+        return None
+    x, y, up, half = (left + right) / 2, (low + high) / 2, max(high for high, _ in those), (CROWN - FEET) / 2  # so far from where they stand is the middle of a body
+    return (x - half, y, up, 90) if wide >= deep else (x, y - half, up, 180)
 
 
 def there(git_data, ground, store):
@@ -832,6 +849,15 @@ class Company:
         if act.do == "sleep" and goal and goal.thing is not None and goal.thing.role in SAME["bed"]:  # all are taken: "in the bed" would be inside of somebody
             self.note(f"no free bed for {title}: {'they lie' if one.many > 1 else 'lies'} on the ground beside it. furnish(area, 'a bed') brings one", True)
             act, goal = act._replace(how="next to"), goals[n % len(goals)]
+        if act.do == "sleep" and act.how in ("on", "upon", "across") and not one.beast and (slabs := [(other, its) for other in goals or [] if other.thing is not None and other.thing.role != "stage" and (its := upon(other.thing.piece))]):
+            if free := next(((other, its) for other, its in slabs if (other.x, other.y) not in [seat[:2] for seat in self.used]), None):
+                slab, (aside, along, up, feet) = free
+                self.used.append(Seat(slab.x, slab.y, 0, slab.thing))
+                spot = self.near(slab.x, slab.y, 4, 0.8) or (slab.x, slab.y)
+                cos, sin = math.cos(math.radians(slab.thing.turn)), math.sin(math.radians(slab.thing.turn))
+                at = round(slab.x + aside * cos - along * sin, 2), round(slab.y + aside * sin + along * cos, 2)
+                return self.settled(one, Place(*spot, toward(*spot, slab.x, slab.y), at=f"on {slab.name}", bed=(*at, (slab.thing.turn + feet) % 360, up)))
+            self.note(f"somebody lies on the {slabs[0][0].name} already, so {title} {'lie' if one.many > 1 else 'lies'} on the ground beside it", True)
         found, at = None, ""
         if goal and goal.kind == "between":
             found, at = self.at_target(one, goal, "", n), goal.name

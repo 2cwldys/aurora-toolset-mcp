@@ -436,6 +436,20 @@ class Speech(unittest.TestCase):
 
 
 class Places(World):
+    def test_somebody_lies_on_the_altar_and_not_before_it(self):
+        """"A bound sailor lies on the altar" lay on the floor before it, under the water of a flooded temple, and the check said that he was there"""
+        slab = furniture.Piece("x", (-1.05, -0.8, 0, 1.05, 0.7, 1.1), ((1.05, (-0.9, -0.65, 0.9, 0.55)),))
+        self.assertEqual([round(one, 3) for one in company.upon(slab)], [-0.375, -0.05, 1.05, 90])  # along its longer side: the head to the right, the feet to the left
+        self.assertEqual(company.upon(furniture.Piece("x", (-0.5, -1, 0, 0.5, 1, 0.9), ((0.9, (-0.5, -1, 0.5, 1)),)))[3], 180)
+        for name, tops in (("a chest", ((0.8, (-0.5, -0.3, 0.5, 0.3)),)), ("a rug", ((0.02, (-2, -2, 2, 2)),)), ("a rail", ((1.0, (-2, -0.1, 2, 0.1)),)), ("the top of a wardrobe", ((2.1, (-1, -0.5, 1, 0.5)),))):
+            self.assertIsNone(company.upon(furniture.Piece("x", (-2, -2, 0, 2, 2, 2), tops)), name)
+        plan, area, *_ = self.hall("a temple with an altar")
+        with mock.patch.object(company, "upon", lambda piece: None if "lect" in piece.code else (-0.4, 0.0, 1.05, 90)):
+            self.settle(plan, area, ("a sick man who lies on the altar", "commoner", 1, "Sick Man"), ("an old man who lies on the altar", "commoner", 1, "Old Man"))
+        man, other = (values for _, values in self.people())
+        self.assertEqual((str(man["AU_DO"]), round(float(man["AU_UP"]), 2)), ("sleep", 1.05))
+        self.assertNotIn("AU_UP", other)  # there is room for one
+
     def test_a_half_circle_is_one(self):
         """Eleven cultists who "kneel in a half circle before the altar" knelt in a wedge, and one of them inside of it. Where a lectern stands the others move up"""
         plan, area, *_ = self.hall("a great hall with a throne", wide=12, high=12)
