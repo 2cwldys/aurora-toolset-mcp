@@ -1120,6 +1120,30 @@ class ByHand(unittest.TestCase):
             self.assertIn("Yes, here you are. has_gold says no", saw["poor"])
         self.assertTrue(saw["back"].startswith("line:talk.dlg/1"))
 
+    def test_somebody_looks_at_a_thing_of_the_bag_and_uses_it(self):
+        sys.path.append(str(ENGINE / "libraries" / "writs"))
+        import shelf
+        if not shelf.SHELF:
+            shelf.load()
+        import writbook
+        import writing
+
+        def with_a_book(files):
+            files = plays(files)
+            root, form = load_gff(files["hall.git"])
+            root["Placeable List"][0]["ItemList"] = gff.List([gff.Struct(0, InventoryRes=gff.ResRef(writbook.BOOK), TemplateResRef=gff.ResRef(writbook.BOOK))])
+            files["hall.git"] = packed(root, form)
+            root, form = load_gff(files["module.ifo"])
+            root["Mod_OnActvtItem"] = gff.ResRef(writing.SCRIPT)
+            files["module.ifo"] = packed(root, form)
+            texts = writing.script_files() | test_smallgame.functions()  # its functions have other numbers than those of the game
+            ready = {f"{name}.ncs": Compiler(texts.get, debug_info=False).compile(f"{name}.nss")[0] for name in ("au_writ", "au_writ_if")}
+            return files | writing.script_files() | ready | {f"{writbook.TALK}.dlg": writbook.talk_of_all([]), f"{writbook.BOOK}.uti": writbook.thing(writbook.BOOK, writbook.BOOK_TAG, "Book of Writs", "All stands in it.", "", writbook.BOOKS, writbook.GILDED, uses=True)}
+        saw, _ = self.seen("with_play_bag.mjs", before=with_a_book)
+        self.assertEqual(saw["errors"], [])
+        self.assertEqual((saw["bag"], saw["looks"], saw["away"]), (["Book of Writs Use Look"], ["Book of Writs Use Put away", "All stands in it."], ["Book of Writs Use Look"]))
+        self.assertEqual(saw["reads"][1:], ["Its pages are empty: you have no writ at the moment.", "Close the book."])
+
     def test_somebody_plays_the_hall_while_it_is_being_built(self):
         saw, folder = self.seen("with_play.mjs", before=plays)
         self.assertEqual(saw["errors"], [])

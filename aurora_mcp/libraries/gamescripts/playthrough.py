@@ -27,19 +27,21 @@ LEVEL_ASKED = "Which level do you have?"
 PURSE = 100  # gold with which one begins, unless "What if?" says otherwise
 KNOWN = {"is": "are", "has": "have", "does": "do", "goes": "go", "was": "were", "dies": "die", "lies": "lie"}
 COINS = "nw_it_gold001"  # a pile of these is gold as soon as somebody has it
-DEEDS = ("begins", "steps", "leaves", "uses", "closes", "takes", "buys", "says", "ends", "fights", "opens", "waits")  # what a player can do, and last what somebody else does on their way
+DEEDS = ("begins", "steps", "leaves", "uses", "closes", "takes", "buys", "says", "ends", "employs", "fights", "opens", "waits")  # what a player can do, and last what somebody else does on their way
 HELLO = 34  # the place of the greeting in the voice set of a creature, as VOICE_CHAT_HELLO
 SILENT = (3, 4)  # TALKVOLUME_SILENT_TALK, TALKVOLUME_SILENT_SHOUT
 NOISES = {"gold": "it_coins", "item": "it_pickup", "journal": "gui_journaladd", "done": "gui_quest_done"}  # files of the game that tell a player of it
 MOST_HEARD = 12  # sounds that one deed brings
 JUMPS = 6  # areas through which scripts lead somebody with one deed, and so many times things that were got bring others
 EVENTS = {  # what hangs where, and how the constants for GetCurrentlyRunningEvent() end
-    "module": {"Mod_OnModLoad": "MODULE_LOAD", "Mod_OnClientEntr": "CLIENT_ENTER", "Mod_OnAcquirItem": "ACQUIRE_ITEM", "Mod_OnPlrDying": "PLAYER_DYING", "Mod_OnPlrDeath": "PLAYER_DEATH", "Mod_OnSpawnBtnDn": "RESPAWN_BUTTON_PRESSED"},
+    "module": {"Mod_OnModLoad": "MODULE_LOAD", "Mod_OnClientEntr": "CLIENT_ENTER", "Mod_OnAcquirItem": "ACQUIRE_ITEM", "Mod_OnActvtItem": "ACTIVATE_ITEM", "Mod_OnPlrDying": "PLAYER_DYING", "Mod_OnPlrDeath": "PLAYER_DEATH", "Mod_OnSpawnBtnDn": "RESPAWN_BUTTON_PRESSED"},
     "area": {"OnEnter": "ENTER", "OnExit": "EXIT"}, "store": {"OnOpenStore": "OPEN", "OnStoreClosed": "CLOSE"}, "encounter": {"OnEntered": "OBJECT_ENTER"},
     "trigger": {"ScriptOnEnter": "OBJECT_ENTER", "ScriptOnExit": "OBJECT_EXIT", "OnClick": "CLICKED", "OnTrapTriggered": "TRAPTRIGGERED"},
     "creature": {"ScriptSpawn": "SPAWN_IN", "ScriptDialogue": "DIALOGUE", "ScriptAttacked": "MELEE_ATTACKED", "ScriptDamaged": "DAMAGED", "ScriptDeath": "DEATH"},
     "placeable": {"OnOpen": "OPEN", "OnClosed": "CLOSED", "OnUsed": "USED", "OnUnlock": "UNLOCK", "OnInvDisturbed": "INVENTORYDISTURBED", "OnTrapTriggered": "TRAPTRIGGERED", "OnMeleeAttacked": "MELEEATTACKED", "OnDamaged": "DAMAGED", "OnDeath": "DEATH"},
     "door": {"OnOpen": "OPEN", "OnClosed": "CLOSE", "OnUnlock": "UNLOCK", "OnFailToOpen": "FAIL_TO_OPEN", "OnClick": "CLICKED", "OnTrapTriggered": "TRAPTRIGGERED", "OnMeleeAttacked": "MELEE_ATTACKED", "OnDamaged": "DAMAGE", "OnDeath": "DEATH"}}
+CASTS, ONCE = 15, 1  # itempropdef.2da: Cast Spell. iprp_chargecost.2da: a single time
+ON_THEMSELVES, ON_OTHERS = (335, 359), (329, 344, 513, 537)  # iprp_spells.2da: what only tells the module that the thing is used, at whoever has it or at something that they choose
 TURNS, PATIENT = 60, 600.0  # so often time is stopped with one deed because they are somewhere else, and so many seconds they wait at most
 VEILS = {"FadeToBlack": True, "BlackScreen": True, "FadeFromBlack": False, "StopFade": False}  # {what a script calls: whether the screen of the player is dark then}
 LATER = 1.0  # seconds: who is gone only then still says the next line
@@ -79,6 +81,7 @@ class Played(Wounded, Comrades, World):
         self.stocked, self.targets = set(), {}
         self.purse, self.rung = (0, 0), set()  # what the player had at the last look, and what of it was heard since the last deed
         self.got = self.taken = None  # the item of which the module's OnAcquireItem or the OnDisturbed of a chest is told: (it, from whom)
+        self.used = None  # the item of which the module's OnActivateItem is told: (it, at whom or None)
 
     def row(self, one):
         """The fields of something that stands in an area, {} for what came later"""
@@ -230,6 +233,7 @@ class Played(Wounded, Comrades, World):
         if number == NOBODY:
             return number
         self.everyone[number].many = max(1, int(rest[0])) if rest else 1
+        self.everyone[number].fields = fields_in(bytes(self.find(f"{blueprint.lower()}.uti")))
         if self.everyone.get(who) is self.player:
             if self.purses(self.everyone[number]):
                 self.lines[had:] = [(self.now, f"You get {self.everyone[number].many} gold", "good")]
@@ -259,6 +263,38 @@ class Played(Wounded, Comrades, World):
 
     def _GetModuleItemAcquiredStackSize(self, its):
         return getattr(self.got[0], "many", 1) if self.got else 0
+
+    def _GetItemActivated(self, its):
+        return self.used[0].number if self.used else NOBODY
+
+    def _GetItemActivator(self, its):
+        return self.player.number if self.used else NOBODY
+
+    def _GetItemActivatedTarget(self, its):
+        return self.used[1].number if self.used and self.used[1] else NOBODY
+
+    def _GetItemActivatedTargetLocation(self, its):
+        one = self.used and self.used[1] or self.player
+        return Place(one.area, tuple(one.at), one.facing)
+
+    def _GetItemPossessor(self, its, item, *_):
+        """Whoever has it, and nobody if it lies on the ground"""
+        return next((one.number for one in self.everyone.values() if any(other.number == item and not other.gone for other in one.items)), NOBODY)
+
+    def about(self, one):
+        """What stands there when somebody examines it"""
+        said = getattr(one, "about", None)
+        row = self.row(one)
+        return said if said is not None else str(spoken(row.get("DescIdentified")) or spoken(row.get("Description")) or "")
+
+    def _GetDescription(self, its, who, first=0, *_):
+        one = self.everyone.get(who)
+        row = self.row(one) if one else {}
+        return "" if not one else str(spoken(row.get("DescIdentified")) or spoken(row.get("Description")) or "") if first else self.about(one)
+
+    def _SetDescription(self, its, who, words="", *_):
+        if one := self.everyone.get(who):
+            one.about = words or None
 
     def _GetInventoryDisturbItem(self, its):
         return self.taken[0].number if self.taken else NOBODY
@@ -845,6 +881,31 @@ class Game(Fights):
         self.world.rings()
         self.world.tell(f"you take {one.name or one.tag}", "good")
 
+    def of_use(self, item):
+        """How an item can be used: "self", or "other" at something that is chosen, or "" if it tells no script of it"""
+        casts = [int(one.get("Subtype", -1)) for one in self.world.row(item).get("PropertiesList") or () if int(one.get("PropertyName", -1)) == CASTS]
+        return next((how for how, those in (("self", ON_THEMSELVES), ("other", ON_OTHERS)) if any(one in those for one in casts)), "")
+
+    def _employs(self, n, key=""):
+        """Uses something of the bag, on themselves or on what has this key. What it does stands in the module's OnActivateItem"""
+        world = self.world
+        those = [item for item in world.player.items if not item.gone]
+        if not 0 <= n < len(those):
+            return
+        item, how = those[n], self.of_use(those[n])
+        name = item.name or item.tag
+        if not how:
+            return world.tell(f"{name} can't be used: it has no property that tells a script of it, such as Unique Power Self Only", "note")
+        at = self.one(key)[0] if key and how == "other" else world.player if how == "self" else None
+        world.tell(f"you use {name}{f' on {at}' if at and at is not world.player else ''}", "note")
+        world.used = item, at
+        if not self.hangs(world.module, "Mod_OnActvtItem", own=True):
+            world.tell(f"nothing happens with {name}: no script of the module hangs at OnActivateItem", "note")
+        world.used = None
+        if not item.gone and any(int(one.get("CostValue", 0)) == ONCE for one in world.row(item).get("PropertiesList") or () if int(one.get("PropertyName", -1)) == CASTS):
+            item.many = getattr(item, "many", 1) - 1
+            item.gone = item.many < 1
+
     def _closes(self, *_):
         """The chest or the shop"""
         one, shop, self.held, self.shop = self.held, self.shop, None, None
@@ -973,6 +1034,7 @@ class Game(Fights):
         here = you.area.resref if you.area else ""
         scene, store = self.scene, self.shop
         return {"area": here, "title": you.area.name if you.area else "", "at": [round(v, 2) for v in you.at], "turn": round(you.facing, 1), **self.heard, "asked": [*world.asked.values()], "foes": self.foes(), "left": self.left(), "lasted": round(world.now - self.start, 2), **({"more": round(max(0.0, world.waits[0][0] - world.now), 2)} if world.goes_on and world.waits else {}), "along": [world.key(one) for one in world.along], "gold": gold, "xp": you.xp, "items": [[item.name or item.tag or item.resref, getattr(item, "many", 1)] for item in you.items if not item.gone],
+                "uses": [[self.of_use(item), world.about(item)] for item in you.items if not item.gone],  # in the same order: how it is used, and what stands on it
                 "quests": self.quests(),
                 "talk": {"file": scene.name, "key": world.key(scene.who), "who": str(scene.who), "says": scene.says, "open": [{"way": one["way"], "words": one["words"]} for one in scene.open if one["shown"]],
                          "hidden": sum(not one["shown"] for one in scene.open)} if scene else None,

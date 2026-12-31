@@ -12,6 +12,8 @@ NOUN = r"(?:(?P<kind>(?!(?:for|the|a|an|some|her|his|their)\b)[\w'-]+)\s+)?(?:wr
 ANY_KIND = re.compile(r"(?:repeatable|recurring|daily|odd|small|new|more|other|good|honest|paid|guild|guard|hunting|mercenary)", re.I)  # "goblin jobs" are about goblins, and daily jobs about nothing
 HANDS = re.compile(rf"^\s*(?:(?:please|now|and|also|then|let|make|have)\s+)*(?P<who>[^:;,]+?)\s+(?P<how>(?:also\s+)?(?:hands?|gives?)\s+out|(?:also\s+)?(?:offers?|has|posts?|gives?|deals?\s+in|pays?\s+for|keeps?))\s+"
                    rf"(?P<more>(?:(?:an?other|one more|some|new|more|the|a|these|many|\d+|two|three|four|five|six)\s+)*)(?P<noun>{NOUN})\b\s*(?:for\s+(?:the\s+)?(?:players?|adventurers?|party)\s*)?", re.I)
+NAMED = re.compile(r"^(?P<is>(?i:an?|the)\s+[^:;,]+?)\s+(?:named|called|by the name of)\s+(?P<name>[A-Z][\w'’-]*(?:\s+(?:of\s+|the\s+)?[A-Z][\w'’-]*)*)$")  # a guard captain named Rolf
+APART = re.compile(r"^(?P<lead>\s*(?:(?:please|now|and|also|then)\s+)*)(?P<name>(?:[Tt]he\s+)?[A-Z][\w'’-]*(?:\s+(?:of\s+|the\s+)?[A-Z][\w'’-]*)*),\s+(?P<is>(?i:an?|the)\s+[^:;,]+),\s+(?=(?:also\s+)?(?:hands?|gives?|offers?|has|posts?|deals?|pays?|keeps?)\b)")  # Old Hilda, a witch, hands out
 SENTENCE, CLAUSE = re.compile(r"\s*(?:\n|\.(?=\s|$)|!(?=\s|$))\s*"), re.compile(r"\s*;\s*(?:and\s+)?")
 LEVELS = re.compile(r"[\s,]*(?:\b(?:only\s+)?(?:for|from|at)\s+)?(?:\b(?:players?|characters?|heroes)\s+(?:of|from|at)\s+)?\blevels?\s+(?P<low>\d+)(?:\s*(?:to|-|–|until|up to|and)\s*(?P<high>\d+))?(?P<up>\s+(?:and (?:up|higher|above)|on(?:wards)?|or (?:higher|more))|\s*\+)?", re.I)
 MANY = r"(?P<n>\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty)"
@@ -189,9 +191,15 @@ def read(what, places=(), ranks=()):
     text, order, writs, lost, greets = " ".join(what.replace("…", "...").split()), Order(), [], [], ""
     if hit := SAYS.search(text):
         greets, text = next(one for one in hit.groups() if one), text[:hit.start()].rstrip(" ,") + text[hit.end():]
+    about = ""
+    if hit := APART.match(text):
+        about, text = hit["is"], f"{hit['lead']}{hit['name']} {text[hit.end():]}"
     if hit := HANDS.match(text):
         noun = hit["noun"].lower().split()[-1]
-        order, text = order._replace(who=hit["who"].strip(), noun={"bounty": "bounties"}.get(noun, noun if noun.endswith("s") else f"{noun}s")), text[hit.end():]
+        who = hit["who"].strip()
+        if named := NAMED.match(who):
+            about, who = named["is"], named["name"]
+        order, text = order._replace(who=f"{who}: {about}" if about else who, noun={"bounty": "bounties"}.get(noun, noun if noun.endswith("s") else f"{noun}s")), text[hit.end():]
         if hit["kind"] and not ANY_KIND.fullmatch(hit["kind"]):
             writs.append(Writ((Part("kill", several(hit["kind"].lower()), 0),)))
     ranks = next((listed(found["names"]) for one in SENTENCE.split(text) if (found := RANKS.match(one.strip()))), ranks)

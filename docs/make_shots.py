@@ -28,7 +28,8 @@ EDGE = 24  # so much of what is around a box is seen, too
 CROPS = {"guard": ("bar", WIDE), "kit": ("bar", (0, 0, 1600, 560)), "menus": ("menus", WIDE), "scripts": ("scripts", None), "everything": ("everything", None), "cut": ("tavern", MIDDLE), "show": ("show", RIGHT), "walk": ("walk", MIDDLE), "ruler": ("ruler", WHOLE),
          "cast": ("cast", (296, 104, 1280, 726)), "many": ("many", WHOLE), "shared": ("shared", (0, 104, 1280, 800)), "rows": ("rows", (296, 164, 1280, 620)), "sets": ("sets", WHOLE),
          "own": ("own", WHOLE), "encounter": ("encounter", WHOLE), "check_search": ("check_search", MIDDLE), "list": ("list", WIDE), "search": ("search", (0, 104, 1280, 640)),
-         "marks": ("marks", (296, 104, 932, 500)), "try": ("try", MIDDLE), "talk_played": ("talk_played", (296, 104, 932, 730))}
+         "marks": ("marks", (296, 104, 932, 500)), "try": ("try", MIDDLE), "talk_played": ("talk_played", (296, 104, 932, 730)),
+         "writ_paper": ("writ_paper", MIDDLE), "writ_book": ("writ_book", MIDDLE)}
 TURNED = (400, 250, 910, 660)  # the whole tavern before and after it is turned, side by side
 
 

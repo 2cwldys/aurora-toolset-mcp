@@ -179,6 +179,21 @@ drive(async ({ call, run, shot }) => {
       await unfold('talks', 'talk:'); await click('#tree [data-key^="talk:"]'); await done(3000);
       await button('#read button', 'Play'); await done(2500); await button('#read button', 'A bed for the night'); await done(2500); await shot('talk_played');
     },
+    writs: async () => { // last, for it gives Marta more to say
+      await run(`const { call } = await import('./page/small.js'); await call('make_writs', { what: 'Marta Reed hands out writs: 3 goblins in Gull Harbor for 100 gold and 40 xp, see Gull Harbor for 30 gold, 4 wolf pelts for 80 gold, for levels 1 to 5' }, { hand: 'pictures' })`);
+      await tavern();
+      await click('#plays'); await until("document.querySelector('#game header .gold')"); await done(1500);
+      const game = async (words) => { await button('#game button', words); await done(1200); };
+      for (const its of ['Goblins', 'Wolf Pelts']) {
+        await game('Around');
+        await run("[...document.querySelectorAll('#game .opened button')].find((one) => one.innerText.includes('Marta')).click()"); await until("document.querySelector('#game .speaks')"); await done(800);
+        await game('Do you have any writs'); await game(`What is the writ "${its}`); await game('I will do it'); await run("document.querySelector('#game .speaks button').click()"); await done(800);
+      }
+      await game('Bag');
+      await run("[...document.querySelectorAll('#game .opened p')].find((one) => one.innerText.startsWith('Writ: Goblins')).querySelector('button').click()"); await done(800); await shot('writ_paper');
+      await run("[...document.querySelectorAll('#game .opened p')].find((one) => one.innerText.startsWith('Book of Writs')).querySelector('button').click()"); await until("document.querySelector('#game .speaks')"); await done(800);
+      await game('Goblins'); await shot('writ_book');
+    },
   };
 
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });

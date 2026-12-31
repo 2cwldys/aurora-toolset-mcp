@@ -2874,6 +2874,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   (`keyholes.py`). Test: `test_stash.py Stash.test_whoever_falls_leaves_the_key_and_the_cage_can_be_opened` - **A cursed axe came out as a plain one, though the answer said "cursed"** (`stash.py:
   thing`): the file stood first in the line that gives it back, so it was written before the curse was laid on it. *Python works out what stands in one line from left to right: change first, write
   then. And look into the file that was made, not at the answer.* The same test sees it.
+- **"A guard captain named Rolf hands out writs" made Rolf, and then the call broke off** (`writs/library.py`, `writwords.py: NAMED`, `APART`): the person got the name Rolf, and the sentence was still
+  looked for as "a guard captain named Rolf". Whoever makes somebody and looks for them afterwards splits what they are from what they are called at the very beginning, and takes the new one, not the
+  one with the same words. Test: `test_writs.Words.test_who_they_are_and_what_they_are_called`.
 - **The first of two houses in a sentence isn't the only one.** Of "a smith works in the smithy, and in the hut by the pond lives a witch" only the first house was looked for, and the witch stood in
   the village. Where a search takes the `next(...)` that fits, ask whether the sentence can hold two of them. - **The gate of a town may be missing.** "Two guards stand before the gate" of a town that
   nobody gave one: they took the door of the nearest house, for a gate counts as a door, and the check called it wrong three times. Now the gate is built with the town, as a path is, and a gate that
@@ -3763,6 +3766,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **The book that a script had just given was taken away again, and only in Play** (`gamescripts/playthrough.py: _GetItemPossessor`): a script that asks who has the item got "nobody", for that
+  question was unknown there and an unknown one is answered with no. In the game it was right. A function that gives an answer about something that Play keeps itself (who has what, what stands on it,
+  which item is used) has to be answered from there. Test: `test_playthrough.Plays.test_a_thing_of_the_bag_is_used_and_the_module_hears_of_it`. - **The small game of the tests ran a ready script, and
+  nothing happened** (`toolset/test_by_hand.py`): a compiled script knows the functions of the game by their numbers, and the small game has fewer, so its numbers are others. A test that puts a script
+  of ours into it compiles the source for it. Test: `test_by_hand.ByHand.test_somebody_looks_at_a_thing_of_the_bag_and_uses_it`.
 - **A line that stays for nine seconds was read after ten** (`toolset/with_tells.mjs: shown`): the test waited until "Claude has heard it" stood there and asked for the line then. GitHub's computer
   took longer for the way back, and the line said again who is there: red on main after it was green twice. What stays only for a while is read in the same moment in which it is seen. Test:
   `test_by_hand.ByHand.test_somebody_tells_their_agents_what_they_want`.

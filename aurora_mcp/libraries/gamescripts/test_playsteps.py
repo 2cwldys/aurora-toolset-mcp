@@ -68,6 +68,17 @@ class Told(unittest.TestCase):
         playthrough.GAMES.clear()
         self.assertEqual(self.play("play on: 1"), ['NOT DONE: no game is going on. Begin with "play: ..."'])
 
+    def test_what_is_in_the_bag_is_looked_at_and_used(self):
+        thing, casts = test_playthrough.thing, lambda what: gff.List([gff.Struct(0, PropertyName=gff.Word(15), Subtype=gff.Word(what), CostValue=gff.Word(13))])
+        self.now.update(test_playthrough.rooms(List=[thing("BELL", LocalizedName=text("Little bell"), DescIdentified=text("It calls the cat."), PropertiesList=casts(335)), thing("DUST", LocalizedName=text("Fairy dust"), PropertiesList=casts(329))]))
+        said = self.play("play: take little bell; take fairy dust; look at the little bell; use the little bell; use the fairy dust on Tom; look at Fairy dust")
+        self.assertEqual(said[0], "PLAYED, all 6 steps.")
+        self.assertIn("  It says: It calls the cat.", said)
+        self.assertIn("  (unseen) You use Little bell", said)
+        self.assertIn("  (unseen) You use Fairy dust on Tom", said)
+        self.assertEqual(said[said.index("6. look at Fairy dust") + 1], "  Nothing stands on it.")
+        self.assertIn("is in the bag, and that can only be done with what is here", self.play("play: take little bell; talk to little bell")[0])
+
     def test_from_one_area_into_another(self):
         said = self.play("play: go to the cellar")
         self.assertEqual(said[2:5], ["1. go to the cellar", "  You open Cellar door", "  You come to The cellar"])
@@ -113,7 +124,7 @@ class Told(unittest.TestCase):
 
     def test_what_lies_on_the_ground_is_taken_once(self):
         said = self.play("play: take rusty key, take rusty key")
-        self.assertEqual(said[0], 'NOT DONE, step 2 of 2: "rusty key" is in the bag. What an item does when somebody uses it isn\'t played.')
+        self.assertEqual(said[0], 'NOT DONE, step 2 of 2: "rusty key" is in the bag, and that can only be done with what is here.')
         self.assertIn("Now: in The hall with 100 gold. Bag: Rusty key.", said)
 
     def test_an_answer_is_meant_by_whole_words_and_named(self):

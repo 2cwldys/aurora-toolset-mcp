@@ -1,3 +1,3 @@
 # Each .ncs was compiled from its source and au_writ_inc.nss, and this is the hash of both, one behind the other, see test_writs.py. After a change of a source compile both again and put the hashes here: with make_script in the toolset, or with the compiler of the package nwn, which gives the very same bytes: test_writs.py checks that wherever the game is installed
-au_writ b50c8fc0d68c15a3a09dd99e83d319f3b2a540e5bfadf5c4e1c475ae5e79fe22
-au_writ_if 2330354c443bf10f82c23cc58b2e4f8432528aeee632af199e89564886bc224d
+au_writ 30c93710f0f8238fef73e2f00792d72720bc2b07bd969a1044b2130ff9f5ea5e
+au_writ_if bd84f972551b5f6c6d936ba83e7ac594b59d0cc2c755674e973abe04244f94e3

@@ -8,6 +8,7 @@ import jobs
 import module_check
 import questing
 import writasked
+import writbook
 import writing
 import writtalk
 import writwords
@@ -40,6 +41,7 @@ def make_writs(what: str, area: str = "") -> str:
     if asks({"what": what}):
         return "\n".join(writing.listed(module))
     every, there = writing.writers(module), writing.known(module)
+    what, bare = writbook.said_of(what)
     old, what = spoken_of(what, there)
     if questing.AWAY.search(what) or ALL_GONE.search(what):
         gone = [old[0]] if old else [tag for tag, _, by in there if by == (whose(module, what, every) or ONLY).key] if ALL_GONE.search(what) else []
@@ -57,7 +59,7 @@ def make_writs(what: str, area: str = "") -> str:
         order = order._replace(writs=(), lost=order.lost or (what,))
     if not writer and not order.who:
         raise ValueError(f"It isn't clear who hands them out. Say it like this: {EXAMPLE}. Nothing was changed.")
-    if not order.writs and not (writer and (order.limit or order.ranks or order.greets)):
+    if not order.writs and not (writer and (order.limit or order.ranks or order.greets or bare is not None)):
         raise ValueError(f"It isn't clear what has to be done{f': {order.lost[0]!r} says nothing of it' if order.lost else ''}. Say it like this: {EXAMPLE}. Nothing was changed.")
     order = order._replace(who=order.who or writer.name)
     ranks, wares = writing.with_ranks(order, writer), wares_of(module)
@@ -72,9 +74,10 @@ def make_writs(what: str, area: str = "") -> str:
     if calls:
         module = questing.opened(work, haks)
         wares = wares_of(module)
-    lines = writing.made(module, order, writer, wares, new, quiet=quiet)
+    lines = writing.made(module, order, writer, wares, new, quiet=quiet, bare=bare)
     lines += [f"Not understood: {one}. Say it once more in other words." for one in order.lost]
-    talk = talk_of(module, writing.stands(module, writing.who_is(module, order.who, writing.writers(module)) or writer))
+    now = writing.writers(module)
+    talk = talk_of(module, writing.stands(module, writing.who_is(module, order.who, now) or writer or next(one for key, one in now.items() if key not in every)))
     lines = brought(work, module, "", lines)
     return "\n".join([*told, *lines, *(line for other in jobs.TALKS if other is not talk_came for line in other(work, talk))])
 
