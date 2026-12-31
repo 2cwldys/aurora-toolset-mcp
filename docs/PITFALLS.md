@@ -2873,7 +2873,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   for that place gets it, unless it has one of that kind already.
 - **The inn of a village has no inside until somebody asks for one.** Only "In the inn a cook works" did that. "A cook works in the inn" says the same, and there the inn stayed a wall with a door,
   with the cook before it. `sites.in_there` finds what is told of the inside of a building that was named before (or that every village has: a smithy, a temple, a mill), clause by clause, and leaves
-  out what only happens at night, what is told of the inn and what belongs to its garden.
+  out what only happens at night, what is told of the inn and what belongs to its garden. "In the kitchen of the inn" and "at the bar of the inn" (`PART_IN`) are inside as well, and the cook of that
+  sentence stood on the green for longer than the others: say each example of a page or a note once before it goes out.
 - **A road is no thing, and people don't find what is no thing.** "Two wolves stand by the path" left them anywhere in the grass, while a cart by the same path stood right: only `make_thing` asked the
   edges of the tiles. `Jobs.roads(area)` gives both what is beside a road, with the way one looks from there, and the line down its middle; people take the first for "by", the line for "on" and "walks
   along". Whoever adds a kind of ground of this sort adds it in four places: a word in `doing.places`, a target in `company.named_target`, a spot in `living.where` and the check in `deeds.is_near`. -
