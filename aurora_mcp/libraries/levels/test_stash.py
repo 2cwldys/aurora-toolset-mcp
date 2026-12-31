@@ -115,6 +115,18 @@ class Stash(unittest.TestCase):
         calls = self.calls("In a cellar a chest beside the troll holds a magic sword called Frostbite.", "loot")
         self.assertEqual([(tool, given["what"]) for tool, given in calls], [("furnish", "a chest"), ("grade", "a chest beside the troll holds a magic sword called Frostbite")])
 
+    def test_a_chest_holds_something_and_somebody_has_the_key(self):
+        """"A locked chest holds 200 gold, and the miller has the key" was the sentence that grade asks for, and in a wish nobody heard it"""
+        wish = "A mill. A miller stands at the door. A locked chest holds 200 gold, and the miller has the key."
+        gold, key = (next(one for one in demands.heard(wish) if one.kind == "loot" and one.words == words) for words in ("200 gold", "miller has the key"))
+        self.assertIn(("grade", {"area": "AREA", "what": "a locked chest holds 200 gold; the miller has the key"}), ready.calls(gold.how))
+        self.assertEqual(ready.calls(gold.how)[0], ready.calls(key.how)[0])
+        self.root["Creature List"] = gff.List([somebody("Old Miller", 3)])
+        out = lambda new=(): {"mill.git": stash.written(self.root, b"GIT ")} | dict(new)
+        self.assertEqual(stash.checks(key, out(), ("mill",))[0], MISSING)
+        new, _ = self.put("a locked chest holds 200 gold; the miller has the key")
+        self.assertEqual([stash.checks(one, out(new), ("mill",))[0] for one in (gold, key)], [THERE, THERE])
+
     def test_each_level_gets_only_its_own_traps(self):
         wish = "A cellar with two levels for level 6. On the first level lie two traps in the corridor. On the second level lie five traps before the chests."
         some = [demands.Demand(words, "trap", many, start=wish.index(words), place=place, how=f'grade(area="AREA", what="{wish}")') for words, many, place in (("two traps", 2, "Cellar"), ("five traps", 5, "Cellar, Second Level"))]

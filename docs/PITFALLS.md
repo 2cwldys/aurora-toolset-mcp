@@ -2310,6 +2310,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **Who walks to something is on the way.** "A maid walks to the well" named one place, a round needs two, and so nothing was understood and she stood somewhere. One place is enough now: she goes
+  there from the far side of the place, and back. Who does something else there, "walks to the bar and drinks", does only that.
+- **What no hand can hold stands beside them.** `make_person` says of "a maid with a bucket" that nobody in the game can hold one, and that it can stand beside her. In a wish nobody took up that hint,
+  and the bucket was missing. Such a sentence of one tool is a call for another one, so a wish has to make it by itself. - **The sentence that a tool asks for has to work in a wish as well.** `grade`
+  explains itself with "a locked chest holds gold; NAME has the key", and exactly that was heard by nobody when it stood in a wish. Say each example of a guide to `demands.heard`, too.
 - **Who asks for a thing has to look whether the player has it.** The answer "It is done." was enough for each quest that begins with "bring me", also when the thing lay in a chest of the same wish.
   `telling.lies_ready` finds it there by its last word, `has_it` looks for its name in the pack, and `quest_brought` takes it before it pays. Where nothing of that name was asked for, the old answer
   stays: else nobody could ever end the quest.
@@ -2838,6 +2843,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **The first of two houses in a sentence isn't the only one.** Of "a smith works in the smithy, and in the hut by the pond lives a witch" only the first house was looked for, and the witch stood in
+  the village. Where a search takes the `next(...)` that fits, ask whether the sentence can hold two of them. - **The gate of a town may be missing.** "Two guards stand before the gate" of a town that
+  nobody gave one: they took the door of the nearest house, for a gate counts as a door, and the check called it wrong three times. Now the gate is built with the town, as a path is, and a gate that
+  stands there as a building comes before all doors.
 - **The area isn't one of its own rooms.** For "six barrels stand in the forest" the first call was `furnish(area="Forest", what="six barrels", where="the forest")`, and it was refused, for no room of
   the forest is called so. Only the next one without `where` worked. A place that is the area itself is no `where`.
 - **"Say which" is no answer to somebody who doesn't mind.** The smithy of a village lies behind any of its houses, and with two of them free the call came back with "Say which", for a wish that never

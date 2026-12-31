@@ -326,6 +326,9 @@ class Company:
             return [Target(x, y, way, name=f"the {said}", kind="road") for x, y, way in self.roads[0] if self.near(x, y, 3)]
         if re.fullmatch(DOOR, said) or re.search(r"\b(?:door|gate)s?$", said):
             out = [] if self.gate is None or re.search("door", said) else [Target(*self.gate[:2], (degrees(self.gate[2]) + 180) % 360, 2.4, 0.3, "the way in", "door")]  # the gate of a village is no house door
+            if own := [(x, y) for word, x, y, _ in self.buildings if word == said and "gate" in said and self.near_floor(x, y)]:  # it stands there as a building, and its door is the gate
+                out = sorted((door for door in self.door_targets() if min(math.dist(door[:2], spot) for spot in own) < 5), key=lambda door: math.dist(door[:2], own[0])) or [Target(*own[0], None, 3.0, 3.0, f"the {said}")]
+                return [goal._replace(name=f"the {said}") for goal in out]
             leaves = [(x, y) for word, x, y, _ in self.buildings if word == "exit"] if self.inside and one == "exit" else []
             return out + sorted(self.door_targets(), key=lambda door: min((math.dist(door[:2], spot) for spot in leaves), default=0) > 3)
         if one == "wall":
@@ -1052,6 +1055,8 @@ class Company:
         if len(spots) < 2:
             f, side, end = self.frame, max(0.5, self.frame.broad / 2 - 1.6), max(1.0, self.frame.long - 1.6)
             around = [spot for u, v in ((1.8, -side), (f.long / 2, -side), (end, -side), (end, side), (f.long / 2, side), (1.8, side)) if (spot := self.near(*f.at(u, v), 3, 0.4, way=True))]
+            if len(act.stations) == 1 and spots and around:  # "walks to the well": from the far side of the place, and back
+                around = [max(around, key=lambda spot: math.dist(spot, spots[0]))]
             spots = list(dict.fromkeys([*spots, *around])) or [self.near(*f.middle, 12, 0.4, way=True) or f.middle]
         return [(x, y, toward(x, y, *(spots[n + 1] if n + 1 < len(spots) else spots[n - 1]))) if len(spots) > 1 else (x, y, 0.0) for n, (x, y) in enumerate(spots)]
 

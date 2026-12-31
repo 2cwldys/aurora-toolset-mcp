@@ -39,7 +39,7 @@ def landmarks(wish, some):
 
 
 # "beside the cart", "on a crate", "by the well": what it is, the other libraries know
-STOOD_AT = re.compile(r"\b(?:at|on|in|inside|by|behind|beside|near|before|under|underneath|beneath|around|against|in front of|next to|close to|on top of)\s+(?P<what>(?P<first>the|an?|his|her|their|some)\s+(?P<it>(?:(?!(?:of|and|or|to|who|that|other|same|one|left|right|far)\b)"
+STOOD_AT = re.compile(r"\b(?:at|on|in|inside|by|(?<=walks )to|(?<=walk )to|(?<=runs )to|(?<=run )to|behind|beside|near|before|under|underneath|beneath|around|against|in front of|next to|close to|on top of)\s+(?P<what>(?P<first>the|an?|his|her|their|some)\s+(?P<it>(?:(?!(?:of|and|or|to|who|that|other|same|one|left|right|far)\b)"
                       r"[a-z][\w-]*\s+){0,2}?(?P<noun>[a-z][\w-]{2,})))(?=\s*(?:$|[.,;:!?\n])|\s+(?:and|or|of|in|on|at|with|by|while|who|that|which|near|beside|before|behind|under|from|for|to|as|because|when|where|until|all|every|day|night)\b)", re.I)
 # parts of the land and of the house, which are there or belong to the place, and what is none
 NO_PROP = re.compile(r"(?:doors?|doorways?|gates?|gateways?|windows?|stairs?|staircase|steps|stairway|walls?|floors?|ceiling|roofs?|corners?|ends?|heads?|foot|feet|edges?|sides?|middle|centers?|centres?|top|bottom|entrances?|exits?|ways?|roads?|streets?|paths?|alleys?|crossroads?|bridges?|rivers?|"
@@ -87,6 +87,30 @@ def in_what(wish, some):
     for n, one in enumerate(some):
         if one.kind in ("person", "doing") and one.start >= 0 and (hit := IN_IT.search(one.how)) and (said := IN_IT.search(wish, one.start)) and (before := [*HOLDS.finditer(wish, 0, said.start())]):
             some[n] = one._replace(how=IN_IT.sub(lambda it: f"{it['how']} the {before[-1]['it'].lower()}", one.how))
+
+
+# what nobody in the game can hold: nearest.GAPS says so of the same words, and that it can stand beside them
+CARRIED = re.compile(rf"\b(?:with|carr(?:y|ies|ying)|holds?|holding|lugs?|lugging|drags?|dragging)\s+(?P<what>(?P<first>an?|his|her|their|some|{demands.NUMBER.pattern})\s+(?:(?:big|small|large|heavy|full|empty|old|wooden|wicker)\s+){{0,2}}?"
+                     r"(?P<noun>sacks?|bags?|baskets?|buckets?|pails?|bundles?|crates?|jugs?)(?:\s+(?:of|full of|with)\s+(?!an?\b|the\b|his\b|her\b)[a-z-]+)?)(?![\w'’-])", re.I)
+
+
+def carried(wish, some):
+    """"A maid with a bucket of water": it stands beside her, for no hand of the game can hold it. Nobody had asked for it, or it stood anywhere"""
+    for hit in CARRIED.finditer(wish):
+        start, end = hit.span("what")
+        who = max((one for one in some if one.kind == "person" and one.many and one.start < start and not re.search(r"[.;:!?\n]", wish[one.start:start])), key=lambda one: one.start, default=None)
+        there = next((n for n, one in enumerate(some) if one.kind == "thing" and one.start < end and start < one.start + len(one.words)), None)
+        if not who or there is None and any(one.kind and one.kind not in ("person", "doing") and one.start < end and start < one.start + len(one.words) for one in some) or there is not None and "next_to" in some[there].how or not can_be_made(f"a {furniture.one_of(hit['noun'].lower())}"):
+            continue
+        noun = re.split(r"\s+(?:with|of|in|on|at|from|who|called|named)\b", who.words)[0].split()[-1]
+        many = demands.number(hit["what"], hit["noun"].lower())
+        what = re.sub(r"^(?:his|her|their|some)\b", "a" if many == 1 else str(many), hit["what"], flags=re.I)
+        how = "\n".join(f'make_thing(what="{what}", area="AREA"{near})' for near in (f', next_to="{noun if noun[0].isupper() and who.words != noun.capitalize() else "the " + noun}"', ""))
+        asked = Demand(hit["what"], "thing", many, start=start, place=who.place, how=how)
+        if there is None:
+            some.append(asked)
+        else:
+            some[there] = asked
 
 
 def what_it_is(some):
@@ -138,6 +162,7 @@ def settles(wish, some):
     landmarks(wish, some)
     stood_at(wish, some)
     meals(wish, some)
+    carried(wish, some)
     into_rooms(wish, some)
     in_what(wish, some)
     some[:] = [one._replace(how=re.sub(r"(?<=[a-z]) outside(?= (?:in|on|at|by|near|under|beside|with)\b|\")", "", one.how)) if one.kind in ("person", "doing") and one.place.startswith("Outside ") else one for one in some]  # they are there

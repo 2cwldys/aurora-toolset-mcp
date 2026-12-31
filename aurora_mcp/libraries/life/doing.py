@@ -177,6 +177,18 @@ def with_its_edge(text):
     return re.sub(r"\b(?:among|amongst|between) (?=the (?:trees|bushes)\b)", "in ", EDGE.sub(lambda hit: f"the {hit['of']}'s edge", text), flags=re.I)
 
 
+@functools.cache
+def to_there():
+    """"walks to the well", as long as they do nothing else there: "walks to the bar and drinks" is somebody who drinks at the bar"""
+    return re.compile(rf"\b(?P<does>walk|run|stroll|march|hurr|stagger|limp|shuffl|wander)(?P<ends>e?s|ies|ing|ying|y|e)?(?P<to>\s+(?:(?:over|down|up|across|back|slowly|quickly|off)\s+)?to\s+(?=(?:the|an?|his|her|their|its)\s)(?P<goal>(?:the|an?|his|her|their|its)\s+(?:[\w'’-]+\s+)??{places()})"
+                      rf"(?:\s+and\s+back(?:\s+again)?)?)(?=\s*(?:$|[.;:!?\n])|\s+(?:with|{DAY}|{NIGHT})(?![\w'’-])|,?\s+(?:and|while|but)\s+(?:an?|the|two|three|four|five|six|\d+)\s)", re.I)
+
+
+def there_and_back(text):
+    """The same as a way with one stop, from which they come back: see understood"""
+    return to_there().sub(lambda hit: f"walk{'ing' if (hit['ends'] or '').lower().endswith('ing') else 's' if (hit['ends'] or '').lower().endswith('s') else ''} from {hit['goal']} to {hit['goal']}", text)
+
+
 def shown(words):
     """The line that shows what these words begin with, such as "*weeps*" for "weeps at the grave", or "" """
     return next((line.format(words[:hit.end()]) for line, said in GESTURES.items() if (hit := re.match(rf"(?:{said})(?![\w'-])", words, re.I))), "")
@@ -254,7 +266,7 @@ def understood(sentence, names=(), speech=True, here=()):
     that do stand there: "a beggar at the inn" may mean no more than whose beggar it is"""
     sentence = tied(shaded(str(sentence)), is_beast(TIED.split(str(sentence), maxsplit=1)[0]))
     sentence = mimes.written(sentence, has_a_movement, covered) if speech else sentence
-    text, says, huddle = HELD.sub(r"\g<arms>\g<does>", timely(with_its_edge(INTO.sub(r"\g<looks> at ", sided(str(sentence)))))), [], False  # "he stands at the fire with a crossbow": it is in his hands, and nobody he stands with
+    text, says, huddle = HELD.sub(r"\g<arms>\g<does>", timely(there_and_back(with_its_edge(INTO.sub(r"\g<looks> at ", sided(str(sentence))))))), [], False  # "he stands at the fire with a crossbow": it is in his hands, and nobody he stands with
     text, dead = lying_dead(KEYS.sub(r"\1 at the \2", text))
     if speech:
         says += [hit.strip() for hit in re.findall(r"\*[^*]+\*", text) if hit.strip("* ")]
@@ -352,6 +364,7 @@ def understood(sentence, names=(), speech=True, here=()):
                 time = "night" if re.fullmatch(NIGHT, tail["time"], re.I) else "day"
             elif tail["route"]:
                 stations = tuple(shorter(one) for one in re.split(r"\s*(?:,|\b(?:and|to|via|then)\b)\s*", tail["route"].partition(" ")[2]) if one.strip())
+                stations = stations[:1] if len(set(stations)) == 1 else stations
             elif tail["what"] and do == "spar" and tail["how"].lower() == "against" and not to:  # somebody whose name is known there
                 to = shorter(tail["what"])
             elif tail["what"]:

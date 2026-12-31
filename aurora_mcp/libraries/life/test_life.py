@@ -343,6 +343,10 @@ class Words(unittest.TestCase):
             self.assertEqual((rest, act, does.day.stations), ("a guard", ("patrol", "", ""), tuple(f"room {n}" for n in stations)), sentence)
         rest, act, does = self.understood("a blacksmith who works at the forge by day and drinks in the inn at night")
         self.assertEqual((rest, act, tuple(does.night)[:3]), ("a blacksmith", ("work", "at", "forge"), ("drink", "in", "inn")))
+        for said, rest, stations in (("a maid with a bucket walks to the well", "a maid with a bucket", ("well",)), ("a boy runs to the river and back", "a boy", ("river",)), ("a king walks slowly to his throne", "a king", ("throne",))):
+            left, _, does = self.understood(said)
+            self.assertEqual((left, does.day.do, does.day.stations), (rest, "patrol", stations), said)  # she only stood there, somewhere
+        self.assertEqual(self.understood("a man walks to the bar and drinks")[2].day.do, "drink")
         rest, act, does = self.understood("by day he guards the gate, at night he sleeps in the barracks")
         self.assertEqual((rest, act, tuple(does.night)[:3]), ("", ("guard", "at", "gate"), ("sleep", "in", "barracks")))
         rest, act, does = self.understood("a boy who sleeps in room 6 and works in room 2")  # nobody said when, but who does both does so
@@ -930,6 +934,27 @@ class Places(World):
                 self.assertFalse(room.behind(*room.far_off()[:2]), turn)
         self.assertLess(math.dist(at(first), at(second)), 4)  # they play together
         self.assertTrue(room.aside(*at(first)) and room.aside(*at(second)))
+
+    def test_who_walks_to_something_comes_back(self):
+        plan, area, layout, _ = self.hall("a dining hall", wide=14, high=14)
+        git_data = whole.written(gff.Struct(0xFFFFFFFF), b"GIT ")
+        x, y = openair.heart(layout.room)
+        maid = company.Someone("", doing.Act("patrol", stations=("well",)), 1, "Maid", False, False, None)
+        ((her,),), notes = company.places(layout.room.space.ground, git_data, furniture.Store(), [maid], layout.room.tiles, [], inside=False, buildings=[("well", x, y + 6, 3.0)])
+        self.assertEqual(len(her.stations), 2, notes)
+        self.assertLess(math.dist(her.stations[0][:2], (x, y + 6)), 5)
+        self.assertGreater(math.dist(*(one[:2] for one in her.stations)), 6)
+
+    def test_a_gate_that_stands_there_is_the_gate(self):
+        """The wall of a town had a gate, and two guards "before the gate" stood at the door of the nearest house"""
+        plan, area, layout, _ = self.hall("a dining hall", wide=14, high=14)
+        git_data = whole.written(gff.Struct(0xFFFFFFFF), b"GIT ")
+        x, y = openair.heart(layout.room)
+        guards = company.Someone("guard", doing.Act("guard", "before", "gate"), 2, "Guard", False, False, None)
+        stand = lambda doors: [spot for spot in company.places(layout.room.space.ground, git_data, furniture.Store(), [guards], layout.room.tiles, doors, inside=False, buildings=[("gate", x, y + 6, 3.0)])[0][0]]
+        house, gate = (x, y - 6), (x, y + 6)
+        for doors in ([house, gate], [house]):  # a gate without a door in it is one, too
+            self.assertTrue(all(math.dist(spot[:2], (x, y + 6)) < 5 for spot in stand(doors)), doors)
 
     def test_by_the_road_each_has_a_bend_of_their_own(self):
         """A bandit, two wolves and a monk by the path all stood at the same cart"""

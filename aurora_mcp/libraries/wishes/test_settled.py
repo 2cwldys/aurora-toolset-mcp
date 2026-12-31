@@ -769,6 +769,17 @@ class Settled(unittest.TestCase):
                 self.assertEqual([(one.task, one.gold) for one in asks], [("bring back the prize, a silver cup", 75)])
         self.assertEqual(favors.favor("The mayor asks the player for help."), [])  # nobody said what the matter is
 
+    def test_what_no_hand_can_hold_stands_beside_them(self):
+        """Nobody had asked for the bucket of "a maid with a bucket of water", and a basket stood anywhere"""
+        for wish, words, what, who in (("A village with a well. A maid with a bucket of water walks to the well.", "a bucket of water", "a bucket of water", "the maid"),
+                                       ("A village. Two women carry their baskets to the well.", "their baskets", "2 baskets", "the women"), ("A tavern. A maid carries a basket.", "a basket", "a basket", "the maid")):
+            its = [one for one in self.of(wish, "thing") if one.words == words]
+            self.assertEqual([one.how.split("\n")[0] for one in its], [f'make_thing(what="{what}", area="AREA", next_to="{who}")'], wish)
+        some = demands.in_order(self.of("A town. A maid with a bucket walks to the well."))
+        self.assertEqual([one.words for one in some if one.kind in ("thing", "person", "doing")][:3], ["the well", "A maid", "a bucket"])  # it can't stand beside her before she is there, and she walks to a well that nobody else had named
+        for wish in ("A smithy. A smith with a hammer stands at the anvil.", "A cellar with a basket.", "A tavern. A maid with a red dress."):
+            self.assertNotIn("next_to", "".join(self.hows(wish, "thing")), wish)
+
     def test_the_place_itself_is_no_room_of_it(self):
         """furnish refused "the forest" in the area Forest, and the first call was wasted for each thing under the open sky"""
         for wish in ("A forest. Six barrels stand in the forest.", "A dark forest. In the forest are six barrels."):
