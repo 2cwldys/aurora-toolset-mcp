@@ -11,6 +11,14 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 681 | 2026-12-30 | [A library that breaks is named](0681-a-library-that-breaks-is-named.md) |
+| 680 | 2026-12-30 | [A palisade around the whole village](0680-a-palisade-around-the-whole-village.md) |
+| 679 | 2026-12-30 | [Horse, unicorn and dolphin, full vessels, and pillars in rows](0679-horse-unicorn-and-dolphin-full-vessels-and-pillars.md) |
+| 678 | 2026-12-30 | [What stands in a sunken temple, and sizes in words](0678-what-stands-in-a-sunken-temple-and-sizes-in-words.md) |
+| 677 | 2026-12-30 | [Frogs, toads and an octopus](0677-frogs-toads-and-an-octopus.md) |
+| 676 | 2026-12-30 | [Followed by a dog, guarded by a troll](0676-followed-by-a-dog-guarded-by-a-troll.md) |
+| 675 | 2026-12-30 | [A half circle before the altar, somebody on it, and people at the water](0675-a-half-circle-before-the-altar-somebody-on-it-and.md) |
+| 674 | 2026-12-30 | [Water on the floor, and rooms on the left and right](0674-water-on-the-floor-and-rooms-on-the-left-and-right.md) |
 | 673 | 2026-12-30 | [A test that was right is no longer red](0673-a-test-that-was-right-is-no-longer-red.md) |
 | 672 | 2026-12-30 | [Camels and scorpions](0672-camels-and-scorpions.md) |
 | 671 | 2026-12-30 | [A palisade, a cart full of hay, an awning, and who sits at the organ](0671-a-palisade-a-cart-full-of-hay-an-awning-and-who-si.md) |
