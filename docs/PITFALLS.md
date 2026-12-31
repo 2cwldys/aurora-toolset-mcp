@@ -109,6 +109,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A new blueprint was in the module and in no palette** (`libraries/systems/dying.py`): its `PaletteID` was 1, and placeables and items have no folder 1. The toolset says nothing about that, and
   `place` said that nothing is called so. The numbers stand in `placeablepalstd.itp` and `itempalstd.itp` of the game: look the folder up, and don't guess. Test:
   `test_the_body_lies_in_a_folder_that_the_palette_has`.
+- **The Book of Writs lay among keys and odds and ends, and not among the books** (`libraries/writs/writbook.py: FOLDER`): paper and book got the same `PaletteID`. Each kind of item has its folders, and a book
+  belongs into 60 (Books) or 54 (Plot Item). `LIE` in `test_kept.py` names them all, and the kept results are asked. Run `test_kept.py` after each new blueprint, not only the tests of its library.
 - **A new folder of the palette would not have been empty** (`folders.py`): a blueprint keeps only the number of its folder, and one whose number no folder has shows nowhere, without a word. A new folder that takes that number
   has it in it at once, and can't be taken away. So the number is one that neither a folder of the module, of the game or of a hak has, nor any blueprint of the module. Test:
   `test_its_number_belongs_to_nobody`.
