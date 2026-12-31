@@ -40,7 +40,7 @@ EXAMPLES = '"when players die, they wake up in the temple, for 10 % of their gol
 here = Library(__file__, "1.6", "systems for a whole module: what happens when a player dies, pits where players fight, a war over territories, hunger and thirst, a bank, travel stones, undead that rise again",
                words=r"\b(?:respawn(?:s|ing)?|death\s+(?:system|rules?|penalty)|raises?\s+the\s+dead|dead\s+players?|when\s+(?:an?\s+|the\s+)?players?\s+dies?|perma-?death)\b",
                parts=[["what happens when players die", r"\b(?:respawn(?:s|ing)?|players?\s+(?:who\s+)?dies?|dead\s+players?)\b", "make_system(the user's words about it)"]],
-               needs=("life", "campaigns"),
+               needs=("life", "campaigns", "shops"),
                tries=[("a small village with a priest. When players die, they wake up at the priest and lose 10 % of their gold", {
                    "the script is there": lambda old, new: "au_death.ncs" in new.files,
                    "a place to wake up": lambda old, new: any(b"AU_WAKE" in data for name, data in new.files.items() if name.endswith(".git"))})])

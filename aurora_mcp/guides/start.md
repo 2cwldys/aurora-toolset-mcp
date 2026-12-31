@@ -21,7 +21,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
    - `make_quest` (who asks for what: "Marta has lost her ring in the Old Crypt, for 200 gold", "the captain wants the goblin chief dead")
    - `make_shop` (who sells what: "a blacksmith who sells weapons and armor", "she also sells ten healing potions", "20 percent cheaper", "for level 8")
    - `make_finds` (rare items with a name, a story and fitting magic: "five rare finds for level 8", "the chests in the Old Crypt hand out three rare finds")
-   - `make_system` (what happens in the whole module when a player dies: "they wake up in the temple, for 10 % of their gold", "a friend can carry the body to the priest")
+   - `make_system` (what happens in the whole module when a player dies: "they wake up in the temple, for 10 % of their gold", "a friend can carry the body to the priest"; or that undead rise again until "holy damage or a stake ends them")
    - `use_ready_part` (what the open module brings along for a server: "the door of the mill becomes a home for rent, 500 gold", "a storage chest beside the innkeeper")
    - `make_thing` (new placeables, weapons and shields from a sentence: "a box of black metal with an X lattice"; it can also place them)
 {strongest}
