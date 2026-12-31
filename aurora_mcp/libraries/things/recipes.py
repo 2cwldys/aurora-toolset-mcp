@@ -739,7 +739,7 @@ def bucket(b, w, d, h):
     b.rod([(-r * 1.02, 0, h * 0.9), *[(x * r * 1.05, -0.42 * w * math.sin(math.pi * (x + 1) / 2) * 0.35, h * 0.9 + r * 0.75 * math.sin(math.pi * (x + 1) / 2)) for x in (-0.8, -0.4, 0, 0.4, 0.8)], (r * 1.02, 0, h * 0.9)], 0.016, b.trim, sides=5)
 
 
-@shape("basket", "(?:wicker |woven |reed )?(?:baskets?|hampers?)", (0.46, 0.46, 0.46), "wicker", "", "", "vessels", top=None, solid=False)
+@shape("basket", "(?:wicker |woven |reed |willow )?(?:baskets?|hampers?)", (0.46, 0.46, 0.46), "wicker", "", "", "vessels", top=None, solid=False)
 def basket(b, w, d, h):
     """Of wicker, round, with a handle across"""
     r, high, rows = w / 2, 0.55 * h, 9

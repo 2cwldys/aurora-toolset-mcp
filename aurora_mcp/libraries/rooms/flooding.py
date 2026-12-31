@@ -7,11 +7,13 @@ import re
 import demands
 import furniture
 import gfftree
+import plans
 import roomsense
 import terrain
-from demands import MISSING, THERE, Demand
+from demands import MISSING, THERE, WRONG, Demand
 from module_check import load_gff
 from nwn import gff
+from shelf import bench
 from terrain import TILE
 
 DEPTHS = (("ankle|foot", 0.15), ("knee|shin", 0.45), ("thigh|hip", 0.7), ("waist|belt|belly", 0.95), ("chest|breast|shoulder|neck|chin", 1.3))
@@ -19,13 +21,14 @@ USUAL, HALF = 0.45, 0.6  # meters: "flooded", and "half under water", where a ta
 PART = "|".join(said for said, _ in DEPTHS)
 METERS = r"(?:(?:\d+(?:[.,]\d+)?|half an?|one|an?|two)\s*(?:meters?|metres?|m|feet|foot|ft))"
 LOOK = r"(?:(?:cold|dark|black|green|blue|dirty|murky|brackish|still|clear|sea|salt|foul|stinking|muddy)\s+)*"
+WITH_IT = rf"(?:\s+(?:with|by)\s+{LOOK}water)?"  # "flooded with blue water"
 HALFWAY = r"(?:half|partly|partially|almost|nearly|mostly)"
 # each way to say it. "about" is the room, if one is named with it
 SAID = re.compile("|".join((
     rf"(?P<a>(?:(?:{PART})[ -](?:deep|high)\s+(?:in\s+)?|(?:about\s+)?{METERS}\s+(?:deep\s+|high\s+)?(?:of\s+)?){LOOK}water)",
     rf"(?P<b>(?:the\s+)?{LOOK}water\s+(?:(?:in|inside)\s+(?:the|its|his|her|their)\s+(?:[a-z'’-]+\s+){{1,2}}?)?(?:is|stands?|lies|reaches|comes)\s+(?:up\s+)?(?:(?:about|almost|over)\s+)?(?:(?:{PART})[ -](?:deep|high)|{METERS}\s+(?:deep|high)|to\s+(?:the|your|their|his|her|one's)\s+(?:{PART})s?))",
-    rf"(?P<c>(?:stands?\s+|lies\s+|is\s+|are\s+)?{HALFWAY}\s+(?:(?:is|are|stands?|lies)\s+)?(?:under\s?water|submerged|flooded|drowned(?!\s+[a-z])))", rf"(?P<d>{LOOK}water\s+(?:covers|stands\s+on|all\s+over|on)\s+the\s+(?:whole\s+)?floors?)",
-    r"(?P<e>(?:is|are|stands?|lies)\s+(?:all\s+)?(?:flooded|submerged)(?:\s+with\s+water)?)", rf"(?P<f>(?:is|are|stands?)\s+full\s+of\s+{LOOK}water)", r"(?P<g>(?:flooded|submerged)(?:\s+with\s+water)?)")), re.I)
+    rf"(?P<c>(?:stands?\s+|lies\s+|is\s+|are\s+)?{HALFWAY}\s+(?:(?:is|are|stands?|lies)\s+)?(?:under\s?water|submerged|flooded|drowned(?!\s+[a-z])){WITH_IT})", rf"(?P<d>{LOOK}water\s+(?:covers|stands\s+on|all\s+over|on)\s+the\s+(?:whole\s+)?floors?)",
+    rf"(?P<e>(?:is|are|stands?|lies)\s+(?:all\s+)?(?:flooded|submerged){WITH_IT})", rf"(?P<f>(?:is|are|stands?)\s+full\s+of\s+{LOOK}water)", rf"(?P<g>(?:flooded|submerged){WITH_IT})")), re.I)
 NATURAL = r"caves?|caverns?|mines?|grotto(?:e?s)?|sewers?"  # their tilesets have water in the ground, and a lake is more than a wet floor
 OPEN = r"villages?|towns?|cit(?:y|ies)|fields?|meadows?|valleys?|forests?|woods?|streets?|roads?|lands?|plains?|gardens?|farms?|marsh(?:es)?|swamps?|quarr(?:y|ies)|harbou?rs?|coast|islands?|ships?|boats?|holds?"
 WAYS = roomsense.PASSAGE
@@ -35,6 +38,8 @@ AFTER = re.compile(rf"\s+(?:{A_ROOM}\s+){{0,2}}?(?P<it>{A_ROOM})(?=\s*(?:[.,;:!?
 WITHIN = re.compile(rf"\s+(?:in|inside|within|of)\s+(?:the|an?|its|his|her|their)\s+(?:{A_ROOM}\s+){{0,2}}?(?P<it>{A_ROOM})(?=\s*(?:[.,;:!?\n]|$|\b(?:and|or|with|of|in|on|at|by|is|are|that|which|where|under|below|behind|stands?|lies|reaches|comes)\b))", re.I)
 FIRST_IN = re.compile(rf"\b(?:in|inside|within)\s+(?:the|an?|its|his|her|their)\s+(?:{A_ROOM}\s+){{0,2}}?(?P<it>{A_ROOM})\s*,?\s*(?:there\s+is\s+)?$", re.I)
 DRY = re.compile(r"\s*(?:dry(?:\s+again)?|drained|no\s+(?:more\s+)?water|without\s+(?:any\s+)?water)\s*[.!]?\s*", re.I)
+DRIED = re.compile(rf"\bthe\s+(?:{A_ROOM}\s+){{0,2}}?(?P<it>{roomsense.NOUN}|cellars?|basements?|{WAYS})\s+(?:(?:shall|should|must)\s+be\s+(?:dry|drained)(?:\s+(?:again|now))?|is\s+(?:dry|drained)\s+(?:again|now))(?![\w'’-])"
+                   rf"|\b(?:drain|dry\s+out|let\s+the\s+water\s+out\s+of|take\s+the\s+water\s+out\s+of)\s+the\s+(?:{A_ROOM}\s+){{0,2}}?(?P<its>{roomsense.NOUN}|cellars?|basements?|{WAYS})(?![\w'’-])", re.I)
 CODES = {"green": "tm_pl_grndwtg", "blue": "tm_pl_grndwtb"}  # one sees through the green one what lies below, and not through the blue one
 SIDES = 4, 2, 1  # how many tiles such a sheet is wide
 
@@ -188,6 +193,10 @@ def asked(plan, area, words, where=""):
 # ---- in a wish ----------------------------------------------------------------------------------------------------
 def settles(wish, some):
     """demands.PLACED: who hears the ground looks for a lake in it, and "the cellar is flooded" nobody heard. The room itself stays who it is"""
+    for hit in DRIED.finditer(wish):  # "The kitchen shall be dry": no new kitchen is meant. "The cellar is dry" may be the only word about a cellar
+        where = (hit["it"] or hit["its"]).lower()
+        near = next((other for other in reversed(some) if other.start < hit.start() and other.place), None)
+        some = sorted([*(other for other in some if other.end <= hit.start() or hit.end() <= other.start), Demand(hit[0], "looks", about=where, start=hit.start(), place=near.place if near else "", how=f'furnish(area="AREA", what="dry", where="the {where}")')], key=lambda each: each.start)
     for one in said(wish):
         room = next((other for other in some if one.about and other.kind in ("room", "area") and re.search(rf"\b{re.escape(one.about)}$", other.words, re.I) and other.start <= one.end), None)
         over = [other for other in some if other.start < one.end and one.start < other.end and other is not room]
@@ -203,6 +212,15 @@ def settles(wish, some):
 
 def checks(demand, files, areas):
     """demands.CHECKS for the water on a floor"""
+    if demand.kind == "looks" and DRIED.fullmatch(demand.words):
+        for area in areas:
+            if there := wet_tiles(demands.opened(files[f"{area}.git"])):
+                try:
+                    plan = plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
+                    return (WRONG, f"water stands in the {demand.about}") if there.keys() & meant(plan, area, demand.about) else (THERE, "")
+                except ValueError:  # it has no room of that name
+                    continue
+        return THERE, ""
     if demand.kind != "looks" or not said(demand.words):
         return None
     return (THERE, "") if any(wet_tiles(demands.opened(files[f"{area}.git"])) for area in areas) else (MISSING, "no water stands on the floor")

@@ -26,6 +26,9 @@ They keep a natural distance, unless you say "crowded together". The answer name
 - **The dead:** "the king is dead", "a dead man lies in the street": on their back by day and night, without a word. The game counts them as alive: they can be attacked.
 - **Animals:** "bleat", "moo", "neigh", "cluck", "meow", "purr" are shown now and then, with a sound where the game has one.
 - **Walk:** "patrols the hall", "walks from the gate to the well and the inn", "patrols from the first chamber to the last", "patrols the whole keep". Outside from house to house, however far: "walks from the inn to the chapel", "patrols the village" passes them all. It makes waypoints WP_TAG_01, WP_TAG_02 ... Move them in the toolset to change the way. All stations are in one area.
+- **A circle:** "six soldiers sit in a circle around the campfire", "eleven cultists kneel in a half circle before the altar". All of them look at the middle.
+- **On an altar or a table:** "a sailor lies on the altar" lies on top of it, if it is flat and 1.5 m long. One has room there.
+- **Water:** "by the pond", "at the river bank", "washes clothes in the river" are its edge, on dry ground. "Stands in the stream" is in shallow water; ponds of the game are too deep, and the answer says so.
 - **Woods:** "at the edge of the wood", "in the forest", "among the trees" are where the tiles show trees.
 - **Only the night:** "sleeps in the hut at night" leaves the day as it was. A hut that is only a house on the map gets its inside first: `new_area(name="Tobin's Hut", inside_of="AREA > hut")`.
 - **Day and night:** "stands at the forge by day, at night sleeps in the inn". The inn may be another area, if its name says so, and "at night sleeps in the Old Mill" is the area of that name. Both must be linked, for they walk there.

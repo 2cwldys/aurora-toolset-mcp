@@ -51,6 +51,21 @@ class Words(unittest.TestCase):
         self.assertEqual(water[0], ("looks", "a flooded passage", 'furnish(area="AREA", what="flooded", where="the passage")'))
         self.assertIn('what="is flooded", where="the cellar"', water[1][2])
 
+    def test_a_room_that_shall_be_dry_is_no_new_one(self):
+        """ "The kitchen shall be dry" asked for a kitchen, and "dry" was left over"""
+        for wish in ("The kitchen shall be dry.", "Drain the kitchen.", "The old kitchen is dry again."):
+            self.assertEqual([(one.kind, one.how) for one in demands.heard(wish)], [("looks", 'furnish(area="AREA", what="dry", where="the kitchen")')], wish)
+        self.assertEqual([one.kind for one in demands.heard("An inn. The cellar is dry.")].count("room"), 2)  # and that one is new
+
+    def test_its_color_belongs_to_it_and_no_lake_comes_into_the_house(self):
+        """Of "a cellar flooded with blue water" the color was left over, and the plan of the cellar got a room called water"""
+        for wish, words in (("A cellar flooded with blue water.", "flooded with blue water"), ("The crypt is flooded with dark water.", "is flooded with dark water"), ("A cellar with knee-deep water and three barrels.", "knee-deep water")):
+            some = demands.heard(wish)
+            self.assertEqual([one.words for one in some if flooding.said(one.words)], [words], wish)
+            self.assertFalse([one.words for one in some if one.kind == "area" and "water" in one.words], wish)
+            self.assertNotIn("water", next(one.how for one in some if one.kind == "room"), wish)
+        self.assertEqual([one.color for one in flooding.said("the kitchen, flooded with blue water")], ["blue"])
+
 
 class OnPaper(unittest.TestCase):
     def setUp(self):
@@ -71,6 +86,9 @@ class OnPaper(unittest.TestCase):
         self.assertEqual(there.items() - self.water("hall").items(), set())  # that of the chamber stays
         self.module.call("furnish", area="Hall", what="dry", where="the hall")
         self.assertEqual(self.water("hall"), there)
+        state = lambda: demands.checked(demands.heard("Drain the chamber."), self.module.files(), ["hall"])[0].state
+        self.module.call("furnish", area="Hall", what="dry", where="the chamber")
+        self.assertEqual(state(), demands.THERE)
 
     def test_a_room_with_water_is_not_all_of_the_house(self):
         """"A hall, a chamber with knee-deep water" stood under water from the door to the last corner"""

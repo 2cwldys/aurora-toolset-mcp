@@ -436,6 +436,20 @@ class Speech(unittest.TestCase):
 
 
 class Places(World):
+    def test_somebody_lies_on_the_altar_and_not_before_it(self):
+        """"A bound sailor lies on the altar" lay on the floor before it, under the water of a flooded temple, and the check said that he was there"""
+        slab = furniture.Piece("x", (-1.05, -0.8, 0, 1.05, 0.7, 1.1), ((1.05, (-0.9, -0.65, 0.9, 0.55)),))
+        self.assertEqual([round(one, 3) for one in company.upon(slab)], [-0.375, -0.05, 1.05, 90])  # along its longer side: the head to the right, the feet to the left
+        self.assertEqual(company.upon(furniture.Piece("x", (-0.5, -1, 0, 0.5, 1, 0.9), ((0.9, (-0.5, -1, 0.5, 1)),)))[3], 180)
+        for name, tops in (("a chest", ((0.8, (-0.5, -0.3, 0.5, 0.3)),)), ("a rug", ((0.02, (-2, -2, 2, 2)),)), ("a rail", ((1.0, (-2, -0.1, 2, 0.1)),)), ("the top of a wardrobe", ((2.1, (-1, -0.5, 1, 0.5)),))):
+            self.assertIsNone(company.upon(furniture.Piece("x", (-2, -2, 0, 2, 2, 2), tops)), name)
+        plan, area, *_ = self.hall("a temple with an altar")
+        with mock.patch.object(company, "upon", lambda piece: None if "lect" in piece.code else (-0.4, 0.0, 1.05, 90)):
+            self.settle(plan, area, ("a sick man who lies on the altar", "commoner", 1, "Sick Man"), ("an old man who lies on the altar", "commoner", 1, "Old Man"))
+        man, other = (values for _, values in self.people())
+        self.assertEqual((str(man["AU_DO"]), round(float(man["AU_UP"]), 2)), ("sleep", 1.05))
+        self.assertNotIn("AU_UP", other)  # there is room for one
+
     def test_a_half_circle_is_one(self):
         """Eleven cultists who "kneel in a half circle before the altar" knelt in a wedge, and one of them inside of it. Where a lectern stands the others move up"""
         plan, area, *_ = self.hall("a great hall with a throne", wide=12, high=12)
@@ -1016,6 +1030,32 @@ class Places(World):
         plan.shore = lambda _: []
         self.assertIn("no quay is there for Man", self.settle(plan, area, ("a man, mending his net on the quay", "commoner", 1, "Man")))
 
+    def test_by_the_pond_is_at_the_water_and_in_the_stream_in_it(self):
+        """Three frogs "by the pond" sat somewhere in the open, and "pond" was left over. Of an area with a lake and a stream each was the lake"""
+        plan, area, _ = self.planned("one large chamber, empty")
+        self.settle(plan, area, ("a man, working", "commoner", 1, "Man"))
+        x, y = (float(self.root["Creature List"][0][f"{axis}Position"]) for axis in "XY")
+        lake, stream = [(x + 9, y)], [(x - 9, y)]
+        plan.shore = lambda _, name="": stream if "stream" in name else lake
+        where = lambda: tuple(float(self.root["Creature List"][-1][f"{axis}Position"]) for axis in "XY")
+        for said, shore in (("a man who sits by the pond", lake), ("a man who stands at the bank of the stream", stream), ("a man who fishes in the lake", lake)):
+            told = self.settle(plan, area, (said, "commoner", 1, "Man"))
+            self.assertIn("by the water" if "by" in said else "at the water", told)
+            self.assertLess(math.dist(where(), shore[0]), 6, said)
+        with mock.patch.object(company.Company, "wades", lambda _, a, b: a < x - 7):
+            told = self.settle(plan, area, ("a man who stands in the stream", "commoner", 1, "Man"))
+            self.assertNotIn("too deep", told)
+            self.assertLess(where()[0], x - 7)
+        with mock.patch.object(company.Company, "dry", lambda _, a, b: a > x - 7):  # frogs beside a stream sat under its water
+            self.settle(plan, area, ("a man who sits by the stream", "commoner", 1, "Man"))
+            self.assertGreater(where()[0], x - 7)
+        self.assertIn("the water is too deep to stand in, so Man is at its edge", self.settle(plan, area, ("a man who stands in the lake", "commoner", 1, "Man")))
+
+    def test_a_sea_chest_is_no_sea(self):
+        for said, what in (("a captain sits on the sea chest", "sea chest"), ("a man stands at the water trough", "water trough"), ("two women sit at the edge of the river", "river's edge"), ("an old man fishes in the pond", "pond")):
+            self.assertEqual(doing.understood(said)[1].day.what, what)
+        self.assertEqual(doing.understood("a man enjoys the sea air")[1].day, None)
+
     def test_the_shore_is_one_where_somebody_can_stand(self):
         plan = SimpleNamespace(shore=lambda area: [(20, 20), (50, 20)])
         for free, spot in ((lambda x, y: x > 40, (50, 20)), (lambda x, y: False, (20, 20)), (lambda x, y: True, (20, 20))):
@@ -1269,7 +1309,7 @@ class Places(World):
         (_, cat), (_, guest) = self.people()
         self.assertEqual((str(cat.get("AU_DO", "stand")), "AU_AT" in cat, str(guest["AU_DO"]), "AU_AT" in guest), ("stand", False, "sit", True))
         self.assertNotIn("no free seat", said)
-        for who, beast in {"a stray cat sits next to the innkeeper": True, "Rag: a dog": True, "two black kittens": True, "an old wolf that limps": True, "three ravens on the roof": True, "Odo Fox: a guard": False, "a man with a dog": False, "a cat burglar": False,
+        for who, beast in {"a stray cat sits next to the innkeeper": True, "Rag: a dog": True, "two black kittens": True, "an old wolf that limps": True, "three ravens on the roof": True, "three green frogs sit by the stream": True, "a giant octopus": True, "Odo Fox: a guard": False, "a man with a dog": False, "a cat burglar": False,
                            "a horse trader": False, "the ruler": False, "a king and his dog": False, "": False}.items():
             self.assertEqual(doing.is_beast(who), beast, who)
 

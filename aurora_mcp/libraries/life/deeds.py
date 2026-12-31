@@ -7,6 +7,7 @@ import re
 from typing import NamedTuple
 
 import colortext
+import company
 import creatures
 import demands
 import dialogs
@@ -26,7 +27,7 @@ from shelf import bench
 
 SHOWN = [said for line, said in doing.GESTURES.items() if line in ("*weeps*", "*murmurs*", "*hums*", "*shouts*", "*growls*", "*barks*", "*howls*", "*bleats*", "*moos*", "*neighs*", "*clucks*", "*meows*", "*purrs*", "*{}*")]  # what is shown now and then, and heard as something that they do
 DEED = re.compile(rf"{doing.LIES_DEAD.pattern.replace('?P<one>', '?:')}|{doing.TIED.pattern.replace('?P<one>', '?:').replace('?P<to>', '?:')}|" + r"\bkeep(?:s|ing)?\s+(?:watch|guard)\b|\b(?:sit|sleep|guard|patrol|dance|work|sweep|pray|kneel|read|play|sing|beg|rest|talk|chat|gossip|drink|eat|feast|serve|cook|walk|mend|repair|sell|watch|stand|wait|juggle|hammer|bake|tend|cheer|laugh|sway|pace"
-                  r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|stir|argu|whisper|stagger|lean|squat|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies?|lying)\b"
+                  r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|wash|rins|scrub|stir|argu|whisper|stagger|lean|squat|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies?|lying)\b"
                   rf"|\b(?:{doing.forms(doing.HANDS)}|{doing.HANDS.replace(' ', '|')})(?=(?: up| down)? {doing.ITS}{doing.OBJECT}\b)|\b(?:hides?|hiding|lurks?|lurking|linger(?:s|ing)?|loiter(?:s|ing)?|gather(?:s|ing)?(?=\s+(?:at|around|round|near|in|on|before|beside|by|behind)\b)|crouch(?:es|ing)?|flutter(?:s|ing)?|scurr(?:y|ies|ying)|fish(?:es|ing)|runs?|running|chas(?:es?|ing) (?:each other|one another))(?=\s+(?:{doing.WHERE}|among)\b)|\b(?:{'|'.join(SHOWN)})(?![\w'-])|\bgraz(?:es?|ing)\b|(?<!\ba )(?<!\bthe )(?<!\bto )\b(?:knit|sew|weave|dig|spin|paint|train)s?(?=\s*(?:[,.;:!?\n]|$)|\s+(?:(?:{doing.WHERE}|and|while|outside|together|there)\b))|\bwarm(?:s|ing)? (?:his|her|their) (?:cold )?(?:hands|feet|fingers)\b|\b(?:writ(?:es?|ing) (?:[\w']+ ){{1,3}}down|tak(?:es?|ing) (?:the )?(?:minutes|notes))\b", re.I)
 FAR_FROM = re.compile(r"\s+from\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+[\w'-]+)?\s+to\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+and back)?|\s+(?:between)\s+(?:the )?[\w'-]+\s+and\s+(?:the )?[\w'-]+", re.I)
 PLACE = re.compile(rf"(?:\s+in\s+(?:an?|the|their)\s+(?:row|line|circle|ring|queue|group))?\s+(?P<how>in\s+the\s+(?:shade|shadow)s?\s+of|{doing.WHERE}|among|{furniture.TO_A_SIDE})\s+(?!(?:an?|the)\s+(?:row|line|circle)\b)(?P<what>{doing.EDGE.pattern.replace('?P<of>', '?:')}|(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:(?:two|three|four|five|six|seven|eight|nine|ten|twelve|several|\d+)\s+(?=[\w'’-]+\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are|because|since|so|as|until|when|if|but|where|whose)\b)[\w'’-]))?(?:(?:small|little|large|big|huge|low|high|tall|old|new|broken|rough|simple|round|long|narrow|wide)\s+(?=[\w'’-]+\s+[\w'’-]))?(?:(?!(?:and|or|who|that|with|in|on|at|by|near|from|to|while|for)\b)[\w'’-]+)(?:\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are|because|since|so|as|until|when|if|but|where|whose)\b)[\w'’-]+)?)(?![\w'’-])", re.I)
@@ -49,6 +50,7 @@ FITS = {"pray": ("pray", "worship"), "worship": ("pray", "worship"), "play": ("p
         "talk": ("talk", "sit", "drink"), "drink": ("drink", "sit"), "work": ("work", "sweep"), "rest": ("rest", "sit", "sleep"), "beg": ("beg",), "patrol": ("patrol",)}
 OTHERS = {"watch": "guard", "kneel": "pray", "sell": "stand", "lean": "stand", "hid": "stand", "lurk": "stand", "linger": "stand", "loiter": "stand", "gather": "stand", "crouch": "stand", "squat": "rest", "fish": "stand", "lie": "sleep", "serv": "work", "walk": "patrol", "march": "patrol", "stroll": "patrol", "chas": "patrol", "run": "patrol", "eat": "drink", "feast": "drink"}
 SEATED = re.compile(r"\b(?:tables?|desks?|bars?|counters?|bench(?:es)?|chairs?|armchairs?|stools?|thrones?|pews?|couch(?:es)?|sofas?|beds?|saddles?)$", re.I)  # there one sits on something, and anywhere else on the ground
+ON_WHICH = re.compile(r"\b(?:the|an?|his|her|their|its)\s+(?P<what>[a-z-]+)\s*,?\s+(?P<how>on|in|at|under|behind|beside|before)\s+(?:which|whom)\s+$", re.I)
 REACH = {"near": 9, "around": 7, "round": 7, "in": 5, "by": 6, "before": 7}  # meters. For all else NEAR
 NEAR = 5
 WRITE = "Write that talk yourself, with write_conversation and speaker=\"{who}\"{more}"
@@ -253,6 +255,8 @@ def hears(wish, so_far=()):
                 continue  # "begs the player to find her son" is the quest, and nothing that she does besides
             if any(one.start < other.start and wish[other.end:hit.start()].strip().lower() in ("who", "that") for other in so_far if other.kind == "person" and other.end <= hit.start()):
                 continue  # "the teacher speaks to six pupils who sit at desks": it is they who sit
+            if re.search(r"\b(?:on|in|at|under|behind|beside|before)\s+which\s+(?:an?|the|two|three|his|her|their)\s[^,.;:!?\n]*$", wish[one.end:hit.start()], re.I):
+                continue  # "a merchant opens a chest, in which a sword lies": it isn't the merchant
             if re.search(doing.A_NOUN, wish[:hit.start()], re.I) or re.match(r"\s+of\b", wish[hit.end():]) and not re.search(r"(?:s|ing)$", hit[0], re.I) or any(other.start <= hit.start() < other.end for other in so_far if other.kind in ("person", "thing", "room")):
                 continue
             if re.fullmatch(demands.STANDS, hit[0], re.I) and any(other.kind == "person" and other.start > hit.start() and not wish[hit.end():other.start].strip() for other in so_far):
@@ -281,6 +285,8 @@ def hears(wish, so_far=()):
                     end = time.end()
             what, end = wish[hit.start():end] + before, mate.end if before else end
             what, begins = (f"{what}{(said := when(wish, hit.start()))[1]}", said[0])
+            if end == hit.end() and (which := ON_WHICH.search(wish[:one.start])) and not wish[one.end:hit.start()].strip():  # "the altar, on which a sailor lies"
+                what = f"{what} {which['how'].lower()} the {which['what']}"
             if lord:
                 what = AT_HIS_FEET.sub(f" beside {demands.the_one(lord)}", what)
             if (him := HIM.search(what)) and (other := next((other.words for other, _ in reversed(folk) if other.start < one.start and other.words != one.words and (other.many if isinstance(other, Demand) else 1) == 1), None)):
@@ -325,6 +331,8 @@ def act_of(verb):
         return "dead"
     if doing.shown(low):
         return doing.shown(low)
+    if re.fullmatch(r"l(?:ies?|ying)", low):  # its stem is too short for the list
+        return "sleep"
     if re.match(r"flutter|scurr", low):
         return "patrol"
     if re.match(r"graz|warm", low):
@@ -431,7 +439,10 @@ def is_near(place, entry, area, files, areas, told):
     those = [one for where, one in demands.meant(what, files, areas) if where == area and not is_same(one, entry)]
     x, y, _ = demands.spot(entry)
     if f"{area}.are" in files and doing.shore(re.sub(rf"^{demands.FIRST} ", "", what.lower()), [(creatures.called(one), 0, 0) for one in those]):  # and not the smith's water trough
-        if edge := plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()).shore(area):
+        plan, river = plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()), doing.RIVER.search(what)
+        if edge := plan.shore(area, what) if river else plan.shore(area):
+            if place["how"].lower() in ("in", "inside", "into") and plan.ground(area).wet(x, y):
+                return True
             return any(math.dist((x, y), spot) < NEAR + 5 for spot in edge)  # one spot for each corner of a tile, ten meters apart
     if re.search(r"(?:^|\s)(?:walls?|corners?)$", what, re.I) and names_nothing(what):
         those = [one for one in those if re.fullmatch(r"(?:\w+ )?(?:walls?|corners?)", creatures.called(one), re.I)]  # a wall map is no wall
@@ -479,6 +490,8 @@ def deed(demand, files, areas):
         words = re.sub(r"^guards? the ", "guard at the ", whom[1])
     elif whereto.DONE_BY.fullmatch(f" {words} ") and (room := re.search(r"\bin the [^\",.]+", demand.how)):  # "the armory is guarded by two guards"
         words = f"stand {room[0]}"
+    if re.fullmatch(r"\w+", words) and (place := re.search(rf'\b{words}( (?:on|in|at|under|behind|beside|before) the [\w-]+)"', demand.how)):  # of "on which a sailor lies" only the call says on what
+        words += place[1]
     words = doing.tied(doing.shaded(words), doing.is_beast(demand.about))
     row = doing.IN_A_ROW.search(words)
     words = f"{words[:row.start()]}{words[row.end():]}" if row else words
@@ -546,6 +559,9 @@ def deed(demand, files, areas):
             wrong.append(f"{name} does {' and '.join(sorted(its))}")
             continue
         near = is_between(amid["what"], entry, area, files, areas, told) if amid else is_near(place, entry, area, files, areas, told) if place and not wanted.startswith("*points") else True  # one points at what is far away
+        if near and wanted == "sleep" and place and place["how"].lower() in ("on", "upon", "across") and beside_the_slab(place["what"], has, area, files):
+            wrong.append(f"{name} lies on the ground beside it")
+            continue
         good, open_ = good + (near is True), open_ + (near is None)
         spots += [demands.spot(entry)[:2]] * (near is not False)
         if near is False:
@@ -557,6 +573,15 @@ def deed(demand, files, areas):
     if good + open_ >= many:
         return None
     return WRONG, "; ".join(dict.fromkeys([*filter(None, told), *[*dict.fromkeys(wrong)][:3]]))
+
+
+def beside_the_slab(what, has, area, files):
+    """Whether somebody who should lie on an altar or a table lies before it: there is one on which there is room, and they are no higher than the floor"""
+    if float(has.get("AU_UP") or 0) > 0.3:
+        return False
+    store = furniture.Store(tuple(bench.module_haks()) if hasattr(bench, "module_haks") else (), files)
+    those = [store.standing(one) for where, one in demands.meant(what, files, (area,)) if where == area]
+    return any(found and found[1] not in company.SAME["bed"] and company.upon(found[0]) for found in those)
 
 
 def stems(words):

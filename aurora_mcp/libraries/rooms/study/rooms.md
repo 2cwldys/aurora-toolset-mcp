@@ -20,6 +20,9 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 | *"Two statues beside the thrones, a gong in the corner"* | More in a room that is there, without moving the rest |
 | *"In the middle of the hall stands a statue"*, *"a barrel and a chest in the corner"*, *"hammocks along the wall"* | They stand there. If no room is left in the middle, they stand elsewhere in that hall, and the count says so |
 | *"On the left stands a cage, on the right three barrels"*, *"a banner at the left wall"* | Left and right as you see them when you come in and look to the far end of the room, where the throne or the altar is |
+| *"On the left is a kitchen, on the right a flooded chamber with nets"* | The rooms themselves lie on that side of the way in, and the nets are in the chamber |
+| *"The cellar is flooded"*, *"knee-deep water in the crypt"* | [Water stands on the floor](#water-on-the-floor) of that room, and people wade through it |
+| *"The Stone Lion is a tavern with a fireplace"* | A tavern with that name, and no lion in it |
 | *"Above the fireplace hangs a portrait"*, *"on the table lies a book"* | The place may come first or last in your sentence |
 | *"Beds in the guest rooms, a locked chest and a barrel in the storeroom"* | Each thing in the room you named for it, and the barrel doesn't block the chest |
 | *"A gym with two benches"*, *"a hallway"*, *"a prison cell"*, *"a hotel"*, *"a morgue"* | Other words for a room are understood: a training hall, a corridor, a jail, a tavern with beds, a crypt. The answer says how it was planned, so you can say what you would like otherwise |
@@ -88,6 +91,23 @@ The same words twice bring nothing twice: an agent that isn't sure whether its c
 *"To the right of the bed"* means beside the bed. Under the open sky nobody can tell where left is: name a thing that stands there, as in *"beside the well"*.
 
 **A corner has a side, too:** *"a statue of a lion stands in the left corner, a gong in the right corner"*.
+
+### Water on the floor
+
+<div align="center">
+<img src="../../../../docs/images/rooms_flooded.webp" alt="Two flooded places: a passage of a temple with clear green water over its floor, a broken wooden bridge and a red octopus in it, and a vault with four tombs that stand out of the water, two lizardfolk in golden scales behind them" width="100%">
+</div>
+
+*"A temple, half under water, a hall with six pillars, a kitchen on the left, a chamber on the right with nets and amphoras"*. The water is a clear sheet over the floor, as deep as you say it: *ankle-deep*, *knee-deep*, *waist-deep*, *half under water* or *a meter high*. One sees the floor through it, and what is taller stands out of it.
+
+| You say | What happens |
+|---|---|
+| *"A flooded chamber"*, *"the crypt is flooded"* | Only that room, up to the knee |
+| *"The passage is flooded with dark water"* | What lies between the rooms. *Dark*, *blue* or *sea* water hides what is below it, all other water is green and clear |
+| *"Waist-deep water in the kitchen"*, for one that stands there | It rises to that height, whatever it was before |
+| *"The kitchen shall be dry"* | It goes from that room, and stays in the others |
+
+The water stops nobody, and nobody drowns in it: it is there to be looked at. Caves, mines and sewers have pools of their own, so *"a cave with a lake"* still gets a real lake.
 
 ### A portrait behind the throne
 
@@ -204,6 +224,7 @@ new_area(name="The Sunken Crypt", tileset="tdc01", width=9, height=9, rooms="a c
 - The user's words go into `rooms` unchanged, but **leave people out**: they are `make_person`'s job.
 - Keep what the answer says: room numbers, middles, spots. `make_person` and `place` take them.
 - A line with `LEFT OVER` is something that did not happen. Tell the user.
+- Water: say it with the rooms, `rooms="a temple, a flooded chamber on the right"`, or later `furnish(area="Drowned Temple", what="waist-deep water", where="the passage")`. `what="dry"` takes it away.
 - What hangs behind or above a thing goes into the words of its room: `rooms="a throne room with a portrait of the old king behind the throne, a kitchen"`. In a later `furnish` the wall may be full: read `NOT as said`.
 - `furnish` keeps what has a script, a conversation or something in it, also with `anew=True`.
 - Outdoors, `furnish` needs a place: a spot or a thing to stand beside.

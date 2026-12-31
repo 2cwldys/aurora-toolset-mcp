@@ -160,6 +160,8 @@ class Settled(unittest.TestCase):
         """The cultists were asked to lie on the altar, the archers stood on "a big fire on a spit", the drummer "play", and High Priestess Nerissa was a dagger"""
         for wish, lines in (("Eleven cultists kneel before the altar, on which lies a bound sailor. High priestess Nerissa raises a crooked dagger.",
                              ["Eleven cultists kneel before the altar", "a bound sailor lies on the altar", "Nerissa: a high priestess raises a crooked dagger"]),
+                            ("Eleven cultists kneel before the altar, on which a bound sailor lies.", ["Eleven cultists kneel before the altar", "a bound sailor lies on the altar"]),
+                            ("Three monks stand around the bed, in which an old king lies.", ["Three monks stand around the bed", "an old king lies in the bed"]),
                             ("In the yard stands a cart, beside it sits a farmer.", ["a farmer sits beside the cart"]),
                             ("Two watchtowers with archers on them, a big fire with a boar on a spit.", ["two archers stand beside the watchtower"]),
                             ("A fiddler and a drummer play on the stage.", ["A fiddler plays on the stage", "a drummer plays on the stage"]),
@@ -167,6 +169,12 @@ class Settled(unittest.TestCase):
                             ("The sailor's brother Tom waits outside in a rowboat, he gives you 300 gold.", ["Tom: the brother waits outside in a rowboat, he gives you 300 gold"])):
             self.assertEqual(self.lines(wish), lines, wish)
         self.assertEqual([one.words for one in self.of("Eleven cultists kneel before the altar, on which lies a bound sailor.", "doing")], ["kneel before the altar"])
+
+    def test_clothes_that_are_washed_are_worn_by_nobody(self):
+        """ "Two women wash clothes in the river" asked for the clothes of everybody, and that they wash was heard by nobody"""
+        wish = "Two women wash clothes in the river."
+        self.assertEqual((self.of(wish, "looks"), [one.words for one in self.of(wish, "doing")]), ([], ["wash clothes in the river"]))
+        self.assertEqual([one.words for one in self.of("A merchant opens a chest, in which a sword lies.", "doing")], [])  # it isn't he who lies there
 
     def test_the_platform_they_play_on_is_made(self):
         """They played on no platform, and nobody said that there was none"""

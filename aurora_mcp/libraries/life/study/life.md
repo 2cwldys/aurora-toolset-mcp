@@ -38,6 +38,9 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"On the left two guards wait"*, *"a priest kneels on the right side of the chapel"* | A side of the room, as you see it when you come in and look to its far end |
 | *"In the corner sits an old man"*, *"on the bridge two guards wait"* | The place may come first |
 | *"Six guards stand in a row at the wall"* | Side by side on one line. The answer names whoever finds no room on it |
+| *"Eleven cultists kneel in a half circle before the altar"*, *"six soldiers sit in a circle around the campfire"* | A half circle or a whole one, all at the same distance, and all of them look at the middle |
+| *"A bound sailor lies on the altar"*, *"on the table lies a wounded man"* | On top of it, along its longer side, if it is flat and long enough. There is room for one |
+| *"Three frogs sit by the pond"*, *"two women wash clothes in the river"*, *"a boy stands in the stream"* | At the edge of the water, on dry ground. Whoever is said to stand *in* it does so where it is shallow: a stream is, a pond of the game is too deep, and the answer says so |
 | *"Three monks kneel there, and one of them holds a book"* | He kneels with the others and turns a page now and then. No hand of the game holds a book, so you read it above his head |
 | *"Four guards in plate stand at the gate. One of them wears a red cloak"* | He stands at the gate, too. *"One of them sleeps"* is one of the four as well |
 | *"The king is dead"*, *"a dead man lies in the street"* | He lies on his back, day and night, and says nothing. For the game he is alive, so a player can still attack him |
@@ -92,6 +95,12 @@ Whether it came out as you said is measured afterwards: whether they stand on on
 
 <div align="center">
 <img src="../../../../docs/images/life_feet.webp" alt="A king in purple on a golden throne: a servant stands before him and looks at him, a queen in a long red gown stands at his side, and a jester in many colors sits on the carpet beside them" width="85%">
+</div>
+
+*"Eleven hooded cultists kneel in a half circle before the altar, on which a bound sailor lies"* is enough for this:
+
+<div align="center">
+<img src="../../../../docs/images/life_altar.webp" alt="A temple hall with green water on its floor: eleven people in black hoods kneel in a half circle, before them somebody in a blue vest lies on a stone altar between two candles, a priest in brown and a man in a black coat stand beside it, and a golden statue rises behind" width="85%">
 </div>
 
 *"A cage stands in the prison, and three prisoners in rags sit in it"* puts them behind bars that one can look through:

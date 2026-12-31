@@ -28,13 +28,13 @@ class Grown(base.WithToolset):
 
     def test_what_is_made_of_a_tree_or_stands_under_one_is_no_tree(self):
         for words, shape in (("an oak chest", "chest"), ("a pine table", "table"), ("a birch bench", "bench"), ("a wooden bench under a tree", "bench"), ("a stone table in the shade of an old willow", "table"),
-                             ("a well beside a pine tree", "well"), ("a swing under the big tree", "swing"), ("a tree stump", "tree stump"), ("a barrel of apples", "barrel")):
+                             ("a well beside a pine tree", "well"), ("a swing under the big tree", "swing"), ("a tree stump", "tree stump"), ("a barrel of apples", "barrel"), ("a willow basket", "basket")):
             with self.subTest(words):
                 wish = maker.understood(words)
                 self.assertEqual(wish.shape, shape)
                 self.assertNotIn("tree", wish.unused)
         self.assertEqual(maker.understood("a wooden bench under an oak").trim, "")
-        for words in ("a willow basket", "a tree house", "a palm tree", "a coat tree", "a family tree", "a hedge maze", "a hedge witch"):
+        for words in ("a tree house", "a palm tree", "a coat tree", "a family tree", "a hedge maze", "a hedge witch"):
             with self.subTest(words), self.assertRaises(ValueError):
                 maker.understood(words)
 

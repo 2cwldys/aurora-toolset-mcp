@@ -1342,6 +1342,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"The altar, on which a bound sailor lies" left "on" with the cultists before it, and the sailor lay anywhere.** Only "on which lies a sailor" was known, with the verb in front.
+  `whoswho.WHICH_FIRST` puts the one form into the other before anybody reads the wish, and `deeds.ON_WHICH` gives the check the place: a word of its own such as "lies" says nothing about where. The
+  same words told of a sword in a chest that the merchant lies: whoever stands behind "in which" is the one who does it. Test: `test_settled.Settled.test_a_deed_belongs_to_who_does_it`.
 - **"The third is empty, harder from chamber to chamber, level 3 to 8": the level went into the third room** (`rooms.A_THING`): what a plan doesn't know is told with the room it was said of, and that
   was done with everything. Only things stand somewhere: "nets", "a star chart", "three gleebs", and no rule. Tests:
   `test_furnishing.Furnishing.test_only_a_thing_that_nobody_knows_belongs_to_the_room_before_it`, `test_levels.Sentences.test_one_room_of_a_place_that_gets_harder`.
@@ -2269,6 +2272,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **Frogs "by the pond" sat in the middle of the meadow, and an octopus "in the pond" stood beside them.** Only piers, quays and "the water" were known as the edge of the water, so "pond", "lake",
+  "river" and "stream" were left over. `doing.WATER` has them now, a river's bank is asked for by its name (an area may have a lake, too), and whoever is said to be IN it gets a spot that `Walk.wet`
+  calls wet. Measured in twelve tilesets: a stream is shallow enough to stand in, a pond nowhere is, and then the answer says so. Whoever fishes or washes "in the river" stays at its edge. Test:
+  `test_life.Places.test_by_the_pond_is_at_the_water_and_in_the_stream_in_it`.
+- **The bound sailor lay before the altar, under water, and the check said "there"** (`company.upon`, `deeds.beside_the_slab`): people lay down only on what is called a bed, and for all else "on"
+  meant "near". Now the shape of a thing says whether somebody has room on it: flat, at least a meter and a half long, between 0.3 and 1.6 m high. They lie along its longer side, in the middle, and an
+  altar has room for one. The check asks how high they lie. It was found by looking at a picture of a wish that our own list called done. Tests:
+  `test_life.Places.test_somebody_lies_on_the_altar_and_not_before_it`, `test_deeds.Deeds.test_who_lies_before_the_altar_does_not_lie_on_it`.
 - **"Something with tentacles" was a man called Something** (`nearest.said_plainly`): a wish may only describe a creature. "Something", "a beast", "a horror with tentacles" is read as "a tentacled
   beast" before anybody looks for a name. Once it is there it has that very name, so `wanted.spots` knows names of the palette with "with" in them. Tests:
   `test_nearest.Nearest.test_what_a_wish_only_describes`, `test_wanted.Wanted.test_a_creature_whose_name_tells_what_it_has`.
