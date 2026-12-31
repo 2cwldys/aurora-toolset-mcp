@@ -4478,7 +4478,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   rooms lie apart. A pattern that takes "are" off the end of words needs `\b` before it: "a square 40 m wide" lost its last three letters. Tests: `test_measures.py`.
 - **"A palace gate with two guards" was a door with guards for a pattern** (`doors/doorheard.py`): what goes on behind "with" was taken for a part of the door, up to the next comma, so nobody made the guards. People and
   things that stand by themselves (`STAND_THERE`) end the door now, but "with two bolts" and "with a lion's head" stay its own. Tests: `test_who_stands_at_a_gate_is_no_part_of_it`.
-- **"By the path" and "in the water" were heard by nobody** (`rooms/onground.py`): the thing stood anywhere, or `furnish` said that there is no room called "the river". The ground of an area knows its roads and
+- **"By the path" and "in the water" were heard by nobody** (`onground.py`): the thing stood anywhere, or `furnish` said that there is no room called "the river". The ground of an area knows its roads and
   streams as edges of tiles and its lakes as corners, so a place is measured from there now, and so is the check. The lakes of the game and the rivers as wide as one are too deep to stand in: then the thing stands at the
   shore, the answer says so, and the check of the wish says "wrong". Two things that go to one spot need two spots a little apart, else the second is taken for the first. Tests: `test_onground.py`.
 - **"The third is empty" was furnished like the others** (`rooms/emptied.py`): it says nothing by itself, only behind the sentence that counts the cells. It goes to the rooms of the first call as "the third cell is
@@ -4487,3 +4487,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   in the tileset Forest, which has a pit instead of water. Tests: `test_the_ground_and_what_is_none`, `test_a_lake_in_a_forest_has_water`.
 - **Somebody "in the Stone Lion Inn" was put into the village around it** (`rooms/sites.py`): the inn has its area, but where people are was only read from sentences that begin with a place. Tests:
   `test_who_is_in_a_house_with_a_name_is_put_into_it`.
+- **A bench "by the well" stood 8 m from it** (`onground.py`, `rooms/housing.py`): the well of a village is a tile and no object, so nobody found it, and "by" was no word for a place at all. Around such a building the
+  nearest spots are taken where somebody can stand, and the check measures from the middle of a well, but from the walls of a house. It was seen in a picture only: the check knew no "by the well" and said nothing. Tests:
+  `test_what_is_a_part_of_the_ground_has_a_beside_too`, `test_by_the_well_is_beside_it`.
+- **`make_thing` knew no path** (`jobs.py`): "an altar by the path" stood anywhere, "in the stream" too, and next_to="the path" placed nothing. The words become a spot before anybody else reads them, but not behind "a
+  painting of a boat". Tests: `test_the_words_become_a_spot`, `test_a_path_is_found_by_its_name`.

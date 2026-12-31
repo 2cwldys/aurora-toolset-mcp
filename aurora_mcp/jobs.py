@@ -46,6 +46,7 @@ import modeltext
 import moods
 import naming
 import ontop
+import onground
 import openair
 import outlines
 import palette
@@ -1804,9 +1805,9 @@ class Jobs:
         return [row for row in rows if row[0] in kin or row[0] in kin.values()]
 
     def finds(self, area, name):
-        """Whether next_to finds something by these words, see meant: what is called so, the building that a library knows by another name, or the edge of the water"""
+        """Whether next_to finds something by these words, see meant: what is called so, the building that a library knows by another name, the edge of the water, or that of a path"""
         return bool(self.called_so(area, name, [[n, thing] for n, thing in self.all_in(area)]) or WATERSIDE.fullmatch(name.strip()) and self.shore(area) or self.place_called(area, name)
-                    or whereto.IS_GREEN.fullmatch(name.strip()) and self.green(area))
+                    or onground.A_ROAD.fullmatch(name.strip()) and self.roadside(area) or whereto.IS_GREEN.fullmatch(name.strip()) and self.green(area))
 
     def is_outside(self, area):
         return f"{area}.are" in self.drv.check.files() and not self.land(area).set.interior
@@ -1845,6 +1846,24 @@ class Jobs:
         flows = [(x + 0.5, y) if side == "h" else (x, y + 0.5) for (x, y, side), what in land.edge.items() if FLOWS.search(what) or "water" in what.lower()]
         those = flows or shore if FLOWS.search(name) else shore or flows
         return [(TILE * x, TILE * y) for x, y in sorted(sorted(set(those)), key=lambda at: math.dist(at, middle))]
+
+    def roadside(self, area):
+        """Beside the paths of an area, in meters, what is nearest to its middle first: for "by the path". They cross the edges of tiles, so nothing there has a name"""
+        return onground.beside(self, area, onground.BY.search("by the path")) if self.is_outside(area) else []
+
+    def on_the_ground(self, area, sentence):
+        """"A statue in the stream" -> ("A statue at 75, 57", ""), and so by a path or a lake. For a lake, in which nobody can stand, a spot at its shore and what to say of that. As it was if nobody speaks of
+        such ground, if none is there, or if it is only on a picture"""
+        said = roomsense.unspoken(sentence)
+        hit = onground.IN.search(said) or onground.BY.search(said)
+        if not hit or not self.is_outside(area) or any(start <= hit.start() <= end + 1 for start, end in furniture.on_pictures(said)):
+            return sentence, ""
+        ground, inside, told = self.ground(area), hit.re is onground.IN, ""
+        free = lambda spots: next((spot for spot in spots if all(walk.away(thing, *spot) >= 1.5 for thing in ground.things)), None)
+        spot = free(onground.within(self, area) if inside else onground.beside(self, area, hit))
+        if not spot and inside and (spot := free(onground.beside(self, area, onground.BY.search("by the water")))):
+            told = f"NOT {hit['how'].strip()}: the water here is too deep to stand in, so it is at the shore"
+        return (f"{sentence[:hit.start()].rstrip()} at {spot[0]:g}, {spot[1]:g}{sentence[hit.end():]}", told) if spot else (sentence, "")
 
     def woods(self, area):
         """Where the trees begin, in meters, what is nearest to the middle of the area first: for "at the edge of the wood". A spot lies on open ground, two steps before a tile that shows trees.
@@ -1893,6 +1912,9 @@ class Jobs:
         if not hits and WATERSIDE.fullmatch(name.strip()) and (shore := self.shore(area, name)):
             self.notes.append(f"Nothing is called {name}, so the edge of the water was taken, ({shore[0][0]:.0f}, {shore[0][1]:.0f}) m")
             return *shore[0], 0, (-0.5, -0.5, 0.5, 0.5)
+        if not hits and onground.A_ROAD.fullmatch(name.strip()) and (side := self.roadside(area)):
+            self.notes.append(f"Nothing is called {name}, so the side of the road was taken, ({side[0][0]:.0f}, {side[0][1]:.0f}) m")
+            return *side[0], 0, (-0.5, -0.5, 0.5, 0.5)
         if not hits:
             every = sorted({n for n, _ in boxes if n})
             if len(every) > SOME:
