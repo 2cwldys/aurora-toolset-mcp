@@ -775,7 +775,8 @@ class Settled(unittest.TestCase):
                                        ("A village. Two women carry their baskets to the well.", "their baskets", "2 baskets", "the women"), ("A tavern. A maid carries a basket.", "a basket", "a basket", "the maid")):
             its = [one for one in self.of(wish, "thing") if one.words == words]
             self.assertEqual([one.how.split("\n")[0] for one in its], [f'make_thing(what="{what}", area="AREA", next_to="{who}")'], wish)
-        some = demands.in_order(self.of("A town. A maid with a bucket walks to the well."))
+        with mock.patch.object(fittings, "rows", lambda *_: [{"path": ["Park & Nature", "Well"], "resref": "plc_well", "tab": "Standard"}]):
+            some = demands.in_order(self.of("A town. A maid with a bucket walks to the well."))
         self.assertEqual([one.words for one in some if one.kind in ("thing", "person", "doing")][:3], ["the well", "A maid", "a bucket"])  # it can't stand beside her before she is there, and she walks to a well that nobody else had named
         for wish in ("A smithy. A smith with a hammer stands at the anvil.", "A cellar with a basket.", "A tavern. A maid with a red dress."):
             self.assertNotIn("next_to", "".join(self.hows(wish, "thing")), wish)

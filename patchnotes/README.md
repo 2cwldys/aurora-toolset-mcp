@@ -11,6 +11,15 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 690 | 2026-12-31 | [Models in .fbx and .obj, and a page to paint on](0690-models-in-fbx-and-obj-and-a-page-to-paint-on.md) |
+| 689 | 2026-12-31 | [Giant rats are rats, and gray braids are hair](0689-giant-rats-are-rats-and-gray-braids-are-hair.md) |
+| 688 | 2026-12-31 | [Statues of whom they should show, and a bridge that is broken](0688-statues-of-whom-they-should-show-and-a-bridge-that.md) |
+| 687 | 2026-12-31 | [Whoever asks for a thing wants to see it](0687-whoever-asks-for-a-thing-wants-to-see-it.md) |
+| 686 | 2026-12-31 | [The blade lies in a chest](0686-the-blade-lies-in-a-chest.md) |
+| 685 | 2026-12-31 | [In the second cell, and a hall 40 m long](0685-in-the-second-cell-and-a-hall-40-m-long.md) |
+| 684 | 2026-12-31 | [Houses of a village with somebody in them](0684-houses-of-a-village-with-somebody-in-them.md) |
+| 683 | 2026-12-31 | [By the road, by the well, in the river](0683-by-the-road-by-the-well-in-the-river.md) |
+| 682 | 2026-12-31 | [People practice with swords, and two who do something together both do it](0682-people-practice-with-swords-and-two-who-do-somethi.md) |
 | 681 | 2026-12-30 | [A library that breaks is named](0681-a-library-that-breaks-is-named.md) |
 | 680 | 2026-12-30 | [A palisade around the whole village](0680-a-palisade-around-the-whole-village.md) |
 | 679 | 2026-12-30 | [Horse, unicorn and dolphin, full vessels, and pillars in rows](0679-horse-unicorn-and-dolphin-full-vessels-and-pillars.md) |
