@@ -10,6 +10,7 @@ import enclosing
 import filled
 import footprint
 import furniture
+import madeof
 import maker
 import naming
 import recipes
@@ -555,12 +556,14 @@ def checks(demand, files, areas):
     if hit := BY_NAME.fullmatch(demand.words):
         have = sum(maker.understood(hit["what"]).shape == its for its in shapes_made(files, areas))
         return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many}")
+    own = {*madeof.named(demand.words).values()}
+    right = lambda one: not any(madeof.is_other(str(one.get("TemplateResRef", "")), what) for what in own)  # the game's chest is of wood, and no iron one
     if not (shapes := shapes_of(demand.words)):
         if not demand.how.startswith("make_thing(") or not (noun := re.sub(r"s$", "", demand.words.lower().split()[-1])):
             return None
-        have = sum(bool(re.search(rf"\b(?:may)?{re.escape(noun)}", creatures.called(one), re.I)) for area in areas for one in demands.opened(files[f"{area}.git"]).get("Placeable List") or ())
+        have = sum(bool(re.search(rf"\b(?:may)?{re.escape(noun)}", creatures.called(one), re.I)) for area in areas for one in demands.opened(files[f"{area}.git"]).get("Placeable List") or () if right(one))
         return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many}")
-    have = max(len(named(shape, files, areas)) for shape in shapes)
+    have = max(sum(map(right, named(shape, files, areas))) for shape in shapes)
     return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many}")
 
 

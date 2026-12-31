@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 692 | 2026-12-31 | [A hill to climb, and what stands on it](0692-a-hill-to-climb-and-what-stands-on-it.md) |
+| 691 | 2026-12-31 | [A stone bench is of stone](0691-a-stone-bench-is-of-stone.md) |
 | 690 | 2026-12-31 | [Models in .fbx and .obj, and a page to paint on](0690-models-in-fbx-and-obj-and-a-page-to-paint-on.md) |
 | 689 | 2026-12-31 | [Giant rats are rats, and gray braids are hair](0689-giant-rats-are-rats-and-gray-braids-are-hair.md) |
 | 688 | 2026-12-31 | [Statues of whom they should show, and a bridge that is broken](0688-statues-of-whom-they-should-show-and-a-bridge-that.md) |

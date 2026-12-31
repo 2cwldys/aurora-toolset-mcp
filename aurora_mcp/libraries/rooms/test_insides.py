@@ -126,10 +126,33 @@ def deep():
     return made, {f"tdeep_{n}": grid for n, grid in enumerate(maps)}, slopes
 
 
+def downs(road):
+    """Outside: grass on two heights between trees, with a tower -> (the tileset, {model: its walk map}). road: all of its slopes are cliffs, but one with a road leads up"""
+    tiles, maps, name = [], [], "troad" if road else "tdown"
+    def add(corners, edges=("",) * 4, doors=(), climbs=False):
+        flat = ground(["Floor" if c != "Trees" else c for c in corners], ("",) * 4)
+        lift = {(x + a, y + b) for c, (x, y) in zip(corners, QUARTERS) if c == "Grass 1" for a in range(5) for b in range(5)}
+        tiles.append((corners, edges, [*doors]))
+        maps.append(tuple(None if z is None else 5 * (9 - n // 10) / 9 if climbs else 5.0 if (n % 10, n // 10) in lift else 0.0 for n, z in enumerate(flat)))
+    slope = ("Grass", "Grass", "Grass 1", "Grass 1")  # its foot is in the north
+    for corners in [c for c in itertools.product(("Trees", "Grass", "Grass 1"), repeat=4) if not {"Trees", "Grass 1"} <= {*c} and {*c} != {"Grass 1"} and min(c[n:] + c[:n] for n in range(4)) == c]:
+        add(corners, climbs=corners == slope and not road)
+    if road:
+        for many in range(1, 5):
+            for those in itertools.combinations(range(4), many):
+                add(("Grass",) * 4, tuple("Road" if side in those else "" for side in range(4)))
+        add(slope, ("Road", "", "Road", ""), climbs=True)
+    add(("Grass",) * 4, doors=[(0, -5, 0, 0)])
+    return pretend(name, tiles, [("Tower", len(tiles) - 1)], ("Trees", "Grass"), ("Road",) if road else (), False, 5), {f"{name}_{n}": grid for n, grid in enumerate(maps)}
+
+
 CAVE, MAPS, FALLEN = cave()
 MEADOW = meadow()
 DEEP, more, SLOPES = deep()
 SETS = {"tcave": CAVE, "tdm01": CAVE, "tin01": CAVE, "tmead": MEADOW, "tdeep": DEEP}
+for road in (False, True):
+    made, more_maps = downs(road)
+    SETS[made.file], MAPS = made, MAPS | more_maps
 MAPS |= {f"tmead_{n}": (0.0,) * 100 for n in range(4)} | more
 
 
@@ -566,6 +589,40 @@ class Insides(unittest.TestCase):
             self.assertEqual((re.findall("ledge|Not understood", told)), [])
         self.assertIn("A ledge", "\n".join(self.planned("the underdark with three caverns", 12, 12, base="tdeep")[2]))  # such areas have them unless it was said
         self.assertIn("No room for: a ledge, this tileset has no slope to walk up", "\n".join(self.planned("a cave with four chambers, a ledge")[2]))
+
+    def on_foot(self, plan, area):
+        """(the corners of the hills, whether one gets onto each spot of them from the largest part of the land)"""
+        land, base = plan.land(area), plan.tileset(area)
+        top = {spot for spot, (_, high) in land.corner.items() if high}
+        walked = tilesense.Ground(tilesense.tiles_of(plan.drv.check.files()[f"{area}.are"], base)[0], base, *land.size)
+        above = lambda x, y: all((x + a, y + b) in top for a in (0, 1) for b in (0, 1))
+        return top, {walked.part[spot] for spot in walked.part if above(spot[0] // 10, spot[1] // 10)} == {walked.sizes.index(max(walked.sizes))}
+
+    def test_a_hill_is_climbed_and_the_tower_stands_on_it(self):
+        """"A tower on a hill" was a tower on flat ground: the clearings were too small for a hill, and in most countries only a road leads up"""
+        for base in ("tdown", "troad"):
+            for words, size, hills in (("a hill", 8, 1), ("a hill", 12, 1), ("a hill, a tower", 12, 1), ("a hill, a tower at its foot", 12, 1), ("two hills", 16, 2)):
+                with self.subTest(base=base, words=words, size=size):
+                    plan, area, said = self.planned(words, size, size, base=base)
+                    told, (top, reached) = "\n".join(said), self.on_foot(plan, area)
+                    self.assertEqual((told.count("The slope to walk up"), "No room for" in told, reached), (hills, False, True))
+                    houses = [tuple(tile) for one in plan.standing(area) for tile in one["covers"]]
+                    self.assertEqual(len(houses), "tower" in words)
+                    self.assertEqual({(x + a, y + b) in top for x, y in houses for a in (0, 1) for b in (0, 1)}, {"foot" not in words} if houses else set())
+
+    def test_a_house_that_comes_after_the_plan_stands_on_the_hill_as_well(self):
+        import hamlet
+        for base in ("tdown", "troad"):
+            for words, up in (("a hill, a watchtower", True), ("a hill, a village, a watchtower at its foot", False), ("a wood, a watchtower", False)):  # nobody speaks of a hill there
+                with self.subTest(base=base, words=words):
+                    plan, area, _ = self.planned("a hill, a house", 12, 12, base=base)  # it has no house
+                    self.assertEqual(plan.standing(area), [])
+                    with mock.patch.object(hamlet, "beside_bridges", lambda *those: ["elsewhere"]):
+                        told = "\n".join(hamlet.built(plan, area, words))
+                    top, reached = self.on_foot(plan, area)
+                    houses = [tuple(tile) for one in plan.standing(area) for tile in one["covers"]]
+                    self.assertEqual((len(houses), "elsewhere" in told, reached), (int(up), not up, True))
+                    self.assertTrue(all((x + a, y + b) in top for x, y in houses for a in (0, 1) for b in (0, 1)))
 
     def test_a_height_nobody_can_climb_is_told_with_its_cure(self):
         plan = Pretend()

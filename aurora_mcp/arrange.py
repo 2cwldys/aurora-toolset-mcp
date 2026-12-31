@@ -6,6 +6,7 @@ import math
 from typing import NamedTuple
 
 import furniture
+import madeof
 from space import STEP, WAYS, degrees
 
 DOOR_WIDE, DOOR_DEEP = 1.5, 2.6  # meters to each side of the middle of a doorway, and before it, that stay free
@@ -239,6 +240,7 @@ class Layout:
         self.reach = set()  # the cells before what is opened
         self.walked = Walked(room)
         self.guards, self.refused = False, False  # guards: nothing new may cut off a part of the room, see closes. refused: that kept something from its spot
+        self.stuff = {}  # {role: what it shall be made of}, see madeof.py
         self.in_rows, self.rowed = {}, {}  # {role: (how many, how many rows)} that shall stand so, and {role: how many} the room has set already
         self.had, self.only, self.own = [], [], 0  # had: those of there that are what was asked for, only: [({role}, how many)], the numbers that were said, own: so many tables of the tileset have seats now
         for x, y, wide in busy:
@@ -421,7 +423,8 @@ class Layout:
 
     # ---- pieces ----------------------------------------------------------------------------------------
     def piece(self, role, number=None):
-        return self.store(*furniture.pick(role, self.style, self.deal, number))
+        its = {role: {"*": those}} if (those := role in self.stuff and madeof.pieces(role, self.stuff[role], self.style)) else None  # "a stone bench"
+        return self.store(*furniture.pick(role, self.style, self.deal, number, its))
 
     def left(self, role):
         """How many more of these may come before a number is reached that somebody said"""

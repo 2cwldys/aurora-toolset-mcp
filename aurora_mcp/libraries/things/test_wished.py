@@ -12,6 +12,8 @@ from nwn import gff
 
 import creatures
 import demands
+import furniture
+import madeof
 import shelf
 
 shelf.load()
@@ -45,6 +47,13 @@ class Wished(unittest.TestCase):
                                   ("A stone lies there.", "A stone", 1), ("A stone marks the grave.", "A stone", 1), ("A stone, 2 m high, stands there.", "A stone", 1), ("a stone in the ground", "a stone", 1), ("Three stones lie there.", "Three stones", 3)):
             self.assertEqual([(one.words, one.many) for one in demands.heard(wish) if one.kind == "thing" and not one.about], [(words, many)], wish)
             self.assertIn(f'make_thing(what="{words}', next(one.how for one in demands.heard(wish) if one.kind == "thing"), wish)
+
+    def test_furnish_leaves_only_what_has_a_shape(self):
+        """furnish refuses "an iron chest" and names make_thing. What make_thing can't make either, furnish keeps: or both had sent the user to the other one"""
+        for role in furniture.ROLES:
+            if any(madeof.lacks(role, what) for what in madeof.SAID):
+                for what in ("a stone", "an iron", "a golden"):
+                    self.assertTrue(maker.understood(f"{what} {role}").shape, role)
 
     def test_a_building_of_stone_is_left_to_who_builds_it(self):
         """Whoever builds "a stone tower" steps back if somebody hears a thing in the same words"""

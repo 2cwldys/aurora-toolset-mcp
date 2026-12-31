@@ -74,6 +74,19 @@ class Fittings(unittest.TestCase):
                                       ("A black stone lies there.", "A black stone", 1), ("A black stone blocks the way.", "A black stone", 1), ("Six stone blocks lie there.", "Six stone blocks", 6)):
                 self.assertEqual([one[:3] for one in self.heard(wish)], [(words, "thing", many)], wish)
 
+    def test_a_wooden_chest_is_no_iron_one(self):
+        """The game has none of iron, and the check took any chest for it"""
+        call = lambda wish: next(one.how for one in demands.heard(wish) if one.kind == "thing").split("(")[0]
+        self.assertEqual([call(wish) for wish in ("An iron chest stands there.", "A chest made of iron stands there.", "A stone bench stands there.", "A wooden chest stands there.")], ["make_thing", "make_thing", "furnish", "furnish"])
+        def piece(role, code):
+            one = thing(role, 5, 5, name=role)
+            one["TemplateResRef"] = gff.ResRef(code)
+            return one
+        for wish, code, state in (("An iron chest stands there.", "plc_chest1", WRONG), ("An iron chest stands there.", "iron_chest", THERE), ("A chest made of iron stands there.", "plc_chest1", WRONG), ("A wooden chest stands there.", "plc_chest1", THERE),
+                                  ("A chest stands there.", "plc_chest1", THERE)):
+            self.assertEqual([state for _, state in self.states(wish, area(piece("chest", code)))], [state], (wish, code))
+        self.assertEqual([state for _, state in self.states("A stone bench stands there.", area(piece("bench", "plc_bench"), piece("bench", "nw_plc_dwarfbnch")))], [THERE])
+
     def test_rooms_and_their_things_in_the_users_words(self):
         self.assertEqual(self.heard("Make a dining hall in a castle interior, with two long tables, many candles and food on the table"),
                          [("a dining hall", "room", 1, ""), ("a castle interior", "area", 1, ""), ("two long tables", "thing", 2, ""), ("many candles", "thing", 5, ""), ("food", "thing", 1, ""), ("on the table", "thing", 1, "food")])
@@ -187,7 +200,7 @@ class Fittings(unittest.TestCase):
         for who in ("the judge", "Harrow"):
             said = [(one.words, one.about) for one in fittings.hears(f"Judge Harrow sits there. A painting of a queen hangs behind {who}.", (judge,))]
             self.assertEqual(said, [("A painting", ""), ("of a queen", "A painting"), (f"behind {who}", "A painting")])
-        self.assertEqual(calls("Two statues of white marble stand at the door")[0][:2], ("Two statues", ""))
+        self.assertEqual(calls("Two statues of white marble stand at the door")[0][:2], ("Two statues of white marble", ""))
         self.assertEqual(calls("a statue of a dragon stands in the left corner"), [("a statue", "", "a statue of a dragon in the left corner"), ("of a dragon", "a statue", "a statue of a dragon in the left corner"), ("in the left corner", "a statue", "")])
 
     def test_a_statue_that_has_a_shape_is_made(self):

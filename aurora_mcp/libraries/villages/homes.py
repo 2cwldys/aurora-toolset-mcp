@@ -18,7 +18,7 @@ TOWN = r"villages?|towns?|cit(?:y|ies)|hamlets?|settlements?|ports?|harbou?rs?"
 MORE = r"smith(?:y|ies)|warehouses?|shops?|stores?|bakery|lighthouses?|guild ?halls?|boat ?houses?|boats?|ships?|town ?halls?|libraries|library|school|towers?|gatehouses?"
 FEW = r"fields?|gardens?|crops?|camps?|graves?|carts?|wagons?|caravans?|crypts?|tombs?|stalls?|wells?|fountains?|homes?|footbridges?|grottos?|bazaars?|encampments?|garrisons?"  # these can be things or rooms as well, and others hear them
 OF_MARKET = r"halls?|squares?|gates?|tents?|cross(?:es)?|carts?|wagons?|streets?|roads?|days?|towers?"  # "two market halls" are two halls, and were "two market" as well
-HOUSES = re.compile(rf"\b(?!(?:{FEW})\b)(?!(?:(?<=\bto )|(?<=\bcan )|(?<=\bmay )|(?<=\bcould ))store\b)(?!market\s+(?:{OF_MARKET})\b)(?:{'|'.join(same.pattern[5:-5].replace('|', 's?|') + 's?' for same in hamlet.SAME)}|{MORE})\b(?!['’]|\s+(?:interior|inside|door|gates?|yard|keeper|table|bell|stalls?|stands?|booths?|{TOWN})\b)", re.I)
+HOUSES = re.compile(rf"\b(?!(?:{FEW})\b)(?!(?:(?<=\bto )|(?<=\bcan )|(?<=\bmay )|(?<=\bcould ))store\b)(?!market\s+(?:{OF_MARKET})\b)(?:{'|'.join(same.pattern[5:-5].replace('|', 's?|') + 's?' for same in hamlet.SAME[:-1])}|{MORE})\b(?!['’]|\s+(?:interior|inside|door|gates?|yard|keeper|table|bell|stalls?|stands?|booths?|{TOWN})\b)", re.I)
 SIGNED = r"warehouse|shop|store|bakery|library|school"
 OTHERS = re.compile(r"\b(?:wells?|fountains?|gardens?|fields?|graveyards?|camps?)\b(?!['’])", re.I)  # where nobody knows a thing of that name, it can still be a part of the ground
 # words for the ground: what the terrains and the crossings of a tileset are called then
@@ -160,7 +160,7 @@ def checks(demand, files, areas):
             good = any(re.search(said, str(name).lower()) for land in lands for name in (*("water" if corner in terrain.wet(land.set) else corner for corner, _ in land.corner.values()), *land.edge.values()))
         good = good or bool(demands.meant(hit[0], files, areas)) or bool(re.match("quay|dock|whar", hit[0])) and any(map(is_quay, lands))
         return ((WRONG, "it is still there") if good else (THERE, "")) if demand.many == 0 else (THERE, "") if good else (MISSING, "the ground has none")
-    if demand.kind == "room" and outside and (hit := HOUSES.search(low) or OTHERS.search(low)):
+    if demand.kind == "room" and outside and (hit := HOUSES.search(low) or OTHERS.search(low) or re.search(r"\bcastles?$", low)):  # that is only heard where it stands on a hill
         have = sum(bool(one.get("Building")) for _, one in demands.meant(hit[0], files, areas)) or signs(furniture.one_of(hit[0]), files, outside)
         if furniture.one_of(hit[0].lower()) == "camp":  # it is no building: a fire with something to sleep on or under beside it
             its = [(demands.spot(one)[:2], f"{creatures.called(one)} {one.get('TemplateResRef', '')} {furniture.ROLE_OF.get(str(one.get('TemplateResRef', '')).lower(), '')}".lower()) for area in outside for one in demands.opened(files[f"{area}.git"]).get("Placeable List", ())]

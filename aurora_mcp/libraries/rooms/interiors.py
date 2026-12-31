@@ -8,6 +8,7 @@ import zlib
 
 import furniture
 import leftright
+import madeof
 import openair
 import space
 import whereto
@@ -739,8 +740,10 @@ def wished(words, rows=()):
             its = in_palette(part[:at.start()], rows)
             more = {**its, **more}
             lost += [part[:at.start()]] * (not its)
+        made = dict(madeof.left_over(part))  # "an iron chest": the game's are of wood, and make_thing makes one
         each = next((many for role, many, _ in reversed(asks) if role in TABLES), 1) if re.search(r"\beach\b(?! (?:side|end|corner|wall))|\bat each\b", part) else 1  # "two tables with four chairs each"
-        asks += [(ask.role, wanted(ask, each if ask.role in furniture.SEATS else 1), ask.where or f"beside {ask.role}" * bool(re.search(r"\b(?:another|second)\b", ask.before))) for ask in furniture.asked(part, more) if not (of_animals and ask.role == "market stall")]
+        asks += [(ask.role, wanted(ask, each if ask.role in furniture.SEATS else 1), ask.where or f"beside {ask.role}" * bool(re.search(r"\b(?:another|second)\b", ask.before))) for ask in furniture.asked(part, more) if not (of_animals and ask.role == "market stall") and ask.role not in made]
+        lost += made.values()
     for role in dict.fromkeys(role for role, *_ in asks if role not in (*furniture.SEATS, *ON_TOP)):  # "two bakery stalls and a stall with bread" are three
         if len(its := [ask for ask in asks if ask[0] == role and ask[1] and not ask[2]]) > 1:
             asks = [(role, type(its[0][1])(sum(many for _, many, _ in its)), "") if ask is its[0] else ask for ask in asks if ask is its[0] or not any(ask is one for one in its)]
@@ -759,14 +762,15 @@ def sitting(asks):
     return out
 
 
-def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=None, seed="", asks=(), recipe=None, there=(), busy=(), none=(), at=None, names=None, him=None):
+def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=None, seed="", asks=(), recipe=None, there=(), busy=(), none=(), at=None, names=None, him=None, stuff=None):
     """-> the Layout of a furnished room, or None if there is no recipe for these words. ground: a Walk of the area, tiles: those of the room, doors: [(x, y)] of the area,
     first: a spot that people come from. name, mood: of the area, they tell the style where the words of the room don't. asks: [(role, how many, where)] that shall be in it, 0: not.
     recipe: another one than the words ask for, False: none. there, busy: see Layout. none: the kinds that it brings none of. at: (x, y) where
-    what is asked for shall stand, for whoever names a spot means it. names: of what stands there, for a place under the open sky, see openair.Scene. him: the Thing for whoever is "somebody" in asks. Its .missing are those that found no place, its .kind says what it is"""
+    what is asked for shall stand, for whoever names a spot means it. names: of what stands there, for a place under the open sky, see openair.Scene. him: the Thing for whoever is "somebody" in asks. stuff: {role: what it shall be made of}, else the words tell it. Its .missing are those that found no place, its .kind says what it is"""
     recipe, room = recipe_of(words) if recipe is None else recipe, space.Room(space.Space(ground), tiles, doors, first)
     if not (recipe or asks) or len(room.high) < 100:
         return None
+    none = [*none, *dict(madeof.left_over(words))]  # "a throne room with a throne of ice": that one is made, and there is no second one
     if names is not None:
         openair.opened(room, doors)
     there = [thing for thing in there if cells(thing.x, thing.y, thing.piece.wide + 1, thing.piece.deep + 1, thing.turn) & room.high.keys()]  # not the throne of another room
@@ -782,6 +786,7 @@ def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=Non
         layout.ways_to(("altar", "throne"))
         layout.in_rows = {role: (many, int(where.split()[1])) for role, many, where in asks if where.startswith("rows ") and many}
         layout.guests, layout.only, layout.at, layout.him, layout.strayed, layout.tight, layout.cut = guests, [*said.values()], at and layout.frame.of(*at), him, [], [], []
+        layout.stuff = {role: what for role, what in (madeof.named(words) if stuff is None else stuff).items() if madeof.pieces(role, what)}
         layout.doors, layout.asked = doors, {role for role, many, _ in asks if many}
         layout.sky = None if names is None else openair.Scene(layout, names)
         for role, many, where in ahead:  # what found no place, or not enough of them, comes first in the second try
@@ -796,7 +801,7 @@ def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=Non
             layout.only = [*said.values()]
         layout.missing, layout.kind = [], recipe.__name__.replace("_", " ") if recipe else "room"
         for role, many, where in asks:
-            have = sum(thing.role in (said[role][0] if role in said else (role, *furniture.ALIKE.get(role, ()))) for thing in layout.new) + layout.own * (role == "table")
+            have = sum(thing.role in (said[role][0] if role in said else (role, *furniture.ALIKE.get(role, ()))) and not madeof.is_other(thing.piece.code, layout.stuff.get(role, "")) for thing in layout.new) + layout.own * (role == "table" and role not in layout.stuff)  # a tavern has tables of its own, and none of stone
             if many and (have < many or where and not ahead) and not tableless(layout, role, where):
                 have += asked_for(layout, role, max(many - have, many if where else 0), where)
             if have < many:

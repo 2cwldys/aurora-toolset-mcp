@@ -27,6 +27,7 @@ That sentence made all of it: the mill and the houses in places where they fit, 
 | *"By the well an old man sleeps, and a boy hides behind a haystack"* | [The well and the haystack come, too](#a-square-and-what-people-stand-at) |
 | *"A palisade runs around the village"*, *"a low wall around the farm"* | [It closes all of it in](#a-palisade-around-all-of-it), and leaves every road open |
 | *"The same, another plan"* | A different arrangement of the same words |
+| *"A castle on a hill"*, *"a village at the foot of a hill"* | [The hill comes with it](#a-hill-and-what-stands-on-it), and one can walk up |
 | *"Raise the north corner to a hill and lead a road up to it"* | Exactly that, checked tile by tile |
 | *"Make it larger, four more tiles to the east, for a harbor"* | The old village stays where it is and new land joins it |
 | *"Where could a cave mouth go?"* | Every tile and turn where it fits |
@@ -113,6 +114,20 @@ By hand it is one call for each door. Any house will do for a smithy, so say *an
 new_area(name="Smithy", inside_of="Village > any house")
 ```
 
+### A hill, and what stands on it
+
+<div align="center">
+<img src="../../docs/images/areas_hill.webp" alt="Two areas from above. On the left a castle with round towers on a steep green rock in a clearing. On the right four timbered houses on flat ground around a hill with a cliff of brown rock, and a road that leads up through the cliff" width="100%">
+</div>
+
+> *"A castle on a hill."* · *"A village at the foot of a hill."*
+
+What you name comes to stand where you say: a tower, a hut, a graveyard or a village on top, or below at the foot. The hill can always be climbed. In some tilesets its sides are gentle, in others they are cliffs, and there a road leads up.
+
+*"A hut on a hill. Inside are shelves and a bed"* makes the hill, the hut on it, and the room behind its door.
+
+A castle needs a tileset that has one for a hill. If you name none, that one is chosen, and *"in the snow"* gives you the castle in winter.
+
 ### A palisade around all of it
 
 <div align="center">
@@ -134,7 +149,7 @@ The tileset decides what can lie side by side. If a step can't be done, **nothin
 | The same tile lies beside itself many times | Ask for *"a varied look"* |
 | Somebody cannot be placed | Creatures can't stand in trees or deep water. They are moved to the nearest free spot, and you hear of it |
 | `No room for: Lodge` | Everything else found its place, and only what stands in this line is missing. A building keeps off roads and bridges: name a larger size, or fewer houses |
-| A hill you named did not come | A sentence plans rooms, buildings, roads and water. Ask for heights as a step: *"raise the north side"* |
+| `No room for: a ledge` | The hill found no place between the wood, the road and the water. Name a larger size: a hill with a tower on it needs 10 x 10 tiles, and one with a road beside it 12 x 12. Or ask for it as a step: *"raise the north side"* |
 | `LEFT OVER: 'mountain'` | This tileset has no mountains, or no snow, or no desert. Ask which one has them |
 | `Water: 12 corners instead of a stream` | This tileset has no streams, so there is a pond |
 

@@ -5,6 +5,7 @@ import re
 import unicodedata
 
 import furniture
+import madeof
 import naming
 import outlines
 import shelf
@@ -71,6 +72,8 @@ def suited(what, style="plain", inside=True):
         other = next((code for code, names in ELSEWHERE.items() if re.fullmatch(rf"(?:(?:an?|the|one|old|small|large|big|simple|plain) )*(?:{names})(?: \d+)?", text)), "")
         if role and not (other and not inside and role in OUTSIDE):
             own = furniture.style_of(what)
+            if codes := madeof.pieces(role, madeof.named(what).get(role, ""), own if own != "plain" else style):  # "a stone bench"
+                return codes[0].partition("@")[0]
             return furniture.pick(role, own if own != "plain" else style, None, 0)[0]
         if other:
             return other

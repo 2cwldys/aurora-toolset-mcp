@@ -8,6 +8,7 @@ import furniture
 import housing
 import interiors
 import leftright
+import madeof
 import measures
 import naming
 import onground
@@ -139,6 +140,8 @@ def hears(wish, so_far=()):
         if EVENT.match(wish, end) or re.search(r"\bstands?$", wish[start:end], re.I) and re.match(rf"\s+(?:an?|the|his|her|their|its|{demands.NUMBER.pattern})\s", wish[end:], re.I):  # "at his side stands a queen" sells nothing
             continue
         begin, one = demands.whole(wish, start), furniture.one_of(wish[start:end].lower())
+        if (of := madeof.BEHIND.match(wish, end)) and madeof.named(wish[start:of.end()]):  # "a chest made of iron"
+            end = of.end()
         if begin == start and (of := OF_IT.search(wish[:start])):  # "Stone benches stand in a park"
             begin = of.start()
         if not free(begin, end):
@@ -179,6 +182,8 @@ def hears(wish, so_far=()):
         ways = [f'furnish(area="AREA", what="{both}")', *([f'furnish(area="AREA", what="{what}")'] if at else []), f'make_thing(what="{several}{both}", area="AREA")']  # in the middle there may be no room left
         if any(role in ("statue", "great statue") for _, _, role in furniture.spans(words.lower())) and our_statue(wish[begin:jug or (shows.end() if shows else end)] + (statue_with(wish, shows.end() if shows else end) if not jug else "")):
             ways = [ways[-1], *([f'make_thing(what="{what}", area="AREA")'] if at else []), *ways[:-1]]
+        elif madeof.left_over(words):  # "an iron chest": the game's are of wood
+            ways = [f'make_thing(what="{several}{one}", area="AREA")' for one in dict.fromkeys((both, what))]
         out.append(Demand(words, "thing", 0 if no else demands.number(words, wish[start:end].lower()), start=begin, how="" if no else "\n".join(ways)))
         if shows:
             its = wish[shows.start():jug or shows.end()].strip()
@@ -372,8 +377,12 @@ def thing_checked(demand, plan, files, areas):
         good = any(area == where and item.entry is not one.entry and (at_the_back(item, one, plan, area) if how == "behind" and ("XOrientation" in one.entry or "Bearing" in one.entry) and item.roles & {*interiors.HANGING} else (onground.from_building(one.entry, item.at) if one.entry.get("Building") else math.dist(item.at, one.at)) <= most) and (how not in ("on", "upon") or item.up > one.up + 0.2) for area, item in there for where, one in others)
         return (THERE, "") if good else (WRONG, "it stands somewhere else")
     wanted = demands.LEAVE_OUT.sub("", re.sub(r"^(?:no|without(?: any)?)\s+", "", demand.words, flags=re.I))
-    its = items_like(wanted)
-    there = [entry for _, entry in demands.meant(wanted, files, areas) if "FirstName" not in entry and "Floor" not in entry] if its else []  # a well can be a part of the ground, which others know
+    plain = wanted[:hit.start()] if (hit := madeof.BEHIND.search(wanted)) and madeof.named(wanted) else wanted  # "a bench made of stone" is a bench, and no stone
+    its = items_like(plain)
+    there = [entry for _, entry in demands.meant(plain, files, areas) if "FirstName" not in entry and "Floor" not in entry] if its else []  # a well can be a part of the ground, which others know
+    own = {what for what in madeof.named(wanted).values()}
+    other = next((its for entry in there for what in own if (its := madeof.is_other(str(entry.get("TemplateResRef", "")), what))), "")
+    there = [entry for entry in there if not any(madeof.is_other(str(entry.get("TemplateResRef", "")), what) for what in own)]
     have = sum(not statuary.only_by_name(entry, wanted) for entry in there)
     if demand.many == 0:
         return (WRONG, f"{have} still there") if have else (THERE, "")
@@ -381,6 +390,8 @@ def thing_checked(demand, plan, files, areas):
         return THERE, ""
     if any(plan.tileset(area).interior and any(its_name(roomsense.ready(plan.land(area), tiles), wanted) for tiles in roomsense.found(plan.land(area)).values()) for area in areas):
         return None  # a ready-made room may hold it: that is a part of its tile, and no file lists it
+    if other:
+        return WRONG, f"{'the others are' if have else 'it is'} of {other}, not of {next(iter(own))}"
     return MISSING, f"only {have} of {demand.many}" if have else "nothing there is one" if not there else "a statue is there, and it shows somebody else"
 
 

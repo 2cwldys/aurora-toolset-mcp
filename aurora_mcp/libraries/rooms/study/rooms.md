@@ -26,6 +26,7 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 | *"Above the fireplace hangs a portrait"*, *"on the table lies a book"* | The place may come first or last in your sentence |
 | *"Beds in the guest rooms, a locked chest and a barrel in the storeroom"* | Each thing in the room you named for it, and the barrel doesn't block the chest |
 | *"A gym with two benches"*, *"a hallway"*, *"a prison cell"*, *"a hotel"*, *"a morgue"* | Other words for a room are understood: a training hall, a corridor, a jail, a tavern with beds, a crypt. The answer says how it was planned, so you can say what you would like otherwise |
+| *"A tavern with a stone table"*, *"a park with stone benches"* | They are of stone. The same goes for wood, iron and gold, and what the game doesn't have in it, such as *an iron chest*, [is made for you](../../things/study/own_things.md) |
 | *"A poor bedroom, clear it first"* | The plain furniture goes and new comes |
 | *"A garden with an arch of roses, two benches and a long table"* | A place under the open sky with a middle: the arch at its far end, the benches before it, the table aside |
 | *"A stone bridge over a deep gorge, a camp, on the other side a ruined watchtower"* | A gorge from one edge of the area to the other, and the bridge is the only way across |
