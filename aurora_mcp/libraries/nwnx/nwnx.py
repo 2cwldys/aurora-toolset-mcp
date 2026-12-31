@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import allowed
+import anvil
 import outside
 import release
 from module_check import without_comments
@@ -536,7 +537,8 @@ def brought(source, target):
 
 def prepare(module, text):
     """Writes the folder of a server -> (folder, what to say). What players made on it, passwords and settings that somebody changed there stay"""
-    wishes, secrets, asked, said, rest = understood(text)
+    with_anvil, no_anvil = anvil.WANTED.search(text), anvil.WITHOUT.search(text)
+    wishes, secrets, asked, said, rest = understood(anvil.WITHOUT.sub(" ", text) if no_anvil else anvil.WANTED.sub(" ", text))
     for value in (*wishes.values(), *secrets.values()):
         quoted(value)
     parcel = release.Parcel(module)
@@ -546,6 +548,9 @@ def prepare(module, text):
     uses, home, lib = Uses(parcel.files), folder / "home", library()
     kept, extra = read_settings(folder / "server.env")
     extra = list(dict.fromkeys([*extra, *asked]))
+    of_anvil = anvil.Server() if not no_anvil and (with_anvil or anvil.SIGN in kept) else None  # who chose it once keeps it until they say otherwise
+    kept = kept if of_anvil else {key: value for key, value in kept.items() if not key.startswith("ANVIL_")}
+    image = of_anvil.image if of_anvil else lib.image
     plugins = uses.on(extra)
     wrong, _, only_here = release.check(parcel)
     pack, names = {f"modules/{name}.mod": Path(module)}, {}
@@ -556,6 +561,8 @@ def prepare(module, text):
                 names[f"hak/{hak.lower()}.hak"] = f"hak/{hak}.hak"
     if parcel.tlk:
         pack |= {f"tlk/{path.name.lower()}": path for path in (release.tlk_path(parcel.tlk), release.tlk_path(f"{parcel.tlk}f")) if path.is_file()}
+    built = anvil.plugins_of(allowed.WORKSPACE) if of_anvil else {}
+    pack |= {f"anvil/Plugins/{one}/{path.relative_to(where).as_posix()}": path for one, where in built.items() for path in where.rglob("*") if path.is_file()}
     pack |= {f"override/{path.name}": path for alias in ("OVERRIDE", "DEVELOPMENT") for path in only_here.get(alias, ())}
     list_of = folder / "made.json"
     before = set(release.remembered(list_of).get("home", ()))
@@ -572,6 +579,8 @@ def prepare(module, text):
         more |= {"NWNX_SQL_TYPE": "SQLITE", "NWNX_SQL_DATABASE": name.replace(" ", "_").lower()}
     if "MaxLevel" in plugins:
         more["NWNX_MAXLEVEL_MAX"] = str(max(41, int(settings["NWN_MAXLEVEL"])))
+    if of_anvil:
+        more[anvil.SIGN] = "false"
     if "Experimental" in plugins:
         more["NWNX_CORE_LOAD_EXPERIMENTAL_PLUGIN"] = "y"
     settings = {**more, **settings, **({"NWNX_MAXLEVEL_MAX": more["NWNX_MAXLEVEL_MAX"]} if "NWN_MAXLEVEL" in wishes and "MaxLevel" in plugins else {})}
@@ -586,16 +595,23 @@ def prepare(module, text):
     if secrets or not (folder / "passwords.env").is_file():
         written(folder / "passwords.env", SECRETS_HEAD + "".join(line(key, {**dict.fromkeys(SECRETS, ""), **old, **secrets}[key]) for key in dict.fromkeys((*SECRETS, *old))))
     written(folder / ".gitignore", "passwords.env\nlogs/\nhome/servervault/\nhome/database/\nhome/cryptographic_secret\n")
-    written(folder / "docker-compose.yml", COMPOSE.format(image=lib.image, port=settings["NWN_PORT"]))
+    written(folder / "docker-compose.yml", COMPOSE.format(image=image, port=settings["NWN_PORT"]))
     written(folder / "server.sh", SCRIPT.read_text("utf-8"))
     (folder / "logs").mkdir(exist_ok=True)
 
     much = sum(source.stat().st_size for source in pack.values())
-    out = [f"Prepared: {folder}, {len(pack)} files for the server ({much / 1e6:.0f} MB), for build {lib.version} of the game with {lib.image}."]
+    out = [f"Prepared: {folder}, {len(pack)} files for the server ({much / 1e6:.0f} MB), for build {lib.version if not of_anvil else of_anvil.number} of the game with {image}."]
     out.append(f"Understood: {', '.join(said)}." if said else "")
     out.append(f"Chosen: port {settings['NWN_PORT']}/udp, {settings['NWN_MAXCLIENTS']} players, \"{settings['NWN_SERVERNAME']}\", {'in' if settings['NWN_PUBLICSERVER'] == '1' else 'not in'} the public list. All of it is in server.env.")
     out.append(f"NWNX plugins switched on: {', '.join(plugins)}." if plugins else "No script of the module uses NWNX yet, so all its plugins are off.")
     out.append("Passwords are in passwords.env, which git ignores." if any({**old, **secrets}.values()) else "There is no password yet: whoever knows the address can enter. passwords.env takes them, and git ignores it.")
+    if of_anvil:
+        out.append(f"With Anvil {of_anvil.number}, for plugins in C#. {'Its plugins from this workspace: ' + ', '.join(built) if built else 'There is no built plugin in this workspace yet: it starts without one'}. The first start downloads about 340 MB, "
+                   "and it needs Docker: without it server.sh starts only NWNX.")
+        if of_anvil.nwnx and of_anvil.nwnx != lib.image:
+            out.append(f"Its NWNX is {of_anvil.nwnx}, and the include files here are those of {lib.image}. If a script says that a function is not there, that is why.")
+        if gone := sorted({*plugins} & {*of_anvil.lacks}):
+            out.append(f"MISSING: Anvil's server has no {', '.join(gone)}, and the scripts of this module use {'it' if len(gone) == 1 else 'them'}.")
     if "SQL" in plugins:
         out.append(f"SQL uses {settings['NWNX_SQL_TYPE']}: for MySQL or PostgreSQL set NWNX_SQL_TYPE, _HOST, _USERNAME and _DATABASE in server.env, and NWNX_SQL_PASSWORD in passwords.env.")
     if "Redis" in plugins and "NWNX_REDIS_HOST" not in settings:
@@ -652,7 +668,7 @@ def operate(folder, how):
                                   f"line to {allowed.FILE}: {allowed.ONLINE['server'].line}\nOnly the user changes that file, never you.") + f"\nThey can also start it themselves: cd '{as_linux(folder)}' && bash server.sh start")
     said = native(folder, how)
     if not said:
-        return f"server.sh {how} is still at work: the first start downloads about 300 MB. Ask again with nwnx_server(\"status\")."
+        return f"server.sh {how} is still at work: the first start downloads about 300 MB, with Anvil 340 MB. Ask again with nwnx_server(\"status\")."
     ended = re.search(r"ended (\d+)\s*$", said)
     body = said[:ended.start()].strip() if ended else said
     if ended and ended[1] != "0":
