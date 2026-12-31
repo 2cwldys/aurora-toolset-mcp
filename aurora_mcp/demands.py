@@ -314,6 +314,8 @@ def heard_by(hears, text, before, wish, so_far):
     except Exception as error:  # what it would have heard stays in the list as unheard
         return broke(hears, error)
     for one in found:
+        if one.start >= 0 and "  " in one.words and text.startswith(one.words, one.start):  # "sings in the            Inn": a name that somebody else has heard as a whole
+            one = one._replace(words=wish[one.start:one.start + len(one.words)])
         start = one.start if one.start >= 0 and wish.startswith(one.words, one.start) else wish.find(one.words)
         if start < 0 or not one.words.strip() or one.kind not in KINDS or any((start, one.words, one.kind) == (other.start, other.words, other.kind) for other in so_far):
             continue  # words that the user never said are no demand of theirs

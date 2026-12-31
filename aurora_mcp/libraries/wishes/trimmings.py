@@ -65,7 +65,7 @@ def settles(wish, some):
         instead(*hit.span(), Demand(hit[0], "thing", min(many, 2), start=hit.start(), place=place, how=f'make_thing(what="{"four " if many > 1 else "a "}{noun}{"s" if many > 1 else ""} in {colors}", name="{name}", area="AREA")'))
     for n, one in enumerate(some):  # an inn has its name on a sign. A building has no name of its own in the files, for it is a part of the ground
         if one.kind == "looks" and one.about and (hit := titles.NAMED.fullmatch(one.words)) and (place := stands_in(one, some)) is not None:
-            noun, name = furniture.one_of(one.about.lower().split()[-1]), json.dumps(hit["quoted"] or hit["plain"], ensure_ascii=False)
+            noun, name = furniture.one_of(one.about.lower().split()[-1]), json.dumps(re.sub(r"^the ", "The ", hit["quoted"] or hit["plain"]), ensure_ascii=False)
             some[n] = one._replace(place=place, how=f'make_thing(what="an inn sign", name={name}, area="AREA", next_to="{noun}")')
     for words, code, many, near in SMALL:
         for hit in words.finditer(wish):

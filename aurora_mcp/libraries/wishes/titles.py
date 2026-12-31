@@ -6,7 +6,7 @@ import creatures
 import demands
 from demands import MISSING, THERE, Demand
 
-NAMED = re.compile(r"\b(?i:called|named|by the name of|with the name)\s+(?:[\"“](?P<quoted>[^\"”]{2,60})[\"”]|(?P<plain>[A-Z][\w'’-]*(?:\s+(?:(?:of|the|and|in|at|on|von|de)\s+)*[A-Z][\w'’-]*)*))")
+NAMED = re.compile(r"\b(?i:called|named|by the name of|with the name)\s+(?:[\"“](?P<quoted>[^\"”]{2,60})[\"”]|(?P<plain>(?:the\s+)?[A-Z][\w'’-]*(?:\s+(?:(?:of|the|and|in|at|on|von|de)\s+)*[A-Z][\w'’-]*)*))")
 WHERE = ("Creature List", "Placeable List", "Door List", "StoreList", "TriggerList", "WaypointList", "SoundList")
 
 

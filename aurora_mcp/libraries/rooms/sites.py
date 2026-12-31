@@ -503,6 +503,10 @@ def belongs(wish, those):
     for begin, end in sentences(wish):
         hit = INTO.match(wish, begin)
         inside = [(at, main.name) for at in rooms if begin <= at < end]
+        by_name = [one for one in those if one is not main and not one.level and len(one.name.split()) > 1 and re.search(rf"\b(?i:in|inside|within|at)\s+(?:[Tt]he\s+)?{re.escape(re.sub(r'^The ', '', one.name))}(?![\w'’-])", wish[begin:end])]
+        if len(by_name) == 1 and not begin <= by_name[0].start < end and here != by_name[0].name and not re.search(r"[;,]\s+(?:and|but|while)\b", wish[begin:end]):
+            spans.append((begin, end, by_name[0].name))  # "an inn called the Stone Lion Inn. A bard sings in the Stone Lion Inn"
+            continue
         if inside:
             turns = sorted([*inside, *((out.start(), around_it.name) for out in IN_ITS_YARD.finditer(wish, begin, end))])
             spans.append((begin, turns[0][0], here if wish[begin:turns[0][0]].strip() else turns[0][1]))

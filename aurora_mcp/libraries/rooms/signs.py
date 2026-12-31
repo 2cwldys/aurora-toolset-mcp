@@ -43,6 +43,25 @@ def named(wish):
     return out
 
 
+def called(wish):
+    """The same of "a tavern called the Golden Lion", which wishes/titles.py hears"""
+    import sites
+    those = [(hit.span("name"), sites.phrase(wish, noun)) for noun in sites.NOUN.finditer(wish) if (hit := sites.CALLED.match(wish, sites.phrase(wish, noun)[1]))]
+    return [(name, what) for name, what in those if is_name(wish[slice(*name)])]
+
+
+INSIDE = r"(?:in|inside|within|at)\s+(?:the\s+)?"
+
+
+def spoken_again(wish, those):
+    """[(where "in the Golden Lion" stands, where the word for that tavern stands)]: later in the wish its name alone is enough, and no lion comes of it"""
+    out = []
+    for name, what in those:
+        bare_name = re.sub(r"^The\s+", "", wish[slice(*name)], flags=re.I)
+        out += [(hit.span(), what) for hit in re.finditer(rf"\b(?i:{INSIDE}){re.escape(bare_name)}(?![\w'’-]|\s+[A-ZÀ-Þ])", wish) if hit.start() >= max(name[1], what[1])]
+    return out
+
+
 def hears(wish, so_far=()):
     """demands.WHOLE: the names, so that nobody hears somebody in them"""
     out = []
@@ -52,7 +71,7 @@ def hears(wish, so_far=()):
             words = re.sub(r"^The\s+|\s+\S+$", "", words, flags=re.I)
             start = wish.index(words, start)
         out.append(Demand(words, "looks", about=wish[slice(*what)], start=start, place=str(what[0])))
-    return out
+    return out + [Demand(wish[slice(*said)], "looks", about=wish[slice(*what)], start=said[0], place=str(what[0])) for said, what in dict(spoken_again(wish, [*named(wish), *called(wish)])).items()]
 
 
 def of(wish, start):
@@ -69,8 +88,12 @@ def bare(words, wish):
     return words
 
 
+def name_of(words):
+    return re.sub(rf"^(?i:{INSIDE})", "", words)
+
+
 def is_one(demand):
-    return demand.kind == "looks" and bool(demand.about) and bool(re.fullmatch(NAME, demand.words)) and is_name(demand.words)
+    return demand.kind == "looks" and bool(demand.about) and bool(re.fullmatch(NAME, name_of(demand.words))) and is_name(name_of(demand.words))
 
 
 def checks(demand, files, areas):
@@ -78,5 +101,5 @@ def checks(demand, files, areas):
     import sites
     if not is_one(demand) or not sites.NOUN.search(demand.about):
         return None
-    [its] = demands.checked([demand._replace(words=f"called {demand.words}", place="", state=demands.OPEN)], files, areas)  # whoever knows whether anything there is called so
+    [its] = demands.checked([demand._replace(words=f"called {name_of(demand.words)}", place="", state=demands.OPEN)], files, areas)  # whoever knows whether anything there is called so
     return (its.state, its.why) if its.state in (demands.THERE, demands.WRONG, demands.MISSING) else None

@@ -1345,6 +1345,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A name that one library has heard is a gap in the words for all others.** `demands.apart` puts blanks where "Stone Lion" stood, and "sings in the            Inn" was dropped, because the user
+  never said it so. `demands.heard_by` puts the user's words back. Later in the wish the name alone is enough for the house: `signs.spoken_again` hears "in the Golden Lion", so that no lion comes of
+  it, and `sites.belongs` puts who sings there into that tavern.
 - **What is told of a thing isn't told of who stands before it.** In "giant rats live there, and the blade lies in a chest behind the barrels" the rats were sent into the chest. `demands.STANDS_THERE`
   ends the words about somebody where "the" or "his" and a thing begin that lies, hangs, leans or is hidden somewhere. And "the blade lies in a chest" says the same as "in the chest lies the blade":
   `stash.LYING` hears it.

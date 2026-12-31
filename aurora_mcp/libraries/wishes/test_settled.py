@@ -40,6 +40,16 @@ def every(line):
 
 
 class Settled(unittest.TestCase):
+    def test_a_house_is_known_by_its_name_alone(self):
+        """"A bard sings in the Golden Lion" made a lion in the village, and in "sings in the Stone Lion Inn" the song was heard by nobody: the words for it had lost the name that somebody else had heard"""
+        for wish, home, line, deed in (("A village with a tavern called the Golden Lion. A bard sings in the Golden Lion. A cook works.", "The Golden Lion", "A bard sings", "sings"), ("A bard sings in the Stone Lion Inn.", "The Stone Lion Inn", "A bard sings in the Inn", "sings in the Stone Lion Inn"),
+                                       ("A village with an inn called the Stone Lion Inn. A bard sings in the Stone Lion Inn.", "The Stone Lion Inn", "A bard sings", "sings"), ("A bard drinks in a tavern called the Rusty Anchor.", "The Rusty Anchor", "A bard drinks in a tavern called the Rusty Anchor", "drinks in a tavern")):
+            some = self.of(wish)
+            self.assertEqual([(one.words, one.place) for one in some if one.kind == "person"][:1], [("A bard", home)], wish)
+            self.assertEqual((self.lines(wish)[0], [one.words for one in some if one.kind == "doing"][0]), (line, deed), wish)
+            self.assertFalse([one.words for one in some if not one.kind or "Lion" in one.words and one.kind == "person"], wish)
+        self.assertEqual({one.place for one in self.of("A village with a tavern called the Golden Lion. A bard sings in the Golden Lion. A cook works.", "person") if "cook" in one.words}, {"Village"})
+
     def test_who_asks_for_a_thing_wants_to_see_it(self):
         """"Whoever wants to learn here has to bring Hedda the broken blade" was heard by nobody, and a quest for something that lies in a chest believed each "It is done." """
         wish = "Hedda is a smith. In the cellar two bears live, and the broken blade lies in a chest behind the barrels. Whoever wants to learn here has to bring Hedda the broken blade."
