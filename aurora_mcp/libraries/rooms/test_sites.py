@@ -696,6 +696,23 @@ class Sites(unittest.TestCase):
             self.assertEqual(sites.checks(road, {**lands, "a.git": {"TriggerList": [{"Tag": "east", "LinkedTo": "WP_west"}]}}, ("b",))[0], demands.THERE)  # it is only told the areas of its own place
             self.assertEqual(sites.checks(road, {name: one for name, one in lands.items() if name[0] == "a"}, ("a",))[0], demands.MISSING)
 
+    def test_a_road_that_leads_out_of_a_house_is_no_room_of_it(self):
+        """The tavern had a room called "A road", and nobody knew what "leads" was"""
+        for wish, land in (("A tavern called the Lazy Trout with a cook. A road leads from there to a forest called Mossdeep with two wolves.", "Mossdeep"), ("A tavern with a cook and a road leads to a forest with two wolves.", "Forest"), ("A tavern with a cook and a road leads to a forest called Mossdeep.", "Mossdeep"),
+                           ("A tavern with a cook. A road leads from there to a forest with two wolves.", "Forest"), ("A tavern called the Lazy Trout with a cook. Its door leads to a forest with two wolves.", "Forest")):
+            with self.subTest(wish):
+                some, made = demands.heard(wish), self.calls(wish)
+                self.assertEqual([one.words for one in some if not one.kind], [])
+                house = next(name for name in made if name != land)
+                self.assertEqual((made[house].get("rooms", "a tavern"), made[house]["inside_of"]), ("a tavern", f"{land} > tavern"))
+                self.assertIn('who="a cook")', next(one.how for one in some if one.words == "a cook"))
+                way = next(one for one in some if one.kind == "way")
+                files = {"a.are": {"Name": house}, "b.are": {"Name": land}, "a.git": {"Door List": [{"Tag": "in", "LinkedTo": "out"}]}, "b.git": {"Door List": [{"Tag": "out", "LinkedTo": "in"}]}}
+                with mock.patch.object(demands, "opened", lambda data: data), mock.patch.object(sites.colortext, "title", str):
+                    self.assertEqual(sites.checks(way, files, ("a",))[0], demands.THERE)
+                    self.assertEqual(sites.checks(way, {**files, "a.git": {}, "b.git": {}}, ("a",))[0], demands.MISSING)
+        self.assertEqual([one.words for one in demands.heard("A cellar. A door leads to a kitchen.") if one.kind == "room"], ["A cellar", "a kitchen"])  # inside of one house it stays as it was
+
     def test_the_name_of_the_other_place_is_nobody_s_name(self):
         """Two skeletons were called "The Red Boar", for they were "below the tavern called the Red Boar" """
         wish = "A dungeon called the Deep Vault with two skeletons below the tavern called the Red Boar."

@@ -65,7 +65,7 @@ FLOOR = re.compile(r"(?:\b(?P<at>on|in|at)\s+)?\bthe\s+(?P<which>ground|first|se
 LAND_BY = re.compile(rf"(?:^|(?<=[.;!?\n]))\s*(?P<what>(?:the|an?)\s+(?:[\w'’-]+\s+){{0,2}}?{NOUNS})\s+(?:behind|around|below|before|beyond|outside|in front of|beside|near|next to|at the foot of)\s+(?:it|(?:the|this)\s+(?P<by>[\w'’-]+))(?=\s+[a-z]|\s*:)", re.I)  # "The marsh behind the tower has a boardwalk"
 WAYS = re.compile(r"\b(?:ways?|exits?|entrances?)\s*(?:out|in)?\s*:\s*(?P<list>[^.;!?\n]+)", re.I)
 GOES = re.compile(r"^\s*(?:and\s+)?(?:(?:one|another|the (?:first|second|third|last)(?: one)?)\s+)?(?:(?:goes|leads|leading|going)\s+)?(?:(?P<way>up|down|out)\s+)?(?:to|into|onto|through)\s+(?P<goal>(?:the|an?)\s+[\w'’ -]+)", re.I)
-FURTHER = re.compile(r"""(?:\b(?:leads?|leading|opens)\s+(?:(?P<how>up|down|out)\s+)?(?:to|into|onto)|\b(?:one|you|(?:the|a)\s+players?|somebody|anybody)\s+(?:goes|go|comes?|enters?|climbs?)(?:\s+(?P<by>up|down|out))?(?:\s+(?:to|into))?
+FURTHER = re.compile(r"""(?:\b(?:leads?|leading|opens)\s+(?:from\s+(?:there|here|it)\s+)?(?:(?P<how>up|down|out)\s+)?(?:to|into|onto)|\b(?:one|you|(?:the|a)\s+players?|somebody|anybody)\s+(?:goes|go|comes?|enters?|climbs?)(?:\s+(?P<by>up|down|out))?(?:\s+(?:to|into))?
     |\bthere\s+(?:one|you|they)\s+(?:finds?|reach(?:es)?|sees?)|\b(?:(?P<under>(?:below|beneath|underneath)(?:\s+(?:it|(?:the|its)\s+[\w-]+))?|downstairs)|under\s+(?:it|(?:the|its)\s+[\w-]+)|(?P<over>above|upstairs))\s+(?:is|are|lies?|there\s+(?:is|are)))\s+(?=(?:the|an?|his|her|their|its|two|three|four|five|six|seven|eight)\s)""", re.I | re.X)  # a place behind, below or above the first one, told in a sentence of its own
 STAIRS = re.compile(r"\b(?:stairs?|staircase|steps|ladder|trap\s?doors?|hatch|tunnel|shaft|passage)\b", re.I)
 STOREY = re.compile(rf"(?:^|(?<=[.;,!?\n]))\s*(?:and\s+)?(?P<what>(?:the|an?)\s+(?:[\w-]+\s+){{0,2}}?{NOUNS})\s+(?:(?P<below>below|beneath|underneath|downstairs)|above|upstairs)\b", re.I)  # "The cold cellar below holds the oldest barrel"
@@ -538,6 +538,8 @@ A_YARD = re.compile(rf"\b(?:{OF_HOUSE.pattern})(?=\s+(?:called|named)\s)", re.I)
 A_WAY_TO = re.compile(r"\b(?:doors?|ways?)\s+(?:leads?|leading|opens)\s+(?:out\s+)?(?:to|into|onto)\s+$", re.I)  # "Its back door leads to": nobody tells of a door there, one goes through it
 FROM_THERE = re.compile(r"\bfrom\s+(?:there|here|it)\b", re.I)
 THE_ROAD = re.compile(r"\s*(?:[,;]\s*(?:and\s+)?|\band\s+)(?:an?|the)\s+(?:[\w-]+\s+){0,2}?(?:road|path|way|trail|track|lane|street|bridge|door|gate|tunnel)\b[^.;!?\n]*$", re.I)  # "with a smith, and a road leads to a forest called C": the smith has no road
+THE_WAY_OUT = re.compile(r"(?:^|(?<=[.;,!?\n])|(?<=\sand))\s*(?:and\s+)?(?P<way>(?:from\s+(?:there|here|it)\s+)?(?:an?|the|its|one)\s+(?:[\w-]+\s+){0,2}?(?:roads?|paths?|ways?|trails?|tracks?|lanes?|streets?|doors?|gates?|bridges?)\s+"
+                         r"(?:leads?|goes|opens)\s+(?:from\s+(?:there|here|it)\s+)?(?:out\s+)?(?:to|into|onto))\s+$", re.I)  # "A road leads from there to": it was a room of the tavern
 LIES_BELOW = re.compile(r"\s+(?:(?:that|which)\s+)?(?:(?:lies|lie|is|stands?)\s+)?(?:(?:just|right|deep|far|hidden)\s+)?(?:under|underneath|below|beneath|behind|beside|near|next\s+to|above|in|inside)\s+$", re.I)  # "with two skeletons below the tavern called B"
 OF_THE_LATEST = re.compile(r"\s*(?:(?:there|they|he|she|it|its|inside|in (?:it|there))\b(?!\s+(?:is|was)\s+(?:an?\s+)?(?:night|day|noon|dawn|dusk|evening|morning|midnight|rain\w*|snow\w*|windy|foggy|storm\w*)\b)|[^.;!?\n]*?(?<!from )(?<!over )\bthere\b(?!\s+(?:is|are|was|were|stands?|lies?)\b))", re.I)
 HAS_ITSELF = re.compile(r"(?:\s*,?\s*(?:called|named)\s+(?:[Tt]he\s+)?[A-Z][\w'’-]*(?:\s+(?:(?:of|and|the)\s+)*[A-Z][\w'’-]*)*)?\s+(?:has|holds|hides|houses)\b")  # "The inn called the Salt Lantern has a cook"
@@ -999,7 +1001,9 @@ def checks(demand, files, areas):
                 return demands.THERE, ""
         return demands.MISSING, "nothing stands before that door"
     if demand.kind == "way" and "link_areas(" in demand.how:
-        return are_linked(demand.how, files)
+        return are_linked(re.findall(r'\b(?:to_)?area="([^"]*)"', demand.how), files)
+    if demand.kind == "way" and (home := re.search(rf'name="{re.escape(demand.place)}"[^\n]*?inside_of="([^">]*?) > ', demand.how)) and re.search(r"\b(?:leads?|goes|opens)\b", demand.words, re.I):
+        return are_linked((demand.place, home[1]), files)
     if demand.kind == "way" and BELOW_IT.fullmatch(demand.words):
         return leads_there(files, areas)
     if demand.kind == "looks" and (side := roomsense.ON_A_SIDE.fullmatch(demand.words)) and (rooms.KINDS.search(demand.about) or re.search(rf"\b{roomsense.ANY}\b", demand.about, re.I)):
@@ -1029,11 +1033,11 @@ def road_to(wish, site, how):
     return Demand(noun, "way", start=site.start + wish[site.start:site.end].lower().index(noun.lower()), place=site.name, how=how)
 
 
-def are_linked(how, files):
+def are_linked(names, files):
     """Whether one of these two areas leads to the other one, by a door or by a trigger. Both ends are looked for in all the files: a check is only told the areas of its own place"""
     areas = [name[:-4] for name in files if name.endswith(".are")]
     codes = {colortext.title(demands.opened(files[f"{area}.are"])["Name"]).lower(): area for area in areas if f"{area}.are" in files}
-    both = [codes.get(name.lower(), "") for name in re.findall(r'\b(?:to_)?area="([^"]*)"', how)]
+    both = [codes.get(name.lower(), "") for name in names]
     if len(both) < 2 or not all(f"{area}.git" in files for area in both):
         return demands.MISSING, "one of the two places isn't there yet"
     ways = [[one for key in ("Door List", "TriggerList") for one in demands.opened(files[f"{area}.git"]).get(key) or ()] for area in both]
@@ -1099,6 +1103,15 @@ def settles(wish, some):
             some = [one._replace(how=one.how.replace(wish[by.start():site.end], "")) if one.kind in ("person", "looks", "thing") else one for one in some]
         if (lies := LIES_BY.search(wish, site.end)) and not re.search(r"[.;!?\n]", wish[site.end:lies.start()]):
             some = [one._replace(how=one.how.replace(lies[0], "")) if one.kind in ("person", "looks", "thing") else one for one in some if not (one.kind == "doing" and lies.start() <= one.start < lies.end())]
+    outs = []
+    for house in (one for one in those if one.of and not one.outside and not one.level):  # the land where a house stands may be told after it: one is there by the door, and no road has to be laid
+        for land in (one for one in those if one.outside and house.of.startswith(f"{one.name} > ") and house.start < one.start):
+            if hit := THE_WAY_OUT.search(wish[:land.start]):
+                some = [one for one in some if not hit.start("way") <= one.start < land.start]
+                if by := THE_ROAD.search(wish[:land.start]):  # "a tavern with a cook and a road leads to a forest"
+                    till = name.end() if (name := CALLED.match(wish, land.end)) else land.end
+                    some = [one._replace(how=one.how.replace(wish[by.start():till], "")) if one.kind in ("person", "looks", "thing") else one for one in some]
+                outs.append((hit, house))
     if those[0].lone:  # see seen_from_outside
         start, end = those[0].lone
         house = f'place(area="AREA", things=[{{"kind": "building", "what": "{furniture.one_of(wish[start:end].lower().split()[-1])}"}}])'
@@ -1178,6 +1191,7 @@ def settles(wish, some):
             if said and not any(one.start < begin + said.end() and begin + said.start() < one.end for one in placed if one.kind):
                 placed = [*(one for one in placed if one.start != begin + said.start()), Demand(said[0], "way", start=begin + said.start(), place=site.name, how=how)]
     placed += linked
+    placed += [Demand(hit["way"], "way", start=hit.start("way"), place=house.name, how=next(how for site, how, _ in out if site is house)) for hit, house in outs]
     for site in those:  # "a tavern called A ... leads to a forest called B": the tavern was called Tavern
         placed = placed if site.level and site is not those[0] else by_its_name(wish, site, placed)
     return hung_at_once(fading(placed, those))

@@ -2904,6 +2904,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"A road leads from there to a forest" gave the tavern a room called "A road"** (`rooms/sites.py`: `THE_WAY_OUT`): between two lands it was a way, but where a house lies in the land that is told of
+  next, one is there by its door, so nobody claimed the road and the plan took it for a room. It is a way with a check now, and whatever names the way goes with it, also in "a cook and a road leads to
+  a forest called Mossdeep", where the cook got the road and the name. It was found by saying aloud what a patch note promises: do that before the note is written.
 - **"Nobody can walk to the east side"** (`plans.py`: `gate_somewhere`; `walk.py`: `together`): a hearer can't know which side of a land is open, and many are closed all around by trees. `link_areas`
   takes "any side" now: a road that leaves the map, or else the spot where the ground one can walk on comes nearest to the edge. Tests: `test_any_side_is_one_where_people_can_walk`,
   `test_a_land_closed_all_around_has_its_way_where_the_ground_ends`.
