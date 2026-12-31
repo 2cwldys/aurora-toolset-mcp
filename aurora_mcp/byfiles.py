@@ -39,6 +39,7 @@ import terrain
 import tilebook
 import walk
 import whole
+import wholescript
 from jobs import ENDINGS, Jobs
 from module_check import digest, load_gff, packed
 from panic import PanicKey
@@ -121,6 +122,7 @@ class Desk:
 class Open(plans.Still):
     """A module that is open in here. It answers all that tools and jobs ask of a module that is open, see editors.Session and driver.Driver"""
     opening = opening_mended = started = half = damaged = asked = guarded = None  # guarded: does recorded clicks, and there is nothing to click
+    voids = ()  # (script, function, what it was announced with) of the module that were compiled as void, see wholescript
     halted, save_trouble, moved = False, "", ()  # moved: who had to get out of a wall, to be told with the next answer
     saves, coming = 0, None  # how often it was written, and the state that it is just getting
 
@@ -204,6 +206,7 @@ class Open(plans.Still):
         if lacks:
             return self.answer(script, f"Nobody could compile it: {lacks}. Its code is in the module as {script}.nss, but the game does nothing with it before somebody compiles it. The Aurora toolset does so "
                                        f"with Build > Build Module. Tell the user")
+        self.voids = ()
         if said := self.through(comp, script):
             return self.answer(script, said)
         again = {one: self.through(comp, one) for one in self.takes_in(script)}
@@ -212,6 +215,8 @@ class Open(plans.Still):
             summary = f"0 Errors. Script '{script}' has no main() and no StartingConditional(): it is an include, runs nothing by itself, and others take it in with #include \"{script}\""
         for words, those in (("Compiled again, for they take it in: ", [one for one, said in again.items() if not said]), ("LOOK, these take it in and don't compile any more: ", [f"{one} ({said})" for one, said in again.items() if said])):
             summary += f". {words}{', '.join(those)}" if those else ""
+        for name, does, value in self.voids:
+            summary += f". LOOK: {does}() in {name}.nss is announced with {value} and written with void, so it was taken as void. Write the same in both places"
         return summary, *rest
 
     def compiler(self):
@@ -225,7 +230,8 @@ class Open(plans.Still):
     def through(self, comp, script, keep=True):
         """What the compiler says against a script, or "". keep: what it makes of it goes into the module. Of an include it makes nothing"""
         try:
-            made = comp.Compiler(self.finds, debug_info=False).compile(script)[0]
+            made = (ready := wholescript.Whole(comp, self.finds)).compile(script)
+            self.voids = [*dict.fromkeys([*self.voids, *(one for one in ready.taken if f"{one[0]}.nss" in self.check.kept)])]
             if keep:
                 self.check.kept[f"{script}.ncs"] = made
         except comp.CompilationError as err:

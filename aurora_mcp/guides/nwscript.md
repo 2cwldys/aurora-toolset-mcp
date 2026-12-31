@@ -73,7 +73,8 @@
 | FUNCTION DEFINITION MISSING NAME | redeclaring a built-in constant or name |
 | DUPLICATE FUNCTION IMPLEMENTATION (main) | the included file has its own main() |
 | FILE NOT FOUND | include name wrong or not saved in module/hak |
-| NO FUNCTION MAIN IN SCRIPT | no main: fine for an include, wrong for an event script |
+| NO FUNCTION MAIN IN SCRIPT | no main, here or in an #include: fine for an include, wrong for an event script |
+| FUNCTION IMPLEMENTATION AND DEFINITION DIFFER | announced as `int F(int n);` and written with another type or other parameters: make both lines the same |
 | IF CONDITION CANNOT BE FOLLOWED BY A NULL STATEMENT | stray ; after if or before else |
 | NON CONSTANT IN FUNCTION DECLARATION | default parameter is not a constant |
 A compile that succeeds does not mean the script is attached or works: check the event slot and test.

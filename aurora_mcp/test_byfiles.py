@@ -305,6 +305,16 @@ class Taken(unittest.TestCase):
             self.assertNotIn("between.ncs", self.files())
             self.assertRegex(self.call("make_script", name="my_words", code=say.replace("string s)", "string s, int n)")), r"LOOK, these take it in and don't compile any more: greet \(between\.nss\(2\): ERROR")
 
+    def test_a_script_whose_main_stands_in_an_include_keeps_what_was_compiled(self):
+        """The compiler said that it has no main(), so it counted as an include, and what the game runs was taken out of the module"""
+        OPEN("lamp_shop", create=True)
+        with mock.patch.object(aurora_mcp, "looks_first", lambda: False):
+            self.call("make_script", name="all_lamps", code='void main() { SpeakString("Lamps!"); }\n')
+            self.assertRegex(self.call("make_script", name="lamp_one", code='// one of many\n#include "all_lamps"\n'), r"(?s)^COMPILED: 0 Errors(?!.*it is an include)")
+            self.assertIn("lamp_one.ncs", self.files())
+            self.assertIn("LOOK: Count() in lamps.nss is announced with int and written with void", self.call("make_script", name="lamps", code="int Count();\nvoid main() { Count(); }\nvoid Count()\n{\n}\n"))
+            self.assertIn("lamps.ncs", self.files())
+
     def test_a_new_module_stays_the_same_file_when_it_gets_a_hak(self):
         """It is the user's own from the beginning. The work went on in a copy beside it without a word, and the first one kept the events whose scripts only the copy had"""
         OPEN("lamp_shop", create=True)

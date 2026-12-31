@@ -7,6 +7,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A script whose `main()` stands in its include was taken for an include** (`byfiles.py: through`, `wholescript.py`): the compiler that comes along said NO FUNCTION MAIN, so what had been compiled
+  was taken out of the module, and the event did nothing. The same compiler refuses a function that is announced with a value and written as void, as in two includes of the game itself, so 31 of its
+  scripts could not be compiled. Both are made ready in memory before they are compiled, and the user hears about the second one. *An error of a compiler is no proof of what a script is: compare with
+  all scripts of the game.* Tests: `test_wholescript`, `test_byfiles.Scripts.test_a_script_whose_main_stands_in_an_include_keeps_what_was_compiled`.
 - **`rooms` asked `things` for its statues with an import inside a function, and nobody noticed that `things` needs `rooms`.** Two libraries that need each other can be opened in no order, and without
   the one the other lost its answer in silence. What one library wants to know of another goes through a hook of the engine (`demands.STATUES`;
   test_fittings.Fittings.test_a_statue_that_has_a_shape_is_made). `aurora_mcp/shelf.py check` names such an import, also one inside a function: run it before the commit.
