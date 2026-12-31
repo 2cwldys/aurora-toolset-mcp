@@ -1851,6 +1851,15 @@ class Jobs:
         """Beside the paths of an area, in meters, what is nearest to its middle first: for "by the path". They cross the edges of tiles, so nothing there has a name"""
         return onground.beside(self, area, onground.BY.search("by the path")) if self.is_outside(area) else []
 
+    def roads(self, area):
+        """([(x, y, the way to its middle)] beside the paths of an area, [(x, y)] along them from one end to the other), both empty where none is"""
+        beside = self.roadside(area)
+        if not beside:
+            return [], []
+        down = onground.down_the_road(self.land(area))
+        middle = lambda x, y: min((onground.middle_of(tile) for tile in onground.ways(self.land(area), "road")), key=lambda at: math.dist(at, (x, y)), default=None)
+        return [(x, y, 0.0 if at is None else math.degrees(math.atan2(x - at[0], at[1] - y)) % 360) for x, y in beside for at in (middle(x, y),)], down
+
     def on_the_ground(self, area, sentence):
         """"A statue in the stream" -> ("A statue at 75, 57", ""), and so by a path or a lake. For a lake, in which nobody can stand, a spot at its shore and what to say of that. As it was if nobody speaks of
         such ground, if none is there, or if it is only on a picture"""

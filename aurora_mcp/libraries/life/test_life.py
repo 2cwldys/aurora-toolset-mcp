@@ -365,6 +365,19 @@ class Words(unittest.TestCase):
             self.assertEqual(tuple(doing.understood(sentence)[1].day)[1:3], place, sentence)
         self.assertEqual([doing.wooded(words, [("Pine Tree", 1, 2)]) for words in ("wood's edge", "forest", "treeline", "tree", "wood carver", "")], [True, True, True, False, False, False])
 
+    def test_a_road_is_a_place(self):
+        """Two wolves by the path stood anywhere: only what is made as a thing had a place there"""
+        for sentence, place in (("Two wolves stand by the path", ("stand", "by", "path")), ("a beggar sits at the side of the road", ("sit", "at", "road's edge")), ("a spy waits at the edge of the old road", ("stand", "at", "road's edge")), ("a guard walks along the road", ("patrol", "along", "road")),
+                                ("a woman walks down the dusty street", ("patrol", "along", "dusty street")), ("a guard walks up and down the street", ("patrol", "along", "street")), ("a wolf lurks at the edge of the dark wood", ("stand", "at", "wood's edge")), ("a man sits by the street lamp", ("sit", "by", "street lamp"))):
+            self.assertEqual(tuple(doing.understood(sentence)[1].day)[:3], place, sentence)
+        self.assertEqual([doing.by_a_road(words, [("Country Lane", 1, 2)]) for words in ("path", "old road", "road's edge", "lane", "street lamp", "")], [True, True, True, False, False, False])
+
+    def test_a_place_that_no_thing_is_needs_no_verb(self):
+        """"A troll stands at the end of the cave" was right, and "a troll at the end" stood in the middle: without a verb and without a thing nobody asked for the place"""
+        self.assertEqual([doing.is_ground(words) for words in ("end", "far end", "the head", "path", "old road", "wood's edge", "forest", "pond", "table", "bend", "street lamp", "", None)], [True] * 8 + [False] * 5)
+        for line, taken in (("a troll at the end", 1), ("a troll at the far end of the cave", 1), ("two wolves by the path", 1), ("a troll beside the table", 0), ("a troll", 0)):
+            self.assertEqual(len(living.heard([line], "", {"cave.git": whole.written(gff.Struct(0xFFFFFFFF), b"GIT ")}, "cave", ())[1]), taken, line)
+
     def test_who_lurks_at_the_trees_stands_there(self):
         plan = SimpleNamespace(woods=lambda area: [(12.0, 5.0), (32.0, 5.0)])
         for free, spots in ((lambda x, y: x > 20, [(32.0, 5.0)]), (lambda x, y: True, [(12.0, 5.0)]), (lambda x, y: False, [])):
@@ -917,6 +930,23 @@ class Places(World):
                 self.assertFalse(room.behind(*room.far_off()[:2]), turn)
         self.assertLess(math.dist(at(first), at(second)), 4)  # they play together
         self.assertTrue(room.aside(*at(first)) and room.aside(*at(second)))
+
+    def test_by_the_road_each_has_a_bend_of_their_own(self):
+        """A bandit, two wolves and a monk by the path all stood at the same cart"""
+        plan, area, layout, _ = self.hall("a dining hall", wide=14, high=14)
+        git_data = whole.written(gff.Struct(0xFFFFFFFF), b"GIT ")  # an open ground
+        x, y = openair.heart(layout.room)
+        ends = [(x, y + far) for far in (-6, 0, 6)]
+        one = lambda title, do, how, many=1: company.Someone("", doing.Act(do, how, "path"), many, title, False, False, None)
+        found, notes = company.places(layout.room.space.ground, git_data, furniture.Store(), [one("Wolf", "stand", "by", 2), one("Bandit", "stand", "by"), one("Knight", "stand", "on"), one("Guard", "patrol", "along")], layout.room.tiles, [door[:2] for door in layout.room.doors], inside=False,
+                                      roads=([(x + 3.4, side, 90.0) for _, side in ends], ends))
+        wolves, (bandit,), (knight,), (guard,) = found
+        self.assertEqual({place.at for place in (*wolves, bandit)} | {knight.at}, {"by the path", "on the path"})
+        self.assertLess(math.dist(wolves[0][:2], wolves[1][:2]), 3)
+        self.assertGreater(min(math.dist(bandit[:2], other[:2]) for other in wolves), 4)
+        self.assertEqual({place.turn for place in (*wolves, bandit)}, {90.0})  # over the road
+        self.assertLess(abs(knight.x - x), 2)
+        self.assertEqual([spot[:2] for spot in guard.stations], ends, notes)
 
     def test_who_stands_in_a_row_stands_on_one_line(self):
         """"In a row at the wall" were eight children in a loose crowd"""
@@ -1644,6 +1674,12 @@ class Calls(World):
         bench, where = aurora_mcp.placed_so("a bench on the green", area, lost=[], on_top=True)
         self.assertEqual((bench, where.x, whereto.IS_GREEN.fullmatch(where.next_to) is not None), ("a bench", None, True))
         self.assertEqual(aurora_mcp.placed_so("a chest in the green tent", area, on_top=True)[1].x, None)
+
+    def test_a_cart_by_the_road_stands_there(self):
+        """The words for it stayed in the sentence, and the cart stood anywhere"""
+        with mock.patch.object(jobs.Jobs, "is_outside", lambda *_: True), mock.patch.object(jobs.onground, "beside", lambda *_: [(38.4, 25.0)]):
+            cart, where = aurora_mcp.placed_so("a cart with hay by the road", self.area, lost=[], on_top=True)
+        self.assertEqual((cart, where.x, where.y), ("a cart with hay", 38.4, 25.0))
 
     def test_without_the_library_people_are_still_made(self):
         """What they do then stays in their sentence, and nobody gets a place"""

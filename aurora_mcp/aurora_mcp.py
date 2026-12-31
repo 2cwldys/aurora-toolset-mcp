@@ -4220,6 +4220,10 @@ def placed_so(sentence, area="", x=None, y=None, next_to="", lost=None, lines=()
         if told is not None:
             told.append("the passage is what lies between the rooms")
         sentence = new
+    if front and on_top and next_to == "" and x is None:  # on_top: things. Where people bathe is said by what they do
+        sentence, deep = work.on_the_ground(front, sentence)
+        if deep and told is not None:
+            told.append(deep)
     names, known = lambda where: [name for used in (False, True) for name, _ in work.all_in(where, used)], len(lost or ())
     sentence, said = whereto.taken_out(sentence, {code: work.shown(code) for code in work.drv.areas()}, names, front, LAST[0] if LAST else None, lost, lines, on_top, work.rooms_in if re.search(rf"\b{roomsense.NUMBERS.pattern}", sentence, re.I) else work.indoors)  # outdoors only a number means a room: no wall of a village is one to stand at
     if next_to or x is not None:  # the settings say it as well

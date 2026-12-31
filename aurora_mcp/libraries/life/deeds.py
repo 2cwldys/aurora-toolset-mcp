@@ -396,7 +396,7 @@ def in_order(words):
 def names_nothing(what):
     """Whether these words can mean something that no file lists, such as a gate or a quay that is a part of the ground"""
     low = re.sub(rf"^(?:{demands.FIRST}|each|every)\s+", "", doing.with_its_edge(what.lower()))
-    return bool(re.fullmatch(rf"(?:[\w'-]+\s+)?(?:{doing.FAR}|{doing.WATER}|gates?|gateways?|walls?|corners?|middle|cent(?:er|re)|head|end|floor|ground|stages?|cells?|crowd|player|bridges?|green|{furniture.UNNAMED})", low) or re.search(rf"^the {doing.WOODS}$", f"the {low}"))
+    return bool(re.fullmatch(rf"(?:[\w'-]+\s+)?(?:{doing.FAR}|{doing.WATER}|{doing.PATHS}|gates?|gateways?|walls?|corners?|middle|cent(?:er|re)|head|end|floor|ground|stages?|cells?|crowd|player|bridges?|green|{furniture.UNNAMED})", low) or re.search(rf"^the {doing.WOODS}$", f"the {low}"))
 
 
 @functools.lru_cache(maxsize=64)
@@ -460,6 +460,10 @@ def is_near(place, entry, area, files, areas, told, wide=0):
             if place["how"].lower() in ("in", "inside", "into") and plan.ground(area).wet(x, y):
                 return True
             return any(math.dist((x, y), spot) < NEAR + 5 for spot in edge)  # one spot for each corner of a tile, ten meters apart
+    if f"{area}.are" in files and doing.by_a_road(re.sub(rf"^{demands.FIRST} ", "", doing.with_its_edge(what.lower())), [(creatures.called(one), 0, 0) for one in those]):
+        beside, down = plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()).roads(area)
+        if beside or down:
+            return any(math.dist((x, y), spot[:2]) < NEAR for spot in (*beside, *down))
     if re.search(r"(?:^|\s)(?:walls?|corners?)$", what, re.I) and names_nothing(what):
         those = [one for one in those if re.fullmatch(r"(?:\w+ )?(?:walls?|corners?)", creatures.called(one), re.I)]  # a wall map is no wall
     if not those and re.search(rf"^the {doing.WOODS}$", f"the {re.sub(rf'^{demands.FIRST} ', '', doing.with_its_edge(what.lower()))}") and (edge := tree_line(bytes(files[f"{area}.are"]))) is not None:

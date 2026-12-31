@@ -47,6 +47,15 @@ class Country(unittest.TestCase):
         self.assertEqual({round(abs(x - 35), 1) for x, _ in spots}, {3.4})
         self.assertLess(math.dist(spots[0], (30, 30)), math.dist(spots[-1], (30, 30)))
 
+    def test_a_road_is_walked_from_one_end_to_the_other(self):
+        """A guard who walked along the path went around in the grass: nobody but a thing knew where the path was"""
+        self.assertEqual(onground.down_the_road(self.plan.land("land")) in ([(35.0, y * 10 + 5.0) for y in range(6)], [(35.0, y * 10 + 5.0) for y in range(5, -1, -1)]), True)
+        self.plan.roadside = lambda area: self.spots("by the path")
+        beside, down = jobs.Jobs.roads(self.plan, "land")
+        self.assertEqual(({(x > 35, way) for x, _, way in beside}, len(down)), ({(True, 90.0), (False, 270.0)}, 6))  # who stands in the east looks to the west, over the road
+        self.plan.roadside = lambda area: []
+        self.assertEqual(jobs.Jobs.roads(self.plan, "land"), ([], []))
+
     def test_the_water_is_what_lies_there(self):
         self.assertTrue(all(3 < abs(x - 5) < 6 for x, _ in self.spots("a bench by the stream")))
         self.assertTrue(all(40 <= x <= 60 and y < 25 for x, y in self.spots("a bench beside the lake")))

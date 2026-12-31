@@ -497,6 +497,15 @@ class Deeds(unittest.TestCase):
             with mock.patch.object(deeds.plans, "Plan", lambda *_: SimpleNamespace(shore=lambda area, name="": [(80.0, 5.0)], ground=lambda area: SimpleNamespace(wet=lambda x, y: wet))):
                 self.assertEqual(deeds.is_near({"how": "in", "what": "the stream"}, one, "hall", files, ("hall",), told), wet)
 
+    def test_by_the_path_is_where_it_leads(self):
+        """No thing is called so, and "by the path" was left to the eyes, wherever the wolves stood"""
+        files = area(somebody("Wolf", 21, 6, "stand"), thing("Water Trough", 90, 90)) | {"hall.are": b""}
+        one, told = demands.opened(files["hall.git"])["Creature List"][0], []
+        for beside, down, there in (([(20.0, 5.0, 90.0)], [(17.0, 5.0)], True), ([(60.0, 5.0, 90.0)], [(23.0, 6.0)], True), ([(60.0, 5.0, 90.0)], [(63.0, 5.0)], False), ([], [], None)):
+            with mock.patch.object(deeds.plans, "Plan", lambda *_: SimpleNamespace(roads=lambda area: (beside, down))):
+                for what in ("the path", "the side of the old road"):
+                    self.assertIs(deeds.is_near({"how": "by", "what": what}, one, "hall", files, ("hall",), told), there, what)
+
     def test_on_which_somebody_lies_is_asked_for_too(self):
         """Of "the altar, on which a sick man lies" only "lies" was asked for, and he may do that anywhere"""
         wish = "A temple with an altar, on which a sick man lies."

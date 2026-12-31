@@ -40,6 +40,14 @@ def every(line):
 
 
 class Settled(unittest.TestCase):
+    def test_who_is_in_it_is_inside(self):
+        """"A tower 30 m high with a wizard in it" made "a wizard stands beside the high", and an old witch stood beside her hut"""
+        for wish, line in (("A tower 30 m high with a wizard in it.", "a wizard in the tower"), ("A hut with an old witch in it.", "an old witch in the hut"), ("A cage with a troll in it.", "a troll in the cage"), ("A cave 40 m long with a troll at its end.", "a troll at the end"),
+                           ("A dungeon with a cell with a prisoner in it.", "a prisoner in the cell, without weapons"), ("A chest 1 m wide with a guard beside it.", "a guard beside the chest"), ("A boat with a fisherman in it.", "a fisherman stands beside the boat"),
+                           ("A village. A hut with an old witch in it stands by the pond.", "an old witch in the hut")):
+            self.assertEqual(self.lines(wish), [line], wish)
+        self.assertFalse(self.of("A village. A hut with an old witch in it stands by the pond.", "doing"))  # it is the hut that stands there
+
     def test_a_house_is_known_by_its_name_alone(self):
         """"A bard sings in the Golden Lion" made a lion in the village, and in "sings in the Stone Lion Inn" the song was heard by nobody: the words for it had lost the name that somebody else had heard"""
         for wish, home, line, deed in (("A village with a tavern called the Golden Lion. A bard sings in the Golden Lion. A cook works.", "The Golden Lion", "A bard sings", "sings"), ("A bard sings in the Stone Lion Inn.", "The Stone Lion Inn", "A bard sings in the Inn", "sings in the Stone Lion Inn"),

@@ -97,7 +97,12 @@ STANDS_THERE = re.compile(r"(?:,\s+(?:and|but|while)|;(?:\s+(?:and|but|while))?|
 
 def its_end(wish, start, end):
     """Where the words about somebody end that begin at start: at the end, or where the sentence goes on with another subject"""
+    if (thing := IN_IT.match(wish, start)) and re.search(r"\bwith\s+(?:[\w'’-]+\s+){1,5}$", wish[:start] + " "):
+        return thing.start("does")
     return min((hit.start() for said in (NEXT_SUBJECT, STANDS_THERE) if (hit := said.search(wish, start, end))), default=end)
+
+
+IN_IT = re.compile(r"\s+(?:in|inside|on|at|before|beside|behind|around)\s+(?:it|them)\s+(?P<does>stands?|lies?|lie|hangs?|leans?|rises?|is|are)\b", re.I)  # "A hut with an old witch in it stands by the pond": it is the hut that does
 
 
 FULL_OF = re.compile(r"\b(?:full\s+of|(?:filled|crowded|packed|swarming|crawling|teeming|infested|overrun)\s+(?:with|by))\s+(?=(?:[a-z-]+\s+){0,2}$)", re.I)  # "a cave full of bats": of these there are more than two

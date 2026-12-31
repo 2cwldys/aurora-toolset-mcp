@@ -216,6 +216,8 @@ def where(plan, area, ground, parts, acts, things, gate=None, known=()):
             spots += at_shore(plan, area, ground, act)  # who mends a net at the water has no use for the smith's anvil
         if act and any(doing.wooded(words, named) for words in (*act.stations, act.what)):
             spots += at_trees(plan, area, ground)
+        if act and any(doing.by_a_road(words, named) for words in (*act.stations, act.what)):
+            spots += [spot[:2] for spot in plan.roads(area)[0] if ground is None or ground.free(*spot[:2])][:1]
         roles = dict.fromkeys(roles_for(part, act) if not spots else ())
         spots += [(thing.x, thing.y) for role in roles for thing in things if thing.role == role][:3]
         if gate is not None and not spots and any(re.fullmatch(company.DOOR, words) and "door" not in words for words in (*(act.stations if act else ()), act.what if act else "")):
@@ -306,7 +308,7 @@ def located(plan, area, parts, acts, apart=(), taken=()):
             together = act is not None and act.do == "spar"  # two and two, near the first of these spots: in a row nobody saw who fought whom
             for spot in part.wish.spots[:1 if together else None] or (None,):
                 crowd.append(company.Someone(part.trade, act, len(part.wish.spots) or many if together else 1 if part.wish.spots else many, part.title, part.does.huddle, talks, spot, sits_low(part, land.set.interior, in_rooms[n]), "" if act is None else errand(part), row=part.does.row, circle=part.does.circle, beast=doing.is_beast(part.wish.who)))
-        found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, land.set.interior, its_shore(plan, area, acts), gate, known, halls, plan.woods(area) if any(re.search(doing.WOODS, f"the {words}") for act in acts if act for words in (act.what, *act.stations)) else ())
+        found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, land.set.interior, its_shore(plan, area, acts), gate, known, halls, plan.woods(area) if any(re.search(doing.WOODS, f"the {words}") for act in acts if act for words in (act.what, *act.stations)) else (), plan.roads(area) if any(doing.by_a_road(words, known) for act in acts if act for words in (act.what, *act.stations)) else ((), ()))
         notes += said
         for n, _ in those:
             some = 1 if acts[n] is not None and acts[n].do == "spar" else max(1, len(parts[n].wish.spots))
@@ -936,7 +938,7 @@ def heard(lines, name, files, home, others, together=None):
         rest, does, reacts = read(line, [*known_in(files, home), *before, *(word for k, other in enumerate(split) if k != n and not for_players(other) for word in spoken_of(other))], [title for its, title in titles(files).items() if its != home])
         before += together.names_of(line) if together else []  # "a jester dances before the king", of whom the same text tells
         usual = doing.usual(doing.trade_of(rest) or doing.trade_of(name))
-        if does.day and (does.day.do or usual or does.day.what and does.day.how in ("behind", "in front of", "before")) or does.night or does.also or does.says or reacts:
+        if does.day and (does.day.do or usual or does.day.what and (does.day.how in ("behind", "in front of", "before") or doing.is_ground(does.day.what))) or does.night or does.also or does.says or reacts:
             lives[len(out)], line = Wish(line), free_hands(rest, does)
         elif usual or any(re.search(rf"\b(?:{doing.WHERE})\s+(?:the\s+)?{re.escape(word)}\b", other, re.I) for word in spoken_of(line) for other in split if other is not line):  # what they do was not said. If no place is said either, they get the one that belongs to them
             lives[len(out)] = Wish(line, title=USUAL)

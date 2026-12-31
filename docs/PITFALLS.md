@@ -1345,6 +1345,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"In it" is not "on it".** One rule for "two watchtowers with archers on them" also took "a hut with a witch in it", and she stood beside her hut; "a tower 30 m high with a wizard in it" had him
+  beside "the high". Now a building, a room, a tent and a cage hold who is in them, a size between the noun and "with" is stepped over, and what comes behind "in it" ("stands by the pond") is said of
+  the hut (`demands.IN_IT`). - **A place without a verb is a place all the same.** "A troll stands at the end" went to the end of the cave, "a troll at the end" to its middle: the library life only
+  took lines with a verb or with a trade, and for the rest the engine looked for a thing with that name. What the ground or the room shows (`doing.is_ground`: an end, a path, the edge of the wood, a
+  shore) goes to the library life now, with or without a verb.
 - **A name that one library has heard is a gap in the words for all others.** `demands.apart` puts blanks where "Stone Lion" stood, and "sings in the            Inn" was dropped, because the user
   never said it so. `demands.heard_by` puts the user's words back. Later in the wish the name alone is enough for the house: `signs.spoken_again` hears "in the Golden Lion", so that no lion comes of
   it, and `sites.belongs` puts who sings there into that tavern.
@@ -2833,6 +2838,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **A road is no thing, and people don't find what is no thing.** "Two wolves stand by the path" left them anywhere in the grass, while a cart by the same path stood right: only `make_thing` asked the
+  edges of the tiles. `Jobs.roads(area)` gives both what is beside a road, with the way one looks from there, and the line down its middle; people take the first for "by", the line for "on" and "walks
+  along". Whoever adds a kind of ground of this sort adds it in four places: a word in `doing.places`, a target in `company.named_target`, a spot in `living.where` and the check in `deeds.is_near`. -
+  **Whoever takes the best spot gives it to everybody.** The spots beside a road are sorted by how near they are to the middle, so wolves, a bandit and a monk all stood around the one cart. Each group
+  now takes the first spot at which nobody and nothing stands yet, and its others stay with it (`Company.bends`).
 - **The kitchen isn't in the garden.** Once a garden or a courtyard had been named, all that followed was put there: the kitchen became a house in the garden and the cook stood before it.
   `sites.IN_ITS_ROOM` leads back into the building as soon as "in the" and the name of a room is said, also in the middle of a sentence. A regular expression that looks behind itself sees nothing of
   what stands before the `pos` it is given: search the whole wish and take what lies in the sentence.
