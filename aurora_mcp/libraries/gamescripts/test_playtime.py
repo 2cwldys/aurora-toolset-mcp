@@ -1,5 +1,7 @@
 """Tests of what takes longer while somebody plays without the game: a ship that sails for minutes, a screen that gets dark, and what a module writes into its databases. On the made-up game"""
+import inspect
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -12,6 +14,7 @@ import test_harness  # noqa: E402,F401  first: it keeps the tests away from the 
 
 import aurora_mcp  # noqa: E402,F401  it opens the shelf
 import browser  # noqa: E402
+import enacting  # noqa: E402
 import playbase  # noqa: E402
 import playsteps  # noqa: E402
 import playthrough  # noqa: E402
@@ -219,6 +222,20 @@ void main() {
                 with mock.patch.dict(playthrough.GAMES, clear=True), mock.patch.object(playbase, "STEPS", 200_000):
                     said = self.uses()
                 self.assertEqual([one for _, one, kind in said["lines"] if kind == "wrong"], [f'The database "bank" says: {says}'])
+
+    def test_each_function_takes_what_the_game_hands_to_it(self):
+        """The compiler puts what nobody wrote, such as OBJECT_SELF, into the script. "Who opened this?" fell over it, and with it each chest whose script asks so"""
+        rows, wrong = re.findall(r"^\w+ (\w+)\((.*?)\);", test_smallgame.functions()["nwscript.nss"].decode(), re.M), []
+        for name, takes in rows:
+            does = getattr(playthrough.Played, f"_{name}", None)
+            if does is None or name in enacting.PLAIN:
+                continue
+            many = 2 + len([one for one in takes.split(",") if one.strip()])
+            try:
+                inspect.signature(does).bind(*range(many))
+            except TypeError:
+                wrong.append(name)
+        self.assertEqual(wrong, [])
 
     def test_a_thing_that_was_given_to_the_bank_comes_back(self):
         self.script("""void main() {

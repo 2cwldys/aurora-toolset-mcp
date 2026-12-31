@@ -801,6 +801,10 @@ export class Play {
     box.append(element('b', its.name), list);
     const rows = holds ? holds.items.map(([name, many], n) => [many > 1 ? `${name} (${many})` : name, 'Take', () => this.deed('takes', n)]) : shop.goods.map(([name, price], n) => [name, `${price} gold`, () => this.deed('buys', n)]);
     for (const [name, words, does] of rows) { const row = element('li'), button = this.button(name, does); button.append(element('em', words)); row.append(button); list.append(row); }
+    if (holds?.takes && this.now.items?.length) { // a chest that keeps things is of no use to whoever can only take
+      list.after(element('b', 'Your bag'), element('ol', undefined, { className: 'answers bag' }));
+      this.now.items.forEach(([name, many], n) => { const row = element('li'), button = this.button(many > 1 ? `${name} (${many})` : name, () => this.deed('puts', n)); button.append(element('em', 'Put in')); row.append(button); box.lastChild.append(row); });
+    }
     if (!rows.length) list.append(element('li', holds ? 'It is empty.' : 'It sells nothing yet.', { className: 'note' }));
     const both = element('div', undefined, { className: 'both' });
     if (holds?.items.length > 1) both.append(this.button('Take all', () => this.deed('takes', null)));

@@ -350,7 +350,7 @@ FUNCTIONS = {
         "GetNextObjectInShape(int,float,location,int=FALSE,int=OBJECT_TYPE_CREATURE,vector=[0.0,0.0,0.0]) GetObjectByTag(string,int=0) GetPCLevellingUp() GetSittingCreature(object) "
         "GetSpellTargetObject() "
         "GetAreaFromLocation(location) GetInventoryDisturbItem(object=OBJECT_SELF) GetItemInSlot(int,object=OBJECT_SELF) GetLastAttacker(object=OBJECT_SELF) "
-        "GetLastDamager(object=OBJECT_SELF) GetLastDisturbed(object=OBJECT_SELF) GetLastKiller() GetLastOpenedBy() GetLastPerceived() GetLastSpeaker() GetLastSpellCaster() GetPCSpeaker() "
+        "GetLastDamager(object=OBJECT_SELF) GetLastDisturbed(object=OBJECT_SELF) GetLastKiller() GetLastOpenedBy(object=OBJECT_SELF) GetLastPerceived() GetLastSpeaker() GetLastSpellCaster() GetPCSpeaker() "
         "GetNearestObject(int=OBJECT_TYPE_ALL,object=OBJECT_SELF,int=1) GetNextItemInInventory(object=OBJECT_SELF) CreateObject(int,string,location,int=FALSE,string='') "
         "GetExitingObject() GetFirstPC() GetMaster(object=OBJECT_SELF) GetNextPC() GetFirstFactionMember(object,int=TRUE) GetHenchman(object=OBJECT_SELF,int=1) GetModule() "
         "GetModuleItemAcquired() GetModuleItemAcquiredBy() GetNextFactionMember(object,int=TRUE) GetWaypointByTag(string)",
@@ -382,7 +382,8 @@ FUNCTIONS = {
         "GetDistanceBetween(object,object) StringToFloat(string)",
     "location": "GetStartingLocation() GetLocalLocation(object,string) GetLocation(object) GetSpellTargetLocation() Location(object,vector,float)",
     "vector": "GetPosition(object) GetPositionFromLocation(location) Vector(float=0.0f,float=0.0f,float=0.0f)"}
-NUMBERS = ("CREATURE_TYPE_RACIAL_TYPE=0 SPELLABILITY_TURN_UNDEAD=308 VFX_FNF_SMOKE_PUFF=263 VFX_IMP_DUST_EXPLOSION=460 "
+NUMBERS = ("EVENT_SCRIPT_PLACEABLE_ON_CLOSED=9000 EVENT_SCRIPT_PLACEABLE_ON_INVENTORYDISTURBED=9005 "
+           "CREATURE_TYPE_RACIAL_TYPE=0 SPELLABILITY_TURN_UNDEAD=308 VFX_FNF_SMOKE_PUFF=263 VFX_IMP_DUST_EXPLOSION=460 "
            "VFX_IMP_MAGICAL_VISION=141 CAMERA_TRANSITION_TYPE_SNAP=0 "
            "DAMAGE_POWER_ENERGY=6 EVENT_SCRIPT_DOOR_ON_FAIL_TO_OPEN=10014 EVENT_SCRIPT_MODULE_ON_MODULE_LOAD=3002 EVENT_SCRIPT_MODULE_ON_PLAYER_TARGET=3018 MOUSECURSOR_MAGIC=29 MOUSECURSOR_NOMAGIC=31 "
            "SKILL_BLUFF=23 SKILL_PERFORM=11 "
@@ -434,7 +435,8 @@ LATER = [("void", "SetTransitionTarget(object,object) SetWeather(object,int)"), 
          ("void", "ActionForceMoveToLocation(location,int=FALSE,float=30.0) AttachCamera(object,object,int=FALSE) DeleteLocalLocation(object,string) MusicBackgroundPlay(object) MusicBackgroundStop(object) MusicBattlePlay(object) MusicBattleStop(object) "
                   "RestoreCameraFacing() SetCameraHeight(object,float=0.0) SetCutsceneCameraMoveRate(object,float) StopFade(object) StoreCameraFacing()"),
          ("object", 'CopyObject(object,location,object=OBJECT_INVALID,string="",int=FALSE) GetLastPCToCancelCutscene()'), ("effect", "EffectCutsceneGhost() EffectEthereal()"), ("int", "GetPlayerDeviceProperty(object,string)"), ("float", "VectorMagnitude(vector)"),
-         ("void", "SetIsDestroyable(int,int=TRUE,int=FALSE,object=OBJECT_SELF)"), ("int", "GetDamageDealtByType(int) GetAppearanceType(object)"), ("location", "GetItemActivatedTargetLocation()")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
+         ("void", "SetIsDestroyable(int,int=TRUE,int=FALSE,object=OBJECT_SELF)"), ("int", "GetDamageDealtByType(int) GetAppearanceType(object)"), ("location", "GetItemActivatedTargetLocation()"),
+         ("void", "ActionGiveItem(object,object) SetLockKeyRequired(object,int=TRUE)"), ("int", "GetIsPossessedFamiliar(object) GetLockKeyRequired(object)")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
 
 
 def functions():

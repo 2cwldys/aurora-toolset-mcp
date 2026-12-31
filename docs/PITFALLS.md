@@ -2351,6 +2351,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **A chest whose script asks who opened it broke off in Play** (`gamescripts/fought.py`, `playthrough.py`): "who opened this?" and three more questions about a chest can be asked of another thing since a newer version of
+  the game, so the compiler hands them one value more, and ours took none. `test_playtime: test_each_function_takes_what_the_game_hands_to_it` compares each function that Play knows with what the game hands to it. And
+  nobody could put anything into a chest there: "put the rope into the chest" does it now, and *Put in* on the page.
 - **Three systems of a module did nothing in Play, and each shop that a click opens stayed shut** (`gamescripts/playthrough.py`): the module's own OnHeartbeat never ran there, a script that another
   one hangs somewhere (`SetEventScript`) was forgotten, and a click was a word that somebody listens for (`GetListenPatternNumber` is -1 for a click, and an unknown number is 0). Who stands near, of
   what race and look they are, and what kind of damage a script has done were questions to the user, though the module says it. And whoever rises ten seconds after they fell rose within the same deed:

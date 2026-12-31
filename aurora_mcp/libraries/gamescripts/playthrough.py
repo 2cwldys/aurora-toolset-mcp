@@ -27,7 +27,7 @@ LEVEL_ASKED = "Which level do you have?"
 PURSE = 100  # gold with which one begins, unless "What if?" says otherwise
 KNOWN = {"is": "are", "has": "have", "does": "do", "goes": "go", "was": "were", "dies": "die", "lies": "lie"}
 COINS = "nw_it_gold001"  # a pile of these is gold as soon as somebody has it
-DEEDS = ("begins", "steps", "leaves", "uses", "closes", "takes", "buys", "says", "ends", "employs", "fights", "opens", "waits")  # what a player can do, and last what somebody else does on their way
+DEEDS = ("begins", "steps", "leaves", "uses", "closes", "takes", "puts", "buys", "says", "ends", "employs", "fights", "opens", "waits")  # what a player can do, and last what somebody else does on their way
 HELLO = 34  # the place of the greeting in the voice set of a creature, as VOICE_CHAT_HELLO
 SILENT = (3, 4)  # TALKVOLUME_SILENT_TALK, TALKVOLUME_SILENT_SHOUT
 NOISES = {"gold": "it_coins", "item": "it_pickup", "journal": "gui_journaladd", "done": "gui_quest_done"}  # files of the game that tell a player of it
@@ -81,6 +81,7 @@ class Played(Wounded, Comrades, World):
         self.sounds, self.greets = [], True  # [[when, the key of what is heard as hearing.py knows it, where or None, the area of that place or ""]] since the last deed, whether the talk that begins has a greeting before it
         self.stocked, self.targets = set(), {}
         self.purse, self.rung = (0, 0), set()  # what the player had at the last look, and what of it was heard since the last deed
+        self.put_in = False  # whether that came into the chest, and not out of it
         self.got = self.taken = None  # the item of which the module's OnAcquireItem or the OnDisturbed of a chest is told: (it, from whom)
         self.hooks = {}  # {(number of the one, number of the event): the script that another script has put there}
         self.used = None  # the item of which the module's OnActivateItem is told: (it, at whom or None)
@@ -325,14 +326,26 @@ class Played(Wounded, Comrades, World):
         if one := self.everyone.get(who):
             one.about = words or None
 
-    def _GetInventoryDisturbItem(self, its):
+    def _GetInventoryDisturbItem(self, its, *_):
         return self.taken[0].number if self.taken else NOBODY
 
-    def _GetInventoryDisturbType(self, its):
-        return self.known.get("INVENTORY_DISTURB_TYPE_REMOVED", 1)
+    def _GetInventoryDisturbType(self, its, *_):
+        return self.known.get("INVENTORY_DISTURB_TYPE_ADDED", 0) if self.put_in else self.known.get("INVENTORY_DISTURB_TYPE_REMOVED", 1)
 
-    def _GetLastDisturbed(self, its):
+    def _GetLastDisturbed(self, its, *_):
         return self.player.number
+
+    def _ActionGiveItem(self, its, item, to):
+        """Into the hands of somebody else, out of the bag or the chest where it is"""
+        item, to = self.everyone.get(item), self.everyone.get(to)
+        holder = next((other for other in self.everyone.values() if item and item in other.items), None)
+        if holder and to and holder is not to:
+            holder.items.remove(item)
+            to.items.append(item)
+            self.tell(f"{to} gets {item}")
+
+    def _ActionTakeItem(self, its, item, of):
+        self._ActionGiveItem(its, item, self.me.number)
 
     def _ChangeToStandardFaction(self, its, who, faction):
         if one := self.everyone.get(who):
@@ -998,6 +1011,21 @@ class Game(Fights):
             world.taken = None
             self.gains(chest)
 
+    def _puts(self, n):
+        """A thing of the bag into the chest that is open"""
+        world, chest = self.world, self.held
+        those = [item for item in world.player.items if not item.gone]
+        if not chest or chest.kind != "placeable" or not 0 <= n < len(those):
+            return
+        item = those[n]
+        world.player.items.remove(item)
+        chest.items.append(item)
+        world.tell(f"you put {item.name or item.tag} into {chest}", "good")
+        world.rings()
+        world.taken, world.put_in = (item, chest), True
+        self.hangs(chest, "OnInvDisturbed")
+        world.taken, world.put_in = None, False
+
     # ---- shops ---------------------------------------------------------------------------------------------------
     def wares(self, store):
         """What a shop has: [its blueprint, its fields, its name, whether there is always one more, the item if a script has put it there]. What it has only once is gone when it is sold"""
@@ -1102,7 +1130,7 @@ class Game(Fights):
                 "quests": self.quests(),
                 "talk": {"file": scene.name, "key": world.key(scene.who), "who": str(scene.who), "says": scene.says, "open": [{"way": one["way"], "words": one["words"]} for one in scene.open if one["shown"]],
                          "hidden": sum(not one["shown"] for one in scene.open)} if scene else None,
-                "holds": {"key": world.key(self.held), "name": self.held.name or self.held.tag, "items": [[item.name or item.tag or item.resref, getattr(item, "many", 1)] for item in self.held.items if not item.gone]} if self.held else None,
+                "holds": {"key": world.key(self.held), "name": self.held.name or self.held.tag, "items": [[item.name or item.tag or item.resref, getattr(item, "many", 1)] for item in self.held.items if not item.gone], "takes": self.held.kind == "placeable"} if self.held else None,
                 "shop": {"key": world.key(store[0]), "name": store[0].name or store[0].tag, "goods": [[name, price] for _, name, price in self.goods()]} if store else None,
                 "things": {key: what for key, what in world.states.items() if key.startswith((f"{here}/", "new/")) or what.get("area") == here},
                 "came": [{"key": world.key(one), "kind": one.kind, "code": one.resref, "name": one.name, "at": [round(float(v), 2) for v in one.at], "turn": round(one.facing, 1), "since": round(max(0.0, getattr(one, "since", 0.0) - self.start), 2)}

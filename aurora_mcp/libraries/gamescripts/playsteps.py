@@ -22,7 +22,7 @@ BEGIN = r"(?:begin|start|be|stand)? ?(?:in|at) (.+)"
 DEEDS = (  # what a step says -> what is done. The first that fits counts
     (r"(?:(?:wait|pause)(?: for)?|(?:let )?time pass(?:es)?(?: for)?)(?: (?:(?:about |another )?(\d+|an?|one|two|three|four|five|ten|half an?)?(?: more)? ?(seconds?|minutes?|s|min)?|a (?:while|moment|bit)|until .+))?", "wait"),
     *((words, "gold") for words, _ in FIRST), (BEGIN, "begin"), (r"(?:talk|speak) (?:to|with) (.+)", "talk"), (r"(?:say |answer )?(\d+)", "number"), (r"(?:say|answer) (.+)", "say"),
-    (r"(?:take|loot) (?:all|everything)(?: .+)?", "all"), (r"buy (.+)", "buy"), (r"(?:close|leave|end|bye|goodbye|say goodbye)(?: (?:it|now|the (?:(shop|store)|talk|conversation)))?", "leave"), (r"(?:close|shut) (.+)", "close"),
+    (r"(?:take|loot) (?:all|everything)(?: .+)?", "all"), (r"(?:put|lay|store|leave|place) (.+?) (?:in|into|inside|back into) (?:it|(?:the |a |my )?(.+))", "put"), (r"buy (.+)", "buy"), (r"(?:close|leave|end|bye|goodbye|say goodbye)(?: (?:it|now|the (?:(shop|store)|talk|conversation)))?", "leave"), (r"(?:close|shut) (.+)", "close"),
     (r"(?:go|walk|travel) (?:to|into|in|through|down to|up to|back to) (.+)", "go"), (r"(?:leave|exit) (.+)", "nowhere"),
     (r"(?:attack|fight|kill|slay|defeat|smash|bash|break|destroy) (?:with |against )?(.+)", "fight"), (r"(?:lose|die|fall) (?:the fight |a fight )?(?:to|against|with|by) (.+)", "lose"), (r"((?:sell|cast|rest|sleep|equip|wear|wield|drop|give|steal|pickpocket|disarm|sneak|jump|follow)\b.*)", "unplayed"),
     (r"(?:look at|examine|inspect) (.+)", "look"),
@@ -407,6 +407,17 @@ class Steps:
         if n is None:
             raise Undone(f'there is no "{plain(words)}" in it, only: {", ".join(name for name, _ in holds["items"]) or "nothing"}')
         self.deed("takes", n)
+
+    def put(self, words, into=None):
+        """A thing of the bag into the chest that is open, or into one that is opened for it"""
+        if into and not (self.now.get("holds") and fitting(into, [self.now["holds"]["name"]]) is not None):
+            self.use(into)
+        holds, bag = self.now.get("holds"), [name for name, *_ in self.now["items"]]
+        if not holds or not holds["takes"]:
+            raise Undone("no chest is open into which one could put something")
+        if (n := self.carried(words)) is None:
+            raise Undone(f'there is no "{plain(words)}" in the bag, only: {", ".join(bag) or "nothing"}')
+        self.deed("puts", n)
 
     def buy(self, words):
         shop, said = self.now.get("shop"), plain(words)

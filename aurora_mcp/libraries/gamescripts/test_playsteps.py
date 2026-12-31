@@ -13,6 +13,7 @@ import playthrough  # noqa: E402
 import test_playthrough  # noqa: E402  its tests run in their own file only
 import test_smallgame  # noqa: E402
 from creatures import text  # noqa: E402
+from module_check import packed  # noqa: E402
 from nwn import gff  # noqa: E402
 from test_enacting import comp, gff_of  # noqa: E402
 
@@ -78,6 +79,25 @@ class Told(unittest.TestCase):
         self.assertIn("  (unseen) You use Fairy dust on Tom", said)
         self.assertEqual(said[said.index("6. look at Fairy dust") + 1], "  Nothing stands on it.")
         self.assertIn("is in the bag, and that can only be done with what is here", self.play("play: take little bell; talk to little bell")[0])
+
+    def test_something_is_put_into_a_chest(self):
+        self.now |= test_smallgame.functions()
+        self.now["puts.nss"] = b"""void main() { if (GetInventoryDisturbType() != INVENTORY_DISTURB_TYPE_ADDED) return;
+            SpeakString(GetName(GetLastDisturbed()) + " leaves " + GetName(GetInventoryDisturbItem()) + " here"); if (GetTag(GetInventoryDisturbItem()) == "BELL") ActionGiveItem(GetInventoryDisturbItem(), GetLastDisturbed()); }"""
+        self.now["puts.ncs"] = comp.Compiler(self.now.get, debug_info=False).compile("puts")[0]
+        self.now.update(test_playthrough.rooms(List=[test_playthrough.thing("BELL", LocalizedName=text("Little bell")), test_playthrough.thing("DUST", LocalizedName=text("Fairy dust"))]))
+        root, form = playthrough.load_gff(self.now["hall.git"])
+        chest = next(one for one in root["Placeable List"] if int(one.get("HasInventory", 0)))
+        chest["OnInvDisturbed"], chest["Locked"] = gff.ResRef("puts"), gff.Byte(0)
+        self.now["hall.git"] = packed(root, form)
+        said = self.play("play: take little bell; take fairy dust; open the chest; put the fairy dust into the chest; put little bell in it")
+        self.assertEqual(said[0], "PLAYED, all 5 steps.")
+        self.assertIn("  You put Fairy dust into Chest", said)
+        self.assertIn("Fairy dust", said[said.index("  You put Little bell into Chest"):][-1] + " ".join(line for line in said if line.startswith("  In it:")))
+        self.assertTrue(any(line.endswith("leaves Little bell here") for line in said))
+        self.assertIn("Bag: Little bell.", next(line for line in said if line.startswith("Now:")))
+        self.assertIn('there is no "moon" in the bag', self.play("play: open the chest; put the moon into it")[0])
+        self.assertIn("no chest is open", self.play("play: take little bell; put little bell into it")[0])
 
     def test_from_one_area_into_another(self):
         said = self.play("play: go to the cellar")

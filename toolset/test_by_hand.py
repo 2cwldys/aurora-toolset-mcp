@@ -1141,6 +1141,7 @@ class ByHand(unittest.TestCase):
             return files | writing.script_files() | ready | {f"{writbook.TALK}.dlg": writbook.talk_of_all([]), f"{writbook.BOOK}.uti": writbook.thing(writbook.BOOK, writbook.BOOK_TAG, "Book of Writs", "All stands in it.", "", writbook.BOOKS, writbook.GILDED, uses=True)}
         saw, _ = self.seen("with_play_bag.mjs", before=with_a_book)
         self.assertEqual(saw["errors"], [])
+        self.assertEqual(saw["puts"], ["Chest", "It is empty.", "Your bag", "Book of Writs", "Put in", "Close"])
         self.assertEqual((saw["bag"], saw["looks"], saw["away"]), (["Book of Writs Use Look"], ["Book of Writs Use Put away", "All stands in it."], ["Book of Writs Use Look"]))
         self.assertEqual(saw["reads"][1:], ["Its pages are empty: you have no writ at the moment.", "Close the book."])
 

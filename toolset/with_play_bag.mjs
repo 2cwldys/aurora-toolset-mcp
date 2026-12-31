@@ -17,6 +17,12 @@ drive(async ({ call, run, shot }) => {
   await until("document.querySelector('#game .holds .answers button')");
   await run("document.querySelector('#game .holds .answers button').click()");
   await until("document.querySelector('#game [data-opens=bag]').textContent.includes('(1)')");
+  out.puts = await run("return document.querySelector('#game .holds').innerText.split('\\n').filter(Boolean)");
+  await shot('with_play_bag_puts');
+  await run("document.querySelector('#game .holds .bag button').click()");
+  await until("!document.querySelector('#game .holds .bag')");
+  await run("document.querySelector('#game .holds .answers button').click()"); // and out again
+  await until("document.querySelector('#game [data-opens=bag]').textContent.includes('(1)')");
   await press('Close');
   await until("!document.querySelector('#game .holds')");
   await open('bag');

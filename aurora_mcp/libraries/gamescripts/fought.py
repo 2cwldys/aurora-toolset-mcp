@@ -66,7 +66,7 @@ class Wounded:
     def _GetUserDefinedEventNumber(self, its):
         return self.answer(its, (), []) if self.signal is None else self.signal
 
-    def _GetLastOpenedBy(self, its):
+    def _GetLastOpenedBy(self, its, *_):
         return (self.opener or self.player).number
 
     def _SetDroppableFlag(self, its, item, on):
