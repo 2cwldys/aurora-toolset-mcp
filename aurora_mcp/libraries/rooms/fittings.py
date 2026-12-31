@@ -8,6 +8,7 @@ import furniture
 import housing
 import interiors
 import leftright
+import measures
 import naming
 import palette
 import plans
@@ -107,15 +108,15 @@ def hears(wish, so_far=()):
             continue
         start = demands.whole(wish, hit.start())
         words = wish[start:hit.end()]
-        out.append(Demand(words, "room", demands.number(words, hit[0]), start=start, how=f'furnish(area="AREA", what="{words}")'))
+        out.append(Demand(words, "room", demands.number(measures.unsized(words), hit[0]), start=start, how=f'furnish(area="AREA", what="{words}")'))
         taken.append((start, hit.end()))
     for hit in HALLS.finditer(wish):  # "the hall of the chief", "his chamber": what it is for nobody knows, but it has a name
         if free(*hit.span("words")) and roomsense.WHERE_THEY.match(wish, hit.end()):  # what it is for says who sleeps there
-            out.append(Demand(hit["words"], "room", demands.number(hit["words"], "x"), start=hit.start("words"), how='furnish(area="AREA", what="a bedroom")'))
+            out.append(Demand(hit["words"], "room", demands.number(measures.unsized(hit["words"]), "x"), start=hit.start("words"), how='furnish(area="AREA", what="a bedroom")'))
             taken.append(hit.span("words"))
         elif free(*hit.span("words")) and roomsense.name_in(hit["words"]):
             words = hit["words"] + (roomsense.BEHIND_IT.match(wish, hit.end()) or [""])[0]
-            out.append(Demand(words, "room", demands.number(words, "x"), start=hit.start("words"), how=f'furnish(area="AREA", what="{words}")'))
+            out.append(Demand(words, "room", demands.number(measures.unsized(words), "x"), start=hit.start("words"), how=f'furnish(area="AREA", what="{words}")'))
             taken.append((hit.start("words"), hit.start("words") + len(words)))
     folk = [one for one in so_far if one.kind == "person" and one.many]
     held = [hit.span() for hit in furniture.books_held(wish) if hit["holds"] and folk or any(one.end <= hit.start() and not re.search(r"[.;:!?\n]", wish[one.end:hit.start()]) for one in folk)]  # they are read, see life/doing.py
@@ -392,5 +393,6 @@ def checks(demand, files, areas):
     areas = [area for area in areas if f"{area}.are" in files and f"{area}.git" in files]
     if not areas:
         return MISSING, "there is no area yet"
+    demand = demand._replace(words=measures.unsized(demand.words)) if demand.kind != "thing" else demand  # how large it is, measures.checks says
     plan = plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
     return area_checked(demand, plan, areas) if demand.kind == "area" else room_checked(demand, plan, files, areas) if demand.kind == "room" else thing_checked(demand, plan, files, areas)

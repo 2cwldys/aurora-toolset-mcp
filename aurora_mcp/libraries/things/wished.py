@@ -12,6 +12,7 @@ import footprint
 import furniture
 import maker
 import recipes
+import roomsense
 import statues
 import walk
 import whereto
@@ -451,7 +452,7 @@ def as_large(demand, files, areas):
     try:
         wanted = maker.understood(f"{demand.about} {demand.words}")
     except ValueError:  # the statue of an eagle, see measured
-        return MISSING, "the game has none of that size", True
+        return None if re.search(rf"\b(?:{roomsense.NOUN}|towers?|houses?|castles?|streets?|squares?)$", demand.about, re.I) else (MISSING, "the game has none of that size", True)  # rooms are measured by their library
     near = lambda a, b: abs(a - b) <= 0.12 * b
     for made_of in sentences(files, areas):
         with contextlib.suppress(ValueError):

@@ -4462,3 +4462,6 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"A gorge with a broken bridge" got a whole one** (`gorges.broken_down`): the word before "bridge" was read by nobody, so one walked across, and the check of the wish said "there". The deck is taken out now, the road
   ends at the rim, and a stump stands on each side, 3 m back from the edge: at 2 m it sank over the rim in the forest. What lies beyond can't be reached on foot then, which is no fault: `jobs.on_foot` says that every
   room can be reached "from its own side". Tests: `test_a_broken_bridge_leads_nowhere`.
+- **"A hall 20 m long" was as long as the plan liked** (`rooms/measures.py`): nobody read the size, and "wide" in "a tavern 30 m wide" made a wide area of 18 x 18 tiles. "A 40 m long hall" were forty halls, for the first
+  number of a room counted it. A size goes into the plan now as corners, 10 m each, and the answer and the check of the wish say what became of it: 15 m become 20, walls have one height, and a passage is as long as its
+  rooms lie apart. A pattern that takes "are" off the end of words needs `\b` before it: "a square 40 m wide" lost its last three letters. Tests: `test_measures.py`.

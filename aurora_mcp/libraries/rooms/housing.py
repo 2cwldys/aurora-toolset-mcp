@@ -13,6 +13,7 @@ import flooding
 import furniture
 import insides
 import interiors
+import measures
 import openair
 import placed
 import rooms
@@ -71,6 +72,7 @@ def shorter(work, name, tileset, width, height, rooms):
 def left_open(work, name, tileset, width, height, rooms, mood):
     """What the user didn't say about a new area. Words such as "castle", "cave" or "forest" tell the tileset, and what shall be in it how large it must be.
     -> (tileset, width, height, rooms, mood, [what was chosen])"""
+    rooms, sizes = measures.taken(rooms)  # "a tavern 30 m wide" is no wide area, but a tavern
     known, other = insides.plainer(name) if not tileset else (name, "")
     rooms, more = insides.plainer(rooms) if not tileset else (rooms, "")
     rooms = rooms or (insides.one_room(known) if not tileset or insides.roofed(tileset) else "")
@@ -94,12 +96,14 @@ def left_open(work, name, tileset, width, height, rooms, mood):
         side = max(side, 12) if not insides.roofed(kind) and SQUARE.search(words.lower()) else side  # houses stand around a square, too
         if not under and len([part for part in re.split(r",|\band\b", rooms) if part.strip()]) > 3 and not SQUARE.search(words.lower()):  # an inn, a cave, a road and a river need open ground
             side, rooms = max(side, 16 if not sized(words) else 0), rooms if re.search(r"\b(?:clearings?|meadows?|glades?)\b", rooms, re.I) or kind in ("tcn01", "tno01") else f"a large clearing, {rooms}"
+        rooms, side = measures.put_back(rooms, sizes), max(side, measures.least(sizes))
         try:
             side = space(work, name, kind, rooms, width or side, height or side) if rooms and under else side
         except ValueError as err:  # there is no size for all of it. What is left out then, begun says
             if not NO_PLAN.search(str(err)):
                 raise
         width, height = width or side, height or side
+    rooms = measures.put_back(rooms, sizes)
     came = " and ".join(word for word, open_ in (("tileset", not tileset), ("size", True)) if open_)
     return kind, width, height, rooms, mood or light, [*unknown, f"Nobody named {'its' if came == 'size' else 'a'} {came}, so {'they were' if ' and ' in came else 'it was'} chosen to fit. Give your own if the user wants another."]
 

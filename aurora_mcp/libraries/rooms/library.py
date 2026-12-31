@@ -7,6 +7,7 @@ import housing
 import insides
 import interiors
 import jobs
+import measures
 import rooms
 import ships
 import signs
@@ -23,7 +24,7 @@ PLANNERS.append(Planner(rooms.plan, lambda words, tileset: rooms.Wish(words, til
                         interiors.kind_of, interiors.recipe_of, housing.stands))
 jobs.MORE.append(ships.launched)
 demands.WHOLE.append(signs.hears)
-demands.HEARS += [fittings.hears, sites.hears, sites.aside]
+demands.HEARS += [fittings.hears, sites.hears, sites.aside, measures.hears]
 demands.PLACED[:0] = [sites.settles, flooding.settles]  # before all who want to know in which place somebody is
 demands.MEANT += [fittings.meant_by, ships.meant_by]
-demands.CHECKS += [flooding.checks, fittings.checks, ships.checks, sites.checks, signs.checks]
+demands.CHECKS += [flooding.checks, measures.checks, fittings.checks, ships.checks, sites.checks, signs.checks]

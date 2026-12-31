@@ -9,6 +9,7 @@ room is, the plan knows the rest: beds with their heads to the wall, chairs at t
 | The inside behind a door | `new_area("Millers Home", inside_of="village > House 1")` |
 | Something more in a room | `furnish("Castle Dining Hall", "a gong in the corner, two statues beside the throne")` |
 | Another kind of room | `furnish("Millers Home", "a poor bedroom", where="2", anew=True)`: plain furniture goes first. What has a script, a conversation or something in it stays |
+| A room of a certain size | `rooms="a hall 40 m long and 20 m wide, a kitchen"`. Rooms grow in steps of 10 m, and the answer says how large each became. No tileset has higher walls: a tower of 30 m is six floors, each an area of its own |
 | An empty room | the word "empty" in `rooms` |
 
 ## Words

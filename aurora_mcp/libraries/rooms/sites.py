@@ -12,6 +12,7 @@ import furniture
 import insides
 import interiors
 import leftright
+import measures
 import moods
 import naming
 import plans
@@ -143,7 +144,7 @@ def flowing(wish, end):
 
 def titled(words):
     """How a place is called: "the gate of a castle" -> "Castle Gate" """
-    words = PART_OF.sub(lambda hit: f"{hit['whole']} {hit['part']}", words)
+    words = PART_OF.sub(lambda hit: f"{hit['whole']} {hit['part']}", measures.unsized(words))  # no hall is called "M Long Hall"
     words = re.sub(rf"^(?:{demands.FIRST}\s+)+", "", words.strip(), flags=re.I)
     while len(words) > MOST and (of := re.match(r"(.*?\bof\s+)(?:(?:the|an?)\s+)?\S+\s+(\S.*)", words)):  # "Lair of an Ancient Green Dragon" -> "Lair of the Green Dragon", never "of an Ancient .."
         words = f"{of[1]}the {of[2]}"
@@ -552,6 +553,8 @@ def told(wish, site, mine):
             continue
         known.append(one.words)
         end, words = one.end, one.words
+        if (size := measures.behind(wish, end))[0]:
+            words, end = words + size[0], size[1]
         if not site.outside and one.kind == "room" and (side := side_of(wish, one)):  # "On the left is a chamber with nets": the plan puts it there
             words, end = f"{words} on the {side[0].lower()}", max(end, side[2])
         if (lives := roomsense.WHERE_THEY.match(wish, end)) and not site.outside:  # "the small room where the teacher sleeps": what it is for tells what stands in it
@@ -634,6 +637,8 @@ def call(wish, site, mine, doors=()):
     what = "" if not site.outside and is_its_rooms(site.words, has) else "" if site.outside and has and site.words.lower().split()[-1] not in ("sea", "lake", "river", "ocean", "water") and not DRAWN.search(site.words) else re.sub(rf"^(?:(?:the|an?)\s+)?", lambda hit: hit[0].lower().replace("the", "a") or ("an " if site.words[0].lower() in "aeiou" else "a "), site.words, flags=re.I)
     if site.of and not site.level and not has:
         what = "a storage room" if re.search(r"\bcellar$", site.words, re.I) else "a courtroom" if re.search(r"\bcourt ?room$", site.words, re.I) else site.words if re.search(r"(?:rooms|chambers|cells|dormitories)$", site.words, re.I) and re.match(r"(?:two|three|four|five|six|seven|eight|nine|ten|twelve|\d+)\s", site.words, re.I) else ""  # "upstairs are four small bedrooms". What usually lies behind such a door is more than its name says, but a cellar became an infirmary and a laboratory
+    if what:  # "a hall 20 m long"
+        what += measures.behind(wish, site.end)[0]
     parts = [part for part in (what, has) if part]
     light = ", ".join(dict.fromkeys(re.sub(r"^(?:to\s+)?(?:hear|listen to)\s+", "", one.words, flags=re.I) for one in mine if one.kind == "mood" and is_mood(one, site.outside) and "darker" not in one.words and not re.fullmatch(r"(?:laugh|clap|cheer|applaud|giggle)s?|(?:bubbl|hammer|sing|chant)ing", one.words, re.I)))
     roof = insides.under_roof(site.name, site.name, "") if "> stairs" in site.of.lower() and not site.level and insides.ROOF.search(site.name) else ""  # up from a cave one comes into a barn, and into no other cave

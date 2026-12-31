@@ -18,6 +18,7 @@ import flooding
 import gorges
 import interiors
 import leftright
+import measures
 import phrases
 import roomsense
 import terrain
@@ -247,6 +248,7 @@ class Wish:
         apart, back = phrases.sealed(str(words), [(one.start, one.end) for one in demands.apart(str(words))[0]])  # what somebody says, and what is the work of one library, is one piece
         self.words, text = (" ".join(re.sub(r"\bwithout (?:an? |any )?", ", no ", said.lower().replace("-", " ")).split()) for said in (str(words), apart))
         text = flooding.taken(text, bool(terrain.wet(tileset)))[0] if tileset.interior else text  # "a flooded cellar" is a cellar, and the water comes when it is furnished
+        text, measured = measures.taken(text)
         text = re.sub(r"\b(hidden|secret|concealed) (?:stores?|stash(?:es)?|cache|hoard|storage)\b(?! ?rooms?)", r"\1 storage room", text)  # nobody sells there
         text = re.sub(r"\b(?:deeper |further )?(?:in|into|through) the (?:caves?|caverns?|mines?|dungeon|house|rock)\b", " ", text)  # "a passage deeper into the cave" is no second cave
         text = re.sub(r"\b((?:[a-z]+ )?(?:cave|cavern)) (entrance|mouth)s?\b", r"\2, \1 chamber", text)  # one comes in, and into something
@@ -372,6 +374,7 @@ class Wish:
             if "cell" in room and room["said"] and self.floors and not self.whole and KINDS.search(room["said"]) and (len(self.rooms) == 1 and tiles > 8 or n in self.asks):
                 self.rooms[n] = {"size": None, "ground": self.floor(room["said"]), "called": room["called"], "said": room["said"], "kind": KINDS.search(room["said"])[0]}
         self.rooms += self.yards
+        self.unmet = measures.unmet(measures.given(self.rooms if self.floors and not self.whole else [], measured, self.floor))
         if self.crossing:
             gorges.shared(self.rooms, self.crossing.ground)
         if self.outside and (SQUARE.search(text) or settled):  # so many corners a side are one tile less: 4 x 4 tiles at least, 5 x 5 with stalls and a crowd
@@ -405,8 +408,8 @@ class Wish:
 
     def side(self):
         """How many tiles a side these rooms need, about, or 0 if nobody can say"""
-        many = [2 if "cell" in room else max(usual(room) or (0,)) for room in self.rooms]
-        return math.ceil((sum(many) / (0.6 if len(many) == 1 else 0.3)) ** 0.5) + 1 if all(many) else 0
+        many = [2 if "cell" in room else math.prod(room["rect"]) if "rect" in room else max(usual(room) or (0,)) for room in self.rooms]
+        return max(math.ceil((sum(many) / (0.6 if len(many) == 1 else 0.3)) ** 0.5) + 1, *(max(room["rect"]) + 2 for room in self.rooms if "rect" in room), 0) if all(many) else 0
 
     def want(self, asks, room=None):
         """Furniture for one of the rooms, or for the one that was heard last. "A tavern with ten stools", "five chambers, three chests" are said of all the place"""
@@ -724,15 +727,15 @@ def usual(room):
 
 def sizes(rooms, natural, space, deal, least=1, share=0.2):
     """How many corners each room gets, together about as many as there is space for. share: how much of it is open ground in the game's own areas of that kind"""
-    out = [max(least, deal.choice(usual(room)) if usual(room) else deal.choice((1, 1, 2)) if room["size"] == "small" else deal.choice((6, 8, 9, 12)) if room["size"] == "large"
+    out = [math.prod(room["rect"]) if "rect" in room else max(least, deal.choice(usual(room)) if usual(room) else deal.choice((1, 1, 2)) if room["size"] == "small" else deal.choice((6, 8, 9, 12)) if room["size"] == "large"
                else deal.choice((1, 2, 2, 3, 4, 4, 6, 8) if natural else (1, 2, 2, 4, 4, 6))) for room in rooms]
-    ordinary = [n for n, room in enumerate(rooms) if room["size"] is None and not usual(room)]
+    ordinary = [n for n, room in enumerate(rooms) if room["size"] is None and not usual(room) and "rect" not in room]
     if len(out) > 2 and ordinary and len(ordinary) == len(out):  # one room to remember
         out[deal.choice(ordinary)] = deal.choice((6, 7, 8, 9))
     grow = min(3 if share > 0.3 else 1.7, space * share / sum(out))
     if grow > 1:  # few rooms in a large area are larger ones
-        out = [n if room["size"] == "small" or usual(room) else round(n * grow) for n, room in zip(out, rooms)]
-    most, floor = max(1, int(space * (max(0.3, share) if len(out) > 1 else 0.6))), [max(least, room.get("side", 0) ** 2) for room in rooms]
+        out = [n if room["size"] == "small" or usual(room) or "rect" in room else round(n * grow) for n, room in zip(out, rooms)]
+    most, floor = max(1, int(space * (max(0.3, share) if len(out) > 1 else 0.6))), [math.prod(room["rect"]) if "rect" in room else max(least, room.get("side", 0) ** 2) for room in rooms]
     out = [max(those) for those in zip(out, floor)]
     while sum(out) > most and any(n > low for n, low in zip(out, floor)):
         out[max(range(len(out)), key=lambda n: (out[n] > floor[n], out[n], -n))] -= 1
@@ -809,7 +812,7 @@ class Draft:
         for n in sorted(range(len(many)), key=lambda n: -many[n]):
             best, side = None, wanted[n].get("side")
             for _ in range(150 if self.cut else 50):
-                spots = self.along(wanted[n]) if wanted[n].get("long") else blob(many[n], True, self.deal, side) if side else blob(many[n], self.wish.natural, self.deal, 2 if self.wish.over or self.wish.whole else 1, bool(wanted[n].get("kind")))
+                spots = self.measured(wanted[n]["rect"]) if "rect" in wanted[n] else self.along(wanted[n]) if wanted[n].get("long") else blob(many[n], True, self.deal, side) if side else blob(many[n], self.wish.natural, self.deal, 2 if self.wish.over or self.wish.whole else 1, bool(wanted[n].get("kind")))
                 low_x, low_y, high_x, high_y = min(x for x, _ in spots), min(y for _, y in spots), max(x for x, _ in spots), max(y for _, y in spots)
                 if x2 - x1 - 2 < high_x - low_x or y2 - y1 - 2 < high_y - low_y:
                     continue
@@ -829,7 +832,7 @@ class Draft:
             found[n] = best[1]
             taken |= best[1]
         if self.wish.wide:
-            self.widen({n: spots for n, spots in found.items() if wanted[n]["size"] != "small"}, taken)
+            self.widen({n: spots for n, spots in found.items() if wanted[n]["size"] != "small" and "rect" not in wanted[n]}, taken)
         land = self.land
         for spot in ((x, y) for x in range(x1, x2 + 1) for y in range(y1, y2 + 1)):  # rock everywhere, then the rooms
             land.corner[spot] = self.wish.solid, land.corner[spot][1]
@@ -849,6 +852,11 @@ class Draft:
             self.laid |= {edge(*a, SIDES.index((b[0] - a[0], b[1] - a[1]))) for a, b in itertools.pairwise(self.cut.tiles)}
             self.links.append((len(self.rooms) - 2, len(self.rooms) - 1))
         return all(land.fits(x, y) for x in range(max(0, x1 - 1), min(land.width, x2 + 1)) for y in range(max(0, y1 - 1), min(land.height, y2 + 1)))
+
+    def measured(self, rect):
+        """The corners of a room that has the size somebody named, along or across the area"""
+        wide, deep = rect if self.deal.random() < 0.5 else rect[::-1]
+        return {(x, y) for x in range(wide) for y in range(deep)}
 
     def along(self, room):
         """The corners of ground for one or several buildings beside a gorge: it is longer than deep, for there is less space towards the gorge"""
@@ -1550,7 +1558,7 @@ class Draft:
         asked, done = self.wish.rooms, set()
 
         def swap(one, other):
-            if one.ground != other.ground or one.extra or other.extra or None in (one.wished, other.wished) or {one.wished, other.wished} & done or {"feature", "side"} & {*asked[one.wished], *asked[other.wished]}:
+            if one.ground != other.ground or one.extra or other.extra or None in (one.wished, other.wished) or {one.wished, other.wished} & done or {"feature", "side", "rect"} & {*asked[one.wished], *asked[other.wished]}:
                 return
             for key in ("name", "said", "kind", "wished"):
                 mine, its = getattr(one, key), getattr(other, key)
@@ -1833,6 +1841,10 @@ def told(draft, order, lost=()):
         spots = [f"x {x * 10 + 5}, y {y * 10 + 5}" for x, y in (way[0], way[len(way) // 2], way[-1])]
         wet = [f"x {x * 10 + 5}, y {y * 10 + 5}" for x, y in way if kind == "road" and ((x, y) in over or all(name in wish.gaps.values() for name, _ in draft.land.corners_of(x, y)))]
         out.append(f"A {kind} from {spots[0]} over {spots[1]} to {spots[2]}" + (f", with a bridge at {wet[0]}" if wet else ""))
+    for n in order:
+        if (room := draft.rooms[n]).wished is not None and (size := wish.rooms[room.wished].get("measured")):
+            out += measures.told(size, room.spots, title(draft, n), number[n])
+    out += wish.unmet
     if draft.left:
         out.append(f"No room for: {', '.join(draft.left)}")
     if wrong := [f"{name} isn't {place.room}" for name, place, right in draft.right() if not right]:
