@@ -41,7 +41,9 @@ OUT = re.compile(r"(?:^|(?<=[.;!?\n]))\s*(?P<out>outside)\b(?!\s+of\b)", re.I)
 OUT_THERE = re.compile(r"\s*,?\s+(?:in|on|at)\s+(?:the|its)\s+(?=[\w'’-]+)", re.I)  # "Outside, in the market square, a crier calls": where that is
 IN_FRONT = re.compile(r"(?:^|(?<=[.;!?\n]))\s*(?:in front of|before|around|outside)\s+(?:(?:the|his|her|their|its)\s+[\w'’-]+|it)\s+(?:there\s+)?(?:lies|is|stretches|opens)\s+(?=(?:the|an?)\s)", re.I)  # "In front of the courthouse lies the market square"
 OF_HOUSE = re.compile(r"(?:back ?|court)?yard|gardens?|park|orchard", re.I)  # these have the name of the house
-GARDEN = re.compile(r"(?:^|(?<=[.;!?\n]))\s*(?:(?:in|behind)\s+)?(?:the|its)\s+(?P<out>(?:gardens?|courtyard|orchard|graveyard|churchyard|park))\b(?=\s+(?:behind|of|has|have|is|are|lies?|there|stands?|sits?|holds|with|an?|two|three|four|five|six|some)\b|\s*[:,])", re.I)  # "The garden has a fountain": no room of the house
+GARDEN = re.compile(r"(?:(?:^|(?<=[.;!?\n]))\s*|,\s+(?:and|but|while)\s+(?=in\s))(?:(?:in|behind)\s+)?(?:the|its)\s+(?P<out>(?:gardens?|(?:court|back)?yard|orchard|graveyard|churchyard|park))\b(?=\s+(?:behind|of|has|have|is|are|lies?|there|stands?|sits?|holds|with|an?|two|three|four|five|six|some)\b|\s*[:,])", re.I)  # "The garden has a fountain": no room of the house
+IN_ITS_ROOM = re.compile(rf"(?:(?:^|(?<=[.;!?\n]))\s*|(?:,(?:\s+(?:and|but|while))?|\band)\s+)(?P<at>in\s+(?:the|its)\s+(?:[\w'’-]+\s+)??(?P<room>{roomsense.NAMED}|halls?|crypts?|vaults?|cells?))(?![\w'’-])", re.I)  # "In the yard four guards train, and in the kitchen a cook works": there is no kitchen in the yard
+IN_ITS_YARD = re.compile(rf"\bin\s+(?:the|its)\s+(?={OF_HOUSE.pattern})", re.I)
 OVER = re.compile(r"\s+(?:over|across)\s+an?\s+(?:[\w-]+\s+){0,2}?(?:gorges?|canyons?|ravines?|chasms?|abyss|rivers?|streams?|brooks?|lakes?|moats?|swamps?|valleys?)\b", re.I)  # "a stone bridge over a deep gorge"
 DRAWN = re.compile(r"\b(?:coasts?|shores?|beach(?:es)?|cliffs?|bridges?|gorges?|canyons?|harbou?rs?|docks?|quays?|piers?|waterfalls?|(?:market |town |village )?squares?|market ?places?|plazas?)\b(?!\s+(?:villages?|towns?|city|cities|taverns?|inns?))", re.I)  # these have to be on the map, too, and are not only its name
 HOLDS = re.compile(r"(?:\s+(?:serves?|is used)\s+as\s+(?:an?\s+)?[\w-]+)?\s*:", re.I)  # "A temple serves as a hospital: ten beds, .." tells what is inside
@@ -476,8 +478,17 @@ def belongs(wish, those):
     goes = {past(site): site.name for site in those if not site.level and site is not main for end in [max((hit.end() for hit in FURTHER.finditer(wish, 0, site.end) if hit.end() <= site.start < hit.end() + 40 and not re.search(r"[.;!?\n]", wish[hit.end():site.start])), default=0)] if end}
     marks, floors = both(wish) if main.level else [], named_floors(wish, main.name) if main.level else []
     level_of = {one.level: one.name for one in those if one.level}
+    around_it = next((one for one in those if one.outside and not main.outside and main.of.startswith(f"{one.name} > ")), None)
+    rooms = [room.start("at") for room in IN_ITS_ROOM.finditer(wish) if around_it and not any(room["room"].lower().split()[-1] in one.words.lower().split() for one in those)]
     for begin, end in sentences(wish):
         hit = INTO.match(wish, begin)
+        inside = [(at, main.name) for at in rooms if begin <= at < end]
+        if inside:
+            turns = sorted([*inside, *((out.start(), around_it.name) for out in IN_ITS_YARD.finditer(wish, begin, end))])
+            spans.append((begin, turns[0][0], here if wish[begin:turns[0][0]].strip() else turns[0][1]))
+            spans += [(at, after, name) for (at, name), after in zip(turns, [*(at for at, _ in turns[1:]), end])]
+            here = turns[-1][1]
+            continue
         if site := next((one for one in those if one.outside and one is not main and begin <= one.start and not wish[begin:one.start].strip()), None):
             spans.append((begin, end, site.name))  # "The marsh behind the tower has a boardwalk"
             continue

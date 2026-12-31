@@ -2830,6 +2830,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **The kitchen isn't in the garden.** Once a garden or a courtyard had been named, all that followed was put there: the kitchen became a house in the garden and the cook stood before it.
+  `sites.IN_ITS_ROOM` leads back into the building as soon as "in the" and the name of a room is said, also in the middle of a sentence. A regular expression that looks behind itself sees nothing of
+  what stands before the `pos` it is given: search the whole wish and take what lies in the sentence.
 - **"A chest" isn't a chest of drawers.** Both have the word in their names, and what should lie in the chest was put into the drawers, for they were the last in the list. `Stash.box` takes one whose
   name ends with what was said, and another only when there is none.
 - **"In the second" is one of what was counted before.** Behind "a prison with three cells" nobody knew what "in the second lies a skeleton" means: the skeleton lay anywhere, and "the first is

@@ -49,6 +49,18 @@ class Sites(unittest.TestCase):
         self.assertEqual([where(wish.index(who)) for who in ("cook", "guards", "mage")], ["Tower", "Outside the Tower", "Tower"])
         for wish in ("A tower. You wait outside the door.", "A village. A guard waits outside.", "A tower. It is cold outside of it."):
             self.assertFalse(any(one.name.startswith("Outside") for one in sites.sites(wish, [])), wish)
+
+    @mock.patch.object(palette, "rows", lambda *_: [])
+    def test_the_rooms_of_a_house_are_not_in_its_yard(self):
+        """"In the garden stands a well. In the kitchen a cook works" built a kitchen in the garden, and the cook stood there. A yard was no place at all"""
+        for wish, yard, inside in (("An inn. In the garden stands a well. In the kitchen a cook works. A cat sleeps.", "Inn Garden", ("kitchen", "cook", "cat")), ("A castle. In the courtyard four guards train, and in the hall the king sits on his throne.", "Castle Courtyard", ("hall", "king")),
+                                   ("An inn. In the taproom a bard plays, and in the yard two boys fight.", "Inn Yard", ("taproom", "bard")), ("A temple. In the garden two monks sit. In the crypt a ghost waits.", "Temple Garden", ("crypt", "ghost"))):
+            where = sites.belongs(wish, sites.sites(wish, []))
+            self.assertEqual({where(wish.index(who)) for who in inside}, {wish.split()[1].strip(".").title()}, wish)
+            self.assertEqual(where(wish.index("boys" if "boys" in wish else yard.split()[-1].lower())), yard, wish)
+        wish = "An inn. In the garden stands a well. There is a table under a tree."  # and what goes on there stays there
+        self.assertEqual(sites.belongs(wish, sites.sites(wish, []))(wish.index("table")), "Inn Garden")
+
     def test_a_room_on_the_left_is_planned_and_checked_there(self):
         """"On the left is a chamber with nets" was heard as a chamber, and nobody heard on which side"""
         wish = "A temple with a hall. On the left is a chamber with two barrels. A kitchen on the right has a stove. On the left stands a guard."
