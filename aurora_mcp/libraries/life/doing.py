@@ -201,6 +201,7 @@ BEGS = re.compile(r"\b(?P<begs>beg(?:s|ging)?)\s+for\s+(?!(?:coins?|money|food|a
 STILL = re.compile(r"\b(?:sit|rest|l[iy]|kneel|sleep|stand|lean|hang|wait|weep|cr[iy])(?:e?s|ing|e)?\b", re.I)  # what one does while one begs
 GROWLS = re.compile(r"\b(?:dogs?|hounds?|wol(?:f|ves)|cats?|rats?|bears?|lions?|tigers?|panthers?|boars?|foxes|fox|badgers?|beasts?|creatures?|monsters?|worgs?|hyenas?)\b", re.I)  # all others find words for it
 BEAST = re.compile(r"\b(?:camels?|dromedar(?:y|ies)|mules?|donkeys?|scorpions?|dogs?|hounds?|mastiffs?|pupp(?:y|ies)|wol(?:f|ves)|cats?|tomcats?|kittens?|rats?|bears?|lions?|tigers?|panthers?|boars?|fox(?:es)?|badgers?|ferrets?|horses?|pon(?:y|ies)|ox(?:en)?|cows?|deer|sheep|lambs?|rams?|ewes?|goats?|pigs?|piglets?|sows?|"
+                   r"(?:bull)?frogs?|toads?|octopus(?:es)?|krakens?|spiders?|snakes?|crabs?|turtles?|lizards?|beetles?|bats?|squirrels?|rabbits?|hares?|mouse|mice|monkeys?|swans?|(?:sea)?gulls?|"
                    r"hens?|chickens?|roosters?|ravens?|crows?|owls?|hawks?|falcons?|eagles?|parrots?|pigeons?|doves?|geese|goose|ducks?|penguins?)(?![\w'’-])", re.I)  # no chair is for them
 AWAY = re.compile(r"\b(?:stand|wait|sit|watch|keep|linger|lurk)(?:e?s|ing)?\s+(?P<how>(?:a little |far |well )?(?:apart|aside|off to (?:the|one) side|at a distance|away)(?: from (?:the |all (?:the )?)?(?:others?|rest|crowd|guests|party))?)(?=\s*(?:$|[,.;:]|\b(?:and|with|in|who)\b))", re.I)
 SEAT = r"(?:bench|chair|armchair|stool|pew|couch|throne)(?:e?s)?"

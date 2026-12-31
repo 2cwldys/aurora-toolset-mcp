@@ -1046,6 +1046,9 @@ class Places(World):
             told = self.settle(plan, area, ("a man who stands in the stream", "commoner", 1, "Man"))
             self.assertNotIn("too deep", told)
             self.assertLess(where()[0], x - 7)
+        with mock.patch.object(company.Company, "dry", lambda _, a, b: a > x - 7):  # frogs beside a stream sat under its water
+            self.settle(plan, area, ("a man who sits by the stream", "commoner", 1, "Man"))
+            self.assertGreater(where()[0], x - 7)
         self.assertIn("the water is too deep to stand in, so Man is at its edge", self.settle(plan, area, ("a man who stands in the lake", "commoner", 1, "Man")))
 
     def test_a_sea_chest_is_no_sea(self):
@@ -1306,7 +1309,7 @@ class Places(World):
         (_, cat), (_, guest) = self.people()
         self.assertEqual((str(cat.get("AU_DO", "stand")), "AU_AT" in cat, str(guest["AU_DO"]), "AU_AT" in guest), ("stand", False, "sit", True))
         self.assertNotIn("no free seat", said)
-        for who, beast in {"a stray cat sits next to the innkeeper": True, "Rag: a dog": True, "two black kittens": True, "an old wolf that limps": True, "three ravens on the roof": True, "Odo Fox: a guard": False, "a man with a dog": False, "a cat burglar": False,
+        for who, beast in {"a stray cat sits next to the innkeeper": True, "Rag: a dog": True, "two black kittens": True, "an old wolf that limps": True, "three ravens on the roof": True, "three green frogs sit by the stream": True, "a giant octopus": True, "Odo Fox: a guard": False, "a man with a dog": False, "a cat burglar": False,
                            "a horse trader": False, "the ruler": False, "a king and his dog": False, "": False}.items():
             self.assertEqual(doing.is_beast(who), beast, who)
 

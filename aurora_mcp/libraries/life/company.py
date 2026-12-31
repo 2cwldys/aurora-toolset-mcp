@@ -434,6 +434,9 @@ class Company:
         """Whether somebody stands in water there, with water all around them"""
         return all(self.ground.wet(x + a, y + b) for a, b in ((0, 0), (1.2, 0), (-1.2, 0), (0, 1.2), (0, -1.2)))
 
+    def dry(self, x, y):
+        return not self.ground.wet(x, y)
+
     @functools.cached_property
     def walked(self):
         """The cells of the floor to which somebody gets from the doorways, a meter from side to side"""
@@ -871,7 +874,7 @@ class Company:
             if into and not spot:
                 self.note(f"the water is too deep to stand in, so {title} {'are' if one.many > 1 else 'is'} at its edge. A stream is shallow", True)
             found = spot and (*spot, toward(*spot, *min(self.shore, key=lambda one: math.dist(one, spot))) + 180)  # and looks to where it is deeper
-            spot = spot or next((spot for other in goals if (spot := self.near(other.x, other.y, 5, CLOSE))), None)
+            spot = spot or next((spot for ok in (self.dry, lambda x, y: True) for other in goals if (spot := self.near(other.x, other.y, 5, CLOSE, ok=ok))), None)  # a stream is so shallow that frogs beside it sat under water
             found, at = found or spot and (*spot, toward(*spot, *min(self.shore, key=lambda one: math.dist(one, spot)))), goal.name
         elif goal and goal.kind == "wood":  # who works there turns to the trees, and all others look out from under them
             spot = next((spot for other in goals if (spot := self.near(other.x, other.y, 5, CLOSE))), None)
