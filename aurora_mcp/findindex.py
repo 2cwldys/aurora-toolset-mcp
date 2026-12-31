@@ -14,12 +14,14 @@ import time
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-import examples
-import plainwords
-import study
-
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "aurora_mcp"))  # first: the bundled Python knows a folder of that name itself, and in a copy of the project that is the one of the original
 sys.path.append(str(ROOT / "docs"))
+
+import examples  # noqa: E402
+import plainwords  # noqa: E402
+import study  # noqa: E402
+
 WIKI = "https://github.com/2cwldys/aurora-toolset-mcp/wiki/"
 
 

@@ -546,6 +546,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **Two test files look at everything there is, not only at what changed: run them after each new tool and each new shape** (`aurora_mcp/test_held.py`, `aurora_mcp/libraries/things/test_loose.py`):
+  the tests of the new things themselves were green, and GitHub was red. The first wants each tool of a library that asks before something goes out to stand in its list. The second finds pieces that
+  touch nothing: an open gate has two halves with the way through between them, so it stands in `MEANT`, with a test of its own that each half is one piece from the ground up.
 - **What a loop had put off saw the last number of the loop** (`libraries/life/test_scripts.py`, the machine for scripts): the stack was kept by reference, and the loop counted on. Each value is
   copied when an action is put off. Titles, bars and moments of a scene all came with number 14 until then. Vectors that are added or subtracted it knows now, too.
 - **A test that counts with what isn't there tells nothing of why.** The middle of no signs is no number, it came out of the browser as null, and the report said only that None can't be compared with
