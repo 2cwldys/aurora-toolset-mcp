@@ -20,7 +20,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | What was called | Tools | haks written | module opened anew | imports | saves | pictures drawn | pictures in answers | tables read | files taken apart |
 |---|---|---|---|---|---|---|---|---|---|
 | engine/area_of_another_module | store x 2, place |  | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 4 / 6 / 6 | 243 / 237 / 237 |
-| engine/meadow | new_area, place x 2 |  | 1 / 1 / 1 |  |  |  |  | 6 / 8 / 10 | 216 / 286 / 295 |
+| engine/meadow | new_area, place x 2 |  | 1 / 1 / 1 |  |  |  |  | 6 / 8 / 10 | 216 / 288 / 297 |
 | engine/own_tower_and_sword | new_area, make_placeable, make_item x 2, add_haks x 2, place | 1 / 3 / 1 | 2 / 4 / 2 | 1 / 3 / 1 |  | 2 / 2 / 2 |  | 5 / 3 / 3 | 495 / 331 / 207 |
 | engine/store | store x 2, place |  |  | 1 / 1 / 1 |  |  |  | 3 / 2 / 2 | 242 / 221 / 218 |
 | together/four_sailors | new_area, make_person x 3 |  | 1 / 1 / 1 | 1 / 3 / 1 | 1 / 3 / 1 |  |  | 196 / 202 / 196 | 1033 / 1145 / 891 |
@@ -30,8 +30,8 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | together/what_was_asked_for | new_area, furnish, make_person x 2 |  | 1 / 1 / 1 | 1 / 2 / 1 | 1 / 2 / 1 |  |  | 168 / 171 / 168 | 785 / 806 / 651 |
 | together/wizard_and_staff | new_area, make_thing, make_person | 1 / 2 / 1 | 2 / 3 / 2 | 1 / 2 / 1 | 1 / 1 / 1 | 2 / 2 / 2 |  | 156 / 152 / 152 | 551 / 594 / 491 |
 | animations/smithy | new_area, make_person, make_movement x 3, preview | 1 / 3 / 1 | 2 / 4 / 2 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 165 / 169 / 164 | 774 / 871 / 653 |
-| campaigns/lost_ring | new_area x 2, make_person, make_quest x 3, write_conversation, review_area |  | 1 / 1 / 1 | 3 / 5 / 3 | 3 / 3 / 3 | 1 / 1 / 1 | 1 / 1 / 1 | 382 / 249 / 250 | 3077 / 1855 / 2045 |
-| campaigns/next_module | new_area, make_person, make_quest x 3 |  | 1 / 1 / 1 | 3 / 3 / 3 | 2 / 2 / 2 |  |  | 155 / 83 / 85 | 1686 / 1023 / 1227 |
+| campaigns/lost_ring | new_area x 2, make_person, make_quest x 3, write_conversation, review_area |  | 1 / 1 / 1 | 3 / 5 / 3 | 3 / 3 / 3 | 1 / 1 / 1 | 1 / 1 / 1 | 382 / 249 / 250 | 3078 / 1856 / 2046 |
+| campaigns/next_module | new_area, make_person, make_quest x 3 |  | 1 / 1 / 1 | 3 / 3 / 3 | 2 / 2 / 2 |  |  | 155 / 83 / 85 | 1687 / 1024 / 1228 |
 | cutscenes/again_and_away | new_area, make_person, screen_text, make_cutscene x 4 | 1 / 1 / 1 | 2 / 2 / 2 | 3 / 3 / 3 | 1 / 1 / 1 |  |  | 129 / 72 / 75 | 1728 / 1024 / 1154 |
 | cutscenes/in_the_wish | new_area | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  |  | 8 / 6 / 6 | 1189 / 812 / 812 |
 | doors/first | new_area, make_person, make_door x 3, make_thing | 1 / 2 / 1 | 2 / 3 / 2 | 1 / 4 / 1 | 1 / 1 / 1 |  |  | 88 / 80 / 83 | 756 / 814 / 606 |
@@ -112,6 +112,8 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | speech/voice_sets | new_area, give_voice x 2, make_person | 2 / 2 / 2 | 3 / 3 / 3 | 1 / 2 / 1 | 1 / 1 / 1 |  |  | 188 / 96 / 108 | 711 / 451 / 411 |
 | systems/bank | new_area, make_system x 4 |  | 1 / 1 / 1 | 3 / 3 / 3 | 3 / 3 / 3 |  |  | 316 / 158 / 262 | 1482 / 819 / 1088 |
 | systems/bank_silent | new_area, make_system, write_conversation, set_properties, review_area |  | 2 / 1 / 1 | 2 / 3 / 3 | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 | 207 / 103 / 207 | 1166 / 643 / 899 |
+| systems/chests | new_area x 2, make_system x 3 |  | 1 / 1 / 1 | 0 / 1 / 0 |  |  |  | 1 / 1 / 1 | 646 / 638 / 542 |
+| systems/crystals | new_area, make_system x 3 |  | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 2 / 1 / 1 | 596 / 321 / 346 |
 | systems/hunger | new_area, make_system x 4 |  | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 2 / 1 / 1 | 524 / 275 / 313 |
 | systems/pit | new_area, make_person, make_system x 4 |  | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  | 151 / 82 / 82 | 1231 / 709 / 794 |
 | systems/pit_shut | new_area, make_system, set_properties, review_area |  | 1 / 1 / 1 | 2 / 2 / 2 | 3 / 3 / 3 | 1 / 1 / 1 | 1 / 1 / 1 | 309 / 153 / 309 | 1198 / 647 / 976 |
@@ -127,7 +129,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | villages/cottages | new_area |  | 1 / 1 / 1 |  |  |  |  | 2 / 2 / 2 | 379 / 373 / 373 |
 | villages/wedding_outside | new_area, furnish x 2, make_person, preview |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 379 / 379 / 379 | 1097 / 1072 / 995 |
 | villages/what_is_missing | new_area, place, review_area |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 289 / 224 / 202 |
-| waypoints/rounds | new_area, make_person, make_thing, preview x 2, review_area |  | 1 / 1 / 1 | 1 / 3 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 118 / 119 / 118 | 1120 / 1124 / 1011 |
+| waypoints/rounds | new_area, make_person, make_thing, preview x 2, review_area |  | 1 / 1 / 1 | 1 / 3 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 118 / 119 / 118 | 1141 / 1145 / 1032 |
 | weapons/soulbiting | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 171 / 91 / 91 | 93 / 67 / 67 |
 | writs/captain_rolf | new_area x 2, make_person, make_writs x 3, write_conversation |  | 1 / 1 / 1 | 4 / 5 / 4 | 1 / 1 / 1 |  |  | 229 / 147 / 175 | 3405 / 1884 / 2541 |
 
@@ -146,6 +148,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | screen_text | messages |  |  |  |  |  |  | 1 | 96 | cutscenes/again_and_away |
 | make_monster | monsters | 1 | 1 | 1 |  | 1 |  | 3 | 35 | monsters/green_wolf |
 | make_music | music | 1 | 1 |  |  |  |  | 2 | 71 | music/first |
+| lead_server | nwnx |  |  |  |  |  |  |  |  | not measured yet: it needs a kept result with a made-up game |
 | nwnx_server | nwnx |  | 1 |  |  |  |  |  | 3 | nwnx/old_harbor |
 | use_ready_part | persistent |  |  | 2 | 1 |  |  | 105 | 566 | persistent/village |
 | imagine | pictures |  |  |  |  |  | 1 |  |  | pictures/hammer |
