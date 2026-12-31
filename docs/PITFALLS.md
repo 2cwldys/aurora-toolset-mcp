@@ -2912,6 +2912,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **The benches of a village square stood among the trees at its edges** (`libraries/rooms/housing.py: in_place`): `furnish` knew that a place under the open sky has a middle and no walls
+  (`openair.py`), and `new_area` did not tell the furnishing so: what was named for a square went to "the walls". Two ways lead into the same furnishing, and each has to hand on all that it knows.
+  Test: `test_a_planned_place_under_the_open_sky_is_furnished_as_one`.
 - **A merchant sold at a stall, and the review said "a shop: 0 of 1 stand there"** (`libraries/villages/homes.py: checks`): outside, a building that a wish names was looked for among the houses and
   their signs, and a shop is also who sells. A store in the files counts now. A word can be a house and something that a person does: look for both before saying it is missing. Test:
   `test_who_sells_has_a_shop`.

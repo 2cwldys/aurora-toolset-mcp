@@ -463,6 +463,20 @@ class Furnishing(unittest.TestCase):
         self.assertGreaterEqual(len(tables), 3)
         self.assertTrue(all(any(thing.up > 0.3 and math.dist((thing.x, thing.y), (table.x, table.y)) < 1.2 for thing in layout.things if thing is not table) for table in tables))
 
+    def test_a_planned_place_under_the_open_sky_is_furnished_as_one(self):
+        """new_area put the benches of a village square at its edges, among the trees: it furnished it as if walls stood there, and only furnish knew better"""
+        for interior, recipe, sky in ((False, False, True), (False, interiors.market, False), (True, False, False)):
+            seen = []
+            goal = SimpleNamespace(mood="", way_in=(), said="a village square", set=SimpleNamespace(interior=interior), rooms={1: {(0, 0)}},
+                                   kinds={1: SimpleNamespace(ready=False, bare=False, said="a village square", whole=())})
+            plan = SimpleNamespace(shown=lambda area: "Green", haks=lambda: (), bared=lambda *_: None, blueprints=lambda kind: (), layouts={},
+                                   drv=SimpleNamespace(check=SimpleNamespace(kept={"a.are": b"", "a.git": b""})))
+            with mock.patch.object(interiors, "recipes", lambda *_: {1: recipe}), mock.patch.object(interiors, "shared_out", lambda *_: ({1: [("bench", 4, "")]}, {})), \
+                    mock.patch.object(interiors, "furnish", lambda *given, **more: seen.append(more.get("names"))), mock.patch.object(housing.walk, "Walk", lambda *_: None), \
+                    mock.patch.object(housing, "load_gff", lambda data: ({}, "GIT ")):
+                housing.in_place(plan, "a", goal)
+            self.assertEqual([names is not None for names in seen], [sky], (interior, recipe))
+
     def test_under_the_open_sky_all_stands_around_one_middle(self):
         """The arch of a wedding, its benches and the table with the food each found a corner of their own. What everybody looks at stands at the far end now, the seats before it, and nothing else there"""
         plan, area, _ = self.planned("a very large hall", wide=14, high=14)
