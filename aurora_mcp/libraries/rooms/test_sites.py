@@ -658,6 +658,55 @@ class Sites(unittest.TestCase):
             self.assertEqual("tileset" in made[name], bool(given))
         self.assertEqual(self.places("Fort Kilgore, a border fort in the hills. Four guards stand at the gate.")["Four guards"], "Fort Kilgore")
 
+    def test_two_places_that_have_names_of_their_own(self):
+        """The tavern was called "Tavern", the cave behind it was a part of it, and the goblins of the cave sat at the bar"""
+        tom, goblins, inn = "A tavern called the Crooked Lantern with an innkeeper named Tom.", "with three goblins", "The Crooked Lantern"
+        for further, name, who, place in ((f"Behind it lies a cave called Drip Hollow {goblins}.", "Drip Hollow", "three goblins", "cave"), (f"A cave called Drip Hollow {goblins} lies behind the tavern.", "Drip Hollow", "three goblins", "cave"),
+                                          (f"Its door leads to a small forest called Drip Hollow {goblins}.", "Drip Hollow", "three goblins", ""), ("Its back door leads to a yard called the Cooper's Yard with a dog.", "The Cooper's Yard", "a dog", "")):
+            made, at = self.calls(f"{tom} {further}"), self.places(f"{tom} {further}")
+            self.assertLessEqual({inn, name}, {*made}, further)
+            self.assertNotIn("Tavern", made)
+            self.assertEqual((at["an innkeeper named Tom"], at[who]), (inn, name), further)
+            land = "Outside the Tavern" if place else name
+            self.assertEqual(made[inn]["inside_of"], f"{land} > tavern")
+            self.assertIn("tavern", made[land]["rooms"])  # else there is no door to go in by
+            self.assertEqual(made[land].get("width", 0), 5 if "Yard" in name else 0)  # it was a wilderness of twelve tiles
+            if place:
+                self.assertEqual(made[name]["inside_of"].partition(" > ")[0], land)
+
+    def test_what_is_told_next_belongs_to_the_place_named_last(self):
+        for wish, who, place in (("A tavern called the Crooked Lantern. Behind it lies a cave called Drip Hollow. Three goblins sit there around a fire.", "Three goblins", "Drip Hollow"),
+                                 ("A tavern called the Crooked Lantern. Behind it lies a cave called Drip Hollow. An old man sits in the tavern.", "An old man", "The Crooked Lantern"),
+                                 ("A village called Millbrook. The inn called the Salt Lantern has a cook.", "a cook", "The Salt Lantern")):
+            self.assertEqual(self.places(wish)[who], place, wish)
+
+    def test_a_road_leads_from_the_place_named_last(self):
+        wish = "A swamp called Greymire with two trolls. A path leads to a village called Millbrook with a smith, and a road leads from there to a forest called Drip Hollow with three goblins."
+        links = [(given["area"], given["to_area"]) for one in demands.heard(wish) if one.kind == "way" for tool, given in ready.calls(demands.way(one))]
+        self.assertEqual(links, [("Greymire", "Millbrook"), ("Millbrook", "Drip Hollow")])
+        self.assertEqual({who: place for who, place in self.places(wish).items() if who in ("two trolls", "a smith", "three goblins")}, {"two trolls": "Greymire", "a smith": "Millbrook", "three goblins": "Drip Hollow"})
+        self.assertIn('who="a smith")', next(one.how for one in demands.heard(wish) if one.words == "a smith"))  # and not "a smith, and a road leads from there"
+
+    def test_a_road_that_nobody_laid_is_missed(self):
+        """Both lands stood, so all was said to be there, and no way led from one to the other"""
+        road = next(one for one in demands.heard("A village called Millbrook. A road leads to a forest called Drip Hollow.") if one.kind == "way")
+        lands = {"a.are": {"Name": "Millbrook"}, "b.are": {"Name": "Drip Hollow"}, "a.git": {"TriggerList": [{"Tag": "east", "LinkedTo": ""}]}, "b.git": {"TriggerList": [{"Tag": "west", "LinkedTo": ""}]}}
+        with mock.patch.object(demands, "opened", lambda data: data), mock.patch.object(sites.colortext, "title", str):
+            self.assertEqual(sites.checks(road, lands, ("a", "b"))[0], demands.MISSING)
+            self.assertEqual(sites.checks(road, {**lands, "a.git": {"TriggerList": [{"Tag": "east", "LinkedTo": "WP_west"}]}}, ("b",))[0], demands.THERE)  # it is only told the areas of its own place
+            self.assertEqual(sites.checks(road, {name: one for name, one in lands.items() if name[0] == "a"}, ("a",))[0], demands.MISSING)
+
+    def test_the_name_of_the_other_place_is_nobody_s_name(self):
+        """Two skeletons were called "The Red Boar", for they were "below the tavern called the Red Boar" """
+        wish = "A dungeon called the Deep Vault with two skeletons below the tavern called the Red Boar."
+        made = self.calls(wish)
+        self.assertEqual((made["The Deep Vault"]["inside_of"], [*made][0]), ("The Red Boar > Stairs Down", "The Red Boar"))
+        self.assertIn('who="two skeletons")', next(one.how for one in demands.heard(wish) if one.kind == "person"))
+        self.assertEqual([*self.calls("An inn called The Salt Lantern in a village called Millbrook.")], ["Millbrook", "The Salt Lantern"])
+
+    def test_who_only_tells_of_a_place_builds_none(self):
+        self.assertNotIn("Drip Hollow", self.calls("A tavern called the Red Boar. An innkeeper named Tom tells of a cave called Drip Hollow."))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -16,6 +16,9 @@ SIDES = ("north", "east", "south", "west")
 ROADS = re.compile(r"road|street|path|trail|track|bridge", re.I)  # what tilesets call that which people walk on from one tile to the next
 
 
+ANY_SIDE = re.compile(r"\s*(?:any|some|a|whichever)\s+(?:free\s+|open\s+)?side\s*", re.I)
+
+
 def side_of(said):
     """0 to 3, north to west, if these words name one side of an area, such as "east" or "the road in the east". None for all else, such as a tag"""
     hits = [n for n, name in enumerate(SIDES) if re.search(rf"\b{name}(?:ern|wards?)?\b", str(said).lower())]

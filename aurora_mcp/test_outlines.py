@@ -229,6 +229,22 @@ class Sides(unittest.TestCase):
         with mock.patch("walk.Walk.stands", return_value=False), self.assertRaisesRegex(Exception, "Nobody can walk to the north side of Village, so no way leaves it there"):
             self.link(tag="north")
 
+    def test_any_side_is_one_where_people_can_walk(self):
+        """"A road leads from there to a forest" names no side, and the east was closed by trees"""
+        self.link(tag="any side", to_tag="any side"), self.link(tag="any side", to_tag="any side")
+        self.assertEqual([len(self.there(area, rows)) for area in ("village", "forest") for rows in ("TriggerList", "WaypointList")], [1, 1, 1, 1])
+        first = outlines.middle(outlines.of(self.there("village")[0]))
+        self.assertTrue(min(first[0], first[1], 60 - first[0], 50 - first[1]) <= 3, first)  # Village is 6 x 5 tiles
+        self.module.call("new_area", name="Mine", tileset="tway", width=4, height=4)
+        self.module.call("link_areas", area="Village", tag="any side", to_area="Mine", to_tag="any side")
+        self.assertEqual(len({outlines.middle(outlines.of(one)) for one in self.there("village")}), 2)  # and not through the one that leads to the forest
+
+    def test_a_land_closed_all_around_has_its_way_where_the_ground_ends(self):
+        with mock.patch("walk.Walk.stands", lambda ground, x, y, room=0: 20 <= x <= 30 and 12 <= y <= 30):
+            self.link(tag="any side", to_tag="any side")
+        x, y = outlines.middle(outlines.of(self.there("village")[0]))
+        self.assertTrue(20 <= x <= 30 and 10 <= y <= 16, (x, y))
+
     def test_a_tag_is_no_side(self):
         self.assertEqual([outlines.side_of(said) for said in ("north", "the road in the East", "western edge", "southwards", "D_EAST_GATE", "NORTHGATE", "from east to west", "")], [0, 1, 3, 2, None, None, None, None])
 

@@ -126,6 +126,23 @@ def triangles(text):
     return [(tuple(spots[int(v)] for v in face[:3]), face[7]) for face in lines(faces)]
 
 
+def together(ground, wide, deep, step=2):
+    """{(east, north) in steps of two meters}: the largest piece of ground on which one can walk from one spot to all others"""
+    left = {(x, y) for x in range(int(wide // step)) for y in range(int(deep // step)) if ground.stands((x + 0.5) * step, (y + 0.5) * step)}
+    best = set()
+    while len(left) > len(best):
+        piece, open_ones = set(), [left.pop()]
+        while open_ones:
+            x, y = open_ones.pop()
+            piece.add((x, y))
+            for near in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if near in left:
+                    left.remove(near)
+                    open_ones.append(near)
+        best = max(best, piece, key=len)
+    return best
+
+
 @functools.lru_cache(maxsize=2000)
 @while_same(".pwk")
 def footprint(model, haks=()):

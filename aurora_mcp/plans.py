@@ -25,6 +25,7 @@ import placed
 import ratings
 import shelf
 import tilebook
+import walk
 import whereto
 import worlds
 from jobs import CALLED, CAME, CHOSEN, ENDINGS, LOOKS, NOT_STILL, Jobs, blamed, doors_near, full_names, made_as, middle_of, names_of, spot_of  # noqa: F401
@@ -496,6 +497,8 @@ class Plan(Jobs):
     def gate(self, area, said, to_area):
         """The tag of what leads out of an area. Words such as "the road in the east" name a side: a trigger is laid there, across the road that leaves the area or else where most people can walk"""
         side, git = outlines.side_of(said), self.drv.check.fields(f"{area}.git")
+        if side is None and outlines.ANY_SIDE.fullmatch(str(said)):
+            return self.gate_somewhere(area, to_area)
         if side is None or any(str(one.get("Tag")) == said for rows in ("Door List", "TriggerList") for one in git.get(rows, ())):
             return said
         land, ground = self.land(area), self.ground(area)
@@ -514,15 +517,47 @@ class Plan(Jobs):
             middle, half = sum(most) / len(most), min(len(most), 2 * TILE) / 2
             low, high = middle - half, middle + half
         there = [at(low, 0), at(high, 0), at(high, 4), at(low, 4)]
+        return self.gate_at(area, to_area, there, f"in the {outlines.SIDES[side]}")
+
+    def gate_at(self, area, to_area, there, where):
+        """The tag of the way at these corners: one that lies there already, or a new one"""
+        git = self.drv.check.fields(f"{area}.git")
         box = [(min(axis), max(axis)) for axis in zip(*there)]
         for one in git.get("TriggerList", ()):
             if int(one.get("Type", 0)) == 1 and all(start <= value <= end for value, (start, end) in zip(outlines.middle(outlines.of(one)), box)):
                 if (goal := str(one.get("LinkedTo", "")).removeprefix("WP_")) and not any(str(its.get("Tag")) == goal for rows in ("Door List", "TriggerList") for its in self.drv.check.fields(f"{to_area}.git").get(rows, ())):
-                    raise ValueError(f"The way in the {outlines.SIDES[side]} of {self.shown(area)} is {one['Tag']}, and it leads to {goal} already. Nothing was linked. To lead it elsewhere name it by its tag")
+                    raise ValueError(f"The way {where} of {self.shown(area)} is {one['Tag']}, and it leads to {goal} already. Nothing was linked. To lead it elsewhere name it by its tag")
                 return str(one["Tag"])
         tag = self.free_tag("TO_", to_area)
         self.notes.append(f"In {self.shown(area)}: " + self.outlined(area, {"what": "Area Transition", "corners": there, "tag": tag, "set": {"Name": f"Way to {self.shown(to_area)}"}}, linked=True)[0])
         return tag
+
+    def gate_somewhere(self, area, to_area):
+        """The same where nobody has said on which side. A land is often closed all around, by trees or rocks: then the way lies where the ground that people can walk on comes nearest to the edge"""
+        git, home = self.drv.check.fields(f"{area}.git"), {str(one.get("Tag")) for rows in ("Door List", "TriggerList") for one in self.drv.check.fields(f"{to_area}.git").get(rows, ())}
+        ways = [one for one in git.get("TriggerList", ()) if int(one.get("Type", 0)) == 1]
+        if there := next((one for one in ways if str(one.get("LinkedTo", "")).removeprefix("WP_") in home - {""}), None):
+            return str(there["Tag"])
+        land, ground = self.land(area), self.ground(area)
+        size, taken = (land.width * TILE, land.height * TILE), [outlines.middle(outlines.of(one)) for one in ways]
+        whole = walk.together(ground, *size)
+        at = lambda side, along, inward: ((along, size[1] - inward), (size[0] - inward, along), (along, inward), (inward, along))[side]
+        roads = [side for side in range(4) if any(outlines.ROADS.search(land.edge.get(edge(*((n, land.height - 1), (land.width - 1, n), (n, 0), (0, n))[side], side), "")) for n in range(land.size[side % 2]))]
+        for inward in range(0, int(min(size) / 2), 2):
+            found = []
+            for side in range(4):
+                runs = [[]]
+                for along in range(1, int(size[side % 2])):
+                    x, y = at(side, along, inward + 2)
+                    runs = [*runs[:-1], [*runs[-1], along]] if (int(x // 2), int(y // 2)) in whole and ground.stands(x, y) is not False else [*runs, []]
+                for run in (run for run in runs if len(run) >= 3):
+                    middle, half = sum(run) / len(run), min(len(run), 2 * TILE) / 2
+                    if all(math.dist(at(side, middle, inward + 2), one) > TILE for one in taken):
+                        found.append((not inward and side in roads, len(run), -side, [at(side, middle - half, inward), at(side, middle + half, inward), at(side, middle + half, inward + 4), at(side, middle - half, inward + 4)]))
+            if found:
+                *_, side, there = max(found)
+                return self.gate_at(area, to_area, there, f"in the {outlines.SIDES[-side]}")
+        raise ValueError(f"Nobody can walk near any side of {self.shown(area)}, so no way leaves it. Nothing was linked. shape_terrain opens it")
 
     def arrival(self, area, tag, trigger):
         """Those who come through from the other side of a trigger arrive beside it, looking away from it: at a waypoint, as the toolset makes one. Where somebody has put it already it stays"""

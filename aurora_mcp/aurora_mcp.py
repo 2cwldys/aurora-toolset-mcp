@@ -2159,7 +2159,7 @@ def read_first(before, after):
 def link_areas(area: str, tag: str, to_area: str, to_tag: str):
     """Link two doors or triggers both ways by their tags, and check all links of the module. A side such as "east" instead of a tag lays a trigger across the road there.
 
-    A road that leads to the next area: link_areas("Village", "east", "Forest", "west"). A tag must be unique. Players arrive beside a trigger, not in it. Both ends have to be placed and saved. A side may be said in words, such as "the road in the east"."""
+    A road that leads to the next area: link_areas("Village", "east", "Forest", "west"). A tag must be unique. Players arrive beside a trigger, not in it. Both ends have to be placed and saved. A side may be said in words, such as "the road in the east", and "any side" finds one."""
     work = jobs()
     work.link(area, tag, to_area, to_tag)
     return shown("\n".join(["Linked and saved.", *work.notes, *(life.unbarred(work, area, to_area) if (life := shelf.life()) else ()), verify_transitions()]))

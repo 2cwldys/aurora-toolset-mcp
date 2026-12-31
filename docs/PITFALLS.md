@@ -2900,6 +2900,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"Nobody can walk to the east side"** (`plans.py`: `gate_somewhere`; `walk.py`: `together`): a hearer can't know which side of a land is open, and many are closed all around by trees. `link_areas`
+  takes "any side" now: a road that leaves the map, or else the spot where the ground one can walk on comes nearest to the edge. Tests: `test_any_side_is_one_where_people_can_walk`,
+  `test_a_land_closed_all_around_has_its_way_where_the_ground_ends`.
+- **"A road leads from there to a forest": both lands stood, all was said to be there, and no road led anywhere** (`rooms/sites.py`: `road_to`, `are_linked`): the call that joins them was written
+  behind the one for the first land, and whoever takes only the `new_area` calls of it leaves it out. What has to be done is a demand of its own, with a check that looks into the files. And a check is
+  only told the areas of its own place: one that is about two of them looks through all the files. Test: `test_a_road_that_nobody_laid_is_missed`.
+- **Two places with a name each, in one wish, were one place** (`rooms/sites.py`: `others_by_name`): "a tavern called A. Behind it lies a cave called B with three goblins" gave one area, with the
+  goblins at the bar, and "its door leads to a forest called B" a tavern called Tavern. Each place that has a name of its own is an area now, joined as it was said: by its house, by stairs, or by a
+  road. What is told next, "three goblins sit there", belongs to the one named last. Tests: `test_two_places_that_have_names_of_their_own`, `test_what_is_told_next_belongs_to_the_place_named_last`.
 - **"A dark crypt called the Silent Vault" was full of chests of gold** (`rooms/interiors.py: for_what`): the name of a place was asked first what kind of room it is, and "vault" is a treasury. Every
   wish of the test was met, for both sarcophagi were there; only the picture told. What somebody says a place is comes before how it is called, and the name helps where the words say no more than "a
   hall", or only name one room after the other: "an entrance, a hall, a library" in the Old Crypt lost all its graves for an hour, and only a kept result saw it. Test: `test_furnishing: test_what_rooms_without_a_name_become`. - **"A crypt with two sarcophagi" had forty-two** (`rooms/interiors.py: furnish`, `rooms/sites.py: hung_at_once`): the number

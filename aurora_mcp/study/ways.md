@@ -16,6 +16,8 @@ This is Ironford. Behind the door of the house in front lies the miller's house,
 | *"Behind the house is the miller's home: a kitchen, a bedroom and stairs down"* | The inside, with both doors, linked |
 | *"Below the stairs is a cellar"* | A third area behind the stair, linked too |
 | *"The road in the east of the village leads to the west of the forest"* | A way across each road where it leaves the map, joined both ways |
+| *"A village called Millbrook with a smith. A road leads from there to a forest called Drip Hollow with three goblins."* | Two areas, each with its own name and its own people, and a way between them |
+| *"A tavern called the Crooked Lantern. Behind it lies a cave called Drip Hollow."* | The tavern, the ground outside with the mouth of the cave, and the cave |
 | *"Link these two doors"* | Doors that are there, joined both ways |
 | *"Where can a door stand here?"* | The exact spots that the buildings and walls have for one |
 | *"Do all doors lead somewhere?"* | A check of every link, and of the way back |
@@ -53,7 +55,7 @@ thecellar      thecellar_to_millershouse    millershouse_to_thecellar    millers
 
 ## Two areas that exist already
 
-When both places are there, you only have to join them. Say on which side the way leaves each of them, and a strip of ground is laid across the road there. Whoever walks onto it comes to the other area. If no road leads out on that side, the strip lies where people can walk, up to 20 meters wide.
+When both places are there, you only have to join them. Say on which side the way leaves each of them, and a strip of ground is laid across the road there. Whoever walks onto it comes to the other area. If no road leads out on that side, the strip lies where people can walk, up to 20 meters wide. You needn't name a side: then it takes one where people can walk, and in a land closed all around by trees the spot nearest to the edge.
 
 In the game nobody sees such a strip. So the page shows it to you as a low fence of light before you say yes. Players arrive beside it and not in it, or they would be sent straight back.
 
