@@ -540,6 +540,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **What a loop had put off saw the last number of the loop** (`libraries/life/test_scripts.py`, the machine for scripts): the stack was kept by reference, and the loop counted on. Each value is
+  copied when an action is put off. Titles, bars and moments of a scene all came with number 14 until then. Vectors that are added or subtracted it knows now, too.
 - **A test that counts with what isn't there tells nothing of why.** The middle of no signs is no number, it came out of the browser as null, and the report said only that None can't be compared with
   -20: not which key, not how many signs, not how large the picture was. Look first whether there is anything to count with, and put what the page showed in that moment into the report
   (`toolset/with_steer.mjs`: `lost`).
@@ -1371,6 +1373,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A whole sentence was neither made nor named as left over** (`aurora_mcp.py`, `without_whole`; `libraries/messages/library.py`): "a cutscene: ... the words 'The End' stand in the middle of the
+  screen" was claimed by the library for texts on the screen as well. Two that claim the same: none takes it, and the engine, which got it back, could do nothing with it and said nothing. What two
+  libraries claim is told now, and who claims a sentence asks `demands.apart` whose it is.
 - **"In it" is not "on it".** One rule for "two watchtowers with archers on them" also took "a hut with a witch in it", and she stood beside her hut; "a tower 30 m high with a wizard in it" had him
   beside "the high". Now a building, a room, a tent and a cage hold who is in them, a size between the noun and "with" is stepped over, and what comes behind "in it" ("stands by the pond") is said of
   the hut (`demands.IN_IT`). - **A place without a verb is a place all the same.** "A troll stands at the end" went to the end of the cave, "a troll at the end" to its middle: the library life only
@@ -2869,6 +2874,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"Fade in, then a wide shot of the hall ... along the carpet" gave the throne room a second floor** (`libraries/rooms/sites.py`): the words of a cutscene are read by all who look for rooms, stairs
+  and furniture in a wish. What a camera sees is there already, so a whole scene is blanked before sites are looked for, and `scenewish.hears` takes all of it as one demand. - **A demand of a new kind
+  was gone without a word** (`aurora_mcp/demands.py`): only kinds that stand in `KINDS` are kept. Whoever adds a library with a demand of its own adds its kind there first. - **The camera looked past
+  the king on his throne** (`libraries/cutscenes/filming.py`, `seen_at`): somebody who sits was placed up to a meter behind the chair and goes to it in the game. What is seen is the chair
+  (`scenes.posed`), so everything that looks at somebody asks for that, and not for XPosition. - **"He says 'You are too late.' He bows" was one sentence** (`libraries/cutscenes/directing.py`): the
+  dot stood within the quotes. A quoted text ends a piece when a capital letter follows. - **"Take the text at the chest away" was not understood, "take away the text at the chest" was**
+  (`posting.GONE`, `ambushes.GONE`): both words belong together, wherever the thing stands between them.
 - **"Whoever kills Gorbag finds the key of the cage on him" gave nobody anything** (`libraries/levels/stash.py: on_somebody`): the axe lay somewhere on the ground, and the key was heard by no library.
   What somebody has on them is one call of `grade` now, and a key locks what it is for. A cage with people in it is four sides of bars, none of which was ever a door, so its front becomes one
   (`keyholes.py`). Test: `test_stash.py Stash.test_whoever_falls_leaves_the_key_and_the_cage_can_be_opened` - **A cursed axe came out as a plain one, though the answer said "cursed"** (`stash.py:
@@ -3766,6 +3778,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **Play broke off in the middle of a cutscene, and what was written there read "XXXXXXXX".** A camera that glides is turned twenty-five times in each second, each time by a piece that was put off.
+  Play allowed 400 of those and then spoke of a script without an end; and each turn was a line of its own. The letters of a title lie in a picture, so the script writes them with characters that mean
+  nothing by themselves. Now the pieces that wait have a much higher limit than the things that happen, one glide is one line ("The camera moves"), and a library that has letters of its own says
+  through `scenes.LETTERS` what one reads there. A limit against what never ends has to count what a good script does too: take the longest one you have and play it to its end.
 - **The book that a script had just given was taken away again, and only in Play** (`gamescripts/playthrough.py: _GetItemPossessor`): a script that asks who has the item got "nobody", for that
   question was unknown there and an unknown one is answered with no. In the game it was right. A function that gives an answer about something that Play keeps itself (who has what, what stands on it,
   which item is used) has to be answered from there. Test: `test_playthrough.Plays.test_a_thing_of_the_bag_is_used_and_the_module_hears_of_it`. - **The small game of the tests ran a ready script, and

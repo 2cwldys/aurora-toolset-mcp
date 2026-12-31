@@ -33,7 +33,7 @@ here = Library(__file__, "1.0", "texts that appear on the screen for a moment, f
 
 def shown_there(pieces, where):
     """Words about a text among those for a new place or for what stands there: "a crypt with a chest. When somebody opens it, 'It is empty' appears on the screen" """
-    if where["area"] and any(noticed.hears(piece) for piece in pieces):
+    if where["area"] and any(one.kind == "text" for piece in pieces if noticed.hears(piece) for one in demands.apart(piece)[0]):  # the title of a cutscene is part of that
         return {"area": where["area"], "what": ". ".join(piece.strip(" .") for piece in pieces)}
 
 

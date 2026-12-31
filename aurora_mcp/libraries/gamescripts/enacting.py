@@ -14,6 +14,7 @@ from typing import NamedTuple
 
 import gamerules
 import machine
+import scenes
 from hakbox import apart
 from machine import Later, Trouble
 from module_check import LISTS, load_gff, variables_of
@@ -22,7 +23,9 @@ from playbase import NOBODY, Databases
 
 LONG = 60.0  # seconds that are played. What comes later is only named
 SOON = 3.0  # seconds that go by with one deed while something longer is going on, such as a voyage
-MANY = 400  # pieces that wait for their time, and lines
+MANY = 400  # things that happen, and lines
+WAITING = 4000  # pieces that wait for their time: a camera that glides for twenty seconds has five hundred
+CAMERA = "The camera moves"
 OWN = ("X0_", "X2_")  # what the game's spells remember for themselves. Whoever casts one doesn't want to read that
 MOST_ASKED = 40  # questions in the list. Others are answered with what is usual, and nobody is asked
 DEEP = 8  # scripts that run one another
@@ -68,7 +71,7 @@ class Place:
         self.area, self.at, self.facing, self.by = area, at, facing, by
 
     def __str__(self):
-        return f"where {self.by} is" if self.by else f"{self.at[0]:g}, {self.at[1]:g}" + (f" in {self.area}" if self.area else "")
+        return f"where {self.by} {'are' if str(self.by) == 'you' else 'is'}" if self.by else f"{self.at[0]:g}, {self.at[1]:g}" + (f" in {self.area}" if self.area else "")
 
 
 class Made:
@@ -197,7 +200,7 @@ class World(Databases):
     def wait(self, wait, later, me, player):
         if not isinstance(later, Later) and not callable(later):
             return
-        if len(self.waits) >= MANY:
+        if len(self.waits) >= WAITING:
             raise Trouble("It puts off more and more, without an end")
         heapq.heappush(self.waits, (self.now + max(0.0, wait), next(self.order), later, me, player, [getattr(self, one) for one in HEARS]))
 
@@ -373,6 +376,28 @@ class World(Databases):
 
     # who runs what, and when
     event, hung, own = 0, False, False  # which one has brought the script about, if anything has. hung: whether it hangs at something, and is no line of a talk. own: whether the game's own scripts are left out
+
+    def _SetCameraFacing(self, its, *_):
+        """A camera that glides is one thing, and not twenty-five in each second"""
+        last = next((at for at, words, _ in reversed(self.lines[-6:]) if words == CAMERA), None)
+        if last is None or self.now - last > getattr(self, "glides", 0.0) + 0.5:
+            self.tell(CAMERA)
+            self.glides = 0.0
+        else:
+            self.glides = self.now - last
+    _SetCameraHeight = _SetCutsceneCameraMoveRate = _AttachCamera = _StoreCameraFacing = _RestoreCameraFacing = lambda self, *_: None
+
+    def _SetCutsceneMode(self, its, who, on=1, *_):
+        self.tell(f"A cutscene begins for {self.who(who)}" if on else f"The cutscene is over for {self.who(who)}")
+
+    def _PostString(self, its, who, text, *more):
+        """A text on the screen. The same one again at the same place only makes it brighter or darker"""
+        number, font = more[-2:] if len(more) > 7 else (0, "")
+        read = next((said for one in scenes.LETTERS if (said := one(font, text)) is not None), text)
+        shown = self.__dict__.setdefault("shown", {})
+        if read.strip() and shown.get((who, number)) != text:
+            self.tell(f"{self.who(who)} reads: {re.sub(r'<c...>|</c>', '', read, flags=re.S)}", "says")
+        shown[who, number] = text
 
     def _GetCurrentlyRunningEvent(self, its, *_):
         return self.event

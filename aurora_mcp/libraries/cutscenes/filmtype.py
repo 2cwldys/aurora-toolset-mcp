@@ -95,6 +95,16 @@ def spelled(line, face):
     return out
 
 
+def read(font, text):
+    """scenes.LETTERS: the letters of which these characters are the slots"""
+    if font == BAR:
+        return ""
+    if not (face := next((one for one in (BIG, SMALL) if one.file == font), None)):
+        return None
+    begins = {CODES[sum(map(int, face.counts[:n]))]: letter for n, letter in enumerate(LETTERS)}
+    return " ".join("".join(" " if one == " " else begins.get(one, "") for one in text).split())
+
+
 def ornament(long):
     """The line below a title that has so many slots"""
     return spelled(LINE * (long // 3) + GEM + LINE * (long // 3), BIG)

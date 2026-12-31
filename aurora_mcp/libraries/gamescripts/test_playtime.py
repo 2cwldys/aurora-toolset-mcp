@@ -87,6 +87,23 @@ class Longer(unittest.TestCase):
         self.assertNotIn("more", last)
         self.assertNotIn("more", self.play(["waits", 5]))
 
+    def test_a_camera_that_glides_is_one_thing(self):
+        """A cutscene turns the camera twenty-five times in each second. That were more things than Play tells, so it broke off in the middle of it"""
+        self.script('''void Turns(object oPC, float fWay) { AssignCommand(oPC, SetCameraFacing(fWay, 5.0, 70.0)); }
+void Says(object oPC, string s, int nSeen) { PostString(oPC, s, 0, 0, 0, 1.0, nSeen, nSeen, 7700); }
+void main() {
+    object oPC = GetLastUsedBy();
+    int n;
+    SetCutsceneMode(oPC, TRUE);
+    for (n = 1; n <= 500; n++) DelayCommand(n * 0.02, Turns(oPC, n * 0.5));
+    for (n = 1; n <= 5; n++) DelayCommand(n * 0.07, Says(oPC, "The End", n * 50));
+    DelayCommand(5.0, Says(oPC, "", 0));
+    DelayCommand(12.0, Turns(oPC, 10.0));
+    DelayCommand(13.0, SetCutsceneMode(oPC, FALSE));
+}''')
+        said = [one for one in self.words(self.uses()) + self.words(self.play(["waits", 14])) if "utscene" in one or "camera" in one or "You read:" in one]
+        self.assertEqual(said, ["A cutscene begins for you", "The camera moves", "You read: The End", "The camera moves", "The cutscene is over for you"])
+
     def test_time_goes_on_with_what_they_do_meanwhile(self):
         self.script(SAILS)
         self.uses()

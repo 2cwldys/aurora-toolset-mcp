@@ -15,6 +15,7 @@ import lining
 import naming
 import notices
 import posting
+import scenes
 import waves
 import whole
 from module_check import in_front, taken_out, variables_of, with_variables
@@ -37,6 +38,15 @@ SHOWN = 6.0      # meters around what the camera looks at in which one sees who 
 
 
 EVERYBODY = re.compile(r"^(?:all(?:\s+of\s+them)?|(?:all\s+)?(?:the\s+)?people|everybody|everyone|the\s+crowd|they\s+all)$", re.I)
+
+
+def seen_at(git, entry):
+    """Where somebody is seen -> (x, y, z): who sits on a throne was placed behind it, and goes to it in the game"""
+    if "XPosition" in entry:
+        _, seat = scenes.posed(entry, [*(git.get("Placeable List") or ()), *(git.get("WaypointList") or ())])
+        if seat is not None:
+            entry = seat
+    return tuple(float(entry.get(f"{axis}Position", entry.get(axis, 0)) or 0) for axis in "XYZ")
 
 
 def resting(aim):
@@ -110,7 +120,7 @@ class Set:
         self.hero = None
 
     def spots(self, entry):
-        return self.placed.get(id(entry)) or waves.spot(entry)
+        return self.placed.get(id(entry)) or (seen_at(self.site.git, entry)[:2] if "XPosition" in entry else waves.spot(entry))
 
     def aims(self, words):
         """All that these words mean -> [Aim]. ValueError says what there is"""
@@ -189,7 +199,7 @@ class Set:
         """Where the camera is for a picture of that -> View. The way is the one that it looks to, in degrees from north against the clock"""
         near = moment.near
         if aim.kind in ("somebody", "hero"):
-            far = {"very close": 1.8, "close": 2.8, "far": 14.0}.get(near, 4.5)
+            far = {"very close": 1.3, "close": 1.9, "speaks": 3.2, "far": 14.0}.get(near, 4.5)
             pitch, high = {"far": 72}.get(near, 82), LOW.get(resting(aim), 1.5)
         elif aim.kind in ("whole", "building"):
             far = {"very close": 6.0, "close": 9.0, "far": FARTHEST}.get(near, min(FARTHEST, 10 + 1.4 * aim.room))
@@ -297,7 +307,12 @@ class Editor:
             usual = 6.0
         begins = None
         if how == "travel":
-            begins = self.set.aims(moment.start)[0] if moment.start else self.aim or next(iter(self.set.aims("the entrance")), None)
+            try:
+                begins = self.set.aims(moment.start)[0] if moment.start else None
+            except (ValueError, LookupError):  # "along the carpet": a way of which nothing depends
+                self.set.told.append(f"There is no {posting.bare(moment.start)} here, so the camera sets off where it was.")
+                begins = None
+            begins = begins or self.aim or next(iter(self.set.aims("the entrance")), None)
             if math.dist((begins.x, begins.y), (aim.x, aim.y)) < 2:
                 begins = None
         lasts = moment.lasts or usual * pace
@@ -305,11 +320,11 @@ class Editor:
             values, lasts, view, to, x, y = self.travels(begins, aim, moment, pace)
         else:
             (x, y), step = self.set.before(aim, view) if how != "follow" else ((aim.x, aim.y), 0.0)
-            less = lambda one: max(1.5, one - step) if how != "circle" and view.pitch > 45 else one
+            less = lambda one: max(1.2, one - step) if how != "circle" and view.pitch > 45 else one
             view, to = view._replace(far=less(view.far)), to._replace(far=less(to.far))
         if how == "follow" or how == "circle" and aim.entry is not None:
             values["follow"] = "1"
-        if aim.kind == "hero" or aim.entry is not None and (aim.kind == "somebody" or "follow" in values):
+        if aim.kind == "hero" or aim.entry is not None and (aim.kind == "somebody" and not resting(aim) or "follow" in values):  # who sits is in the middle of a chair, and nobody can stand there
             values["on"] = self.actor(aim)
         values |= {"at": spot_text(self.set, x, y), "high": number(view.high), "way": number((view.way + 90) % 360), "far": number(view.far), "pitch": number(view.pitch)}
         if to != view:
@@ -481,8 +496,10 @@ class Editor:
 def edited(set_, script):
     """-> (the rows, the head's values, [what happens when, in words])"""
     editor, lines = Editor(set_, script.plain), []
-    for moment in script.moments:
+    for moment, after in zip(script.moments, [*script.moments[1:], None], strict=True):
         had = len(editor.rows)
+        if after and after.do == "says" and after.who == moment.on and moment.do == "shot" and moment.how in ("look", "in", "travel") and not (moment.near or moment.far or moment.high):
+            moment = moment._replace(near="speaks")  # nearer, so that one sees who it is
         said = editor.take(moment)
         if said:
             at = float(editor.rows[had]["from"]) if len(editor.rows) > had else 0.0
@@ -494,6 +511,7 @@ def edited(set_, script):
     rows = sorted(editor.rows, key=lambda one: float(one["from"]))
     if len(rows) > MOST:
         raise ValueError(f"That are {len(rows)} moments, and one scene has room for {MOST}. Make two of it. Nothing was changed.")
+    lines.sort(key=lambda one: one[0])
     return rows, {"lasts": number(end + 0.3), "many": len(rows), "black": "1" if editor.black else "", "twin": "1" if editor.twin else ""}, lines
 
 
@@ -637,7 +655,7 @@ def reels(are, git, folder=None):
             if row.get("move"):
                 one["move"] = MOVES.get(int(row["move"]), "")
             moments.append(one)
-        spot = lambda one: [round(float(one.get(f"{axis}Position", one.get(axis, 0))), 2) for axis in "XYZ"]
+        spot = lambda one: [round(v, 2) for v in seen_at(git, one)]
         out.append({"name": head.get("name", f"Scene {n}"), "when": start_told(head, starts.get(n)), "lasts": float(head.get("lasts", 0)), "black": head.get("black") == "1", "bars": head.get("bars") == "1", "moments": moments, **({"letters": filmtype.for_page(folder)} if folder and any("film" in one for one in moments) else {}),
                     "actors": {str(number): spot(one) for number, one in who.items() if any(str(number) in (row.get("who"), row.get("on")) for row in rows)}})
     return out

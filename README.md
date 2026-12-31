@@ -143,6 +143,7 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🛡️&nbsp;**Clothes&nbsp;and&nbsp;gear** | [Dress somebody in one sentence](aurora_mcp/libraries/equipment/study/dressing.md), from the helmet to the boots, and [change colors later](aurora_mcp/libraries/equipment/study/dyes.md) |
 | 🌈&nbsp;**Text&nbsp;in&nbsp;color** | [Gestures, warnings and names in color](aurora_mcp/study/colors.md), written in words, in every text that players read |
 | 💬&nbsp;**Texts&nbsp;on&nbsp;the&nbsp;screen** | [A line that appears and goes](aurora_mcp/libraries/messages/study/screen_texts.md): on entering, over a head, on black |
+| 🎬&nbsp;**Cutscenes** | [A scene as in a film](aurora_mcp/libraries/cutscenes/study/cutscenes.md), from a few sentences: the camera flies, people speak and act, titles come and go |
 | ✋&nbsp;**By&nbsp;hand,&nbsp;too** | [`toolset.cmd`](#or-change-it-with-your-own-hands): look, place, move and change it yourself, with your agent beside you or without one |
 | 🎙️&nbsp;**Or&nbsp;say&nbsp;it** | [Press the microphone](docs/USING.md#speak-instead-of-typing) beside the box, and what you say stands there as text, also while your agent works. You read it and send it yourself |
 | 🔢&nbsp;**The&nbsp;game's&nbsp;numbers** | [*"Arrows stack to 500"*](aurora_mcp/libraries/recipes/study/tweaks.md): changed in a hak of your own |

@@ -65,4 +65,4 @@ Put into quotes what players shall read. Everything else is about when, where an
 - *"Over Marta's head"* is `screen_text` as well: she stands there already, and the text has its moment. Her tag is kept in the row (`over=MARTA`), so give her another tag and the text is gone; `screen_text(area, "which are there?")` says so.
 - What people *say* is no text for the screen: "a guard who shouts 'Halt!'" is `make_person`, a talk is `write_conversation`.
 - The scripts and variables are in [the guide](../guides/messages.md). In the toolset everybody can change the variables by hand, and `screen_text` reads them again.
-- Tell the user honestly: it was compiled and played through in a simulation, and seen on the preview page. In the running game they see it first.
+- A camera that moves, people who act and lines one after the other are a [cutscene](../../cutscenes/study/cutscenes.md).

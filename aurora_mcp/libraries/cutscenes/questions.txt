@@ -1,0 +1,13 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide cutscenes ~ One call: make a cutscene; cinematic intro; camera flies through the area; scene like in a film; intro sequence when the module starts; camera script; cutscene library
+guide cutscenes ~ Camera: let the camera circle something; zoom in on somebody; camera pans over the village; camera follows a person; close-up of a face; camera angle
+guide cutscenes ~ Speaking: subtitles in a cutscene; somebody speaks during the cutscene
+guide cutscenes ~ Doing: an NPC walks and bows in a cutscene; people act in a scene; character kneels before the king in the scene
+guide cutscenes ~ Titles: large title on the screen in a cutscene; chapter title like in a film
+guide cutscenes ~ Light, sound, effects: fade to black; lightning in a cutscene; music in a cutscene; screen fades in
+guide cutscenes ~ The look of a film: black bars above and below; letterbox; cutscene without a hak; large letters for subtitles
+guide cutscenes ~ Change it: remove a cutscene; which cutscenes are there; change a cutscene
+guide cutscenes ~ What it makes: which variables does a cutscene have; skip a cutscene with escape; can players skip it; OnCutsceneAbort
+guide cutscenes ~ In a talk: start a cutscene from a conversation; cutscene after a line of a talk
+guide cutscenes ~ When it goes wrong: the camera shows a wall in the cutscene; wall hides who speaks; cutscene does not understand

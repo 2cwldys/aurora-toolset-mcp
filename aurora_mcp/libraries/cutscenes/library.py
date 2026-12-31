@@ -74,4 +74,5 @@ def make_cutscene(area: str, what: str) -> str:
 demands.WHOLE.append(scenewish.hears)
 demands.CHECKS.append(scenewish.checks)
 scenes.REELS.append(filming.reels)
+scenes.LETTERS.append(filmtype.read)
 CHAINS.append({filming.SCRIPT: filming.KEEPS})

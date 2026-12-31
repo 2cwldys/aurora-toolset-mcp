@@ -3,6 +3,7 @@ the game can show"""
 import re
 import sys
 import unittest
+import unittest.mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve()
@@ -58,7 +59,7 @@ class Words(unittest.TestCase):
         self.assertEqual(some[1:], [("does", "The guards", "salutes"), ("does", "Aldric", "laughs")])
 
     def test_how_the_camera_moves(self):
-        for said, how, on in (("the camera circles the altar", "circle", "the altar"), ("the camera flies around the altar", "circle", "the altar"), ("the camera zooms in on Marta", "in", "Marta"), ("the camera rises over the village", "up", "the village"),
+        for said, how, on in (("the camera circles the altar", "circle", "the altar"), ("the camera flies around the altar", "circle", "the altar"), ("the camera zooms in on Marta", "in", "Marta"), ("the camera rises over the village", "up", "the village"), ("the camera slowly rises up over the village", "up", "the village"), ("the camera sinks down to the altar", "down", "the altar"),
                               ("the camera follows the guard", "follow", "the guard"), ("the camera slowly flies from the well to Marta", "travel", "Marta"), ("the camera shows the hall", "look", "the hall")):
             some, script = moments(said)
             self.assertEqual((some, script.lost), ([("shot", on, how)], []), said)
@@ -96,6 +97,12 @@ class Letters(unittest.TestCase):
     def test_a_line_has_the_slots_of_its_letters(self):
         self.assertEqual(len(filmtype.spelled("Too late.", filmtype.BIG)), filmtype.slots("Too late.", filmtype.BIG))
         self.assertEqual(filmtype.spelled("a a", filmtype.BIG).split("  ")[0], filmtype.spelled("a", filmtype.BIG))
+
+    def test_what_is_written_can_be_read_again(self):
+        for face in (filmtype.BIG, filmtype.SMALL):
+            for said in ("The King of Winter", "So you are the ones? Yes!", "ÄÖÜ (1-2)"):
+                self.assertEqual(filmtype.read(face.file, filmtype.spelled(said, face)), said)
+        self.assertEqual((filmtype.read(filmtype.BAR, "XXXX"), filmtype.read("fnt_console", "Hm")), ("", None))
 
     def test_a_long_line_is_broken_into_equal_ones(self):
         some = filmtype.lines("So you are the ones who slew the dragon? I had not thought that anybody would come back from that mountain, least of all you.", filmtype.SMALL)
@@ -170,12 +177,38 @@ class Area(unittest.TestCase):
         self.assertEqual((shot["follow"], shot["on"]), ("1", str(variables_of(marta)[filming.ACTOR])))
         self.assertEqual([round(float(v), 1) for v in shot["at"].split(",")[:2]], [round(float(marta[f"{axis}Position"]), 1) for axis in "XY"])
 
+    def test_who_sits_is_seen_on_the_chair(self):
+        """A king was placed behind his throne, goes to it and sits there. The camera looked at the spot behind it, and he was at the edge of his own close-up"""
+        king = next(one for one in self.git["Creature List"] if "Marta" in str(one["FirstName"]))
+        chest = next(one for one in self.git["Placeable List"] if "hest" in str(one["LocName"]) or "hest" in str(one["Tag"]))
+        x, y = float(chest["X"]), float(chest["Y"])
+        with unittest.mock.patch.object(filming.scenes, "POSERS", [lambda entry, around: ("sit", next(one for one in around if one.get("Tag") == chest["Tag"])) if str(entry.get("FirstName")) == str(king["FirstName"]) else ("", None)]):
+            self.assertEqual(filming.seen_at(self.git, king)[:2], (x, y))
+            self.says("when they enter: a close-up of Marta. Marta: \"Kneel!\"")
+            shot, = self.rows("shot")
+            at = [float(v) for v in shot["at"].split(",")]
+            self.assertLess(abs(at[0] - x) + abs(at[1] - y), 1.5, "not where she was placed")
+            are = load_gff(self.module.files()["hall.are"])[0]
+            self.assertEqual(filming.reels(are, self.git)[0]["actors"]["1"][:2], [round(x, 2), round(y, 2)])
+
+    def test_the_camera_is_nearer_to_whoever_speaks(self):
+        far = lambda words: (self.says(f"when they enter: {words}"), float(self.rows("shot")[0]["far"]))[1]
+        looks, speaks, close = far("the camera looks at Marta. She bows."), far("the camera looks at Marta. She says \"Hm.\""), far("a close-up of Marta. She says \"Hm.\"")
+        self.assertGreater(looks, speaks)
+        self.assertGreater(speaks, close)
+        self.assertEqual(far("the camera looks at Marta from 7 meters. She says \"Hm.\""), 7)
+
     def test_nobody_speaks_before_the_camera_is_there(self):
         """Her line was over while the camera was still at the other end of the village"""
         self.says("when they enter: the camera flies from the chest to Marta. She says \"At last!\"")
         shot, line = self.rows("shot")[0], self.rows("says")[0]
         if "to" in shot:
             self.assertGreaterEqual(float(line["from"]), float(shot["for"]) - 1.01)
+
+    def test_a_way_that_is_not_there_ends_nothing(self):
+        said = self.says("when they enter: the camera shows Marta, then it flies along the golden bridge to the chest")
+        self.assertIn("There is no golden bridge here", said)
+        self.assertIn("to", self.rows("shot")[1])
 
     def test_all_guards_salute(self):
         self.says("when they enter: the camera shows the hall. The guards salute.")
@@ -240,6 +273,13 @@ class Wish(unittest.TestCase):
         self.assertTrue(scene.words.startswith("When they enter") and scene.words.endswith("Fade to black"), scene.words)
         self.assertEqual([one.words for one in some if one.kind != "scene" and one.start >= scene.start], [])
 
+    def test_a_scene_with_a_title_is_made_with_the_area(self):
+        """The words 'The End' stand on the screen: the library for such texts claimed the whole scene as well, so neither took it, and not a word was said about it"""
+        with paper.opened(test_smallgame.world(), looks_first=False) as module:
+            said = str(module.call("new_area", name="Hall", tileset="tkeep", rooms="a hall with a chest. When they enter for the first time, a cutscene: the screen fades in, then the camera circles the chest and the words 'The End' stand in the middle of the screen. Fade to black.")[0])
+            self.assertIn("with make_cutscene", said)
+            self.assertEqual([row["do"] for row in filming.scenes_of(load_gff(module.files()["hall.git"])[0])[1][1]], ["shot", "bright", "title", "dark"])
+
     def test_what_the_camera_sees_is_no_place(self):
         """ "A shot of the hall ..., the camera moves along the carpet" gave the throne room a second floor"""
         some = demands.heard("A hall with a table. When the players enter for the first time, show a cutscene: a wide shot of the hall from above, the camera moves along the carpet to the table.")
@@ -283,7 +323,7 @@ class Stage(test_scripts.World):
         return self.did[begun:]
 
     GetEnteringObject = GetLastPCToCancelCutscene = lambda self, *_: self.event.get("who", NOBODY)
-    GetScriptParam = lambda self, name: ""
+    GetScriptParam = lambda self, name: self.event.get("said", "") if name == "AU_SCENE" else ""
     GetStringUpperCase = lambda self, text: text.upper()
     StringToFloat = lambda self, text: float(text or 0)
     GetFactionEqual = lambda self, *_: 1
@@ -367,6 +407,13 @@ class Played(unittest.TestCase):
             return [one[1][1][0] for one in Stage(row).plays(3) if one[0] == "JumpToLocation"][0]
         self.assertAlmostEqual(jumps("do=shot | from=0 | for=6 | to=7,0,0 | meters=20 | on=1 | at=27,0,0 | way=90 | far=5 | pitch=80"), 27.0)
         self.assertAlmostEqual(jumps(SHOT.replace("do=shot", "do=shot | on=1").replace("at=7,0,0", "at=1,0,0")), 7.0)  # else they count, wherever they are by now
+
+    def test_a_line_of_a_talk_starts_it(self):
+        for said, begins in (("Scene 1", True), ("1", True), ("scene 1", True), ("Another one", False)):
+            stage = Stage(SHOT, head=HEAD.replace("when=enter | ", ""))
+            stage.me = stage.hero  # the talk runs it on the player
+            stage.happens(0, filming.SCRIPT, said=said)
+            self.assertEqual(bool([one for one in stage.passes(2) if one[0] == "SetCutsceneMode"]), begins, said)
 
     def test_the_source_is_what_was_compiled(self):
         import hashlib
