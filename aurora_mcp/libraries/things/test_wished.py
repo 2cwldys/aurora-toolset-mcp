@@ -17,6 +17,7 @@ import shelf
 shelf.load()
 import maker  # noqa: E402  the shelf knows where they stand
 import wished  # noqa: E402
+import workshop  # noqa: E402
 from demands import MISSING, THERE, WRONG  # noqa: E402
 
 
@@ -37,6 +38,37 @@ class Wished(unittest.TestCase):
 
     def states(self, wish, files):
         return [(one.words, one.state) for one in demands.checked(demands.heard(wish), files, ("mine",)) if one.kind]
+
+    def test_what_a_plan_leaves_over_is_made_in_its_room(self):
+        """new_area said "No tool knows these words" of nets and a star chart, and make_thing has a shape for both"""
+        for words, line in (("nets in room 3", "nets in room 3"), ("amphoras", "2 amphoras"), ("a star chart in the study", "a star chart in the study"), ("a pearl as big as a fist on a pedestal", "a pearl as big as a fist on a pedestal"),
+                            ("a gleeb", None), ("a table with a strange glow", None)):
+            self.assertEqual(workshop.lines(words), [line] if line else [], words)
+        where = shelf.Where({"area": "temple"})
+        where.tool, where.spoken = "new_area", "the chamber"
+        self.assertEqual([given["what"] for _, _, given, _ in shelf.shared_out([("amphoras", where)])[0]], ["2 amphoras in the chamber"])
+        where.tool = "make_person"  # what nobody can wear doesn't stand beside them
+        self.assertEqual(shelf.shared_out([("amphoras", where)])[0], [])
+
+    def test_a_pearl_on_its_pedestal_is_one_demand(self):
+        some = demands.heard("A temple. A pearl as big as a fist lies on a pedestal. On the right is a passage with a broken bridge.")
+        self.assertEqual({one.how for one in some if one.words in ("A pearl as big as a fist", "on", "a pedestal")}, {'make_thing(what="A pearl as big as a fist on a pedestal", area="AREA")'})
+        self.assertEqual([one.how for one in some if "bridge" in one.words], ['make_thing(what="a broken bridge", area="AREA")'])
+        self.assertNotIn("make_thing", "".join(one.how for one in demands.heard("A deep gorge with a broken bridge.") if "bridge" in one.words))
+
+    def test_a_flame_has_the_color_that_was_said(self):
+        """Of "four candles burn blue" the four were candles like any other"""
+        for wish, some in (("A crypt. Four candles burn blue.", [("Four candles", 4, "Four candles with blue flames"), ("burn blue", 1, "Four candles with blue flames")]),
+                           ("A cave with two braziers with green flames.", [("two braziers", 2, "two braziers with green flames"), ("with green flames", 1, "two braziers with green flames")]),
+                           ("The candles burn.", []), ("Two torches burn at the door.", []), ("Four blue candles burn.", [])):
+            self.assertEqual([(one.words, one.many, re.search(r'what="([^"]+)"', one.how)[1]) for one in wished.burning(wish)], some, wish)
+        for what, light, unused in (("four candles that burn blue", "glowing blue light", ""), ("a brazier with green flames", "glowing green light", "")):
+            self.assertEqual((maker.understood(what).light, maker.understood(what).unused), (light, unused))
+        self.assertEqual([(one.words, one.many, re.search(r'what="([^"]+)"', one.how)[1]) for one in wished.raised("A pearl as big as a fist lies on a pedestal.")][1], ("A pearl as big as a fist", 1, "A pearl as big as a fist on a pedestal"))
+        demand = wished.burning("Four candles burn blue.")[1]
+        for made_of, state in (("four candles with blue flames", demands.THERE), ("four candles", demands.WRONG), ("a brazier with blue flames", demands.WRONG)):
+            with mock.patch.object(wished, "sentences", lambda *_: [made_of]):
+                self.assertEqual(wished.burns_so(demand, {}, ())[0], state, made_of)
 
     def test_what_is_in_it_and_where_it_stands_belong_to_it(self):
         """"A cart with hay" was a cart and a heap of hay, of "a barrel of beer" the beer was left over, and an organ "beside the altar" stood anywhere"""

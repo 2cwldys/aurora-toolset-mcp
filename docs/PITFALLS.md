@@ -1342,6 +1342,20 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **Candles that "burn blue" were yellow** (`wished.burning`, `wished.burns_so`): the color stood behind the verb, and whoever heard the candles had stopped before it. "With green flames" and "glow
+  red" are heard the same way, made with a light of that color, and the check reads the sentence from which the thing was made. Test: `test_wished.Wished.test_a_flame_has_the_color_that_was_said`.
+- **"A broken bridge" got a whole one** (`rooms.Wish`, `wished.OURS`): the planner hears "bridge" and lays one over a gap that it digs for it. Broken, collapsed or ruined it is a thing of our own,
+  unless a gorge, a river or a moat stands in the wish: then the ground has to say. Test: `test_wished.Wished.test_a_pearl_on_its_pedestal_is_one_demand`.
+- **A pearl "as big as a fist" was "Not used: 'big', 'fist'"** (`maker.LIKE`): the list of what one compares with began at a child. It has an egg, an apple, a fist, a skull, a pumpkin, a cat, a dog, a
+  barrel and a bull now. Test: `test_things.Things.test_as_big_as_something_everybody_knows`.
+- **A chest of drawers was a chest** (`wished.checks`): the check of a thing that no shape is known for looks for its word in the names of all things. It was opened to demands that `furnish` answers,
+  and those are for the palette's own check, which knows what a name means. It looks only at what make_thing alone was asked for. Test: `test_fittings.Fittings.test_names_that_say_it_in_another_way`.
+- **new_area said "No tool knows these words" of nets and a star chart, and make_thing has a shape for both** (`things/workshop.py: lines`, `shelf.Maker.within`): what a plan doesn't know went to
+  other tools only for the line of a person. Now a library says for which tools it takes the rest, and one that has a shape for all of a phrase makes it at once, in the room of which was spoken last
+  (`roomsense.spoken_last`). If one word of it is left over nothing is made. Test: `test_wished.Wished.test_what_a_plan_leaves_over_is_made_in_its_room`.
+- **A room behind "On the left is" was heard only every other round** (`sites.hears`, `sites.aside`): what a library hears is asked three times, and each round answers anew. `so_far` holds what all of
+  them heard the round before, also one's own. Whoever skips what is taken already skips himself, then hears it again in the round after, and the last round decides. Let your own words of the round
+  before through.
 - **"A merchant followed by a dog greets the guests" was a place called "Merchant Followed" with a dog that greets.** In "guarded by", "followed by", "accompanied by", "served by" and "surrounded by"
   those who do something stand behind it, and the sentence goes on with whoever stood before. So whereto.DONE_BY names these words, and whoswho.by_them turns the sentence around before anybody else
   reads it: "A merchant greets the guests, a dog stands beside the merchant". Each of several gets a deed of their own. demands.the_doer tells whose deed stands behind such words, for reactions, talks

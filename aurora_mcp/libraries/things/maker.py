@@ -84,7 +84,8 @@ def shapes_in(text, inside=()):
 
 COUNTED = {word: n for n, word in enumerate("one two three four five six seven eight nine ten eleven twelve".split(), 1)} | {"fifteen": 15, "twenty": 20, "thirty": 30}
 TIMES = {"half": 0.5, "twice": 2.0, "double": 2.0, "thrice": 3.0}
-LIKE = {"child": 1.2, "dwarf": 1.3, "halfling": 1.0, "man": 1.8, "woman": 1.7, "person": 1.8, "human": 1.8, "horse": 2.2, "ogre": 3.0, "giant": 5.0, "house": 6.0, "tree": 7.0}  # m high
+LIKE = {"child": 1.2, "dwarf": 1.3, "halfling": 1.0, "man": 1.8, "woman": 1.7, "person": 1.8, "human": 1.8, "horse": 2.2, "ogre": 3.0, "giant": 5.0, "house": 6.0, "tree": 7.0,
+        "egg": 0.06, "apple": 0.08, "fist": 0.11, "hand": 0.18, "skull": 0.2, "head": 0.25, "melon": 0.25, "pumpkin": 0.3, "cat": 0.35, "dog": 0.7, "wolf": 0.9, "barrel": 0.9, "cow": 1.5, "bear": 2.0, "bull": 1.6}  # m high
 UP_TO = {"knee": 0.5, "waist": 1.0, "hip": 0.95, "chest": 1.35, "shoulder": 1.5, "head": 1.8, "man": 1.8}
 UNSAID = rf"\b(?P<much>half|twice|double|thrice|(?:{'|'.join(COUNTED)}|\d+(?:\.\d+)?) times)?,? ?as (?P<way>tall|high|big|large|long|wide) as an? (?:(?:grown|full-grown|tall|living|real) )?(?P<like>{'|'.join(LIKE)})\b"
 IN_WORDS = re.compile(rf"\b(?P<n>{'|'.join(COUNTED)})(?P<half> and a half)?(?=[ -](?:meters?|metres?|cm|feet|foot|ft|inch(?:es)?)\b)", re.I)
@@ -184,6 +185,7 @@ DROWNED = [(re.compile(rf"\b(?:{said})(?![\w'’-])", re.I), name) for said, nam
     (r"skulls? (?:(?:that (?:is|are) )?(?:stuck |impaled |set |placed )?(?:on|upon|atop) (?:an? |the |their )?(?:(?:tall|long|wooden|sharp|old|high) )*(?:poles?|stakes?|pikes?|spears?|posts?))|(?:poles?|stakes?|pikes?|spears?) with (?:an? )?skulls?(?: on (?:it|top|them))?", "skull pole"),
     (r"(?:(?:fishing|fish|fisher(?:man|men)['’]?s?) )?nets?,? (?:(?:that|which) )?(?:(?:is|are) )?(?:hung|hangs?|hanging|spread|drying|dry)(?: (?:up|out))?(?: (?:to dry|in the sun|on poles|between (?:two )?poles))*", "drying nets"),
     (r"(?:board ?walks?|plank paths?|causeways? of planks|planks|boards) (?:that (?:leads?|runs?|goes) )?over (?:the |some )?(?:wet|soft|muddy|swampy|boggy) (?:ground|earth|soil)", "boardwalk"))]
+NETS = re.compile(r"^(?P<first>\s*(?:(?:an?|the|some|several|old|torn|wet|\d+|two|three|four|five)\s+)*)nets?(?=\s*(?:$|[,.;]|(?:at|by|near|beside|behind|before|in|on|along|between|over|from|next)\b))", re.I)  # only who makes one says no more than that: "his net" is in no hand
 AFLOAT = re.compile(r"\s+(?:(?:that\s+)?(?:float|swim|drift)(?:s|ing)?\s+)?(?:in|on)\s+(?:the|an?)\s+(?:[a-z]+\s+)?(?:water|pond|lake|pool|river|stream|moat)\b", re.I)  # where they are anyway, see jobs.Jobs.afloat
 LILIES = re.compile(r"\b(?P<color>(?:(?:dark|light|pale) )?(?:white|pink|yellow|red|purple|violet|blue|orange)) (?P<what>(?:water|pond) ?lil(?:y|ies)|lotus(?:es| flowers?)?)\b", re.I)
 SHADE = re.compile(r"\b(?:(?P<cloth>awnings?|canop(?:y|ies)(?! beds?\b| of\b)|sun ?sails?|cloth (?:sun ?)?shades?)|(?P<it>(?:palm[- ]?(?:roofed|leaf|thatched) |thatched |straw |reed )?(?:sun ?(?:shades?|roofs?)|shades?|(?:shade|shady) (?:roofs?|shelters?)|(?:palm(?:[- ]leaf)?|thatched|straw|reed) roofs?)"
@@ -216,6 +218,7 @@ def heard(text, material="", pattern="", trim="", says=""):
         its = hit["one"] or hit["two"]
         wish = heard(f"{text[:hit.start()]}{its}{text[hit.end():]}", material, pattern, trim, says)
         return wish._replace(goods="hay", called=f"hay {furniture.one_of(its.lower())}") if wish.shape == "cart" else wish
+    text = NETS.sub(r"\g<first>fishing nets", text)
     for said, name in DROWNED:  # "with the head of an octopus" was a trimming, and "on poles" what counts
         if (hit := said.search(str(text))) and is_first(str(text)[:hit.start()]):
             wish = heard(f"{text[:hit.start()]}{name}{text[hit.end():]}", material, pattern, trim, says)
@@ -280,9 +283,9 @@ def heard(text, material="", pattern="", trim="", says=""):
     main, second, light, lit, patterns, fine = "", "", "", [], [], 1.0
     if shape.fire or name == "idol":  # "with blue flames", "with burning coals": it has a fire of its own, and an idol eyes
         shade = rf"(?:(?:dark|light|pale|bright) )?(?:{'|'.join(paintbox.known().colors)}|gold|silver)"
-        if color := re.search(rf"\b({shade}) (?:{FIRE})\b|\b(?:burns|glows|shines|glowing|burning) (?:in )?({shade})\b", whole):
+        if color := re.search(rf"\b({shade}) (?:{FIRE})\b|\b(?:burns?|glows?|shines?|glowing|burning) (?:in )?({shade})\b", whole):
             light = f"glowing {color[1] or color[2]} light"
-        plain = lambda clause: re.sub(rf"\b(?:{shade} )?(?:(?:burning|glowing|bright|hot|small|large|big) )*(?:{FIRE})\b|\b(?:burning|lit|flaming|blazing|glowing|shining)\b", " ", clause)
+        plain = lambda clause: re.sub(rf"\b(?:{shade} )?(?:(?:burning|glowing|bright|hot|small|large|big) )*(?:{FIRE})\b|\b(?:burn(?:s|ing)?|lit|flaming|blazing|glow(?:s|ing)?|shin(?:es?|ing))\b", " ", clause)
         clauses = [clause if n != at else clause[:head[0] - head[1]] + " " * 0 + clause[head[0] - head[1]:head[0]] + plain(clause[head[0]:]) for n, clause in enumerate(clauses)]
         clauses = [clause if n == at else plain(clause) for n, clause in enumerate(clauses)]
     for n, clause in enumerate(clauses):

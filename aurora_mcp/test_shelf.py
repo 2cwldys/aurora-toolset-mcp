@@ -683,7 +683,7 @@ class Server(unittest.TestCase):
         tables = []  # a rule of the game is in one that goes into a hak
         seen = lambda one, files, areas: tables.append([name for name in files if name.startswith("base")]) or ((aurora_mcp.demands.THERE, "") if files.get("hall.git") == b"2" and areas == ("hall",) else None)
         hears = lambda wish, so_far: [aurora_mcp.demands.Demand("a bell", "thing")] if "a bell" in wish else []
-        with mock.patch.multiple(aurora_mcp.demands, HEARS=(hears,), CHECKS=(seen,)), mock.patch.multiple(aurora_mcp, ledger=ledger, calling=("", ""), told_once=("", 0), own_files=lambda: before, its_module=lambda: "a", open_wish=lambda: None):
+        with mock.patch.multiple(aurora_mcp.demands, HEARS=(hears,), WHOLE=(), CHECKS=(seen,)), mock.patch.multiple(aurora_mcp, ledger=ledger, calling=("", ""), told_once=("", 0), own_files=lambda: before, its_module=lambda: "a", open_wish=lambda: None):
             aurora_mcp.count_again()
             self.assertEqual(ledger.some, [])
             aurora_mcp.calling = "a bell", "a-client"

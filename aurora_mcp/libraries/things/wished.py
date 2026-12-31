@@ -14,7 +14,7 @@ import recipes
 import statues
 import walk
 import whereto
-from demands import MISSING, THERE, Demand
+from demands import MISSING, THERE, WRONG, Demand
 from shelf import bench
 
 KNOWN = {name: shape for name, shape in recipes.SHAPES.items() if shape.group in ("tools", "nature") and shape.build.__module__ not in ("handy", "grown", "stately", "statues", "tales", "drowned") or name in ("hammock", "painted scenery", "snowman")}  # words such as "ring", "market" or "steps" mean too much else, and so do those of handy.py: "she saw a boat". A list of things names them, see listed
@@ -211,6 +211,8 @@ def measured(wish, so_far=()):
     out = []
     for hit in SIZED.finditer(wish):
         what, size = hit["what"], hit["first"] or hit["size"]
+        if ON_IT.match(wish, hit.start()):
+            continue  # "a pearl as big as a fist on a pedestal" is for raised()
         try:
             maker.understood(f"{what} {size}")
         except ValueError:
@@ -226,12 +228,13 @@ def measured(wish, so_far=()):
     return out
 
 
-OURS = ("cracked pillar", "amphora", "drying nets", "skull pole", "octopus idol", "boardwalk", "water lilies")  # nobody else knows these, so they count wherever they are named. A broken bridge is for the ground to say
+OURS = ("cracked pillar", "amphora", "drying nets", "skull pole", "octopus idol", "boardwalk", "water lilies", "broken bridge")  # nobody else knows these, so they count wherever they are named
 BY_NAME = re.compile(rf"(?<![\w'’-])(?P<what>(?:{demands.FIRST}\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|to|the|an?|there|here|is|are|no)\b)[a-z][\w'’-]*\s+){{0,2}}?(?:{'|'.join([*(said.pattern for said, _ in maker.DROWNED), *(recipes.SHAPES[name].words.pattern for name in OURS)])}))(?![\w'’-])", re.I)
 DOING = re.compile(r"\s+(?P<does>(?:still\s+)?(?:holds?|carr(?:y|ies)|bears?|supports?)\s+(?:up\s+)?(?:the|a)\s+(?:roof|ceiling|vault|dome)|(?:leads?|runs?|goes)\s+(?:over|across|through)\s+(?:the|a|some)\s+(?:[\w'’-]+\s+)?(?:ground|earth|mud|marsh|swamp|bog|moor|reeds))\b", re.I)
 RAISED = r"(?:(?:stone|marble|old|small|low|high|tall|broken|black|white|round|golden|wooden)\s+)*(?:pedestals?|plinths?)"
 LAID = r"(?:(?!(?:and|or|of|with|in|on|at|by|for|that|which|is|are)\b)[\w'’-]+\s+){0,3}?[\w'’-]+"
-ON_IT = re.compile(rf"(?<![\w'’-])(?P<what>(?:an?|one|the)\s+{LAID})\s+(?:(?:that|which)\s+)?(?:(?:{AT_REST}|is|set|placed)\s+)?(?P<at>(?:up)?on\s+(?P<its>(?:an?|the)\s+{RAISED}))(?![\w'’-])", re.I)
+AS_BIG = r"(?:\s+as\s+(?:big|large|small|round)\s+as\s+(?:an?|the|his|her)\s+[\w'’-]+)?"  # "a pearl as big as a fist"
+ON_IT = re.compile(rf"(?<![\w'’-])(?P<what>(?:an?|one|the)\s+{LAID}{AS_BIG})\s+(?:(?:that|which)\s+)?(?:(?:{AT_REST}|is|set|placed)\s+)?(?P<at>(?:up)?on\s+(?P<its>(?:an?|the)\s+{RAISED}))(?![\w'’-])", re.I)
 ON_THIS = re.compile(rf"(?<![\w'’-])(?P<at>(?:up)?on\s+(?P<its>(?:an?|the)\s+{RAISED})),?\s+(?:there\s+)?(?:{AT_REST}|is)\s+(?P<what>(?:an?|one|the)\s+{LAID})(?=\s*(?:[.,;:!?\n]|$|(?:and|with|in|that|which)\b))", re.I)
 
 
@@ -288,6 +291,8 @@ def by_name(wish, so_far=()):
             shape = maker.understood(what).shape
         except ValueError:  # "three swamp lilies" may grow anywhere, and nobody has a shape for them
             continue
+        if shape == "broken bridge" and re.search(r"\b(?:gorges?|chasms?|canyons?|ravines?|rivers?|streams?|brooks?|abyss|moats?)\b", wish, re.I):
+            continue  # that is for the ground to say
         one = shape in ("water lilies", "drying nets") and not re.match(rf"(?:{demands.NUMBER.pattern})\s", what, re.I)
         many = 1 if one else demands.number(what, noun)
         if many == 1 and not one and not re.match(rf"{demands.FIRST}\s", what, re.I) and (furniture.one_of(noun) != noun or noun.endswith("ae")):
@@ -395,6 +400,10 @@ def checks(demand, files, areas):
         those = [one for _, one in demands.meant(demand.about, files, areas)] + [one for shape in shapes_of(demand.about) for one in named(shape, files, areas)]
         haks = tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()
         return (MISSING, "nothing there is one") if not those else (THERE, "") if any(lit(one, haks) for one in those) else (demands.WRONG, "none of them gives light")
+    if demand.kind == "thing" and demand.about and re.fullmatch(r"(?:up)?on", demand.words, re.I) and (up := re.match(r'make_thing\(what="(?P<what>.+) on (?:the|a) (?P<its>[^"]+)", area', demand.how)) and re.fullmatch(RAISED, up["its"], re.I):
+        noun = furniture.one_of(demand.about.lower().split(" as ")[0].split()[-1])
+        have = any(re.search(rf"\b{re.escape(noun)}s?\b.* on ", creatures.called(one), re.I) for area in areas for one in demands.opened(files[f"{area}.git"]).get("Placeable List") or ())
+        return (THERE, "") if have else None  # it may lie on one that was there before
     if demand.kind != "thing" or demand.about or not demand.many:
         return None
     if (said := carved_as(demand.words)) and demand.how.startswith("make_thing("):
@@ -453,6 +462,33 @@ def shapes_made(files, areas):
     for made_of in sentences(files, areas):
         with contextlib.suppress(ValueError):
             yield maker.understood(made_of).shape
+
+
+FIRES = "|".join(recipes.SHAPES[name].words.pattern for name in ("brazier", "campfire", "lamp post", "lantern", "torch", "candle", "candelabra"))
+IN_COLOR = re.compile(rf"(?<![\w'’-])(?P<what>{A_FEW}\s+(?:[a-z-]+\s+){{0,2}}?(?:{FIRES}))\s+(?P<does>(?:(?:that|which)\s+)?(?:burns?|glows?|shines?|flickers?|burning|glowing)\s+(?:in\s+)?(?:an?\s+)?(?:(?:pale|dark|bright|cold)\s+)?(?P<color>{demands.SHADES})|with\s+(?:an?\s+)?(?P<with>{demands.SHADES})\s+(?:flames?|fires?|lights?))(?![\w'’-])", re.I)
+
+
+def burning(wish, so_far=()):
+    """demands.WHOLE: "four candles burn blue". They were candles like any other, for nobody heard in which color they burn, and the game has only yellow flames"""
+    out = []
+    for hit in IN_COLOR.finditer(wish):
+        what, color = hit["what"], (hit["color"] or hit["with"]).lower()
+        how = f'make_thing(what="{what} with {color} flames", area="AREA")'
+        out.append(Demand(what, "thing", demands.number(what, what.split()[-1].lower()), start=hit.start("what"), how=how))
+        out.append(Demand(hit["does"], "looks", about=what, start=hit.start("does"), how=how))
+    return out
+
+
+def burns_so(demand, files, areas):
+    """demands.CHECKS for the color of a fire: it stands in the sentence that the thing was made from"""
+    if demand.kind != "looks" or not (hit := IN_COLOR.fullmatch(f"{demand.about} {demand.words}")):
+        return None
+    color, shape = (hit["color"] or hit["with"]).lower(), maker.understood(demand.about).shape
+    for made_of in sentences(files, areas):
+        with contextlib.suppress(ValueError):
+            if (its := maker.understood(made_of)).shape == shape and re.search(rf"\b{color}\b", its.light):
+                return THERE, ""
+    return WRONG, f"{demand.about}: none of them burns {color}"
 
 
 def sentences(files, areas):

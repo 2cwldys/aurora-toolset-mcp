@@ -9,6 +9,7 @@ import demands
 import furniture
 import telling
 import titles
+import wished
 from demands import MISSING, THERE, Demand
 
 BOUND = re.compile(r"\bin\s+(?:chains|shackles|irons|fetters)\b|\bchained\b|\bshackled\b", re.I)
@@ -133,6 +134,8 @@ def checks(demand, files, areas):
         words = ["broken ?chair"]
     else:
         return None
+    if words == ["net"] and "drying nets" in wished.shapes_made(files, areas):
+        return THERE, "", True  # ours hang side by side between their poles, as one piece
     there = named(files, areas, words)
     if BOUND.fullmatch(demand.words) and demand.about:  # his own chains, and not the chain mail of a guard or what hangs in a cellar
         folk = [demands.spot(one)[:2] for _, one in demands.meant(demand.about, files, areas) if "FirstName" in one]

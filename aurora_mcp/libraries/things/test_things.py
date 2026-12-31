@@ -37,6 +37,17 @@ from test_harness import HOME  # noqa: E402
 
 
 class Things(base.WithToolset):
+    def test_as_big_as_something_everybody_knows(self):
+        """"A pearl as big as a fist" was a pearl with "Not used: 'big', 'fist'" """
+        for words, high in (("a pearl as big as a fist", 0.11), ("a pearl as large as a pumpkin", 0.3), ("a candle as tall as a man", 1.8)):
+            one = maker.understood(words)
+            self.assertAlmostEqual(one.size[2], high, delta=0.02, msg=words)
+            self.assertFalse(one.unused, words)
+
+    def test_nets_hang_to_dry(self):
+        for words, made in (("nets", True), ("two old nets by the wall", True), ("a spider's net", False), ("a butterfly net", False)):
+            self.assertEqual("drying nets" in [name for _, _, name in maker.shapes_in(maker.NETS.sub(r"\g<first>fishing nets", words))], made, words)
+
     def test_what_stands_on_a_pedestal_gives_it_its_name(self):
         """A pearl on a pedestal was called "Pedestal", so nobody could guard the pearl"""
         for what, title in (("a pearl on a pedestal", "Pearl on a Pedestal"), ("a black pearl on a marble pedestal", "Black Pearl on a Marble Pedestal"), ("a pedestal", "Pedestal"), ("a book on a table", "Table")):

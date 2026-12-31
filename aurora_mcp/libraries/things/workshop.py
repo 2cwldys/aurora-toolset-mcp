@@ -9,6 +9,7 @@ from collections import namedtuple
 from PIL import Image, ImageDraw
 
 import colortext
+import demands
 import footprint
 import furniture
 import glb
@@ -196,4 +197,20 @@ def all_made(rows, tools):
                              f"To change it: make_thing again with name={one.title!r}. To go on by hand in Blender: {one.file}, then make_placeable.") for n, one in enumerate(out)]
 
 
-MAKER = Maker(claims, all_made, last=True)
+def lines(words):
+    """What a plan or a furnished room left over, "a star chart in room 2", if there is a shape for all that it says. The answer said that nobody knows such words, and make_thing did"""
+    words = " ".join(str(words).split())
+    text = re.sub(r"\s+in (?:room \d+|the [\w'’ -]+)$", "", words, flags=re.I)
+    one = naming.how_many(text, maker.spread)[1]
+    try:
+        some = maker.spread(one) or [one]  # "a pearl on a pedestal" is two shapes
+        those = [maker.understood(part) if isinstance(part, str) else part.get("thing") or maker.understood(part["what"]) for part in some]
+    except ValueError:
+        return []
+    its = those[-1]
+    noun, bare = text.split()[-1].lower(), not re.match(rf"(?:{demands.FIRST}|{demands.NUMBER.pattern})\s", text, re.I)
+    several = "2 " if bare and furniture.one_of(noun) != noun and its.shape not in ("water lilies", "drying nets") else ""  # who says "amphoras" sees more than one
+    return [] if any(part.unused.strip() for part in those) else [f"{several}{words}"]
+
+
+MAKER = Maker(claims, all_made, last=True, lines=lines, within=("new_area", "furnish", "shape_terrain"))
