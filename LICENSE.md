@@ -27,7 +27,7 @@ Thank you to everyone who made these. Each keeps its own license.
 | [Kokoro-82M](https://github.com/hexgrad/kokoro), the smaller natural voices for a computer without a graphics card of NVIDIA | hexgrad | Apache 2.0 |
 | espeak-ng, which tells the smaller ones how words are spoken | In [its package](https://pypi.org/project/espeakng-loader/) | GPLv3 |
 | [Hex](https://github.com/anomalyco/hex), which writes down what you say | anomalyco | MIT |
-| [SMAK](https://github.com/Deoroot/smak), which reads models in .fbx and .obj | Deoroot | MIT |
+| [SMAK](https://github.com/Deoroot/smak), which reads models in .fbx and .obj. The measures of `motionsense.py` follow its motion judge | Deoroot | MIT |
 | [ES](https://github.com/voidtools/ES) | voidtools | MIT |
 | [4xTextureDAT2_otf](https://github.com/Phhofm/models), the upscaler's model | Philip Hofmann | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [three.js](https://threejs.org), which draws the [preview page](previewer/three) | The three.js authors | MIT |

@@ -123,6 +123,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `skeletons.py` | The bodies of the game's creatures: bones, skin and movements |
 | `libraries/monsters` | New monsters on the bones of one of the game, with colors, movements and sounds of their own |
 | `moves.py` | Movements of a model: read, changed, checked and written |
+| `motionsense.py` | What everybody would see is wrong with a movement: a joint that snaps, trembles or flips, a knee that bends forward, a loop that doesn't close, a blow that stands still. The measures follow SMAK's motion judge, and the limits were measured on this game |
 | `gamesounds.py` | The game's sounds by name, the files that list those of a creature, and what a creature or a thing of the module sounds like |
 | `online.py` | The only way to the internet, after the user's yes, and only to the places which that yes is for |
 | `colortext.py` | Text in color: `<red>Beware!</red>` becomes the game's own signs when a file is written, and is told in words again |
@@ -229,6 +230,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_pitfalls.py`, `test_slips.py`, `test_lookup.py`, `test_moonglow.py`, `test_growing.py`, `test_otherset.py`, `test_newmodule.py` | Tests of faults, refused calls, looking up, restarts, backups and the search, of areas that grow or get another tileset, and of new modules |
 | `test_catalog.py`, `test_plainwords.py`, `test_questions.py`, `test_reference.py` | Tests of what `look_up` understands and of the file that all servers share, also with three of them at once, some hundred real questions with the place that answers each, and the search in the game's scripts |
 | `test_meant.py`, `test_colors.py`, `test_nearest.py`, `test_ontop.py` | Tests of names as people write them, of the color that two words mean, of what the game has nothing of, and of small things that stand on others |
+| `test_motionsense.py` | Tests of the faults of movements: each is put on purpose into a step that is right, and the game's own people have hardly any |
 | `test_foreign.py` | Tests of models in .fbx and .obj, made in the test itself: how they stand, how large they are, what is left out, and the page to paint on |
 | `test_ways.py` | Tests of the ways through an area: doorways, fences, how wide it is somewhere, and which course a way takes |
 | `test_held.py` | Tests of the stop and the yes that hold: what counts as an answer, what goes back, and that nobody answers in the user's place |

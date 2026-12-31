@@ -137,7 +137,7 @@ A creature you place stands there from the start and does not come back. An **en
 ## When it goes wrong
 
 - **"No creature of the game is called like that, so nothing was made."** Say which one it is built like: `moves_like="Troll"`.
-- **An answer with CHECK lines.** A movement sinks into the ground, floats or jerks, or a model is much taller or shorter than its donor. Correct it and make it again with the same code.
+- **An answer with CHECK lines.** A movement sinks into the ground, floats or jerks, a joint snaps out and back, a knee bends forward, a loop doesn't close, or a model is much taller or shorter than its donor. Correct it and make it again with the same code.
 - **It looks right standing but odd walking.** The preview shows the movements, but only the game shows how it walks and fights. Look there.
 - **Creatures that change their clothes** cannot be made this way. People who wear armor get a new armor instead.
 

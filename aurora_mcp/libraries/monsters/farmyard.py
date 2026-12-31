@@ -826,7 +826,7 @@ def movements(kind):
     calm = lambda pose: seated(kind, pose) if kind.sits else pose
 
     def looks_to(side):
-        return lambda t: calm(Pose(at=(0, 0, -give), neck=(3, 0, side * through(t, (0, 0), (0.6, 22), (2.0, 22), (2.8, 0))), head=(0, 0, side * through(t, (0, 0), (0.5, 26), (2.1, 26), (2.8, 0))), ears=ear(t, 0.9, 1.5)))
+        return lambda t: calm(Pose(at=(0, 0, -give + 0.0022 * tall * math.sin(2 * math.pi * t / 1.4)), neck=(3, 0, side * through(t, (0, 0), (0.6, 22), (2.0, 22), (2.8, 0))), head=(0, 0, side * through(t, (0, 0), (0.5, 26), (2.1, 26), (2.8, 0))), ears=ear(t, 0.9, 1.5)))
     add("chturnl", 2.8, looks_to(1))
     add("chturnr", 2.8, looks_to(-1))
     alert = lambda t: Pose(at=(0, 0, -give + 0.003 * tall * math.sin(2 * math.pi * t / 1.2)), neck=(7, 0, 0), head=(-5, 0, 0), ears=ear(t, 0.5), wings=(0.0, 0.0))

@@ -36,7 +36,8 @@ another picture in place of one. The answer lists its pictures. To paint on the 
 - Weight: heavy ones are slow, bend more, and the hip sinks before a blow. Small ones are quick with small angles.
 - One foot is always on the ground, except in a run. An idle breathes: 2 to 8 degrees in the torso, less in the head, arms a little later.
 - In a walk the feet push back as far as WALKDIST in appearance.2da says. It is measured and set for you.
-- CHECK lines in the answer name what sinks, floats or jerks. Correct it and make it again, with the same code: its body is new, and its level, talk, scripts and portrait stay.
+- CHECK lines in the answer name what sinks, floats or jerks, a joint that snaps out and back or trembles, a knee that bends the wrong way, a loop that doesn't close, and a blow that stands still
+  in the middle. `study_movements("your_monster", ["walk"])` says the same of a creature that is there already. Correct it and make it again, with the same code: its body is new, and its level, talk, scripts and portrait stay.
 
 All movements come from the donor. Only what you name becomes new: idle, walk, run, attack, bite, reach, ready, hurt, taunt, dodge, parry, knocked down, dying,
 dead, spasm, cast, conjure, talk, or a name of the game such as ca1stab.
