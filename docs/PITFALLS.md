@@ -3830,6 +3830,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **Play walked through a locked door** (`libraries/gamescripts/playsteps.py`: `reach`, `ways.py`: `between`): only the door that somebody went to was asked whether it is locked. "go to Rat Hollow" led through the locked
+  storeroom door before the lever had been pulled, and said "You come to Rat Hollow": a quest behind a locked door with no key would have passed its test. The way is looked for past none of the doors that are locked, and
+  what stops it is named. Whoever goes to a locked door stands before it, for in the doorway nobody can tell on which side they are. *What a way-finder calls ground, a game can have shut.* Tests:
+  `test_playsteps.Told.test_a_locked_door_on_the_way_is_not_walked_through`, `test_ways.Ways.test_a_door_that_stays_shut_is_gone_around_or_nothing_leads_there`.
 - **A thing for 7 gold was sold for 13** (`playthrough.py: asked_for`, `yardstick.py: worth`): the field Cost of an item has its AddCost in it already, as each book of the game shows (7 and 6), and
   both were added. Tests: `test_playsteps: test_a_shop_asks_what_a_thing_is_worth_and_not_more`, `test_levels: test_the_additional_cost_is_not_counted_twice`.
 - **Play broke off in the middle of a cutscene, and what was written there read "XXXXXXXX".** A camera that glides is turned twenty-five times in each second, each time by a piece that was put off.

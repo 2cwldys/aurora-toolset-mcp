@@ -3503,12 +3503,12 @@ def played_in_words(steps, *game):
         return ""
     files, grounds = now().check.files(), {}
 
-    def way(area, start, goal):
-        """The spots at which one turns. None if nobody can tell, such as in an area whose tiles are missing"""
+    def way(area, start, goal, shut=()):
+        """The spots at which one turns, past none of the doors that stay shut. None if nobody can tell, such as in an area whose tiles are missing"""
         try:
             if area not in grounds:
                 grounds[area] = jobs().ground(area), {}
-            return ways.between(grounds[area][0], start, goal, grounds[area][1], leaves=DOORWAY)
+            return ways.between(grounds[area][0], start, goal, grounds[area][1], leaves=DOORWAY, shut=shut)
         except (KeyError, ValueError, OSError):
             return None
     return compiler.PLAYS[-1][1](files, lambda name: files.get(name) or asking.found_or_none(name, module_haks()), steps, way, *game)
