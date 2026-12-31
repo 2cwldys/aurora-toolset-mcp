@@ -4465,3 +4465,5 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"A hall 20 m long" was as long as the plan liked** (`rooms/measures.py`): nobody read the size, and "wide" in "a tavern 30 m wide" made a wide area of 18 x 18 tiles. "A 40 m long hall" were forty halls, for the first
   number of a room counted it. A size goes into the plan now as corners, 10 m each, and the answer and the check of the wish say what became of it: 15 m become 20, walls have one height, and a passage is as long as its
   rooms lie apart. A pattern that takes "are" off the end of words needs `\b` before it: "a square 40 m wide" lost its last three letters. Tests: `test_measures.py`.
+- **"A palace gate with two guards" was a door with guards for a pattern** (`doors/doorheard.py`): what goes on behind "with" was taken for a part of the door, up to the next comma, so nobody made the guards. People and
+  things that stand by themselves (`STAND_THERE`) end the door now, but "with two bolts" and "with a lion's head" stay its own. Tests: `test_who_stands_at_a_gate_is_no_part_of_it`.

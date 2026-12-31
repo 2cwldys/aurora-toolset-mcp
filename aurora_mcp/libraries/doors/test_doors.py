@@ -437,6 +437,14 @@ class Heard(unittest.TestCase):
         self.assertEqual(how("A hall with two locked iron doors with three traps."), ['make_door(what="two locked iron doors with a trap", area="AREA"), then grade(area="AREA", what="a trap on the way to the last room, for level 3")'])  # each has one
         self.assertEqual(how("A hall with a locked iron door."), ['make_door(what="a locked iron door", area="AREA")'])
 
+    def test_who_stands_at_a_gate_is_no_part_of_it(self):
+        """"A palace gate with two guards" was a door with guards for a pattern, and nobody made them"""
+        for wish, gate, other in (("A palace gate with two guards.", "A palace gate", "two guards"), ("A prison gate with an orc.", "A prison gate", "an orc"), ("An iron gate with two torches.", "An iron gate", "two torches")):
+            ways = {one.words: one.how for one in demands.heard(wish)}
+            self.assertEqual(ways[gate], f'make_door(what="{gate}", area="AREA")', wish)
+            self.assertIn(other, ways)
+        self.assertIn("An iron door with two bolts", [one.words for one in demands.heard("An iron door with two bolts.")])
+
     def test_whether_it_hangs_there(self):
         with paper.opened(world()) as module:
             module.call("new_area", name="Old Keep", tileset="tkeep", width=6, height=6, rooms="a kitchen and a crypt")
