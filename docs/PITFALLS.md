@@ -4467,3 +4467,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   rooms lie apart. A pattern that takes "are" off the end of words needs `\b` before it: "a square 40 m wide" lost its last three letters. Tests: `test_measures.py`.
 - **"A palace gate with two guards" was a door with guards for a pattern** (`doors/doorheard.py`): what goes on behind "with" was taken for a part of the door, up to the next comma, so nobody made the guards. People and
   things that stand by themselves (`STAND_THERE`) end the door now, but "with two bolts" and "with a lion's head" stay its own. Tests: `test_who_stands_at_a_gate_is_no_part_of_it`.
+- **"By the path" and "in the water" were heard by nobody** (`rooms/onground.py`): the thing stood anywhere, or `furnish` said that there is no room called "the river". The ground of an area knows its roads and
+  streams as edges of tiles and its lakes as corners, so a place is measured from there now, and so is the check. The lakes of the game and the rivers as wide as one are too deep to stand in: then the thing stands at the
+  shore, the answer says so, and the check of the wish says "wrong". Two things that go to one spot need two spots a little apart, else the second is taken for the first. Tests: `test_onground.py`.
+- **"The third is empty" was furnished like the others** (`rooms/emptied.py`): it says nothing by itself, only behind the sentence that counts the cells. It goes to the rooms of the first call as "the third cell is
+  empty", and the check looks whether anything but lights stands there. Tests: `test_one_of_them_is_empty`, `test_it_stays_empty_and_the_check_looks`.
+- **A word of the ground inside another word** (`villages/homes.py`, `rooms/fittings.py`, `rooms/sites.py`): "a bucket of water" was a lake, "a temple gate" a temple, "a city street" nothing, and "a lake in a forest" lay
+  in the tileset Forest, which has a pit instead of water. Tests: `test_the_ground_and_what_is_none`, `test_a_lake_in_a_forest_has_water`.
+- **Somebody "in the Stone Lion Inn" was put into the village around it** (`rooms/sites.py`): the inn has its area, but where people are was only read from sentences that begin with a place. Tests:
+  `test_who_is_in_a_house_with_a_name_is_put_into_it`.

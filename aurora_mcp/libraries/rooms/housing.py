@@ -14,6 +14,7 @@ import furniture
 import insides
 import interiors
 import measures
+import onground
 import openair
 import placed
 import rooms
@@ -162,7 +163,7 @@ def in_place(plan, area, goal):
     recipes = interiors.recipes(goal, name)
     asks, none = interiors.shared_out(goal, recipes, name)
     for n, kind in goal.kinds.items():  # a ready-made parlour that is wanted as a bedroom needs a bed
-        if kind.ready and interiors.recipe_of(kind.said) in (interiors.bedroom, interiors.guest_room) and "bed" not in roomsense.ready(plan.land(area), goal.rooms[n]) and not any("bed" in role for role, *_ in asks.get(n, ())):
+        if kind.ready and not kind.bare and interiors.recipe_of(kind.said) in (interiors.bedroom, interiors.guest_room) and "bed" not in roomsense.ready(plan.land(area), goal.rooms[n]) and not any("bed" in role for role, *_ in asks.get(n, ())):
             asks[n] = [*asks.get(n, ()), ("bed", 1, "")]
     recipes |= {n: False for n, those in asks.items() if those and n not in recipes}  # nothing but what was named: the room is ready-made, or shall stay empty else
     grown = {n for n, those in asks.items() if recipes.get(n) is False and not goal.set.interior and all(role in interiors.LYING for role, *_ in those)}  # rocks lie among the bushes that the ground has
@@ -345,9 +346,27 @@ NO_HOUSE = re.compile(r"\b(?:wells?|fountain|bridge|boat|ship|cave|field|garden|
 
 def strung(plan, area, words):
     """What shall be between or before the houses, one at each spot -> [what is told], or None if the words say nothing of it or there are no such houses"""
+    if by := onground.BY.search(words) or onground.IN.search(words):
+        return by_the_ground(plan, area, words, by)
     if not (hit := BETWEEN.search(words) or BEFORE.search(words)) or plan.land(area).set.interior or not (spots := (between_houses if hit.re is BETWEEN else before_houses)(plan, area)):
         return None
     how = "between" if hit.re is BETWEEN else "before"
+    return put_there(plan, area, words, hit, spots, f"{how} the houses of {plan.shown(area)}", f"{how} them")
+
+
+def by_the_ground(plan, area, words, hit):
+    """What shall be by the path or in the water, or None if the area has no such ground"""
+    inside, named = hit.re is onground.IN, hit["how"].lower()
+    spots = onground.within(plan, area) if inside else onground.beside(plan, area, hit)
+    spots = spots if onground.ALONG.search(words) else onground.together(spots)  # lanterns go on along the path, and three barrels stand together
+    if inside and not spots and (spots := onground.beside(plan, area, onground.BY.search(re.sub(r"^.*?\b(?=(?:the|its)\b(?! (?:middle|cent)))", "by ", named)))):
+        said = put_there(plan, area, words, hit, spots, f"at the shore, in {plan.shown(area)}", "at the shore")
+        return said and [*said, f"NOT {named}: the water here is too deep to stand in"]
+    return put_there(plan, area, words, hit, spots, f"{named}, in {plan.shown(area)}", named) if spots else None
+
+
+def put_there(plan, area, words, hit, spots, where, there):
+    """One thing of these words at each of the spots -> [what is told], or None. hit: the words for where"""
     bare = " ".join(f"{words[:hit.start()]} {words[hit.end():]}".split())
     recipe, asks, lost = interiors.wished(bare, plan.blueprints("placeable"))
     if recipe or not asks:
@@ -357,7 +376,7 @@ def strung(plan, area, words):
         if not left:
             break
         before = plan.drv.check.kept[f"{area}.git"]
-        with contextlib.suppress(ValueError):  # there is no room between these two
+        with contextlib.suppress(ValueError):  # there is no room
             into_room(plan, area, bare, f"{x}, {y}", False, None, [(left[0], 1, "")], [])
             new = load_gff(plan.drv.check.kept[f"{area}.git"])[0]["Placeable List"][len(load_gff(before)[0].get("Placeable List") or ()):]
             if not new or min(math.dist(spot_of(one)[:2], (x, y)) for one in new) > 4:  # it stands somewhere else
@@ -367,7 +386,7 @@ def strung(plan, area, words):
             out.append(f"{left.pop(0).partition('=')[0]} near {x:g}, {y:g}")
     if not out:
         return None
-    return [f"OK, saved: {how} the houses of {plan.shown(area)}: {'; '.join(out)}", *([f"NO ROOM was left {how} them for {', '.join(placed.counted(role, many, role in done) for role, many in collections.Counter(left).items())}"] if left else []),
+    return [f"OK, saved: {where}: {'; '.join(out)}", *([f"NO ROOM was left {there} for {', '.join(placed.counted(role, many, role in done) for role, many in collections.Counter(left).items())}"] if left else []),
             *([f"Not understood: {'; '.join(lost)}"] if lost else [])]
 
 
@@ -384,7 +403,8 @@ def fitted_out(plan, area, words, where="", anew=False):
     first, if it has no script, no conversation and nothing in it -> [what is told]"""
     if water := flooding.asked(plan, area, words, where):
         return water
-    if not where and not anew and (said := strung(plan, area, words)):
+    ground = where if onground.BY.fullmatch(str(where)) or onground.IN.fullmatch(str(where)) else f"in {where}" if where and onground.IN.fullmatch(f"in {where}") else ""  # "in the river" may come as the room "the river"
+    if (not where or ground) and not anew and (said := strung(plan, area, f"{words} {ground}".strip())):
         return said
     said_so, him, who = somebody(plan, area, words)
     if not him and where and NEXT_TO.match(str(where)):  # furnish(what="a painting", where="behind the judge")

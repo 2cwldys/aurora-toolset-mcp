@@ -463,6 +463,12 @@ class Sites(unittest.TestCase):
         self.assertIsNone(sites.checks(mill._replace(words="a river"), files("The Old Mill"), ("mill",)))  # it belongs to the mill, and is not the mill
         self.assertIsNone(sites.checks(mill._replace(kind="thing"), files("The Old Mill"), ("mill",)))
 
+    def test_who_is_in_a_house_with_a_name_is_put_into_it(self):
+        """"A bard sings in the Stone Lion Inn" put the bard into the village around it"""
+        for wish in ("A village. A bard sings in the Stone Lion Inn.", "A village with an inn. A bard sings in the Stone Lion Inn.", "A bard sings in the Stone Lion Inn."):
+            self.assertEqual(self.places(wish)["A bard"], "The Stone Lion Inn", wish)
+        self.assertEqual(self.places("A village with an inn. A bard sings at the well.")["A bard"], "Village")
+
     def test_the_town_of_somebody_is_called_so(self):
         """"The small town of Hollenfels" was a Winter Market, and nobody found Hollenfels in the module"""
         for wish, name in (("Please build a winter market in the small town of Hollenfels. Two guards stand at a fire.", "Hollenfels"), ("I want the old city of Karsk Hollow with a well. A beggar waits there.", "Karsk Hollow"),

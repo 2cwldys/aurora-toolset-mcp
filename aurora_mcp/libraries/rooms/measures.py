@@ -153,7 +153,7 @@ def unsized(words):
 
 def hears(wish, so_far=()):
     """demands.HEARS, after all that hears a room: how long, wide or high it is. A chamber or a clearing that somebody measures is meant as a room, whoever else heard nothing"""
-    out = [Demand(hit[0], "room", start=hit.start("what")) for hit in MEASURED.finditer(wish) if a_room().search(hit["what"].lower()) and all(not one.kind or hit.end("what") <= one.start or hit.start("what") >= one.end for one in so_far)]
+    out = [Demand(hit[0], "room", start=hit.start("what")) for hit in MEASURED.finditer(wish) if a_room().search(hit["what"].lower()) and all(not one.kind or hit.end("what") <= one.start or hit.start("what") >= one.end or one.words == hit[0] for one in so_far)]
     for one in so_far:
         if one.kind not in ("room", "area") or not one.many or not a_room().search(one.words.lower()):
             continue

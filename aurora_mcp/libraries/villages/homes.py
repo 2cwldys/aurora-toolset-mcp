@@ -18,7 +18,7 @@ TOWN = r"villages?|towns?|cit(?:y|ies)|hamlets?|settlements?|ports?|harbou?rs?"
 MORE = r"smith(?:y|ies)|warehouses?|shops?|stores?|bakery|lighthouses?|guild ?halls?|boat ?houses?|boats?|ships?|town ?halls?|libraries|library|school|towers?|gatehouses?"
 FEW = r"fields?|gardens?|crops?|camps?|graves?|carts?|wagons?|caravans?|crypts?|tombs?|stalls?|wells?|fountains?|homes?"  # these can be things or rooms as well, and others hear them
 OF_MARKET = r"halls?|squares?|gates?|tents?|cross(?:es)?|carts?|wagons?|streets?|roads?|days?|towers?"  # "two market halls" are two halls, and were "two market" as well
-HOUSES = re.compile(rf"\b(?!(?:{FEW})\b)(?!(?:(?<=\bto )|(?<=\bcan )|(?<=\bmay )|(?<=\bcould ))store\b)(?!market\s+(?:{OF_MARKET})\b)(?:{'|'.join(same.pattern[5:-6].replace('|', 's?|') + 's?' for same in hamlet.SAME)}|{MORE})\b(?!['’]|\s+(?:interior|inside|door|yard|keeper|table|bell|stalls?|stands?|booths?|{TOWN})\b)", re.I)
+HOUSES = re.compile(rf"\b(?!(?:{FEW})\b)(?!(?:(?<=\bto )|(?<=\bcan )|(?<=\bmay )|(?<=\bcould ))store\b)(?!market\s+(?:{OF_MARKET})\b)(?:{'|'.join(same.pattern[5:-6].replace('|', 's?|') + 's?' for same in hamlet.SAME)}|{MORE})\b(?!['’]|\s+(?:interior|inside|door|gates?|yard|keeper|table|bell|stalls?|stands?|booths?|{TOWN})\b)", re.I)
 SIGNED = r"warehouse|shop|store|bakery|library|school"
 OTHERS = re.compile(r"\b(?:wells?|fountains?|gardens?|fields?|graveyards?|camps?)\b(?!['’])", re.I)  # where nobody knows a thing of that name, it can still be a part of the ground
 # words for the ground: what the terrains and the crossings of a tileset are called then
@@ -28,7 +28,7 @@ GROUND = {r"rivers?|streams?|brooks?|creeks?": "stream|river|water", r"lakes?|po
           r"gorges?|chasms?|ravines?|canyons?|abyss": "chasm|pit|gorge|canyon|ravine|abyss|water|lava"}
 LAND = re.compile(rf"\b(?:{'|'.join(f'(?P<g{n}>{said})' for n, said in enumerate(GROUND))})\b(?!['’]|\s+of\s+(?!(?:the|an?|his|her|their|its)\b)(?-i:[a-z])|\s+as\s+(?:an?\s+|the\s+)?(?:scenery|backdrop|decoration))", re.I)  # "rivers of lava" and "a mountain of gold" are no land
 DRAWN = re.compile(r"\b(?:painted|drawn|carved|embroidered)\s+$|\b(?:painting|picture|drawing|model|map)s?\s+of\s+(?:(?:the|an?)\s+)?(?:[\w-]+\s+)?$", re.I)  # "a painted forest as scenery" has no trees
-TOWNS = re.compile(rf"\b(?:(?:harbou?r|fishing|mining|farming|mountain|market|trading|port|desert|forest)\s+)?(?:{TOWN})\b(?!['’]|\s+(?:gates?|walls?|squares?|guards?|masters?|hall|watch|folk|houses?|interior)\b)", re.I)
+TOWNS = re.compile(rf"\b(?:(?:harbou?r|fishing|mining|farming|mountain|market|trading|port|desert|forest)\s+)?(?:{TOWN})(?:\s+(?:streets?|alleys?|lanes?|roads?))?\b(?!['’]|\s+(?:gates?|walls?|squares?|guards?|masters?|hall|watch|folk|houses?|interior)\b)", re.I)
 KNOWN = re.compile(r"\b(?:between|at|to|from|by|near|on|in|over|behind|before|beside|around|of|watch(?:es)?|guards?|into|through|along|beyond)\s+(?:the|his|her|their|its)\s+(?:[\w-]+\s+)?$", re.I)  # "walks to the inn" asks for a walk
 NEW_THERE = re.compile(r"(?:^|[.;!?\n])\s*outside\s*,?\s+(?:in|on|at|along)\s+(?:the|its)\s+(?:[\w-]+\s+)?$", re.I)  # "Outside, in the market square": nobody spoke of one before
 NO = re.compile(r"\b(?:no|without(?: any)?)\s+$", re.I)
@@ -67,11 +67,12 @@ def hears(wish, so_far=()):
     for hit in LAND.finditer(wish):
         said = wish[demands.whole(wish, hit.start()):hit.end()].lower()
         few = said.endswith(" trees") and not said.startswith("the ") and demands.NUMBER.match(said) and demands.number(said, "trees") <= FEW_TREES  # "three trees" are no wood
-        if not few and not DRAWN.search(wish[:hit.start()]):
+        if not few and not DRAWN.search(wish[:hit.start()]) and not FULL_OF.search(wish[:hit.start()]):
             add(hit, "area", lambda one: "", sided=True)
     return out
 
 
+FULL_OF = re.compile(r"\b(?:buckets?|pails?|barrels?|kegs?|jugs?|jars?|pitchers?|cups?|mugs?|glass(?:es)?|goblets?|bottles?|flasks?|vials?|bowls?|basins?|tubs?|skins?|drops?)\s+(?:full\s+)?of\s+(?:[\w-]+\s+){0,2}$", re.I)  # "a bucket of water" is no lake
 FEW_TREES = 12  # so many stand there one by one, and library things hears them. More are a wood
 SIDE = r"(?:the\s+)?(?:far\s+|whole\s+)?(?:(?:north|south)[- ]?(?:east|west)?|east|west)(?:ern)?(?:\s+(?:side|edge|end|shore|border|half|part|corner)\b)?"
 AT_SIDE = re.compile(rf"\s+(?:(?:lies?|runs?|flows?)\s+)?(?:along|in|to|on|at|from|across)\s+{SIDE}(?:\s+to\s+{SIDE})?(?![\w'’-])", re.I)

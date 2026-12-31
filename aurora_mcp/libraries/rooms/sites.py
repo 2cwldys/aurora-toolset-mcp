@@ -8,6 +8,7 @@ from typing import NamedTuple
 import colortext
 import creatures
 import demands
+import emptied
 import furniture
 import insides
 import interiors
@@ -174,7 +175,7 @@ def hears(wish, so_far=()):
             one.end == hit.end("what") if one.kind in ("person", "thing", "looks") else one.kind and one.start < hit.end("what") and one.end > hit.start("what") for one in so_far):  # "a smuggler ship's hold" is no smuggler, but "The entrance with a cart" is heard already
         out.append(Demand(hit["what"], "area", start=hit.start("what")))
     for hit in CHAMBERS.finditer(wish):
-        if all(hit.end() <= a or hit.start() >= b for a, b in taken) and not KNOWN.search(wish[:hit.start()]):
+        if all(hit.end() <= a or hit.start() >= b or (a, b) == hit.span() for a, b in taken) and not KNOWN.search(wish[:hit.start()]):  # the same words are its own of the round before
             out.append(Demand(hit[0], "room", demands.number(hit["many"], "x"), start=hit.start()))
     return out
 
@@ -495,6 +496,9 @@ def belongs(wish, those):
         if WITHIN.match(wish, begin) and (site := next((one for one in reversed(those) if one.start < begin and not one.outside and one is not main and not one.level), None)):
             spans.append((begin, end, site.name))
             continue
+        if not hit and not main.level and (site := next((one for one in those if one is not main and not one.outside and begin < one.start < end and re.search(r"\b(?i:in|inside|within|at)\s+(?:[Tt]he\s+)?$", wish[:one.start + len(re.match(r"(?:[Tt]he\s+)?", wish[one.start:])[0])]) and re.match(r"(?:[Tt]he\s+)?[A-Z]", wish[one.start:])), None)):
+            spans.append((begin, end, site.name))  # "A bard sings in the Stone Lion Inn": he was put into the village
+            continue
         named = hit and not hit["out"] and any(hit["what"].lower().split()[-1] in one.words.lower().split() for one in those)
         if not (hit and hit["out"]) and not named and not main.level and (site := next((one for one in those if one is not main and not one.outside and re.search(rf"\b(?:in|inside|within|(?<!front )of)\s+(?:the|this|that)\s+(?:[\w'’-]+\s+)?{re.escape(one.words.split()[-1])}\b", wish[begin:end], re.I) and one.end < begin), None)):
             spans.append((begin, end, site.name))  # "In the deeper part of the cave a girl is tied to a post"
@@ -580,6 +584,7 @@ def told(wish, site, mine):
         upto, words = end, SIDE_FIRST.sub(lambda hit: f"{hit['what']} {hit['side'].lower()}", words.strip())
         known += [other.words for other in those if one.start < other.start < end]
         out.append(re.sub(r"^(?:the|his|her|its|their)\s+", lambda hit: "an " if words[hit.end():hit.end() + 1].lower() in "aeiou" else "a ", re.sub(r"^one\s+", "a ", words, flags=re.I), flags=re.I))
+        out += emptied.told(wish, mine, one)
     return ", ".join(out)
 
 
@@ -664,6 +669,8 @@ def land_of(wish, site):
     land = lies and re.match(r"(?:the|an?|some)\s+(?:[\w'’-]+\s+){0,2}?" + insides.SKY.pattern, wish[lies.end():], re.I)
     if not land or not (there := insides.fitting(titled(land[0]), "", "")) or insides.roofed(there[0]):
         return ""
+    if there[0] == "ttf01" and re.search(r"\b(?:lakes?|ponds?|sea|pools?|rivers?|streams?|brooks?)$", site.words, re.I):
+        return ""  # the Forest has a pit instead of water and no stream, and the open country has trees as well
     if there[0] == "ttf01" and re.search(r"\b(?:snow\w*|winter\w*|icy|frozen)\b", wish, re.I):
         return "tts01"  # a wood in the snow
     own = insides.fitting(site.name, site.words, "")
