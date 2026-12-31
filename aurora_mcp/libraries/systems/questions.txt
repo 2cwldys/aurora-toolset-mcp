@@ -77,3 +77,13 @@ guide undead ~ When it goes wrong: a zombie does not rise again; players farm ex
 lesson undead: undead; vampires; stakes; zombies come back; ice shield; turn undead
 
 about make_system: zombies rise again after a while; vampires come back in their coffins; only a stake ends a vampire; undead stay dead again; how is it with the undead
+
+guide chests ~ One call: persistent storage for players; a chest that keeps things after a restart; stash for each character; bank for items; personal storage chest
+guide chests ~ What can be said: chest for the whole guild; how many things fit into the chest; the same chest in every town; share items between my characters
+guide chests ~ How it goes: two players open the same chest; do players lose their things when the server crashes; bags in the storage chest
+guide chests ~ What it is made of: variables of the storage chest; which database holds the things of players
+guide chests ~ Which one is right: storage chest or bank
+guide chests ~ When it goes wrong: players lost what was in their chest; the things are gone from the chest after moving the server
+lesson chests: persistent storage; storage chest; shared chest; player stash
+
+about make_system: a chest in which each player finds their own things again; persistent chest; guild storage; the chest holds 60 things; take the personal chest away

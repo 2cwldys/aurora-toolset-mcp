@@ -1373,6 +1373,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A bank that nobody had made counted as there** (`systems/dyingheard.py: checks`): the check of what happens when players die took every call of `make_system` for its own. In a module with rules
+  for dying it found those, and one check that says "there" is enough. Each check looks first whether the demand is about its own matter. Test: `test_chests: test_no_other_system_answers_for_it`.
 - **An innkeeper who sells wooden stakes sold bread, and the check said that all was well** (`shops/forsale.py: checks`): what the game has none of was written down as asked for, and the check read
   just that. It counts now only what lies in the shop. A library that brings a thing of its own tells the shops of it (`goods.also`). "At the door stands an innkeeper" made a market stall beside him
   ("the door stands"), and two zombies who were there were nobody, for one of them was a "zomby". A check that compares the wish with what was noted of the wish always agrees: it has to look at what

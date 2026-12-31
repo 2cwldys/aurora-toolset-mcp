@@ -28,10 +28,10 @@ SYSTEMS = Hook("shared.SYSTEMS", within="make_system")
 def brought(work, module, more):
     """What has changed goes into the module, and with it these files -> [what is told]. module.ifo goes in while the toolset has the module closed, for no import of the toolset takes it"""
     done = module.done()
-    ifo = done.pop(MODULE)
+    ifo = done.pop(MODULE, None)  # a chest changes only its area
     module.plan.drv.check.kept |= done | more
     told = work.brought(module.plan, "")
-    if ifo != work.drv.check.files().get(MODULE):
+    if ifo is not None and ifo != work.drv.check.files().get(MODULE):
         work.while_closed({MODULE: ifo})
     return told
 

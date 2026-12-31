@@ -64,7 +64,7 @@ def takes(pieces, where):
 
 def checks(demand, files, areas):
     """demands.CHECKS"""
-    if not demand.how.startswith("make_system("):
-        return None
+    if not (demand.how.startswith("make_system(") and deathwords.IS_ABOUT.search(demand.how)):
+        return None  # a bank, a pit or a war: each has a check of its own, and what one of them finds would count for all
     there = dying.FILE in files and str(load_gff(files[dying.FILE])[0].get(dying.BUTTON) or "").lower() == dying.SCRIPT
     return (THERE, "") if there else (MISSING, "when a player dies, all is still as the game has it")
