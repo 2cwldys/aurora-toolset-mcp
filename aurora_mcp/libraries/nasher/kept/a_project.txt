@@ -1,0 +1,45 @@
+# A module becomes a nasher project with a second target, and nothing starts the game
+world: test_nasherproject.world
+call: new_area(name="Hall", tileset="tkeep", width=5, height=5, rooms="an empty hall")
+call: use_nasher(what="make a project of my module")
+call: use_nasher(what="add a target scripts: scripts.hak from src/scripts/**")
+call: use_nasher(what="nasher play")
+shows: life jobs.FINISHES, nasher use_nasher, rooms shelf.PLANNERS
+accepted: after update 714, 2026-12-31, 90f7f98b: the first one
+---
+said 1
+  - Made and saved: hall (Hall), Keep, 5 x 5 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 5, y 5, to 2
+  - 2: Empty hall, about 4 x 4 tiles, middle at x 30, y 30, to 1
+  - Exit 1 at tile (0, 0)
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Hall at 5.0, 5.0, looking north
+  - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 1.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Saved as 6 files: HOME/workspace/git/on_paper
+  - New: 6 (module.ifo.json, repute.fac.json, au_barred.nss, hall.are.json, hall.git.json, hall.gic.json)
+  - Compiled scripts are not in it: they are made again when the folder is taken in.
+  - It is no git repository yet. The user makes it one with GitHub Desktop (File > Add local repository), or with git init.
+  - Its nasher.cfg has one target, "default": on_paper.mod. use_nasher("pack") builds it, use_nasher("add a target rules: rules.hak from src/rules/**") adds one.
+said 3
+  - The target scripts is in HOME/workspace/git/on_paper/nasher.cfg: scripts.hak from src/scripts/**. 1 files are there for it now. use_nasher("pack scripts") builds it.
+refused 4
+  - ValueError: nasher play would start the game or a server, and that is the user's own doing. "install" puts the module where the game finds it. Nothing was started.
+module
+  au_barred.nss: as in libraries/life/scripts
+  hall.are: "Hall", tileset tkeep, 5 x 5 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 0 0, turned 0
+    tiles, north on top: number/turns^height
+      | 0/1 0/1 6/1 14/0 6/0
+      | 0/1 0/2 14/1 33/0 14/3
+      | 0/1 6/1 24/0 33/3 14/3
+      | 2/3 8/2 14/2 14/2 6/3
+      | 39/0 0/3 0/3 0/3 0/0
+    lights: a is 4 14 3 3
+  hall.git
+    door nw_door_normal: at 5.0 1.0, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 5.00, Mod_Entry_Y 5.00

@@ -66,6 +66,11 @@ class Pretended:
         return SimpleNamespace(returncode=self.code, stdout=self.says, stderr="")
 
 
+def world():
+    """For the result that is kept"""
+    return test_panels.game()
+
+
 class Projects(unittest.TestCase):
     def setUp(self):
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()

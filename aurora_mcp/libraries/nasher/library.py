@@ -24,4 +24,5 @@ def use_nasher(what: str, folder: str = ""):
     return project.answer(what, folder, bench)
 
 
+projects.HAS.append({"nim": lambda: not (project.NIM.lacks() or project.NIM.it.unfit())})
 projects.USES.append({"nasher": project.uses, "neverwinter.nim": project.uses_programs})

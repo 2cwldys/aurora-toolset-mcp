@@ -115,7 +115,7 @@ def added(there, name, file, sources):
     lines = ["", "[target]", f'name = "{name}"', f'file = "{file.strip()}"', "", "  [target.sources]", *(f'  include = "{one}"' for one in patterns)]
     (there / "nasher.cfg").write_text(text.rstrip() + "\n" + "\n".join(lines) + "\n", "utf-8", newline="\n")
     some = sorted({path for one in patterns for path in there.glob(one if "{" not in one else one.split("{")[0] + "*") if path.is_file()})
-    return f"The target {name} is in {there / 'nasher.cfg'}: {file.strip()} from {', '.join(patterns)}. " + (f"{len(some)} files are there for it now." if some else "No file lies there yet.") + f" use_nasher(\"pack {name}\") builds it."
+    return f"The target {name} is in {there / 'nasher.cfg'}: {file.strip()} from {', '.join(patterns)}. " + (f"{len(some)} file{'s are' if len(some) != 1 else ' is'} there for it now." if some else "No file lies there yet.") + f" use_nasher(\"pack {name}\") builds it."
 
 
 def targets(text):
