@@ -339,6 +339,22 @@ class Led(unittest.TestCase):
             self.lead("listen")
         self.assertIn("PLAYED", held[0])
 
+    def test_the_stop_key_ends_the_waiting_and_takes_back_what_is_not_done(self):
+        """A tool beside the others only looked for the stop before it began. So it listened on, and the wolves still came"""
+        self.play("play: wait 6 seconds")
+        self.lead("")
+        aurora_mcp = sys.modules["aurora_mcp"]
+        self.addCleanup(aurora_mcp.hold.over)
+        with mock.patch.object(dmlive, "pause", lambda seconds: aurora_mcp.hold.begin()):
+            for words in ("listen", "spawn two wolves by Ana"):
+                aurora_mcp.hold.over()
+                aurora_mcp.ended_at = float("-inf")
+                self.assertIn("The user stopped you", self.refused(words))
+            self.assertIn("STOPPED", self.refused("say hello"))
+        self.assertEqual({row[1:] for row in self.rows()}, {("refused", "the user stopped the agent before this was done")})
+        aurora_mcp.hold.over()
+        self.assertNotIn("Wolf", self.play("play on: wait 12 seconds"))
+
     def test_an_update_that_does_not_fit_changes_nothing(self):
         with mock.patch.dict("sys.modules"), mock.patch.object(dmlaid, "THEIRS", ("rgx_bridge_inc", "rgx_bridge_dm")):
             with self.assertRaisesRegex(Exception, "don't fit together with ours any more.*Nothing was changed"):

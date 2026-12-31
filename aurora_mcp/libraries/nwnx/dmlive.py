@@ -34,6 +34,12 @@ def pause(seconds):
     time.sleep(seconds)
 
 
+def stopped():
+    """The stop key of the user ends a tool that waits, too"""
+    for ends in progress.ENDS:
+        ends()
+
+
 # ---- the database ----------------------------------------------------------------------------------------------------------------
 def places():
     """[where it can lie]: what login.env names, and the user's own folder of the game"""
@@ -195,6 +201,7 @@ def listens(path, seconds=LISTENS):
             last = gone
             progress.say("Nothing has happened yet", gone, seconds)
         pause(STEP)
+        stopped()
     return [f"Nothing happened for {seconds} seconds.", *who_is_there(path)]
 
 
@@ -302,6 +309,10 @@ def orders(path, steps):
 def verdicts(path, those):
     """{number: (status, result)}, once all are done or nobody has taken them for too long. What nobody took is taken back, so it doesn't happen when nobody expects it any more"""
     marks, last, left = ", ".join("?" * len(those)), time.monotonic(), len(those)
+
+    def taken_back(why):
+        with opened(path, "rw") as base:
+            base.execute(f"UPDATE bridge_action_queue SET status = 'refused', result = ? WHERE status = 'pending' AND id IN ({marks})", (why, *those))
     while True:
         rows = {row["id"]: (row["status"], row["result"] or "") for row in asks(path, f"SELECT id, status, result FROM bridge_action_queue WHERE id IN ({marks})", *those)}
         open_ = [number for number, (status, _) in rows.items() if status in ("pending", "processing")]
@@ -310,10 +321,14 @@ def verdicts(path, those):
         if len(open_) < left:
             left, last = len(open_), time.monotonic()
         if time.monotonic() - last > PATIENCE:
-            with opened(path, "rw") as base:
-                base.execute(f"UPDATE bridge_action_queue SET status = 'refused', result = 'the game did not take this order within {PATIENCE} seconds, so it was taken back' WHERE status = 'pending' AND id IN ({marks})", those)
+            taken_back(f"the game did not take this order within {PATIENCE} seconds, so it was taken back")
             return {row["id"]: (row["status"], row["result"] or "") for row in asks(path, f"SELECT id, status, result FROM bridge_action_queue WHERE id IN ({marks})", *those)}
         pause(STEP)
+        try:
+            stopped()
+        except Exception:
+            taken_back("the user stopped the agent before this was done")
+            raise
 
 
 def does(path, do, known):

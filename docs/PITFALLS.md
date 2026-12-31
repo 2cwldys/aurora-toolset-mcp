@@ -549,6 +549,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **Two test files look at everything there is, not only at what changed: run them after each new tool and each new shape** (`aurora_mcp/test_held.py`, `aurora_mcp/libraries/things/test_loose.py`):
+  the tests of the new things themselves were green, and GitHub was red. The first wants each tool of a library that asks before something goes out to stand in its list. The second finds pieces that
+  touch nothing: an open gate has two halves with the way through between them, so it stands in `MEANT`, with a test of its own that each half is one piece from the ground up.
 - **What a loop had put off saw the last number of the loop** (`libraries/life/test_scripts.py`, the machine for scripts): the stack was kept by reference, and the loop counted on. Each value is
   copied when an action is put off. Titles, bars and moments of a scene all came with number 14 until then. Vectors that are added or subtracted it knows now, too.
 - **A test that counts with what isn't there tells nothing of why.** The middle of no signs is no number, it came out of the browser as null, and the report said only that None can't be compared with
@@ -3753,7 +3756,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## Other programs
 - **While the agent waited for a word of the players, every other tool waited too** (`library.py: lead_server`): one lock holds all tools, so that no two of them write into the module at once, and a call that
   only listens for 40 seconds held it. A tool that waits for the world outside is hung up with `beside=True`, and takes the lock for nothing but what it reads of the module. Test:
-  `test_dmlive.Led.test_others_go_on_while_the_agent_listens`.
+  `test_dmlive.Led.test_others_go_on_while_the_agent_listens`. Such a tool asks for the stop key itself at each step, or it goes on after it: what it had ordered and nobody had begun is taken back. Test:
+  `test_the_stop_key_ends_the_waiting_and_takes_back_what_is_not_done`.
 - **The dead were gone before anybody heard of their death** (`au_dm.nss: Falls`): the script looks every few seconds whether whoever was brought in still lives, and the game takes a body away sooner than that. Who is no longer
   there has fallen as well, and is told with the name that was remembered. Whom an order takes away is crossed off first. Test: `test_dmlive.Led.test_the_agent_hears_and_acts`.
 - **An order of yesterday would have been carried out today** (`au_dm.nss`, `dmlive.verdicts`): a table of orders outlives the game that should have taken them. When the module begins, what is still waiting is refused, and an order that
