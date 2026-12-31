@@ -69,7 +69,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | messages/three_texts | new_area, screen_text x 5 |  | 1 / 1 / 1 |  |  |  |  | 1 / 1 / 1 | 600 / 671 / 446 |
 | monsters/green_wolf | new_area, make_monster, place | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  | 7 / 1 / 1 | 1 / 0 / 0 | 4 / 4 / 4 | 251 / 248 / 199 |
 | music/first | new_area x 2, make_music x 2 | 1 / 3 / 1 | 2 / 4 / 2 | 0 / 1 / 0 |  |  |  | 8 / 8 / 8 | 365 / 440 / 318 |
-| nwnx/dungeon_master | new_area, make_person, lead_server x 4 |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 110 / 110 / 110 | 369 / 350 / 317 |
+| nwnx/dungeon_master | new_area, make_person, lead_server x 5 |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 110 / 110 / 110 | 371 / 356 / 323 |
 | nwnx/old_harbor | nwnx_server x 6, look_up |  | 1 / 1 / 1 |  |  |  |  |  | 8 / 8 / 8 |
 | people/eight_villagers | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 60 / 60 / 60 | 462 / 430 / 399 |
 | people/four_in_a_row | preview |  |  |  |  |  |  | 147 / 147 / 147 | 128 / 128 / 128 |
@@ -149,7 +149,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | screen_text | messages |  |  |  |  |  |  | 1 | 96 | cutscenes/again_and_away |
 | make_monster | monsters | 1 | 1 | 1 |  | 1 |  | 3 | 35 | monsters/green_wolf |
 | make_music | music | 1 | 1 |  |  |  |  | 2 | 71 | music/first |
-| lead_server | nwnx |  |  |  |  |  |  |  | 4 | nwnx/dungeon_master |
+| lead_server | nwnx |  |  |  |  |  |  |  | 5 | nwnx/dungeon_master |
 | nwnx_server | nwnx |  | 1 |  |  |  |  |  | 3 | nwnx/old_harbor |
 | use_ready_part | persistent |  |  | 2 | 1 |  |  | 105 | 566 | persistent/village |
 | imagine | pictures |  |  |  |  |  | 1 |  |  | pictures/hammer |
