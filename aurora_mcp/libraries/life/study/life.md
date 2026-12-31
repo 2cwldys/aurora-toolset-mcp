@@ -43,6 +43,10 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"Three frogs sit by the pond"*, *"two women wash clothes in the river"*, *"a boy stands in the stream"* | At the edge of the water, on dry ground. Whoever is said to stand *in* it does so where it is shallow: a stream is, a pond of the game is too deep, and the answer says so |
 | *"Three monks kneel there, and one of them holds a book"* | He kneels with the others and turns a page now and then. No hand of the game holds a book, so you read it above his head |
 | *"Four guards in plate stand at the gate. One of them wears a red cloak"* | He stands at the gate, too. *"One of them sleeps"* is one of the four as well |
+| *"Two squires spar with each other"*, *"four guards practice with spears"*, *"two boys wrestle"* | Two and two stand face to face, strike with what they hold or with their fists, and step aside. Nobody is hurt, and players are left alone. Of five the last three fight together |
+| *"Two girls dance with two boys"*, *"a cook argues with a merchant"* | Both sides do it, and turn to each other |
+| *"Two wolves wait by the path"*, *"a beggar sits at the side of the road"*, *"a guard walks along the road"* | Beside the road, and they look at it. Whoever walks along it goes from one of its ends to the other |
+| *"A hut with an old witch in it"*, *"his brother waits outside in a rowboat"* | She is in the hut, and he is at the shore before the house |
 | *"The king is dead"*, *"a dead man lies in the street"* | He lies on his back, day and night, and says nothing. For the game he is alive, so a player can still attack him |
 | *"Two nobles quarrel over the crown"*, *"two dogs fight over a bone"* | They stand close together. People argue about it in words of their own |
 | *"Three prisoners sit in a cage and beg for water"* | They sit behind the bars, and say what they beg for. A closed cage of the game is one block, so it makes way for four sides of bars and a lid. Up to nine have room in it |
@@ -107,6 +111,18 @@ Whether it came out as you said is measured afterwards: whether they stand on on
 
 <div align="center">
 <img src="../../../../docs/images/life_cage.webp" alt="A vault of gray stone from two sides: three prisoners sit on the floor behind the iron bars of a tall cage with a lid, straw and a grate beside it" width="100%">
+</div>
+
+*"Four guards practice with spears. Two squires spar with each other, and two boys wrestle"* is a training yard. Each pair looks at each other, and the pairs keep apart:
+
+<div align="center">
+<img src="../../../../docs/images/life_sparring.webp" alt="Two pictures of a yard: before a brick house guards in studded leather face each other with raised spears, and beside a wood two squires in black cross their swords, three orcs with axes fight each other and two men wrestle while three others watch" width="100%">
+</div>
+
+*"Two wolves and a bandit wait by the path"* needs no meters. The road is a part of the ground, and they find it:
+
+<div align="center">
+<img src="../../../../docs/images/life_road.webp" alt="A sandy road through a green meadow: two gray wolves, a monk in a brown robe and a beggar stand beside it and look at it" width="85%">
 </div>
 
 A whole place works the same way: *"A caravan stop at the edge of the desert. It is noon and very hot. A well stands there. Three pack camels are tied up beside the well. Two merchants squat in the shade of a sunshade, and a camel driver in a white robe and a turban waters the camels."*
