@@ -13,6 +13,10 @@
 //   AU_WRIT_GOBLINS_AFTER         LOST_RING:30: only when that quest has come to this entry
 //   AU_WRIT_GOBLINS_GOLD, _XP     what it pays. _EACH 1: so much for each level of the player
 //   AU_WRIT_GOBLINS_GIVES         blueprints, one of them is given: "ring_a ring_b". _LUCK in so many of 100 cases
+//   AU_WRIT_GOBLINS_PAPER         the blueprint of the thing that whoever takes it carries, with the tag GOBLINS_WR
+//   AU_WRIT_GOBLINS_SAYS          what stands on it. <CUSTOM47110> becomes the gold that it pays them, and <CUSTOM47111> the XP
+//   AU_WRITS_BOOK                 the blueprint of the book in which all of their writs stand, with the tag AU_WRIT_BOOK
+//   AU_WRITS_BARE                 1: nobody carries a paper or a book
 //   AU_WRIT_KEPT                  the campaign database in which a server keeps all of it
 // And who hands them out:
 //   AU_WRITER_ROLF                their name
@@ -173,6 +177,16 @@ int Pays(object oPC, string sWrit, string sWhat)
     if (nLevel > Of(sWrit + "_HIGH"))
         nLevel = Of(sWrit + "_HIGH");
     return Of(sWrit + sWhat) * (Of(sWrit + "_EACH") ? nLevel : 1) * (10 + Rank(oPC, Says(sWrit + "_BY"))) / 10;
+}
+
+// The text with this number in the place of the token. Only talks fill tokens in by themselves
+string Filled(string sText, int nToken, int n)
+{
+    string sToken = "<CUSTOM" + IntToString(nToken) + ">";
+    int nAt = FindSubString(sText, sToken);
+    if (nAt < 0)
+        return sText;
+    return GetStringLeft(sText, nAt) + IntToString(n) + GetSubString(sText, nAt + GetStringLength(sToken), 9999);
 }
 
 // "GOBLINS PELTS": the word at this place, "" behind the last one

@@ -22,6 +22,7 @@ import questing
 import questlines
 import questtalk
 import questwords
+import writbook
 import writtalk
 import writwords
 from creatures import text
@@ -32,7 +33,7 @@ from writwords import Part, Writ
 SCRIPTS = Path(__file__).with_name("scripts")
 OURS = "make_writs: "  # so begins the comment of a writ in the journal, and behind it stands what was said
 SCRIPT = "au_writ"
-KEEPS = {"ScriptDeath": "AU_NEXT_WRIT", "OnEnter": "AU_NEXT_WRIT", "OnOpen": "AU_NEXT_WRIT", "Mod_OnAcquirItem": "AU_NEXT_WRIT_GOT", "Mod_OnClientEntr": "AU_NEXT_WRIT_IN"}
+KEEPS = {"ScriptDeath": "AU_NEXT_WRIT", "OnEnter": "AU_NEXT_WRIT", "OnOpen": "AU_NEXT_WRIT", "Mod_OnAcquirItem": "AU_NEXT_WRIT_GOT", "Mod_OnClientEntr": "AU_NEXT_WRIT_IN", "Mod_OnActvtItem": "AU_NEXT_WRIT_USED"}
 USUAL_LIMIT = (3, 24)
 GOLD, POINTS = 25, 50  # for each level, half of what a quest pays: a writ comes again
 WORK = {"kill": 10, "bring": 5, "see": 2}  # so many are the usual work, for that pay
@@ -297,7 +298,7 @@ def taken_out(module, tag):
             module.changed.add(f"{area}.are")
     root = module.root("module.ifo")
     left = " ".join(one for one in str(variables_of(root).get("AU_WRITS", "")).split() if one != tag)
-    with_variables(root, {"AU_WRITS": left or None}, lambda name: bool(re.fullmatch(rf"AU_WRIT_{tag}(?:_(?:BY|LOW|HIGH|RANK|AFTER|GOLD|XP|EACH|GIVES|LUCK|\d+(?:_(?:WHAT|TAG))?))?", name)))
+    with_variables(root, {"AU_WRITS": left or None}, lambda name: bool(re.fullmatch(rf"AU_WRIT_{tag}(?:_(?:BY|LOW|HIGH|RANK|AFTER|GOLD|XP|EACH|GIVES|LUCK|PAPER|SAYS|\d+(?:_(?:WHAT|TAG))?))?", name)))
 
 
 def stripped(entry, event):
@@ -433,8 +434,8 @@ def with_ranks(order, old):
     return old.ranks if old else tuple(zip(writwords.USUAL_RANKS, (0, *writwords.STEPS)))
 
 
-def made(module, order, old, wares, new, gone=(), quiet=False):
-    """Writes everything into the files of the module -> [what is told]. new: [(tag or "", Writ, areas of its parts, notes)], gone: tags, quiet: nothing is said of each writ, for none of them is another one now"""
+def made(module, order, old, wares, new, gone=(), quiet=False, bare=None):
+    """Writes everything into the files of the module -> [what is told]. bare: True if nobody shall carry a paper or a book, False if they shall again. new: [(tag or "", Writ, areas of its parts, notes)], gone: tags, quiet: nothing is said of each writ, for none of them is another one now"""
     every, told = writers(module), []
     giver = stands(module, old) if old else questing.those_called(module, order.who)[0]
     name = old.name if old else questing.name_of(module.git(giver[0])["Creature List"][giver[1]])
@@ -480,9 +481,12 @@ def made(module, order, old, wares, new, gone=(), quiet=False):
     module.changed.add("module.ifo")
     left = [(tag, next((writ for its, writ in rows if its == tag), None) or paid(writ, writer.ranks)[0]) for tag, writ, by in known(module, journal) if by == writer.key]
     in_module(module, root, writer, bool(left))
+    carries = writbook.into(module, root, held_by(module, journal), OURS, bare)
     talk = speaks(module, giver, writer, left)
     head = [f"{writer.name} in {title} hands out {len(left)} {writer.noun if len(left) != 1 else writtalk.one_of(writer.noun)}{f', at most {writer.limit[0]} for each player in {writer.limit[1]} hours of the game' if writer.limit[0] else ', as many as somebody likes'}. {talk}"] if left else \
            [f"{writer.name} hands out no {writer.noun} any more. {talk}"]
+    if carries and left:
+        head.append(carries)
     if quiet:
         told = [line for line in told if "NOBODY" in line]
     if writer.ranks and new:
@@ -490,6 +494,16 @@ def made(module, order, old, wares, new, gone=(), quiet=False):
     module.new["module.jrl"] = journal["module.jrl"]
     module.new |= script_files() if left or len(every) > 1 else {}
     return [*head, *told]
+
+
+def held_by(module, files):
+    """[(tag, Writ with all that it pays, Writer, title of the area where that one stands)] of all writs of the module"""
+    every, out = writers(module), []
+    where = {key: module.titles[at[0]] if (at := stands(module, one)) else "" for key, one in every.items()}
+    for tag, writ, by in known(module, files):
+        if by in every:
+            out.append((tag, paid(writ, every[by].ranks)[0], every[by], where[by]))
+    return out
 
 
 def with_pay(module, writer):
@@ -509,7 +523,7 @@ def as_json(writ, by):
 
 
 def in_module(module, root, writer, there):
-    """What au_writ_inc reads of whoever hands them out, and the two events of the module"""
+    """What au_writ_inc reads of whoever hands them out, and the events of the module"""
     start = f"AU_WRITER_{writer.key}"
     values = {start: writer.name, f"{start}_NOUN": writer.noun, f"{start}_MANY": writer.limit[0] or None, f"{start}_HOURS": writer.limit[1] or None, f"{start}_GREETS": writer.greets or None}
     for n, (name, many) in enumerate(writer.ranks):
@@ -518,7 +532,7 @@ def in_module(module, root, writer, there):
     any_left = any(re.fullmatch(r"AU_WRITER_[A-Z0-9]+", name) for name in variables_of(root))
     if any_left:
         with_variables(root, {"AU_WRIT_KEPT": str(variables_of(root).get("AU_WRIT_KEPT") or base_name(root))})
-    for event in ("Mod_OnAcquirItem", "Mod_OnClientEntr"):
+    for event in ("Mod_OnAcquirItem", "Mod_OnClientEntr", "Mod_OnActvtItem"):
         module_check.in_front(root, event, SCRIPT) if any_left else module_check.taken_out(root, event, SCRIPT)
     if not any_left:
         with_variables(root, {"AU_WRIT_KEPT": None})

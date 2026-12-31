@@ -2869,6 +2869,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"A guard captain named Rolf hands out writs" made Rolf, and then the call broke off** (`writs/library.py`, `writwords.py: NAMED`, `APART`): the person got the name Rolf, and the sentence was still
+  looked for as "a guard captain named Rolf". Whoever makes somebody and looks for them afterwards splits what they are from what they are called at the very beginning, and takes the new one, not the
+  one with the same words. Test: `test_writs.Words.test_who_they_are_and_what_they_are_called`.
 - **The first of two houses in a sentence isn't the only one.** Of "a smith works in the smithy, and in the hut by the pond lives a witch" only the first house was looked for, and the witch stood in
   the village. Where a search takes the `next(...)` that fits, ask whether the sentence can hold two of them. - **The gate of a town may be missing.** "Two guards stand before the gate" of a town that
   nobody gave one: they took the door of the nearest house, for a gate counts as a door, and the check called it wrong three times. Now the gate is built with the town, as a path is, and a gate that
