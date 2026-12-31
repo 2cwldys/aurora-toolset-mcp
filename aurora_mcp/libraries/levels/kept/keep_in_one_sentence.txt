@@ -4,23 +4,23 @@ call: new_area(name="Old Keep", tileset="tkeep", rooms="a keep with six chambers
 call: make_person(who="two guards in the first chamber\nKing Aldric: a king on his throne in the last chamber", area="Old Keep")
 call: new_area(name="Deep Keep", tileset="tkeep", rooms="a keep with four chambers, one of them is a library, the others are bedrooms, an altar in the seventh chamber")
 shows: levels grade, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 279, 2026-12-26, 15f3a8e7: people wear plain and royal clothes now that are put together from the game's own pieces: a king has royal ones, where the palette had nothing
 accepted: after update 301, 2026-12-26, e4cd736f: People get through every doorway now: a way through an area goes in steps of 0.71 m, no longer of 1 to 3 m. So traps lie a few decimeters elsewhere, or where the way is really narrowest
 accepted: after update 321, 2026-12-26, 79e94fa9: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 321, 2026-12-26, a9a97239: each chamber has a chest, as the sentence says: the ten bunks of the barracks bring none of their own any more
 accepted: after update 348, 2026-12-26, bdc17556: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
+accepted: after update 681, 2026-12-30, d8f618da: a chamber is called Chamber in the plan, and no longer Floor after what lies on its ground
 ---
 said 1
   - Made and saved: oldkeep (Old Keep), Keep, 12 x 12 tiles
   - Nobody named its size, so it was chosen to fit. Give your own if the user wants another.
   - 6 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 5, y 85, to 2
-  - 2: Floor, about 3 x 3 tiles, middle at x 35, y 85, to 1, 3, 4
+  - 2: Chamber, about 3 x 3 tiles, middle at x 35, y 85, to 1, 3, 4
   - 3: Kitchen, about 2 x 2 tiles, middle at x 20, y 110, to 2
-  - 4: Floor, about 4 x 3 tiles, middle at x 40, y 45, to 2, 5, 6
-  - 5: Floor, about 4 x 3 tiles, middle at x 20, y 15, to 4, 6
+  - 4: Chamber, about 4 x 3 tiles, middle at x 40, y 45, to 2, 5, 6
+  - 5: Chamber, about 4 x 3 tiles, middle at x 20, y 15, to 4, 6
   - 6: Guard room, about 3 x 3 tiles, middle at x 85, y 15, to 4, 5, 7
-  - 7: Floor, about 2 x 2 tiles, middle at x 110, y 10, to 6, 8
+  - 7: Chamber, about 2 x 2 tiles, middle at x 110, y 10, to 6, 8
   - 8 (leads on): Stairs Down 1, 1 tile, middle at x 115, y 35, to 7
   - Nobody is in it yet: two guards in room 2; a king on his throne in room 7. People come with make_person, creatures with place
   - Exit 1 at tile (0, 8), turned 2x

@@ -4,22 +4,22 @@ call: new_area(name="Old Keep", tileset="tkeep", rooms="a keep with five chamber
 call: grade(area="Old Keep", what="harder from chamber to chamber, level 3 to 8, and two traps in each chamber")
 call: grade(area="Old Keep", what="one more trap in the last chamber")
 shows: levels grade, life jobs.FINISHES, rooms shelf.PLANNERS
-accepted: after update 253, 2026-12-25, 9bbc37fa: the first one
 accepted: after update 276, 2026-12-25, 9ac108d3: In a room with two traps the worse one lies deeper, since traps get harder on the way in
 accepted: after update 301, 2026-12-26, b8ac47cf: People get through every doorway now: a way through an area goes in steps of 0.71 m, no longer of 1 to 3 m. So traps lie a few decimeters elsewhere, or where the way is really narrowest
 accepted: after update 359, 2026-12-27, cd152768: traps are harder to find the farther in they lie
 accepted: after update 655, 2026-12-30, 50a6aa02: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
+accepted: after update 681, 2026-12-30, 33f03e34: a chamber is called Chamber in the plan, and no longer Floor after what lies on its ground
 ---
 said 1
   - Made and saved: oldkeep (Old Keep), Keep, 12 x 12 tiles
   - Nobody named its size, so it was chosen to fit. Give your own if the user wants another.
   - 5 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 45, y 115, to 2
-  - 2: Floor, about 3 x 3 tiles, middle at x 35, y 85, to 1, 3, 4
-  - 3: Floor, about 3 x 2 tiles, middle at x 15, y 110, to 2
-  - 4: Floor, about 4 x 4 tiles, middle at x 20, y 40, to 2, 5
-  - 5: Floor, about 4 x 3 tiles, middle at x 70, y 15, to 4, 6
-  - 6: Floor, about 2 x 3 tiles, middle at x 110, y 15, to 5
+  - 2: Chamber, about 3 x 3 tiles, middle at x 35, y 85, to 1, 3, 4
+  - 3: Chamber, about 3 x 2 tiles, middle at x 15, y 110, to 2
+  - 4: Chamber, about 4 x 4 tiles, middle at x 20, y 40, to 2, 5
+  - 5: Chamber, about 4 x 3 tiles, middle at x 70, y 15, to 4, 6
+  - 6: Chamber, about 2 x 3 tiles, middle at x 110, y 15, to 5
   - Exit 1 at tile (4, 11), turned 3x
   - Doors: in 1 doorways
   - Room 2 is furnished as a prison, plain: 1 round table, 3 stools, 1 weapon rack, 2 cages, 1 torture, 2 hays, 1 barrel, 2 bones, 5 torches. Spots: open floor 12 x 19 m around 31.2, 85.2
