@@ -215,7 +215,7 @@ You get everything else: the path that people take around it, its row in the tab
 
 Faces that look inward, gaps, surfaces that flicker, far too many triangles, a picture with a seam: the answer names what was wrong and is right now. After **LOOK** stands what only you can decide. Your own file stays as it is. *"Look for faults in hut.glb"* does this alone.
 
-**An `.fbx` or an `.obj` works as well:** *"Make a placeable of dovecote.obj, called Dovecote."* SMAK reads it, the Studio Model Agent Kit. It is optional, about 13 MB, and [one command fetches it](../../../../submodules/README.md#smak-for-models-in-fbx-and-obj). The answer says what stayed behind: bones and movements don't come along.
+**An `.fbx` or an `.obj` works as well:** *"Make a placeable of dovecote.obj, called Dovecote."* SMAK reads it, the Studio Model Agent Kit. It is optional, about 13 MB, and [one command fetches it](https://github.com/2cwldys/aurora-toolset-mcp/blob/main/submodules/README.md#smak-for-models-in-fbx-and-obj). The answer says what stayed behind: bones and movements don't come along.
 
 **No picture, and nothing that says how one lies on it?** Say *"Look for faults in dovecote.obj"*, and you get a page with every face of the model on it. Paint on it in any painting program, put it beside the model under the name that the answer gives, and make the placeable once more:
 
