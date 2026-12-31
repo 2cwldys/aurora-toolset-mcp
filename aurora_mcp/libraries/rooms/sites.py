@@ -425,10 +425,13 @@ NIGHTLY = re.compile(r"\b(?:(?:at|by|every|each|until)\s+night|(?:during|in)\s+t
 SAID_OF = re.compile(r"\b(?:tells?|says?|asks?|speaks?|sings?|knows?|warns?|rumou?rs?|stor(?:y|ies)|keys?|ways?|doors?)\b[^.;!?\n]*\b(?:about|of|that|how|to|whether|for|what|who|where)\b[^.;!?\n]*$|[\"“][^\"”]*$", re.I)
 
 
+PART_IN = rf"(?:\b(?:in|inside)\s+(?:the|an?|its|one of the)\s+(?:[\w'’-]+\s+){{0,2}}?(?:{roomsense.NAMED})|\b(?:at|behind|by|near|before)\s+(?:the|a|its)\s+(?:bar|counter|hearth|fireplace|stove))\s+(?:of|in|inside)"  # "in the kitchen of the inn"
+
+
 def in_there(wish, at, noun, end=None):
     """[(start, end)] of what is told of the inside of a building that was named before: "A village with an inn. A cook works in the inn." Where somebody only sleeps at night isn't where they are"""
     out = []
-    for hit in re.compile(rf"\b(?:in|inside)\s+(?:the|this|that)\s+(?:[\w'’-]+\s+)?{re.escape(noun)}\b(?!\s*['’]|\s+(?:yard|garden|courtyard|door|roof|window|wall|gate|sign|keeper)s?\b)", re.I).finditer(wish, at, len(wish) if end is None else end):
+    for hit in re.compile(rf"(?:{PART_IN}|\b(?:in|inside))\s+(?:the|this|that)\s+(?:[\w'’-]+\s+)?{re.escape(noun)}\b(?!\s*['’]|\s+(?:yard|garden|courtyard|door|roof|window|wall|gate|sign|keeper)s?\b)", re.I).finditer(wish, at, len(wish) if end is None else end):
         begin, till = next((a, b) for a, b in sentences(wish) if a <= hit.start() < b)
         cuts = [cut for cut in CLAUSES.finditer(wish, begin, till)]
         first = max((cut.end() for cut in cuts if cut.end() <= hit.start()), default=begin)
@@ -461,7 +464,7 @@ def houses(wish, main):
         if enter and any(enter.start() < other.start() < enter.end() for other in NOUN.finditer(wish, noun.end(), enter.end())):
             enter = None  # that is said of what is named behind it
         building = A_BUILDING.fullmatch(noun[0]) and not re.search(r"\b(?:under|underneath|below|beneath|down|leads?|leading)\b[^.;!?\n]*$", wish[:noun.start()], re.I)  # what lies under the inn is reached from there
-        unknown = building and not re.search(rf"\b{re.escape(noun[0])}\b", wish[main.end:noun.start()], re.I) and re.search(r"\b(?:in|inside)\s+the\s+(?:[\w'’-]+\s+)?$", wish[:noun.start()], re.I) and in_there(wish, max(0, noun.start() - 30), noun[0])  # "A village. A smith works in the smithy"
+        unknown = building and not re.search(rf"\b{re.escape(noun[0])}\b", wish[main.end:noun.start()], re.I) and re.search(rf"(?:{PART_IN}|\b(?:in|inside))\s+the\s+(?:[\w'’-]+\s+)?$", wish[:noun.start()], re.I) and in_there(wish, max(0, noun.start() - 60), noun[0])  # "A village. A smith works in the smithy"
         inside = unknown or building and (WITH_WHOM.match(wish, noun.end()) or in_there(wish, noun.end(), noun[0]))
         own = inside or enter or LABEL.search(wish, noun.end()) and any(naming_of(hit["what"]) == naming_of(noun[0]) for hit in LABEL.finditer(wish, noun.end()))
         if not (own and not is_open(noun[0])) and (not insides.ROOF.search(noun[0]) or not HOUSES.search(noun[0])) or is_open(noun[0]) or any(noun[0].lower() in one.words.lower() for one in out):

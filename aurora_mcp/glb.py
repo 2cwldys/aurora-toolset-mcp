@@ -89,7 +89,10 @@ class File:
     def __init__(self, path):
         self.path = allowed.opened(path)
         if not self.path.is_file():
-            raise ValueError(f"There is no file {self.path.name!r} in the folder {self.path.parent.name!r}. Give the whole path of a .glb or .gltf")
+            raise ValueError(f"There is no file {self.path.name!r} in the folder {self.path.parent.name!r}. Give the whole path of a .glb, .gltf, .fbx or .obj")
+        if self.path.suffix.lower() in (".fbx", ".obj"):
+            import foreign
+            self.path = foreign.as_glb(self.path)[0]
         data, self.what, inside = self.path.read_bytes(), None, b""
         if data[:4] == b"glTF":
             at = 12
@@ -379,9 +382,9 @@ def save(path, what, raw):
                            + struct.pack("<I4s", len(raw), b"BIN\0") + bytes(raw))
 
 
-def write(path, parts, bones=None):
+def write(path, parts, bones=None, places=None):
     """The other way: parts (Blender's directions) as a .glb that Blender opens, an object for each name. bones {name: (the one above, spot, turn)}: empties,
-    one inside the other, in the directions of the game, so the first is turned around"""
+    one inside the other, in the directions of the game, so the first is turned around. places {name: (the object it hangs on or None, its origin)}: else all have the same one"""
     raw, views, forms, objects, images, materials, known = bytearray(), [], [], {}, [], [], {}
 
     def put(data):
@@ -408,12 +411,13 @@ def write(path, parts, bones=None):
             materials.append(look)
         at = len(forms)
         flip = lambda p: (p[0], p[2], -p[1])
-        spots = [flip(p) for p in part.spots]
+        x, y, z = (places or {}).get(part.name, (None, (0, 0, 0)))[1]
+        spots = [flip((p[0] - x, p[1] - y, p[2] - z)) for p in part.spots]
         forms += [{"bufferView": put(b"".join(struct.pack("<3f", *p) for p in spots)), "componentType": 5126, "count": len(spots), "type": "VEC3",
                    "min": [min(p[i] for p in spots) for i in range(3)], "max": [max(p[i] for p in spots) for i in range(3)]},
                   {"bufferView": put(b"".join(struct.pack("<2f", u, 1 - v) for u, v in part.laid)), "componentType": 5126, "count": len(spots), "type": "VEC2"},
                   {"bufferView": put(b"".join(struct.pack("<3I", *f) for f in part.faces)), "componentType": 5125, "count": 3 * len(part.faces), "type": "SCALAR"}]
-        has = {"POSITION": at, "TEXCOORD_0": at + 1}
+        has = {"POSITION": at} if part.bare else {"POSITION": at, "TEXCOORD_0": at + 1}
         if part.normals and all(any(n) for n in part.normals):
             forms.append({"bufferView": put(b"".join(struct.pack("<3f", *unit(flip(n))) for n in part.normals)), "componentType": 5126, "count": len(spots), "type": "VEC3"})
             has["NORMAL"] = at + 3
@@ -422,6 +426,16 @@ def write(path, parts, bones=None):
             "nodes": [{"name": name, "mesh": n} for n, name in enumerate(objects)]
             + empties(bones or {}, len(objects)), "meshes": [{"name": name, "primitives": p} for name, p in objects.items()],
             "buffers": [{"byteLength": len(raw)}], **({"images": images, "textures": [{"source": n} for n in range(len(images))]} if images else {})}
+    if places:
+        numbers, on = {name: n for n, name in enumerate(objects)}, set()
+        for name, n in numbers.items():
+            above, spot = places.get(name, (None, (0, 0, 0)))
+            first = places[above][1] if above in numbers else (0, 0, 0)
+            what["nodes"][n]["translation"] = list(flip([a - b for a, b in zip(spot, first)]))
+            if above in numbers:
+                what["nodes"][numbers[above]].setdefault("children", []).append(n)
+                on.add(n)
+        what["scenes"][0]["nodes"] = [n for n in what["scenes"][0]["nodes"] if n not in on]
     save(path, what, raw)
 
 

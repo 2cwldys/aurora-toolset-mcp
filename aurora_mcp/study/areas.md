@@ -22,6 +22,8 @@ That sentence made all of it: the mill and the houses in places where they fit, 
 | *"A village with a road, a bridge over a stream, an inn and a temple"* | The road comes in on one side and leaves on the other. The stream runs from border to border, and the bridge is where they cross. *"A guard on the bridge"* finds it later |
 | *"A village with a road, five houses and an inn. Two torches burn before the houses"* | The road begins on a free spot of the border and no house stands on it. The torches stand on poles beside the doors of the houses. *"Barrels stand outside the houses"* works, too |
 | *"A snowy pass with pines and rocks, an empty clearing in the middle"* | A way through with two ends, in the wood that the tileset has. The rocks lie at the rim, and the clearing stays empty |
+| *"A smith works in the smithy, and in the hut by the pond lives an old witch"* | [The smithy and the hut get an inside](#houses-with-somebody-in-them), and their doors lead there |
+| *"Two wolves wait by the path"*, *"two guards stand before the gate"* | Nobody asked for a path or a gate, so they come along |
 | *"By the well an old man sleeps, and a boy hides behind a haystack"* | [The well and the haystack come, too](#a-square-and-what-people-stand-at) |
 | *"A palisade runs around the village"*, *"a low wall around the farm"* | [It closes all of it in](#a-palisade-around-all-of-it), and leaves every road open |
 | *"The same, another plan"* | A different arrangement of the same words |
@@ -92,6 +94,24 @@ Two places from one wish: a courtroom, and the town around it with its square. *
 Nobody asked for a well, a stall, a haystack or a tree. They are only said on the way, as what somebody stands at, sleeps by or hides behind. So they are made first, and then the people come and find them. The baker's bread lies on his stall, and a click on him opens a shop with just that.
 
 *"A baker sells bread at a stall. A smith sells swords at another stall"* are two stalls, and each of them stands behind their own.
+
+### Houses with somebody in them
+
+> *"A village with an inn and a well. A guard stands at the well. A bard sings in the inn, and a cook works in the kitchen. A smith works in the smithy. A hut with an old witch in it stands by the pond. Two wolves wait by the path."*
+
+A house of a village is only a front until somebody is in it. Here that is so for three of them, so each gets an area of its own behind its door, furnished for what it is: an anvil and a furnace for the smith, beds and chests for the hut.
+
+<div align="center">
+<img src="../../docs/images/areas_inside.webp" alt="Two rooms: a smith in a leather apron stands behind his anvil before a large furnace, and an old woman in a black dress stands in a wooden hut with beds and a chest of drawers" width="100%">
+</div>
+
+The guard stays outside at the well. The pond and the path were only said on the way, as the place of the hut and of the wolves, and they are there as well.
+
+By hand it is one call for each door. Any house will do for a smithy, so say *any*: the first one that leads nowhere yet is taken, and the answer names it.
+
+```python
+new_area(name="Smithy", inside_of="Village > any house")
+```
 
 ### A palisade around all of it
 

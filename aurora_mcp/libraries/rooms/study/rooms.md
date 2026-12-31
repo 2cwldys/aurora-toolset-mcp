@@ -31,6 +31,8 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 | *"A stone bridge over a deep gorge, a camp, on the other side a ruined watchtower"* | A gorge from one edge of the area to the other, and the bridge is the only way across |
 | *"A bridge over a stream, a tower and a house next to the bridge"* | The bridge stands on the stream, and no house stands on either of them |
 | *"A merchant ship at anchor. Below deck: a captain's cabin, a galley and a hold"* | A whole ship on open water, whose deck one can walk on, and its rooms in an area below |
+| *"A hall 40 m long and 20 m wide"* | A room of that size, and the count afterwards says whether it is |
+| *"A prison with three cells. In the first sits an old man, in the second lies a skeleton, and the third is empty"* | Each in the one you said, and nothing in the third |
 | *"Dark, blue mist, dripping water"* | Light, fog, sound and music for the place |
 
 ## Step by step

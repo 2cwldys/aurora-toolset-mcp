@@ -48,6 +48,8 @@ By hand such a quest is a journal, a conversation with five beginnings, a ring, 
 
 </details>
 
+**It can also stand in a whole wish**, without the word *quest*: *"Whoever wants to learn here has to bring Hedda the broken blade from the cellar. The blade lies in a chest behind the barrels."* She believes it when she sees it. As long as the blade isn't in the player's pack, the answer *"Here it is"* isn't offered.
+
 **The end of a name is enough.** *"In the crypt"* means your area *Old Crypt*, if no other area ends in *crypt*. With two crypts, say which one.
 
 A job that can be done again and again is no quest: that is a [writ](../../writs/study/writs.md).
