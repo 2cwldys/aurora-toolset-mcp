@@ -241,6 +241,11 @@ class Settled(unittest.TestCase):
             self.assertEqual(self.lines(wish), lines, wish)
         self.assertEqual([one.words for one in self.of("Eleven cultists kneel before the altar, on which lies a bound sailor.", "doing")], ["kneel before the altar"])
 
+    def test_at_the_door_stands_somebody_and_no_door_stand(self):
+        """"At the door stands an innkeeper" made a market stall: "the door stands" was the thing beside which he is"""
+        self.assertEqual(self.of("At the door stands an innkeeper named Tom.", "thing"), [])
+        self.assertEqual([one.words for one in self.of("Beside the well stands a woman.", "thing")], ["the well"])
+
     def test_clothes_that_are_washed_are_worn_by_nobody(self):
         """ "Two women wash clothes in the river" asked for the clothes of everybody, and that they wash was heard by nobody"""
         wish = "Two women wash clothes in the river."

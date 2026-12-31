@@ -50,8 +50,8 @@ class Wanted(unittest.TestCase):
                             ("I want to hear crows", []), ("make it dark and foggy", []), ("a black campfire-like glow", []),
                             ("the king stands behind the barrel and pays 100 gold", [("king", 1), ("barrel", 1)])):
             self.assertEqual(self.names(wish), names, wish)
-        self.assertEqual([furniture.one_of(w) for w in "guards wolves thieves fishermen priestess ladies witches boss dwarves".split()],
-                         "guard wolf thief fisherman priestess lady witch boss dwarf".split())
+        self.assertEqual([furniture.one_of(w) for w in "guards wolves thieves fishermen priestess ladies witches boss dwarves zombies cookies".split()],
+                         "guard wolf thief fisherman priestess lady witch boss dwarf zombie cookie".split())
 
     def test_words_that_only_say_who_somebody_is_or_what_they_do(self):
         """With a Skeleton Guard of the user's own in the palette, the review of "a crypt with a skeleton guard" asked for a skeleton to be furnished, and that of "a guard who stands at the gate" for a stand"""

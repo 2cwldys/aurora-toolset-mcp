@@ -466,8 +466,10 @@ VAGUE = """box bar flame sign ground floor arrow light shadow store balcony door
 
 
 def one_of(word):
-    """guards -> guard, fishermen -> fisherman, thieves -> thief"""
+    """guards -> guard, fishermen -> fisherman, thieves -> thief, zombies -> zombie"""
     word = word.lower()
+    if word in ("zombies", "genies", "pixies", "brownies", "cookies", "pies", "ties", "magpies", "aunties"):
+        return word[:-1]
     for end, one in (("men", "man"), ("lves", "lf"), ("rves", "rf"), ("ieves", "ief"), ("ies", "y"), ("sses", "ss"), ("ches", "ch"), ("shes", "sh"), ("xes", "x")):
         if word.endswith(end) and len(word) > len(end) + (end == "ies"):
             return word.removesuffix(end) + one

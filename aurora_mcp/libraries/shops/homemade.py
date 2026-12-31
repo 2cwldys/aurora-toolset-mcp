@@ -22,10 +22,12 @@ class Plain(NamedTuple):
     icon: int
     price: int
     about: str
+    own: str = ""      # the code of its blueprint, if another library makes it
+    made: bytes = b""  # and that blueprint
 
     @property
     def code(self):
-        return MARK + re.sub(r"[^a-z]+", "_", re.sub(r"\b(?:of|in|a|an|the)\b ", "", self.name.lower()))[:11]
+        return self.own or MARK + re.sub(r"[^a-z]+", "_", re.sub(r"\b(?:of|in|a|an|the)\b ", "", self.name.lower()))[:11]
 
 
 THINGS = tuple(Plain(*row) for row in (
@@ -88,7 +90,7 @@ def kinds():
 
 
 def blueprint(one):
-    return packed(gff.Struct(0xFFFFFFFF, TemplateResRef=gff.ResRef(one.code), BaseItem=gff.Int(one.base), LocalizedName=text(one.name), Description=text(one.about), DescIdentified=text(one.about), Tag=gff.CExoString(one.code.upper()),
+    return one.made or packed(gff.Struct(0xFFFFFFFF, TemplateResRef=gff.ResRef(one.code), BaseItem=gff.Int(one.base), LocalizedName=text(one.name), Description=text(one.about), DescIdentified=text(one.about), Tag=gff.CExoString(one.code.upper()),
                              Charges=gff.Byte(0), Cost=gff.Dword(0), Stolen=gff.Byte(0), StackSize=gff.Word(1), Plot=gff.Byte(0), AddCost=gff.Dword(one.price), Identified=gff.Byte(1), Cursed=gff.Byte(0),
                              ModelPart1=gff.Byte(one.icon), PropertiesList=gff.List(), PaletteID=gff.Byte(23), Comment=gff.CExoString("The library shops made it: plain goods to be sold")), FileMagic(b"UTI "))
 

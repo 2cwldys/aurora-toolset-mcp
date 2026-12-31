@@ -138,6 +138,7 @@ class Words(unittest.TestCase):
                 ("an innkeeper who sells ale, three tables and a fireplace", ["an innkeeper sells ale"], "an innkeeper, three tables and a fireplace"), ("an innkeeper who sells ale, a guard and two farmers", ["an innkeeper sells ale"], "an innkeeper, a guard and two farmers"),
                 ("an innkeeper who says 'Come in!' and sells ale from 8 to 22", ["an innkeeper who says 'Come in!' who sells ale from 8 to 22"], "an innkeeper who says 'Come in!'"),
                 ("a merchant who sells traps and tools for locks, a nun", ["a merchant sells traps and tools for locks"], "a merchant, a nun"), ("a priest who sells scrolls of protection from evil and a nun", ["a priest sells scrolls of protection from evil"], "a priest, and a nun"),
+                ("At the door stands an innkeeper named Tom who sells ale", ["an innkeeper named Tom sells ale"], "At the door stands an innkeeper named Tom"), ("In the hall sits an old smith who sells swords", ["an old smith sells swords"], None),
                 ("a merchant with swords and shields for sale", ["a merchant sells swords and shields"], "a merchant"), ("a dog, a cat, with flowers for sale", None, None), ("a tavern where nobody sells anything", [], None),
                 ("a guard who says 'The smith sells swords'", [], None), ("a guard who tells that the smith sells swords", [], None), ("a farmer who wants to sell his land", [], None), ("a thief who sells his soul", [], None),
                 ("a thief who sells secrets", [], None), ("the smith doesn't sell swords", [], None), ("a king whose kingdom was sold", [], None)):
@@ -407,6 +408,8 @@ class Keepers(unittest.TestCase):
         self.assertIsNone(forsale.checks(demands.Demand("a table", "thing"), {}, []))
         self.assertEqual(keeping.tells(there.root["Creature List"][0]), [("Sells", "swords, ale, for level 1")])
         self.assertEqual(keeping.tells(somebody("King")), [])
+        self.sells(there, "the smith also sells soap")
+        self.assertEqual(state("who sells soap"), (demands.WRONG, "this shop sells ale, swords, and no soap"))  # nobody can buy what the game has none of, whatever the smith was asked to sell
 
     def test_questions(self):
         there = site(somebody("Smith"), somebody("King"))

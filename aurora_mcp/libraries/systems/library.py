@@ -10,6 +10,8 @@ import deathwords
 import demands
 import dying
 import dyingheard
+import goods
+import homemade
 import module_check
 import needheard
 import needs
@@ -354,6 +356,7 @@ shelf.LOOSE.extend((pit_loose, war_loose, hunger_loose, bank_loose, stone_loose,
 module_check.CHAINS.append({dying.SCRIPT: dying.NEXT})
 module_check.CHAINS.append({pits.SCRIPT: pits.KEEPS})
 module_check.CHAINS.append({wars.SCRIPT: {wars.EVENT: wars.KEEPS}})
+goods.also(homemade.Plain("stakes", r"(?:sharp(?:ened)? |pointed )?(?:wood(?:en)? )?stakes?(?: against (?:vampires|(?:the )?undead))?", "Wooden Stake", 79, restless.ICON, 5, "", restless.STAKE, restless.blueprints()[f"{restless.STAKE}.uti"]))
 module_check.CHAINS.append({needs.SCRIPT: needs.NEXT})
 module_check.CHAINS.append({banks.SCRIPT: banks.EVENTS})
 module_check.CHAINS.append({restless.SCRIPT: restless.EVENTS})

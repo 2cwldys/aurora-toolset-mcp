@@ -22,6 +22,8 @@ from module_check import load_gff, packed, variables_of, with_variables  # noqa:
 if not shelf.SHELF:
     shelf.load()
 import pitheard  # noqa: E402
+import goods  # noqa: E402
+import homemade  # noqa: E402
 import restless  # noqa: E402
 import riseheard  # noqa: E402
 import risewords  # noqa: E402
@@ -238,6 +240,13 @@ class Played(unittest.TestCase):
         self.assertEqual(test_dying.kept(then, now), [])
         with self.assertRaisesRegex(Exception, "No undead rise again here"):
             self.says("undead stay dead again")
+
+    def test_a_shop_sells_the_stake(self):
+        """"An innkeeper who sells wooden stakes" sold bread, and the check said that all was well: the game has no stakes, and only this library knows of one"""
+        good = goods.good("wooden stakes")
+        self.assertEqual(([one.code for one in goods.those_of(good, goods.HOMEMADE)], good.lost), ([restless.STAKE], ""))
+        self.assertEqual(homemade.files([restless.STAKE]), restless.blueprints())
+        self.assertEqual(len([one for one in goods.HOMEMADE if one.code == restless.STAKE]), 1)
 
     def test_triage_sees_what_is_missing(self):
         self.says("vampires rise again in their coffins, and nothing ends them")
