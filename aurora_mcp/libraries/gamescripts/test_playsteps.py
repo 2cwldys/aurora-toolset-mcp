@@ -131,6 +131,25 @@ class Told(unittest.TestCase):
         said = self.play("play: talk to Hulda", way=lambda *_: [])
         self.assertIn("no way leads from 1, 1 to Hulda at 5, 5", said[0])
 
+    def test_a_trigger_is_looked_after_while_time_goes_by(self):
+        """Only the module had a heartbeat in Play, so no wave of an ambush ever came: those are sent by the trigger's own"""
+        self.now |= test_smallgame.functions()
+        self.now["beats.nss"] = b"""void main() { if (GetCurrentlyRunningEvent() == EVENT_SCRIPT_TRIGGER_ON_HEARTBEAT) SpeakString("Another wave"); }"""
+        self.now["beats.ncs"] = comp.Compiler(self.now.get, debug_info=False).compile("beats")[0]
+        self.stands(TriggerList=[test_playthrough.thing("AMBUSH", ScriptHeartbeat=gff.ResRef("beats"))])
+        self.assertEqual(sum(line.endswith("Another wave") for line in self.play("play: wait 13 seconds")), 2)
+
+    def test_a_locked_door_on_the_way_is_not_walked_through(self):
+        """Only the door that one goes to was asked whether it is locked. What lies behind another one was reached all the same"""
+        door = test_playthrough.thing("INNER", LocName=text("Inner door"), Locked=gff.Byte(1), KeyRequired=gff.Byte(1), KeyName=gff.CExoString("KEY"))
+        door["X"], door["Y"] = gff.Float(3), gff.Float(3)
+        self.stands(**{"Door List": [door], "Creature List": [test_playthrough.thing("KEEPER", FirstName=text("Hulda"), Conversation=gff.ResRef("bed"))]})
+        way = lambda area, start, goal, shut=(): [] if shut else [start, goal]
+        said = self.play("play: talk to Hulda", way=way)
+        self.assertIn("Inner door is locked, and the way to Hulda leads through it", said[0])
+        around = lambda area, start, goal, shut=(): [start, (9.0, 1.0), goal] if shut else [start, goal]
+        self.assertEqual(self.play("play: talk to Hulda", way=around)[0], "PLAYED.")
+
     def test_what_is_wrong_in_the_module_is_counted_and_an_empty_purse_is_not(self):
         self.assertEqual(self.play("play: open old door")[0], "PLAYED, but look at the line with WRONG.")
         self.assertEqual(self.play("play: open the chest")[:4], ["PLAYED, but it came to nothing.", "Begins in The hall", "1. open the chest", '  Chest is locked. The key has the tag "KEY"'])

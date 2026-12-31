@@ -36,7 +36,7 @@ JUMPS = 6  # areas through which scripts lead somebody with one deed, and so man
 EVENTS = {  # what hangs where, and how the constants for GetCurrentlyRunningEvent() end
     "module": {"Mod_OnModLoad": "MODULE_LOAD", "Mod_OnHeartbeat": "HEARTBEAT", "Mod_OnClientEntr": "CLIENT_ENTER", "Mod_OnAcquirItem": "ACQUIRE_ITEM", "Mod_OnActvtItem": "ACTIVATE_ITEM", "Mod_OnPlrDying": "PLAYER_DYING", "Mod_OnPlrDeath": "PLAYER_DEATH", "Mod_OnSpawnBtnDn": "RESPAWN_BUTTON_PRESSED"},
     "area": {"OnEnter": "ENTER", "OnExit": "EXIT"}, "store": {"OnOpenStore": "OPEN", "OnStoreClosed": "CLOSE"}, "encounter": {"OnEntered": "OBJECT_ENTER"},
-    "trigger": {"ScriptOnEnter": "OBJECT_ENTER", "ScriptOnExit": "OBJECT_EXIT", "OnClick": "CLICKED", "OnTrapTriggered": "TRAPTRIGGERED"},
+    "trigger": {"ScriptOnEnter": "OBJECT_ENTER", "ScriptOnExit": "OBJECT_EXIT", "ScriptHeartbeat": "HEARTBEAT", "OnClick": "CLICKED", "OnTrapTriggered": "TRAPTRIGGERED"},
     "creature": {"ScriptSpawn": "SPAWN_IN", "ScriptDialogue": "DIALOGUE", "ScriptAttacked": "MELEE_ATTACKED", "ScriptDamaged": "DAMAGED", "ScriptDeath": "DEATH"},
     "placeable": {"OnOpen": "OPEN", "OnClosed": "CLOSED", "OnUsed": "USED", "OnUnlock": "UNLOCK", "OnInvDisturbed": "INVENTORYDISTURBED", "OnTrapTriggered": "TRAPTRIGGERED", "OnMeleeAttacked": "MELEEATTACKED", "OnDamaged": "DAMAGED", "OnDeath": "DEATH"},
     "door": {"OnOpen": "OPEN", "OnClosed": "CLOSE", "OnUnlock": "UNLOCK", "OnFailToOpen": "FAIL_TO_OPEN", "OnClick": "CLICKED", "OnTrapTriggered": "TRAPTRIGGERED", "OnMeleeAttacked": "MELEE_ATTACKED", "OnDamaged": "DAMAGE", "OnDeath": "DEATH"}}
@@ -123,11 +123,13 @@ class Played(Wounded, Comrades, World):
         return self.hooks.get((one.number, event), str(self.settings(one).get(field) or "") if field else "")
 
     def beats(self):
-        """The heartbeat of the module, if it has one of its own"""
-        script = self.script_at(self.module, "Mod_OnHeartbeat")
-        if f"{script}.ncs" in self.files:
-            with self.at_event(self.module, "HEARTBEAT", own=True):
-                self.runs(script, self.module)
+        """The heartbeat of the module, if it has one of its own, and those of the triggers where they are: by them enemies come in waves"""
+        ground = [one for one in self.places.values() if one.kind == "trigger" and one.area is self.player.area and not one.gone]
+        for one, field in ((self.module, "Mod_OnHeartbeat"), *((one, "ScriptHeartbeat") for one in ground)):
+            script = self.script_at(one, field)
+            if f"{script}.ncs" in self.files:
+                with self.at_event(one, "HEARTBEAT", own=True):
+                    self.runs(script, one)
 
     def is_so(self, one, what):
         """Whether a door or a chest is "open" or "locked" now"""

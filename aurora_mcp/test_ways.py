@@ -164,6 +164,15 @@ class Ways(unittest.TestCase):
         self.assertLess(ways.STEP * math.sqrt(2), 2 * walk.ROOM)
         self.assertLess(ways.STEP / 2, 2 * walk.SLIM)
 
+    def test_a_door_that_stays_shut_is_gone_around_or_nothing_leads_there(self):
+        """Play walked through a locked door in the middle of a house, and told that the cellar behind it can be reached"""
+        room = Walled((14.8, -40, 15.2, 13.8), (14.8, 16.2, 15.2, 70))  # a wall with a doorway of 2.4 m at 15, 15
+        self.assertTrue(ways.between(room, (5, 15), (25, 15)))
+        self.assertEqual(ways.between(room, (5, 15), (25, 15), shut=[(15, 15)]), [])
+        two = Walled((14.8, -40, 15.2, 3.8), (14.8, 6.2, 15.2, 13.8), (14.8, 16.2, 15.2, 70))  # and a second one at 15, 5
+        way = ways.between(two, (5, 15), (25, 15), shut=[(15, 15)])
+        self.assertTrue(any(y < 7 for _, y in way), way)
+
     def test_how_wide_it_is_is_told_in_meters(self):
         those = ways.Ways(Ground(lambda x, y: 10 < x < 20 and not 13 < y < 16), [(5.0, 5.0)])
         self.assertAlmostEqual(those.wide(15, 14.5), 3, delta=ways.STEP)

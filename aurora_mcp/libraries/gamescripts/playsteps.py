@@ -8,6 +8,7 @@ import re
 import leadsto
 import outlines
 import playthrough
+import ways
 
 NAME = "agent"  # its game goes on with "play on: ..."
 BEGINS = re.compile(r"play( on)?\s*(?:[:>,]\s*|$)(.*)", re.I | re.S)
@@ -73,6 +74,15 @@ def fitting(words, names):
 def meant(words, one):
     """Whether somebody or something is called so, or one of several: "goblins", "wolf pelts" """
     return any(fitting(said, [one.name, one.tag]) is not None for said in dict.fromkeys((words, re.sub(r"ves$", "f", plain(words)), re.sub(r"(?<=[^s])s$", "", plain(words)))))
+
+
+def along(way):
+    """The spots on a way, every SPACE meters from its beginning"""
+    yield way[0][:2]
+    for (x1, y1), (x2, y2) in zip(way, way[1:]):
+        many = max(1, math.ceil(math.dist((x1, y1), (x2, y2)) / SPACE))
+        for n in range(1, many + 1):
+            yield x1 + (x2 - x1) * n / many, y1 + (y2 - y1) * n / many
 
 
 def called(one):
@@ -178,13 +188,27 @@ class Steps:
     def reach(self, key, one):
         """-> the spots on the way there, [] if nobody can tell. Undone if no way leads there"""
         you, goal = self.world.player, self.place(one)
-        asks = (one.area.resref, tuple(you.at[:2]), goal[:2]) if self.way and one.area else None
-        if asks and asks not in self.known:  # whoever is chosen from several was asked for before
-            self.known[asks] = self.way(*asks)
-        way = self.known.get(asks)
+        shut = tuple((float(its.at[0]), float(its.at[1])) for its in self.locked(key, one))
+        way = self.asked(one, you.at, goal, shut)
         if way is not None and not way:
+            if shut and (free := self.asked(one, you.at, goal, ())):  # the way is there, and a locked door stands in it
+                door = min(self.locked(key, one), key=lambda its: min(math.dist(spot, its.at[:2]) for spot in along(free)))
+                raise Undone(f"{called(door)} is locked, and the way to {called(one)} leads through it")
             raise Undone(f"no way leads from {you.at[0]:.0f}, {you.at[1]:.0f} to {called(one)} at {goal[0]:.0f}, {goal[1]:.0f}. area_map shows the walls")
         return way if isinstance(way, list) else []
+
+    def locked(self, key, one):
+        """The locked doors of its area, but for the one that they go to"""
+        return [its for place, its in self.world.places.items() if its.area is one.area and its.kind == "door" and place != key and not its.gone and self.world.is_so(its, "locked")]
+
+    def asked(self, one, start, goal, shut):
+        """What self.way says, each question once: whoever is chosen from several was asked for before. None if nobody can tell"""
+        asks = (one.area.resref, tuple(start[:2]), goal[:2]) if self.way and one.area else None
+        if not asks:
+            return None
+        if (kept := (*asks, shut)) not in self.known:
+            self.known[kept] = self.way(*asks, *((shut,) if shut else ()))
+        return self.known[kept]
 
     def walks(self, key, one):
         """Goes there. Whatever they step on happens on the way, as it does to a player"""
@@ -210,6 +234,8 @@ class Steps:
                         raise Undone(f"on the way to {called(one)} one steps on {called(there)}, and that leads to {self.now['title']}, {self.now['at'][0]:.0f}, {self.now['at'][1]:.0f}")
                     if self.now["talk"]:
                         raise Undone(f"on the way to {called(one)} one steps on {called(there)}, and {self.now['talk']['who']} begins to talk. Answer, and go on from there")
+        if len(way) > 1 and one.kind == "door" and self.world.is_so(one, "locked") and (before := [spot for spot in along(way) if math.dist(spot, one.at[:2]) > ways.DOORWAY_SHUT]):
+            return [*before[-1], one.at[2]]  # in front of it: in the doorway nobody could tell on which side they are
         return [*self.place(one)]
 
     def on(self, deed, key, one, **more):

@@ -135,6 +135,14 @@ class Named(OnTables):
                 fieldbook.set_in("placeable", chest, values, self.on)
             self.assertEqual(chest, {"HP": 5})
 
+    def test_a_number_is_the_whole_number(self):
+        """"5/-" was refused as fitting several: Resist 5 / - and Resist 50 / -"""
+        rows = [(1, ["Resist 50 / -"]), (2, ["Resist 5 / -"]), (3, ["Resist 100 / -"])]
+        for said, row in (("5/-", 2), ("resist 5", 2), ("50/-", 1)):
+            self.assertEqual(fieldbook.pick(said, rows, numbers=False), row, said)
+        with self.assertRaisesRegex(ValueError, "there is no '10'"):  # not the 100
+            fieldbook.pick("10", rows, numbers=False)
+
     def test_what_is_missing_yet_is_said_and_set(self):
         self.assertEqual(self.made("door", {"OnOpen": "gate_open", "Conversation": "gate_talk", "Destination Tag": "Cellar"}, LinkedToFlags=Byte(0)),
                          {"OnOpen": "gate_open", "Conversation": "gate_talk", "LinkedTo": "Cellar", "LinkedToFlags": 1})

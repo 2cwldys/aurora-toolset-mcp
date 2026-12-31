@@ -105,7 +105,8 @@ def pick(said, rows, what="one", numbers=True):
     if (same := next((n for n, names in rows if wish and wish in map(plain, names)), None)) is not None:
         return same
     words = re.findall(r"[^\W_]+", text.lower())
-    near = {names[0]: n for n, names in reversed(rows) if words and any(all(re.search(rf"\b{re.escape(word)}", name.lower()) for word in words) for name in names)}
+    begins = [rf"\b{re.escape(word)}" + (r"(?!\d)" if word[-1].isdigit() else "") for word in words]  # "5/-" is not the 50 / -
+    near = {names[0]: n for n, names in reversed(rows) if words and any(all(re.search(one, name.lower()) for one in begins) for name in names)}
     if len(near) == 1:
         return next(iter(near.values()))
     all_of_them = list(dict.fromkeys(names[0] for _, names in rows))

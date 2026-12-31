@@ -214,7 +214,7 @@ class Here(unittest.TestCase):
 
     def test_a_long_file_is_shared_by_computers_of_its_own(self):
         """The toolset's window got 18 more tests in a real browser, and the one computer that ran them was cut off after ten minutes, with nothing red to read"""
-        text = (HERE.parent / ".github/workflows/previewer.yml").read_text("utf-8")
+        text = (HERE.parent / ".github/workflows/toolset.yml").read_text("utf-8")
         parts = re.findall(r'"(\d+/\d+)"', re.search(r"(?m)^        part: \[(.+?)\]", text)[1])
         file = re.search(r"all_tests\.py --part \$\{\{ matrix\.part \}\} (\S+)", text)[1]
         self.assertEqual(parts, [name.split()[-1] for name, _ in harness.in_parts(HERE.parent, file)])
