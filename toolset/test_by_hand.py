@@ -48,7 +48,7 @@ from module_check import load_gff, packed, read_module  # noqa: E402
 
 NODE = shutil.which("node")
 STUCK = 75  # what phone_browser.mjs ends with if the browser never answered
-SURE = bool(os.environ.get("AURORA_NEEDS_BROWSER"))  # on GitHub a missing browser is a fault, see .github/workflows/previewer.yml
+SURE = bool(os.environ.get("AURORA_NEEDS_BROWSER"))  # on GitHub a missing browser is a fault, see .github/workflows/toolset.yml
 GAME = '''
 import faulthandler, os, shutil, sys, threading, time, traceback
 from pathlib import Path

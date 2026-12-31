@@ -29,6 +29,7 @@ GitHub's computers have no Neverwinter Nights, and waiting there for an answer i
 |---|---|---|
 | `checks.yml` | a push to main or `try/`, a pull request | Does it set up, compile and pass its tests? Do old wishes come out as they did? Is it slower? Are docs, patch notes and secrets in order? Does it run through Wine (experimental)? |
 | `previewer.yml` | the same | Do both servers and the page work, and does a real browser draw a room? |
+| `toolset.yml` | the same as `checks.yml`, but no night | Does our own toolset work: its tests, a small module built, checked, played and handed over on the made-up game, and somebody who clicks in its page in a real browser? |
 | `codeql.yml` | a push to main, a pull request, once a week | Are there security faults in the code? GitHub's own scan |
 | `security.yml` | a push to main or `try/`, a pull request, once a week | Is a key, a password, an address or a private name in anything that was ever committed? Our own rules, and gitleaks as a second pair of eyes |
 | `clamav.yml` | a push to main or `try/`, a pull request, once a week | Is there a virus in any file? ClamAV with the signatures of the day. First it has to find the harmless test file that every scanner knows, so a scanner without signatures can't say "clean" |

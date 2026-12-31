@@ -1,0 +1,90 @@
+# Does our own toolset, the one without Aurora, work: its own tests, a small module from the first word to the file that others get, and somebody who clicks, drags and types in its page in a real browser?
+# No game and no toolset is here: the module is made on the made-up game of the tests. The badge "node toolset" in the README shows what this said last on main.
+# Here a missing browser or a missing Node.js skips nothing: it is a fault. The tests without a browser run in checks.yml too, on Windows and through Wine. The clicks run only here.
+# everything when: .github/workflows/toolset.yml workflow_harness/what_changed.py
+name: Toolset
+on:
+  push:
+    branches: [main, "try/**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: toolset-${{ github.ref }}
+  cancel-in-progress: true
+env:  # below 1 MB a second for a minute, and git gives up: then the checkout begins anew, three times in all. Once it took 18 of the 20 minutes of a job
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+jobs:
+  changed:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      jobs: ${{ steps.look.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Which jobs have something to do
+        id: look
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ONLY_BRANCH: ${{ github.base_ref || github.ref_name }}
+        run: python3 workflow_harness/what_changed.py github
+  whole:
+    # covers: toolset previewer tools aurora_mcp vendor setup.cmd docs/wiki_*.py workflow_harness/all_tests.py workflow_harness/harness.py !aurora_mcp/*study/*.md !aurora_mcp/*guides/*.md
+    name: Its tests, and a whole small module without the game
+    needs: changed
+    if: contains(fromJSON(needs.changed.outputs.jobs), 'whole')
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      AURORA_NEEDS_BROWSER: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up from the bundled files, as a user would
+        shell: cmd
+        run: call setup.cmd --quiet
+      - name: A small module is built, checked, played and handed over
+        run: runtime\python.exe workflow_harness\all_tests.py toolset/test_made_here.py
+      - name: What the toolset itself promises
+        shell: bash  # it stops at the first red file: the other shells of this computer only tell of the last one
+        run: |
+          runtime/python.exe workflow_harness/all_tests.py toolset/test_toolset.py
+          runtime/python.exe workflow_harness/all_tests.py toolset/test_agents.py
+          runtime/python.exe workflow_harness/all_tests.py toolset/test_eye.py
+          runtime/python.exe workflow_harness/all_tests.py toolset/test_home.py
+          runtime/python.exe workflow_harness/all_tests.py toolset/test_hunters.py
+          runtime/python.exe workflow_harness/all_tests.py toolset/test_parity.py
+          runtime/python.exe workflow_harness/all_tests.py toolset/test_rounds.py
+          runtime/python.exe workflow_harness/all_tests.py toolset/test_wizards.py
+  hands:
+    # covers: previewer toolset docs/wiki_*.py aurora_mcp vendor setup.cmd tools/pretend_*.py workflow_harness/all_tests.py workflow_harness/harness.py !aurora_mcp/*study/*.md !aurora_mcp/*guides/*.md
+    name: Somebody changes a module by hand in the toolset
+    needs: changed
+    if: contains(fromJSON(needs.changed.outputs.jobs), 'hands')
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false  # what the others find is wanted, too
+      matrix:
+        part: ["1/4", "2/4", "3/4", "4/4"]  # as many as harness.PARTS says. In one row they needed more than the ten minutes, and here each part has 300 s
+    env:
+      AURORA_NEEDS_BROWSER: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up from the bundled files, as a user would
+        shell: cmd
+        run: call setup.cmd --quiet
+      - name: Click, drag and type in the real page
+        run: runtime\python.exe workflow_harness\all_tests.py --part ${{ matrix.part }} toolset/test_by_hand.py

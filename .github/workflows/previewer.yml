@@ -1,4 +1,4 @@
-# Does the previewer work: its two servers, its page, and does a real browser draw what it is given? The window of the toolset is drawn by the same page's code, so it is tried here, too. The badge "previewer" in the README shows what this said last on main.
+# Does the previewer work: its two servers, its page, and does a real browser draw what it is given? The window of the toolset is drawn by the same page's code: toolset.yml clicks in that one. The badge "previewer" in the README shows what this said last on main.
 # Everything here also runs on your own computer, and test_preview.py in checks.yml, too. There a missing browser or a missing Node.js skips a test, here it is a fault.
 # everything when: .github/workflows/previewer.yml workflow_harness/what_changed.py
 name: Previewer
@@ -58,25 +58,3 @@ jobs:
         run: runtime\python.exe workflow_harness\all_tests.py aurora_mcp/test_preview.py
       - name: A real browser draws a room
         run: runtime\python.exe workflow_harness\all_tests.py aurora_mcp/test_page.py
-  hands:
-    # covers: previewer toolset docs/wiki_*.py aurora_mcp vendor setup.cmd tools/pretend_*.py workflow_harness/all_tests.py workflow_harness/harness.py !aurora_mcp/*study/*.md !aurora_mcp/*guides/*.md
-    name: Somebody changes a module by hand in the toolset
-    needs: changed
-    if: contains(fromJSON(needs.changed.outputs.jobs), 'hands')
-    runs-on: windows-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false  # what the others find is wanted, too
-      matrix:
-        part: ["1/4", "2/4", "3/4", "4/4"]  # as many as harness.PARTS says. In one row they needed more than the ten minutes, and here each part has 300 s
-    env:
-      AURORA_NEEDS_BROWSER: "1"
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Set up from the bundled files, as a user would
-        shell: cmd
-        run: call setup.cmd --quiet
-      - name: Click, drag and type in the real page
-        run: runtime\python.exe workflow_harness\all_tests.py --part ${{ matrix.part }} toolset/test_by_hand.py
