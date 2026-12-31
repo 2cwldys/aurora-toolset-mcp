@@ -30,6 +30,16 @@ The picture above is the page itself, with a tavern that somebody asked for in o
 
 **Mouse:** drag with the left button to look around, with the right one to move, and turn the wheel to come closer to what is under the pointer.
 
+**Movements:** whoever stands there alone can show all that they can do. Click *Walks* or *Falls*, pause it, drag the slider to a moment, or press *¼* for slow motion. If a model that you brought along moves in a way that everybody would see is wrong, that movement has an orange dot. Click it, and one sentence tells what it is. Click the sentence, and it stands still at that very moment. The game's own models have no dots, for nobody can mend them.
+
+<div align="center">
+
+<img src="../../docs/images/preview_movement.webp" alt="A sheep whose neck is twisted to one side; in the list of its movements Walks has an orange dot, and below stands: neck snaps 62 degrees and back at 0.50 s. One key there is wrong: take it out" width="100%">
+
+<sub>A sheep of our own with one wrong key in its walk, put there on purpose. The click on the sentence stopped it where the neck is twisted.</sub>
+
+</div>
+
 **By night** an area under the open sky gets a little moonlight when you look at it from above, so that you can see what you say yes to. Fly down into it, or take the torch, and it is as dark as in the game.
 
 **Keys:** `/` opens the list, `1` to `4` are the lights, `G` sets tags, `F` follows, `T` turns, `P` puts a person beside it, `W` shows the shape, `B` compares with how it was, `R` goes back to the start, and the space bar pauses a movement.
@@ -104,6 +114,7 @@ Say *"I'm on my phone"*. Then no page opens at your PC. You get a picture after 
 | "8 of 10", but all is there | What nobody can check counts as not there. And a word may mean something else than you meant | Press *Leave out*, or say it with other words |
 | Trees and stones stand elsewhere in the toolset | On empty ground the toolset deals them anew when the area is built | Ground, roads, houses, people and all that was placed are as you saw them |
 | "LEFT OUT: step 4" after your yes | The toolset refused that step, and there was no other way | The agent says why. Ask for it once more in other words |
+| A movement has an orange dot | A joint snaps out and back, trembles or turns the wrong way, or a loop doesn't close | Click the movement and read the sentence below. Say it to your agent, or mend that key in Blender |
 | "Your agent is not there any more" | The talk was closed, or the program of the agent | What you see stays. Start a new talk and say *"show me preview 3 again"* |
 
 ## Small things
