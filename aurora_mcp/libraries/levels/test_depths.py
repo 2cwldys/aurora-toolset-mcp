@@ -55,6 +55,10 @@ class Depths(unittest.TestCase):
     def states(self, wish, files):
         return [depths.checks(one, files, ("mine", "zdeep"))[0] for one in demands.heard(wish) if depths.checks(one, {}, ())]
 
+    def test_the_statue_stands_there_and_not_what_it_shows(self):
+        """"A statue of a lion stands at the far end": it was looked for as "of a lion", and nothing is called so"""
+        self.assertEqual([(one.words, one.about) for one in demands.heard("A mine. A statue of a lion stands at the far end.") if one.kind == "way"], [("at the far end", "A statue")])
+
     def test_the_words_for_it(self):
         self.assertEqual(self.heard("The entrance with a cart, four goblins, the last with a shaman, and at the end an ogre. Six traps, the deeper the harder, never on the way in. A place where one can rest"),
                          [("The entrance", "way", 1, ""), ("the last", "doing", 1, "a shaman"), ("at the end", "doing", 1, "an ogre"), ("the deeper the harder", "trap", 1, ""), ("never on the way in", "trap", 1, ""), ("where one can rest", "area", 1, "")])
