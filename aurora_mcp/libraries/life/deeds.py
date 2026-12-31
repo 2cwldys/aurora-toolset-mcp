@@ -434,7 +434,10 @@ def is_near(place, entry, area, files, areas, told):
     those = [one for where, one in demands.meant(what, files, areas) if where == area and not is_same(one, entry)]
     x, y, _ = demands.spot(entry)
     if f"{area}.are" in files and doing.shore(re.sub(rf"^{demands.FIRST} ", "", what.lower()), [(creatures.called(one), 0, 0) for one in those]):  # and not the smith's water trough
-        if edge := plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()).shore(area):
+        plan, river = plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()), doing.RIVER.search(what)
+        if edge := plan.shore(area, what) if river else plan.shore(area):
+            if place["how"].lower() in ("in", "inside", "into") and plan.ground(area).wet(x, y):
+                return True
             return any(math.dist((x, y), spot) < NEAR + 5 for spot in edge)  # one spot for each corner of a tile, ten meters apart
     if re.search(r"(?:^|\s)(?:walls?|corners?)$", what, re.I) and names_nothing(what):
         those = [one for one in those if re.fullmatch(r"(?:\w+ )?(?:walls?|corners?)", creatures.called(one), re.I)]  # a wall map is no wall

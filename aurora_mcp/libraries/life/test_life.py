@@ -1030,6 +1030,29 @@ class Places(World):
         plan.shore = lambda _: []
         self.assertIn("no quay is there for Man", self.settle(plan, area, ("a man, mending his net on the quay", "commoner", 1, "Man")))
 
+    def test_by_the_pond_is_at_the_water_and_in_the_stream_in_it(self):
+        """Three frogs "by the pond" sat somewhere in the open, and "pond" was left over. Of an area with a lake and a stream each was the lake"""
+        plan, area, _ = self.planned("one large chamber, empty")
+        self.settle(plan, area, ("a man, working", "commoner", 1, "Man"))
+        x, y = (float(self.root["Creature List"][0][f"{axis}Position"]) for axis in "XY")
+        lake, stream = [(x + 9, y)], [(x - 9, y)]
+        plan.shore = lambda _, name="": stream if "stream" in name else lake
+        where = lambda: tuple(float(self.root["Creature List"][-1][f"{axis}Position"]) for axis in "XY")
+        for said, shore in (("a man who sits by the pond", lake), ("a man who stands at the bank of the stream", stream), ("a man who fishes in the lake", lake)):
+            told = self.settle(plan, area, (said, "commoner", 1, "Man"))
+            self.assertIn("by the water" if "by" in said else "at the water", told)
+            self.assertLess(math.dist(where(), shore[0]), 6, said)
+        with mock.patch.object(company.Company, "wades", lambda _, a, b: a < x - 7):
+            told = self.settle(plan, area, ("a man who stands in the stream", "commoner", 1, "Man"))
+            self.assertNotIn("too deep", told)
+            self.assertLess(where()[0], x - 7)
+        self.assertIn("the water is too deep to stand in, so Man is at its edge", self.settle(plan, area, ("a man who stands in the lake", "commoner", 1, "Man")))
+
+    def test_a_sea_chest_is_no_sea(self):
+        for said, what in (("a captain sits on the sea chest", "sea chest"), ("a man stands at the water trough", "water trough"), ("two women sit at the edge of the river", "river's edge"), ("an old man fishes in the pond", "pond")):
+            self.assertEqual(doing.understood(said)[1].day.what, what)
+        self.assertEqual(doing.understood("a man enjoys the sea air")[1].day, None)
+
     def test_the_shore_is_one_where_somebody_can_stand(self):
         plan = SimpleNamespace(shore=lambda area: [(20, 20), (50, 20)])
         for free, spot in ((lambda x, y: x > 40, (50, 20)), (lambda x, y: False, (20, 20)), (lambda x, y: True, (20, 20))):

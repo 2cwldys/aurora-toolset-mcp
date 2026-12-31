@@ -2269,6 +2269,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **Frogs "by the pond" sat in the middle of the meadow, and an octopus "in the pond" stood beside them.** Only piers, quays and "the water" were known as the edge of the water, so "pond", "lake",
+  "river" and "stream" were left over. `doing.WATER` has them now, a river's bank is asked for by its name (an area may have a lake, too), and whoever is said to be IN it gets a spot that `Walk.wet`
+  calls wet. Measured in twelve tilesets: a stream is shallow enough to stand in, a pond nowhere is, and then the answer says so. Whoever fishes or washes "in the river" stays at its edge. Test:
+  `test_life.Places.test_by_the_pond_is_at_the_water_and_in_the_stream_in_it`.
 - **The bound sailor lay before the altar, under water, and the check said "there"** (`company.upon`, `deeds.beside_the_slab`): people lay down only on what is called a bed, and for all else "on"
   meant "near". Now the shape of a thing says whether somebody has room on it: flat, at least a meter and a half long, between 0.3 and 1.6 m high. They lie along its longer side, in the middle, and an
   altar has room for one. The check asks how high they lie. It was found by looking at a picture of a wish that our own list called done. Tests:

@@ -485,9 +485,13 @@ class Deeds(unittest.TestCase):
         near = lambda what: deeds.is_near({"how": "at", "what": what}, one, "hall", files, ("hall",), told)
         with mock.patch.object(deeds.plans, "Plan", lambda *_: SimpleNamespace(shore=lambda area: [(20.0, 5.0), (80.0, 5.0)])):
             self.assertTrue(near("the water"))
+            self.assertTrue(near("the pond"))  # "by the pond" could not be checked at all
             self.assertFalse(near("the pier"))  # one stands there, and it is somewhere else
         with mock.patch.object(deeds.plans, "Plan", lambda *_: SimpleNamespace(shore=lambda area: [(80.0, 5.0)])):
             self.assertFalse(near("the water"))
+        for wet in (True, False):  # in the middle of a stream it is far to the bank
+            with mock.patch.object(deeds.plans, "Plan", lambda *_: SimpleNamespace(shore=lambda area, name="": [(80.0, 5.0)], ground=lambda area: SimpleNamespace(wet=lambda x, y: wet))):
+                self.assertEqual(deeds.is_near({"how": "in", "what": "the stream"}, one, "hall", files, ("hall",), told), wet)
 
     def test_near_a_house_is_near_its_walls(self):
         """The beggar sat below the wall of the inn, 14 m from its middle"""

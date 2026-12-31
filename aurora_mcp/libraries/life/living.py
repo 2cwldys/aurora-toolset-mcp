@@ -144,9 +144,15 @@ def rooms_said(part, act, every):
     return [n for n in own or part.wish.rooms if n in every]
 
 
-def at_shore(plan, area, ground):
+def its_shore(plan, area, acts):
+    """Where land and water meet, as they mean it: "by the river" is no edge of the lake that lies in the same area"""
+    river = next((words for act in acts if act for words in (act.what, *act.stations) if doing.RIVER.match(words)), "")
+    return plan.shore(area, river) if river else plan.shore(area)
+
+
+def at_shore(plan, area, ground, act=None):
     """[the shore nearest to the middle where somebody can stand]: at a steep bank, or under a pier, nobody can"""
-    shore = plan.shore(area)
+    shore = its_shore(plan, area, (act,))
     return [spot for spot in shore if ground is not None and any(ground.free(spot[0] + a, spot[1] + b) for a in range(-4, 5, 2) for b in range(-4, 5, 2))][:1] or shore[:1]
 
 
@@ -193,6 +199,8 @@ def where(plan, area, ground, parts, acts, things, gate=None, known=()):
             own = at(*spot[:2]) if spot else next((n for n, (_, kind) in rooms.items() if kind and re.search(rf"\b(?:in|at|inside|by|behind|around|from) the {re.escape(kind)}\b", part.wish.who.lower())), None)  # "a cook, busy in the kitchen"
             if own is None and act and re.fullmatch(r"exits?", act.what or ""):
                 own = next((n for _, x, y, _ in known if (n := at(x, y)) is not None), None)
+            if own is None and act and doing.shore(act.what, named):  # a lake in a cave
+                own = next((n for x, y in its_shore(plan, area, (act,)) for a, b in ((-1, -1), (1, -1), (-1, 1), (1, 1)) if (n := at(x + a, y + b)) is not None), None)
             better = max(every, key=lambda n: (worth(n, part, act), n == most, len(every[n])))
             out.append(every[own if own is not None else better if round(worth(better, part, act) - worth(most, part, act), 2) >= 0.9 else most])  # a fireplace beside the king is no stove
         return with_others(out, parts, acts)
@@ -205,7 +213,7 @@ def where(plan, area, ground, parts, acts, things, gate=None, known=()):
             continue
         spots = [spot for words in (*(act.stations if act else ()), act.what if act else "", act.to if act else "") if words and not doing.shore(words, named) for name, *spot in named if whereto.fits(words, name)]
         if act and any(doing.shore(words, named) for words in (*act.stations, act.what)):
-            spots += at_shore(plan, area, ground)  # who mends a net at the water has no use for the smith's anvil
+            spots += at_shore(plan, area, ground, act)  # who mends a net at the water has no use for the smith's anvil
         if act and any(doing.wooded(words, named) for words in (*act.stations, act.what)):
             spots += at_trees(plan, area, ground)
         roles = dict.fromkeys(roles_for(part, act) if not spots else ())
@@ -215,7 +223,7 @@ def where(plan, area, ground, parts, acts, things, gate=None, known=()):
         if not spots and any(re.search(company.DOOR, words) for words in (*(act.stations if act else ()), act.what if act else "")):
             spots = [door[1:] for door in named if door[1:] in [spot_of(one) for one in load_gff(plan.drv.check.kept[f"{area}.git"])[0].get("Door List", ())]][:1]
         if not spots and act and (re.fullmatch(doing.WATER, act.what or "") or act.do == "work" and not act.what and re.search(doing.AT_WATER, f"{part.title} {part.wish.who}", re.I)):
-            spots = at_shore(plan, area, ground)
+            spots = at_shore(plan, area, ground, act)
         spots = [*part.wish.spots, *spots] or [other for other in out if isinstance(other, tuple) and other[:2] != (gate or ())[:2]][:1] or [(thing.x, thing.y) for thing in things if thing.role in ("campfire", "fountain", "statue", "bench")][:1] or [middle(ground, goal) or plan.entry(area)[1:3]]
         out.append(tuple(spots[0]) if len(spots) == 1 or not (act and act.stations) else tuple(map(tuple, spots)))
     out, tiles = with_others(out, parts, acts), []
@@ -297,7 +305,7 @@ def located(plan, area, parts, acts, apart=(), taken=()):
             talks = part.does.talks or act is not None and act.do == "talk"
             for spot in part.wish.spots or (None,):
                 crowd.append(company.Someone(part.trade, act, 1 if part.wish.spots else many, part.title, part.does.huddle, talks, spot, sits_low(part, land.set.interior, in_rooms[n]), "" if act is None else errand(part), row=part.does.row, circle=part.does.circle, beast=doing.is_beast(part.wish.who)))
-        found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, land.set.interior, plan.shore(area), gate, known, halls, plan.woods(area) if any(re.search(doing.WOODS, f"the {words}") for act in acts if act for words in (act.what, *act.stations)) else ())
+        found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, land.set.interior, its_shore(plan, area, acts), gate, known, halls, plan.woods(area) if any(re.search(doing.WOODS, f"the {words}") for act in acts if act for words in (act.what, *act.stations)) else ())
         notes += said
         for n, _ in those:
             some = max(1, len(parts[n].wish.spots))

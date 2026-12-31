@@ -146,10 +146,12 @@ GESTURES = {"*bows*": rf"bow(?:s|ing)?(?=\s+(?:to|before|deeply|low|down)\b)(?:\
             "*howls*": r"howl(?:s|ing)?(?: at the moon)?", "*growls*": r"(?:growl|snarl)(?:s|ing)?|(?:fight|squabbl|quarrel|bicker)(?:e?s|ing|e)? over (?:an?|the|some) [\w'-]+(?: of [\w'-]+)?", "*barks*": r"bark(?:s|ing)?", "*bleats*": r"bleat(?:s|ing)?", "*moos*": r"moo(?:s|ing)?", "*neighs*": r"neigh(?:s|ing)?|whinn(?:y|ies|ying)", "*clucks*": r"cluck(?:s|ing)?", "*meows*": r"(?:meow|miaow|mew)(?:s|ing)?",
             "*purrs*": r"purr(?:s|ing)?", "*scratches the head*": r"scratch(?:es|ing) (?:his|her|their|its) (?:heads?|chins?|beards?|necks?|ears?)", "*thinks*": rf"(?:think|ponder|brood)(?:s|ing){ENDS}(?: (?:about|over) (?:the|his|her|an?) [\w'-]+)?",
             "*nods*": rf"nod(?:s|ding)(?! off){WHOM}", "*shrugs*": r"shrug(?:s|ging)?(?: (?:his|her|their) shoulders)?", "*smokes a pipe*": r"smok(?:es|ing) (?:an?|his|her|their) (?:[\w'-]+ )?pipes?", "*{}*": r"points?(?= (?:at|to|towards?)\b) (?:at|to|towards?) (?:(?:the|an?|his|her|their) )?[\w'-]+", "*stretches*": r"stretch(?:es|ing)(?! (?:from|along|to)\b)"}
-WATER = r"(?:piers?|docks?|quays?(?:ide)?|whar(?:f|fs|ves)|jett(?:y|ies)|shores?|harbou?r|water(?:front|side)?)(?:['’]?s edge)?"  # the edge of the water, where a tile shows them and no thing has that name
+WATER = r"(?:piers?|docks?|quays?(?:ide)?|whar(?:f|fs|ves)|jett(?:y|ies)|shores?|harbou?r|water(?:front|side)?|(?:ponds?|lakes?|rivers?|streams?|brooks?|creeks?|seas?|ocean)(?: ?(?:side|banks?|shores?)\b)?(?!\s+(?:air|breeze|wind|chest|captain)))(?:['’]?s edge)?"  # the edge of the water, where a tile shows them and no thing has that name
 AT_WATER = r"fisher|sailor|angler|ferrym[ae]n"  # who works there, if nobody says where
 WOODS = r"(?:(?:woods?|forests?|trees)(?:['’]?s)? edge|tree[- ]?line|(?<=the )(?:woods?|forests?|trees)|woodlands?|thickets?|undergrowth)"  # where the trees begin, which a tile shows. "Wood" alone is what somebody chops
-EDGE = re.compile(r"\bthe (?:very )?(?:edge|fringe|border|rim)s? of (?:the|an?) (?P<of>[\w'’-]+)", re.I)
+RIVER = re.compile(r"(?:river|stream|brook|creek)", re.I)  # an area with a lake as well has two kinds of shore
+EDGE = re.compile(r"\bthe (?:very )?(?:edge|fringe|border|rim|bank|shore)s? of (?:the|an?) (?P<of>[\w'’-]+)", re.I)
+FISHES = re.compile(r"\b(?P<does>fish(?:es|ing)?(?: for [\w'-]+)?|angl(?:es?|ing)) in (?=(?:the|an?) )", re.I)  # nobody stands in the pond for that
 
 
 @functools.cache
@@ -164,6 +166,7 @@ INTO = re.compile(r"\b(?P<looks>(?:gaz|star)(?:es?|ing)(?: \w+ly)?) into (?=(?:t
 
 def with_its_edge(text):
     """ "The edge of the wood" said as "the wood's edge", which is one place and has its name in front, and "among the trees" as "in the trees" """
+    text = FISHES.sub(lambda hit: f"{hit['does']} at ", text)
     return re.sub(r"\b(?:among|amongst|between) (?=the (?:trees|bushes)\b)", "in ", EDGE.sub(lambda hit: f"the {hit['of']}'s edge", text), flags=re.I)
 
 
