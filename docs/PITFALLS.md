@@ -4617,6 +4617,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   for a hill gets a clearing for it, and a single house stands on top. In the three oldest countries, Rural, Rural Winter and Tropical, each slope is a cliff, but one with a road on it leads up. That was missed at first, for
   only slopes without a road were measured: ask the walk map for each kind of tile before a page says that a tileset can't do it. Tests: `test_a_hill_is_climbed_and_the_tower_stands_on_it`,
   `test_a_house_that_comes_after_the_plan_stands_on_the_hill_as_well`.
+- **"Two farmers stand before the stage", and one was behind it** (`life/company.py`: `at_target`): a thing that is found by its name is a target without a front. For one person "before" was south of it then, and several stood all
+  around. A stage gets its front back for "before" and "in front of". They stand along all of its width now, and not in one line behind each other, and the last of a crowd no longer look away from it, as somebody on the stage
+  does. Test: `test_who_stands_before_the_stage_is_in_front_of_it`.
 - **Grass came up through the boards of the stage** (`things/workshop.py`: `above_grass`; `onground.py`: `blades`): the game draws grass on the ground whatever stands there, and no preview shows it. How high it grows is in the
   `.set` file under `[GRASS]`: 1.2 m in Rural, 1.5 m in Tropical, 0.5 m in Early Winter 2. A stage on grass is 10 cm higher than that now, unless its height was said. Tests: `test_a_stage_on_a_meadow_is_higher_than_its_grass`,
   `test_how_high_the_grass_of_a_land_grows`.
