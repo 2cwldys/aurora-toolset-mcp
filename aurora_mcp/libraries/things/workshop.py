@@ -200,7 +200,7 @@ def all_made(rows, tools):
 def lines(words):
     """What a plan or a furnished room left over, "a star chart in room 2", if there is a shape for all that it says. The answer said that nobody knows such words, and make_thing did"""
     words = " ".join(str(words).split())
-    text = re.sub(r"\s+in (?:room \d+|the [\w'’ -]+)$", "", words, flags=re.I)
+    text = re.sub(r"\s+(?:in (?:room \d+|the [\w'’ -]+)|at \d+, \d+ facing \w+)$", "", words, flags=re.I)
     one = naming.how_many(text, maker.spread)[1]
     try:
         some = maker.spread(one) or [one]  # "a pearl on a pedestal" is two shapes

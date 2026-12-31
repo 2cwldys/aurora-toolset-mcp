@@ -4499,3 +4499,27 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   its back, so it turned that side around. A sheet that faces down is looked at from below now before it is turned. Test: `test_the_lower_side_of_an_awning_stays_down`.
 - **A bucket of water was made of water** (`filled.py`): the word behind "of" tells a material, so it did for what is in a vessel, too. In a wish "a bucket of water" was a lake, of "a bowl of soup" the soup was left over, and "a basket
   with apples" were two things. A vessel and its contents are one thing now, with a surface or a heap in it. What somebody carries, stirs or drinks stays theirs. Test: `test_filled.py`.
+- **"Has more: 2 nets" and "NO ROOM was left for 2 nets" in one answer** (`placed.left_over`): of four nets two had found a place. What is left over says "2 more nets" now if some of them stand there. Test:
+  `test_what_is_left_over_says_whether_some_stand_there`.
+- **"A statue of an eagle" was any statue, and the check said "there"** (`statuary.py`). The plain statue of the game is a man with a shield, and only its name said eagle. The game has a dragon, a wyvern, a
+  sphinx, a bat, a skull, a gargoyle, a demon, a dwarf and a wizard of stone, and nobody took them. furnish takes the one that shows it now, and a smaller one if the first finds no room (the dragon is 13 x 10 m).
+  If there is none, it says so, with what comes near it. The check looks at the blueprint, too. Who shall be a founder or a saint may still be any man. Tests: `test_statuary.py`.
+- **A size by comparison lost the space before it** (`maker.in_meters`): "a statue as big as a house" became "a statue6 m high", which nobody knew, so the wish got a statue and a house. A figure that nobody named
+  is a king, and the answer says that now. Tests: `test_a_statue_as_big_as_a_house_is_one`, `test_what_stands_before_something_is_not_that`.
+- **"A gorge with a broken bridge" got a whole one** (`gorges.broken_down`): the word before "bridge" was read by nobody, so one walked across, and the check of the wish said "there". The deck is taken out now, the road
+  ends at the rim, and a stump stands on each side, 3 m back from the edge: at 2 m it sank over the rim in the forest. What lies beyond can't be reached on foot then, which is no fault: `jobs.on_foot` says that every
+  room can be reached "from its own side". Tests: `test_a_broken_bridge_leads_nowhere`.
+- **"A hall 20 m long" was as long as the plan liked** (`rooms/measures.py`): nobody read the size, and "wide" in "a tavern 30 m wide" made a wide area of 18 x 18 tiles. "A 40 m long hall" were forty halls, for the first
+  number of a room counted it. A size goes into the plan now as corners, 10 m each, and the answer and the check of the wish say what became of it: 15 m become 20, walls have one height, and a passage is as long as its
+  rooms lie apart. A pattern that takes "are" off the end of words needs `\b` before it: "a square 40 m wide" lost its last three letters. Tests: `test_measures.py`.
+- **"A palace gate with two guards" was a door with guards for a pattern** (`doors/doorheard.py`): what goes on behind "with" was taken for a part of the door, up to the next comma, so nobody made the guards. People and
+  things that stand by themselves (`STAND_THERE`) end the door now, but "with two bolts" and "with a lion's head" stay its own. Tests: `test_who_stands_at_a_gate_is_no_part_of_it`.
+- **"By the path" and "in the water" were heard by nobody** (`rooms/onground.py`): the thing stood anywhere, or `furnish` said that there is no room called "the river". The ground of an area knows its roads and
+  streams as edges of tiles and its lakes as corners, so a place is measured from there now, and so is the check. The lakes of the game and the rivers as wide as one are too deep to stand in: then the thing stands at the
+  shore, the answer says so, and the check of the wish says "wrong". Two things that go to one spot need two spots a little apart, else the second is taken for the first. Tests: `test_onground.py`.
+- **"The third is empty" was furnished like the others** (`rooms/emptied.py`): it says nothing by itself, only behind the sentence that counts the cells. It goes to the rooms of the first call as "the third cell is
+  empty", and the check looks whether anything but lights stands there. Tests: `test_one_of_them_is_empty`, `test_it_stays_empty_and_the_check_looks`.
+- **A word of the ground inside another word** (`villages/homes.py`, `rooms/fittings.py`, `rooms/sites.py`): "a bucket of water" was a lake, "a temple gate" a temple, "a city street" nothing, and "a lake in a forest" lay
+  in the tileset Forest, which has a pit instead of water. Tests: `test_the_ground_and_what_is_none`, `test_a_lake_in_a_forest_has_water`.
+- **Somebody "in the Stone Lion Inn" was put into the village around it** (`rooms/sites.py`): the inn has its area, but where people are was only read from sentences that begin with a place. Tests:
+  `test_who_is_in_a_house_with_a_name_is_put_into_it`.

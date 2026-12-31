@@ -1,5 +1,6 @@
 """Tests of a gorge or a river that cuts the land in two, on pretend lands: neither the game nor the toolset is needed"""
 import itertools
+import math
 import random
 import re
 import sys
@@ -90,6 +91,25 @@ class Gorges(unittest.TestCase):
                 self.assertEqual(sum(to in beyond for one, tos in rows.items() if one not in beyond for to in tos.split(", ")), 1, told)  # from one end of it to the other
                 for number_, tiles in plan.shaped.rooms.items():
                     self.assertTrue(any((x // 10, y // 10) in tiles for x, y in here), (number_, told))
+
+    def test_a_broken_bridge_leads_nowhere(self):
+        """A whole one stood there. What is left of it stands at both rims now, looks over the gorge, and is made by make_thing"""
+        for words, base in (("a deep gorge with a broken bridge, a camp, on the other side a tower", "tgorge"), ("a collapsed old bridge over a river, a camp", "triver")):
+            plan, area, told = self.planned(words, base=base)
+            self.assertRegex(told, r"The bridge over it is broken.*Nobody can walk there from this side")
+            self.assertIn("Every room can be reached on foot from its own side.", told)
+            self.assertNotIn("with a bridge at", told)
+            left = re.findall(r"a broken bridge 3 m wide and 6 m deep at (\d+), (\d+) facing (\w+)", told)
+            self.assertEqual(len(left), 2, told)
+            (x, y, way), (x2, y2, back) = [(int(a), int(b), c) for a, b, c in left]
+            self.assertEqual({way, back} in ({"north", "south"}, {"east", "west"}), True)
+            on_foot = self.walked(plan, area, (x, y))
+            near = lambda a, b: any(math.dist(spot, (a, b)) < 6 for spot in on_foot)
+            self.assertTrue(near(x, y))
+            self.assertFalse(near(x2, y2), "somebody gets across")
+            land = plan.land(area)
+            self.assertTrue(all(land.fits(*tile) for tile in land.tiles()))
+        self.assertNotIn("broken", self.planned(CAMP)[2])
 
     def test_a_bridge_of_two_ends_is_one(self):
         """Over a small lake of the forest a bridge has no middle, and "at the bridge" found nothing"""

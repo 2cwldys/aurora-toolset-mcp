@@ -8,12 +8,15 @@ import furniture
 import housing
 import interiors
 import leftright
+import measures
 import naming
+import onground
 import palette
 import plans
 import roomsense
 import rooms
 import ships
+import statuary
 from creatures import called
 from demands import MISSING, THERE, WRONG, Demand
 from shelf import bench
@@ -31,7 +34,7 @@ SHOWS = re.compile(r"(?:of|showing|depicting)\s", re.I)
 SITS_BEHIND = re.compile(r"\bbehind\s+(?P<thing>an?\s+(?:(?!(?:and|of|with|or)\b)[a-z-]+\s+){0,2}(?:tables?|desks?))\b", re.I)
 TURNED = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)\s*(?P<at>(?:{furniture.NEXT_TO}|on|upon|beside|next to|near|close to|around|behind|in front of|before|under|above|over)\s+(?:the|an?|his|her|its|their)\s+(?P<what>(?:[a-z'’-]+\s+)?[\w'’-]+))\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "Above the fireplace hangs a portrait"
 FOUGHT_OVER = re.compile(r"\b(?:fight|squabbl|quarrel|bicker)(?:e?s|ing|e)?\s+over\s+$", re.I)  # "two beggars quarrel over a loaf": it belongs to what they do
-STRUNG = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)(?P<at>{housing.BETWEEN.pattern}|{housing.BEFORE.pattern})\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "Between the houses hang garlands"
+STRUNG = re.compile(rf"(?:^|[.;,:!?\n]|\b(?:and|while|but)\b)(?P<at>{housing.BETWEEN.pattern}|{housing.BEFORE.pattern}|{onground.bare(onground.BY)}|{onground.bare(onground.IN)})\s*,?\s+(?:there\s+)?{furniture.AT_REST}\s+{furniture.LISTED}", re.I)  # "Between the houses hang garlands"
 APART = {"on": 1.8, "upon": 1.8, "under": 2.5, "above": 2.5, "over": 2.5}  # meters. All else is near when it is
 NEAR = 5
 EATEN = r"stew|steak|soup|chicken|turkey|vegetables|sausages?|ham|fish"  # a plate with stew is called a plate, but there is food on it
@@ -102,19 +105,19 @@ def hears(wish, so_far=()):
             taken.append((start, hit.end()))
     for hit in rooms.KINDS.finditer(wish.lower()):
         after = wish[hit.end():].lower()
-        if not free(*hit.span()) or re.match(r"['’-]", after) or demands.NAMES_A_THING.match(after) or after[:1] == " " and any(start == 1 for start, _, _ in furniture.spans(after)):  # "a kitchen table" is no room
+        if not free(*hit.span()) or re.match(r"['’-]|\s+gates?\b(?!\s+(?:room|house)\b)", after) or demands.NAMES_A_THING.match(after) or after[:1] == " " and any(start == 1 for start, _, _ in furniture.spans(after)):  # "a kitchen table" is no room
             continue
         start = demands.whole(wish, hit.start())
         words = wish[start:hit.end()]
-        out.append(Demand(words, "room", demands.number(words, hit[0]), start=start, how=f'furnish(area="AREA", what="{words}")'))
+        out.append(Demand(words, "room", demands.number(measures.unsized(words), hit[0]), start=start, how=f'furnish(area="AREA", what="{words}")'))
         taken.append((start, hit.end()))
     for hit in HALLS.finditer(wish):  # "the hall of the chief", "his chamber": what it is for nobody knows, but it has a name
         if free(*hit.span("words")) and roomsense.WHERE_THEY.match(wish, hit.end()):  # what it is for says who sleeps there
-            out.append(Demand(hit["words"], "room", demands.number(hit["words"], "x"), start=hit.start("words"), how='furnish(area="AREA", what="a bedroom")'))
+            out.append(Demand(hit["words"], "room", demands.number(measures.unsized(hit["words"]), "x"), start=hit.start("words"), how='furnish(area="AREA", what="a bedroom")'))
             taken.append(hit.span("words"))
         elif free(*hit.span("words")) and roomsense.name_in(hit["words"]):
             words = hit["words"] + (roomsense.BEHIND_IT.match(wish, hit.end()) or [""])[0]
-            out.append(Demand(words, "room", demands.number(words, "x"), start=hit.start("words"), how=f'furnish(area="AREA", what="{words}")'))
+            out.append(Demand(words, "room", demands.number(measures.unsized(words), "x"), start=hit.start("words"), how=f'furnish(area="AREA", what="{words}")'))
             taken.append((hit.start("words"), hit.start("words") + len(words)))
     folk = [one for one in so_far if one.kind == "person" and one.many]
     held = [hit.span() for hit in furniture.books_held(wish) if hit["holds"] and folk or any(one.end <= hit.start() and not re.search(r"[.;:!?\n]", wish[one.end:hit.start()]) for one in folk)]  # they are read, see life/doing.py
@@ -144,10 +147,10 @@ def hears(wish, so_far=()):
         place = AT.match(wish, end)
         place = None if place and (HIM.match(place[2]) or furniture.part_of(place[0]) in ("left", "right")) else place  # who "him" is, a sentence before said
         what = words if not place else re.sub(r"\s+in\s+an?\s+(?:wide\s+|half\s+)?(?:circle|ring)(?=\s)", "", wish[begin:place.end()], flags=re.I)
-        hung = None if no else housing.BEFORE.match(wish, end) or None if place else housing.BETWEEN.match(wish, end) or housing.BEFORE.match(wish, end) or STRUNG.search(wish[:begin])
+        hung = None if no else housing.BEFORE.match(wish, end) or None if place else housing.BETWEEN.match(wish, end) or housing.BEFORE.match(wish, end) or onground.BY.match(wish, end) or onground.IN.match(wish, end) or STRUNG.search(wish[:begin])
         if hung:  # "lanterns hang between the houses"
             its = hung[0] if hung.start() == end else hung["at"]
-            shift = re.search(r"(?:in )?between|from house|before|in front of|outside|at the door", its, re.I).start()
+            shift = by.start("how") if (by := onground.BY.match(its) or onground.IN.match(its)) else re.search(r"(?:in )?between|from house|before|in front of|outside|at the door", its, re.I).start()
             where, begins = its[shift:], (hung.start() if hung.start() == end else hung.start("at")) + shift
             how = f'furnish(area="AREA", what="{words} {where[0].lower()}{where[1:]}")'
             out += [Demand(words, "thing", demands.number(words, wish[start:end].lower()), start=begin, how=f'{how}\nfurnish(area="AREA", what="{words}")\nmake_thing(what="{words}", area="AREA")'), Demand(where, "thing", about=words, start=begins, how=how)]
@@ -319,11 +322,19 @@ def thing_checked(demand, plan, files, areas):
         whom, _, jug = re.sub(r"^\w+\s+", "", demand.words.lower()).partition(" with ")
         beside = items_like(jug) if jug else None  # furnish sets a pot beside the statue of a woman
         whom, jug = ({word for word in says(some) if word not in ("the", "a", "an")} for some in (whom, jug))
+        plain = [item for item in those if statuary.only_by_name(item.entry, f"{demand.about} {demand.words}")]
+        if plain and len(plain) == len(those):  # any statue had been that of an eagle, if only its name said so
+            return WRONG, f"it is a statue of the game that is one {demand.words} only by its name"
+        those = [item for item in those if item not in plain]
         return (THERE, "") if any(whom <= says(item.words) and (jug <= says(item.words) or beside and any(beside(other) for _, other in items)) for item in those) else (WRONG, "its name does not say so") if those else (MISSING, f"no {demand.about} there")
     if demand.about:
         place = None if furniture.part_of(demand.words) in ("left", "right") else AT.match(f" {demand.words}")  # nothing in the files is called "the right"
-        its = items_like(demand.about)
+        like = items_like(demand.about)
+        its = like and (lambda item: like(item) and not statuary.only_by_name(item.entry, demand.about))
         its_spots = next((spots for said, spots in ((housing.BETWEEN, housing.between_houses), (housing.BEFORE, housing.before_houses)) if said.fullmatch(demand.words)), None)
+        if its and (onground.BY.fullmatch(demand.words) or onground.IN.fullmatch(demand.words)):
+            those = [near for area, item in items if its(item) and f"{area}.are" in files and (near := onground.lies_by(plan, area, demand.words, *item.at)) is not None]
+            return (THERE, "") if any(those) else (WRONG, "it stands somewhere else") if those else None
         if its and its_spots:
             open_air = [area for area in areas if f"{area}.are" in files and not plan.tileset(area).interior]
             spots = [(area, spot) for area in open_air for spot in its_spots(plan, area)]
@@ -346,14 +357,15 @@ def thing_checked(demand, plan, files, areas):
         return (THERE, "") if good else (WRONG, "it stands somewhere else")
     wanted = demands.LEAVE_OUT.sub("", re.sub(r"^(?:no|without(?: any)?)\s+", "", demand.words, flags=re.I))
     its = items_like(wanted)
-    have = sum("FirstName" not in entry and "Floor" not in entry for _, entry in demands.meant(wanted, files, areas)) if its else 0  # a well can be a part of the ground, which others know
+    there = [entry for _, entry in demands.meant(wanted, files, areas) if "FirstName" not in entry and "Floor" not in entry] if its else []  # a well can be a part of the ground, which others know
+    have = sum(not statuary.only_by_name(entry, wanted) for entry in there)
     if demand.many == 0:
         return (WRONG, f"{have} still there") if have else (THERE, "")
     if have >= demand.many:
         return THERE, ""
     if any(plan.tileset(area).interior and any(its_name(roomsense.ready(plan.land(area), tiles), wanted) for tiles in roomsense.found(plan.land(area)).values()) for area in areas):
         return None  # a ready-made room may hold it: that is a part of its tile, and no file lists it
-    return MISSING, f"only {have} of {demand.many}" if have else "nothing there is one"
+    return MISSING, f"only {have} of {demand.many}" if have else "nothing there is one" if not there else "a statue is there, and it shows somebody else"
 
 
 def lies_in(item, part, plan, area):
@@ -385,5 +397,6 @@ def checks(demand, files, areas):
     areas = [area for area in areas if f"{area}.are" in files and f"{area}.git" in files]
     if not areas:
         return MISSING, "there is no area yet"
+    demand = demand._replace(words=measures.unsized(demand.words)) if demand.kind != "thing" else demand  # how large it is, measures.checks says
     plan = plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
     return area_checked(demand, plan, areas) if demand.kind == "area" else room_checked(demand, plan, files, areas) if demand.kind == "room" else thing_checked(demand, plan, files, areas)

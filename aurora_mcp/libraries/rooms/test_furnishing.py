@@ -615,7 +615,13 @@ class Furnishing(unittest.TestCase):
         self.assertEqual([furniture.some_of(word) for word in ("trophy", "bench", "box", "tray", "stairs", "weapon rack", "dish")], ["trophies", "benches", "boxes", "trays", "stairs", "weapon racks", "dishes"])
         things = [SimpleNamespace(role=role) for role in ("dummy", "dummy", "torch=wall", "torch=wall", "bed", "plate")]
         self.assertEqual(placed.in_words(things), "2 dummies, 2 torches, 1 bed")
-        self.assertRegex(self.hall("a tavern with 60 tables")[3], r"NO ROOM was left for \d\d tables\. Spots")
+        self.assertRegex(self.hall("a tavern with 60 tables")[3], r"NO ROOM was left for \d\d more tables\. Spots")
+
+    def test_what_is_left_over_says_whether_some_stand_there(self):
+        """"Has more: 2 nets" and "NO ROOM was left for 2 nets" were one answer"""
+        made = SimpleNamespace(new=[SimpleNamespace(role="net")] * 2 + [SimpleNamespace(role="pillar=x3_plc_pillar2")], missing=[("net", 2, ""), ("throne", 1, ""), ("pillar=x3_plc_pillar2", 8, "")], tight=["pillar=x3_plc_pillar2"], cut=[])
+        self.assertEqual(placed.left_over(made), "2 more nets, 1 throne, 8 more pillars")
+        self.assertIn("past the pillar: a part", housing.barred(made)[0])  # no file name: nobody knows it by that
 
     def test_the_tables_of_the_tileset_get_seats(self):
         flat = lambda x1, y1, x2, y2, z: [("wood", [(x1, y1, z), (x2, y1, z), (x2, y2, z)]), ("wood", [(x1, y1, z), (x2, y2, z), (x1, y2, z)])]

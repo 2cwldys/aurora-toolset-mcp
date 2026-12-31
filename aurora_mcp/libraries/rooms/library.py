@@ -1,12 +1,14 @@
 """Rooms: what this library brings along. It has no tool of its own: new_area, shape_terrain and furnish ask it. rooms.py draws the plan of caves, castles and houses from words, insides.py knows what
 lies behind which door, interiors.py holds a recipe for each kind of room, one more is one more function there"""
 import demands
+import emptied
 import fittings
 import flooding
 import housing
 import insides
 import interiors
 import jobs
+import measures
 import rooms
 import ships
 import signs
@@ -24,7 +26,7 @@ PLANNERS.append(Planner(rooms.plan, lambda words, tileset: rooms.Wish(words, til
                         interiors.kind_of, interiors.recipe_of, housing.stands))
 jobs.MORE.append(ships.launched)
 demands.WHOLE.append(signs.hears)
-demands.HEARS += [fittings.hears, sites.hears, sites.aside]
+demands.HEARS += [fittings.hears, sites.hears, sites.aside, measures.hears, emptied.hears]
 demands.PLACED[:0] = [sites.settles, flooding.settles, wherein.settles]  # before all who want to know in which place somebody is
 demands.MEANT += [fittings.meant_by, ships.meant_by]
-demands.CHECKS += [flooding.checks, wherein.checks, fittings.checks, ships.checks, sites.checks, signs.checks]
+demands.CHECKS += [flooding.checks, wherein.checks, measures.checks, emptied.checks, fittings.checks, ships.checks, sites.checks, signs.checks]

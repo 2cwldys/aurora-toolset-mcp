@@ -8,11 +8,13 @@ from typing import NamedTuple
 import colortext
 import creatures
 import demands
+import emptied
 import flooding
 import furniture
 import insides
 import interiors
 import leftright
+import measures
 import moods
 import naming
 import plans
@@ -145,7 +147,7 @@ def flowing(wish, end):
 
 def titled(words):
     """How a place is called: "the gate of a castle" -> "Castle Gate" """
-    words = PART_OF.sub(lambda hit: f"{hit['whole']} {hit['part']}", words)
+    words = PART_OF.sub(lambda hit: f"{hit['whole']} {hit['part']}", measures.unsized(words))  # no hall is called "M Long Hall"
     words = re.sub(rf"^(?:{demands.FIRST}\s+)+", "", words.strip(), flags=re.I)
     while len(words) > MOST and (of := re.match(r"(.*?\bof\s+)(?:(?:the|an?)\s+)?\S+\s+(\S.*)", words)):  # "Lair of an Ancient Green Dragon" -> "Lair of the Green Dragon", never "of an Ancient .."
         words = f"{of[1]}the {of[2]}"
@@ -175,7 +177,7 @@ def hears(wish, so_far=()):
             one.end == hit.end("what") if one.kind in ("person", "thing", "looks") else one.kind and one.start < hit.end("what") and one.end > hit.start("what") for one in so_far):  # "a smuggler ship's hold" is no smuggler, but "The entrance with a cart" is heard already
         out.append(Demand(hit["what"], "area", start=hit.start("what")))
     for hit in CHAMBERS.finditer(wish):
-        if all(hit.end() <= a or hit.start() >= b for a, b in taken) and not KNOWN.search(wish[:hit.start()]):
+        if all(hit.end() <= a or hit.start() >= b or (a, b) == hit.span() for a, b in taken) and not KNOWN.search(wish[:hit.start()]):  # the same words are its own of the round before
             out.append(Demand(hit[0], "room", demands.number(hit["many"], "x"), start=hit.start()))
     return out
 
@@ -505,6 +507,9 @@ def belongs(wish, those):
         if WITHIN.match(wish, begin) and (site := next((one for one in reversed(those) if one.start < begin and not one.outside and one is not main and not one.level), None)):
             spans.append((begin, end, site.name))
             continue
+        if not hit and not main.level and (site := next((one for one in those if one is not main and not one.outside and begin < one.start < end and re.search(r"\b(?i:in|inside|within|at)\s+(?:[Tt]he\s+)?$", wish[:one.start + len(re.match(r"(?:[Tt]he\s+)?", wish[one.start:])[0])]) and re.match(r"(?:[Tt]he\s+)?[A-Z]", wish[one.start:])), None)):
+            spans.append((begin, end, site.name))  # "A bard sings in the Stone Lion Inn": he was put into the village
+            continue
         named = hit and not hit["out"] and any(hit["what"].lower().split()[-1] in one.words.lower().split() for one in those)
         if not (hit and hit["out"]) and not named and not main.level and (site := next((one for one in those if one is not main and not one.outside and re.search(rf"\b(?:in|inside|within|(?<!front )of)\s+(?:the|this|that)\s+(?:[\w'’-]+\s+)?{re.escape(one.words.split()[-1])}\b", wish[begin:end], re.I) and one.end < begin), None)):
             spans.append((begin, end, site.name))  # "In the deeper part of the cave a girl is tied to a post"
@@ -568,6 +573,8 @@ def told(wish, site, mine):
             continue
         known.append(one.words)
         end, words = one.end, one.words
+        if (size := measures.behind(wish, end))[0]:
+            words, end = words + size[0], size[1]
         if not site.outside and one.kind == "room" and (side := side_of(wish, one)):  # "On the left is a chamber with nets": the plan puts it there
             words, end = f"{words} on the {side[0].lower()}", max(end, side[2])
         if (lives := roomsense.WHERE_THEY.match(wish, end)) and not site.outside:  # "the small room where the teacher sleeps": what it is for tells what stands in it
@@ -593,6 +600,7 @@ def told(wish, site, mine):
         upto, words = end, SIDE_FIRST.sub(lambda hit: f"{hit['what']} {hit['side'].lower()}", words.strip())
         known += [other.words for other in those if one.start < other.start < end]
         out.append(re.sub(r"^(?:the|his|her|its|their)\s+", lambda hit: "an " if words[hit.end():hit.end() + 1].lower() in "aeiou" else "a ", re.sub(r"^one\s+", "a ", words, flags=re.I), flags=re.I))
+        out += emptied.told(wish, mine, one)
     return ", ".join(out)
 
 
@@ -650,6 +658,8 @@ def call(wish, site, mine, doors=()):
     what = "" if not site.outside and is_its_rooms(site.words, has) else "" if site.outside and has and site.words.lower().split()[-1] not in ("sea", "lake", "river", "ocean", "water") and not DRAWN.search(site.words) else re.sub(rf"^(?:(?:the|an?)\s+)?", lambda hit: hit[0].lower().replace("the", "a") or ("an " if site.words[0].lower() in "aeiou" else "a "), site.words, flags=re.I)
     if site.of and not site.level and not has:
         what = "a storage room" if re.search(r"\bcellar$", site.words, re.I) else "a courtroom" if re.search(r"\bcourt ?room$", site.words, re.I) else site.words if re.search(r"(?:rooms|chambers|cells|dormitories)$", site.words, re.I) and re.match(r"(?:two|three|four|five|six|seven|eight|nine|ten|twelve|\d+)\s", site.words, re.I) else ""  # "upstairs are four small bedrooms". What usually lies behind such a door is more than its name says, but a cellar became an infirmary and a laboratory
+    if what:  # "a hall 20 m long"
+        what += measures.behind(wish, site.end)[0]
     parts = [part for part in (what, has) if part]
     light = ", ".join(dict.fromkeys(re.sub(r"^(?:to\s+)?(?:hear|listen to)\s+", "", one.words, flags=re.I) for one in mine if one.kind == "mood" and is_mood(one, site.outside) and "darker" not in one.words and not re.fullmatch(r"(?:laugh|clap|cheer|applaud|giggle)s?|(?:bubbl|hammer|sing|chant)ing", one.words, re.I)))
     roof = insides.under_roof(site.name, site.name, "") if "> stairs" in site.of.lower() and not site.level and insides.ROOF.search(site.name) else ""  # up from a cave one comes into a barn, and into no other cave
@@ -675,6 +685,8 @@ def land_of(wish, site):
     land = lies and re.match(r"(?:the|an?|some)\s+(?:[\w'’-]+\s+){0,2}?" + insides.SKY.pattern, wish[lies.end():], re.I)
     if not land or not (there := insides.fitting(titled(land[0]), "", "")) or insides.roofed(there[0]):
         return ""
+    if there[0] == "ttf01" and re.search(r"\b(?:lakes?|ponds?|sea|pools?|rivers?|streams?|brooks?)$", site.words, re.I):
+        return ""  # the Forest has a pit instead of water and no stream, and the open country has trees as well
     if there[0] == "ttf01" and re.search(r"\b(?:snow\w*|winter\w*|icy|frozen)\b", wish, re.I):
         return "tts01"  # a wood in the snow
     own = insides.fitting(site.name, site.words, "")

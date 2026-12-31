@@ -6,11 +6,11 @@ call: make_person(who="a sailor in a blue robe who says \"Never trust a calm nig
 call: make_person(who="a sailor in a blue robe who says \"Who took my hat?\", sits at a table", area="Harbor Tavern")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 321, 2026-12-26, 8e3378b1: the tables that belong to the floor of a tileset's inn have seats of their own, and these count: the tavern gets fewer tables and stools besides
 accepted: after update 348, 2026-12-26, b88d093d: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 accepted: after update 359, 2026-12-27, 0e7f28f8: the bar of a tavern is called Bar in the game
 accepted: after update 647, 2026-12-30, d645cb8d: What is asked for takes no spot that cuts off a part of the room, so some of it stands elsewhere
 accepted: after update 647, 2026-12-30, 69476e90: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
+accepted: after update 673, 2026-12-30, b38bc6df: an answer says '3 more tables' if some of them stand there already
 ---
 said 1
   - Made and saved: harbortavern (Harbor Tavern), Keep, 8 x 8 tiles
@@ -19,7 +19,7 @@ said 1
   - 2: Tavern, about 3 x 2 tiles, middle at x 15, y 20, to 1
   - Exit 1 at tile (0, 4)
   - Doors: in 1 doorways
-  - Room 2 is furnished as a tavern, plain: 6 tables, 24 chairs, 1 bar, 5 stools, 3 kegs, 1 sideboard, 1 fireplace, 3 barrels, 1 lute, 5 trophies, 1 dartboard, 6 torches. NO ROOM was left for 3 tables. Spots: bar 22.4, 20; fireplace 15, 14.8; open floor 16 x 3 m around 13.8, 16.8
+  - Room 2 is furnished as a tavern, plain: 6 tables, 24 chairs, 1 bar, 5 stools, 3 kegs, 1 sideboard, 1 fireplace, 3 barrels, 1 lute, 5 trophies, 1 dartboard, 6 torches. NO ROOM was left for 3 more tables. Spots: bar 22.4, 20; fireplace 15, 14.8; open floor 16 x 3 m around 13.8, 16.8
   - In room 2, NO WAY that is broad enough is left to the chair at 14.4, 18.9 and the chair at 15.6, 18.9 and the chair at 14.4, 21.1 and 26 more. Fewer things, or another room, leave one
   - Every room can be reached on foot.
   - Players begin in Harbor Tavern at 5.0, 45.0, looking north

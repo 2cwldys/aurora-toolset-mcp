@@ -452,7 +452,8 @@ def asked(words, more=None):
 def pick(role, style, deal, number=None):
     """A blueprint and its scale for a role: the ones of the style, or what suits it most. number: always the same one for the same number. "gong=plc_gong" is that blueprint"""
     if "=" in role:
-        return role.partition("=")[2], 1.0
+        code, _, scale = role.partition("=")[2].partition("@")
+        return code, float(scale or 1)
     those = ROLES[role]
     codes = next((those[name] for name in (style, *LIKE.get(style, ())) if name in those), those["*"])
     code, _, scale = (codes[number % len(codes)] if number is not None else deal.choice(codes)).partition("@")
@@ -489,7 +490,9 @@ def ready_made(sentence, placeables=()):
     those, words = sorted(names_in(placeables) - set(VAGUE), key=lambda one: (len(one), one), reverse=True), head.split()
     for text in (head, " ".join(words[-1:])):
         if roles := spans(text):
-            return text[slice(*roles[-1][:2])]
+            its = text[slice(*roles[-1][:2])]
+            whose = roles[-1][2] in IMAGES and of_whom(low := sentence.lower(), at + len(its) if (at := low.find(its)) >= 0 else 0)
+            return its + whose[0].rstrip() if whose else its  # not any statue for that of a dragon
         if hit := next((name for name in those if re.search(rf"\b{re.escape(name)}s?$", text)), None):
             return hit
     last = one_of(words[-1]) if words else ""  # a logbook is a book

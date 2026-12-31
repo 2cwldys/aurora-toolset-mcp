@@ -10,13 +10,14 @@ from module_check import variables_of
 DOOR = re.compile(rf"\b{doorwords.DOOR}\b|\b(?:draw ?bridges?|rolling (?:stones?|boulders?)|(?:red|blue|green|black|white|heavy|velvet|silk) (?:[\w-]+ )?curtains? (?=(?:instead of|for|as) (?:an?|the) door))", re.I)
 ELSE = r"(?:door ?(?:way|step|man|men|keeper|bell|mat)s?|gate ?(?:house|keeper|way)s?)"
 REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over|around|facing|through|from|guards?|guarding|watch(?:es|ing)?|opens?|knocks? (?:at|on))\s+(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:[\w-]+\s+){0,2}$", re.I)  # "sits by the door" is about somebody
+STAND_THERE = r"(?:guards?|guardsm[ae]n|sentr(?:y|ies)|soldiers?|knights?|orcs?|goblins?|ogres?|trolls?|skeletons?|zombies|golems?|beggars?|priests?|monks?|statues?|torches|braziers?|lanterns|banners)\b(?!\s+(?:heads?|faces?|knockers?|handles?))"  # "a palace gate with two guards": they are no part of it
 # what goes on about the same door behind it: "an oak door, locked, and the innkeeper has the key"
 MORE = re.compile(rf"""\s*(?:,|;|\band\b|\bbut\b|,\s*(?:and|but))?\s*(?:
     (?:is\s+|are\s+)?(?:always\s+|firmly\s+)?(?:un)?(?:locked|barred|bolted|sealed|trapped)\b(?:\s+with\s+(?:an?\s+)?[\w-]+(?:\s+trap)?)?
   | (?:that|which)\s+(?:is|are|leads?|opens?|slides?|sinks?|rises?|falls?|says?|has|looks?|can|nobody|no\s+one|stands?)\b[^,.;!?\n]*?(?=\s*(?:,|\band\b|[.;!?\n]|$))
   | (?:to|of|into|at|between|in)\s+(?:the|an?|its)\s+[\w'-]+(?:\s+(?!(?:is|are|with|and|has|that|which|locked|in|on|at|of|an?|the|leads?|opens?)\b)[\w'-]+){{0,2}}
   | (?:is|are|becomes?|made)\s+(?:made\s+)?(?:of\s+|from\s+)?(?:an?\s+)?[^,.;!?\n]*?(?=\s*(?:,|\band\b|[.;!?\n]|$))
-  | (?<![,;]\s)(?<![,;])(?:with|of)\s+[^,.;!?\n]*?(?=\s*(?:,|\band\b|[.;!?\n]|$))
+  | (?<![,;]\s)(?<![,;])(?:with|of)\s+(?!{demands.FIRST}\s+(?:[\w-]+\s+){{0,2}}?{STAND_THERE})[^,.;!?\n]*?(?=\s*(?:,|\band\b|[.;!?\n]|$))
   | (?!(?:an?|two|three|some)\s){doorwords.WHO}\s+(?:has|have|holds?|carr(?:y|ies)|keeps?|owns?)\s+(?:(?:the|a|its|their)\s+)?(?:[\w-]+\s+){{0,2}}keys?\b(?:\s+(?:to|for)\s+(?:it|this|that))?
   | (?:its|the)\s+key\s+(?:is|lies|hangs)\s+[^,.;!?\n]*
   | (?:only\s+)?(?:its|the|an?)\s+(?:[\w-]+\s+){{0,2}}key\s+(?:opens|fits)\s+it
