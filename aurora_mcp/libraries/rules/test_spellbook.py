@@ -203,7 +203,7 @@ class Sentences(Made):
         self.assertIn("EffectDamageShield(0, DAMAGE_BONUS_1d6, DAMAGE_TYPE_COLD)", said)
         self.assertIn("gone sooner when it has taken 10 points of damage per caster level, to a maximum of 150", spellbook.story(one))
         self.assertIn("for 1d6 points of cold damage", spellbook.story(one))
-        for text, absorbs in (("stone skin that absorbs 100 points", (100, False, 0)), ("a spell that absorbs 50 damage", (50, False, 0)), ("damage reduction 10/+3, absorbs 5 points per level", (5, True, 0)), ("stone skin", None)):
+        for text, absorbs in (("stone skin that absorbs 100 points", (100, False, 0)), ("a spell that absorbs 50 damage", (50, False, 0)), ("damage reduction 10/+3, absorbs 5 points per level", (5, True, 0)), ("damage reduction 25/+5 that absorbs 10 damage per level up to 150", (10, True, 150)), ("stone skin", None)):
             one = self.read(text)
             self.assertEqual((one.absorbs, one.damage, one.harms), (absorbs, [], False), text)
         self.assertIn("EffectDamageReduction(10, DAMAGE_POWER_PLUS_THREE, 100)", spellbook.strike(self.read("stone skin that absorbs 100 points"), {"hit": 0, "stays": []}))

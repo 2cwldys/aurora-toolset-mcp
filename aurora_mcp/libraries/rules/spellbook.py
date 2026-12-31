@@ -284,7 +284,7 @@ def understood(sentence, title="", haks=(), creatures=(), sounds=None, before=No
     each = "|".join([*SKILLS, *skills, *ABILITIES, "fortitude|reflex|will"])
     words.text = re.sub(rf"([+-]\d+) (?:to |on )?((?:{each})(?:\s*(?:,|and|&)\s*(?:and )?(?:{each}))+)(?!\w)", lambda hit: ", ".join(f"{hit[1]} {one}" for one in re.split(r"\s*(?:,|\band\b|&)\s*", hit[2]) if one), words.text)
     # a skin that wears out, and what it does to whoever strikes it: before the dice, or they are thrown at the target
-    limit = (hit := words.take(r"(?:(?:that|which|it|and)\s+)*(?:absorbs?|soaks?(?: up)?|takes?|lasts? for)\s+(?:up to )?(\d+)(?: points?)?(?: of (?:weapon )?damage)?\s+(?:per|for (?:each|every)|each|every|a)\s+(?:caster )?level(?:\s*,?\s*(?:(?:up )?to|at most|max(?:imum)?(?: of)?)(?: a maximum of)?\s+(\d+)(?: points?)?)?(?: in all)?")) or (
+    limit = (hit := words.take(r"(?:(?:that|which|it|and)\s+)*(?:absorbs?|soaks?(?: up)?|takes?|lasts? for)\s+(?:up to )?(\d+)(?: points?)?(?:(?: of)? (?:weapon )?damage)?\s+(?:per|for (?:each|every)|each|every|a)\s+(?:caster )?level(?:\s*,?\s*(?:(?:up )?to|at most|max(?:imum)?(?: of)?)(?: a maximum of)?\s+(\d+)(?: points?)?)?(?: in all)?")) or (
         words.take(r"(?:(?:that|which|it|and)\s+)*(?:(?:absorbs?|soaks?(?: up)?|until it has (?:absorbed|taken))\s+(?:up to )?(\d+)(?: points? of (?:weapon )?damage| points?| (?:weapon )?damage)|(?:breaks?|ends?) after\s+(\d+)(?: points?)?(?: of (?:weapon )?damage)?)(?! (?:from|of|with|at) (?:each|every|a)| (?:per|each|every) (?:hit|attack|blow|strike))(?: (?:in all|altogether|in total))?"))
     if limit:
         spell.absorbs = (int(limit[1]), True, int(limit[2] or 0)) if hit else (int(limit[1] or limit[2]), False, 0)

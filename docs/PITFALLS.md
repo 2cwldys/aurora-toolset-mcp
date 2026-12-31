@@ -1377,6 +1377,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   just that. It counts now only what lies in the shop. A library that brings a thing of its own tells the shops of it (`goods.also`). "At the door stands an innkeeper" made a market stall beside him
   ("the door stands"), and two zombies who were there were nobody, for one of them was a "zomby". A check that compares the wish with what was noted of the wish always agrees: it has to look at what
   is there.
+- **"Absorbs 10 damage per level up to 150" broke after 10** (`rules/spellbook.py`): only "10 points of damage per level" was known, and without the "of" the rest of the sentence was left out. The
+  page said it so, and saying each example of a page once found it. Test: `test_spellbook`.
 - **"A spell that turns undead" became a wave of shadow that harmed everybody, and an ice shield threw its own strength at the target.** The spell maker took every number before "damage" for harm,
   also the one behind "absorbs", and the dice behind "hurts attackers for". "undead" was only a word for a dark look. Whom alone a spell touches (`ONLY`), what a skin takes until it is used up
   (`absorbs`) and what a shield does to attackers are now taken out of the sentence before the dice are looked for. A number belongs to its verb: look at who does what to whom before you look at how
