@@ -188,6 +188,9 @@ class Sentences(Made):
             one = self.read(text)
             self.assertEqual((one.only, [key for key, *_ in one.does], one.way, one.unused), (only, does, way, []), text)
         self.assertEqual(self.read("a spell that heals the living only, 3d8").heal.words(), "3d8")
+        for text, harms in (("a spell that heals 3d8", True), ("a spell that heals the living only, 3d8", False), ("a spell that heals undead only, 3d8", False)):  # "The undead are harmed instead", for a spell that passes them by
+            one = self.read(text)
+            self.assertEqual(("harmed instead" in spellbook.story(one), "DAMAGE_TYPE_POSITIVE" in spellbook.strike(one, {"hit": 68, "stays": []})), (harms, harms), text)
         self.assertEqual(self.read("a bolt of light, 5d6 damage to undead only").damage[0][1], "divine")
         said = spellbook.strike(self.read("turns all undead around the caster, cleric 3"), {"hit": 98, "stays": []})
         self.assertIn("if (nRace != RACIAL_TYPE_UNDEAD)  // it does nothing to others\n        return;\n    SignalEvent", said)
