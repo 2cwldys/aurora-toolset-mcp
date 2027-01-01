@@ -109,6 +109,8 @@ def each_placed(text, somebody):
         goes = re.fullmatch(rf"(?:{STAYS})(?:e?s)?", verb) and re.match(rf"(?:{AT})\s", hit["rest"]), re.fullmatch(rf"(?:{DOES_IT})(?:e?s)?", verb) and re.match(r"(?:the|an?|his|her)\s", hit["rest"])
         for one in NEXT_THERE.finditer(text, begin, end):
             name = one["name"]
+            if re.match(r"(?:an?|one)\s", name, re.I) and (re.search(rf"\s(?:{DEEDS})(?:e?s)$", name, re.I) or re.search(r"\s(?:guards|cooks|nurses|judges|watches|counts|tutors)$", name, re.I)):
+                continue  # "a cook stirs the soup, a maid guards the door": that is her own verb, and not two guards who stir the door
             who = name if re.fullmatch(A_NAME, name) else "" if not somebody(name.split()[-1]) and not re.search(rf"\s{A_NAME}$", name) else name
             there = re.split(r",|\s(?:and|while)\s", text[one.end():end])[0]
             if who and goes[0 if one["at"] else 1] and not OWN_VERB.search(f" {there} "):

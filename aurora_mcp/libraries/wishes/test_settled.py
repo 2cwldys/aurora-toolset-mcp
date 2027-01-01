@@ -766,8 +766,32 @@ class Settled(unittest.TestCase):
         for wish, line in (("A wounded sailor and a nurse", "a wounded sailor sleeps on the ground"), ("A dead orc lies in the snow, and tracks lead to the hills", "a dead orc sleeps on the ground"), ("A sick boy lies in a tent", "a sick boy sleeps on the ground")):
             self.assertIn(line, [one.lower() for one in self.lines(wish)], wish)
 
+    def test_a_crowd_is_many(self):
+        """"A crowd watches a juggler" made one person by the name of Crowd, and "for a crowd" nobody"""
+        for wish, line in (("A square. A juggler performs for a crowd", "six townsfolk stand in a circle around the juggler and cheer"), ("A square. A large crowd watches a juggler", "eight townsfolk stand in a circle around the juggler and cheer"),
+                           ("A square. A crowd of sailors listens to a bard", "six sailors listen to the bard"), ("A square. An angry crowd has gathered before the gate", "six angry townsfolk stand before the gate")):
+            self.assertIn(line, self.lines(wish), wish)
+        self.assertEqual([one.words for one in self.of("A square. A juggler performs for a crowd", "person")], ["A juggler", "a crowd"])  # in the words of the user
+        self.assertFalse([one for one in self.of("A square. The crowd cheers") if "crow" in one.words.lower().split()])  # a crow was heard in it
+
+    def test_things_that_act_by_themselves_are_nobodys_deed(self):
+        """A ghost who plays the organ had "portraits stare from the walls" among what he does"""
+        for after in ("portraits stare from the walls", "candles flicker in the dark", "books float above the desk"):
+            self.assertEqual(self.lines(f"A hall. A cook sings at the bar, {after}"), ["A cook sings at the bar"], after)
+
+    def test_a_verb_that_could_be_a_noun(self):
+        """"A cook cleans a pot, a maid guards the door": two maid guards cleaned the door"""
+        for wish, line in (("A tower. A cook cleans a pot, a maid guards the door", "a maid guards the door"), ("A hall. A maid sweeps the floor, a guard watches the door", "a guard guards the door")):
+            self.assertIn(line, self.lines(wish), wish)
+        self.assertIn("Jorin plays the drum", self.lines("A hall. Mira plays the lute and Jorin the drum"))
+
+    def test_two_of_them_do_something_and_then_somebody_else_does(self):
+        for wish in ("A tavern with five sailors. Two of them arm wrestle, a cook sits at the bar", "A tavern with five sailors. Two of them play cards, a cook sits at the bar"):
+            self.assertIn("two sailors sit together", self.lines(wish), wish)
+            self.assertIn("a cook sits at the bar", self.lines(wish), wish)
+
     def test_one_place_is_enough_for_somebody(self):
-        self.assertEqual(self.lines("A cook stirs a big pot in front of the inn"), ["A cook stands beside the pot"])
+        self.assertEqual(self.lines("A cook stirs a big pot in front of the inn"), ["A cook stirs the pot"])
 
     def test_the_dead_are_not_made_again_because_they_lie_somewhere(self):
         self.assertEqual({call[1]["who"] for call in self.calls("A dead troll lies in the field", "doing")}, {"A dead troll sleeps on the ground"})

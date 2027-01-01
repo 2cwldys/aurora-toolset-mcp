@@ -2068,14 +2068,16 @@ class Jobs:
         ground = self.ground(area)
         things = placed.standing(files[f"{area}.git"], ground, store)[0]
         on, near = (ontop.table_of(things, spot, piece) or (None, None)) if somebody else (
-            min((one for one in things if math.dist((one.x, one.y), spot) < 1), key=lambda one: math.dist((one.x, one.y), spot), default=None), None)
-        out = ontop.put(on, piece, things, near, many) if on else []
+            min((one for one in things if math.dist((one.x, one.y), spot) < 1), key=lambda one: (not ontop.top_of(one), math.dist((one.x, one.y), spot)), default=None), None)  # not the rug under the desk
+        floats = bool(re.match(r"floating\b", row["path"][-1], re.I))
+        out = ontop.put(on, piece, things, near, many, floats) if on else []
+        many = len(out) if floats else many
         if len(out) < many:
             self.notes += [f"There is no free place on {name} for {row['path'][-1]}, so it is beside it"] if asked else []
             return None
         where = [one.told() for one in out]
         before = f"the {on.role or 'table'} before " if somebody else ""
-        self.notes.append(f"{row['path'][-1]} stands on {before}{name}")
+        self.notes.append(f"{row['path'][-1]} {'floats over' if floats else 'stands on'} {before}{name}")
         return [(one["x"], one["y"], round(one["z"] - self.on_ground(area, one["x"], one["y"]), 2), (one["turn"] + 180) % 360 if on.role in ontop.FRONT else None) for one in where]
 
     def middle_of_room(self, area, name):

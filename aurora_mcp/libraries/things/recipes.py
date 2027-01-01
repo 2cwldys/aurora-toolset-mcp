@@ -1447,6 +1447,7 @@ import greens  # noqa: E402,F401  bushes, reeds, palms and what else grows
 import handy  # noqa: E402,F401  and these
 import stately  # noqa: E402,F401  a piano, an organ, an idol, a grindstone, a market cross
 import statues  # noqa: E402,F401  a knight, a king, a queen, women, an angel and a lion on pedestals
+import hovering  # noqa: E402,F401  books and candles that float in the air
 import drowned  # noqa: E402,F401  a cracked pillar, an amphora, nets that dry, a skull on a pole, an octopus idol, a boardwalk, water lilies
 import tales  # noqa: E402,F401  a star chart, chestnuts, mittens, a pearl, a roast on a spit
 import homestead  # noqa: E402,F401  gallows, a watchtower, a chicken coop, a covered wagon, a loom

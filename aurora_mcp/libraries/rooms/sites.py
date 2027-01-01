@@ -101,6 +101,9 @@ TOWN_OF = re.compile(r"(?i:the\s+(?:[\w-]+\s+)?(?:village|town|city|hamlet|settl
 IN_TOWN = re.compile(r"(?i:\s+(?:in|at|of)\s+the\s+(?:[\w-]+\s+)?(?:village|town|city|hamlet|settlement|port)(?:\s+of)?)(?P<name>\s+[A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*){0,2})")  # "a winter market in the small town of Hollenfels"
 EVENT = re.compile(r"^\W*(?P<what>(?:(?:an?|the)\s+)?(?:(?!(?:and|with|on|in|at|who|that|which)\b)[\w'’-]+\s+){0,3}?(?:festivals?|festivit(?:y|ies)|fairs?|carnivals?|feasts?|celebrations?|weddings?|funerals?|markets?|bazaars?))\s+(?:on|in|at)\s+(?:the|an?)\s+"
                    r"(?P<there>(?:(?:village|town|city|market|castle|small|big|snowy|muddy|old)\s+){0,2}(?:green|square|common|meadow|market ?place|field))\b(?!\s+(?:of|in)\s+[A-Z])", re.I)  # "Winter festival on the village green": the name is that of the feast, and the land is the green
+A_FAIR = re.compile(r"\b(?:fairs?|festivals?|festivit(?:y|ies)|carnivals?|markets?|bazaars?)$", re.I)
+ALL_FAIR = re.compile(r"^\W*(?P<what>(?:an?|the)\s+(?:(?:[a-z'’-]+)\s+){0,2}?(?:fairs?|festivals?|carnivals?))(?=\s*(?:[.,;:!\n]|$)|\s+with\b)", re.I)  # "A village fair. A juggler performs": it is on the green
+SHOWN_THERE = re.compile(r"\b(?:juggl|perform|musician|bards?\b|minstrel|sing|danc|acrobat|puppet|actors?\b|theat|plays? the\b|fire ?eat)", re.I)  # who wants a stage
 LANDS = rf"\s+(?:in|on|at|by|near|beside)\s+(?:the\s+(?:edge|foot|end|shore|heart|middle|outskirts|border|side)\s+of\s+)?(?:the|an?)\s+(?:[\w'’-]+\s+){{0,2}}?{insides.SKY.pattern}"
 ON_THE_WAY = r"(?:(?<=\bcaravan)|(?<=\bcircus)|(?<=\bconvoy)|(?<=\bexpedition))"  # they are a place while they rest: "a dragon rests in the desert" is one who does it
 RESTS = re.compile(rf"(?:{ON_THE_WAY}\s+(?:(?:is|has)\s+)?(?:resting|camped|stopped|halted|rests|camps|halts|stops)(?=\s))?", re.I)
@@ -125,6 +128,14 @@ GRATE = re.compile(r"\b(?:manholes?|sewers?|gullies|gully|grates?)\b", re.I)
 MAIN = ((r"schools?|school ?houses?|academ(?:y|ies)|universit(?:y|ies)|colleges?", r"class ?rooms?|school ?rooms?|lecture \w+"), (r"court ?houses?", r"court ?rooms?"), (r"hospitals?|clinics?|asylums?|infirmar(?:y|ies)", r"wards?|sick ?rooms?"),
         (r"monaster(?:y|ies)|abbeys?|convents?|cloisters?|priory", r"chapels?|church"), (r"theat(?:er|re)s?|playhouses?|operas?|opera ?houses?", r"stages?|auditoriums?"), (r"prisons?|jails?", r"cells?"))  # (a house, the room that makes it one)
 MOST = 30  # letters of a name
+
+
+class Feast(NamedTuple):
+    what: str
+    there: str
+    start: int
+    what_end: int
+    end: int
 
 
 class Site(NamedTuple):
@@ -236,10 +247,18 @@ def doorway(words, way="", land=""):
     return last if HOUSES.search(last) else "cave" if UNDER.search(f"{last} {way}") else "house"
 
 
+def event_of(wish):
+    """A feast that is the place, as EVENT: its "what" and its "there", or None"""
+    if event := EVENT.match(wish):
+        return Feast(event["what"], event["there"], event.start("what"), event.end("what"), event.end())
+    fair = ALL_FAIR.match(wish)
+    return Feast(fair["what"], "village green" if not re.search(r"\b(?:town|city)\b", fair["what"], re.I) else "town square", *fair.span("what"), fair.end("what")) if fair else None
+
+
 def first_place(wish, some):
     """(start, end) of the words for the place itself: those before the list of what is in it, or else the first ones that name any"""
-    if event := EVENT.match(wish):
-        return event.start("what"), event.end()
+    if event := event_of(wish):
+        return event.start, event.end
     if (hit := made(wish)) and any(one.kind == "area" and one.start == hit.start("what") and one.end == hit.end("what") for one in some) and not NOUN.search(hit["what"]):
         return hit.span("what")
     if (green := GREEN.search(wish, *sentences(wish)[0])) and not NOUN.search(wish, 0, green.start("what")):  # it sounds as if it was there already, but nobody has named another place before
@@ -346,9 +365,13 @@ def told_places(wish, some):
     name = titled(f"{whose} {re.sub(rf'^(?:{demands.FIRST}[ ])+', '', words, flags=re.I)}" if whose and whose.lower() not in words.lower() else words)
     if re.search(r"\bbridge$", words, re.I) and (over := OVER.match(wish, first[1])):
         first, words = (first[0], over.end()), words + over[0]
-    event = EVENT.match(wish) if first[0] == first_of(EVENT, wish) else None
+    event = event if (event := event_of(wish)) and first[0] == event.start else None
     if event:
-        name, words = titled(event["what"]), f"the {event['there']}"
+        name, words = titled(event.what), f"the {event.there}"
+        words = re.sub(r"^the (?:small |big )?green$", "the village green", words, flags=re.I)
+        if A_FAIR.search(event.what):  # it was a meadow with four houses, and nothing to buy or to see
+            more = [*(["market stalls"] if not re.search(r"\bstalls?\b", wish, re.I) else []), *(["a stage"] if SHOWN_THERE.search(wish) and not re.search(r"\bstages?\b", wish, re.I) else [])]
+            words += f" with {' and '.join(more)}" if more else ""
     low = None if low and A_CAMP.search(words) and re.fullmatch(r"(?:mountains|hills|cliffs)", low["what"], re.I) else low  # a camp in the mountains is among them, one in a mountain is inside of it
     if low:  # "a camp in a cave" is no camp under the open sky, and a hideout in the sewers is made of what sewers are made of
         first, words = (first[0], low.end()), f"{words} in the {'mines' if re.match('mountain|hill|cliff', low['what'], re.I) else 'sewers' if re.match('city|town|village|street', low['what'], re.I) else low['what']}"
@@ -956,6 +979,23 @@ def in_passing(wish, site, where, those=()):
     return out
 
 
+IN_A_ROOM = re.compile(rf"\b(?:in|into|from|inside|through|out of|across)\s+(?:the|an?|his|her|their|its)\s+(?P<room>(?:(?:old|dark|small|large|great|little|empty)\s+)?{rooms.KINDS.pattern})", re.I)
+
+
+BEHIND_ITS_DOOR = re.compile(r"\b(?:behind|beyond|from|near|under|below)\s+(?:the|an?)\s+(?P<room>(?:(?:old|dark|locked)\s+)?(?:cellar|basement|attic|kitchen|pantry|crypt|library|ballroom|bedroom|study|nursery|chapel|storeroom|dungeon|vault))(?:\s+door)?\b", re.I)
+
+
+def where_they_are(site, mine, parts):
+    """The rooms that are named only by what somebody does in them: of "a manor, a cook sweeps in the kitchen" a manor without a kitchen was built"""
+    said, out = f"{site.words}, {', '.join(parts)}".lower(), []
+    for hit in (hit for one in mine if one.kind in ("doing", "mood") for hit in (IN_A_ROOM if one.kind == "doing" else BEHIND_ITS_DOOR).finditer(one.words)):  # "something scratches behind the cellar door"
+        noun = hit["room"].lower()
+        kind = interiors.recipe_of(noun)
+        if kind and not any(noun in part or interiors.recipe_of(part) is kind for part in [*said.split(", "), *out]):
+            out.append(f"{'an' if noun[0] in 'aeiou' else 'a'} {noun}")
+    return out
+
+
 def call(wish, site, mine, doors=(), ground=()):
     """The whole call for a place. doors: what in it leads to the other ones. ground: see in_passing"""
     has = told(wish, site, mine)
@@ -992,6 +1032,7 @@ def call(wish, site, mine, doors=(), ground=()):
     if site.outside and not hill and A_CAMP.search(site.words) and not any(re.search(r"camp", part, re.I) for part in parts):  # "a forest" alone has no fire and no bedrolls
         parts = [f"{'an' if (bare := re.sub(r'^(?:the|an?)[ ]', '', site.words.lower()))[:1] in 'aeiou' else 'a'} {bare}", *parts]
     parts += [f"a {word}" for word in ground if not any(re.search(kind, word) and re.search(kind, ", ".join(parts), re.I) for kind in OF_ONE_KIND)]
+    parts += [] if site.outside else where_they_are(site, mine, parts)
     side = 0
     light = ", ".join(dict.fromkeys(re.sub(r"^(?:to\s+)?(?:hear|listen to)\s+", "", one.words, flags=re.I) for one in mine if one.kind == "mood" and is_mood(one, site.outside) and not (site.of and not site.outside and OF_THE_LAND.match(wish, one.start + len(one.words))) and "darker" not in one.words and not re.fullmatch(r"(?:laugh|clap|cheer|applaud|giggle)s?|(?:bubbl|hammer|sing|chant)ing", one.words, re.I)))
     roof = insides.under_roof(site.name, site.name, "") if "> stairs" in site.of.lower() and not site.level and insides.ROOF.search(site.name) else ""  # up from a cave one comes into a barn, and into no other cave
@@ -1164,6 +1205,8 @@ def settles(wish, some):
     some = [one for one in some if one.kind != "thing" or not RAILS.fullmatch(one.words) or not any(other.kind == "area" and other.start == one.start for other in some)]  # new_area lays them, and there is no such thing
     some = [one for one in some if not (one.kind in ("area", "room") and WRITTEN.search(wish[:one.start]))]
     some = [one for one in some if not (one.kind == "area" and re.search(r"\b(?:sea|water|ocean|waves)$", one.words, re.I) and (FETCHED.search(wish[:one.start]) or re.match(r"\s+(?:is|are|can be) heard", wish[one.end:], re.I)))]
+    if (event := event_of(wish)) and (part := next((one for one in some if one.kind in ("area", "room") and one.start == event.start), None)):  # "a village fair on the green": only the village was heard, and "green" was left over
+        some = [one._replace(words=wish[event.start:event.end], kind="area") if one is part else one for one in some if one is part or not event.start <= one.start < event.end]
     painted = furniture.on_pictures(wish)  # "a painting of a ship" put a ship into the castle
     some = [one for one in some if not (one.kind in ("area", "room") and any(start <= one.start < end for start, end in painted))]
     if not (those := sites(wish, some)):

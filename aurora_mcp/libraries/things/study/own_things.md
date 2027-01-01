@@ -60,7 +60,7 @@ A good sentence says what it is, what it is made of, and what is special about i
 | Small things for a table | coin stacks, playing cards, dice |
 | Work | anvil, ladder, wheel, lever, bell, target, cage, pickaxe, shovel |
 | What grows | tree (an oak), birch tree, willow tree, apple tree, fir tree, blossom tree, autumn tree, bare tree, palm tree, bamboo, hedge, bush, cactus, fern, reeds, tall grass, wheat, flowers |
-| Nature and magic | boulder, water lilies, ore, stalagmite, mushroom, log pile, hay bale, haystack, heap, crystal, gem, orb, portal, book |
+| Nature and magic | boulder, water lilies, ore, stalagmite, mushroom, log pile, hay bale, haystack, heap, crystal, gem, orb, portal, book, floating books, floating candles |
 
 Anything else can be put together from these, or from plain bodies such as a cylinder, a dome or a ring.
 </details>
@@ -146,6 +146,14 @@ For a sunken temple, a swamp or a shore: *"a cracked pillar"*, *"an amphora"*, *
 </div>
 
 *"A shipwreck by the sea"* is twelve meters long, so it looks for open ground at the water, away from doors. *"Two herb beds"* and *"a vegetable patch"* are boards around dark earth with rows of green. *"A pillar covered with ivy"* fits every ruin: in a whole wish *"vines cover the pillars"* is enough.
+
+For the house of a magician there is what hangs in the air by itself, *"floating books on the desk"* and *"floating candles"*. They rise, sink and turn all the time:
+
+<div align="center">
+<img src="../../../../docs/images/things_floating.webp" alt="Two pictures: five books of red, blue, green and brown leather hang in the air over a desk, two of them open, and seven burning candles float in a study between bookshelves" width="100%">
+</div>
+
+*"Books float above the desk"* is enough in a whole wish.
 
 For a harvest festival, a wedding and a haunted theater, each from its own few words: *"a tall pole with ribbons"*, *"a pumpkin"*, *"a scarecrow"*, *"an arch of roses"*, *"a white wedding cake"*, *"a torn red curtain"*, *"playing cards"*, *"a hammock"*. The game has none of them.
 

@@ -36,7 +36,7 @@ class Ride(NamedTuple):
 def plain(text):
     """ "A hunter rides a black horse through the forest" as "a hunter on a black horse walks through the forest": what they do is one thing, and what they sit on another"""
     def said(hit):
-        horse = f"{(hit['first'] or 'a ').strip()} {hit['look'] or ''}{hit['horse']}{hit['gear'] or ''}" if hit["horse"] else ""
+        horse = f"{(hit['first'] or ('' if hit['horse'][-1:] in 'sS' else 'a ')).strip()} {hit['look'] or ''}{hit['horse']}{hit['gear'] or ''}".strip() if hit["horse"] else ""
         rest = hit.string[hit.end():]
         if not horse:
             if ELSE.match(rest) or re.match(r"\s*-|\s+(?:lessons?|boots?|crops?|gloves?|clothes|masters?|hoods?)\b", rest, re.I) or hit["before"][-1:].isalnum():
@@ -93,6 +93,8 @@ def hidden(wish):
                 continue
             _, horse_ = apart(f"somebody {said} {'along' if rides and hit['on'] else ''}")
             does = {"ride": "walk", "rides": "walks", "riding": "walking" if hit["horse"] else "pacing"}[hit["verb"].lower()] if rides and hit["on"] else ""
+            if rides and hit["horse"] and not does and hit["verb"].lower() != "riding" and re.match(r"\s*(?:[.,;:!?\n]|$)", wish[end:]) and end - start >= len(around := f"walk{'s' * (hit['verb'].lower() == 'rides')} around"):
+                does = around  # "children ride ponies" had them stand there among the others, each on a horse
             begin = start if does or not rides else hit.start()  # "a knight who rides a horse": without the "who", too
             lead = re.match(r"[\s,]*", wish[begin:])[0] if not does else ""
             found.append((begin + len(lead), start + len(said), horse_))

@@ -14,7 +14,7 @@ MUSIC = re.compile(r"\b(?:(?:an?|the|some)\s+)?(?:(?!(?:and|with|to|of|in|the|a|
 FAR = re.compile(r"\b(?:(?:an?|the|some)\s+)?(?:(?!and\b|or\b)\w+\s+)?(?:drums?|bells?|horns?|gulls?|crickets?|owls?|crows?|wol(?:f|ves)|waves|screams?|whispers?|footsteps|chanting|laughter|birds)\s+(?:(?:sound|toll|ring|howl|hoot|cry|chirp|sing|beat|crash|echo|roll)(?:s|ing)?\b(?:\s+(?:far away|in the distance|from afar))?|far away|in the distance|from afar)", re.I)
 HOWLS = re.compile(r"\b(?:the\s+)?wind\s+(?:howls|whistles|moans|roars)\b", re.I)  # its weather is in the area, but nobody hears that
 SPELLS = re.compile(r"\b(?:magical|eerie|strange)\s+(?:[\w-]+\s+and\s+)?(?P<what>sounds|noises)\b", re.I)  # "soft magical light and sounds"
-NOISY = r"(?:crows?|ravens?|owls?|frogs?|toads?|insects?|crickets?|cicadas?|bees|flies|mosquitoe?s|birds?|gulls?|wol(?:f|ves)|dogs?|rats?|bats?|bells?|drums?|horns?|thunder|wind|rain|waves|surf|waterfalls?|rivers?|streams?|brooks?|leaves|floorboards|machines|chains|(?:a |the )?crowds?|gongs?)"
+NOISY = r"(?:crows?|ravens?|owls?|frogs?|toads?|insects?|crickets?|cicadas?|bees|flies|mosquitoe?s|birds?|gulls?|wol(?:f|ves)|dogs?|rats?|bats?|bells?|drums?|horns?|thunder|wind|rain|waves|surf|waterfalls?|rivers?|streams?|brooks?|leaves|floorboards|machines|chains|(?:a |the )?crowds?|gongs?)(?![a-z])"
 VOICE = r"(?:croak|buzz|hum|caw|hoot|toll|chirp|howl|screech|squeak|ring|roar|bark|rattle|crash|murmur|cheer|chime|rumble|rustle|sing|creak|crackle|gurgle|splash|hiss|groan|clank)"
 SOUNDING = re.compile(rf"\b(?:(?:the|an?|some|many)\s+)?(?:(?!(?:and|or|night|nights|nightfall|day|dawn|dusk|evening|midnight|times|outside|there)\b)[a-z]+\s+)?{NOISY}\s+(?:that\s+)?{VOICE}(?:e?s|ing)?\b(?!\s+(?:at|to|for)\b)", re.I)  # "frogs croak", "a bell that tolls". A dog that barks at strangers is a dog
 SWARM = re.compile(rf"\b(?P<all>(?:(?:an?|the)\s+)?(?:swarms?|clouds?)\s+of\s+)?(?P<what>(?:bees|wasps|flies|mosquitoe?s|gnats|insects|crickets|cicadas)\s+(?:{VOICE}|swarm|circle|fly|flutter)(?:e?s|ing)?)\b(?P<where>\s+(?:around|round|over|above|near|beside)\b(?:\s+(?P<it>it|(?:the|his|her|their)\s+(?:[\w'’-]+\s+)??[\w'’-]+)(?=\s*(?:$|[.,;:!?\n]|(?:and|while|who|that)\b)))?)?", re.I)  # "a swarm of bees hums around the hive": no creature of the game is one of them, and one hears them where they are
@@ -76,7 +76,7 @@ def hears(wish, so_far=()):
     for hit in ONLY.finditer(wish):
         if any(one.start < hit.end() and hit.start("list") < one.start + len(one.words) for one in out):
             continue
-        if len(re.findall(rf"\b{NOISY}\b", hit["list"], re.I)) > 1 or SOUNDING.search(hit["list"]):
+        if len(re.findall(rf"\b{NOISY}\b", hit["list"], re.I)) > 1 or SOUNDING.search(hit["list"]) and not CROWD.search(hit["list"]):
             for one in re.finditer(ONE_OF, hit["list"], re.I):
                 if re.fullmatch(r"rain|thunder|wind", one[0], re.I) or OWNED.match(one[0]):
                     continue  # that is weather, and has its call from there. "Their dog barks" comes below
@@ -95,10 +95,13 @@ def hears(wish, so_far=()):
         noise = UNSEEN_IS.get(does, f"{does}ing")
         who = next((f"{one} " for one in ("child", "woman", "man") if re.match(rf"a\s+{one}\b", hit[0], re.I)), "")
         near = re.sub(r"^\s*(?:behind|from|under|below|beneath|beyond|near)\s+(?:the|an?)\s+", " near the ", hit["where"] or "", flags=re.I)
+        near = re.sub(r"^ near the ((?:[\w'’-]+ )?(?:cellar|basement|attic|kitchen|pantry|crypt|library|ballroom|bedroom|study|nursery|chapel|storeroom|dungeon|vault))(?: door)?$", r" in the \1", near, flags=re.I)  # behind a cellar door lies the cellar, see rooms/sites.py
         noise, who = (played, "") if (played := PLAYED.get(noise, "").partition(",")[0]) else (noise, who)
         for start, end in [hit.span()] if not hit["dark"] else [(hit.start(), hit.start("dark")), *([hit.span("where")] if near else [])]:  # the dark is that of the place
             add(start + len(wish[start:end]) - len(wish[start:end].lstrip()), end, f'make_sound(area="AREA", what="{who}{noise}{near or ", everywhere"}, now and then")')
     for hit in SOUNDING.finditer(wish):
+        if CROWD.search(hit[0]):
+            continue  # "the crowd cheers": they stand there, and what one hears of them comes below
         if whose := OWNED.match(hit[0]):  # "their dog barks": a dog that belongs to somebody is there, too, and only its bark is heard
             verb = hit.end() - len(hit[0].split()[-1])
             add(verb, hit.end(), f'make_sound(area="AREA", what="{hit[0][whose.end():]}, everywhere")')
@@ -157,6 +160,8 @@ def checks(demand, files, areas):
         # a row behind the game's is a tune from a hak. Nothing here says what it sounds like, and nobody has one who didn't wish for it
         return (THERE, "") if not wanted or wanted & playing or max(playing) >= len(moods.table("ambientmusic")) else (WRONG, "other music plays there")
     words = [furniture.one_of(word) for word in re.findall(r"[a-z]{3,}", re.sub(r"^.*\b(?:swarm|cloud)s?\s+of\s+", "", AROUND_IT.sub("", low)) if SWARM.fullmatch(low) else low) if not re.fullmatch(NOT_NAMES, word)]
+    if UNSEEN.fullmatch(demand.words.strip()) and (noise := re.search(r'what="([^",]+?)(?:\s(?:near|in|from)\s[^",]*)?[",]', demand.how)):
+        words = re.findall(r"[a-z]{3,}", noise[1].lower())  # "something scratches behind the cellar door": it is the scratching that one hears, and no door
     if not words:
         return None
     if re.fullmatch(r"howls|whistles|moans|roars", low) and "wind" in demand.how:  # and not the ghost's

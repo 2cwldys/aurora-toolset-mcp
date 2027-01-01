@@ -60,7 +60,7 @@ KEYS = re.compile(rf"\b(play(?:s|ing)?)\s+(?:on\s+)?(?:the|an?|his|her|its|their
 MUSIC = rf"{KEYED}|music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?|sing(?:s|ing)"
 ORDER = ("sleep", "sit", "guard", "patrol", "dance", "spar", "work", "sweep", "pray", "worship", "read", "play", "beg", "rest", "talk", "drink", "cheer", "laugh", "sway", "stand")  # what counts most if several are said
 BESIDES = ("talk", "drink", "cheer", "laugh")  # what one does while sitting, too
-ITS = r"(?:(?:the|an?|some|more|hot|fresh|clean|dirty|wet|dry|empty|heavy|cold|red|white|roast(?:ed)?|his|her|its|their|old|big|little|small|stolen|golden|precious|rare|ancient|dried|wooden|long)\s+)*"
+ITS = r"(?:(?:the|an?|some|more|hot|fresh|clean|dirty|wet|dry|empty|heavy|cold|red|white|roast(?:ed)?|his|her|its|their|old|big|little|small|stolen|golden|precious|rare|ancient|dried|wooden|long|bubbling|boiling|steaming|simmering)\s+)*"
 FOOD = (r"(?:food|feasts?|banquets?|drinks?|wine|ale|beer|mead|water|milk|tea|meals?|dish(?:es)?|dinner|supper|breakfast|lunch|cakes?|pies?|bread|soup|stew|porridge|fruits?|apples?|cheese|meat|chicken|ham|roasts?|trays?|plates?|platters?|cups?|goblets?|mugs?|jugs?|bottles?|"
         r"refreshments?)")
 def forms(verbs):

@@ -88,9 +88,10 @@ class Told(NamedTuple):
     at: tuple  # the place of each of its letters in the wish, and -1 for one that nobody said
 
     def put(self, start, end, *pieces):
-        """The same with these instead of what stands there: new words, or (start, end) of words that stand somewhere in it"""
-        text = "".join(one if isinstance(one, str) else self.text[slice(*one)] for one in pieces)
-        at = [place for one in pieces for place in ((-1,) * len(one) if isinstance(one, str) else self.at[slice(*one)])]
+        """The same with these instead of what stands there: new words, (start, end) of words that stand somewhere in it, or (new words, start, end) for what is meant by those"""
+        text = "".join(one if isinstance(one, str) else one[0] if len(one) > 2 else self.text[slice(*one)] for one in pieces)
+        at = [place for one in pieces for place in ((-1,) * len(one) if isinstance(one, str) else self.at[slice(*one)] if len(one) < 3 else
+                                                    (*self.at[one[1]:one[2]], *(-1,) * len(one[0]))[:len(one[0]) - 1] + (self.at[one[2] - 1],))]
         return Told(self.text[:start] + text + self.text[end:], (*self.at[:start], *at, *self.at[end:]))
 
     def said(self, start, end):
@@ -114,11 +115,44 @@ class Told(NamedTuple):
         return (there[0], there[-1] + 1) if there and there[-1] - there[0] < 2 * (end - start) else None
 
 
+CROWD = re.compile(rf"(?<![\w'’-])(?P<first>an?|the|another)\s+(?P<size>(?:small|little|large|big|huge|great|growing|dense)\s+)?(?P<how>(?:angry|cheering|excited|noisy|curious|silent|drunken|laughing|hungry)\s+)?crowd(?!\s*:)(?!\s+of\s+{demands.NUMBER.pattern}\b)(?:\s+of\s+(?P<of>(?:(?!(?:the|his|her)\b)[a-z-]*[^s\W]\s+)?[a-z]+))?(?![\w'’-])", re.I)
+FOR_THEM = re.compile(r"(?P<does>\b(?:performs?|plays?|sings?|dances?|juggles?|preach(?:es)?|speaks?|shows?|tells?|recites?|reads?|acts?|fights?)\b[^.,;:!?\n]*?)(?P<to>\s+(?:for|before|in front of|to))\s+$", re.I)
+ITS_VERB = re.compile(r"\s+(?P<verb>(?:is|has|[a-z]+[^s\W]s|(?:watch|cross|push|rush|press|march)es))(?![\w'’-])", re.I)
+
+
+def many_come(out, somebody):
+    """"A crowd watches the juggler", "a bard sings for a crowd": a crowd was one person by that name, and those for whom somebody sings were nobody at all. The Told of it with six townsfolk"""
+    for hit in [*CROWD.finditer(out.text)][::-1]:
+        kind = (hit["of"] or "people").lower()
+        if hit["first"].lower() == "the" and (earlier := CROWD.search(out.text, 0, hit.start())):
+            kind, hit_the = (earlier["of"] or "people").lower(), "the "
+        else:
+            hit_the = ""
+        if not (people := re.search(r"(?:people|onlookers|spectators|commoners)$", kind)) and not (kind.endswith("s") and somebody(kind.split()[-1])):
+            continue
+        those = f"the {'townsfolk' if people else kind}" if hit_the else f"{'four' if re.match('small|little', hit['size'] or '', re.I) else 'eight' if hit['size'] else 'six'} {(hit['how'] or '').lower()}{'townsfolk' if people else kind}"
+        before = FOR_THEM.search(out.text[:hit.start()])
+        whose = next((word for word in re.findall(r"[\w'’-]+", re.split(r"[.;:!?\n]", out.text[:before.start()])[-1].lower())[::-1] if somebody(word)), "") if before else ""
+        if whose:
+            out = out.put(before.start("to"), hit.end(), ". ", (those, hit.start(), hit.end()), f" stand in a circle around the {whose} and cheer")
+        elif not before:
+            verb = ITS_VERB.match(out.text, hit.end())
+            said = {"is": "are", "has": "have"}.get(verb["verb"].lower()) or re.sub(r"(?<=ch)es$|(?<=s)hes$|(?<=ss)es$|s$", "", verb["verb"]) if verb else ""
+            watch = verb and not hit_the and re.match(r"\s+(?:watch|surround)", verb[0], re.I) and re.match(r"\s+(?:an?|the)\s+(?:[\w-]+\s+)?([\w'’-]+)", out.text[verb.end():])
+            said = "stand" if verb and re.match(r"\s+gathered(?=\s+(?:in|at|on|before|beside|around|near|outside|by)\b)", out.text[verb.end():], re.I) else said  # "has gathered before the gate"
+            verb_end = verb.end() + len(" gathered") * (said == "stand") if verb else 0
+            said, ring = ("stand in a circle around", " and cheer") if watch and somebody(watch[1].lower()) else (said, "")
+            out = out.put(at := verb.end() + watch.end(), at, ring) if ring else out
+            out = out.put(hit.start(), verb_end or hit.end(), (those, hit.start(), hit.end()), *([" ", (said, verb.start("verb"), verb_end)] if verb else []))
+    return out
+
+
 def told(wish, somebody, beast=lambda noun: False):
     """The Told of a wish, and {a name: the same with its title}. somebody(noun) says whether that is a trade or a kind of people: "the village, Oakford, is a quiet place" tells of nobody. beast(noun): whether it is an animal or a monster"""
     out = Told(wish, (*range(len(wish)),))
     for start, end, pieces in groups.each_apart(wish, somebody):  # "Mira wears a green dress, Jorin a blue coat", "Mira sits at the bar, Jorin at the table"
         out = out.put(start, end, *pieces)
+    out = many_come(out, somebody)
     for hit in [*THERE_FIRST.finditer(out.text)][::-1]:
         if (somebody(hit["noun"].lower()) or beast(hit["noun"].lower())) and re.match(rf"\s+(?:{cast.DOES}|{demands.STANDS}|{demands.ACTS})\b", out.text[hit.end():], re.I):
             out = out.put(hit.end("where"), hit.start("who"), ", two " if " " in hit["who"].strip() and not re.match(rf"{demands.FIRST}\s|(?:lots|dozens|plenty|few|all)\s", hit["who"], re.I) else ", ")  # "starving wolves" are two starving ones, and without a number the word before them was nobody's

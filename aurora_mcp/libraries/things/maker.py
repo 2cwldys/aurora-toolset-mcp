@@ -585,7 +585,7 @@ def title_of(wish):
     """A name for it: Black Metal Box"""
     noun, how = wish.called or wish.shape, ""
     noun = "maypole" if wish.shape == "maypole" else noun  # as everybody calls it, see openair.CENTRAL: what belongs around it looks for that word
-    if wish.shape in ("playing cards", "coin stacks", "dice"):  # one thing that is several
+    if wish.shape in ("playing cards", "coin stacks", "dice", *recipes.hovering.WORDS):  # one thing that is several
         noun = wish.shape
     if hit := re.match(r"(torn|broken) (.+)", noun):
         how, noun = hit.groups()  # a torn red curtain, and no red torn one

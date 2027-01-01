@@ -921,6 +921,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **The game's smoke plume alone is nearly invisible.** `tm_pl_smoke_plum` lets three pale clouds a second rise, and from the street nobody sees them. Four of them above each other, within two meters,
+  are a column. Look from as far away as a player stands.
 - **Ten of 21 new shapes had loose pieces,** and no picture showed it: a shelter 7 cm under its roof, a noose whose rope ended above it. `test_loose.py` finds them in seconds. Run it before looking at
   pictures. Only what shall lie by itself goes into its `MEANT`.
 - **A covered wagon was a plain cart.** "Covered" ends the name of a thing in "a chest covered with moss", so `maker.CUT` cut the wagon off. A new shape whose name has such a word in it needs an
@@ -1434,6 +1436,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A check that says "missing" can be outvoted.** Books that float were not there, and the check for furniture found books on a shelf. In `demands.CHECKS` one THERE counts more than a MISSING, unless
+  that one has a third part, `True`: it knows better than all others.
+- **A noun before a verb that is a noun, too.** "A cook cleans a pot, a maid guards the door" was read like "Mira sits at the bar, Jorin at the table", so two maid guards cleaned the door. In
+  `groups.each_placed` a word such as guards, cooks or judges behind "a maid" is her own verb.
+- **A crowd is many, and its verb is not.** "A crowd watches the juggler" made one person called Crowd, and "performs for a crowd" nobody. `whoswho.many_come` tells it again with six townsfolk before
+  anybody listens. A new word goes in with the place of the old one (`Told.put` takes `(words, start, end)`), or the old word counts as left over.
 - **A new word for a thing may be something that somebody does.** "Herb beds" as a thing took "Monks tend" along as its first words, and "studies" in "an explorer studies a statue" was two rooms. Try
   each new word behind a verb, too.
 - **Whoever hears a thing first hides it from all others, but not its verb.** Of "the keeper climbs down to the shore, a shipwreck lies on the rocks" the shipwreck was heard and covered, and then the
@@ -3060,6 +3068,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"On the desk" can mean the rug.** What lies under a desk has the same middle as the desk. `set_on` took whatever was nearest to that spot, so nothing found a free place on a desk with a rug below.
+  Ask for the one with a top first (`ontop.top_of`), and only then for the nearest.
+- **The houses of a city are its ground, and no buildings.** `plan.standing(area)` lists the groups that a tileset has, as in a village. In City Exterior it finds nothing but fountains and gates. Who
+  looks for houses there goes through the tiles, as `chimneys.tops` does.
 - **Something without a front has one where the floor is, and for everybody the same.** The prisoner stood on one side of the gallows, and all who watched on the other, as each part chose a side for
   itself (`company.open_side`).
 - **A building in the wild has people outside, too.** All who were named after the windmill stood inside it, and the count said 100 %, for they were there. sites.in_or_out cuts a sentence into its

@@ -7,6 +7,7 @@ import re
 import weakref
 from typing import NamedTuple
 
+import chimneys
 import demands
 import fixed
 import flooding
@@ -341,7 +342,9 @@ def before_houses(plan, area):
 
 
 def strung(plan, area, words):
-    """What shall be between or before the houses, one at each spot -> [what is told], or None if the words say nothing of it or there are no such houses"""
+    """What shall be between or before the houses, one at each spot, or smoke over their roofs -> [what is told], or None if the words say nothing of it or there are no such houses"""
+    if (smoke := chimneys.smoking(plan, area, words)) is not None:
+        return smoke
     if by := onground.BY.search(words) or onground.IN.search(words):
         return by_the_ground(plan, area, words, by)
     if not (hit := BETWEEN.search(words) or BEFORE.search(words)):

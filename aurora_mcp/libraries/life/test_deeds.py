@@ -105,6 +105,10 @@ class Deeds(unittest.TestCase):
         for wish, words in (("A cook works at noon and sleeps at night.", ["works at noon", "sleeps at night"]), ("A thief hides by day behind the barrels.", ["hides by day behind the barrels"]), ("A thief cuts purses at night.", ["cuts purses at night"])):
             self.assertEqual([one[0] for one in self.heard(wish)], words, wish)
 
+    def test_what_they_train_with_and_what_bubbles_belongs_to_the_deed(self):
+        for wish, words in (("Three guards train with axes.", ["train"]), ("A cook stirs a bubbling cauldron.", ["stirs a bubbling cauldron"]), ("A cook sings for a crowd.", ["sings"])):
+            self.assertEqual([one[0] for one in self.heard(wish)], words, wish)
+
     def test_a_verb_without_a_movement_is_a_line_above_the_head(self):
         """Of "a thief cuts purses" the verb was left over as something that nobody can check, and nobody saw what the thief does there"""
         for wish, words, line in (("A thief cuts purses at the well.", "cuts purses at the well", "*cuts purses*"), ("A knight swears he is innocent.", "swears he is innocent", "I am innocent, I swear it!"), ("A cook who turns a spit.", "turns a spit", "*turns a spit*")):

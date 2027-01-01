@@ -29,7 +29,7 @@ from demands import MISSING, THERE, WRONG, Demand
 from shelf import bench
 
 SHOWN = [said for line, said in doing.GESTURES.items() if line in ("*weeps*", "*shivers*", "*yawns*", "*coughs*", "*murmurs*", "*hums*", "*shouts*", "*growls*", "*barks*", "*howls*", "*bleats*", "*moos*", "*neighs*", "*clucks*", "*meows*", "*purrs*", "*{}*")]  # what is shown now and then, and heard as something that they do
-DEED = re.compile(rf"\bplay(?:s|ing)?\s+(?:{doing.TOY}|with\s+(?:an?|the|his|her|their|some)\s+(?:[\w'’-]+\s+)??(?:marbles|blocks|puppets?))\b|" + r"\b(?:is|are)\s+(?:(?:badly|very|gravely|so|quite|only)\s+)?(?:sick|ill|wounded|hurt|injured)\b|\b(?:hold|giv|mak|deliver)(?:e?s|ing)\s+(?:(?:an?|the|his|her|their|long|short|solemn|fiery)\s+)*(?:speech(?:es)?|sermons?|lectures?|eulogy)\b|\barm[- ]?wrestl(?:es?|ing)\b|\b(?:quarrel|bicker|squabbl)(?:e?s|ing|e)?\b(?!\s+over\b)|"
+DEED = re.compile(rf"\b(?:trains?|training|practi[cs]es?|drills?)(?=\s+with\s+(?:(?!(?:the|his|her|their|an?)\b)[\w-]+\s+){{0,2}}(?:{doing.BLADES})(?![\w'’-]))|\bplay(?:s|ing)?\s+(?:{doing.TOY}|with\s+(?:an?|the|his|her|their|some)\s+(?:[\w'’-]+\s+)??(?:marbles|blocks|puppets?))\b|" + r"\b(?:is|are)\s+(?:(?:badly|very|gravely|so|quite|only)\s+)?(?:sick|ill|wounded|hurt|injured)\b|\b(?:hold|giv|mak|deliver)(?:e?s|ing)\s+(?:(?:an?|the|his|her|their|long|short|solemn|fiery)\s+)*(?:speech(?:es)?|sermons?|lectures?|eulogy)\b|\barm[- ]?wrestl(?:es?|ing)\b|\b(?:quarrel|bicker|squabbl)(?:e?s|ing|e)?\b(?!\s+over\b)|"
                   rf"{doing.LIES_DEAD.pattern.replace('?P<one>', '?:')}|{doing.TIED.pattern.replace('?P<one>', '?:').replace('?P<to>', '?:')}|" + r"\bkeep(?:s|ing)?\s+(?:watch|guard)\b|\b(?:sit|sleep|guard|patrol|dance|work|sweep|pray|kneel|read|play|sing|beg|rest|talk|speak(?=s?\s+(?:to|with)\b)|chat|gossip|haggle|bargain|flirt|listen|drink|eat|feast|serve|cook|walk|mend|repair|sell|watch|stand|wait|juggle|hammer|bake|tend|cheer|laugh|sway|pace"
                   r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|wash|rins|scrub|stir|argu|whisper|stagger|lean|squat|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies?|lying)\b"
                   rf"|\b(?:bring|fetch)(?:e?s|ing)?\s+{doing.ITS}{doing.BROUGHT}(?:\s+and\s+{doing.ITS}{doing.BROUGHT})?\b"
@@ -43,7 +43,7 @@ CLOSE = re.compile(rf"\s+(?:{doing.TOGETHER}|in (?:complete |total )?silence(?![
 BESIDE = re.compile(r"\s+(?:in front of|beside|next to|behind|near|around|before|opposite|with|to|at)\s*(?=\s(?:an?|the|his|her|their|two|three|four|five|six|seven|eight|nine|ten|twelve|some|\d+)\s|\s*[A-Z]|\s*$)")
 FULL_OF = re.compile(r"\s+(?:full\s+)?of\s+(?!(?:the|his|her|its|their|them|an?|all|it)\b)(?:(?:fresh|hot|cold|dry|old|red|white|golden|dirty|clean)\s+)?[\w'’-]+", re.I)
 OVER_WHAT = re.compile(r"\s+(?:about|over)\s+(?:(?:an?|the|his|her|their|its|some)\s+)?(?:[\w'’-]+\s+){0,2}?[\w'’-]+(?:\s+of\s+(?:(?:an?|the|his|her|their|its|some)\s+)?(?:[\w'’-]+\s+)??[\w'’-]+)?(?=\s*(?:$|[,.;:!?\n]|(?:and|while|at|in|on|by|beside|near|who|that|of)\b))", re.I)  # "haggles with a farmer over a pig", "over the price of a cow"
-OBJECT = re.compile(r"\s+hide[- ]and[- ]seek\b|\s+(?:(?:the|an?|his|her|its|their|some)\s+)?(?:(?:hot|cold|warm|fresh|sweet|spiced|dark|white|red|green|old|new|big|small|long|short|heavy|golden|silver|wooden|hitching|good|fine|clean|dirty|thick|thin|stolen|roasted|rare|precious|ancient|dried|rotten|herb(?=\s+beds?)|vegetable(?=\s+(?:beds?|patch))|flower(?=\s+beds?))\s+(?=[\w'’-]+)(?!(?:and|or|in|on|at)\b))*(?!(?:and|or|who|that|which|with|to|for|from|while|then|quietly|together|there|here)\b)(?!(?:" + doing.WHERE + r")\b)[\w'’-]+", re.I)
+OBJECT = re.compile(r"\s+hide[- ]and[- ]seek\b|\s+(?:(?:the|an?|his|her|its|their|some)\s+)?(?:(?:hot|cold|warm|fresh|sweet|spiced|dark|white|red|green|old|new|big|small|long|short|heavy|golden|silver|wooden|hitching|good|fine|clean|dirty|thick|thin|stolen|roasted|rare|precious|ancient|dried|rotten|bubbling|boiling|steaming|simmering|herb(?=\s+beds?)|vegetable(?=\s+(?:beds?|patch))|flower(?=\s+beds?))\s+(?=[\w'’-]+)(?!(?:and|or|in|on|at)\b))*(?!(?:and|or|who|that|which|with|to|for|from|while|then|quietly|together|there|here)\b)(?!(?:" + doing.WHERE + r")\b)[\w'’-]+", re.I)
 SOME = re.compile(rf"(?P<many>{demands.NUMBER.pattern})(?:\s+of\s+them)?(?=\s+(?:{doing.WHERE})\s)", re.I)
 PART = re.compile(rf"(?<![\w'’-])(?P<many>one|{demands.NUMBER.pattern})\s+", re.I)
 JUST_BEFORE = re.compile(rf"(?:{PART.pattern}(?:of\s+(?:them|these|those)\s+)?|(?<![\w'’-])(?P<next>an?\s+(?:second|third|fourth|fifth|sixth)(?:\s+one)?)\s+)$", re.I)
@@ -210,7 +210,10 @@ def hears(wish, so_far=()):
     free = lambda start, end: all(end <= a or start >= b for a, b in taken)
 
     def add(start, end, kind, about, many=1, how="", sure=False):
-        end = start + len(re.sub(r"(?:[\s,]|\b(?:and|but|while|then|or))+$", "", wish[start:end], flags=re.I))
+        end = start + len(re.sub(r"(?:[\s,]|\b(?:and|but|while|then|or|(?:for|before|to)\s+(?:an?|the)))+$", "", wish[start:end], flags=re.I))
+        if kind == "doing" and (home := re.match(r"\s+home(?:wards?)?(?=\s*(?:[.,;:!?\n]|$)|\s+(?:and|while|through|along|from|in)\b)", wish[end:], re.I)):
+            end += home.end()  # "a hunter drags a deer home"
+        how = re.sub(r'\s+(?:for|before|to)\s+(?:an?|the)(?=")', "", how)  # "performs for a crowd": the crowd are people of their own
         end = furniture.whole_name(wish, start, end) if kind == "doing" else end
         if kind == "doing" and not free(start, end) and (name := re.search(r"\s+(?:called|named)\b", wish[start:end])):  # "drinks in a tavern called the Rusty Anchor": its name is heard already
             end = start + name.start()
@@ -298,7 +301,7 @@ def hears(wish, so_far=()):
             elif (way := doing.to_there().match(wish, hit.start())) and way.end() <= till:
                 end = way.end()
             else:
-                if act_of(hit[0]) == "spar" and (arms := doing.FOUGHT_WITH.match(wish, end, till)):
+                if act_of(hit[0]) == "spar" and (arms := doing.FOUGHT_WITH.match(wish, end, till)) and free(end, arms.end()):  # else "with axes" is what they have in hand already
                     end = arms.end()
                 if row := doing.IN_A_ROW.match(wish, end, till) or CLOSE.match(wish, end, till):
                     end = row.end()

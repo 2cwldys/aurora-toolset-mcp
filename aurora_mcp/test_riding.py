@@ -40,6 +40,15 @@ class Riding(unittest.TestCase):
                      'A bard: "He rides a black horse."', "A bard sings a song of a king who rides a white horse"):
             self.assertEqual(riding.hidden(wish), (wish, []), wish)
 
+    def test_who_only_rides_goes_around(self):
+        """Children who ride ponies stood among the crowd, each on a horse"""
+        for wish, plain in (("A fair. Two children ride ponies, and a dog barks", "walk around"), ("A knight rides a black horse.", "walks around")):
+            left, ((start, end, horse),) = riding.hidden(wish)
+            self.assertIn(plain, left)
+            self.assertNotIn(" a pon", f" {horse}")
+        self.assertNotIn("around", riding.hidden("A knight who rides a horse guards the gate")[0])
+        self.assertEqual(riding.plain("two children ride ponies").strip(), "two children on ponies")
+
     def test_a_horse_of_stone_belongs_to_the_statue(self):
         wish = "A statue of a knight on a horse stands in the square"
         how = 'furnish(area="AREA", what="A statue of a knight stands")'

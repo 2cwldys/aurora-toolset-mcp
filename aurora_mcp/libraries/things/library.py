@@ -1,6 +1,7 @@
 """Things from a sentence: what this library brings along. It has no tool of its own: make_thing and preview ask it. recipes.py holds the shapes, one more is one more entry there; shapebox.py builds
 them, maker.py understands the words, workshop.py makes the files. wished.py hears tools and nature in a wish"""
 import demands
+import hovering
 import statues
 import wished
 import workshop
@@ -12,7 +13,7 @@ here = Library(__file__, "1.0", "new placeables from a plain sentence, without B
                        "inside": lambda old, new: any(map(new.inside, new.areas))})])
 MAKERS.append(workshop.MAKER)
 demands.HEARS.append(wished.hears)
-demands.WHOLE += [wished.grows, wished.closes, wished.measured, wished.burning, wished.carved, wished.raised, wished.lined_up, wished.in_vessels, wished.by_name, wished.stands]
+demands.WHOLE += [hovering.hears, wished.grows, wished.closes, wished.measured, wished.burning, wished.carved, wished.raised, wished.lined_up, wished.in_vessels, wished.by_name, wished.stands]
 demands.CHECKS += [wished.as_large, wished.burns_so, wished.checks]
 demands.STATUES.append(statues.named)
-demands.CHECKS[:0] = [wished.closed_in, wished.opened, wished.floats, wished.in_line]  # before those that take the inn for the fence around it, or count two pillars in "two rows of pillars"
+demands.CHECKS[:0] = [hovering.checks, wished.closed_in, wished.opened, wished.floats, wished.in_line]  # before those that take the inn for the fence around it, or count two pillars in "two rows of pillars"

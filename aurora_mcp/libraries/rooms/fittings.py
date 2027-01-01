@@ -48,6 +48,22 @@ EVENT = re.compile(r"[\s-]+(?:contests?|competitions?|eating|throwing|tasting|ra
 HIM = re.compile(r"(?:him|her|them|it|me|us|you|each|all)\b", re.I)
 
 
+STARE = re.compile(r"(?<![\w'’-])(?P<what>(?:(?:the|some|old|dusty|dark|grim|many|several|two|three|four|five|six)\s+){0,2}(?:(?:family|ancestral|painted)\s+)?(?P<noun>portraits|paintings|pictures|trophies|(?:stuffed|animal|boar|deer|stag|mounted)\s+heads))"
+                   r"\s+(?:that\s+)?(?:stare|gaze|look|glare|leer|frown|watch|peer|smile)s?(?:\s+(?:down|out|coldly|grimly|silently))*\s+(?:from|on)\s+(?:the|every|all)\s+walls?(?![\w'’-])", re.I)
+
+
+def gazing(wish, so_far=()):
+    """demands.WHOLE: "portraits stare from the walls": they hang there, and do nothing more"""
+    return [Demand(hit[0], "thing", many := max(2, demands.number(hit["what"], hit["noun"].lower())), start=hit.start(), how=f'furnish(area="AREA", what="{many} {hit["noun"].lower()} on the walls")') for hit in STARE.finditer(wish)]
+
+
+def gaze(demand, files, areas):
+    """demands.CHECKS, before all others: whether as many hang there"""
+    if demand.kind != "thing" or not (hit := STARE.fullmatch(demand.words)):
+        return None
+    return checks(demand._replace(words=hit["noun"]), files, areas)
+
+
 def rows():
     now = hasattr(bench, "open_now") and bench.open_now()
     return palette.rows("placeable", bench.own_files() if now else {}, tuple(bench.module_haks()) if now else ())

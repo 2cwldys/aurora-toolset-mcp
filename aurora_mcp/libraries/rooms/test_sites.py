@@ -758,6 +758,26 @@ class Sites(unittest.TestCase):
     def test_who_only_tells_of_a_place_builds_none(self):
         self.assertNotIn("Drip Hollow", self.calls("A tavern called the Red Boar. An innkeeper named Tom tells of a cave called Drip Hollow."))
 
+    def rooms_of(self, wish):
+        return [hit for one in demands.heard(wish) for hit in re.findall(r'new_area\([^)]*?rooms="([^"]*)"', one.how)][:1]
+
+    def test_a_fair_has_its_stalls_and_a_stage(self):
+        """A fair on the green was a meadow with four houses, and "green" and "fair" were left over"""
+        for wish, rooms in (("A village fair on the green. A thief juggles", "a village green with market stalls and a stage"), ("A village fair. A guard waits", "a village green with market stalls"),
+                            ("A winter market in the village square", "a village square with market stalls"), ("A wedding in the town square", "a town square"), ("A spring fair on the village green with stalls", "a village green")):
+            self.assertEqual([said.partition(", ")[0] for said in self.rooms_of(wish)], [rooms], wish)
+            self.assertFalse([one.words for one in demands.heard(wish) if not one.kind and re.search("fair|green|square|market", one.words)], wish)
+
+    def test_rooms_that_are_named_only_by_what_happens_there(self):
+        for wish, room in (("A manor. A cook sweeps in the kitchen", "a kitchen"), ("A manor. Something scratches behind the cellar door", "a cellar")):
+            self.assertIn(room, self.rooms_of(wish)[0], wish)
+        self.assertEqual(self.rooms_of("A manor with a kitchen. A cook sweeps in the kitchen")[0].count("kitchen"), 1)
+
+    def test_portraits_that_stare_hang_on_the_walls(self):
+        one, = (one for one in demands.heard("A manor. Three old portraits stare down from the walls") if one.kind == "thing")
+        self.assertEqual((one.words, one.many), ("Three old portraits stare down from the walls", 3))
+        self.assertIn('what="3 portraits on the walls"', one.how)
+
 
 if __name__ == "__main__":
     unittest.main()

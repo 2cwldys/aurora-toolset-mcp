@@ -24,6 +24,7 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
   - a farm, a square, a camp: gallows, pillory, watchtower (7 m, with a ladder; nobody climbs it), dovecote, chicken coop, pen (rails with a gate, "a sheep pen 8 m wide"), pigsty, outhouse, covered wagon, wheelbarrow ("with hay"), raft, hitching post, clothesline (with laundry).
     People and animals walk into a pen, a pigsty and under the laundry: make_person(who="four sheep in the pen") stands them within its rails
   - the game has a loom, a gallows, stocks, a wheelbarrow, a raft, a hitching post and a sundial: furnish(what="a loom") takes them. make_thing is for one with a look or a load of its own: "a blue loom", "a wheelbarrow with hay"
+  - a magician's house: floating books ("floating books on the desk" hang over it), floating candles. One call is a whole group of them, and they sway by themselves
   - a workshop, a study: loom, spinning wheel, butter churn, bellows, sundial, stuffed crocodile, towels, sealed letter
   - a hall, a temple: piano, grand piano, organ (with pipes), each with its bench, idol. An organ or a piano goes to a wall by itself, and "an old man plays the organ" seats him at the keys. A certain god or beast ("an idol of a snake god") is for sculpt
   - a sunken temple, a swamp, a shore: cracked pillar, octopus idol ("an idol with the head of an octopus"), ivy pillar, shipwreck ("a shipwreck by the sea"), garden bed ("2 herb beds"), crown, amphora, skull pole ("skulls on poles"), drying nets ("fishing nets hung up to dry"), boardwalk,

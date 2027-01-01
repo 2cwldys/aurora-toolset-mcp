@@ -103,7 +103,7 @@ class Fittings(unittest.TestCase):
         """All of these stand ready in the game, and the count said that nobody knows them"""
         self.assertEqual([words for words, kind, *_ in self.heard("a cave with cobwebs, three eggs, two corpses, a furnace, bear skins and a chandelier") if kind == "thing"], ["cobwebs", "three eggs", "two corpses", "a furnace", "bear skins", "a chandelier"])
         self.assertEqual([furniture.of_words(words) if hasattr(furniture, "of_words") else [role for *_, role in furniture.spans(words)] for words in ("a nest with three eggs", "a big pyre", "a mountain of gold", "a cake")], [["nest with eggs"], ["pyre"], ["treasure"], ["food"]])
-        self.assertEqual(self.heard("Smoke rises from the chimney")[0][:2], ("Smoke", "thing"))
+        self.assertEqual(self.heard("Smoke rises from the chimney")[0][:2], ("Smoke rises from the chimney", "thing"))
         self.assertNotIn("smoke", [words for words, *_ in self.heard("two guests smoke")])
         self.assertEqual(self.heard("Four kobolds guard the entrance with spears"), [])  # they hold them
         self.assertEqual([words for words, kind, *_ in self.heard("a hall where eight chairs stand in the middle") if kind == "thing"], ["eight chairs", "in the middle"])

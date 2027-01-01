@@ -220,6 +220,9 @@ IS_THERE = re.compile(r"(?:^|[.,;:!?\n]|\b(?:and|with|has|have|there (?:is|are|s
 AT_IT = re.compile(r"\b(?:play(?:s|ing)?(?: on)?|(?:sit(?:s|ting)?|waits?|stands?|sings?|practices?) (?:at|by|beside|near|behind)|leans? (?:on|against|over)|in the shade of|under|beneath|below)\s+$", re.I)  # "a bard plays the piano": then one has to be there
 
 
+IN_ITS_ROOM = re.compile(rf"\s+(?:{AT_REST}\s+)?(?P<at>in\s+the\s+(?:[a-z]+\s+)?(?:rooms?|\w*(?:hall|room)|chapel|temple|church|library|kitchen|cellar|parlou?r|salon|study|attic|nave))(?![\w'’-])", re.I)
+
+
 def stands(wish, so_far=()):
     """demands.WHOLE: an organ, a piano, a market cross, a palisade or an awning that stands there. Only a list of things knew them, "a market cross" was a market, and "A palisade." an area by that name"""
     out, rings = [], closes(wish, so_far)
@@ -234,6 +237,8 @@ def stands(wish, so_far=()):
         if (re.match(rf"{A_FEW}\s", words, re.I) or first or re.match(r"(?:sacks|bags|barrels|casks|kegs|crates|carts|wagons)\s|(?:laundry|washing)\b", words, re.I) or maker.ITS_GOODS.match(words)) and IS_THERE.search(wish[:start]):
             how, at = made(words, wish, hit.end()), BEHIND_IT.match(wish, hit.end())
             how = how.replace(f'{words}"', f'{words} {at["at"]}"') if at else how
+            if not at and (room := IN_ITS_ROOM.match(wish, hit.end())):  # "a ghost plays the organ in the ballroom" had it in some other room
+                how = re.sub(r'(make_thing\(what="[^"]*)"', rf'\1 {room["at"]}"', how, count=1)
             out += [Demand(words, "thing", demands.number(bare := re.sub(rf"{ON_POSTS}$", "", words, flags=re.I), held_by(bare).lower()), start=start, how=how), *([Demand(at["at"], "thing", about=words, start=at.start("at"), how=how)] if at else set_on(words, wish, start))]
             if ring := re.match(r"\s+(?P<at>(?:all\s+)?a?round\s+(?:it|(?:the|an?)\s+[\w'’-]+))\b", wish[hit.end():], re.I):  # of a whole village: no call goes around that, and one piece is no ring
                 out.append(Demand(ring["at"], "thing", about=words, start=hit.end() + ring.start("at")))
@@ -525,6 +530,9 @@ def as_large(demand, files, areas):
     return MISSING, f"no {re.sub(rf'^{demands.FIRST} ', '', demand.about, flags=re.I)} of that size is there", True
 
 
+STIRRED = re.compile(r"\bstir(?:s|ring)?\s+(?:in\s+)?(?P<what>(?:an?|the|his|her|their)\s+(?:(?!(?:and|or|of|with)\b)[\w'’-]+\s+){0,2}?(?P<pot>cauldron|kettle|vat))\b", re.I)
+
+
 def played(wish, so_far=()):
     """The piano of "a bard plays the piano" and the palisade of "a camp behind a palisade", if the wish names it nowhere else. These words stay with who hears what the bard does"""
     out, there = [], [one for one in so_far if one.kind == "thing" and NAMED.search(one.words)]
@@ -534,7 +542,11 @@ def played(wish, so_far=()):
         if (AT_IT.search(wish[:start]) or re.search(r"\b(?:behind|before|inside|within)\s+$", wish[:start], re.I) and re.match(r"an?\s", words, re.I)) and not any(furniture.one_of(words.lower().split()[-1]) in one.words.lower() for one in (*there, *out)):
             one = re.sub(r"^(?:the|his|her|their|its)\s", "a ", words, flags=re.I)
             one = re.sub(r"^a (?=[aeiou])", "an ", one) if re.match(r"a\s", one) else one
-            out.append(Demand(words, "thing", 1, start=start, how=f'make_thing(what="{one}", area="AREA")'))
+            room = IN_ITS_ROOM.match(wish, hit.end())
+            out.append(Demand(words, "thing", 1, start=start, how=f'make_thing(what="{one}{f" {room["at"]}" if room else ""}", area="AREA")'))
+    for hit in STIRRED.finditer(wish):  # "an apprentice stirs a bubbling cauldron": without one he bent over the books
+        if not re.search(rf"\b{hit['pot']}s?\b", f"{wish[:hit.start()]} {wish[hit.end():]}", re.I):
+            out.append(Demand(hit["pot"], "thing", 1, start=hit.start("pot"), how=f'furnish(area="AREA", what="a {hit["pot"].lower()}")'))
     return out
 
 

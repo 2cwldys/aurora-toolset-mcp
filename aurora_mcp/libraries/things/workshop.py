@@ -220,7 +220,7 @@ def lines(words):
         return []
     its = those[-1]
     noun, bare = text.split()[-1].lower(), not re.match(rf"(?:{demands.FIRST}|{demands.NUMBER.pattern})\s", text, re.I)
-    several = "2 " if bare and furniture.one_of(noun) != noun and its.shape not in ("water lilies", "drying nets") else ""  # who says "amphoras" sees more than one
+    several = "2 " if bare and furniture.one_of(noun) != noun and its.shape not in ("water lilies", "drying nets", *maker.recipes.hovering.WORDS) else ""  # who says "amphoras" sees more than one
     return [] if any(part.unused.strip() for part in those) else [f"{several}{words}"]
 
 

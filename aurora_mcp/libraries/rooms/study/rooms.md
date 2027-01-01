@@ -191,6 +191,26 @@ Each part of a sentence goes where it belongs. *"A windmill on a green hill. The
 | A lighthouse with a door | "a lighthouse": it takes the tileset Tropical by itself, the only one of the game that has one |
 | A small water instead | "a lake", "a pond" or "a stream" |
 
+### Smoke over the roofs
+
+*"Smoke rises from the chimneys"* belongs to a winter village as much as the snow. Each chimney of its houses gets a thin column, right where the bricks end. In a city it rises from sixteen chimneys all over the town:
+
+<div align="center">
+<img src="../../../../docs/images/rooms_smoke.webp" alt="Two pictures: the snowy roof of a wooden house from whose broad chimney gray smoke rises into a winter sky, and the brown roofs of a large town at evening with thin smoke over several chimneys" width="100%">
+</div>
+
+It works for areas that are there already, too: *"smoke from the chimneys in Millbrook"*. A house without a chimney has it above its ridge, and towers, temples, barns and ruins have none.
+
+### A fair on the green
+
+*"A village fair on the green. A juggler performs for a crowd, children ride ponies, and a thief picks pockets"*: the fair is the village green, with market stalls and a stage. The crowd stands in a ring around the juggler, and the ponies go their round:
+
+<div align="center">
+<img src="../../../../docs/images/rooms_fair.webp" alt="Two pictures of a village green with a half-timbered house: six townsfolk in colorful clothes cheer in a ring around a juggler, and beside them stand a wooden stage and a market stall with a roof of cloth" width="100%">
+</div>
+
+*"A harvest festival in the village square"* and *"a winter market"* get their stalls as well. Whoever names stalls or a stage gets those.
+
 ### A gorge with one bridge
 
 <div align="center">

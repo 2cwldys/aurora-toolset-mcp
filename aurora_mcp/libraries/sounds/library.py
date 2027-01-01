@@ -90,7 +90,7 @@ def make_sound(what: str, sounds: list[str] | None = None, name: str = "", area:
     near = [re.sub(r"\b(?:all )?a?round (?=(?:the|an?|my|our|that)\s)", "near ", line, flags=re.I) for line in lines]
     lines, wheres, lost = bench.places_of(near, area, x, y, next_to)
     rows, own = [naming.lines_of(line)[0] for line in lines], bench.own_files()
-    spots = ["" if not where else "area" if where.x is None and not where.next_to else "around" if near[min(n, len(near) - 1)] not in str(what) else "spot" for n, where in enumerate(wheres)]
+    spots = ["" if not where else "area" if where.x is None and not where.next_to and not where.rooms else "around" if near[min(n, len(near) - 1)] not in str(what) else "spot" for n, where in enumerate(wheres)]
     files, blueprints, made = ambience.built([ambience.understood(sentence, name if len(rows) == 1 and name else title) for title, sentence in rows], sounds or (), own, tuple(bench.module_haks()), hak, spots)
     text = [*map(ambience.line_of, made), bench.brought_in(hak, files, blueprints)]
     if old := {one.code: load_gff(own[f"{one.code}.uts"])[0] for one in made if not one.fresh}:

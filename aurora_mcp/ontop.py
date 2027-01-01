@@ -77,10 +77,15 @@ def table_of(things, spot, piece):
     return None
 
 
-def put(thing, piece, things, near=None, many=1):
-    """So many of a Piece on top of a Thing, each where it is free -> [Thing], fewer if there is no more room. On a shelf or a chimney they look the same way as it does, on a table to the south"""
+ABOVE = 0.45  # meters between a desk and the lowest of the books that float over it
+
+
+def put(thing, piece, things, near=None, many=1, floats=False):
+    """So many of a Piece on top of a Thing, each where it is free -> [Thing], fewer if there is no more room. On a shelf or a chimney they look the same way as it does, on a table to the south. floats: it hangs in the air over the middle, whatever lies below"""
     turn = thing.turn if thing.role in FRONT else (360 - piece.turn) % 360
     out = []
+    if floats:
+        return [Thing(piece, "", thing.x, thing.y, thing.floor, thing.up + top_of(thing)[0] - piece.box[2] + ABOVE, turn)]
     for _ in range(many):
         if not (spot := free_spot(thing, piece, [*things, *out], near)):
             break

@@ -51,6 +51,17 @@ class OnTop(unittest.TestCase):
         below = [at(GOBLET, "cup", 10.38, 10)]  # one that lies under the table takes no place on it
         self.assertEqual(ontop.free_spot(HALL[0], GOBLET, [*HALL, *below], (11.2, 10)), ontop.free_spot(HALL[0], GOBLET, HALL, (11.2, 10)))
 
+    def test_books_float_over_the_middle_whatever_lies_there(self):
+        books = flat("books", 1.7, 0.9, 2.0)._replace(box=(-0.85, -0.45, 0.8, 0.85, 0.45, 2.0))
+        (one,) = ontop.put(HALL[0], books, HALL, None, 1, True)
+        self.assertEqual((one.x, one.y, round(one.up + 0.8, 2)), (10, 10, round(0.87 + ontop.ABOVE, 2)))
+        self.assertEqual(ontop.put(HALL[0], books, HALL), [])  # as something that stands it is too large
+
+    def test_the_rug_under_the_table_is_not_the_table(self):
+        """Both have their middle at one spot, and the rug came first: nothing found a place on the desk"""
+        with mock.patch(f"{__name__}.HALL", [at(flat("rug", 3, 2, 0.02), "rug", 10, 10), *HALL]):
+            self.assertEqual(self.on("on the Long Table")[1], ["Goblet stands on Long Table"])
+
     def test_what_is_too_large_or_has_no_top_carries_nothing(self):
         self.assertIsNone(ontop.free_spot(HALL[0], flat("boat", 3, 1.6, 1), HALL))
         self.assertIsNone(ontop.free_spot(HALL[3], GOBLET, HALL))

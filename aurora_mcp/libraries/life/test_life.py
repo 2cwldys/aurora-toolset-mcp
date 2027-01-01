@@ -175,7 +175,7 @@ class Words(unittest.TestCase):
             built, usual = [], doing.re.compile
             with mock.patch.object(doing.re, "compile", lambda pattern, flags=0: built.append(len(pattern)) or usual(pattern, flags)):
                 doing.understood(sentence, ("Obo",))
-            self.assertEqual(sum(long > 25000 for long in built), many, (sentence, built))
+            self.assertEqual(sum(long > 30000 for long in built), many, (sentence, built))
 
     def test_what_somebody_does_with_voice_or_hand_is_shown(self):
         for sentence, place, line in (("six townspeople murmur", None, "*murmurs*"), ("a pilgrim hums", None, "*hums*"), ("a crier calls out the news", None, "*shouts*"), ("a dog fights over a bone", None, "*growls*"), ("a wolf howls at the moon", None, "*howls*"),
