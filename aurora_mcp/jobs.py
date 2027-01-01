@@ -183,6 +183,7 @@ class NotListed(RuntimeError):
     """A thing of the saved module that the toolset's own list doesn't show at its place"""
 
 
+A_POOL = re.compile(r"\b(?:pool|bath ?tub|hot tub)\b", re.I)
 A_STAGE = re.compile(r"\b(?:stage|podium|dais)\b", re.I)  # it stands in the largest room, before the seats, and not at the door
 
 
@@ -624,6 +625,8 @@ class Jobs:
             lies = lies or ("wall" if code and x is None and not next_to and self.at_a_wall(area, code[0]) else "") or (
                 "rows 2" if code and x is None and not next_to and many > 3 and self.is_called(area, code[0], furniture.CARRIES) else "")
             lies = lies or ("stage" if code and x is None and not next_to and self.is_called(area, code[0], A_STAGE) else "")
+            if code and x is None and not next_to and not rooms and self.is_called(area, code[0], A_POOL):
+                rooms = self.bathing_hall(area)
             if isinstance(next_to, tuple):
                 number, next_to = next_to
                 if out[number]:
@@ -821,6 +824,12 @@ class Jobs:
         tiles, ground = self.passages(area), self.ground(area)
         spots = tiles and sorted(ground.somewhere(12, room, tiles), key=lambda spot: -min([2.5, *(math.dist(spot[:2], one) for one in ground.small)]))  # not in the boards of a broken bridge, though nobody bumps into them
         return f"{sentence[:hit.start()]}at {spots[0][0]:g}, {spots[0][1]:g}{sentence[hit.end():]}" if spots else sentence
+
+    def bathing_hall(self, area):
+        """(the number of the room for a pool,) or (): the one that is called so, and only then one that is furnished like that, for a changing room has a wardrobe and a bench as well"""
+        every = self.rooms_in(area) if self.tileset(area).interior else {}
+        names = getattr(every, "names", None) or {}
+        return tuple([*(n for n in every if re.search(r"\bbath", names.get(n) or "", re.I)), *(n for n, one in every.items() if re.match("bath", one[1] or "", re.I))][:1])
 
     def halls(self, area, rooms):
         """{number: its tiles} of these rooms, or of the largest one if none is told"""

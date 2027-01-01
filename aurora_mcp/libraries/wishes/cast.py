@@ -279,6 +279,7 @@ def figures(wish, folk, talks=(), things=(), played=(), rooms=()):
         stop = demands.its_end(wish, end, stop)
         said, many = wish[start:end], number(wish[start:end], what.lower())
         many = demands.MANY if many == 2 and demands.FULL_OF.search(wish[:start]) and not NUMBER.search(said) else many
+        many = 6 if many == 2 and not NUMBER.search(said) and not re.search(rf"\b(?:{NUMBER.pattern}|his|her|their)\s+(?:[\w-]+\s+)?$", wish[:start], re.I) and IN_ROWS.fullmatch(what.split()[-1]) and THERE_TO_SEE.match(wish, end) else many
         if n not in names and (hit := theirs(wish, start, end)) and hit["name"] in names.values():  # "her son Pim", of whom a sentence of his own tells more
             continue
         again = re.match(r"(?:the|his|her|their)\s", said, re.I) and next((one for one in reversed(out) if single(what) in map(furniture.one_of, one.what.lower().split()) and (single(what) == furniture.one_of(one.what.lower().split()[-1]) or not re.fullmatch(people.HANDLES, one.what.split()[-1], re.I))), None)  # the goats of a goat herder are not himself
@@ -396,6 +397,7 @@ def figures(wish, folk, talks=(), things=(), played=(), rooms=()):
             text = alone(text, said, things) if not title else text
             text = ITS_THINGS.sub("", text) if demands.FULL_OF.search(wish[:start]) else text
             text = re.sub(r"\s+:\s.*$", "", text, flags=re.S)  # "asks for help: his flour is gone" is what they say
+            text = re.sub(r"\s*,?\s+(?:and|while)\s+(?:something|somebody|someone|a\s+voice)\s+(?:unseen\s+)?[a-z]+s\b.*$", "", text, flags=re.S | re.I)  # "counts nuggets, and something growls in the dark": one hears it, see listened.UNSEEN
             text = re.sub(r"\s*,?\s+and\s+it\s+[a-z]+s\b.*$", "", text, flags=re.S) if not objects[n] else text  # "Tobin is worried about the wolf, and it lurks in the wood": it is the wolf that does
             if ":" in wish[begin:start] and (does := re.search(r"\bwho\b", text)) and (item := re.search(rf",\s+(?:and\s+)?(?:an?|{NUMBER.pattern})\s", text[does.end():], re.I)):
                 text = text[:does.end() + item.start()]  # "a hall: a table, six thieves who drink, a practice dummy, and hammocks" is a list of what is there, and the dummy isn't theirs
@@ -658,6 +660,8 @@ def called(text, last, out):
     return WHO.sub(who, text)
 
 
+IN_ROWS = re.compile(r"guests|mourners|onlookers|spectators|worship?pers|believers|parishioners|villagers|townsfolk|townspeople|pupils|nobles|courtiers", re.I)
+THERE_TO_SEE = re.compile(r"\s+(?:(?:sit|kneel|pray|stand|wait)\s+(?:\w+\s+)?(?:in|on|between)\s+(?:the\s+)?(?:long\s+|wooden\s+)?(?:pews?|bench(?:es)?|rows?|stands)|watch|cheer|listen|applaud|clap)\b", re.I)  # "guests sit in the pews": two in a cathedral are no wedding
 ONE_MORE = re.compile(rf"(?:,\s*(?:and\s+|while\s+)?|\s+(?:and|while)\s+(?=an?\s+(?:second|third|fourth|fifth|sixth)\b))(?:(?P<more>an?\s+(?:second|third|fourth|fifth|sixth)(?:\s+one)?)|(?P<many>one|{NUMBER.pattern})(?:\s+of\s+them)?|(?P<rest>the\s+(?:others?|rest)))\s+(?={DOES}\b|[a-z]+s?\s+(?:the|an?|his|her|their|at|in|on|beside)\b)", re.I)
 
 

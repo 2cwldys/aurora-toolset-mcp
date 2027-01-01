@@ -61,7 +61,7 @@ MUSIC = rf"{KEYED}|music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?
 ORDER = ("sleep", "sit", "guard", "patrol", "dance", "spar", "work", "sweep", "pray", "worship", "read", "play", "beg", "rest", "talk", "drink", "cheer", "laugh", "sway", "stand")  # what counts most if several are said
 BESIDES = ("talk", "drink", "cheer", "laugh")  # what one does while sitting, too
 ITS = r"(?:(?:the|an?|some|more|hot|fresh|clean|dirty|wet|dry|empty|heavy|cold|red|white|roast(?:ed)?|his|her|its|their|old|big|little|small|heavy)\s+)*"
-FOOD = (r"(?:food|drinks?|wine|ale|beer|mead|water|milk|tea|meals?|dish(?:es)?|dinner|supper|breakfast|lunch|cakes?|pies?|bread|soup|stew|porridge|fruits?|apples?|cheese|meat|chicken|ham|roasts?|trays?|plates?|platters?|cups?|goblets?|mugs?|jugs?|bottles?|"
+FOOD = (r"(?:food|feasts?|banquets?|drinks?|wine|ale|beer|mead|water|milk|tea|meals?|dish(?:es)?|dinner|supper|breakfast|lunch|cakes?|pies?|bread|soup|stew|porridge|fruits?|apples?|cheese|meat|chicken|ham|roasts?|trays?|plates?|platters?|cups?|goblets?|mugs?|jugs?|bottles?|"
         r"refreshments?)")
 def forms(verbs):
     """"dig carry" -> digs|digging|carries|carrying"""
@@ -73,11 +73,12 @@ def forms(verbs):
 
 
 # what hands do, and only with what they do it to: "carries a sword" holds one, "picks a lock" is a thief, and a saw is a tool
-HANDS = "dig chop split saw stack gather collect rake plant water pick weed harvest reap cut plough plow till milk shear brush groom paint sew knit spin weave hang mine break carve shovel grind mix brew write polish carry haul drag roll lift pluck peel scrub wash rinse wring count weigh knead mow coil"
+HANDS = "dig chop split saw search stack gather collect rake plant water pick weed harvest reap cut plough plow till milk shear brush groom paint sew knit spin weave hang mine break carve shovel grind mix brew write polish carry haul drag roll lift pluck peel scrub wash rinse wring count weigh knead mow coil"
 ENDS = r"(?=\s*(?:[,.;:]|$|(?:and|or|while|for|in|on|at|by|near|beside|behind|before|next|under|from|there|all|until|with)\b))"  # behind a verb that needs nothing more: "digs", but no "digs his heels in"
+BROUGHT = r"(?:towels?|soap|(?:bed ?)?sheets?|blankets?|pillows?|linen|(?:fire)?wood|logs|hay|candles?|flowers?|roses|letters?|papers?|documents?|scrolls?|books?|medicines?|bandages?|herbs|potions?|tools|nails|gifts?|presents?|coal|ore)(?! (?:back|home|from)\b)"
 OBJECT = (r"(?:graves?|holes?|ditch(?:es)?|trench(?:es)?|tunnels?|(?:fire)?wood|logs?|planks?|boards?|trees?|hay|branch(?:es)?|sticks|stones?|bricks?|rocks?|leaves|flowers?|herbs?|crops?|wheat|corn|apples?|berries|grapes?|fruits?|vegetables?|cabbages?|turnips?"
           r"|pumpkins?|potatoes|roses?|mushrooms?|seeds?|gardens?|flower ?beds?|fields?|soil|earth|cows?|goats?|sheep|horses?|pon(?:y|ies)|walls?|pictures?|portraits?|signs?|dress(?:es)?|scar(?:f|ves)|socks?|wool|honey|eggs?|towels?|(?:bed ?)?sheets?|blankets?|pillows?|curtains?|cloth(?:es)?|laundry|shirts?|linen|yarn|ore|coal|crystals?"
-          r"|dough|grass|meadows?|lawns?|ropes?|chickens?|hens?|goose|geese|ducks?|leather|statues?|figures?|snow|dirt|sand|manure|flour|grain|potions?|medicines?|ale|beer|letters?|books?|notes?|glass(?:es)?|mugs?|tankards?|silver|boots|sacks?|crates?|barrels?|boxes|bales?|buckets?|trays?|bundles?|baskets?|bags?|loads?|jugs?|jars?|lanterns?|floors?|money|coins?|gold(?! ?(?:rings?|teeth|crowns?))|loot|treasures?|days)")
+          r"|dough|grass|meadows?|lawns?|ropes?|chickens?|hens?|goose|geese|ducks?|leather|statues?|figures?|snow|dirt|sand|manure|flour|grain|potions?|medicines?|ale|beer|letters?|books?|notes?|glass(?:es)?|mugs?|tankards?|silver|boots|sacks?|crates?|barrels?|boxes|bales?|buckets?|trays?|bundles?|baskets?|bags?|loads?|jugs?|jars?|lanterns?|floors?|money|coins?|gold(?! ?(?:rings?|teeth|crowns?))|nuggets?|gems?|jewels?|loot|treasures?|days)")
 LIES = r"(?<!\ba )(?<!\bthe )l(?:ies?|ying)(?: (?:asleep|awake|ill|sick|still|down|there|curled up|stretched out))*(?= (?:in|on|at|by|beside|next to|near|close to|before|in front of|around|against|between)\b)(?! in (?:wait|ambush)\b)"
 BLADES = r"\w*swords?|spears?|\w*staffs?|staves|\w*axes?|weapons?|blades?|fists|clubs?|sticks?|maces?|daggers?|knives|knife|tridents?|halberds?|rapiers?|scimitars?|hammers?|whips?|flails?|nets?|shields?"  # what one fights with
 VERBS = {
@@ -89,7 +90,7 @@ VERBS = {
     "dance": r"danc(?:es?|ing)|juggl(?:es?|ing)|perform(?:s|ing)?|tumbl(?:es?|ing)|caper(?:s|ing)?|entertain(?:s|ing)?",
     "spar": rf"(?:(?:fights?|fighting|brawls?|brawling|wrestles?|wrestling|spars?|sparring|duels?|dueling|duelling|fences?|fencing)(?: (?:(?:with|against) )?(?:each ?other|one another)|{ENDS}|(?= (?:with|against) ))|(?:trains?|(?<!in )training){ENDS}(?! with)|(?:trains?|training|practi[cs]es?|practi[cs]ing|drills?|drilling|exercis(?:es?|ing))(?= with (?:[\w'-]+ ){{0,3}}?(?:{BLADES})\b)|(?:box|kick)(?:es|ing)? (?:(?:with|against) )?(?:each ?other|one another)"
             r"|(?:trains?|training|practi[cs]es?|practi[cs]ing|drills?|drilling|exercis(?:es?|ing)) (?:(?:at|in|their|his|her|the|some) )*(?:sword ?play|sword ?fighting|fencing|fist ?fighting|wrestling|combat|fighting)|cross(?:es|ing)? (?:swords|blades))",
-    "work": rf"(?:writ(?:es|ing) (?:[\w']+ ){{1,3}}down|tak(?:es|ing) (?:the )?(?:minutes|notes))|(?:cook(?:s|ing)|bak(?:es|ing)|stir(?:s|ring)) {ITS}{FOOD}(?: and {ITS}{FOOD})?|" + r"work(?:s|ing)?(?= (?:at|in|on|by|behind|near|there|under|beside|before|beneath|inside|outside|around|among|between|together|next to|in front of)\b|\s*(?:[,.]|$|and\b|during\b|all\b))|cook(?:s|ing)(?= )|(?:hammer(?:s|ing)|forg(?:es|ing))(?: (?:(?:an?|the|his|her|new|old|some|long|great|fine) )+(?:swords?|blades?|axes?|shields?|helm(?:et)?s?|armou?r|horseshoes?|nails?|iron|steel|daggers?|spears?|tools?|knife|knives|plough(?:share)?s?)(?![\w'-]))?|bak(?:es|ing)|stir(?:s|ring)|clean(?:s|ing)|wash(?:es|ing)(?: (?:the|his|her|its|some|their) [\w'-]+| (?:clothes|linen|laundry|dishes|shirts|sheets))?|(?:serv(?:es?|ing)|pour(?:s|ing)|bring(?:s|ing)|offer(?:s|ing)|carr(?:ies|ying)|fetch(?:es|ing)|prepar(?:es|ing)) " + rf"{ITS}{FOOD}(?: and {ITS}{FOOD})?" + r"(?: (?:to|for|from) (?:(?:the|all|his|her|their) )*[\w'-]+)?|feed(?:s|ing) (?:(?:the|his|her|its|their|an?|some) )[\w'-]+|count(?:s|ing) (?:(?:the|his|her|their|some|all) )*(?:coins?|money|gold|silver)|serv(?:es?|ing)(?=\s*(?:[ ,.;]|$))|tend(?:s|ing)(?= )|" + rf"(?:{forms(HANDS)})(?: up| down)? {ITS}{OBJECT}(?: and {ITS}{OBJECT})?|" + r"(?:mend|repair|patch|sew|weav|knit|carv|polish|sharpen|sort|pack|load|unload)(?:e?s|e|t?ing)? (?:(?:an?|the|his|her|its|their|some|old|torn|broken|fishing|wooden|big|little)\s+)*(?:nets?|sails?|boats?|clothes|baskets?|ropes?|crates?|barrels?|shoes?|fences?|roofs?|carts?|wagons?|wheels?|chairs?|tables?|doors?|armou?r|shields?|axes?|spears?|blades?|tools?|toys?|wood|swords?|knife|knives|fish)\b|chop(?:s|ping)|" + rf"(?:dig(?:s|ging)(?: for {ITS}[\w'-]+)?|knit(?:s|ting)|knead(?:s|ing)){ENDS}|tast(?:es|ing) {ITS}{FOOD}|wip(?:es|ing)(?: down)?(?= (?:the|his|her|its|their|an?|some)\b)|light(?:s|ing) {ITS}(?:candles?|lamps?|lanterns?|torch(?:es)?|incense)"
+    "work": rf"(?:writ(?:es|ing) (?:[\w']+ ){{1,3}}down|tak(?:es|ing) (?:the )?(?:minutes|notes))|(?:cook(?:s|ing)|bak(?:es|ing)|stir(?:s|ring)) {ITS}{FOOD}(?: and {ITS}{FOOD})?|(?:bring(?:s|ing)|fetch(?:es|ing)) {ITS}{BROUGHT}(?: and {ITS}{BROUGHT})?|" + r"work(?:s|ing)?(?= (?:at|in|on|by|behind|near|there|under|beside|before|beneath|inside|outside|around|among|between|together|next to|in front of)\b|\s*(?:[,.]|$|and\b|during\b|all\b))|cook(?:s|ing)(?= )|(?:hammer(?:s|ing)|forg(?:es|ing))(?: (?:(?:an?|the|his|her|new|old|some|long|great|fine) )+(?:swords?|blades?|axes?|shields?|helm(?:et)?s?|armou?r|horseshoes?|nails?|iron|steel|daggers?|spears?|tools?|knife|knives|plough(?:share)?s?)(?![\w'-]))?|bak(?:es|ing)|stir(?:s|ring)|clean(?:s|ing)|wash(?:es|ing)(?: (?:the|his|her|its|some|their) [\w'-]+| (?:clothes|linen|laundry|dishes|shirts|sheets))?|(?:serv(?:es?|ing)|pour(?:s|ing)|bring(?:s|ing)|offer(?:s|ing)|carr(?:ies|ying)|fetch(?:es|ing)|prepar(?:es|ing)) " + rf"{ITS}{FOOD}(?: and {ITS}{FOOD})?" + r"(?: (?:to|for|from) (?:(?:the|all|his|her|their) )*[\w'-]+)?|feed(?:s|ing) (?:(?:the|his|her|its|their|an?|some) )[\w'-]+|count(?:s|ing) (?:(?:the|his|her|their|some|all) )*(?:coins?|money|gold|silver)|serv(?:es?|ing)(?=\s*(?:[ ,.;]|$))|tend(?:s|ing)(?= )|" + rf"(?:{forms(HANDS)})(?: up| down)? {ITS}{OBJECT}(?: and {ITS}{OBJECT})?|" + r"(?:mend|repair|patch|sew|weav|knit|carv|polish|sharpen|sort|pack|load|unload)(?:e?s|e|t?ing)? (?:(?:an?|the|his|her|its|their|some|old|torn|broken|fishing|wooden|big|little)\s+)*(?:nets?|sails?|boats?|clothes|baskets?|ropes?|crates?|barrels?|shoes?|fences?|roofs?|carts?|wagons?|wheels?|chairs?|tables?|doors?|armou?r|shields?|axes?|spears?|blades?|tools?|toys?|wood|swords?|knife|knives|fish)\b|chop(?:s|ping)|" + rf"(?:dig(?:s|ging)(?: for {ITS}[\w'-]+)?|knit(?:s|ting)|knead(?:s|ing)){ENDS}|tast(?:es|ing) {ITS}{FOOD}|wip(?:es|ing)(?: down)?(?= (?:the|his|her|its|their|an?|some)\b)|light(?:s|ing) {ITS}(?:candles?|lamps?|lanterns?|torch(?:es)?|incense)"
             + rf"|rock(?:s|ing) (?:the|an?|his|her|their) (?:baby|babies|cradle|child|infant)(?: to sleep)?|ring(?:s|ing) {ITS}bells?|keep(?:s|ing) {ITS}(?:books|accounts|ledgers?)",
     "sweep": r"sweep(?:s|ing)?|scrub(?:s|bing)?|mop(?:s|ping)",
     "worship": r"worship(?:s|p?ing)?|chant(?:s|ing)",
@@ -109,7 +110,7 @@ VERBS = {
 }
 SEVERAL = {  # the same of more than one: "servants bring wine", "two guards who sit there and drink"
     "patrol": r"wander|roam|stroll",
-    "work": rf"(?:{HANDS.replace(' ', '|')})(?: up| down)? {ITS}{OBJECT}(?: and {ITS}{OBJECT})?|" + r"(?:serve|pour|bring|offer|carry|fetch|prepare|cook|bake|stir) " + rf"{ITS}{FOOD}(?: and {ITS}{FOOD})?" + r"(?: (?:to|for|from) (?:(?:the|all|his|her|their) )*[\w'-]+)?|feed (?:(?:the|their|some) )?[\w'-]+|write (?:[\w']+ ){1,3}down|take (?:the )?(?:minutes|notes)|(?:cook|hammer|forge|bake|stir|clean|tend|chop|wash|knit|sew|weave|dig|spin|paint|train)(?= |$)",
+    "work": rf"(?:{HANDS.replace(' ', '|')})(?: up| down)? {ITS}{OBJECT}(?: and {ITS}{OBJECT})?|" + r"(?:serve|pour|bring|offer|carry|fetch|prepare|cook|bake|stir) " + rf"{ITS}{FOOD}(?: and {ITS}{FOOD})?|(?:bring|fetch) {ITS}{BROUGHT}(?: and {ITS}{BROUGHT})?" + r"(?: (?:to|for|from) (?:(?:the|all|his|her|their) )*[\w'-]+)?|feed (?:(?:the|their|some) )?[\w'-]+|write (?:[\w']+ ){1,3}down|take (?:the )?(?:minutes|notes)|(?:cook|hammer|forge|bake|stir|clean|tend|chop|wash|knit|sew|weave|dig|spin|paint|train)(?= |$)",
     "drink": r"(?:drink|eat) " + rf"{ITS}{FOOD}(?: and {ITS}{FOOD})?" + r"|drink|eat|dine|feast",
     "play": rf"play(?= at the (?:[\w'-]+ ){{0,2}}?(?:{KEYED})\b)|" + r"play (?:(?:the|an?|their|some|sad|old|merry) ?)*(?:music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?)|sing|make music",
     "read": r"study",
@@ -211,17 +212,30 @@ ARMS = (r"(?:(?:cross|long|short)?bows?|(?:short|long|great|broad)?swords?|(?:ba
 CROSSES = re.compile(r"\bcross(?:(?P<one>es)|(?P<ing>ing))?(?=\s+(?:the|an?|their|his|her|its)\s+(?!(?:[\w'’-]+\s+)?(?:arms?|legs?|fingers?|hands?|swords?|blades?|line|hearts?|minds?|paths?)\b))", re.I)  # "crosses the dunes": over them, and back again
 
 
+# Words for which nobody in the game has a movement or a place of their own, with all that belongs to them, and the nearest that somebody can do
+STANDS_FOR = tuple((re.compile(rf"\b(?:{verb})(?:(?P<one>e?s|ies)|(?P<ing>\w?ing|ying)|e|y)?\s+{what}(?![\w'’-])", re.I), *does.partition(" ")[::2]) for verb, what, does in (
+    (r"drift|float|glid|hover", r"(?:(?:silently|slowly|sadly)\s+)?(?:between|among|through|around|across|along|over|above)\s+(?:the|an?|his|her|its|their|old)\s+(?:[\w'’-]+\s+)??[\w'’-]+", "wander"),  # a ghost
+    (r"mop|wip", r"(?:up\s+)?(?:the|an?|some|his|her|their)\s+(?:[\w'’-]+\s+)??(?:puddles?|spills?|spilled\s+\w+|blood|floors?|mess|beer|wine|water|slime)", "sweep"),
+    (r"hack|chip|hew|pick", r"(?:away\s+)?at\s+(?:the|an?|some)\s+(?:[\w'’-]+\s+)??(?:veins?|seams?|rocks?|stones?|walls?|ore|coal)(?:\s+of\s+(?:pure\s+)?\w+)?", "break rocks at the wall"),  # of a vein nothing stands there, and in the middle of the cave they hacked at the air
+    (r"soak|bath|relax|loung|bask", r"(?:together\s+)?in\s+the\s+(?:(?:hot|warm|steaming|cold|clear)\s+)*(?P<where>(?:water|pool|bath|(?:bath|hot)?[ -]?tub)s?)", "sit on the ground in the"),
+    (r"sleep|snor|doz|nap", r"over\s+(?:his|her|their|the|an?|some)\s+(?:[\w'’-]+\s+)??(?:books?|papers?|letters?|ledgers?|maps?|scrolls?|notes|work)", "sleep at the desk"),
+    (r"play", r"with\s+(?:an?|the|his|her|their|some)\s+(?:[\w'’-]+\s+)??(?:dolls?|toys?|marbles|(?:wooden\s+)?blocks|puppets?)", "sit on the ground"),
+    (r"marr|wed", r"(?:them|the\s+(?:(?:young|happy|royal)\s+)?(?:couple|pair|two|bride\s+and\s+(?:the\s+)?groom))", "give a sermon"),
+))
 OVER_THE_WALL = re.compile(r"\b(?:look|peer|gaz|star|lean|peek)(?P<ends>e?s|ing|e)?\s+(?:out\s+)?over(?=\s+(?:the|an?|his|her|its|their)\s+(?:[\w'’-]+\s+)??(?:walls?|fences?|railings?|battlements?|parapet|gates?|hedges?|balcony|counter|bar|cliff|edge)\b)", re.I)  # who does that stands at it
 WATCHED = re.compile(r"\bwatch(?P<ends>es|ing)?(?=\s+the\s+(?:gallows|scaffold|stage|hanging|execution|fire|flames|campfire|bonfire|river|sea|waves|fountain|arena)(?![\w'’-]))", re.I)  # they look at it, and guard nothing
 OPEN_LAND = re.compile(rf"\b(?:walk|march|stroll|wander|trudge|rid)(?P<ends>e?s|ing|e)?\s+(?:across|through|over)\s+(?:the|an?)\s+(?:[\w'’-]+\s+)??(?:dunes?|sands?|desert|grass|snow|ice|plains?|moors?|heath|wasteland|hills?|meadows?|steppe|wilderness|marsh|swamp|clearing|glade|woods?|forest|trees)(?![\w'’-])", re.I)  # no thing and no tile is called so, for it is all around them
 
 
 def over_it(text):
-    does = CROSSES.search(str(text)) or OPEN_LAND.search(str(text)) or WATCHED.search(str(text))
+    does = CROSSES.search(str(text)) or OPEN_LAND.search(str(text)) or WATCHED.search(str(text)) or next((hit for said, *_ in STANDS_FOR if (hit := said.search(str(text)))), None)
     one = "" if does and ARE_SEVERAL.match(str(text)[:does.start()]) else "s"  # "crosses" ends like several do, and is no noun. "a herd of six camels crosses": what is left of it are six camels, and they cross
     walks = CROSSES.sub(lambda hit: f"walk{one * bool(hit['one'])}{'ing' * bool(hit['ing'])} across", str(text))
     walks = OVER_THE_WALL.sub(lambda hit: f"stand{dict(ing='ing', s='s', es='s').get((hit['ends'] or '').lower(), '')} at", walks)
     walks = re.sub(r"(?<=before the )(?:hanging|execution)\b", "gallows", WATCHED.sub(lambda hit: f"stand{dict(ing='ing', es='s').get((hit['ends'] or '').lower(), '')}{' in a half circle' * (not one)} before", walks))
+    for said, verb, what in STANDS_FOR:
+        going = {"sit": "sitting", "wander": "wandering"}.get(verb, f"{verb.removesuffix('e')}ing")
+        walks = said.sub(lambda hit: " ".join(filter(None, (going if hit["ing"] else verb + one * bool(hit["one"]), what, hit.groupdict().get("where")))), walks)
     return OPEN_LAND.sub(lambda hit: f"wander{dict(ing='ing', s=one, es=one).get((hit['ends'] or '').lower(), '')}", walks)
 
 
@@ -248,7 +262,8 @@ SEAT = r"(?:bench|chair|armchair|stool|pew|couch|throne)(?:e?s)?"
 TIED = re.compile(r"\b(?P<one>(?:is|are|stands?|sits?|lies?|waits?)\s+(?:(?:there|firmly|tightly|loosely)\s+)?)(?:tied|tethered|hitched|roped|bound|chained|shackled)(?:\s+up)?(?P<to>\s+(?:to|onto)(?=\s+(?:the|an?|his|her|their|its|one)\b))?(?![\w'’-]|\s+(?:to|by|for|in)\b)", re.I)
 
 
-PLAYS = re.compile(r"\bplay(?P<ends>s?)\b(?!\s+(?:dead|with|cards?|dice|chess|hide|tag|catch|ball|leapfrog|(?:the|an?|some|on|his|her)\b))", re.I)  # a dog that plays makes no music
+TOY = r"with\s+(?:an?|the|his|her|its|some)\s+(?:[\w'’-]+\s+)??(?:balls?\s+of\s+\w+|balls?|quills?|feathers?|yarn|wool|strings?|bones?|sticks?|mouse|mice|tail|leaf|leaves|toys?|ropes?|dolls?)"
+PLAYS = re.compile(rf"\bplay(?P<ends>s?)\b(?:\s+{TOY}\b|(?!\s+(?:dead|with|cards?|dice|chess|hide|tag|catch|ball|leapfrog|(?:the|an?|some|on|his|her)\b)))", re.I)  # a dog that plays makes no music, and a cat with a quill runs after it
 
 
 def tied(text, beast):

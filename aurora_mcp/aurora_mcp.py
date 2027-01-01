@@ -4138,8 +4138,10 @@ def places_of(lines, area="", x=None, y=None, next_to="", own=None, name="", on_
     """-> ([the sentences without their places], [their places], [why some of them have none]), each of them on its own, but in the area of the one before. A line about
     several things becomes several, and they stand together. own: see whereto.apart. name: for the first of them, if there was only one line"""
     out, wheres, lost, before, told = [], [], [], [], []
+    if len(lines) == 1 and isinstance(next_to, str) and (front := whereto.in_front(next_to)).lower().startswith("in front of "):  # next_to="before the altar": it was looked for a thing of this name
+        lines, next_to = [f"{str(lines[0]).rstrip(' .')} {front}"], ""
     for line in lines:
-        group = whereto.apart([roomsense.spelled_out(line)], own)
+        group = whereto.apart([roomsense.spelled_out(whereto.in_front(line))], own)
         for piece in group:
             text, where = placed_so(piece, area, x, y, next_to, lost, tuple(before), next((w[0] for w in reversed(wheres) if w), ""), on_top, told)
             before.append(piece)

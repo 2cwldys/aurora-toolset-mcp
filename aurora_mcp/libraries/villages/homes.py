@@ -24,7 +24,7 @@ OTHERS = re.compile(r"\b(?:wells?|fountains?|gardens?|fields?|graveyards?|camps?
 # words for the ground: what the terrains and the crossings of a tileset are called then
 GROUND = {r"rivers?|streams?|brooks?|creeks?": "stream|river|water", r"lakes?|ponds?|seas?|oceans?|water|bays?|shores?|coast|beach": "water|sea|lake|sand|beach", r"quays?|piers?|docks?|jett(?:y|ies)|whar(?:f|ves)": "dock|pier|quay|wharf",
           r"roads?|streets?|paths?|lanes?|alleys?": "road|street|path|cobble|trail", r"(?:market |town |village )?squares?|plazas?": "cobble|road|plaza|square|floor", r"forests?|woods|trees|groves?": "tree|forest|wood",
-          r"hills?|cliffs?|mountains?": "", r"(?:city |town |castle )walls?|palisades?": "wall|palisade|fence", r"(?:cart |railway |mine )?tracks?": "track|rail", r"tunnels?|corridors?|passages?": "corridor|tunnel|passage|floor", r"bridges?": "bridge",
+          r"hills?|cliffs?|mountains?": "", r"(?:city |town |castle )walls?|palisades?": "wall|palisade|fence", r"(?:cart |railway |mine )?tracks?|(?:cart |railway |mine |iron )?rails": "track|rail", r"tunnels?|corridors?|passages?": "corridor|tunnel|passage|floor", r"bridges?": "bridge",
           r"gorges?|chasms?|ravines?|canyons?|abyss": "chasm|pit|gorge|canyon|ravine|abyss|water|lava"}
 LAND = re.compile(rf"\b(?:{'|'.join(f'(?P<g{n}>{said})' for n, said in enumerate(GROUND))})\b(?!['’]|\s+of\s+(?!(?:the|an?|his|her|their|its)\b)(?-i:[a-z])|\s+as\s+(?:an?\s+|the\s+)?(?:scenery|backdrop|decoration))", re.I)  # "rivers of lava" and "a mountain of gold" are no land
 DRAWN = re.compile(r"\b(?:painted|drawn|carved|embroidered)\s+$|\b(?:painting|picture|drawing|model|map)s?\s+of\s+(?:(?:the|an?)\s+)?(?:[\w-]+\s+)?$", re.I)  # "a painted forest as scenery" has no trees

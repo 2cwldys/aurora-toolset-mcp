@@ -65,9 +65,27 @@ def place_in(goals, things, people, floor, doorways):
     return None
 
 
-FOLD = re.compile(r"(?:\b|(?<=pig)|(?<=sheep))(?:pens?|st(?:y|ies)|folds?|paddocks?|corrals?|enclosures?)$", re.I)  # rails around a piece of ground: who is "in" it stands on that ground
+BATH = re.compile(r"\b(?:pools?|(?:bath|wash|hot)[ -]?tubs?|tubs?|baths?)$", re.I)  # made here, with a floor of stone under the water. Who sits on the ground in there has the water up to the chest
+FOLD = re.compile(rf"(?:\b|(?<=pig)|(?<=sheep))(?:pens?|st(?:y|ies)|folds?|paddocks?|corrals?|enclosures?)$|{BATH.pattern}", re.I)  # rails around a piece of ground: who is "in" it stands on that ground
 HOLDS = re.compile(rf"{FOLD.pattern}|\bcages?$", re.I)  # a goat in one of these is there, whether it stands or not
 OFF_THE_RAILS = 0.55
+
+
+def its_water(act, names):
+    """The same deed, if the water in which they bathe is that of a pool or tub among these names"""
+    bath = act and act.what == "water" and act.how in INTO and act.do in ("rest", "sit") and next((str(name).lower() for name in names if BATH.search(str(name))), "")
+    return act._replace(what=bath) if bath else act
+
+
+def in_bath(thing, people):
+    """-> (x, y, turn) in the water of a pool or a tub, or None if none has room: around the edge, and each looks at the middle. In a tub there is room for one"""
+    far = min(thing.piece.wide, thing.piece.deep) / 2 - 0.75
+    those = [one for one in people if math.dist((thing.x, thing.y), one[:2]) < far + 1]
+    spots = [tuple(v + w for v, w in zip((thing.x, thing.y), turned(far * math.sin(math.radians(k)), -far * math.cos(math.radians(k)), thing.turn))) for k in ((0, 180, 90, 270, 45, 225, 135, 315) if far >= 0.3 else ())] or [(thing.x, thing.y)]
+    x, y = max(spots, key=lambda spot: min([9, *(round(math.dist(spot, one[:2]), 2) for one in those)]))
+    if any(math.dist((x, y), one[:2]) < APART for one in those):
+        return None
+    return round(x, 2), round(y, 2), round(math.degrees(math.atan2(y - thing.y, x - thing.x)) + 90) % 360 if far >= 0.3 else thing.turn % 360
 
 
 def in_fold(thing, people, floor, n, beast):

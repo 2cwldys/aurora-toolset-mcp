@@ -38,6 +38,8 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 | *"A merchant ship at anchor. Below deck: a captain's cabin, a galley and a hold"* | A whole ship on open water, whose deck one can walk on, and its rooms in an area below |
 | *"A hall 40 m long and 20 m wide"* | A room of that size, and the count afterwards says whether it is |
 | *"A prison with three cells. In the first sits an old man, in the second lies a skeleton, and the third is empty"* | Each in the one you said, and nothing in the third |
+| *"A bathhouse with a steaming pool"* | A large bathing hall with benches, statues and a free middle for the pool, and a changing room with wardrobes |
+| *"A dwarven mine with rails"* | The rails lie in the tunnels between its chambers |
 | *"Dark, blue mist, dripping water"* | Light, fog, sound and music for the place |
 
 ## Step by step

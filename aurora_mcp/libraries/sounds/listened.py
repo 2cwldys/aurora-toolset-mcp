@@ -18,6 +18,9 @@ NOISY = r"(?:crows?|ravens?|owls?|frogs?|toads?|insects?|crickets?|cicadas?|bees
 VOICE = r"(?:croak|buzz|hum|caw|hoot|toll|chirp|howl|screech|squeak|ring|roar|bark|rattle|crash|murmur|cheer|chime|rumble|rustle|sing|creak|crackle|gurgle|splash|hiss|groan|clank)"
 SOUNDING = re.compile(rf"\b(?:(?:the|an?|some|many)\s+)?(?:(?!(?:and|or|night|nights|nightfall|day|dawn|dusk|evening|midnight|times|outside|there)\b)[a-z]+\s+)?{NOISY}\s+(?:that\s+)?{VOICE}(?:e?s|ing)?\b(?!\s+(?:at|to|for)\b)", re.I)  # "frogs croak", "a bell that tolls". A dog that barks at strangers is a dog
 SWARM = re.compile(rf"\b(?P<all>(?:(?:an?|the)\s+)?(?:swarms?|clouds?)\s+of\s+)?(?P<what>(?:bees|wasps|flies|mosquitoe?s|gnats|insects|crickets|cicadas)\s+(?:{VOICE}|swarm|circle|fly|flutter)(?:e?s|ing)?)\b(?P<where>\s+(?:around|round|over|above|near|beside)\b(?:\s+(?P<it>it|(?:the|his|her|their)\s+(?:[\w'’-]+\s+)??[\w'’-]+)(?=\s*(?:$|[.,;:!?\n]|(?:and|while|who|that)\b)))?)?", re.I)  # "a swarm of bees hums around the hive": no creature of the game is one of them, and one hears them where they are
+UNSEEN = re.compile(r"\b(?:something|somebody|someone|a\s+(?:voice|child|woman|man|beast|monster))\s+(?:unseen\s+|invisible\s+|out\s+there\s+)?(?P<does>growl|howl|moan|groan|scream|whisper|scratch|knock|laugh|weep|sob|cr|snarl|hiss|roar|snor|rattl|drip|creak|rumbl|bang|scrap)(?:e?s|ies|ing)?\b"
+                    r"(?P<dark>\s+in\s+the\s+dark(?:ness)?(?=\s+\w))?(?P<where>\s+(?:behind|from|under|below|beneath|beyond|near)\s+(?:the|an?)\s+(?:(?!(?:and|while|who|that)\b)[\w'’-]+\s+){0,3}?[\w'’-]+(?=\s*(?:[,.;:!?\n]|$|(?:and|while|when|at|in|every|now|again)\b)))?", re.I)  # "something growls behind a boulder": nobody sees who it is
+UNSEEN_IS = {"cr": "weeping", "sob": "weeping", "weep": "weeping", "snor": "snoring", "rattl": "rattling", "rumbl": "rumbling", "scrap": "scratching"}
 AROUND_IT = re.compile(r"\s+(?:around|round|over|above|near|beside)\b.*$", re.I)
 OWNED = re.compile(r"(?:their|his|her|our|its|my)\s+", re.I)
 ONE_OF = rf"\b(?:(?:the|an?|some|many)\s+)?(?:(?!and\b|or\b)[a-z]+\s+)?{NOISY}(?:\s+(?:that\s+)?{VOICE}(?:e?s|ing)?)?"
@@ -85,6 +88,16 @@ def hears(wish, so_far=()):
             named = [one for one in so_far if one.kind in ("thing", "person") and not one.about and one.start >= 0]
             near = hit["it"] if hit["it"] and hit["it"].lower() != "it" else next((one.words for one in reversed(sorted(named, key=lambda one: one.start)) if one.start < hit.start()), "") if hit["it"] else next((one.words for one in named if hit["where"] and 0 <= one.start - hit.end() <= 1), "")
             add(*hit.span(), f'make_sound(area="AREA", what="{hit["what"]}{f" around the {noun(near)}" if near else ", everywhere"}")')
+    for hit in UNSEEN.finditer(wish):
+        does = hit["does"].lower()
+        if hit[0].lower().startswith("a ") and not (hit["where"] and re.search(r"\b(?:behind|from|beyond|below|beneath)\b", hit["where"], re.I)) and "voice" not in hit[0].lower():
+            continue  # "a child laughs" is there and can be seen
+        noise = UNSEEN_IS.get(does, f"{does}ing")
+        who = next((f"{one} " for one in ("child", "woman", "man") if re.match(rf"a\s+{one}\b", hit[0], re.I)), "")
+        near = re.sub(r"^\s*(?:behind|from|under|below|beneath|beyond|near)\s+(?:the|an?)\s+", " near the ", hit["where"] or "", flags=re.I)
+        noise, who = (played, "") if (played := PLAYED.get(noise, "").partition(",")[0]) else (noise, who)
+        for start, end in [hit.span()] if not hit["dark"] else [(hit.start(), hit.start("dark")), *([hit.span("where")] if near else [])]:  # the dark is that of the place
+            add(start + len(wish[start:end]) - len(wish[start:end].lstrip()), end, f'make_sound(area="AREA", what="{who}{noise}{near or ", everywhere"}, now and then")')
     for hit in SOUNDING.finditer(wish):
         if whose := OWNED.match(hit[0]):  # "their dog barks": a dog that belongs to somebody is there, too, and only its bark is heard
             verb = hit.end() - len(hit[0].split()[-1])
@@ -146,7 +159,7 @@ def checks(demand, files, areas):
     words = [furniture.one_of(word) for word in re.findall(r"[a-z]{3,}", re.sub(r"^.*\b(?:swarm|cloud)s?\s+of\s+", "", AROUND_IT.sub("", low)) if SWARM.fullmatch(low) else low) if not re.fullmatch(NOT_NAMES, word)]
     if not words:
         return None
-    if re.fullmatch(r"howls|whistles|moans|roars", low):
+    if re.fullmatch(r"howls|whistles|moans|roars", low) and "wind" in demand.how:  # and not the ghost's
         words = ["wind", "gust"]
     if re.fullmatch(r"sounds|noises", low):
         words = ["magic", "chime", "whisper"]

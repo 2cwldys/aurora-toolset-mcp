@@ -844,6 +844,7 @@ class Company:
     def place_one(self, one, n, titles):
         act, title = one.act or doing.Act(""), one.title or one.trade or "somebody"
         goals, goal, low, self.rides = [], None, False, one.rides
+        act = cages.its_water(act, [name for name, *_ in self.named]) if act.what == "water" else act
         if act.stations and act.do != "patrol":
             goals = self.between(act.stations, title, titles)
             goal = goals[0] if goals else None
@@ -882,7 +883,7 @@ class Company:
             act, low = act._replace(how="beside", do="rest" if act.do == "sit" else act.do), act.do == "sit"
         if goal and goal.thing is not None and act.how in cages.INTO and cages.FOLD.search(act.what or act.to or ""):
             for other in goals:
-                if other.thing is not None and (spot := cages.in_fold(other.thing, [*self.people, *self.placed], self.room.high.keys(), n, one.beast)):
+                if other.thing is not None and (spot := cages.in_bath(other.thing, [*self.people, *self.placed]) if cages.BATH.search(act.what or act.to or "") else cages.in_fold(other.thing, [*self.people, *self.placed], self.room.high.keys(), n, one.beast)):
                     return self.settled(one, Place(*spot, at=f"in {other.name}", low=act.do in ("sit", "rest") and not one.beast))
             self.note(f"no room is left in {goal.name} for {title}: {'they stand' if one.many > 1 else 'stands'} beside it", True)
             act = act._replace(how="beside", do="rest" if act.do == "sit" else act.do)

@@ -164,6 +164,22 @@ A whole place works the same way: *"A caravan stop at the edge of the desert. It
 
 The camels and the sunshade are [our own](../../monsters/study/monsters.md), for the game has none. *A camel driver*, *a goat herder* and *a horse thief* are people, not animals.
 
+### One word, and all who belong to it
+
+*"A wedding in a cathedral"* is enough: a bride and a groom stand before the altar, a priest speaks, eight guests sit in the pews, and there are flowers. *"A funeral in a chapel"* brings an oak coffin before the altar, a priest who prays, mourners in black and a widow who kneels beside the coffin:
+
+<div align="center">
+<img src="../../../../docs/images/life_wedding_funeral.webp" alt="Two pictures in the nave of a church with banners and candles: a bride in white and a groom before a priest at the altar with guests in colorful clothes on the benches, and a wooden coffin before the altar with a kneeling widow in black, a praying priest and mourners on the benches" width="100%">
+</div>
+
+The same goes for *"a tavern with a feast"*, *"a trial in a courtroom"*, *"a masked ball in a palace"*, *"a coronation in a throne room"* and *"a mass in a temple"*. Whoever you tell of yourself comes only once: after *"a bishop marries them"* no second priest stands there. And a *"wedding dress"* is only a dress.
+
+On the left is *"a tavern with a feast"*, for which a long table with ten chairs was put up. On the right is *"a bathhouse with a steaming pool, two merchants soak in the water"*: whoever bathes sits in the pool up to the chest.
+
+<div align="center">
+<img src="../../../../docs/images/life_feast_bath.webp" alt="Two pictures: a long table in a tavern with plates, pies and a candle, nine people on chairs around it and a bard with a lute before the fireplace, and a round pool of stone in a hall with pillars and torches, in which two people sit in the water" width="100%">
+</div>
+
 ### 4. Change somebody who is there
 *"The king sits on the throne"* moves the king you have. What an earlier call made for them is cleared away.
 

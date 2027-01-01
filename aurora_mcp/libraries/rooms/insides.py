@@ -45,6 +45,7 @@ BEHIND = (
     (r"(?:town|city) ?halls?|court ?houses?|embass(?:y|ies)|consulate|mayor\w*|magistrate\w*", [("tic01", 8, 8, "a large council hall, an entrance hall, two offices, an archive", "castle, candle light")]),
     (r"brothels?|bordellos?|casinos?|gambling\w*|festhalls?", [("tin01", 6, 5, "a large taproom, four small bedrooms, a kitchen", "tavern, warm red light")]),
     (r"brewer(?:y|ies)|brew ?houses?|distiller(?:y|ies)", [("tin01", 5, 4, "a large brewery, a taproom, a storage room, a bedroom", "tavern, warm fire light")]),
+    (r"bath ?houses?|(?:public|thermal|roman|hot|royal) baths|spas?|saunas?", [("tic01", 5, 4, "a large bathing hall, a changing room", "mist, warm candle light")]),
     (r"winer(?:y|ies)|wine ?cellars?", [("tin01", 5, 4, "a cellar, a taproom, a storage room, a bedroom", "tavern, warm fire light")]),
     (r"orphanages?|nurser(?:y|ies)", [("tin01", 5, 4, "a dormitory, a living room, a kitchen, a bedroom", "house, cozy, fire light")]),
     (r"alchemist\w*|apothecar(?:y|ies)|herbalist\w*", [("tin01", 4, 4, "a shop, a laboratory, a bedroom", "shop, candle light")]),

@@ -1432,6 +1432,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A word for an occasion names people.** "A wedding in a cathedral" was an empty cathedral, and the small model had nothing to go by. The checklist now has the call for all who belong to it
+  (`occasions.CAST`), without those whom the wish tells of itself. It is no light and no weather either: as a *mood* it went into `new_area`, and all mood was refused.
 - **"In silence" after people is theirs.** "A crowd watches in silence" took the music from the whole square, and the crowd did nothing. "A chapel in silence" still does.
 - **"Them" in a call has to be a name.** "The priest prays beside them" was sent three times and changed nothing. Whoever writes a call puts in who is meant, and the check reads it from there
   (`deeds.AT_THEM`).
@@ -2485,6 +2487,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **"Before the altar" is "in front of the altar" for things, too.** People understood both, a coffin only the second, and it stood in the corner of the chapel without a word about it
+  (`whereto.in_front`).
+- **"In the water" may be the pool of the room.** The bathers went to look for a river, and sat in the changing room (`cages.its_water`). Whoever chooses the room, whoever places them and whoever
+  checks it have to know this, all three.
 - **The theater of a theater is where people sit.** The audience took two benches in the entrance hall, for it is the largest room with a name of its own. The room that is called like the area counts
   more, by the name it was told with, and not by what the plan takes it for. Test: test_who_comes_to_a_theater_sits_in_its_theater
 - **"It" is never an audience.** "Two actors fight on the stage, a bard plays the lute beside it" put the bard among the listeners: a person that was named before counted more than the thing. Only an

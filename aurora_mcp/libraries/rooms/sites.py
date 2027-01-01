@@ -30,6 +30,7 @@ from shelf import bench
 
 NOUNS = rf"(?:{insides.PUBLIC}|{insides.WORKS}|{insides.SKY.pattern[2:-2]}|{insides.ROOF.pattern[2:-2]}|{rooms.KINDS.pattern[2:-2]}|(?:{'|'.join(words for words, _ in insides.ELSE)})|schools?|academ(?:y|ies)|universit(?:y|ies)|monaster(?:y|ies)|abbeys?|pass|squares?|gates?|arenas?|shores?|coasts?|hideouts?|hide-outs?|mills?|lairs?|dens?|dungeons?|lighthouses?|outposts?|{insides.FORT}|{insides.OTHER_WORDS})"
 WRITTEN = re.compile(r"\b(?:letter|note|book|scroll|diary|sign|map|contract|ledger)s?\s[^.;!?\n]*\b(?:that|which|how|about|from)\b[^.;!?\n]*$", re.I)  # what a letter tells of is not here
+RAILS = re.compile(r"(?:(?:cart|railway|mine|iron)\s+)?(?:tracks?|rails)", re.I)
 TRACKS = re.compile(r"\b(?:wol(?:f|ves)|bear|animal|foot|goblin|orc|deer|troll)\s*(?:tracks|prints)$", re.I)  # of whoever went there: no rails
 NOUN = re.compile(rf"(?<![\w'’-])(?!(?:(?<=\bto )|(?<=\bcan )|(?<=\bmay )|(?<=\bcould ))store\b){NOUNS}(?![\w'’-]|\s+(?:days?|stalls?|booths?)\b|{demands.NAMES_A_THING.pattern})", re.I)  # on market day one is on a square, and who can store gold needs no shop
 OF = re.compile(rf"\s+of\s+(?:(?:the|an?)\s+)?(?:(?:ancient|old|young|great|mighty|evil|dark|dead|lost|mad|wild|giant|{demands.SHADES}|(?:drowned|sunken|fallen|forgotten|burned|burnt|broken|hidden|sleeping|weeping|hanged|blind|silent|bleeding|nameless|faceless)(?!\s+(?:stands?|lies?|is|are|has|with|in|on|at|by|near|and|where|who|under|below)\b))\s+)*[\w'’-]+", re.I)  # "the lair of an ancient red dragon"
@@ -895,10 +896,13 @@ def side_of(wish, one):
 OF_THE_LAND = re.compile(r"\s+(?:mountains?|peaks?|highlands?|hills?|forests?|woods?|swamps?|moors?|valley|village|town|city|fields?|coast|shore|sea)\b", re.I)  # "in the snowy mountains" says nothing of the library inside
 
 
+OF_PEOPLE = "furnish", "make_person"  # a wedding is no light, and is where its church is, see occasions.py
+
+
 def is_mood(one, outside):
     """Whether new_area can make this mood. A sound that it doesn't know, "gulls cry", is one of make_sound's, and with nothing else among the mood the whole place was refused"""
     if not one.how.startswith("make_sound"):
-        return True
+        return not one.how.startswith(OF_PEOPLE)
     try:
         return bool(moods.mood(one.words, outside))
     except ValueError:
@@ -1155,6 +1159,7 @@ def a_gate(files, areas):
 
 def settles(wish, some):
     """demands.PLACED"""
+    some = [one for one in some if one.kind != "thing" or not RAILS.fullmatch(one.words) or not any(other.kind == "area" and other.start == one.start for other in some)]  # new_area lays them, and there is no such thing
     some = [one for one in some if not (one.kind in ("area", "room") and WRITTEN.search(wish[:one.start]))]
     some = [one for one in some if not (one.kind == "area" and re.search(r"\b(?:sea|water|ocean|waves)$", one.words, re.I) and (FETCHED.search(wish[:one.start]) or re.match(r"\s+(?:is|are|can be) heard", wish[one.end:], re.I)))]
     painted = furniture.on_pictures(wish)  # "a painting of a ship" put a ship into the castle
@@ -1195,8 +1200,8 @@ def settles(wish, some):
     if yard := next((site for site in those if site.outside and any(other.of.startswith(f"{site.name} > ") and other.start < site.start for other in those)), None):  # the night and the rain are around the house, too
         low = next(other for other in those if other.of.startswith(f"{yard.name} > "))
         inner, dark = low.name, lambda one: DEEP.search(low.words) and low.start <= one.start < low.end  # "a dark cave under a village" is no dark village
-        both = [one for one in placed if one.kind == "mood" and one.place in (inner, yard.name) and not dark(one)]
-        placed = [one._replace(place=yard.name) if one.kind == "mood" and one.place == inner and not dark(one) and ("make_sound" not in one.how or WEATHER.search(one.words)) else one for one in placed]
+        both = [one for one in placed if one.kind == "mood" and one.place in (inner, yard.name) and not dark(one) and not one.how.startswith(OF_PEOPLE)]
+        placed = [one._replace(place=yard.name) if one.kind == "mood" and one.place == inner and not dark(one) and not one.how.startswith(OF_PEOPLE) and ("make_sound" not in one.how or WEATHER.search(one.words)) else one for one in placed]
     if those[0].outside and ships.spoken_of(wish):
         placed = ships.settled(wish, placed, those[0].name, those[1].name if len(those) > 1 else "")
     if those[0].level and named_floors(wish, those[0].name):  # who "sleeps on the second floor" sleeps in the area of that floor, and no floor has to be found in it

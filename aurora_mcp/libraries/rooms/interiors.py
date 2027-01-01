@@ -414,6 +414,20 @@ def brewery(a):
     lit(a, 4)
 
 
+def bathhouse(a):
+    """Its middle stays free for the water: benches to rest on along the walls, a table with a jug, plants in all corners, statues, and where one leaves one's clothes"""
+    f = a.frame
+    a.at_wall("statue", ("head",), 2, apart=3)
+    a.at_wall("bench", ("left", "right"), 4, apart=2.4)
+    a.at_wall("wardrobe", ("foot", "left", "right"), 1, near=(0, 0))
+    if table := a.at_wall("side table", ("left", "right"), 1, before=1.0):
+        a.on(table[0], "bottle", -0.3)
+        a.on(table[0], "candle", 0.4)
+    a.corner("plant", 4)
+    a.hang("painting", many=2, apart=4)
+    lit(a, 6)
+
+
 def tavern(a):
     """The bar with kegs behind it, round tables all over the room, a fire, a corner for music"""
     f = a.frame
@@ -612,7 +626,7 @@ ROOMS = ((r"(?:rooms?|chambers?|quarters)\b[^,.;]*\bwhere\b[^,.;]*\b(?:sleeps?|s
          (r"librar\w+|archives?|scriptorium", library), (r"stud(?:y|ys|ies)|offices?|den of a (?:scholar|noble)", study), (r"barracks|guard ?(?:rooms?|houses?)|garrison", barracks), (r"armou?r(?:y|ies)|training\w*|arsenal", armory),
          (r"smith\w*|forges?|blacksmith\w*", smithy), (r"temples?|chapels?|church\w*|shrines?|sanctuar\w+|cathedral|altars?|sanctum", temple), (r"crypts?|tombs?|mausoleum\w*|burial\w*|catacombs?|ossuar\w+|graves?|coffins?|barrows?", crypt),
          (r"jails?|prisons?|dungeons?|torture\w*|cells?", prison), (r"treasur\w+|vaults?|hoard", treasury), (r"laborator\w+|labs?|alchem\w+|wizards?|mages?|sorcer\w+|warlocks?|observator\w+|arcane\w*|ritual\w*|summoning\w*", laboratory),
-         (r"brew\w*|distiller\w+|still ?rooms?|vat ?rooms?", brewery), (r"taverns?|tasting ?rooms?|tap ?rooms?|inns?|pubs?|bar ?rooms?|common ?rooms?|ale ?houses?|bordello|brothel", tavern), (r"shops?|stores?(?! ?rooms?)|markets?|boutique|trader\w*|merchants?", shop),
+         (r"bath(?:ing)? ?(?:houses?|halls?|rooms?|chambers?)|(?:public|thermal|roman|hot|royal) baths|baths|spas?|saunas?|wash ?rooms?", bathhouse), (r"brew\w*|distiller\w+|still ?rooms?|vat ?rooms?", brewery), (r"taverns?|tasting ?rooms?|tap ?rooms?|inns?|pubs?|bar ?rooms?|common ?rooms?|ale ?houses?|bordello|brothel", tavern), (r"shops?|stores?(?! ?rooms?)|markets?|boutique|trader\w*|merchants?", shop),
          (r"storages?|store ?rooms?|cellars?|warehouses?|cargo\w*|pantr\w+|larders?|basements?|attics?|(?:hay ?)?lofts?|closets?|hold", storage), (r"council\w*|meeting ?\w*|war ?rooms?|conference|map ?rooms?|strategy", council),
          (r"entrance ?(?:halls?|rooms?|chambers?)?|lobb(?:y|ies)|foyer|vestibule|galler(?:y|ies)|corridors?|hall ?ways?|museum", entrance), (r"music\w*|parlou?rs?|salons?|ball ?rooms?|drawing ?rooms?", parlor),
          (r"living ?rooms?|sitting ?rooms?|homes?|houses?|cottages?|huts?|farm\w*", living_room), (r"workshops?|tailor\w*|carpenter\w*|atelier|weaver\w*", workshop), (r"stables?|barns?|stalls?", stable),
@@ -1219,7 +1233,7 @@ def rooms_for(asks):
 
 
 CLEAR = ("tavern", "kitchen", "smithy", "chapel", "throne room", "crypt", "barracks", "guest room", "bedroom", "laboratory")  # who sees one of their things looks no further
-PAIRS = (({"desk": 1, "bench": 4}, "classroom"), ({"runner": 1, "statue": 3}, "entrance hall"))  # what no single thing tells
+PAIRS = (({"desk": 1, "bench": 4}, "classroom"), ({"runner": 1, "statue": 3}, "entrance hall"), ({"statue": 2, "bench": 4, "wardrobe": 1}, "bathhouse"))  # what no single thing tells
 
 
 def kind_of(roles):

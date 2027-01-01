@@ -24,6 +24,14 @@ UP = r"\s*,?\s*(\d+(?:\.\d+)?)\s*m(?:eters)?\s+(?:up|high|above the (?:ground|fl
 ON = re.compile(r"\s*(?:(?:standing|lying|placed|right)\s+)?(?:on\s+top\s+of|on|onto|upon|atop)\s+(?:(?:the|an?|my|our|his|her|their|its)\s+)?(?=[^\W\d])", re.I)
 ON_IT = r"\b(?:standing\s+|lying\s+)?(?:on\s+top\s+of|on|onto|upon|atop)\s+(?:(?:the|an?|my|our|his|her|that)\s+)?"
 LITTLE = r"the|an?|in|on|at|of|to|by|from|with|and|or|near|next|beside|behind|before|inside|that|which|who|is|are|for|under|over"
+BEFORE = re.compile(r"(?:^|(?<=\s))before\s+(?=(?:the|an?|his|her|their|its)\s+(?!(?:sun|dawn|night|battle|war|fight|feast|meal|door opens)\b)[\w'’-]+(?:\s+[\w'’-]+)?\s*(?:$|[,.;\n]))", re.I)  # "a coffin before the altar" stood in a corner, for of things only "in front of" was known
+
+
+def in_front(line):
+    """The same sentence with "in front of the altar" for "before the altar". What a stone or a sign says stays as it is"""
+    return "".join(part if n % 2 else BEFORE.sub("in front of ", part) for n, part in enumerate(re.split(r"(\"[^\"]*\"|'[^']*'(?!\w)|“[^”]*”)", line)))
+
+
 OWN_PLACE = rf"\b(?:(?:at|near|by|beside|behind|before|next to|in front of)\s+(?:the|each|every|room)\b|(?:in|inside)\s+(?:room\s+\d|(?:the|each|every)\s+(?:[\w'-]+\s+){{0,3}}(?:{roomsense.ANY}|{roomsense.NAMED})\b))"
 WORN = r"(?:chest|back|head|face|neck|shoulders?|arms?|hands?|legs?|feet|front|sides?|top|lid|handle|blade|sheath|belt)\b"  # "a red skull on the chest" is a part of the armor, whatever stands in the area
 TOPS = r"(?:[\w-]+\s+){0,2}(?:tables?|desks?|altars?|shel(?:f|ves)|book ?(?:cases?|shel(?:f|ves))|sideboards?|cupboards?|cabinets?|counters?|mantel ?(?:pieces?|shel(?:f|ves))|mantels?|pedestals?|plinths?)"  # what things are put on

@@ -351,7 +351,7 @@ class Tests(unittest.TestCase):
         before = self.it.program = mock.Mock(poll=lambda: None)
         page = self.it.story.page()
         self.assertEqual(self.says("program"), 200)
-        for _ in range(200):
+        for _ in range(3000):  # a minute: beside other work four seconds were not enough
             if before.terminate.called:
                 break
             time.sleep(0.02)

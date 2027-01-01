@@ -174,7 +174,7 @@ def with_others(out, parts, acts):
 def where(plan, area, ground, parts, acts, things, gate=None, known=()):
     """The tiles for each of them: [(tiles, a spot near which it is or None)]. gate: see company.way_in, known: buildings(). Inside it is the room that has what they need, first of all the one that suits most of them"""
     goal, named = plan.land(area), company.there(plan.drv.check.kept[f"{area}.git"], ground, furniture.Store(plan.haks(), plan.drv.check.kept))[2] + [one[:3] for one in known]
-    rooms = plan.rooms_in(area, things) if goal.set.interior else {}
+    acts, rooms = [cages.its_water(act, [name for name, *_ in named]) for act in acts], plan.rooms_in(area, things) if goal.set.interior else {}
     if every := {n: tiles for n, (tiles, _) in rooms.items()}:
         at = lambda x, y: next((n for n, tiles in every.items() if (int(x // TILE), int(y // TILE)) in tiles), None)
         they = collections.Counter(at(*spot_of(one)) for one in load_gff(plan.drv.check.kept[f"{area}.git"])[0].get("Creature List", ()))  # who is there already

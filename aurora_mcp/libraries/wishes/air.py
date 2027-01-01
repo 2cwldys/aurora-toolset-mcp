@@ -53,6 +53,8 @@ OF_A_THING = re.compile(r"\b(?!(?:it|air|sun|days?|weather|deserts?|summer|here|
 def of_the_air(wish, hit):
     """Whether noon is now, and it is the day that is hot: not the soup, not the iron, and not "in the heat of the battle" """
     before, words = re.split(r"[.;:!?\n]", wish[:hit.start()])[-1], hit[0].lower()
+    if re.search(r"(?:steam|smok)\w*$", words) and re.match(r"\s+(?:[\w-]+\s+)??(?:pools?|baths?|tubs?|springs?|kettles?|cauldrons?|pots?|cups?|mugs?|bowls?|soup|stew|tea|pies?|pipes?|chimneys?|ruins?|heaps?|candles?)\b", wish[hit.end():], re.I):
+        return False  # "a steaming pool": that is where the steam is, and not all over the place
     if hit.lastgroup == "noon":
         return not re.search(r"\b(?:until|till|before|after|since|every|each|by)\s+(?:the\s+)?$", before, re.I)
     if hit.lastgroup != "hot":

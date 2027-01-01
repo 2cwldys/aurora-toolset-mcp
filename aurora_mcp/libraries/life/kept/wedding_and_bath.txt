@@ -1,0 +1,569 @@
+# a wedding with all who belong to it, a widow before a block that stands before the altar, and a pool in the bathing hall with two people in the water
+world: test_smallgame.world
+call: new_area(name="Cathedral", tileset="tkeep", width=8, height=8, rooms="a cathedral")
+call: make_person(area="Cathedral", who="a bride and a groom stand before the altar\na priest stands at the altar and gives a sermon\neight wedding guests sit in the pews")
+call: new_area(name="Chapel", tileset="tkeep", width=6, height=6, rooms="a chapel")
+call: make_thing(what="a stone block before the altar", area="Chapel")
+call: make_person(area="Chapel", who="a priest stands at the altar and prays\na widow in black kneels before the block and weeps")
+call: new_area(name="Bathhouse", tileset="tkeep", width=8, height=8, rooms="a large changing room, a bathhouse")
+call: make_thing(what="a steaming pool", area="Bathhouse")
+call: make_person(area="Bathhouse", who="two fat merchants soak in the water\na servant brings towels\na cat plays with a ball of wool")
+accepted: after update 741, 2027-01-01, b42e8ab2: the first one
+---
+said 1
+  - Made and saved: cathedral (Cathedral), Keep, 8 x 8 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 65, y 5, to 2
+  - 2: Cathedral, about 4 x 3 tiles, middle at x 30, y 15, to 1
+  - Exit 1 at tile (6, 0), turned 3x
+  - Doors: in 1 doorways
+  - Room 2 is furnished as a temple, holy: 11 banners, 1 great statue, 1 rug, 1 altar, 2 standing lights, 3 runners, 44 pews, 1 lectern, 8 statues, 4 plants, 6 torches. Spots: altar 19.6, 15; lectern 21.6, 17.2; open floor 25 x 4 m around 32.4, 14.9
+  - Every room can be reached on foot.
+  - Players begin in Cathedral at 65.0, 5.0, looking east
+  - 1 door in Cathedral leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (61.0, 5.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'Bride', blueprint bride: Human woman, Commoner 1, True Neutral. Chosen or said: head 1; skin tan; hair blond; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: White Dress.
+  - Made 'Groom', blueprint groom: Human man, Commoner 1, True Neutral. Chosen or said: head 23; skin fair; hair brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Black Noble Outfit.
+  - Made 'Priest', blueprint priest: Human man, Cleric 3, True Neutral. Chosen or said: head 18; skin fair; hair brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Conjurer's Robe.
+  - Made 'Wedding Guest', blueprint wedding_guest: Human man, Commoner 1, True Neutral. Chosen or said: head 4; skin tan; hair dark brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Burgundy Doublet and Black Trousers. Placed, the 8 are men and women, young and old, each with a face of their own and clothes of their own; say 'men' or 'women' for only these.
+  - In cathedral and saved, nothing more to do:
+  - Bride: stand before the altar, (21.2, 14.3)
+  - Groom: stand before the altar, (21.2, 15.7)
+  - Priest: talk at the altar, (20.3, 15.0)
+  - Wedding Guest: 8, sit on the bench, (24.0, 17.6), (24.0, 12.4), (25.7, 17.6), (25.7, 12.4), (24.0, 19.2), (24.0, 10.8), (24.0, 20.1), (24.0, 9.9)
+  - new item white_dress (White Dress): Leather 1 and 2, Cloth 1 and 2: 166 (white)
+  - new item black_noble (Black Noble Outfit): Leather 1 and 2, Cloth 1 and 2: 23 (black)
+  - new item burgundy_doublet (Burgundy Doublet and Black Trousers), put together from pieces of the game
+  - Silent when a player clicks on them: Bride, Groom, Priest, Wedding Guest. Shall they speak? make_person("everybody has something to say", area="cathedral")
+said 3
+  - Made and saved: chapel (Chapel), Keep, 6 x 6 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 5, y 5, to 2
+  - 2: Chapel, about 4 x 3 tiles, middle at x 40, y 15, to 1
+  - Exit 1 at tile (0, 0)
+  - Doors: in 1 doorways
+  - Room 2 is furnished as a temple, holy: 11 banners, 1 great statue, 1 rug, 1 altar, 2 standing lights, 3 runners, 44 pews, 1 lectern, 8 statues, 4 plants, 6 torches. Spots: altar 50.4, 15; lectern 48.4, 12.8; open floor 25 x 4 m around 37.6, 15.1
+  - Every room can be reached on foot.
+  - 1 door in Chapel leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 1.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 4
+  - Placed in chapel and saved, nothing more to do: OK: placeable Stone Block at (48.9, 15) m.
+  - Made 'Stone Block', blueprint stone_block, scenery, 1.00 x 1.00 x 1.00 m. Box, 1.00 x 1.00 x 1.00 m, of stone. Size 1.00 x 1.00 x 1.00 m (wide, deep, tall), 42 triangles. People walk around it. placeables.2da row 229, blueprint stone_block, static.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - To change it: make_thing again with name='Stone Block'. To go on by hand in Blender: HOME/data/for_blender/things/stone_block.glb, then make_placeable.
+  picture: 990 x 346
+    | #404552 #4a4e57 #575760 #67666b
+    | #5c5f68 #5f5f64 #555758 #717073
+    | #5e6067 #5b5c5f #545358 #707273
+    | #444851 #40434b #43464c #55555a
+said 5
+  - There already: 'Priest', blueprint priest: Human, Cleric 3, True Neutral.
+  - Made 'Widow', blueprint widow: Human woman, Commoner 1, True Neutral. Chosen or said: head 23; skin normal; hair dark blond; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Black Dress.
+  - In chapel and saved, nothing more to do:
+  - Priest: pray at the altar, (49.5, 14.2)
+  - Widow: pray at 47.4, 15, (47.4, 15.0), says 1 line
+  - new item black_dress (Black Dress): Leather 1 and 2, Cloth 1 and 2: 23 (black)
+said 6
+  - Made and saved: bathhouse (Bathhouse), Keep, 8 x 8 tiles
+  - 2 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 5, y 15, to 2
+  - 2: Large changing room, about 4 x 5 tiles, middle at x 20, y 55, to 1, 3
+  - 3: Bathhouse, about 3 x 2 tiles, middle at x 65, y 70, to 2
+  - Exit 1 at tile (0, 1)
+  - Doors: in 1 doorways
+  - Room 2 is furnished as a dressing room, plain: 2 side tables, 2 stools, 2 mirrors, 2 wardrobes, 2 chests, 1 rug, 3 torches. Spots: open floor 27 x 38 m around 19.4, 55
+  - Room 3 is furnished as a bathhouse, plain: 2 statues, 4 benches, 1 wardrobe, 1 side table, 3 plants, 2 paintings, 6 torches. Spots: open floor 18 x 8 m around 64.5, 70.1
+  - Every room can be reached on foot.
+  - 1 door in Bathhouse leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 11.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 7
+  - Placed in bathhouse and saved, nothing more to do: OK: placeable Pool at (56.93, 71) m.
+  - Made 'Pool', blueprint pool, scenery, 3.66 x 3.66 x 0.50 m. Pool, 3.60 x 3.60 x 0.50 m, of stone, pattern blocks (I did not use these words: steaming). Size 3.66 x 3.66 x 0.50 m (wide, deep, tall), 308 triangles. People walk around it. placeables.2da row 230, blueprint pool, static.
+  - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - To change it: make_thing again with name='Pool'. To go on by hand in Blender: HOME/data/for_blender/things/pool.glb, then make_placeable.
+  picture: 990 x 346
+    | #333947 #333846 #333846 #333947
+    | #434b56 #49555e #4c5760 #434751
+    | #49515b #4c5058 #434750 #3c414e
+    | #303643 #313643 #313643 #303542
+said 8
+  - Made 'Merchant', blueprint merchant: Human man, Commoner 1, True Neutral. Chosen or said: head 1; skin tan; hair dark brown; faction Merchant; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Dark Green Doublet and Brown Trousers. Placed, the 2 are men and women, young and old, each with a face of their own and clothes of their own; say 'men' or 'women' for only these.
+  - Made 'Servant', blueprint servant: Human man, Commoner 1, True Neutral. Chosen or said: head 23; skin tan; hair dark brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Dark Red Vest and White Shirt.
+  - There already: 'Cat', blueprint cat: Animal, Commoner 1, True Neutral.
+  - In bathhouse and saved, nothing more to do:
+  - Merchant: 2, sit on the floor in the pool, (58.0, 71.0), (55.9, 71.0)
+  - Servant: work along the wall, (61.6, 65.6)
+  - Cat: patrol on patrol, (56.8, 73.4), by 6 waypoints
+  - new item dark_green (Dark Green Doublet and Brown Trousers), put together from pieces of the game
+  - new item dark_red_vest (Dark Red Vest and White Shirt), put together from pieces of the game
+  - Silent when a player clicks on them: Merchant, Servant. Shall they speak? make_person("everybody has something to say", area="bathhouse")
+module
+  au_barred.nss and its like: 3 files, as in libraries/life/scripts
+    each: barred, life, talk
+  bathhouse.are: "Bathhouse", tileset tkeep, 8 x 8 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 0 1, turned 0
+    tiles, north on top: number/turns^height
+      | 6/1 14/0 14/0 6/0 0/1 6/1 14/0 6/0
+      | 14/1 33/1 33/0 15/3 3/1 8/2 14/2 6/3
+      | 14/1 33/0 33/3 14/3 0/3 0/2 0/3 0/1
+      | 14/1 33/3 33/2 14/3 0/1 0/2 0/0 0/1
+      | 7/2 14/2 14/2 6/3 0/1 0/3 0/1 0/3
+      | 3/0 0/2 0/2 0/0 0/0 0/2 0/0 0/1
+      | 39/0 0/0 0/3 0/3 0/0 0/3 0/0 0/0
+      | 0/1 0/1 0/0 0/0 0/2 0/3 0/3 0/1
+    lights: a is 4 14 3 3
+  bathhouse.git
+    creature cat: at 56.8 73.4, 270°, Tag CAT_1
+    creature merchant: at 55.8 71.0, 270°, Color_Hair 23, Color_Skin 1, Gender 1, PortraitId 3, ScriptHeartbeat au_life, SoundSetFile 2, Tag MERCHANT_2
+      Equip_ItemList 2
+        fields: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 107, Cloth2Color 107, Leather1Color 3, Leather2Color 3, LocalizedName "Dress", Metal1Color 9, Metal2Color 2, ModelPart1 11, Tag nw_cloth012, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+      VarTable: AU_DO rest
+    creature merchant: at 58.0 71.0, 90°, ScriptHeartbeat au_life, Tag MERCHANT_1
+      VarTable: AU_DO rest
+    creature servant: at 61.6 65.6, 0°, ScriptHeartbeat au_life
+      VarTable: AU_DO work
+    door nw_door_normal: at 5.0 11.0, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable plc_armoire: at 19.2 74.5, 0°
+    placeable plc_armoire: at 20.2 35.5, 180°
+    placeable plc_armoire: at 60.5 74.5, 0°
+    placeable plc_bench: at 54.5 64.3, 180°
+    placeable plc_bench: at 62.2 74.7, 0°
+    placeable plc_bench: at 65.0 74.7, 0°
+    placeable plc_bench: at 66.2 65.3, 180°
+    placeable plc_chest1: at 20.8 74.6, 0°
+    placeable plc_chest1: at 22.0 35.4, 180°
+    placeable plc_pottedplant: at 55.5 74.6, 0°, 0.70 times as large
+    placeable plc_pottedplant: at 74.5 65.4, 0°, 0.70 times as large
+    placeable plc_statue1: at 74.4 69.8, 270°
+    placeable plc_stool: at 33.2 49.5, 90°
+    placeable plc_stool: at 33.2 70.0, 90°
+    placeable plc_table: at 34.3 49.5, 270°
+    placeable plc_table: at 34.3 70.0, 270°
+    placeable plc_table: at 63.2 65.7, 180°
+    placeable pool: at 56.9 71.0, 90°
+    placeable tm_pl_btlgreen: at 63.5 65.7, 0.9 up, 139°
+    placeable tm_pl_candle05: at 34.3 49.1, 0.9 up, 331°
+    placeable tm_pl_candle05: at 34.3 69.6, 0.9 up, 250°
+    placeable tm_pl_candle05: at 62.8 65.7, 0.9 up, 96°
+    placeable tm_pl_vasefrngrn: at 74.6 74.7, 0°, 0.55 times as large
+    placeable x0_painting2: at 55.3 70.5, 90°
+    placeable x0_painting2: at 65.5 65.3, 180°
+    placeable x0_ruglarge: at 20.0 55.0, 90°
+    placeable x2_plc_mirror: at 4.5 35.6, 0°
+    placeable x2_plc_mirror: at 5.4 55.5, 90°
+    placeable x3_plc_statuec: at 74.4 73.8, 270°
+    placeable x3_plc_torch003: at 4.5 35.6, 0°
+    placeable x3_plc_torch003: at 20.2 74.6, 0°
+    placeable x3_plc_torch003: at 20.8 35.4, 180°
+    placeable x3_plc_torch003: at 53.2 64.4, 180°
+    placeable x3_plc_torch003: at 55.4 72.0, 90°
+    placeable x3_plc_torch003: at 64.5 65.4, 180°
+    placeable x3_plc_torch003: at 65.0 74.6, 0°
+    placeable x3_plc_torch003: at 74.6 67.5, 270°
+    placeable x3_plc_torch003: at 74.6 72.0, 270°
+    waypoint nw_waypoint001: at 56.8 66.6, 270°, Appearance 1, LocalizedName "WP_CAT_1_06", Tag WP_CAT_1_06
+      VarTable: AU_MADE 1
+    waypoint nw_waypoint001: at 56.8 73.4, 270°, Appearance 1, LocalizedName "WP_CAT_1_01", Tag WP_CAT_1_01
+      VarTable: AU_MADE 1
+    waypoint nw_waypoint001: at 65.0 66.6, 90°, Appearance 1, LocalizedName "WP_CAT_1_05", Tag WP_CAT_1_05
+      VarTable: AU_MADE 1
+    waypoint nw_waypoint001: at 65.0 73.4, 270°, Appearance 1, LocalizedName "WP_CAT_1_02", Tag WP_CAT_1_02
+      VarTable: AU_MADE 1
+    waypoint nw_waypoint001: at 73.4 66.6, 90°, Appearance 1, LocalizedName "WP_CAT_1_04", Tag WP_CAT_1_04
+      VarTable: AU_MADE 1
+    waypoint nw_waypoint001: at 73.4 73.4, 180°, Appearance 1, LocalizedName "WP_CAT_1_03", Tag WP_CAT_1_03
+      VarTable: AU_MADE 1
+  black_dress.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 23, Cloth2Color 23, Leather1Color 23, Leather2Color 23, LocalizedName "Black Dress", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  black_noble.uti: ArmorPart_Torso 3, BaseItem 2, Cloth1Color 23, Cloth2Color 23, Leather1Color 23, Leather2Color 23, LocalizedName "Black Noble Outfit", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  bride.utc
+    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Bride", Gender 1, GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 9, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: white_dress
+    FeatList: 0
+    SkillList
+  burgundy_doublet.uti
+    fields: BaseItem 2, Cloth1Color 23, Cloth2Color 98, Identified 1, Leather1Color 98, Leather2Color 23, LocalizedName "Burgundy Doublet and Black Trousers", Metal1Color 9, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 8, LFArm 8, LFoot 6, LHand 2, LShin 3, LThigh 8, Neck 1, Pelvis 26, RBicep 8, RFArm 8, RFoot 6, RHand 2, RShin 3, RThigh 8, Torso 50
+  cat.utc
+    fields: Appearance_Head 1, Appearance_Type 8, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Cat", Gender 4, GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 6, Race 8, SoundSetFile 65535, Str 10, Wis 10
+    ClassList 2: Class 3, ClassLevel 1
+    FeatList: 0
+    SkillList
+  cathedral.are: "Cathedral", tileset tkeep, 8 x 8 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 6 0, turned 3
+    tiles, north on top: number/turns^height
+      | 0/3 0/2 0/1 0/1 0/2 0/1 0/0 0/3
+      | 0/0 0/1 0/2 0/1 0/3 0/0 0/3 0/3
+      | 0/1 0/2 0/1 0/2 0/1 0/1 0/1 0/1
+      | 0/3 0/0 0/1 0/1 0/1 0/1 0/2 0/0
+      | 0/0 0/0 0/2 0/0 0/1 0/3 0/0 0/1
+      | 0/2 6/1 14/0 14/0 6/0 0/2 0/2 0/1
+      | 0/0 14/1 33/3 33/2 15/3 3/1 3/3 2/2
+      | 0/3 6/2 14/2 14/2 6/3 0/0 39/3 2/1
+    lights: a is 4 14 3 3
+  cathedral.git
+    creature bride: at 21.2 14.4, 90°, ScriptHeartbeat au_life
+      VarTable: AU_DO stand
+    creature groom: at 21.2 15.6, 90°, ScriptHeartbeat au_life
+      VarTable: AU_DO stand
+    creature priest: at 20.3 15.0, 270°, ScriptHeartbeat au_life
+      VarTable: AU_DO talk, AU_EVERY 12, AU_GROUP talk2, AU_SAYS 3, AU_SAY_1 "The light finds everyone.", AU_SAY_2 "*murmurs a prayer*", AU_SAY_3 "Peace be with you."
+    creature wedding_guest: at 24.9 9.9, 90°, Appearance_Head 8, Color_Hair 23, Color_Skin 1, Gender 1, PortraitId 3, ScriptDialogue au_talk, ScriptHeartbeat au_life, SoundSetFile 2, Tag WEDDING_GUEST_8
+      Equip_ItemList 2
+        fields: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 107, Cloth2Color 23, Leather1Color 3, Leather2Color 3, LocalizedName "Dress", Metal1Color 9, Metal2Color 9, ModelPart1 11, Tag nw_cloth012, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+      VarTable: AU_AT au_seat_8, AU_DO sit, AU_EVERY 12, AU_GROUP talk2, AU_SAYS 4, AU_SAY_1 "Did you hear? Another wagon was robbed.", AU_SAY_2 "He sold the cow and kept the bell. The bell!", AU_SAY_3 "*laughs*", AU_SAY_4 "Prices like these? Robbery."
+    creature wedding_guest: at 24.9 10.8, 90°, Appearance_Head 16, Color_Hair 17, Gender 1, PortraitId 3, ScriptDialogue au_talk, ScriptHeartbeat au_life, SoundSetFile 2, Tag WEDDING_GUEST_6
+      Equip_ItemList 2
+        fields: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 25, Cloth2Color 25, Leather1Color 3, Leather2Color 3, LocalizedName "Dress", ModelPart1 11, Tag nw_cloth012, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+      VarTable: AU_AT au_seat_6, AU_DO sit, AU_EVERY 12, AU_GROUP talk2, AU_SAYS 4, AU_SAY_1 "Prices like these? Robbery.", AU_SAY_2 "Did you hear? Another wagon was robbed.", AU_SAY_3 "*laughs*", AU_SAY_4 "My back says that rain is coming."
+    creature wedding_guest: at 24.9 12.4, 90°, Color_Hair 23, Color_Skin 1, Gender 1, PortraitId 3, ScriptDialogue au_talk, ScriptHeartbeat au_life, SoundSetFile 2, Tag WEDDING_GUEST_2
+      Equip_ItemList 2
+        fields: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 41, Cloth2Color 41, Leather1Color 3, Leather2Color 3, LocalizedName "Dress", Metal1Color 9, Metal2Color 9, ModelPart1 11, Tag nw_cloth012, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+      VarTable: AU_AT au_seat_2, AU_DO sit, AU_EVERY 12, AU_GROUP talk2, AU_SAYS 4, AU_SAY_1 "You still owe me for the last round!", AU_SAY_2 "One more, then I really go home.", AU_SAY_3 "Prices like these? Robbery.", AU_SAY_4 "My back says that rain is coming."
+    creature wedding_guest: at 24.9 17.6, 90°, ScriptDialogue au_talk, ScriptHeartbeat au_life, Tag WEDDING_GUEST_1
+      VarTable: AU_AT au_seat_1, AU_DO sit, AU_EVERY 12, AU_GROUP talk2, AU_SAYS 4, AU_SAY_1 "He sold the cow and kept the bell. The bell!", AU_SAY_2 "*laughs*", AU_SAY_3 "Did you hear? Another wagon was robbed.", AU_SAY_4 "*raises a mug*"
+    creature wedding_guest: at 24.9 19.2, 90°, Appearance_Head 22, Color_Hair 19, Color_Skin 1, ScriptDialogue au_talk, ScriptHeartbeat au_life, Tag WEDDING_GUEST_5
+      VarTable: AU_AT au_seat_5, AU_DO sit, AU_EVERY 12, AU_GROUP talk2, AU_SAYS 4, AU_SAY_1 "*scratches the head*", AU_SAY_2 "Prices like these? Robbery.", AU_SAY_3 "He sold the cow and kept the bell. The bell!", AU_SAY_4 "My back says that rain is coming."
+      wears burgundy_doublet as: Cloth1Color 174, Cloth2Color 107, Leather1Color 107, Leather2Color 174, LocalizedName "Dark Green Doublet and Dark Brown Trousers"
+    creature wedding_guest: at 24.9 20.1, 90°, Appearance_Head 8, ScriptDialogue au_talk, ScriptHeartbeat au_life, Tag WEDDING_GUEST_7
+      VarTable: AU_AT au_seat_7, AU_DO sit, AU_EVERY 12, AU_GROUP talk2, AU_SAYS 4, AU_SAY_1 "*laughs*", AU_SAY_2 "One more, then I really go home.", AU_SAY_3 "Prices like these? Robbery.", AU_SAY_4 "Did you hear? Another wagon was robbed."
+      wears burgundy_doublet as: Cloth1Color 25, Cloth2Color 41, Leather1Color 41, Leather2Color 25, LocalizedName "Purple Doublet and Dark Blue Trousers"
+    creature wedding_guest: at 26.6 12.4, 90°, Appearance_Head 5, Color_Hair 12, Gender 1, PortraitId 3, ScriptDialogue au_talk, ScriptHeartbeat au_life, SoundSetFile 2, Tag WEDDING_GUEST_4
+      Equip_ItemList 2
+        fields: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 98, Cloth2Color 23, Leather1Color 3, Leather2Color 3, LocalizedName "Dress", Metal1Color 9, Metal2Color 9, ModelPart1 11, Tag nw_cloth012, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+      VarTable: AU_AT au_seat_4, AU_DO sit, AU_EVERY 12, AU_GROUP talk2, AU_SAYS 4, AU_SAY_1 "Did you hear? Another wagon was robbed.", AU_SAY_2 "One more, then I really go home.", AU_SAY_3 "*scratches the head*", AU_SAY_4 "*laughs*"
+    creature wedding_guest: at 26.6 17.6, 90°, Appearance_Head 5, Color_Hair 9, ScriptDialogue au_talk, ScriptHeartbeat au_life, Tag WEDDING_GUEST_3
+      VarTable: AU_AT au_seat_3, AU_DO sit, AU_EVERY 12, AU_GROUP talk2, AU_SAYS 4, AU_SAY_1 "*scratches the head*", AU_SAY_2 "*raises a mug*", AU_SAY_3 "One more, then I really go home.", AU_SAY_4 "You still owe me for the last round!"
+      wears burgundy_doublet as: Cloth1Color 21, Cloth2Color 25, Leather1Color 25, Leather2Color 21, LocalizedName "Dark Blue Doublet and Gray Trousers"
+    door nw_door_normal: at 61.0 5.0, 270°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable plc_altrgood: at 19.6 15.0, 90°
+    placeable plc_candelabra: at 19.6 12.8, 0°
+    placeable plc_candelabra: at 19.6 17.2, 0°
+    placeable plc_invisobj: at 24.0 9.9, 270°, LocName "Seat", OnUsed x2_plc_used_sit, Plot 1, Tag au_seat_8, Useable 1
+    placeable plc_invisobj: at 24.0 10.8, 270°, LocName "Seat", OnUsed x2_plc_used_sit, Plot 1, Tag au_seat_6, Useable 1
+    placeable plc_invisobj: at 24.0 12.4, 270°, LocName "Seat", OnUsed x2_plc_used_sit, Plot 1, Tag au_seat_2, Useable 1
+    placeable plc_invisobj: at 24.0 17.6, 270°, LocName "Seat", OnUsed x2_plc_used_sit, Plot 1, Tag au_seat_1, Useable 1
+    placeable plc_invisobj: at 24.0 19.2, 270°, LocName "Seat", OnUsed x2_plc_used_sit, Plot 1, Tag au_seat_5, Useable 1
+    placeable plc_invisobj: at 24.0 20.1, 270°, LocName "Seat", OnUsed x2_plc_used_sit, Plot 1, Tag au_seat_7, Useable 1
+    placeable plc_invisobj: at 25.7 12.4, 270°, LocName "Seat", OnUsed x2_plc_used_sit, Plot 1, Tag au_seat_4, Useable 1
+    placeable plc_invisobj: at 25.7 17.6, 270°, LocName "Seat", OnUsed x2_plc_used_sit, Plot 1, Tag au_seat_3, Useable 1
+    placeable plc_lecturn: at 21.6 17.2, 90°
+    placeable tm_pl_candle06: at 19.6 14.4, 1.0 up, 334°
+    placeable tm_pl_candle06: at 19.6 15.6, 1.0 up, 134°
+    placeable tm_pl_rugoriblu1: at 20.2 15.0, 180°
+    placeable tm_pl_rugoriblu2: at 30.6 15.0, 90°
+    placeable tm_pl_rugoriblu2: at 36.2 15.0, 90°
+    placeable tm_pl_rugoriblu2: at 41.8 15.0, 90°
+    placeable tm_pl_vasefrnblu: at 15.4 5.3, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 15.4 24.7, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 44.6 5.3, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 44.6 24.7, 0°, 0.55 times as large
+    placeable tm_pl_vasefwrblu: at 18.4 11.8, 0°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 18.4 18.2, 0°, 0.45 times as large
+    placeable x2_plc_statue_f: at 30.0 5.6, 180°
+    placeable x2_plc_statue_f: at 30.0 24.4, 0°
+    placeable x2_plc_statue_f: at 44.4 9.5, 270°
+    placeable x2_plc_statue_f: at 44.4 20.5, 270°
+    placeable x2_plc_statue_h: at 15.4 15.0, 90°
+    placeable x3_plc_bench003: at 24.0 9.1, 270°
+    placeable x3_plc_bench003: at 24.0 11.6, 270°
+    placeable x3_plc_bench003: at 24.0 18.4, 270°
+    placeable x3_plc_bench003: at 24.0 20.9, 270°
+    placeable x3_plc_bench003: at 25.7 9.1, 270°
+    placeable x3_plc_bench003: at 25.7 11.6, 270°
+    placeable x3_plc_bench003: at 25.7 18.4, 270°
+    placeable x3_plc_bench003: at 25.7 20.9, 270°
+    placeable x3_plc_bench003: at 27.4 9.1, 270°
+    placeable x3_plc_bench003: at 27.4 11.6, 270°
+    placeable x3_plc_bench003: at 27.4 18.4, 270°
+    placeable x3_plc_bench003: at 27.4 20.9, 270°
+    placeable x3_plc_bench003: at 29.1 9.1, 270°
+    placeable x3_plc_bench003: at 29.1 11.6, 270°
+    placeable x3_plc_bench003: at 29.1 18.4, 270°
+    placeable x3_plc_bench003: at 29.1 20.9, 270°
+    placeable x3_plc_bench003: at 30.8 9.1, 270°
+    placeable x3_plc_bench003: at 30.8 11.6, 270°
+    placeable x3_plc_bench003: at 30.8 18.4, 270°
+    placeable x3_plc_bench003: at 30.8 20.9, 270°
+    placeable x3_plc_bench003: at 32.5 9.1, 270°
+    placeable x3_plc_bench003: at 32.5 11.6, 270°
+    placeable x3_plc_bench003: at 32.5 18.4, 270°
+    placeable x3_plc_bench003: at 32.5 20.9, 270°
+    placeable x3_plc_bench003: at 34.2 9.1, 270°
+    placeable x3_plc_bench003: at 34.2 11.6, 270°
+    placeable x3_plc_bench003: at 34.2 18.4, 270°
+    placeable x3_plc_bench003: at 34.2 20.9, 270°
+    placeable x3_plc_bench003: at 35.9 9.1, 270°
+    placeable x3_plc_bench003: at 35.9 11.6, 270°
+    placeable x3_plc_bench003: at 35.9 18.4, 270°
+    placeable x3_plc_bench003: at 35.9 20.9, 270°
+    placeable x3_plc_bench003: at 37.6 9.1, 270°
+    placeable x3_plc_bench003: at 37.6 11.6, 270°
+    placeable x3_plc_bench003: at 37.6 18.4, 270°
+    placeable x3_plc_bench003: at 37.6 20.9, 270°
+    placeable x3_plc_bench003: at 39.3 9.1, 270°
+    placeable x3_plc_bench003: at 39.3 11.6, 270°
+    placeable x3_plc_bench003: at 39.3 18.4, 270°
+    placeable x3_plc_bench003: at 39.3 20.9, 270°
+    placeable x3_plc_bench003: at 41.0 9.1, 270°
+    placeable x3_plc_bench003: at 41.0 11.6, 270°
+    placeable x3_plc_bench003: at 41.0 18.4, 270°
+    placeable x3_plc_bench003: at 41.0 20.9, 270°
+    placeable x3_plc_flgtorm2: at 15.4 12.5, 90°
+    placeable x3_plc_flgtorm2: at 15.4 15.0, 90°
+    placeable x3_plc_flgtorm2: at 15.4 17.5, 90°
+    placeable x3_plc_flgtorm2: at 26.8 5.4, 180°
+    placeable x3_plc_flgtorm2: at 26.8 24.6, 0°
+    placeable x3_plc_flgtorm2: at 31.2 5.4, 180°
+    placeable x3_plc_flgtorm2: at 31.2 24.6, 0°
+    placeable x3_plc_flgtorm2: at 36.2 5.4, 180°
+    placeable x3_plc_flgtorm2: at 36.2 24.6, 0°
+    placeable x3_plc_flgtorm2: at 44.5 5.4, 180°
+    placeable x3_plc_flgtorm2: at 47.5 15.6, 0°
+    placeable x3_plc_statuec: at 15.6 11.5, 90°
+    placeable x3_plc_statuec: at 15.6 16.0, 90°
+    placeable x3_plc_statuec: at 35.0 5.6, 180°
+    placeable x3_plc_statuec: at 35.0 24.4, 0°
+    placeable x3_plc_torch003: at 15.4 14.0, 90°
+    placeable x3_plc_torch003: at 15.4 18.5, 90°
+    placeable x3_plc_torch003: at 28.8 5.4, 180°
+    placeable x3_plc_torch003: at 28.8 24.6, 0°
+    placeable x3_plc_torch003: at 33.2 5.4, 180°
+    placeable x3_plc_torch003: at 33.2 24.6, 0°
+  chapel.are: "Chapel", tileset tkeep, 6 x 6 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 0 0, turned 0
+    tiles, north on top: number/turns^height
+      | 0/0 0/2 0/2 0/3 0/0 0/1
+      | 0/1 0/0 0/3 0/1 0/2 0/0
+      | 0/3 0/3 0/0 0/0 0/1 0/2
+      | 0/0 0/3 6/1 14/0 14/0 6/0
+      | 2/3 3/1 15/1 33/2 33/1 14/3
+      | 39/0 0/0 6/2 14/2 14/2 6/3
+    lights: a is 4 14 3 3
+  chapel.git
+    creature priest: at 49.5 14.2, 88°, ScriptHeartbeat au_life, Tag PRIEST_1
+      VarTable: AU_DO pray
+    creature widow: at 47.4 15.0, 270°, ScriptHeartbeat au_life
+      VarTable: AU_DO pray, AU_EVERY 30, AU_SAYS 1, AU_SAY_1 "*weeps*"
+    door nw_door_normal: at 5.0 1.0, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable plc_altrgood: at 50.4 15.0, 270°
+    placeable plc_candelabra: at 50.4 12.8, 0°
+    placeable plc_candelabra: at 50.4 17.2, 0°
+    placeable plc_lecturn: at 48.4 12.8, 270°
+    placeable stone_block: at 48.9 15.0, 0°
+    placeable tm_pl_candle06: at 50.4 14.4, 1.0 up, 12°
+    placeable tm_pl_candle06: at 50.4 15.6, 1.0 up, 146°
+    placeable tm_pl_rugoriblu1: at 49.8 15.0, 0°
+    placeable tm_pl_rugoriblu2: at 28.2 15.0, 270°
+    placeable tm_pl_rugoriblu2: at 33.8 15.0, 270°
+    placeable tm_pl_rugoriblu2: at 39.4 15.0, 270°
+    placeable tm_pl_vasefrnblu: at 25.4 5.3, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 25.4 24.7, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 54.6 5.3, 0°, 0.55 times as large
+    placeable tm_pl_vasefrnblu: at 54.6 24.7, 0°, 0.55 times as large
+    placeable tm_pl_vasefwrblu: at 51.6 11.8, 0°, 0.45 times as large
+    placeable tm_pl_vasefwrblu: at 51.6 18.2, 0°, 0.45 times as large
+    placeable x2_plc_statue_f: at 25.6 9.5, 90°
+    placeable x2_plc_statue_f: at 25.6 20.5, 90°
+    placeable x2_plc_statue_f: at 40.0 5.6, 180°
+    placeable x2_plc_statue_f: at 40.0 24.4, 0°
+    placeable x2_plc_statue_h: at 54.5 15.0, 270°
+    placeable x3_plc_bench003: at 29.0 9.1, 90°
+    placeable x3_plc_bench003: at 29.0 11.6, 90°
+    placeable x3_plc_bench003: at 29.0 18.4, 90°
+    placeable x3_plc_bench003: at 29.0 20.9, 90°
+    placeable x3_plc_bench003: at 30.7 9.1, 90°
+    placeable x3_plc_bench003: at 30.7 11.6, 90°
+    placeable x3_plc_bench003: at 30.7 18.4, 90°
+    placeable x3_plc_bench003: at 30.7 20.9, 90°
+    placeable x3_plc_bench003: at 32.4 9.1, 90°
+    placeable x3_plc_bench003: at 32.4 11.6, 90°
+    placeable x3_plc_bench003: at 32.4 18.4, 90°
+    placeable x3_plc_bench003: at 32.4 20.9, 90°
+    placeable x3_plc_bench003: at 34.1 9.1, 90°
+    placeable x3_plc_bench003: at 34.1 11.6, 90°
+    placeable x3_plc_bench003: at 34.1 18.4, 90°
+    placeable x3_plc_bench003: at 34.1 20.9, 90°
+    placeable x3_plc_bench003: at 35.8 9.1, 90°
+    placeable x3_plc_bench003: at 35.8 11.6, 90°
+    placeable x3_plc_bench003: at 35.8 18.4, 90°
+    placeable x3_plc_bench003: at 35.8 20.9, 90°
+    placeable x3_plc_bench003: at 37.5 9.1, 90°
+    placeable x3_plc_bench003: at 37.5 11.6, 90°
+    placeable x3_plc_bench003: at 37.5 18.4, 90°
+    placeable x3_plc_bench003: at 37.5 20.9, 90°
+    placeable x3_plc_bench003: at 39.2 9.1, 90°
+    placeable x3_plc_bench003: at 39.2 11.6, 90°
+    placeable x3_plc_bench003: at 39.2 18.4, 90°
+    placeable x3_plc_bench003: at 39.2 20.9, 90°
+    placeable x3_plc_bench003: at 40.9 9.1, 90°
+    placeable x3_plc_bench003: at 40.9 11.6, 90°
+    placeable x3_plc_bench003: at 40.9 18.4, 90°
+    placeable x3_plc_bench003: at 40.9 20.9, 90°
+    placeable x3_plc_bench003: at 42.6 9.1, 90°
+    placeable x3_plc_bench003: at 42.6 11.6, 90°
+    placeable x3_plc_bench003: at 42.6 18.4, 90°
+    placeable x3_plc_bench003: at 42.6 20.9, 90°
+    placeable x3_plc_bench003: at 44.3 9.1, 90°
+    placeable x3_plc_bench003: at 44.3 11.6, 90°
+    placeable x3_plc_bench003: at 44.3 18.4, 90°
+    placeable x3_plc_bench003: at 44.3 20.9, 90°
+    placeable x3_plc_bench003: at 46.0 9.1, 90°
+    placeable x3_plc_bench003: at 46.0 11.6, 90°
+    placeable x3_plc_bench003: at 46.0 18.4, 90°
+    placeable x3_plc_bench003: at 46.0 20.9, 90°
+    placeable x3_plc_flgtorm2: at 22.5 15.6, 0°
+    placeable x3_plc_flgtorm2: at 25.5 5.4, 180°
+    placeable x3_plc_flgtorm2: at 36.8 5.4, 180°
+    placeable x3_plc_flgtorm2: at 36.8 24.6, 0°
+    placeable x3_plc_flgtorm2: at 41.2 5.4, 180°
+    placeable x3_plc_flgtorm2: at 41.2 24.6, 0°
+    placeable x3_plc_flgtorm2: at 46.2 5.4, 180°
+    placeable x3_plc_flgtorm2: at 46.2 24.6, 0°
+    placeable x3_plc_flgtorm2: at 54.6 12.5, 270°
+    placeable x3_plc_flgtorm2: at 54.6 15.0, 270°
+    placeable x3_plc_flgtorm2: at 54.6 17.5, 270°
+    placeable x3_plc_statuec: at 45.0 5.6, 180°
+    placeable x3_plc_statuec: at 45.0 24.4, 0°
+    placeable x3_plc_statuec: at 54.4 11.5, 270°
+    placeable x3_plc_statuec: at 54.4 16.0, 270°
+    placeable x3_plc_torch003: at 38.8 5.4, 180°
+    placeable x3_plc_torch003: at 38.8 24.6, 0°
+    placeable x3_plc_torch003: at 43.2 5.4, 180°
+    placeable x3_plc_torch003: at 43.2 24.6, 0°
+    placeable x3_plc_torch003: at 54.6 14.0, 270°
+    placeable x3_plc_torch003: at 54.6 18.5, 270°
+  dark_green.uti
+    fields: BaseItem 2, Cloth1Color 3, Cloth2Color 107, Identified 1, Leather1Color 107, Leather2Color 3, LocalizedName "Dark Green Doublet and Brown Trousers", Metal1Color 9, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 8, LFArm 8, LFoot 6, LHand 2, LShin 3, LThigh 8, Neck 1, Pelvis 26, RBicep 8, RFArm 8, RFoot 6, RHand 2, RShin 3, RThigh 8, Torso 50
+  dark_red_vest.uti
+    fields: BaseItem 2, Cloth1Color 23, Cloth2Color 103, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "Dark Red Vest and White Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 2, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 16, RThigh 4, Torso 50
+  groom.utc
+    fields: Appearance_Head 23, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Groom", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 3, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: black_noble
+    FeatList: 0
+    SkillList
+  merchant.utc
+    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 3, FirstName "Merchant", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, Phenotype 2, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 15, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: dark_green
+    FeatList: 0
+    SkillList
+  module.ifo: Mod_Entry_Area cathedral, Mod_Entry_Dir_X 1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 65.00, Mod_Entry_Y 5.00
+    Mod_HakList: my_things
+  pool.utp: Appearance 230, CurrentHP 15, Faction 1, HP 15, Hardness 5, LocName "Pool", Static 1
+  priest.utc
+    fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 2.00, Con 12, CurrentHitPoints 17, DecayTime 5000, Dex 12, FactionID 2, FirstName "Priest", GoodEvil 50, HitPoints 17, Int 10, LawfulChaotic 50, MaxHitPoints 20, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, StartingPackage 4, Str 13, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 3, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 4, ClassLevel 3
+    Equip_ItemList: nw_cloth012
+    FeatList: 0
+    SkillList
+  servant.utc
+    fields: Appearance_Head 23, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Servant", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 15, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: dark_red_vest
+    FeatList: 0
+    SkillList
+  stone_block.utp: Appearance 229, CurrentHP 15, Faction 1, HP 15, Hardness 5, LocName "Stone Block", Static 1
+  wedding_guest.utc
+    fields: Appearance_Head 4, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Wedding Guest", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 15, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: burgundy_doublet
+    FeatList: 0
+    SkillList
+  white_dress.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 166, Cloth2Color 166, Leather1Color 166, Leather2Color 166, LocalizedName "White Dress", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  widow.utc
+    fields: Appearance_Head 23, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Widow", Gender 1, GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: black_dress
+    FeatList: 0
+    SkillList
+hak my_things
+  appearance.2da: 9 rows
+    row 8, new
+      fields: LABEL Cat, NAME cat, RACE cat, MODELTYPE S, SIZECATEGORY 1, WING_TAIL_SCALE 1, HELMET_SCALE_M 1, HELMET_SCALE_F 1, CREPERSPACE 0.200, HEIGHT 0.400, PORTRAIT po_cat_, RACIALTYPE 2, WALKDIST 0.340, RUNDIST 0.800
+  cat.dds: 512 x 512
+    | #4d3d28 #736b5f #6e665a #504029
+    | #443623 #4d3e2a #4b3c28 #574432
+    | #675f52 #574633 #675f4f #554735
+    | #2c1f12 #3e3428 #322718 #483823
+  cat.mdl: 5437 triangles, 0.15 x 0.62 x 0.42 m
+    pictures: cat 5437 triangles
+    besides: 1 skins
+    movements of 0.10 s: cgetmidlp
+    movements of 0.33 s: cdamagel, cdamager, cdamages
+    movements of 0.46 s: crun
+    movements of 0.50 s: ccastout, cgetmid
+    movements of 0.62 s: ccturnr, ccwalkb, ccwalkf, ccwalkl, ccwalkr, cwalk
+    movements of 0.80 s: cspasm
+    movements of 1.00 s: ca1slashl, ca1slashr, ca1stab, ccloseh, cclosel, cdead, cdodgelr, cdodges, cguptokdb, cgustandb, ckdbck, ckdbckdie, ckdbckdmg, ckdbckps, cparryl, cparryr, creach
+    movements of 2.40 s: ccastoutlp, cconjure1, cdisappearlp, creadyl, creadyr
+    movements of 2.50 s: cappear, cdisappear, ctaunt
+    movements of 2.80 s: chturnl, chturnr
+    movements of 9.00 s: cpause1
+  placeables.2da: 231 rows
+    row 229, new: Label "Stone Block", ModelName stone_block
+    row 230, new: Label Pool, ModelName pool
+  po_cat_h.tga: 256 x 512
+    | #343235 #383435 #3e383a #2b2f3a
+    | #473a2b #4a4131 #4a443d #2c303b
+    | #686054 #7b7770 #31333b #2b2f3a
+    | #1f2125 #1d1e21 #1a1c22 #1a1c22
+  po_cat_l.tga: 128 x 256
+    | #343235 #383435 #3e383a #2b2f3a
+    | #473a2b #4b4131 #4a443d #2c303b
+    | #686054 #7b7770 #31333b #2b2f3a
+    | #1f2125 #1d1e21 #1a1c22 #1a1c22
+  po_cat_m.tga: 64 x 128
+    | #343235 #383535 #3e383a #2b2f3a
+    | #473a2b #4a4131 #4a443d #2c303b
+    | #696054 #7b7870 #31333b #2b2f3a
+    | #1f2125 #1d1e21 #1a1c22 #1a1c22
+  po_cat_s.tga: 32 x 64
+    | #343235 #383535 #3e383a #2b2f3a
+    | #483a2b #4a4130 #4a443d #2d303b
+    | #696054 #7c7871 #31333a #2b2f3a
+    | #1f2125 #1d1e21 #1a1c22 #1a1c22
+  po_cat_t.tga: 16 x 32
+    | #343336 #383435 #3e393a #2b2f3a
+    | #483a2b #4a4131 #4b453d #2c303b
+    | #696054 #7c7871 #31333b #2b2f3a
+    | #1f2125 #1d1e21 #1a1c22 #1a1c22
+  pool.dds: 1024 x 1024
+    | #5b6e74 #5b6f74 #5b6e74 #6e7070
+    | #7b7573 #7b7573 #7b7573 #7b7573
+    | #7b7573 #7b7573 #7b7573 #7b7573
+    | #7b7573 #7b7573 #7b7573 #7b7573
+  pool.mdl: 308 triangles, 3.66 x 3.66 x 0.50 m
+    pictures: pool 308 triangles
+  pool.pwk: 26 triangles, 3.66 x 3.66 x 0.00 m, ground 7 26 triangles
+  portraits.2da: 7 rows
+    row 6, new: BaseResRef cat_, Sex 4
+  stone_block.dds: 1024 x 512
+    | #7a777f #7b7676 #797670 #7c7679
+    | #767d76 #78717a #7d6f7b #7a7a7c
+    | #78777b #737678 #767974 #797c76
+    | #7b7c75 #7e767c #797577 #7d7371
+  stone_block.mdl: 42 triangles, 1.00 x 1.00 x 1.00 m
+    pictures: stone_block 42 triangles
+  stone_block.pwk: 6 triangles, 1.00 x 1.00 x 0.00 m, ground 7 6 triangles
