@@ -824,7 +824,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   before the first word, the agent rightly asked once more, and the answer that nobody had read was missing in the end. Whoever asks the same again gets the same now. Test:
   `test_an_answer_that_is_lost_on_the_way_is_asked_for_again`.
 - **`timed out after 300 seconds` with nothing wrong** (`test_kept.py`, `harness.py`): one test made all kept results anew, and with each library there are more. Beside other work it ran out of time.
-  A test that grows with the project is cut into several, and its file stands in `PARTS`, so that they run side by side. Test: `test_all_tests_are_found_and_each_runs_once`.
+  A test that grows with the project is cut into several, and its file stands in `PARTS`, so that they run side by side. It comes back as more is kept: look how long the slowest part takes
+  when it is green, and raise the number in `PARTS` before that is half of the limit. Test: `test_all_tests_are_found_and_each_runs_once`.
 - **`KeyError: 'shared folder'` where a wish to a library is tried** (`shelf.py`): the settings that a library brings along were only known to the server. Every other program that opens the shelf,
   such as the trials of the local agent, stopped as soon as the library asked for its own setting. Now they are known with the shelf itself. The same test.
 - **A check of a wish is right before anybody has done anything** (`libraries/encounters/library.py`): "no goblin stands there in the open" is also true of a module in which nothing is, so a model
