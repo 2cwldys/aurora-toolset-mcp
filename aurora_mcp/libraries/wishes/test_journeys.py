@@ -43,7 +43,7 @@ class Journeys(unittest.TestCase):
 
     def test_who_leads_them_goes_along(self):
         """They went on without him"""
-        self.assertIn("wanders and leads", next(one.how for one in self.heard("A desert. A herd of six cows crosses the dunes, and a farmer leads them.", "person") if one.words == "a farmer"))
+        self.assertIn("wanders and leads", next(one.how for one in self.heard("A desert. Six farmers cross the dunes, and a guard leads them.", "person") if one.words == "a guard"))
 
     def test_who_is_argued_with_stands_there(self):
         """"guard" is a verb as well, so that one was sent to no place and stood four meters away"""
