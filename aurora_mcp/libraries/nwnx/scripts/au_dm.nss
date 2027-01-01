@@ -578,6 +578,25 @@ string Around(string sWho, string sMeters)
     return "";
 }
 
+// Those of one blueprint who stand near somebody and do not fight, the nearest first: |tag|tag. Where several have one tag only the first could be told to do something, so the others don't count
+string Spare(string sWho, string sWhat)
+{
+    object oMid = Meant(sWho), o;
+    int n = 1;
+    string sOut;
+    if (!GetIsObjectValid(oMid))
+        return "no such target: " + sWho;
+    o = GetNearestObject(OBJECT_TYPE_CREATURE, oMid, n);
+    while (GetIsObjectValid(o) && GetDistanceBetween(oMid, o) <= 20.0 && n < 200)
+    {
+        if (GetResRef(o) == sWhat && !GetIsPC(o) && !GetIsDead(o) && !GetIsInCombat(o) && GetObjectByTag(GetTag(o)) == o)
+            sOut += "|" + GetTag(o);
+        o = GetNearestObject(OBJECT_TYPE_CREATURE, oMid, ++n);
+    }
+    SetBridgeDetail(sOut == "" ? "nobody" : sOut);
+    return "";
+}
+
 string Ours(string sAction, string sActor, string sTarget, string sLocation, string sMessage, string sParam)
 {
     if (sAction == "au_say") return Says(sMessage);
@@ -593,6 +612,7 @@ string Ours(string sAction, string sActor, string sTarget, string sLocation, str
     if (sAction == "au_take") return Strips(sTarget, sParam, sMessage);
     if (sAction == "au_peace") return Calms(sTarget);
     if (sAction == "au_weather") return Weathers(sTarget, sParam);
+    if (sAction == "au_spare") return Spare(sTarget, sParam);
     if (sAction == "au_look") return Around(sTarget, sParam);
     return "unknown action: " + sAction;
 }

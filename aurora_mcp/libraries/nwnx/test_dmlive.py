@@ -351,6 +351,20 @@ class Led(unittest.TestCase):
         for line in ("You become neutral to Wolf", "Wolf becomes neutral to you", "Ana becomes neutral to Wolf", "Wolf becomes neutral to Ana"):
             self.assertIn(line, self.seen[-1])
 
+    def test_those_who_stand_there_are_taken_before_others_come(self):
+        """On a real server three more goblins came, though three stood beside her"""
+        self.play("play: wait 6 seconds")
+        self.lead("spawn two wolves by Ana")
+        brought = lambda: sum(verb == "spawn" for verb, *_ in self.rows())
+        said = self.lead("listen for 1 second, then let two wolves attack Ana, then make them friendly")
+        self.assertRegex(said, r"(?s)Wolf: 2 stood there already, so nobody new was brought in\n1\. done: Wolf attacks Ana\n2\. done: Wolf attacks Ana\n3\. done: Wolf is friendly now\n4\. ")
+        self.assertEqual(brought(), 2)
+        self.assertEqual({row[0] for row in self.rows("actor_tag") if row[0].startswith("RGX")}, {"RGX_SPAWN_1", "RGX_SPAWN_2"})
+        self.assertIn("3. done: Wolf is there", self.lead("let three wolves attack Ana"))
+        self.assertEqual(brought(), 5)
+        with mock.patch.dict(enacting.USUAL, GetIsInCombat=1):  # all of them fight
+            self.assertIn("1. done: Wolf is there", self.lead("let a wolf attack Ana"))
+
     def test_what_was_given_can_be_taken(self):
         self.play("play: wait 6 seconds")
         self.assertIn("PLAYER has 1 Torch", self.lead("give everyone a zz_torch"))
@@ -442,7 +456,7 @@ class Offline(unittest.TestCase):
         """Without a module that runs, what only its script can do is no order for the other way"""
         self.assertEqual({*dmseat.OURS} - {"speak"}, {name for name in re.findall(r'"(au_\w+)"', Path(dmwords.__file__).read_text("utf-8"))})
         script = (dmlaid.SCRIPTS / "au_dm.nss").read_text("utf-8")
-        self.assertEqual({*re.findall(r'sAction == "(au_\w+)"', script)}, {*dmseat.OURS} - {"speak", "au_listen"} | {"au_say", "au_freeze"})  # these two are said as those of nwn-dm-mcp, see dmlive.row_of
+        self.assertEqual({*re.findall(r'sAction == "(au_\w+)"', script)}, {*dmseat.OURS} - {"speak", "au_listen"} | {"au_say", "au_freeze", "au_spare"})  # two are said as those of nwn-dm-mcp, see dmlive.row_of, and dmlive.spared asks the third
         self.assertTrue(shelf.SHELF and importlib.util.find_spec("dmlaid"))
 
 

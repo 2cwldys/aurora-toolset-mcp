@@ -3795,6 +3795,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `-publicserver 0` it still asks the master server of the game not to list it, so it does reach the internet, and its port is open to the network as far as the firewall lets it. What it took of its switches stands at the top of
   `logs/nwserverLog1.txt`. There "Server Admin Login Enabled: YES" came with a DM password and no admin password, and "DM Login Enabled: NO" stood above it, whether the password came as `-dmpassword` or as `dm-password` in `settings.tml`: don't take
   these two lines for a fault of the password. Its heart beats with no player in it, and the campaign database can be read and written from outside while it runs.
+- **A copied user folder of the game still works in the old one** (seen with a server): `nwn.ini` in it holds the full path of each folder, `DATABASE` and `MODULES` among them, and the game goes by these, not by `-userdirectory`. Whoever copies such a
+  folder leaves `nwn.ini` out, and the game writes a new one. `gametour.made_ready` makes an empty folder and copies no settings.
+- **"Let three goblins attack Wilma" brought three more, though three stood beside her** (`dmlive.spared`): only the running game knows who stands there and does nothing, so it is asked first, and those are taken if they are enough. An order that
+  depends on how things stand asks the game, not the list of what was ordered. Test: `test_dmlive.Led.test_those_who_stand_there_are_taken_before_others_come`.
 - **"Café" was said as "CafÃ©" on the real server, though the database and all tests showed it right** (`dmlive.in_its_letters`): the game writes one byte for each letter and reads each byte as one, Python writes UTF-8. What goes into a database of the
   game is turned into its letters in the same moment in which the row appears, for it may be taken at once. What is read back is not proof: it was a creature that listens (`SetListenPattern`) whose log showed it. Test:
   `test_dmlive.Led.test_what_is_said_has_the_letters_of_the_game`.

@@ -9,6 +9,7 @@ shows: life jobs.FINISHES, life shelf.LIVES, nwnx shared.SYSTEMS, people shelf.F
 accepted: after update 714, 2026-12-31, 3ef52ec5: the first one
 accepted: after update 718, 2026-12-31, faca3984: the Dungeon Master can change the weather, tried on the real server
 accepted: after update 718, 2026-12-31, b5f34f88: the Dungeon Master takes things back and stops a fight
+accepted: after update 722, 2026-12-31, 1cf00525: those who stand there are asked for before others are brought in
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles
@@ -46,7 +47,7 @@ module
     FeatList: 0
     SkillList
   au_barred.nss: as in libraries/life/scripts
-  au_dm.nss: 700 lines
+  au_dm.nss: 718 lines
     | const string AU_DM_BASE = "aurora_dm";
     | sqlquery gAuAsked;
     | int gAuRow;
@@ -635,6 +636,23 @@ module
     |     SetBridgeDetail(sOut);
     |     return "";
     | }
+    | string Spare(string sWho, string sWhat)
+    | {
+    |     object oMid = Meant(sWho), o;
+    |     int n = 1;
+    |     string sOut;
+    |     if (!GetIsObjectValid(oMid))
+    |         return "no such target: " + sWho;
+    |     o = GetNearestObject(OBJECT_TYPE_CREATURE, oMid, n);
+    |     while (GetIsObjectValid(o) && GetDistanceBetween(oMid, o) <= 20.0 && n < 200)
+    |     {
+    |         if (GetResRef(o) == sWhat && !GetIsPC(o) && !GetIsDead(o) && !GetIsInCombat(o) && GetObjectByTag(GetTag(o)) == o)
+    |             sOut += "|" + GetTag(o);
+    |         o = GetNearestObject(OBJECT_TYPE_CREATURE, oMid, ++n);
+    |     }
+    |     SetBridgeDetail(sOut == "" ? "nobody" : sOut);
+    |     return "";
+    | }
     | string Ours(string sAction, string sActor, string sTarget, string sLocation, string sMessage, string sParam)
     | {
     |     if (sAction == "au_say") return Says(sMessage);
@@ -650,6 +668,7 @@ module
     |     if (sAction == "au_take") return Strips(sTarget, sParam, sMessage);
     |     if (sAction == "au_peace") return Calms(sTarget);
     |     if (sAction == "au_weather") return Weathers(sTarget, sParam);
+    |     if (sAction == "au_spare") return Spare(sTarget, sParam);
     |     if (sAction == "au_look") return Around(sTarget, sParam);
     |     return "unknown action: " + sAction;
     | }
