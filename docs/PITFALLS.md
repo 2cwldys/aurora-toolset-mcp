@@ -2521,6 +2521,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   its doors. Its kind goes into `rooms` then, for the name no longer says it. Tests: `test_a_place_has_the_name_that_the_user_gives_it`,
   `test_one_building_is_its_inside_and_several_stand_outside`.
 - **"A bronze dragon sleeps in the cave" was a statue** (`libraries/things/wished.py`, `carved_as`): with a shape for a dragon statue, its name joined the list of whom a statue shows, and bronze was the one metal that always meant a statue. Dragons of bronze live, so they are left out there. Whoever adds a name to such a shared list runs the tests of all libraries that read it: four files were red, and only one of them lies beside the list. Test: test_drowned.py
+- **"Red Longswords: two red longswords" were called "2 Red Longsword"** (`libraries/things/workshop.py`, `lines`): who says "amphoras" means at least two, so a 2 goes before the words, but here it went before a name. What begins with a name keeps it. Test: test_wished.py
 
 ## People and their things
 - **Somebody took the crown, and it still lay there** (`au_ambush.nss`, `stolen.py`): the thief gets an item of that name now, and the upper half of the thing goes down into its pedestal at a wink,
