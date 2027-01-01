@@ -8,6 +8,7 @@ call: preview(area="Dunes")
 shows: rooms shelf.PLANNERS, tilesets make_tileset, tilesets use_tileset
 accepted: after update 728, 2027-01-01, f56a29e4: the first one
 accepted: after update 733, 2027-01-01, 6b34cd4b: cacti grow in a desert and bushes in a meadow now
+accepted: after update 734, 2027-01-01, bd39b5fc: the ground has three more looks, and repairs of our own pieces aren't told any more
 ---
 said 1
   - Made red_desert (tileset ztf01), HOME/nwntilemaker/export/red_desert.hak
@@ -18,6 +19,7 @@ said 1
   - Cacti, 3 on a tile
   - Sandstone Boulders, 3 on a tile
   - Dead Trees
+  - The ground has 3 more looks, with patches and what lies about there. They come by themselves where somebody paints it
   - LEFT OUT: whale: nobody here knows a shape for it
   - textures.floor, from HOME/data/temp/from_words/floor.png: its edges were joined, LOOK: it has only 32 x 32 dots, so it will look blurred
   - textures.wall, from HOME/data/temp/from_words/wall.png: its edges were joined, LOOK: it has only 32 x 32 dots, so it will look blurred
@@ -27,8 +29,6 @@ said 1
   - art/well.glb: LOOK: base: only 13 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
   - art/well.glb: LOOK: beam: only 12 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
   - art/well.glb: LOOK: roof: only 8 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
-  - art/life1.glb: Repaired: 9 small holes closed.
-  - art/life3.glb: Repaired: 89 small holes closed. 13 triangles seen from both sides got a back, for one looks in at (0.0, -0.2, 4.3), (-0.1, 0.0, 2.1), (-0.1, -0.1, 3.4).
   - ok ztf01_red_desert (1 checks)
   - Look at the pictures, then use_tileset('red_desert').
   picture: 1232 x 660
@@ -50,7 +50,7 @@ said 2
   - red_desert is in the module and saved. Make an area with it: new_area(.., tileset='ztf01', ..)
 said 3
   - Made and saved: dunes (Dunes), Red Desert, 4 x 4 tiles
-  - Players begin in Dunes at 20.0, 20.0, looking northwest
+  - Players begin in Dunes at 20.0, 20.0, looking south
 said 4
   - OK: Well at tile (1, 2)
 said 5
@@ -59,28 +59,31 @@ module
     buildings
       Well: at 1 2, turned 0
     tiles, north on top: number/turns^height
-      | 0/3 0/2 0/1 0/0
-      | 0/0 1/0 0/2 0/1
-      | 0/3 0/3 0/3 0/2
-      | 0/2 0/0 0/1 0/2
+      | 7/3 6/0 5/0 0/2
+      | 0/2 1/0 6/2 5/1
+      | 7/2 7/0 7/3 6/3
+      | 6/2 0/2 5/0 6/2
     lights: a is 0 0 0 0
   dunes.git: empty
-  module.ifo: Mod_Entry_Area dunes, Mod_Entry_Dir_X -0.71, Mod_Entry_Dir_Y 0.71, Mod_Entry_X 20.00, Mod_Entry_Y 20.00
+  module.ifo: Mod_Entry_Area dunes, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 20.00, Mod_Entry_Y 20.00
     Mod_HakList: red_desert
 hak red_desert
-  ztf01.set: 5 tiles, outside, step 5.00
+  ztf01.set: 8 tiles, outside, step 5.00
     terrains: Floor
     buildings: Well 1 x 1, Cacti 1 x 1, Sandstone Boulders 1 x 1, Dead Trees 1 x 1
   ztf01_0.mdl: 200 triangles, 10.00 x 10.00 x 0.00 m
     pictures: ztf01_floor 200 triangles
   ztf01_0.wok: 200 triangles, 10.00 x 10.00 x 0.00 m, ground 0 200 triangles
-  ztf01_1.mdl and its like: 4 files, 210 triangles
+  ztf01_1.mdl and its like: 7 files, 210 triangles
     pictures: ztf01_floor 200 triangles, ztf01_wall 10 triangles
-    each: 1 10.00 x 10.00 x 3.20 m, 2 10.00 x 10.00 x 2.86 m, 3 10.00 x 10.00 x 1.30 m, 4 10.00 x 10.00 x 6.31 m
+    each: 1 10.00 x 10.00 x 3.20 m, 2 10.00 x 10.00 x 2.86 m, 3 10.00 x 10.00 x 1.30 m, 4 10.00 x 10.00 x 6.31 m, 5 10.00 x 10.00 x 0.20 m, 6 10.00 x 10.00 x 0.29 m, 7 10.00 x 10.00 x 0.23 m
   ztf01_1.wok: 200 triangles, 10.00 x 10.00 x 0.00 m, ground 0 192 triangles, ground 1 8 triangles
   ztf01_2.wok: 200 triangles, 10.00 x 10.00 x 0.00 m, ground 0 140 triangles, ground 1 60 triangles
   ztf01_3.wok: 200 triangles, 10.00 x 10.00 x 0.00 m, ground 0 116 triangles, ground 1 84 triangles
   ztf01_4.wok: 200 triangles, 10.00 x 10.00 x 0.00 m, ground 0 128 triangles, ground 1 72 triangles
+  ztf01_5.wok: 200 triangles, 10.00 x 10.00 x 0.00 m, ground 0 160 triangles, ground 1 40 triangles
+  ztf01_6.wok: 200 triangles, 10.00 x 10.00 x 0.00 m, ground 0 74 triangles, ground 1 126 triangles
+  ztf01_7.wok: 200 triangles, 10.00 x 10.00 x 0.00 m, ground 0 130 triangles, ground 1 70 triangles
   ztf01_floor.tga: 32 x 32
     | #cda167 #d09c6e #d2a166 #c99f64
     | #c4a45e #c9a264 #cfa168 #cda165
