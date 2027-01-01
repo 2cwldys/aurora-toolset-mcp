@@ -826,7 +826,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   before the first word, the agent rightly asked once more, and the answer that nobody had read was missing in the end. Whoever asks the same again gets the same now. Test:
   `test_an_answer_that_is_lost_on_the_way_is_asked_for_again`.
 - **`timed out after 300 seconds` with nothing wrong** (`test_kept.py`, `harness.py`): one test made all kept results anew, and with each library there are more. Beside other work it ran out of time.
-  A test that grows with the project is cut into several, and its file stands in `PARTS`, so that they run side by side. Test: `test_all_tests_are_found_and_each_runs_once`.
+  A test that grows with the project is cut into several, and its file stands in `PARTS`, so that they run side by side. It comes back as more is kept: look how long the slowest part takes
+  when it is green, and raise the number in `PARTS` before that is half of the limit. Test: `test_all_tests_are_found_and_each_runs_once`.
 - **`KeyError: 'shared folder'` where a wish to a library is tried** (`shelf.py`): the settings that a library brings along were only known to the server. Every other program that opens the shelf,
   such as the trials of the local agent, stopped as soon as the library asked for its own setting. Now they are known with the shelf itself. The same test.
 - **A check of a wish is right before anybody has done anything** (`libraries/encounters/library.py`): "no goblin stands there in the open" is also true of a module in which nothing is, so a model
@@ -4678,6 +4679,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A transition's arrival waypoint** may be made inside the trigger. `verify_transitions` reports it.
 
 ## Its tables and drawn controls
+- **A test of the camera measures what the key changes.** Page Up tilts the picture around its middle: signs in front go down and those behind go up, and their mean moved by 1 to 3 dots, once by 0.
+  How much of the height they take is a clear 1.2.
 - **A library writes a .gui or asks a hak past the one shared way** (`newlook.py`): `gff.write` leaves words in color as they are, and `hakbox.files_of` knows only the disk, so two things of one wish
   got the same number. `gfftree.write` and `hakbox.all_names` are the ways, and test_colortext and test_rehearsal look for whoever goes another one. Both run in the whole check only, so run them after
   a new library.
