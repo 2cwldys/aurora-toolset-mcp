@@ -75,7 +75,7 @@ class Wished(unittest.TestCase):
 
     def test_what_a_plan_leaves_over_is_made_in_its_room(self):
         """new_area said "No tool knows these words" of nets and a star chart, and make_thing has a shape for both"""
-        for words, line in (("nets in room 3", "nets in room 3"), ("amphoras", "2 amphoras"), ("a star chart in the study", "a star chart in the study"), ("a pearl as big as a fist on a pedestal", "a pearl as big as a fist on a pedestal"),
+        for words, line in (("nets in room 3", "nets in room 3"), ("amphoras", "2 amphoras"), ("Oak Chairs: two oak chairs", "Oak Chairs: two oak chairs"), ("a star chart in the study", "a star chart in the study"), ("a pearl as big as a fist on a pedestal", "a pearl as big as a fist on a pedestal"),
                             ("a gleeb", None), ("a table with a strange glow", None)):
             self.assertEqual(workshop.lines(words), [line] if line else [], words)
         where = shelf.Where({"area": "temple"})

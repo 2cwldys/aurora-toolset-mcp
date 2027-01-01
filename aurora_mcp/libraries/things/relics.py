@@ -87,7 +87,7 @@ def mask(b, w, d, h):
     """On a small stand, its eyes empty"""
     dark = b.look("jet")
     b.block(0.66 * w, 0.8 * d, 0.05 * h, b.trim, (0, 0.06 * d, 0), edge=0.01)
-    b.rod([(0, 0.2 * d, 0.04 * h), (0, 0.2 * d, 0.6 * h)], 0.07 * w, b.trim, sides=8)
+    b.rod([(0, 0.2 * d, 0.04 * h), (0, 0.2 * d, 0.68 * h), (0, 0.1 * d, 0.76 * h), (0, -0.24 * d, 0.78 * h)], 0.06 * w, b.trim, sides=8)  # it holds the mask behind the forehead, where nobody sees it through the eyes
     near = lambda v, middle, wide: math.exp(-((v - middle) / wide) ** 2)
     high, low = 0.84 * h, 0.15 * h
 
@@ -246,7 +246,7 @@ def dragon(b, w, d, h):
                             b.quad(field, [(m(*p), tuple(side * v for v in way), q) for p, q in list(zip(four, uv))[::side]])
         for n in range(13):  # thorns along its back
             t = n / 12
-            path = [(0.0, 0.3, 0.2), (0.17, 0.17, 0.33), (0.34, 0.05, 0.41), (0.5, -0.035, 0.49), (0.66, -0.02, 0.6), (0.83, 0.0, 0.72), (1.0, -0.035, 0.82)]
+            path = [(0.0, 0.3, 0.2), (0.17, 0.17, 0.33), (0.34, 0.05, 0.41), (0.5, -0.035, 0.49), (0.66, -0.02, 0.6), (0.83, -0.014, 0.72), (1.0, -0.055, 0.8)]
             y, q = between(path, t)
             y1, q1 = between(path, min(1.0, t + 0.04))
             y0, q0 = between(path, max(0.0, t - 0.04))

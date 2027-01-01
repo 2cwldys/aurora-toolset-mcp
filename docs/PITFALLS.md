@@ -1300,6 +1300,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   moments, not only at how it stands. Test: `test_it_eats_from_the_ground_and_lies_when_it_is_dead`.
 - **A library is left out: "No module named 'shapebox'"** (`monsters/library.py`): libraries open in the order of the alphabet, and that file lies in one that comes later. Whoever uses the files of another
   library says `needs=("things",)`. A program of your own that opens all of them first doesn't show it, a test in a module does: `test_a_flock_stands_in_the_module`.
+- **The neck of the stone dragon was pinched to a point in two places, and nobody saw it on the small picture** (`libraries/things/statues.py`, `limb`): which way the cross-section looks came from `towards`, which turns half around as soon as a limb leans back instead of ahead. Each height takes it from the one below now. A mask hung in the air before its stand, and a thorn behind the neck. Draw a new shape large and from behind, and run `test_loose.py`, which knows each shape. Test: test_a_limb_past_the_vertical_is_as_thick_as_asked
 
 ## Models from Blender
 - **A sheep that turned its head was one of stone until it turned back** (`motionsense.py`, `monsters/farmyard.py`): the head was held for a second and nothing else moved, and of the 42 movements of an
@@ -2527,6 +2528,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"A boar roasts on a spit over the fire" was there, said the count, wherever a campfire burned.** The words end with "fire", and a check that looks at the last noun found one. A check that says THERE ends the search, so the wrong one has to keep silent: a second check that says MISSING is not asked any more.
 - **"Two knights fight a duel" made a system for duels between players.** A word that names a system counts as one only where players, stakes or a pit are spoken of; who "fights", "watches" or "loses" it is somebody in a scene.
 - **"A bronze dragon sleeps in the cave" was a statue** (`libraries/things/wished.py`, `carved_as`): with a shape for a dragon statue, its name joined the list of whom a statue shows, and bronze was the one metal that always meant a statue. Dragons of bronze live, so they are left out there. Whoever adds a name to such a shared list runs the tests of all libraries that read it: four files were red, and only one of them lies beside the list. Test: test_drowned.py
+- **"Red Longswords: two red longswords" were called "2 Red Longsword"** (`libraries/things/workshop.py`, `lines`): who says "amphoras" means at least two, so a 2 goes before the words, but here it went before a name. What begins with a name keeps it. Test: test_wished.py
 
 ## People and their things
 - **"In the shadows" is no monster.** The game has a creature called Shadow, and two of them came to the bandits who lurk there. A word that is a creature and a place as well needs a look at what

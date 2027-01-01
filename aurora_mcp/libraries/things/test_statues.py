@@ -1,4 +1,6 @@
 """Tests of the statues on a pedestal"""
+import contextlib
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -10,7 +12,7 @@ import glb  # noqa: E402
 import maker  # noqa: E402
 import statues  # noqa: E402
 
-ALL = ("a statue of a knight", "a statue of a king", "a statue of a queen", "a statue of a woman", "a statue of a woman with a jug", "a statue of an angel", "a statue of a lion", "a statue of a horse", "a statue of a unicorn", "a statue of a dolphin")
+ALL = ("a statue of a knight", "a statue of a king", "a statue of a queen", "a statue of a woman", "a statue of a woman with a jug", "a statue of an angel", "a statue of a lion", "a statue of a horse", "a statue of a unicorn", "a statue of a dolphin", "a statue of a dragon")
 
 
 class Statues(base.WithToolset):
@@ -82,6 +84,23 @@ class Statues(base.WithToolset):
         """The tip of the nose is the foremost of the head, and in its middle"""
         spots = [p for part in maker.made("a statue of a woman")[0] for p in part.spots if p[2] > 2.3]
         self.assertAlmostEqual(min(spots, key=lambda p: p[1])[0], 0, delta=0.03)
+
+    def test_a_limb_past_the_vertical_is_as_thick_as_asked(self):
+        """It was turned half around where it leans back instead of ahead, and pinched there to a point: the neck of the dragon fell into three pieces"""
+        class Traced(maker.shapebox.Builder):
+            rings = ()
+
+            def turned(self, rows, *more, **how):
+                self.rings = [[self.spot(self.curve(r * math.cos(a), r * math.sin(a), z)) for a in (0.0, 1.57, 3.14, 4.71)] for r, z in rows]
+
+            @contextlib.contextmanager
+            def bent(self, curve):
+                self.curve = curve
+                yield
+        b = Traced(None, None)
+        statues.limb(b, [((0, 0.03, 0), 0.1), ((0, -0.03, 0.4), 0.1), ((0, 0.03, 0.8), 0.1), ((0, -0.03, 1.2), 0.1)], look="stone")
+        for one, other in zip(b.rings, b.rings[1:]):
+            self.assertLess(max(math.dist(p, q) for p, q in zip(one, other)), 0.25, (one, other))  # no spot goes over to the other side
 
     def test_a_line_through_a_table_is_soft(self):
         rows = [(0, 0.0), (1, 1.0), (2, 0.0)]
