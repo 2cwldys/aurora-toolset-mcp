@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 743 | 2027-01-01 | [A shipwreck, a goblin market and a monastery garden](0743-a-shipwreck-a-goblin-market-and-a-monastery-garden.md) |
 | 742 | 2027-01-01 | [Weddings, funerals and a bathhouse](0742-weddings-funerals-and-a-bathhouse.md) |
 | 741 | 2027-01-01 | [Herds, hangings and bees](0741-herds-hangings-and-bees.md) |
 | 740 | 2027-01-01 | [Coasts, caravans and a theater](0740-coasts-caravans-and-a-theater.md) |
