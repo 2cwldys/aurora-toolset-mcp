@@ -284,6 +284,18 @@ class Company:
             return not has_table[id(seat)], alone, beside, round(far + (0 if one.talks or one.huddle else 0.4 * abs(v))), abs(v)
         return min(free, key=worth)
 
+    def table_for(self, one, goals, title, n):
+        """The table where the next of several sits: one with a seat for each of them if there is one, or else the one with the most, and then those beside it. None if all seats are taken"""
+        def free(table):
+            return [seat for seat in self.seats if all(math.dist(seat[:2], other[:2]) > 0.62 for other in self.used) and all(math.dist(seat[:2], other) > 0.5 for other in self.people) and math.dist(seat[:2], table[:2]) < max(table.wide, table.deep) / 2 + 1.2]
+        if (key := (id(one), "tables")) not in self.bends:
+            beside = lambda table: min((math.dist(table[:2], other[:2]) for other in goals if other is not table and free(other)), default=0)
+            first = min(goals, key=lambda table: (-min(one.many, len(free(table))), beside(table) if len(free(table)) < one.many else 0))
+            self.bends[key] = sorted(goals, key=lambda table: math.dist(table[:2], first[:2]))
+            if (one.huddle or one.talks or not one.act.what.endswith("s")) and 0 < (room := len(free(first))) < one.many:
+                self.note(f"no table has a free seat for all {one.many} of {title}: {room} sit at one and the others beside it. furnish(area, 'a long table with {one.many} chairs') brings one")
+        return next((table for table in self.bends[key] if free(table)), None)
+
     def sits_far(self, seat, goal, act):
         """Whether that seat is nowhere near the thing or the person it was named beside: the ground there is better. A table has its own chairs, and who sits "in the hall" may sit anywhere"""
         if not goal or goal.kind not in ("thing", "somebody") or act.how in ("on", "in", "upon") or goal.thing is not None and (goal.thing.role in furniture.AT_IT or goal.thing.role in SOFT):
@@ -304,9 +316,11 @@ class Company:
         for seat in self.seats:
             way = space.looking(seat.turn)
             x, y = seat.x + 0.9 * way[0], seat.y + 0.9 * way[1]
-            if not any(self.gap_to(thing, x, y) < 0.6 for _, thing in self.things if thing.role not in SOFT):  # they look at a bar, or into a fire
-                spot = next((spot for spot in spots if math.dist(spot[0], (x, y)) < 1.0), None)
-                spot[1].append(seat) if spot else spots.append(((x, y), [seat]))
+            if not any(self.gap_to(thing, x, y) < 0.6 for _, thing in self.things if thing.role not in SOFT and thing.up < 0.5):  # they look at a bar, or into a fire, and not at the candle on their table
+                spot = next((spot for spot in spots if any(math.dist(other, (x, y)) < 1.3 for other in spot[0])), None)  # a long table with two on each side is one
+                spot = spot or spots.append(([], [])) or spots[-1]
+                spot[0].append((x, y))
+                spot[1].append(seat)
         tables = sorted((seats for _, seats in spots if len(seats) > 1), key=lambda seats: -sum(seat not in self.used for seat in seats))
         middle = lambda seats, axis: sum(getattr(seat, axis) for seat in seats) / len(seats)
         ahead = lambda seats, n: sum(0.9 * space.looking(seat.turn)[n] for seat in seats) / len(seats)
@@ -851,8 +865,8 @@ class Company:
         if act.do == "sit" and one.beast:  # a stray cat was given a stool at the bar
             act = act._replace(do="stand", how="next to" if act.how in ("on", "in", "upon", "at") else act.how)
         if act.do == "sit":
-            if goal and one.many > 1 and goal.kind == "thing" and goal.thing is not None and goal.thing.role in ("table", "round table", "desk"):  # "around the tables"
-                goal = next((other for other in goals if self.seat_for(one, other) and math.dist(self.seat_for(one, other)[:2], other[:2]) < max(other.wide, other.deep) / 2 + 1.2), goal)
+            if goal and one.many > 1 and (goal.kind == "thing" and goal.thing is not None and goal.thing.role in ("table", "long table", "round table", "desk") or goal.thing is None and doing.shorter(act.what or act.to or "") in ("table", "tables")):  # "around the tables"
+                goal = self.table_for(one, goals, title, n) or goal
             seat = self.seat_for(one, goal)
             if seat and self.sits_far(seat, goal, act):  # "an old woman sits by the fire" was given a bench eleven meters away from it
                 act, seat, low = act._replace(do="rest", how="beside"), None, True

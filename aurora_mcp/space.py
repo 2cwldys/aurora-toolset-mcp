@@ -15,6 +15,7 @@ CELLS = round(TILE / STEP)
 HEIGHTS = (0.4, 1.2, 2.0, 2.8, 4.2)  # meters above the floor, at which the walls are looked at
 FAR = 3.0  # as far as a wall may be behind the end of the floor
 SEAT, TOP = (0.3, 0.62), (0.63, 1.25)  # how high seats and tabletops are
+KNEES = 0.2  # no seat has a tabletop this close above it
 WAYS = {"north": (0, 1), "west": (-1, 0), "south": (0, -1), "east": (1, 0)}  # counterclockwise from north
 
 
@@ -124,6 +125,8 @@ def seats(model, haks=()):
     for high, size, (x1, y1, x2, y2), (x, y) in all_flat:
         wide, deep = max(x2 - x1, y2 - y1), min(x2 - x1, y2 - y1)
         if not (SEAT[0] <= high - ground <= SEAT[1] and 0.1 <= size and (size <= 0.4 and wide < 0.95 or 1.2 <= wide < 5.5 and 0.25 <= deep <= 1.1)):
+            continue
+        if any(0 <= top - high < KNEES and not outside((x, y), box) for top, _, box, _ in tables):  # the underside of a tabletop: two of a council sat in the middle of their table
             continue
         backs = defaultdict(float)  # which side the backrest is on
         for a, b, c, d in cut(model, round(high + 0.35, 2), haks):

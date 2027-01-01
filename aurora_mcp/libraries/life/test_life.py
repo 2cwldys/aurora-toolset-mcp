@@ -1397,8 +1397,29 @@ class Places(World):
         self.assertEqual(tables(), [(5, 5), (15, 5)])  # whoever looks at a wall alone has none
         there.used = there.seats[:2]
         self.assertEqual(tables(), [(15, 5), (5, 5)])
-        there.things = [(0, SimpleNamespace(role="bar", x=15, y=5, turn=0, piece=SimpleNamespace(wide=3, deep=1)))]
+        there.things = [(0, SimpleNamespace(role="bar", x=15, y=5, turn=0, up=0, piece=SimpleNamespace(wide=3, deep=1)))]
         self.assertEqual(tables(), [(5, 5)])
+        there.things[0][1].up = 0.7
+        self.assertEqual(tables(), [(15, 5), (5, 5)])  # a candle on that table
+        there.things, there.used = [], []
+        there.seats = [seat(x, y, turn) for x in (4.4, 5.6) for y, turn in ((4, 0), (6, 180))]
+        self.assertEqual(tables(), [(5, 5)])  # a long table with two on each side is one and not two
+
+    def test_a_council_sits_at_one_table(self):
+        """Five of a council sat at three tables, each of them at the one with the most free seats"""
+        there = company.Company.__new__(company.Company)
+        seat = lambda x, y: company.Seat(x, y, 0, None, None, False, "chair")
+        small, large, near = ([seat(x + a, 5 + b) for a, b in around] for x, around in ((5, ((-1, 0), (1, 0))), (30, ((-1, -1), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 1))), (36, ((-1, 0), (1, 0)))))
+        there.people, there.used, there.seats, tables = [], [], [*small, *near, *large], [company.Target(x, 5, None, 1.4, 1.4, "the table", "somebody") for x in (5, 36, 30)]
+        for many, at, told in ((5, [30] * 5, 0), (7, [30] * 6 + [36], 1)):
+            there.used, there.bends, there.notes, sat = [], {}, [], []
+            council = company.Someone("noble", doing.Act("sit", "at", "table"), many, "Noble")
+            with mock.patch.object(there, "note", lambda text, said=True: there.notes.append(text), create=True):
+                for n in range(many):
+                    table = there.table_for(council, tables, "Noble", n)
+                    sat.append(table.x)
+                    there.used.append(next(one for one in there.seats if one not in there.used and math.dist(one[:2], table[:2]) < 1.9))
+            self.assertEqual((sat, len(there.notes)), (at, told))
 
     def test_an_animal_takes_no_chair(self):
         """A stray cat "sits next to the innkeeper", and was given a stool at the bar"""
