@@ -243,6 +243,8 @@ INSIDE_OF = rf"{roomsense.NOUN}|huts?|cottages?|houses?|farmhouses?|cabins?|shac
 IN_GROUPS = re.compile(rf"\s+in\s+(?:{NUMBER.pattern})\s+(?:groups|bands|packs|teams)\b(?=\s*[:,])", re.I)  # "Ten orcs in three groups: four sleep .."
 ON_WHICH = re.compile(rf"\b(?:the|an?|his|her|their|its)\s+(?P<what>[a-z-]+)\s*,?\s+(?P<how>on|in|at|under|behind|beside|before)\s+(?:which|whom|it)$", re.I)
 ALSO_THERE = re.compile(rf",\s+(?:and\s+)?(?=(?:an?|the|{NUMBER.pattern})\s)", re.I)
+OF_THE_NEXT = re.compile(rf"\b(?:(?:his|her|their)|(?:an?|the)\s+(?:[\w-]+\s+)?{demands.A_BAND_OF}\s+of)\s+$", re.I)
+BAND_BESIDE = re.compile(rf"(?:,|\band)\s+an?\s+(?:[\w-]+\s+)?{demands.A_BAND_OF}\s+of\s+$", re.I)  # "thirty guests and a band of three musicians": the guests have nothing to do with them
 SOUGHT = re.compile(r"\b(?:find|finds|rescue|save|free|seek|bring back|miss(?:es)?|look(?:s|ing)? for|search(?:es|ing)? for)\s+$", re.I)
 
 
@@ -261,11 +263,13 @@ def figures(wish, folk, talks=(), things=(), played=(), rooms=()):
     kind = lambda n: bool(OBJECT.search(before := wish[sentence(wish, spots[n][0])[0]:spots[n][0]]) or AMONG.search(before) or HANDLED.search(before)) and bool(re.search(r"\w", before)) and any(sentence(wish, spots[n][0])[0] <= one[0] < spots[n][0] for one in spots[:n])
     gets = [any(start <= one[0] and one[1] <= end for start, end in whereto.those_who_get(wish)) for one in spots]  # "a mother shows her son the stars": the stars are what she does, and nothing of his
     objects = [kind(n) or gets[n] or any(a < spots[n][0] < b for a, b in talks) for n in range(len(spots))]  # and who is in a quest: "Whoever brings the priest the candle gets a potion"
+    objects = [it and not BAND_BESIDE.search(wish[:one[0]]) for it, one in zip(objects, spots)]
     skip, names = set(), named(wish, spots)
     front = [wish.rindex(hit["name"], 0, one[0]) if (hit := before_them(wish, *one[:2])) else one[0] for one in spots]  # "a cook sleeps, and Tom, a farmer, sits": the cook ends before Tom
     front = [min(at, begin + hit.start("place")) if (hit := TURNED.search(wish[(begin := sentence(wish, one[0])[0]):one[0]])) else at for at, one in zip(front, spots)]  # "a barmaid stands there, and at the table sit four sailors": she ends before the table
     front = [min(at, begin + hit.start("place")) if (hit := ASIDE.search(wish[(begin := sentence(wish, one[0])[0]):one[0]])) else at for at, one in zip(front, spots)]  # "a knight stands there, and to the right a priest kneels"
     front = [min(at, begin + hit.start("place")) if (hit := PLACED_FIRST.search(wish[(begin := sentence(wish, one[0])[0]):one[0]])) else at for at, one in zip(front, spots)]  # "a baker sells bread at a stall, and by the well an old man sleeps": the well isn't his
+    front = [min(at, hit.start()) if (hit := OF_THE_NEXT.search(wish[:one[0]])) else at for at, one in zip(front, spots)]  # "a miller, his two daughters", "thirty guests and a band of three musicians"
     for n, (start, end, what) in enumerate(spots):
         if n in skip:
             continue
@@ -330,7 +334,8 @@ def figures(wish, folk, talks=(), things=(), played=(), rooms=()):
             text = text if at_feet or re.search(r"\s(?:at|in|on|beside|near)\s+(?:the|an?)\s|\bwho\b", text[len(said):]) else f"{text} {here(wish, begin, start)}"
         else:
             text, k = wish[start:till] if not title else wish[start2:till], n
-            while k + 1 < len(spots) and spots[k + 1][0] < stop and re.fullmatch(r"\s*(?:,|and|,\s*and)\s*", wish[spots[k][1]:spots[k + 1][0]], re.I) and not title and not TURNED.search(wish[begin:start]):  # "three wolves and a bigger one guard him": all of them do
+            while k + 1 < len(spots) and spots[k + 1][0] < stop and re.fullmatch(r"\s*(?:,|and|,\s*and)\s*", wish[spots[k][1]:spots[k + 1][0]], re.I) and not title and not TURNED.search(wish[begin:start]) \
+                    and not (many > 1 and re.match(r"\s+(?:who|that)\s+[a-z]+[^s\W]s\b", wish[spots[k + 1][1]:], re.I)):  # "three wolves and a bigger one guard him": all of them do. But in "eight prisoners and a captain who carries the key" only he has it
                 k += 1
             listed = k > n and "," == wish[spots[k - 1][1]:spots[k][0]].strip() and not re.match(rf"[^,.;]*\b{DOES}\b", wish[spots[k][1]:stop], re.I)  # "a wizard, a cat on the counter and a ball": only the cat is there
             if k > n and not listed:

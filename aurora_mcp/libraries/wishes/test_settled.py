@@ -241,6 +241,30 @@ class Settled(unittest.TestCase):
             self.assertEqual(self.lines(wish), lines, wish)
         self.assertEqual([one.words for one in self.of("Eleven cultists kneel before the altar, on which lies a bound sailor.", "doing")], ["kneel before the altar"])
 
+    def test_each_word_goes_to_whom_it_belongs(self):
+        """Pip was sold in the shop, eight prisoners carried the one key, a miller was called "his", and the guests were a band"""
+        for wish, lines in (("A bakery where Hilda sells bread, her son Pip carries flour sacks, and a cat sleeps by the oven.", ["Pip: a son carries flour sacks", "a cat sleeps by the oven"]),
+                            ("A mill with a miller, his two daughters and a statue.", ["a miller", "two daughters"]),
+                            ("A prison with eight prisoners and a captain who carries a lantern.", ["eight prisoners, without weapons", "a captain who carries a lantern"]),
+                            ("A square with thirty guests and a band of three musicians.", ["thirty guests", "three musicians"]),
+                            ("A harbor with a fisherman mending his net and three beggars on a pier.", ["a fisherman mending his net", "three beggars on a pier"]),
+                            ("A smithy. Old Borin hammers a sword.", ["Old Borin hammers a sword"]),
+                            ("A lake with a fisher.", ["a fisher"]),
+                            ("Three guards and a captain who wait at the gate.", ["Three guards who wait at the gate", "a captain who waits at the gate"])):
+            with self.subTest(wish):
+                self.assertEqual(self.lines(wish), lines)
+
+    def test_who_is_only_told_of_in_a_list_is_not_there(self):
+        """The king and his lost son stood in the tavern where an old man tells of them. And an open grave was a part of the story, though it stands in the graveyard"""
+        talks = lambda wish: [one.words for one in demands.heard(wish) if one.kind == "talk"]
+        folk = lambda wish: [one.words for one in demands.heard(wish) if one.kind == "person"]
+        wish = "An old man tells of the war, the king and his lost son."
+        self.assertEqual((talks(wish), folk(wish)), (["tells of the war, the king and his lost son"], ["An old man"]))
+        wish = "An old man tells of the war, and the king sits on the throne."
+        self.assertEqual((talks(wish), folk(wish)), (["tells of the war"], ["An old man", "the king"]))
+        wish = "A graveyard with a gravedigger who tells you about his lost shovel, an open coffin and two beggars on a fence."
+        self.assertEqual((talks(wish), folk(wish)), (["tells you about his lost shovel"], ["a gravedigger", "two beggars"]))
+
     def test_what_comes_next_in_a_list_is_nothing_of_whoever_stands_before_it(self):
         """A cook was made "with a cellar and a locked chest", his rats stood beside him instead of in the cellar, and a wizard stood on the counter where the cat belongs"""
         for wish, lines in (("An inn with a cook who sells bread, a cellar with two beggars and a statue.", ["a cook", "two beggars stand in the cellar"]),

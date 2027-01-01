@@ -91,15 +91,24 @@ NEXT_SUBJECT = re.compile(r"(?:,|;|\band\b)\s+(?:(?:and|but|while)\s+)?(?P<at>(?
                           r"|(?:the\s+(?:crowd|audience|spectators|onlookers)|everybody|everyone)\s+(?:cheers?|laughs?|claps?|roars?|boos?|applauds?|shouts?|sings?|watch(?:es)?)\b)", re.I)
 
 STANDS_THERE = re.compile(r"(?:,\s+(?:and|but|while)|;(?:\s+(?:and|but|while))?|\bwhile)\s+(?:an?|\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|some|several|many)\s+(?!(?:few|couple|pair|first|second|third|fourth|fifth|sixth|last|of)\b)"
-                          rf"(?:(?!(?:and|or|who|that|which|them|these|those)\b)[\w'’-]+\s+){{1,4}}?(?:is|are|burns?|{STANDS})\b"
+                          rf"(?:(?!(?:and|or|who|that|which|them|these|those)\b)[\w'’-]+\s+){{1,4}}?(?:is|are|burns?|(?:(?:that|which)\s+)?{STANDS})\b"
                           r"|(?:,\s+(?:and|but|while)|;(?:\s+(?:and|but|while))?|\bwhile)\s+(?:the|his|her|their|its)\s+(?!(?:first|second|third|fourth|fifth|sixth|last|next|other)\b)(?:(?!(?:and|or|who|that|which|with|of|one|ones)\b)[\w'’-]+\s+){1,3}?(?:lies?|lie|hangs?|leans?|rests?|(?:is|are)\s+(?:hidden|locked|buried|kept|empty|full|open|broken|closed))\b", re.I)  # "a cat sleeps in the kitchen, and a chest stands in the bedroom": the cat stood there
+
+
+SOME = r"(?:an?|\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|some|several|many)\s+(?!(?:few|couple|pair|of)\b)"
+TELLS_OF = r"\b(?:about|of|for)\s+(?:his|her|their|its|the|\d+)\s+[^,.;:!?\n]*"
+ONE_MORE = (re.compile(rf"{TELLS_OF}(?P<at>,)\s+(?:{SOME}[^,.;:!?\n]*\band\s+|and\s+){SOME}", re.I),  # "tells you about his lost shovel, an open grave and two crows on a fence": the grave is there, and nothing that is told of
+            re.compile(r"\b(?:his|her|their)\s+(?:(?!and\b)[\w'’-]+\s+){1,3}?(?P<at>and)\s+(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|some|several|many)\s+(?!of\b)[a-z]", re.I))  # "mending his net and three gulls on a pier"
+A_BAND_OF = r"(?:band|audience|group|pack|gang|troupe|choir|company|squad|party|team|family|circle|crowd)"  # "a band of three musicians" are three, and the band is nothing beside them
+ANOTHER_DOES = re.compile(rf"(?:an?|the|his|her|their|its)\s+(?:(?!(?:and|or|who|that|which|with|of|for|at)\b)[\w'’-]+\s+){{1,4}}?(?:{ACTS}(?:e?s)|carries|(?:sit|stand|sleep|wait|work|sing|play|lean|kneel)s)\s+(?!(?:for|at|and|or)\b)[a-z]", re.I)  # "her son Pip carries flour sacks"
 
 
 def its_end(wish, start, end):
     """Where the words about somebody end that begin at start: at the end, or where the sentence goes on with another subject"""
     if (thing := IN_IT.match(wish, start)) and re.search(r"\bwith\s+(?:[\w'’-]+\s+){1,5}$", wish[:start] + " "):
         return thing.start("does")
-    return min((hit.start() for said in (NEXT_SUBJECT, STANDS_THERE) if (hit := said.search(wish, start, end))), default=end)
+    more = [hit.start("at") for said in ONE_MORE if (hit := said.search(wish, start)) and hit.start("at") < end]  # the last of the list may be somebody, and then end is before them
+    return min([*(hit.start() for said in (NEXT_SUBJECT, STANDS_THERE) if (hit := said.search(wish, start, end))), *more], default=end)
 
 
 IN_IT = re.compile(r"\s+(?:in|inside|on|at|before|beside|behind|around)\s+(?:it|them)\s+(?P<does>stands?|lies?|lie|hangs?|leans?|rises?|is|are)\b", re.I)  # "A hut with an old witch in it stands by the pond": it is the hut that does
@@ -186,9 +195,13 @@ def broke(asks, error):
         BROKE.append(said)
 
 
+BAND_OF_SOME = re.compile(rf"\b(?:an?|the)\s+(?:[a-z-]+\s+)?{A_BAND_OF}\s+of\s+(?={NUMBER.pattern}\s+(?!(?:{ACTS}|{STANDS}|and|who|that|in|on|at)\b)[a-z])", re.I)  # of "an audience of twenty villagers" twenty villagers are there, and no audience beside them
+
+
 def heard(wish):
     """[Demand] of a wish, in the order in which they stand in it. Each library is asked three times, each time with what all of them heard before: only when somebody has heard the guard, another one hears what he tells of, and a third that the ship in it is none to build"""
-    wish = LEAVE_OUT.sub(lambda hit: " " * len(hit[0]), str(wish))  # every other word keeps its place
+    for said in (LEAVE_OUT, BAND_OF_SOME):
+        wish = said.sub(lambda hit: " " * len(hit[0]), str(wish))  # every other word keeps its place
     out = ()
     BROKE.clear()
     for n in range(3):

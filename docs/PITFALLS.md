@@ -1390,6 +1390,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Old Borin" and "where old Quint sells" are heard by nobody** (`asked.py: ALONE`, `trading.py: DEFINITE`): a name was only looked for at the beginning, and never behind old, young, blind or poor.
+- **A band, an audience or a crowd stands beside its own people** (`demands.py: BAND_OF_SOME`): "an audience of twenty villagers" asked for a thing called audience, and for no villagers. If a number
+  follows, the word for the group is left out.
+- **All of them do what only the last one does** (`libraries/wishes/cast.py: figures`): "eight prisoners and a captain who carries the key" gave eight keys. The verb says it: "carries" is one of them,
+  "carry" would be all.
+- **Who is only told of stands in the room** (`libraries/wishes/asked.py: TOLD_LIST`): of "the war, the king and his lost son" only the war was the story. A list with "the" and "his" in it is told
+  from its first word to its last, unless one of them does something here.
+- **What stands there is a part of a story** (`demands.py: ONE_MORE`): "a gravedigger who tells you about his lost shovel, an open grave and two crows" told of the grave, and none was dug. After "his"
+  or "the", a list that goes on with "a" or a number is what is there.
+- **What the next one does is sold in the shop** (`demands.py: ANOTHER_DOES`, `trading.py: listed`): in "Hilda sells bread, her son Pip carries flour sacks" the son was a part of the goods, and nobody
+  was made. A row of goods ends where somebody else does something.
 - **What came next in a list stuck to whoever stood before it** (`libraries/wishes/cast.py: figures, in_between`): "an inn with a cook, a cellar with rats and a locked chest" made a cook "with a
   cellar and a locked chest", and the rats stood beside the cook. Only things were known there as items of a list, and no rooms. "With" belongs to what stands right before it, and a place behind the
   last of several belongs to all only if "and" joins them: "a smith and a cook at the well", but "a wizard, a cat on the counter".

@@ -88,6 +88,15 @@ def as_said(words, wares=WARES, own=()):
     return {name: some(value) if isinstance(value, tuple) else value for name, value in offer._asdict().items() if value != nothing[name] or type(value) is not type(nothing[name])}
 
 
+class WhoElse(unittest.TestCase):
+    def test_somebody_else_is_no_part_of_what_is_sold(self):
+        """ "Bread, her son Pip carries flour sacks" was the offer of the shop, and nobody heard of Hilda or of old Quint"""
+        for wish, shop in (("A bakery where Hilda sells bread, her son Pip carries flour sacks, and a cat sleeps.", "Hilda sells bread"), ("A shop where old Quint sells potions and torches.", "old Quint sells potions and torches"),
+                           ("Hilda sells bread, two cold drinks and his best torches.", "Hilda sells bread, two cold drinks and his best torches")):
+            with self.subTest(wish):
+                self.assertEqual([one.words for one in forsale.hears(wish)], [shop])
+
+
 class Words(unittest.TestCase):
     def test_who_sells_what(self):
         for words, who, sold in (

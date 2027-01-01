@@ -172,6 +172,8 @@ def listed(text, at, wares, own, first=True, surely=True):
         start = joint.end() if joint else at
         if (out or waiting or how) and (not joint or OUT.match(text, at)) or joint and joint["with"] or start >= len(text) or term(text, start, Offer()):
             break
+        if (out or waiting or not first) and demands.ANOTHER_DOES.match(text, start):  # "bread, her son Pip carries flour sacks"
+            break
         words, stop = piece(text, start, wares, own)
         if not words.strip() or ABOUT_IT.match(text, stop) or (out or not first) and re.fullmatch(r"(?:everything|all)(?:\s+(?:of\s+it|else|there))?", words, re.I) and re.match(r"\s+(?:at|for)\s", text[stop:]):
             break
@@ -258,7 +260,7 @@ class Start(NamedTuple):
     who: str = ""  # whose it is, if that is somebody who is there already: "the smith", "Berta", "she"
 
 
-DEFINITE = re.compile(rf"(?:^|[.;:!?\n,]\s*|\b(?i:and|but|while|then|let)\s+)(?P<who>(?i:the|his|her|their|our|my|both|all)\s+(?:(?!(?:who|that|which|and|with|where|an?)\b)[\w'-]+\s+){{1,6}}?|(?!(?:And|But|The|An?|His|Her|Their|Our|Two|Three|Four|Some)\b)[A-Z][\w'-]+\s+(?:(?:the\s+)?[A-Z][\w'-]+\s+)?"
+DEFINITE = re.compile(rf"(?:^|[.;:!?\n,]\s*|\b(?i:and|but|while|where|then|let)\s+)(?P<who>(?i:the|his|her|their|our|my|both|all)\s+(?:(?!(?:who|that|which|and|with|where|an?)\b)[\w'-]+\s+){{1,6}}?|(?:(?i:old|young|little|big|blind|fat|mad|poor)\s+)?(?!(?:And|But|The|An?|His|Her|Their|Our|Two|Three|Four|Some)\b)[A-Z][\w'-]+\s+(?:(?:the\s+)?[A-Z][\w'-]+\s+)?"
                       rf"|(?i:{HE})\s+)(?P<adverbs>{ADVERBS})$")
 
 
