@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **"Somebody else has changed these", though the folder was only deleted** (`gitfolder.py: planned`): what was known of it from before was held against an empty folder. An empty one is written anew.
+- **git shows a whole file as new after one changed word** (`textform.py: of_nasher`): nasher sorts the fields and writes each over four lines, we wrote one line for each. A file now stays in the way
+  in which it lies there, and a nasher project begins in that of nasher.
 - **A script whose `main()` stands in its include was taken for an include** (`byfiles.py: through`, `wholescript.py`): the compiler that comes along said NO FUNCTION MAIN, so what had been compiled
   was taken out of the module, and the event did nothing. The same compiler refuses a function that is announced with a value and written as void, as in two includes of the game itself, so 31 of its
   scripts could not be compiled. Both are made ready in memory before they are compiled, and the user hears about the second one. *An error of a compiler is no proof of what a script is: compare with
@@ -3781,6 +3784,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **A target for a hak is empty, or its files are in the module as well** (`libraries/nasher/project.py: also`): each target inherits `exclude` from `[package.sources]`. So the line belongs below the
+  target of the module, in a `[target.sources]` of its own.
+- **Your own change is gone after nasher has unpacked a file** (`libraries/nasher/project.py: replaced`): nasher keeps what was changed in the folder only until the next pack. Whatever an unpack
+  writes over lies in `.nasher/replaced` now, and the answer says so.
+- **Two agents build the same program, and one stops with "that file already exists"** (`tools/extra_nim.py: alone`): both wrote into one folder. Only one builds now. The other one waits, looks again,
+  and mostly finds it done.
+- **A program is built anew every second time, though nothing has changed** (`tools/extra_nim.py: stand`): its number was made over a set of two folders, and a set has another order in each program
+  that is started. Sort what goes into a number.
 - **Settings that one program should find would have been seen by all.** `os.environ` changed around a call, and put back behind it, holds for the whole server meanwhile: another tool that runs just
   then would look for the user's settings in `tools/nim`. `turns.run(..., around={...})` gives them to that program alone.
 - **nimble refuses its list of packages for a certificate, and a flag would turn the check off.** It goes by its own list of certificates, which grows old. Never `--noSSLCheck`: Python fetches

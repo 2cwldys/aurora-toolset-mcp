@@ -32,7 +32,7 @@ When both have used the same file name, tag, table row, text or faction for diff
 - `share_work("make a module inn from the folder D:\\repo")`, for somebody who has only the folder. Then `open_module("inn")` and `compile_script("*")`, for compiled scripts aren't in it.
 - You never commit, push or fetch by yourself. Say that it is ready, and let the user do it, such as in GitHub Desktop.
 - "git has left both ways there": git found both changes on one line and wrote both into the file. The user picks one of them in git first. It happens less if each takes in the folder before they save.
-- The files are written as neverwinter.nim, nasher and Moonglow write them, and theirs are read, too. Whether nasher packs such a folder hasn't been tried yet.
+- nasher packs such a folder as it is, and the files of neverwinter.nim, nasher and Moonglow are read, too. A file that nasher has written stays in its way, a new one is written like the others there. More: guide('nasher').
 - Haks aren't in the folder. A pack holds what is needed from the user's own.
 
 **Friends who only play it**, on a server: `save_module`, then `play_with_friends("let my friends play this")`. It writes the folder from which NWSync takes the haks and the .tlk, reads all of it back, and says what is left for the user. Then the game of each friend gets them by itself.

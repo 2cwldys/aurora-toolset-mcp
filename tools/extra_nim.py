@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import extras
@@ -77,7 +78,7 @@ class Nim(extras.Extra):
     def stand(self, program):
         """What a program was built from, as one number: another one means that it is built anew"""
         found = hashlib.sha256(self.pinned["version"].encode())
-        for home in {self.source(program), self.source("nwn_gff")}:  # nasher has parts of the other one in it
+        for home in sorted({self.source(program), self.source("nwn_gff")}):  # nasher has parts of the other one in it. In one order: a set has another one in each program, and then it was built anew for nothing
             for path in sorted(one for one in home.rglob("*") if one.suffix in (".nim", ".nimble", ".c", ".cpp", ".h", ".hpp", ".cfg", ".nims") and "nimcache" not in one.parts and "tests" not in one.parts):
                 found.update(path.relative_to(home).as_posix().encode() + path.read_bytes().replace(b"\r\n", b"\n"))
         return found.hexdigest()[:20]
@@ -91,10 +92,28 @@ class Nim(extras.Extra):
         """Builds those that aren't there or are older than their submodule -> {name: path}"""
         if unknown := [one for one in programs if one not in self.programs()]:
             raise Problem(f"Neither nasher nor neverwinter.nim has {', '.join(unknown)}. There are: {', '.join(self.programs())}")
-        lacking = [one for one in programs if not self.there_now(one)]
-        for home in dict.fromkeys(map(self.source, lacking)):
-            self.build(home, [one for one in lacking if self.source(one) == home])
+        if any(not self.there_now(one) for one in programs):
+            with self.alone():
+                lacking = [one for one in programs if not self.there_now(one)]  # once more: whoever built before us may have built these
+                for home in dict.fromkeys(map(self.source, lacking)):
+                    self.build(home, [one for one in lacking if self.source(one) == home])
         return {one: self.there_now(one) for one in programs}
+
+    @contextmanager
+    def alone(self):
+        """One build at a time, also of two programs: both would write into the same folder. Whoever comes second waits. If one is ended in the middle, Windows gives its place away by itself"""
+        self.home.mkdir(parents=True, exist_ok=True)
+        with open(self.home / "building.lock", "a+b") as file:
+            until = time.monotonic() + PATIENCE
+            while True:
+                try:
+                    turns.lock(file)
+                    break
+                except OSError:
+                    if time.monotonic() > until:
+                        raise Problem("Another agent has been building nasher or neverwinter.nim here for too long. Nothing was built. Try again when it is through.") from None
+                    time.sleep(0.3)
+            yield
 
     def build(self, home, some):
         """In a copy, so that nothing is ever written into the submodule. Both see the same neverwinter.nim: the one that lies here, and none from the internet"""

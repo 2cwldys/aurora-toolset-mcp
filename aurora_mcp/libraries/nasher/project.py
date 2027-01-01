@@ -5,6 +5,7 @@ nasher asks people in a terminal, may start the game, may change the branch in g
 So each call says all of that itself (safe)."""
 import re
 import shlex
+import time
 from pathlib import Path
 
 import allowed
@@ -96,7 +97,7 @@ def made(folder, bench):
     module = bench.saved_one("")
     place = gitfolder.place_of(folder, module, True)
     with open(module, "rb") as file:
-        told = gitfolder.saved(module, modfile.read(file).files, place)
+        told = gitfolder.saved(module, modfile.read(file).files, place, nasher=True)
     return f"{told}\nIts nasher.cfg has one target, \"default\": {module.stem.removesuffix('_agent')}.mod. use_nasher(\"pack\") builds it, use_nasher(\"add a target rules: rules.hak from src/rules\") adds one."
 
 
@@ -116,7 +117,15 @@ def added(there, name, file, sources):
     lines = ["", "[target]", f'name = "{name}"', f'file = "{file.strip()}"', "", "  [target.sources]", *(f'  include = "{one}"' for one in patterns)]
     (there / "nasher.cfg").write_text(text.rstrip() + "\n" + "\n".join(lines) + "\n", "utf-8", newline="\n")
     some = sorted({path for one in patterns for path in there.glob(one if "{" not in one else one.split("{")[0] + "*") if path.is_file()})
-    return f"The target {name} is in {there / 'nasher.cfg'}: {file.strip()} from {', '.join(patterns)}. " + (f"{len(some)} file{'s are' if len(some) != 1 else ' is'} there for it now." if some else "No file lies there yet.") + f" use_nasher(\"pack {name}\") builds it."
+    return f"The target {name} is in {there / 'nasher.cfg'}: {file.strip()} from {', '.join(patterns)}. " + (f"{len(some)} file{'s are' if len(some) != 1 else ' is'} there for it now." if some else "No file lies there yet.") + f" use_nasher(\"pack {name}\") builds it." + also(text, name, patterns)
+
+
+def also(text, name, patterns):
+    """The module takes all of src by itself. What goes into a hak lies there as well, and would be in both. Not below [package.sources]: each target inherits that, and the hak would be empty"""
+    first = next(iter(targets(text)), ("",))[0]
+    if not first or not re.search(r'(?m)^\s*include\s*=\s*"src/\*\*/\*"', text) or not any(one.startswith("src/") for one in patterns):
+        return ""
+    return f"\nThe target {first} takes all of src, so it has these files, too. If the user wants them only in {name}, these two lines go below the file = line of {first} in nasher.cfg:\n  [target.sources]\n  exclude = \"{patterns[0]}\""
 
 
 def targets(text):
@@ -170,8 +179,46 @@ def ran(command, what, there):
     if re.search(r"\bclean\b", what, re.I) and command != "unpack":
         more.append("--clean")
     before = {path: path.stat().st_mtime_ns for path in there.rglob("*") if path.is_file() and ".git" not in path.parts}
+    texts = {path: path.read_bytes() for path in before if path.suffix.lower() in KEPT and ".nasher" not in path.parts} if command == "unpack" else {}
     done = NIM.it.ask("nasher", command, *some, *more, *safe(there, command, over), folder=there, more=around())
-    return "\n".join([said(done), *(changed(there, before) if command != "list" else [])])
+    told = in_whole_lines(said(done))
+    if command == "install" and "already exists" in told and not over:
+        told += "\nOne with that name is in the game's folder already, and it stayed as it is. Ask the user whether it may be replaced. After their yes: use_nasher(\"install over it\")."
+    told += replaced(there, texts)
+    before |= {path: path.stat().st_mtime_ns for path, data in texts.items() if path.is_file() and path.read_bytes() == data}  # written anew, and it says the same
+    return "\n".join([told, *(changed(there, before) if command in ("pack", "unpack", "convert") else [])])
+
+
+KEPT = (".json", ".nss", ".2da", ".nwnt", ".txt", ".ini", ".cfg")
+
+
+def replaced(there, texts):
+    """What an unpack has written over, kept beside it. nasher holds on to what somebody changed here only until the next pack: after that it counts as handed on, and theirs takes its place"""
+    lost = {path: data for path, data in texts.items() if not path.is_file() or path.read_bytes() != data}
+    if not lost:
+        return ""
+    place = there / ".nasher" / "replaced" / time.strftime("%Y-%m-%d %H-%M-%S")
+    for path, data in lost.items():
+        (to := place / path.relative_to(there)).parent.mkdir(parents=True, exist_ok=True)
+        to.write_bytes(data)
+    return f"\nHow {'this file was' if len(lost) == 1 else f'these {len(lost)} files were'} before lies in {place}. Tell the user, if they have changed something there themselves."
+
+
+WIDE = 65  # nasher breaks its lines there, also in the middle of a path
+
+
+def in_whole_lines(text):
+    """What nasher says without its line breaks: a path in two pieces is of no use to anybody"""
+    out, last = [], ""
+    for one in text.split("\n"):
+        if out and one.startswith("... "):
+            begins = [hit.end() for hit in re.finditer(" ", last)][:2]  # behind "Prompt:", "Compile Error:" or "..."
+            in_a_path = re.search(r"[\\/]\S*$", out[-1]) and WIDE in (len(last) - at for at in begins)
+            out[-1] += ("" if in_a_path else " ") + one[4:]
+        else:
+            out.append(one)
+        last = one
+    return "\n".join(out)
 
 
 def changed(there, before):

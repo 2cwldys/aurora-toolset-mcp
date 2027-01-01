@@ -52,6 +52,52 @@ class Text(unittest.TestCase):
         theirs = json.dumps(json.loads(said), indent=4)  # another program writes it with more lines, and in the order that it likes
         self.assertEqual(textform.back(theirs), data)
 
+    def test_a_file_of_nasher_stays_in_its_way(self):
+        """In another way git would show each line of it as a new one. This is what nasher 1.2.3 itself wrote of such a file"""
+        root = gff.Struct(0xFFFFFFFF, Version=gff.Dword(3), tag=gff.CExoString("BÄR"), These=gff.List([gff.Struct(3, Zoo=gff.Float(0.123456), Bearing=gff.Float(-3.14159265))]), Empty=gff.List(), A=gff.Float(-0.00001))
+        data = packed(root, b"ARE ")
+        its = """{
+  "__data_type": "ARE ",
+  "A": {
+    "type": "float",
+    "value": 0.0
+  },
+  "Empty": {
+    "type": "list",
+    "value": []
+  },
+  "tag": {
+    "type": "cexostring",
+    "value": "BÄR"
+  },
+  "These": {
+    "type": "list",
+    "value": [
+      {
+        "__struct_id": 3,
+        "Bearing": {
+          "type": "float",
+          "value": 3.1416
+        },
+        "Zoo": {
+          "type": "float",
+          "value": 0.1235
+        }
+      }
+    ]
+  }
+}
+"""
+        self.assertEqual(textform.text(data, ""), its)
+        self.assertEqual(textform.text(data, its), its)
+        self.assertEqual(textform.text(data, its.replace("\n", "\r\n")), its)
+        self.assertIn('"Version": {\n    "type": "dword",\n    "value": 3', textform.text(data, its.replace('  "These"', '  "Version": {"type": "dword", "value": 2},\n  "These"')))  # somebody keeps it on purpose
+        self.assertIn('"value": 0.123456\n', textform.text(data, its.replace("0.1235", "0.123456")))  # and somebody has told nasher to keep more digits
+        ours = textform.text(data)
+        self.assertEqual(textform.text(data, ours), ours)
+        self.assertNotRegex(ours, textform.NASHERS)
+        textform.back(its)
+
     def test_a_color_written_into_the_text_is_one_in_the_game(self):
         """The text was written past the place that does this, and the game would have shown <red>Beware!</red> with its signs"""
         said = textform.text(made(b"UTP ", LocName=gff.CExoString("Beware!"))).replace("Beware!", "<red>Beware!</red>")
@@ -61,6 +107,38 @@ class Text(unittest.TestCase):
         for said, why in (('{\n<<<<<<< HEAD\n"a": 1\n', "line 2: git has left both ways there"), ('{"a": }', "line 1: "), ('{"__data_type": "UTC ", "Tag": {"type": "word", "value": "x"}}', "isn't a file of the game"), ("[]", "isn't a file of the game")):
             with self.assertRaisesRegex(ValueError, why):
                 textform.back(said)
+
+
+class Ways(unittest.TestCase):
+    """Two ways to write the same file: ours, and the one of nasher"""
+    def setUp(self):
+        self.place = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.files = {f"{name}.utc": made(b"UTC ", Tag=gff.CExoString(name)) for name in ("ann", "ben")}
+
+    def written(self, files, known=None, **more):
+        plan = gitfolder.planned(files, self.place, gitfolder.Known("", known or {}, {}, {}, {}), **more)
+        for path, data in plan.write.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        return plan
+
+    def test_a_new_file_is_written_like_the_others_there(self):
+        for nasher in (True, False):
+            with self.subTest(nasher=nasher):
+                shutil.rmtree(self.place / "src", ignore_errors=True)
+                self.written({"ann.utc": self.files["ann.utc"]}, nasher=nasher)
+                self.written(self.files)
+                for path in self.place.rglob("*.json"):
+                    self.assertEqual(bool(textform.NASHERS.match(path.read_text("utf-8"))), nasher, path.name)
+
+    def test_a_folder_that_was_deleted_is_written_anew(self):
+        """It said that somebody else had changed each file in it"""
+        notes = self.written(self.files).notes
+        shutil.rmtree(self.place / "src")
+        plan = self.written(self.files, notes)
+        self.assertEqual((plan.theirs, len(plan.write)), ([], 2))
+        (self.place / "src" / "creatures" / "ann.utc.json").unlink()  # one of them: somebody has taken it away
+        self.assertEqual(self.written(self.files, notes).theirs, ["ann.utc"])
 
 
 class Words(unittest.TestCase):

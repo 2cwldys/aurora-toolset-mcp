@@ -16,6 +16,7 @@ import paper  # noqa: E402
 import project  # noqa: E402
 import reference  # noqa: E402
 import test_panels  # noqa: E402
+import textform  # noqa: E402
 from shelf import bench  # noqa: E402
 
 CONFIG = """[package]
@@ -134,6 +135,33 @@ class Projects(unittest.TestCase):
         self.nim.writes = ()
         self.assertIn("Nothing in the folder is different", self.asked("pack"))
 
+    def test_what_an_unpack_writes_over_is_kept(self):
+        """After a pack nasher takes what somebody changed in the folder for handed on, and theirs takes its place"""
+        mine = self.there / "src" / "mine.utc.json"
+        mine.write_text('{"Tag": "MY_BRAM"}', "utf-8")
+        self.nim.writes = ("src/mine.utc.json", "src/new.nss")
+        said = self.asked("unpack")
+        kept, = (self.there / ".nasher" / "replaced").rglob("*.json")
+        self.assertEqual(kept.read_text("utf-8"), '{"Tag": "MY_BRAM"}')
+        self.assertEqual(kept.relative_to(self.there / ".nasher" / "replaced").parts[1:], ("src", "mine.utc.json"))
+        self.assertRegex(said, r"How this file was before lies in .*replaced.*\nNew in the folder: 1 \(src/new\.nss\)\nChanged in the folder: 1 \(src/mine\.utc\.json\)")
+        again = self.asked("unpack")  # written anew, and nothing in it is different
+        self.assertNotIn("before lies in", again)
+        self.assertIn("Nothing in the folder is different", again)
+
+    def test_a_file_in_the_game_s_folder_stays_and_that_is_said(self):
+        self.nim.says = "Prompt: inn.mod already exists. Overwrite? ->\n... [forced no]"
+        self.assertRegex(self.asked("install"), r"already exists\. Overwrite\? -> \[forced no\]\n.*stayed as it is.*over it")
+        self.assertNotIn("stayed as it is", self.asked("install over it"))
+
+    def test_a_path_that_nasher_has_broken_is_whole_again(self):
+        """It breaks its lines after 65 letters, also in the middle of a path"""
+        path = "C:/a folder with a name/" + "long" * 30 + "/inn.mod"
+        words = f"Installing inn.mod into {path}"
+        first, rest = "inn.mod into " + path[:52], path[52:]
+        said = "\n".join([f"Installing {first}", *(f"... {rest[at:at + 65]}" for at in range(0, len(rest), 65)), "Warning: two scripts do", "... not have matching .ncs:", "... zz_lever.nss"])
+        self.assertEqual(project.in_whole_lines(said), f"{words}\nWarning: two scripts do not have matching .ncs: zz_lever.nss")
+
     def test_a_fault_of_nasher_is_a_fault_here(self):
         self.nim.code, self.nim.says = 1, "\x1b[31mError:\x1b[0m old.nss(1): no main"
         with self.assertRaisesRegex(ValueError, r"stopped with a fault:\nError: old\.nss\(1\)"):
@@ -159,6 +187,14 @@ class Projects(unittest.TestCase):
                 self.asked(wrong)
         self.assertEqual(self.nim.calls, [])
 
+    def test_what_goes_into_a_hak_is_not_in_the_module_as_well(self):
+        """The module takes all of src. Left out below [package.sources] it would be missing in the hak, too, for each target inherits that"""
+        self.assertNotIn("exclude", self.asked("add a target one: one.hak from src/one"))
+        (self.there / "nasher.cfg").write_text(CONFIG.replace("src/**/*.{nss,json}", "src/**/*"), "utf-8")
+        said = self.asked("add a target two: two.hak from src/two")
+        self.assertRegex(said, r'The target default takes all of src.*below the file = line of default.*\n  \[target\.sources\]\n  exclude = "src/two/\*\*"')
+        self.assertNotIn("exclude", self.asked("add a target three: three.hak from haks/three"))
+
     def test_a_program_of_neverwinter_nim_gets_its_own_words_and_no_foreign_path(self):
         self.asked('nwn_gff -i "src/old area.are" -k json')
         self.assertEqual(self.nim.calls, [["nwn_gff", "-i", "src/old area.are", "-k", "json"]])
@@ -169,8 +205,8 @@ class Projects(unittest.TestCase):
 
     def test_after_an_update_of_the_submodule_it_is_built_anew_first(self):
         self.nim.old = ["nasher"]
-        with mock.patch.object(project.fetching, "Download", return_value=SimpleNamespace(over=False, told=lambda: "")), mock.patch.object(project.fetching, "WAITS", 0):
-            self.assertIn("being fetched", self.asked("pack"))
+        with mock.patch.object(project.fetching, "Download", return_value=SimpleNamespace(over=False, told=lambda: "being built on this computer")), mock.patch.object(project.fetching, "WAITS", 0):
+            self.assertIn("Nim is being built on this computer. That goes on by itself", self.asked("pack"))
         self.assertEqual(self.nim.calls, [])
 
 
@@ -186,6 +222,8 @@ class Made(unittest.TestCase):
             self.assertEqual([name for name, _ in project.targets(there.read_text("utf-8"))], ["default"])
             self.assertNotRegex(there.read_text("utf-8"), r"author|@")  # nasher itself would write the name and the address from git into it
             self.assertEqual(project.outside_of(there.parent), [])
+            for path in there.parent.rglob("*.json"):  # from the first day in the way of nasher, or its first unpack would show every line as a new one
+                self.assertRegex(path.read_text("utf-8"), textform.NASHERS)
 
 
 @unittest.skipUnless((reference.HOME / "nasher" / "README.md").is_file(), "the submodule nasher isn't fetched")

@@ -27,7 +27,7 @@
 
 A virus scanner may look at each new program when it starts for the first time, and show a window meanwhile. These programs were built on your computer a moment ago, so no scanner has seen them before.
 
-**2. Make the project.** Open your module and say *"make a nasher project of my module"*. It lies in `workspace\git\NAME`. Your name and your address are not written into it.
+**2. Make the project.** Open your module and say *"make a nasher project of my module"*. It lies in `workspace\git\NAME`. Your name and your address are not written into it. The files look exactly as nasher itself writes them. So git shows your one new word as one line, and not the whole file.
 
 **3. Say what it shall build.** At first there is one target, the module. Each more is one sentence:
 
@@ -36,9 +36,13 @@ A virus scanner may look at each new program when it starts for the first time, 
   <img src="../../../../docs/images/flow_nasher_targets.svg" alt="One folder of files gives two results: the target default builds the module, and the target rules builds a hak out of the files in src/rules" width="100%">
 </picture>
 
-**4. Pack it.** nasher compiles only the scripts that have changed. If one has a fault, you hear the file and the line, and nothing is packed.
+The module takes everything in `src`, so what you put there for a hak would be in both. Your agent then shows you two lines for `nasher.cfg` that keep it out of the module.
+
+**4. Pack it.** nasher compiles only the scripts that have changed. If one has a fault, you hear the file and the line, nothing is packed, and the module from before stays.
 
 **5. Put it into the game.** *"Install it"* copies the file to where the game looks. Is there one with that name, it stays, and your agent asks you first.
+
+**6. Take in what a friend sent you.** *"Unpack D:\their.mod into the project."* Where only your friend has changed something, theirs comes in. Where you have changed something since you packed the last time, yours stays. What you had changed and packed before that is replaced by theirs, for nasher takes it as handed on. Nothing is lost: each file that was written over lies in `.nasher\replaced` in the project, with the day and the hour. To bring both changes of one file together, use *"take in the folder"*, see [Working together](../../sharing/study/together.md#with-git-if-you-know-it).
 
 ## What it leaves to you
 
@@ -60,6 +64,8 @@ nasher and neverwinter.nim lie in [submodules](../../../../submodules) as their 
 |---|---|
 | *"There is no nasher.cfg"* | The folder is no nasher project yet. Say *"make a nasher project of my module"* |
 | *"leads to places outside of the project"* | Its `nasher.cfg` takes files from another folder. If that is right, allow the folder: the answer says where |
+| Your own change is gone after an unpack | You had packed since, and your friend's file brought another one. Yours lies in `.nasher\replaced` in the project. Ask your agent to bring it back |
+| *"One with that name is in the game's folder already"* | Nothing was replaced. Say *"install it over the old one"* if it may go |
 | *"These are in unknown/"* | No rule in `nasher.cfg` says where such files belong. Ask your agent for one |
 | Your change isn't in the packed module | The project is a copy. Say *"make a nasher project of my module"* once more, then *"pack it"* |
 | *"The list of Nim's packages can't be read"* | No internet just then. Start `install_nim.cmd` again: what is there already isn't fetched twice |

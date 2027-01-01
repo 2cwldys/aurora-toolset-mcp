@@ -140,11 +140,11 @@ def some(names):
     return ", ".join(names[:MOST]) + (f" and {len(names) - MOST} more" if len(names) > MOST else "")
 
 
-def as_file(name, data):
-    """What it is in the folder -> (its name there, the bytes). What text can't hold stays as it is"""
+def as_file(name, data, there=None):
+    """What it is in the folder -> (its name there, the bytes). What text can't hold stays as it is. there: see textform.text"""
     if name.rpartition(".")[2] in AS_TEXT:
         try:
-            return f"{name}.json", textform.text(data).encode("utf-8")
+            return f"{name}.json", textform.text(data, there).encode("utf-8")
         except Exception:  # damaged, or with a value that has no word
             return name, data
     return name, data
@@ -160,9 +160,17 @@ def kept(files):
     return {name: data for name, data in files.items() if not (name.rpartition(".")[2] in MADE and (name.endswith(".ndb") or f"{name[:-4]}.nss" in files))}
 
 
-def planned(files, place, before, over=False):
-    """What is written into the folder, and what somebody else has changed there since"""
-    there, out, notes = listed(place), Plan({}, [], [], {}), before.files
+def way_of(there, nasher):
+    """For a new file: "" if the others in the folder are written as nasher writes them, else None"""
+    first = next((path for path in there.values() if path.suffix == ".json"), None)
+    return "" if (textform.NASHERS.match(first.read_text("utf-8-sig", "replace")) if first else nasher) else None
+
+
+def planned(files, place, before, over=False, nasher=False):
+    """What is written into the folder, and what somebody else has changed there since. nasher: a folder that is still empty is written in its way"""
+    there, out = listed(place), Plan({}, [], [], {})
+    notes = before.files if there else {}  # a folder that was deleted or emptied has nothing of anybody in it: it is written anew
+    way = way_of(there, nasher)
     for name, data in kept(files).items():
         its, path = mark(data), there.get(name)
         now = path.read_bytes() if path else None
@@ -172,7 +180,7 @@ def planned(files, place, before, over=False):
         if path and name in before.was and notes[name][1] == mark(now) and bothsides.alike(name, data, before.was[name]):  # saved anew, and it says the same: git shows no change where nobody made one
             out.notes[name] = [its, mark(now)]
             continue
-        called, new = as_file(name, data)
+        called, new = as_file(name, data, now.decode("utf-8-sig", "replace") if now and path.suffix == ".json" else way)
         if now is not None and mark(now) == mark(new):
             pass
         elif not over and (mark(now) != notes.get(name, ("", ""))[1] if path else name in notes):  # changed there, or taken away
@@ -219,12 +227,12 @@ def project(place, module):
     return {place / name: text.encode("utf-8") for name, text in out.items() if not (place / name).exists()}
 
 
-def saved(module, files, place, over=False):
+def saved(module, files, place, over=False, nasher=False):
     """Writes the module into the folder -> what to say"""
     if place.is_file():
         raise ValueError(f"{place} is a file. Say a folder. Nothing was written.")
     before = known(module, place, files)
-    plan = planned(files, place, before, over)
+    plan = planned(files, place, before, over, nasher)
     if plan.theirs:
         raise ValueError(f"Somebody else has changed these in {place} since: {some(plan.theirs)}. Nothing was written. First share_work(\"take in the folder\"), so that the module has theirs, too. If the user wants to give theirs up: "
                          "share_work(\"save over the folder\").")

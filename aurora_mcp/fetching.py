@@ -42,8 +42,10 @@ class Download:
         self.done = done
 
     def told(self):
+        if not self.whole:  # all of it is here, and its own text is a newer one
+            return "being built on this computer"
         by, unit, digits = (1e9, "GB", 1) if self.whole >= 0.95e9 else (1e6, "MB", 0)
-        return f"{(self.before + self.done) / by:.{digits}f} of {self.whole / by:.{digits}f} {unit}"
+        return f"being fetched, {(self.before + self.done) / by:.{digits}f} of {self.whole / by:.{digits}f} {unit} so far"
 
 
 class Fetched:
@@ -86,9 +88,9 @@ class Fetched:
             self.download = Download(self.it)
         until = time.monotonic() + WAITS
         while time.monotonic() < until and not self.download.over:
-            progress.say(f"Fetches {self.named()}: {self.download.told()}")
+            progress.say(f"{self.it.title} is {self.download.told()}")
             time.sleep(0.5)
-        return self.meanwhile() if self.download.over else (f"{self.it.title} is being fetched, {self.download.told()} so far. That goes on by itself: tell the user, go on with something else, and call "
+        return self.meanwhile() if self.download.over else (f"{self.it.title} is {self.download.told()}. That goes on by itself: tell the user, go on with something else, and call "
                                                             "this again in a few minutes.")
 
     def keeps_up(self):
