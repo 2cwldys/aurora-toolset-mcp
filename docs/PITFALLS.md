@@ -1301,6 +1301,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A library is left out: "No module named 'shapebox'"** (`monsters/library.py`): libraries open in the order of the alphabet, and that file lies in one that comes later. Whoever uses the files of another
   library says `needs=("things",)`. A program of your own that opens all of them first doesn't show it, a test in a module does: `test_a_flock_stands_in_the_module`.
 - **The neck of the stone dragon was pinched to a point in two places, and nobody saw it on the small picture** (`libraries/things/statues.py`, `limb`): which way the cross-section looks came from `towards`, which turns half around as soon as a limb leans back instead of ahead. Each height takes it from the one below now. A mask hung in the air before its stand, and a thorn behind the neck. Draw a new shape large and from behind, and run `test_loose.py`, which knows each shape. Test: test_a_limb_past_the_vertical_is_as_thick_as_asked
+- **Flames in the air beside the roof.** A fire put at the middle of a model's box floats or is buried. `ablaze.looking_up` takes the surfaces that face the sky, and `apart` spreads the flames over them. Look at it from above as well.
 
 ## Models from Blender
 - **A sheep that turned its head was one of stone until it turned back** (`motionsense.py`, `monsters/farmyard.py`): the head was held for a second and nothing else moved, and of the 42 movements of an
@@ -2530,6 +2531,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"A bronze dragon sleeps in the cave" was a statue** (`libraries/things/wished.py`, `carved_as`): with a shape for a dragon statue, its name joined the list of whom a statue shows, and bronze was the one metal that always meant a statue. Dragons of bronze live, so they are left out there. Whoever adds a name to such a shared list runs the tests of all libraries that read it: four files were red, and only one of them lies beside the list. Test: test_drowned.py
 - **"Red Longswords: two red longswords" were called "2 Red Longsword"** (`libraries/things/workshop.py`, `lines`): who says "amphoras" means at least two, so a 2 goes before the words, but here it went before a name. What begins with a name keeps it. Test: test_wished.py
 - **"A secret door behind the bookcase leads to a hidden vault" was a bookcase, a door and a cellar.** Three readers each took a piece. A sentence that ties a door, what hides it and a room together is heard whole and first (`doors/hiddenways.py` in `demands.WHOLE`), and the pieces are left to nobody else. "It" in "two guards watch it" is then the room behind, and not the first one.
+- **"The wagons burn" set two on fire.** `demands.NUMBER` reads "the" as 2, which is right for "the guards" and wrong where a count means "so many and no more". Ask for the written number yourself, as `ablaze.py` does.
+- **"A cauldron bubbles in the kitchen" did nothing.** With a room named, `furnish` skips everything that works on the whole area (`housing.strung`). A new kind of call has to be tried with `where` as well: `ablaze.lit` gets it now.
 
 ## People and their things
 - **"In the shadows" is no monster.** The game has a creature called Shadow, and two of them came to the bandits who lurk there. A word that is a creature and a place as well needs a look at what
@@ -3106,6 +3109,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"One of them wears a red cloak" took that guard away from the gate** (`cast.there_too`): who only looks different does what all do. The check wants it of one, not of all three. Tests: `test_one_of_them_in_red_stands_where_all_stand`,
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 - **"Six mourners in black" wore gold and blue.** The color that is said went to what one sees most of, and the sleeves and trousers kept theirs. Black clothes are black all over (`crowds.tinted`); a red doublet may have golden sleeves.
+- **The garlic hung inside the chandelier.** What hangs from the ceiling blocks nobody, so it counted as "not there" when the next spot was chosen. `jobs.overhead` knows what hangs: such things keep their distance from each other, and only from each other, so they may hang over a table.
 
 ## A place, and who and what is in it
 - **The plan puts words of its own before those of the user.** *"A large clearing"* stood before the list, and whoever looked for the village in the first parts of it found none. Take away what the

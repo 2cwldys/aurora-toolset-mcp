@@ -29,7 +29,7 @@ ASKED = "What was asked for:"  # so begins the count in the answer of a preview
 TASTE = re.compile(r"\b(?:(?:very|really|quite|so|as) )?(?:nice(?:ly)?|pretty|beautiful(?:ly)?|scary|creepy|spooky|eerie|cool|awesome|amazing|epic|lovely|cozy|cosy|interesting|exciting|impressive|gorgeous|stunning"
                    r"|(?:lead|run|go|vanish|disappear)(?:e?s)? (?:away |off |down )?in(?:to)? the (?:dark|darkness|distance|deep|depths|fog|mist)|realistic|believable|lively|fun|funny|atmospheric|magnificent|majestic)\b", re.I)
 # Words that ask for nothing by themselves: how somebody speaks to an agent, and what holds a sentence together
-SMALL = set("""quietly silently calmly peacefully happily merrily cheerfully lazily idly proudly patiently gently slowly softly stand stands standing lie lies lying hang hangs hanging lean leans leaning a about above all also am an and any are as at be been below but by can could did do does each every for from get give gives go had has have having he her here hers him his home how i i'd i'll i'm in into is it
+SMALL = set("""quietly silently calmly peacefully happily merrily cheerfully lazily idly proudly patiently gently slowly softly through stand stands standing lie lies lying hang hangs hanging lean leans leaning a about above all also am an and any are as at be been below but by can could did do does each every for from get give gives go had has have having he her here hers him his home how i i'd i'll i'm in into is it
     its just let like make makes me my need now of on one or our out please put set she should so some than that the their them then there these they this those to too up us want wants was we were what when where which while who
     around filled full live lives will with wear wears wearing hold holds holding carry carries carrying dressed clad armed would you your add build create place bring called named""".split())
 LEAVE_OUT = re.compile(r'\bleave out:\s*"([^"]+)"[.\s]*', re.I)  # how the page says that the user crossed one out, and how they may type it
@@ -230,7 +230,8 @@ def heard(wish):
     out = [by_its_name(wish, one) for one in out]
     out = [*out, *(one for one in unheard(wish, out) if not lies_there(wish, one, out))]
     out = [one._replace(words="".join(full[one.start + n] if one.start + n in ends or one.start + n - 1 in ends else letter for n, letter in enumerate(one.words))) if any(one.start <= at < one.end for at in ends) else one for one in out]  # the user's own words
-    return sorted(mounted(full, out, rides) if rides else out, key=lambda one: (one.start, one.end))
+    out = mounted(full, out, rides) if rides else out
+    return sorted((one._replace(how=re.sub(r"(?<=\S) {2,}(?=\S)", " ", one.how)) for one in out), key=lambda one: (one.start, one.end))  # "two burning wagons" has a hole where "burning" stood
 
 
 def mounted(wish, some, rides):

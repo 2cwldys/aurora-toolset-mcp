@@ -18,6 +18,7 @@ guide rooms ~ A ship:** "the deck: a ship on the sea; pirate ship with a deck; c
 guide rooms ~ cliffs rise between: a village in the mountains; a valley between cliffs; a camp in the hills; raise the land around a clearing
 guide rooms ~ gets its chapel as well: a monastery with a library; a castle and its great hall
 guide rooms ~ A building in the wild: an inn in the forest; a monastery in the mountains with its rooms; a tavern at a crossroads, outside and inside; a mill in the woods
+guide rooms ~ Something burns, or boils: a burning house; the village is in flames; set the wagon on fire; the cauldron shall bubble
 guide rooms ~ It finds the chimneys of the houses: smoking chimneys; smoke above the village; the houses shall look lived in
 guide rooms ~ The sea lies along one whole side: a beach with palms; a fishing village at the sea; a lighthouse on the coast; an area with the ocean
 lesson rooms ~ The crowd stands in a ring around the juggler: a village fair; a harvest festival with stalls; people who watch a juggler

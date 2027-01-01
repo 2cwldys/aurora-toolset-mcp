@@ -673,7 +673,7 @@ def candle(b, w, d, h, at=(0, 0, 0), plate=True):
         flame(b, h * 0.18, (0, 0, tall))
 
 
-@shape("candelabra", "candelabras?|candelabrums?|candle ?(holders?|sticks?)|chandeliers?", (0.7, 0.7, 1.7), "brass", "", "", "light", fire=True, top=None)
+@shape("candelabra", "candelabras?|candelabrums?|candle ?(holders?|sticks?)", (0.7, 0.7, 1.7), "brass", "", "", "light", fire=True, top=None)
 def candelabra(b, w, d, h):
     foot = 0.32 * w
     b.turned([(foot, 0), (foot * 0.95, 0.03), (foot * 0.35, 0.07), (0.05 * w, 0.12), (0.035 * w, h * 0.4), (0.07 * w, h * 0.42), (0.035 * w, h * 0.45), (0.03 * w, h * 0.74), (0.08 * w, h * 0.79), (0.02 * w, h * 0.83)], b.main, sides=12)
@@ -1452,4 +1452,5 @@ import drowned  # noqa: E402,F401  a cracked pillar, an amphora, nets that dry, 
 import mined  # noqa: E402,F401  standing stones, a cart full of ore and its rails, crossed swords on a wall
 import tales  # noqa: E402,F401  a star chart, chestnuts, mittens, a pearl, a roast on a spit
 import relics  # noqa: E402,F401  a sword on its point, a skull, a mask, a dragon's egg, a scepter, an amulet, a suit of armor, a dragon of stone
+import ceiling  # noqa: E402,F401  hams, sausages, garlic, chains and dried fish under a beam
 import homestead  # noqa: E402,F401  gallows, a watchtower, a chicken coop, a covered wagon, a loom

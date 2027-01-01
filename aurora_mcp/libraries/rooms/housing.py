@@ -7,6 +7,7 @@ import re
 import weakref
 from typing import NamedTuple
 
+import ablaze
 import chimneys
 import demands
 import fixed
@@ -345,6 +346,8 @@ def strung(plan, area, words):
     """What shall be between or before the houses, one at each spot, or smoke over their roofs -> [what is told], or None if the words say nothing of it or there are no such houses"""
     if (smoke := chimneys.smoking(plan, area, words)) is not None:
         return smoke
+    if (fire := ablaze.lit(plan, area, words)) is not None:
+        return fire
     if by := onground.BY.search(words) or onground.IN.search(words):
         return by_the_ground(plan, area, words, by)
     if not (hit := BETWEEN.search(words) or BEFORE.search(words)):
@@ -451,6 +454,8 @@ def fitted_out(plan, area, words, where="", anew=False):
     ground = where if onground.BY.fullmatch(str(where)) or onground.IN.fullmatch(str(where)) else f"in {where}" if where and onground.IN.fullmatch(f"in {where}") else ""  # "in the river" may come as the room "the river"
     if (not where or ground) and not anew and (said := strung(plan, area, f"{words} {ground}".strip())):
         return said
+    if where and not ground and not anew and (fire := ablaze.lit(plan, area, words, where)) is not None:
+        return fire
     said_so, him, who = somebody(plan, area, words)
     if not him and where and NEXT_TO.match(str(where)):  # furnish(what="a painting", where="behind the judge")
         said_so, him, who = somebody(plan, area, f"{words} {where}")

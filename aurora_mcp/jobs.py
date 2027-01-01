@@ -619,7 +619,7 @@ class Jobs:
         """[[(x, y, what it faces or None)]] in meters for [(Where or None, how many, the room each of them needs around its middle, are they people, the blueprint if it is a thing)]: from a spot, beside
         something, or in the middle of the area, in rows of four, and never where something stands. next_to can be (number of a wish before it, words), for what is
         not placed yet. What needs no room, such as a sound, is right where the other thing is. grounds: the same dict for calls after each other, of which nothing is placed yet"""
-        grounds, out, before, gits, paths = {} if grounds is None else grounds, [], set(), {}, {}
+        grounds, out, before, gits, paths, hung = {} if grounds is None else grounds, [], set(), {}, {}, {}
         for where, many, room, people, *code in wishes:
             if not where or not many:
                 out.append([])
@@ -639,6 +639,15 @@ class Jobs:
                 grounds[area] = self.ground(area)
             ground, told = grounds[area], x is not None and y is not None and not next_to and where not in before
             before.add(where)
+            if code and (half := self.overhead(code[0])):  # the garlic hung inside of the chandelier: what stops nobody was in nobody's way
+                room = max(room, half)
+                if area not in hung:  # and over a table there is room for it
+                    hung[area], those = self.ground(area), load_gff(self.drv.check.files()[f"{area}.git"])[0].get("Placeable List", ())
+                    hung[area].things = []
+                    for one in those:
+                        if far := self.overhead(str(one.get("TemplateResRef", ""))):
+                            hung[area].fill([spot_of(one)[:2]], far)
+                ground = hung[area]
             if told and people and any(math.dist((x, y), spot) < 0.5 for spot in ground.people):
                 told = False
             try:
@@ -693,6 +702,14 @@ class Jobs:
         its = next((one["covers"] for one in self.standing(area) if "oasis" in one["name"].lower()), None) if self.is_outside(area) else None
         middle = its and [(sum(tile[axis] for tile in its) / len(its) + 0.5) * TILE for axis in (0, 1)]
         return next(iter(onground.around_it(ground, middle, its, False)), None) if its else None
+
+    def overhead(self, code):
+        """Half of how wide something is that hangs over all heads, in meters, or 0 for what stands on the ground"""
+        try:
+            piece = furniture.Store(self.haks(), self.drv.check.files())(code.lower())
+        except (KeyError, ValueError, OSError, AttributeError):
+            return 0
+        return max(piece.wide, piece.deep) / 2 if piece and piece.box[2] > 1.8 and max(piece.wide, piece.deep) < 6 else 0
 
     def at_a_wall(self, area, code):
         return self.is_called(area, code, furniture.AT_WALL)

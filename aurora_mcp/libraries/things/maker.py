@@ -164,6 +164,7 @@ ON_THE_GROUND = re.compile(r"\s+(?:(?:standing|lying|half) )?(?:in|into|by|besid
 
 def understood(text, material="", pattern="", trim="", says=""):
     """What somebody wants, from their words. What is given beside them counts more"""
+    text = recipes.ceiling.bare(text)
     text = re.sub(r"\bsuit(s?) of (?P<how>(?:[a-z]+ ){0,2})(?:armou?r|plate)\b", r"\g<how>armor suit\1", str(text), flags=re.I)  # "of" cuts a sentence
     text, called = statues.plain(re.sub(r"\b(?:chart|map)(s?) of the (?:night )?(?:stars|sky|heavens)\b", r"star chart\1", in_meters(text), flags=re.I))
     text = ON_THE_GROUND.sub(" ", STANDS.sub(" ", text))
@@ -596,7 +597,7 @@ def title_of(wish):
     """A name for it: Black Metal Box"""
     noun, how = wish.called or wish.shape, ""
     noun = "maypole" if wish.shape == "maypole" else noun  # as everybody calls it, see openair.CENTRAL: what belongs around it looks for that word
-    if wish.shape in ("playing cards", "coin stacks", "dice", *recipes.hovering.WORDS):  # one thing that is several
+    if wish.shape in ("playing cards", "coin stacks", "dice", *recipes.hovering.WORDS, *recipes.ceiling.GOODS):  # one thing that is several
         noun = wish.shape
     if hit := re.match(r"(torn|broken) (.+)", noun):
         how, noun = hit.groups()  # a torn red curtain, and no red torn one
@@ -632,6 +633,7 @@ def made(what, parts=None, size=None, material="", pattern="", trim="", code="th
     seed = sum(ord(c) * (n + 1) for n, c in enumerate(code)) % 97 if seed is None else seed
     if parts and what and not re.search(r"\w", what):
         what = ""
+    hung, what = recipes.ceiling.is_hung(what or ""), recipes.ceiling.bare(what or "")
     if not parts:
         parts = spread(what) if not (material or pattern or trim or size or says) else None
     if not parts:
@@ -642,7 +644,9 @@ def made(what, parts=None, size=None, material="", pattern="", trim="", code="th
     large = sum((f.wide + 0.05) * (f.high + 0.05) for f in fields) > 24  # m² of its own: a picture twice as large
     movements = {**moves, **({"hinges": hinges} if hinges else {})} if moves else None
     solid = next((w.solid for w, *_ in told if w.solid is not None), any(s is None or s.solid for _, s, _, _ in told))
-    return shapebox.finished(b, code, most=2048 if large else 1024), movements, sounds, told, solid
+    up = recipes.ceiling.hang(b) if not moves and (hung or recipes.ceiling.is_hung("", told)) else 0.0
+    done = shapebox.finished(b, code, most=2048 if large else 1024)
+    return [part.moved(lambda p: (p[0], p[1], p[2] + up)) for part in done] if up else done, movements, sounds, told, solid and not up
 
 
 def written(path, made_parts):

@@ -512,7 +512,9 @@ class Sites(unittest.TestCase):
     def test_what_a_thing_does_is_no_second_thing(self):
         """The palette has a placeable called Bubbles"""
         with mock.patch.object(fittings, "rows", lambda *_: [{"path": ["Visual Effects", "Bubbles"], "resref": "plc_bubbles", "tab": "Standard"}]):
-            self.assertEqual([one.words for one in demands.heard("A cauldron bubbles in the kitchen") if one.kind == "thing"], ["A cauldron"])
+            those = [one for one in demands.heard("A cauldron bubbles in the kitchen") if one.kind == "thing" and not one.about]
+        self.assertEqual([one.words for one in those], ["A cauldron", "bubbles"])
+        self.assertIn("bubbles in one cauldron", those[1].how)  # it boils, see ablaze.py, and is no thing of the palette
 
     def test_a_house_is_not_the_city_around_it(self):
         """A post office in a busy city became a street, and nobody could stand behind its counter"""

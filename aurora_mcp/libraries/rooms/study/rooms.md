@@ -201,6 +201,18 @@ Each part of a sentence goes where it belongs. *"A windmill on a green hill. The
 
 It works for areas that are there already, too: *"smoke from the chimneys in Millbrook"*. A house without a chimney has it above its ridge, and towers, temples, barns and ruins have none.
 
+### It burns
+
+*"Two wagons burn on the road."* *"A burning house in a village."* *"The village is in flames."* What burns is made or built as always, and then it gets its flames and its smoke: a wagon in its bed, a house all over its roof.
+
+<div align="center">
+<img src="../../../../docs/images/rooms_ablaze.webp" alt="Two pictures: two wooden wagons at the edge of a forest whose beds are full of high flames with dark smoke above them, and a village of four houses, each with flames all over its roof" width="100%">
+</div>
+
+Houses, towers, ships, tents, carts, trees, bookcases, tables and much more can burn. Of a large town ten houses do. In a place that is there already say *"fire on the wagons"* or *"fire on one house"*.
+
+And a cauldron bubbles: *"a cauldron bubbles over the fire"* has small flames all around under the pot and bubbles in it.
+
 ### A fair on the green
 
 *"A village fair on the green. A juggler performs for a crowd, children ride ponies, and a thief picks pockets"*: the fair is the village green, with market stalls and a stage. The crowd stands in a ring around the juggler, and the ponies go their round:

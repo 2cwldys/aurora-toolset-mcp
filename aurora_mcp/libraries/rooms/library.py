@@ -1,5 +1,6 @@
 """Rooms: what this library brings along. It has no tool of its own: new_area, shape_terrain and furnish ask it. rooms.py draws the plan of caves, castles and houses from words, insides.py knows what
 lies behind which door, interiors.py holds a recipe for each kind of room, one more is one more function there"""
+import ablaze
 import chimneys
 import demands
 import emptied
@@ -26,8 +27,8 @@ here = Library(__file__, "1.0", "rooms planned from words, what lies behind door
 PLANNERS.append(Planner(rooms.plan, lambda words, tileset: rooms.Wish(words, tileset, 144).side(), housing.begun, housing.behind, insides.door, insides.front, housing.furnished, housing.fitted_out,
                         interiors.kind_of, interiors.recipe_of, housing.stands, insides.whole))
 jobs.MORE.append(ships.launched)
-demands.WHOLE += [signs.hears, chimneys.hears, fittings.gazing]
+demands.WHOLE += [signs.hears, chimneys.hears, ablaze.hears, fittings.gazing]
 demands.HEARS += [fittings.hears, sites.hears, sites.aside, measures.hears, emptied.hears]
 demands.PLACED[:0] = [sites.settles, flooding.settles, wherein.settles, fittings.settles]  # before all who want to know in which place somebody is
 demands.MEANT += [fittings.meant_by, ships.meant_by]
-demands.CHECKS += [fittings.gaze, sites.at_the_oasis, flooding.checks, wherein.checks, measures.checks, emptied.checks, fittings.checks, ships.checks, sites.checks, signs.checks, chimneys.checks]
+demands.CHECKS += [ablaze.checks, fittings.gaze, sites.at_the_oasis, flooding.checks, wherein.checks, measures.checks, emptied.checks, fittings.checks, ships.checks, sites.checks, signs.checks, chimneys.checks]

@@ -98,6 +98,12 @@ For a garden, a pond or a desert: *"a palm tree"*, *"a cactus"*, *"a rose bush w
 <img src="../../../../docs/images/things_homestead.webp" alt="Twenty-one things in three rows: a watchtower with a straw roof, a gallows, a pillory, a covered wagon, a wheelbarrow with hay, a raft, a hitching post, a chicken coop with a ramp, a dovecote, a pen, a pigsty, an outhouse, laundry on a line, a sundial, a loom, a spinning wheel, a butter churn, bellows, a sealed letter, towels and a stuffed crocodile" width="100%">
 </div>
 
+<div align="center">
+<img src="../../../../docs/images/things_hanging.webp" alt="Ten things that hang from dark beams: a stuffed crocodile on two cords, four hams, strings of garlic and red onions, bundles of herbs, a chandelier with eight candles, sausages, chains with hooks, dried fish, an iron cage and a red banner with a split end" width="100%">
+</div>
+
+Under the ceiling: *"smoked hams and strings of garlic hang from the beams"*, *"a stuffed crocodile hangs from the ceiling"*, *"three cages hang from the ceiling"*. Say that it hangs there, and it comes with its beam and its cords, higher than any head: people walk below it, and it may hang over a table. That works with every thing on this page. Hams, sausages, garlic, chains, dried fish and a chandelier always hang.
+
 For a farm, a village square or a workshop: *"a sheep pen with a gate"*, *"a covered wagon"*, *"a wheelbarrow with hay"*, *"laundry on a clothesline"*, *"a gallows"*, *"a loom"*. Animals stand in a pen, and people walk under the laundry. The others are in their way.
 
 <div align="center">
