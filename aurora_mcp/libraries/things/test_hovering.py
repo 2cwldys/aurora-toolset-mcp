@@ -2,6 +2,9 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
+
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
 import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away from the user's own files)
@@ -17,6 +20,10 @@ from demands import MISSING, THERE  # noqa: E402
 
 
 class Hovering(unittest.TestCase):
+    def setUp(self):
+        wood = Image.effect_noise((64, 64), 40).convert("RGBA")
+        self.enterContext(mock.patch.object(maker.shapebox.gamepictures, "opened", lambda name, haks=(): wood))  # the pictures of the game are made up
+
     def test_a_whole_group_of_them_hangs_in_the_air(self):
         for words, many in (("floating books", 5), ("books that float in the air", 5), ("floating candles", 7), ("hovering old tomes", 5)):
             self.assertIn(maker.understood(words).shape, hovering.WORDS, words)
