@@ -12,7 +12,7 @@ Write this to the local agent, right after something went wrong:
 
 | Write | When |
 |---|---|
-| `/mend` | The last call failed, and the reason makes no sense |
+| `/mend` | The last call failed, and the reason makes no sense. In the window the hint about it is a button: it puts the command into the line |
 | *"Fix that in the MCP"* | The same in your own words |
 | `/mend Human woman` | Nothing failed, but the answer is wrong. You asked for an old woman, and it says *Human man*. Write the words that it should have said |
 

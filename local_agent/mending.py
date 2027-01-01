@@ -84,6 +84,7 @@ class Played(NamedTuple):
     places: list  # [[file, function]], where it was raised at the end
     ran: list = []  # [[file, function]] of ours that the call went through, if it gave no error and only the answer is wrong
     did: dict = {}  # {"file function": what it got, gave back and changed in itself}, of those that are watched
+    knew: dict = {}  # {"file function": {name: its value when it was done}}, of the same
     where: str = ""  # the kind of error, its line and the values there: "StopIteration" has no message of its own, and the 9B guessed at another line
 
 
@@ -94,7 +95,7 @@ given = json.loads(sys.argv[2])
 import paper, slips
 fine, said, places, where, ran = True, "", [], "", {}
 
-watch, did, open_ones = {tuple(one) for one in given["watch"]}, {}, {}
+watch, did, knew, open_ones = {tuple(one) for one in given["watch"]}, {}, {}, {}
 short = reprlib.Repr(maxlevel=2, maxtuple=5, maxlist=5, maxdict=6, maxset=5, maxstring=90, maxother=60)
 own = lambda frame: {name: short.repr(value) for name, value in list(getattr(frame.f_locals.get("self"), "__dict__", {}).items())[:80]}
 
@@ -109,6 +110,7 @@ def seen(frame, event, back):
                 did[key], open_ones[frame] = "", ({name: short.repr(frame.f_locals[name]) for name in code.co_varnames[:code.co_argcount] if name != "self" and name in frame.f_locals}, own(frame))
             elif event == "return" and frame in open_ones:
                 got, was = open_ones.pop(frame)
+                knew[key] = {name: short.repr(value) for name, value in [*list(frame.f_locals.items())[:30], *list(frame.f_locals.items())[-50:]] if name != "self" and not callable(value)} | {f"self.{name}": value for name, value in own(frame).items()}
                 now = {name: value for name, value in own(frame).items() if was.get(name) != value}
                 did[key] = f"got {', '.join(f'{name}={value}' for name, value in got.items()) or 'nothing'}"[:200] + (f"; gave {short.repr(back)}" if back is not None else "") + (f"; set {', '.join(f'{name}={value}' for name, value in now.items())}"[:300] if now else "")
         except Exception:
@@ -156,7 +158,7 @@ if fine or places:
     ran = {}
 ours = {name: pathlib.Path(name).resolve() for name, _ in ran if not name.startswith("<")}
 ran = [[ours[name].relative_to(slips.HERE).as_posix(), one] for name, one in ran if name in ours and ours[name].is_relative_to(slips.HERE) and not one.startswith("<")]
-print("\nPLAYED" + json.dumps({"fine": fine, "said": said, "places": places, "where": where, "ran": ran, "did": {" ".join(key): value for key, value in did.items() if value}}))
+print("\nPLAYED" + json.dumps({"fine": fine, "said": said, "places": places, "where": where, "ran": ran, "did": {" ".join(key): value for key, value in did.items() if value}, "knew": {" ".join(key): value for key, value in knew.items()}}))
 '''
 
 
@@ -293,14 +295,18 @@ def told(fault):
     return f"{fault.tool}({', '.join(f'{key}={value!r}' for key, value in fault.given.items())})"
 
 
-def asked(fault, was, some, tried, did={}):
+def asked(fault, was, some, tried, did={}, knew={}):
     """What the model reads: one page, and one answer that it can give"""
+    def values(one):
+        """What its names stood for at its end, those that are in what it reads: "said=[(7, True, 'woman')]" shows a wrong sign at once"""
+        those = [f"{name} = {value}" for name, value in knew.get(f"{one.file} {one.name}", {}).items() if re.search(rf"(?<![\w.]){re.escape(name)}(?!\w)", one.read)]
+        return f"(When it was done: {'; '.join(those)[:900]})\n" if those else ""
     wish = f"The answer has to match this pattern: {fault.wanted}" if fault.wanted else "The call has to go through, and do what its words ask for."
     first = "".join(f"  {tool}({', '.join(f'{key}={value!r}' for key, value in values.items())})\n"[:200] for tool, values in fault.before[-4:])
     return "\n\n".join([
         "You mend a fault in a Python program. A call of one of its tools fails. Write ONE of the functions below anew, so that the call works and everything else goes on as before.",
         f"{f'BEFORE IT CAME:{chr(10)}{first}' if first else ''}THE CALL: {told(fault)}\nWHAT CAME OF IT: {was.said.strip()[:1500]}{f'{chr(10)}THE ERROR: {was.where}' if was.where else ''}\nWHAT IS WANTED: {wish}",
-        *[f"FILE {one.file}, {'PART OF THE ' if one.part else ''}FUNCTION {one.name}:\n{f'(In this call it {it}){chr(10)}' if (it := did.get(f'{one.file} {one.name}')) else ''}```python\n{one.read}\n```" for one in some],
+        *[f"FILE {one.file}, {'PART OF THE ' if one.part else ''}FUNCTION {one.name}:\n{f'(In this call it {it}){chr(10)}' if (it := did.get(f'{one.file} {one.name}')) else ''}{values(one)}```python\n{one.read}\n```" for one in some],
         *[f"YOU TRIED THIS ALREADY, AND IT WAS NOT RIGHT:\n{one[:1800]}" for one in tried[-1:]],
         "RULES: change as little as you can. Keep the name of the function and its arguments. Mend the kind of fault and not only these very words. Delete no files, start no programs, read nothing from the internet.\n"
         + (f"ANSWER with the number of the line that has to change, and then that line as it has to be in one ```python block, without its number. Nothing else." if some[0].part else
@@ -313,6 +319,8 @@ def answered(text, some):
     if re.fullmatch(r"\W*(?:ANSWER\W+)?ELSEWHERE\W*", text.strip()):
         raise Idle(some[0])
     blocks = re.findall(r"```(?:python|py)?[ \t]*\n(.*?)```", text, re.S)
+    if not blocks and some[0].part and (bare := re.fullmatch(r"\W*(?:line\s*)?(\d+)\W*\n(.+)", text.strip(), re.S | re.I)):  # the number and the line, as the 9B gives them
+        text, blocks = f"{bare[1]}\n```", [bare[2]]
     if not blocks:
         raise Problem("There was no ```python block with the whole function in your answer.")
     new = textwrap.dedent(blocks[-1]).strip("\n")
@@ -486,7 +494,8 @@ class Mending:
             self.say("This call works in the newest state of the project, so there is nothing to mend. If it fails for you, start the server anew.")
             return False
         rest, tried = likely(self.copy, fault, was), []  # nothing in it if an error told the place
-        did = played(self.copy, fault, [(one.file, one.name) for one in rest[:NAMED]]).did if rest else {}
+        seen = played(self.copy, fault, [(one.file, one.name) for one in rest[:NAMED]]) if rest else was
+        did, knew = seen.did, seen.knew
         some = chosen(fault, was, rest, model, did) if rest else pieces(self.copy, was.places)
         if not some:
             self.note(state="left")
@@ -505,7 +514,7 @@ class Mending:
             read = some[:1] if rest else some  # of three the 9B took the one that writes the words, and not the one that decides
             self.say(f"Try {n + 1} of {rounds}: {', '.join(one.name for one in read)}")
             try:
-                piece, new, why = answered(model(asked(fault, was, read, tried, did)), read)
+                piece, new, why = answered(model(asked(fault, was, read, tried, did, knew)), read)
                 put_in(self.copy, piece, new)
             except Problem as err:
                 tried.append(str(err))

@@ -131,6 +131,7 @@ class Mends(Project):
         self.assertNotRegex(self.read[0], r"such as:? *\d")  # the 9B gave the numbers of the example back
         self.assertIn("PART OF THE FUNCTION sex_of", self.read[1])
         self.assertNotIn("n300 = 300", self.read[1])
+        self.assertRegex(self.read[1], r"\(When it was done: who = 'an old woman'; .*woman = False\)")
         self.assertIn(" 902|     woman = 'old man' in who\n", self.read[1])
         self.assertLess(len(self.read[1]), mending.LONG)
         self.assertIn("    n899 = 899\n    woman = 'woman' in who\n", self.text(self.one.copy))
@@ -253,6 +254,7 @@ class Answers(unittest.TestCase):
         for number, new in (("3", "b = 2"), ("Line 3 is wrong:", "        b = 2"), ("3", "   3|         b = 2")):
             self.assertEqual(says(number, new), text.replace("b = 1", "b = 2"))
         self.assertEqual(says("3", "b = 2\nif b:\n    b = 3"), text.replace("b = 1", "b = 2\n        if b:\n            b = 3"))
+        self.assertEqual(mending.answered("3\n        b = 2", [long])[1], text.replace("b = 1", "b = 2"))
         for number, new, why in (("2", "b = 2", "no line 2"), ("3", "b = (", "can't be read"), ("3", "b = open(a)", "may not begin")):
             with self.assertRaisesRegex(mending.Problem, why):
                 says(number, new)
