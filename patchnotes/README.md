@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 750 | 2027-01-01 | [A secret door, and the room behind it](0750-a-secret-door-and-the-room-behind-it.md) |
 | 749 | 2027-01-01 | [What lies in a chest](0749-what-lies-in-a-chest.md) |
 | 748 | 2027-01-01 | [The castle over its village](0748-the-castle-over-its-village.md) |
 | 747 | 2027-01-01 | [What wakes when somebody steals](0747-what-wakes-when-somebody-steals.md) |
