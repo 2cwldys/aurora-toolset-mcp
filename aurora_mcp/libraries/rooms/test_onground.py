@@ -119,7 +119,7 @@ class Heard(unittest.TestCase):
         ways = self.ways("A cart blocks the street in a village.")
         self.assertEqual({*ways}, {"A cart", "blocks the street", "a village"})
         self.assertNotIn("road", self.ways("A cart blocks the street in a city.")["a city"][2])  # that is all street
-        for wish, does in (("A dead horse lies in the middle of the road in a forest.", "lies in the middle of the road"), ("A beggar sits in the middle of the street of a village.", "sits in the middle of the street")):
+        for wish, does in (("A wounded thief lies in the middle of the road in a forest.", "lies in the middle of the road"), ("A beggar sits in the middle of the street of a village.", "sits in the middle of the street")):
             self.assertEqual(self.ways(wish)[does][0], "doing", wish)
             self.assertNotIn("", [kind for kind, *_ in self.ways(wish).values()], wish)
         self.assertIn("in the middle", self.ways("A chest stands in the middle of a hall."))

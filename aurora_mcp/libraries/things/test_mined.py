@@ -2,6 +2,9 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
+
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
 import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away from the user's own files)
@@ -18,6 +21,10 @@ from demands import MISSING, THERE  # noqa: E402
 
 
 class Mined(unittest.TestCase):
+    def setUp(self):
+        picture = Image.new("RGB", (64, 64), (120, 110, 100))
+        self.enterContext(mock.patch.object(maker.shapebox.gamepictures, "opened", lambda name, haks=(): picture))  # their sizes need none of the game's pictures
+
     def test_each_way_to_say_it_has_its_shape(self):
         for words, shape in (("a standing stone", "standing stone"), ("an old mossy menhir", "standing stone"), ("a mine cart", "mine cart"), ("a cart full of ore", "ore cart"), ("an old wagon loaded with coal", "ore cart"),
                              ("a cart full of ore on rails", "railed ore cart"), ("crossed swords", "crossed swords"), ("old swords on the wall", "crossed swords"), ("battle axes that hang on the wall", "crossed axes"),
