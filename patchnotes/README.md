@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 745 | 2027-01-01 | [An oasis, standing stones and a cart across the road](0745-an-oasis-standing-stones-and-a-cart-across-the-roa.md) |
 | 744 | 2027-01-01 | [Smoke over the roofs, a fair on the green and books that float](0744-smoke-over-the-roofs-a-fair-on-the-green-and-books.md) |
 | 743 | 2027-01-01 | [A shipwreck, a goblin market and a monastery garden](0743-a-shipwreck-a-goblin-market-and-a-monastery-garden.md) |
 | 742 | 2027-01-01 | [Weddings, funerals and a bathhouse](0742-weddings-funerals-and-a-bathhouse.md) |
