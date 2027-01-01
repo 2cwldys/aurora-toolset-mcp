@@ -1,6 +1,6 @@
-# Update 717: A server can run with Anvil, for plugins in C#
+# Update 718: A server can run with Anvil, for plugins in C#
 
-2026-12-31 · follows [update 716](0716-the-node-toolset-has-checks-of-its-own-and-its-bad.md)
+2026-12-31 · follows [update 717](0717-a-lever-that-opens-a-door-is-tried-on-the-door-as.md)
 
 ## What changed
 

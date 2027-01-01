@@ -37,6 +37,7 @@ FAMILY = {"nSpell": "SPELL_", "nSpellID": "SPELL_", "nSpellId": "SPELL_", "nAnim
           "nStandardFaction": "STANDARD_FACTION_", "nInventorySlot": "INVENTORY_SLOT_", "nWeather": "WEATHER_", "nObjectType": "OBJECT_TYPE_", "nObjectFilter": "OBJECT_TYPE_"}
 USUAL = {"GetIsDay": 1, "GetTimeHour": 12, "GetAbilityScore": 10, "GetHitDice": 1, "GetLevelByPosition": 1, "GetCurrentHitPoints": 10, "GetMaxHitPoints": 10, "GetCommandable": 1, "GetIsReactionTypeFriendly": 1, "GetCalendarYear": 1372,
          "GetCalendarMonth": 6, "GetCalendarDay": 1, "GetReputation": 50, "GetItemStackSize": 1, "GetIdentified": 1, "GetIsEncounterCreature": 0, "GetIsPlayableRacialType": 1, "GetRacialType": 6}
+STANDS = {"GetLocked": "Locked", "GetIsOpen": "AnimationState", "GetIsTrapped": "TrapFlag", "GetPlotFlag": "Plot", "GetHasInventory": "HasInventory"}  # what the field of somebody or something in an area is called that answers it
 DICE = {f"d{sides}": sides for sides in (2, 3, 4, 6, 8, 10, 12, 20, 100)}
 SPEAKS = {"SpeakString": 0, "ActionSpeakString": 0, "FloatingTextStringOnCreature": 0, "SendMessageToPC": 1, "SendMessageToAllDMs": 0, "PrintString": 0, "WriteTimestampedLogEntry": 0, "PostString": 1}
 LOUD = {1: "whispers", 2: "shouts"}
@@ -103,6 +104,13 @@ def things_in(name, data):
             at = tuple(float(one.get(long, one.get(short, 0)) or 0) for long, short in (("XPosition", "X"), ("YPosition", "Y"), ("ZPosition", "Z")))
             out.append((kind, " ".join(part for part in (first, str(spoken(one.get("LastName")) or "").strip()) if part), str(one.get("Tag") or ""), str(one.get("TemplateResRef") or one.get("ResRef") or "").lower(), at, variables_of(one)))
     return out
+
+
+@functools.lru_cache(256)
+def rows_in(data):
+    """{"creature/0": its fields} of all that stands in an area"""
+    root = load_gff(data)[0]
+    return {f"{kind}/{n}": one for title, kind in LISTS.items() for n, one in enumerate(root.get(title, ()))}
 
 
 def seconds(at):
@@ -298,6 +306,8 @@ class World(Databases):
             if whom is not None:
                 return self.tell(f"nothing happens: {name} is given somebody or something that isn't there", "wrong", at)
             form = rule[1].removeprefix("{by} ") if given and rule[1].startswith("{by} {0}") else rule[1]
+            if given and given[0] == self.me.number and re.fullmatch(r"\{by\} \w+ \{0\}", form):  # a door that is told to open itself
+                form = form.removesuffix(" {0}")
             return self.tell(form.format(*(words + ["it"] * 6), by=by).strip(), at=at)
         if rule:
             return None
@@ -312,9 +322,17 @@ class World(Databases):
             many -= 1
         return many
 
+    def as_it_stands(self, name, given):
+        """What the module itself says of a door, a chest or somebody who stands in an area, such as whether they are locked. That is how a script finds them. None: it says nothing"""
+        place = next((place for place, one in self.places.items() if given and one.number == given[0]), "") if name in STANDS else ""
+        area, _, rest = place.partition("/")
+        value = rows_in(bytes(self.files[f"{area}.git"])).get(rest, {}).get(STANDS[name]) if rest else None
+        return None if value is None or name == "GetIsOpen" and not rest.startswith("door/") else int(int(value) > 0)
+
     def answer(self, its, given, words):
         """A function that gives something back: known, or asked"""
         name, gives = its.name, its.gives
+        usual = USUAL.get(name, 0) if (stands := self.as_it_stands(name, given)) is None else stands
         if gives in ("effect", "event", "talent", "itemproperty", "sqlquery", "cassowary", "json"):
             many = self.written(its, given)
             return Made(name, given[:many], [(kind, called) for kind, called, _ in its.takes[:many]])
@@ -334,7 +352,7 @@ class World(Databases):
             return self.maybe(who or f"{gamerules.said(self.spaced(name.removeprefix('Get')))}{self.of(words)}")
         said = gamerules.STATES.get(name) or (f"it is {name[5:].lower()}" if name in gamerules.MODES else "")
         if said:
-            return self.ask(self.asks(said.format(*(words + ["it"] * 4))), USUAL.get(name, 0), "yes")
+            return self.ask(self.asks(said.format(*(words + ["it"] * 4))), usual, "yes")
         if gives == "int" and re.match(r"GetIs|GetHas|Is[A-Z]|Has[A-Z]", name):
             return self.ask(f"{self.spaced(name.removeprefix('Get'))}{self.of(words)}?", USUAL.get(name, 0), "yes")
         return self.ask(f"{self.spaced(name.removeprefix('Get'))}{self.of(words)}", {"int": USUAL.get(name, 0), "float": 0.0}.get(gives, ""), {"int": "number", "float": "part"}.get(gives, "text"))
