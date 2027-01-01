@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 739 | 2027-01-01 | [An inn in the forest, outside and inside](0739-an-inn-in-the-forest-outside-and-inside.md) |
 | 738 | 2027-01-01 | [A whole camp, and villages between mountains](0738-a-whole-camp-and-villages-between-mountains.md) |
 | 737 | 2027-01-01 | [Riders on their horses](0737-riders-on-their-horses.md) |
 | 736 | 2027-01-01 | [Things around a farm, a square and a workshop](0736-things-around-a-farm-a-square-and-a-workshop.md) |
