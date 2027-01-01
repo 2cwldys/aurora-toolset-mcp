@@ -1406,6 +1406,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Why doesn't the guard walk?" is about a guard who is there:** what follows "doesn't" isn't always what nobody wants. In a question the one it is about comes after it, so *why* before it, or *the*
+  and *my* behind it, leave the sentence whole.
 - **One word takes the whole wish** (`libraries/seafaring/seaheard.py: SURE`): "a ferry landing" and a rope that runs "across the water" were a wish for a ferry between two ports. Where nobody is
   taken anywhere, there is only a landing.
 - **A prison cart makes a prison, a forge makes no place, a market under the city makes a city** (`demands.py: NAMES_A_THING`, `rooms.py: KINDS`, `sites.py: BELOW`): the word for a place counts only

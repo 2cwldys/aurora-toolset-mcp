@@ -6,7 +6,7 @@ import demands, footprint, furniture, jobs, palette, people, shelf
 from creatures import called
 from module_check import load_gff
 
-NOT = re.compile(r"\b(?:never|no\s+longer|no\s+more|doesn['’]t|don['’]t|cannot|can['’]t)\b(?:(?!\s+(?:and|but|while)\s+(?:an?|\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|some|several|many)\s)[^,.;])*"  # "a cook who never sits and a guard": the guard is wanted
+NOT = re.compile(r"\b(?:never|no\s+longer|no\s+more|(?<!why\s)(?:doesn['’]t|don['’]t|can['’]t)(?!\s+(?:the|my|our|his|her|their|its|this|that|these|those|he|she|it|they|any\w*)\b)|cannot)\b(?:(?!\s+(?:and|but|while)\s+(?:an?|\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|some|several|many)\s)[^,.;])*"  # "a cook who never sits and a guard": the guard is wanted. And "why doesn't the guard walk?" asks about one who is there
                  r"|\b(?:without|instead of|except|remove|delete|get rid of|take away|no|not|hears?|hearing|sounds?|noises?)\b[^,.;]*", re.I)  # what they do not want, or only want to hear
 NAMED = re.compile(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']*'(?!\w)|\b(?:called|named)\s+(?:[Tt]he\s+)?(?:[A-Z][\w'’]*\s*)+")  # The Rusty Anchor has no anchor
 NO_THING = re.compile(r"\bstands?\b(?=\s+(?:behind|before|at|on|in|by|near|beside|next|around|under|over|there|here|guard|ready|still|alone|together|and|with|watch|up)\b)"

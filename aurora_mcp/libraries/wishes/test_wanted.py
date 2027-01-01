@@ -53,6 +53,13 @@ class Wanted(unittest.TestCase):
         self.assertEqual([furniture.one_of(w) for w in "guards wolves thieves fishermen priestess ladies witches boss dwarves zombies cookies".split()],
                          "guard wolf thief fisherman priestess lady witch boss dwarf zombie cookie".split())
 
+    def test_whoever_is_asked_about_is_there(self):
+        """"Why doesn't the guard walk?" left the guard out, as if nobody wanted one"""
+        for words in ("why doesn't the guard walk?", "Why doesn't any guard walk?", "don't the guards sleep?", "why can’t a guard see me?"):
+            self.assertIn("guard", wanted.NOT.sub("", words), words)
+        for words in ("I don't want a guard", "a cook who doesn't like the guard", "an inn without a guard", "a cook who never sees a guard"):
+            self.assertNotIn("guard", wanted.NOT.sub("", words), words)
+
     def test_words_that_only_say_who_somebody_is_or_what_they_do(self):
         """With a Skeleton Guard of the user's own in the palette, the review of "a crypt with a skeleton guard" asked for a skeleton to be furnished, and that of "a guard who stands at the gate" for a stand"""
         palette = {"placeable": ("Skeleton", "Stand", "Drum", "Chest"), "creature": ("Skeleton Guard", "Crow - Walking")}
