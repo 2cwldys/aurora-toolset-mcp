@@ -222,12 +222,12 @@ class Real(unittest.TestCase):
     """What stands in this folder"""
     def test_each_names_what_it_fetches(self):
         """Each file has an address that doesn't change, a size and a checksum: nobody can put something else into its place"""
-        self.assertEqual(extras.names(), ["actors", "hex", "instruments", "moonglow", "node", "pictures", "voices"])
+        self.assertEqual(extras.names(), ["actors", "hex", "instruments", "moonglow", "nim", "node", "pictures", "voices"])
         for name in extras.names():
             one = extras.named(name)
             for size in one.pinned.get("sizes", [""]):
                 for piece in one.pieces(size):
-                    self.assertRegex(piece.site, r"^https://(?:download-r2\.pytorch\.org/whl/cu\d+/|nodejs\.org/dist/v[\d.]+/|raw\.githubusercontent\.com/[\w.-]+/[\w.-]+/[0-9a-f]{40}/(?:[\w.-]+/)*|github\.com/[\w.-]+/[\w.-]+/releases/download/[\w.-]+/|huggingface\.co/[\w.-]+/[\w.-]+/resolve/[0-9a-f]{40}/(?:[\w.-]+/)*|files\.pythonhosted\.org/packages/[0-9a-f/]+/)$", piece.name)
+                    self.assertRegex(piece.site, r"^https://(?:download-r2\.pytorch\.org/whl/cu\d+/|nodejs\.org/dist/v[\d.]+/|nim-lang\.org/download/|raw\.githubusercontent\.com/[\w.-]+/[\w.-]+/[0-9a-f]{40}/(?:[\w.-]+/)*|github\.com/[\w.-]+/[\w.-]+/releases/download/[\w.-]+/|huggingface\.co/[\w.-]+/[\w.-]+/resolve/[0-9a-f]{40}/(?:[\w.-]+/)*|files\.pythonhosted\.org/packages/[0-9a-f/]+/)$", piece.name)
                     self.assertRegex(piece.name, r"^(?:[\w.-]|%2B)+$")
                     self.assertRegex(piece.checksum, r"^[0-9a-f]{64}$", piece.name)
                     self.assertGreater(piece.size, 50, piece.name)

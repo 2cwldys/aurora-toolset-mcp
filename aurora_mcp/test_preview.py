@@ -1203,8 +1203,9 @@ class Pages(Tried):
     def test_an_unseen_browser_that_never_came_is_started_again(self):
         page, came = self.browser(opens=lambda url: self.fail("it opened a window")), []
         hidden = lambda url, folder, gently: came.append(url) or (self.reader(url) if len(came) == 2 else None) or self.UNSEEN()
-        with mock.patch.object(browser, "hidden", hidden):
-            self.assertEqual(page.show("a-1", 3, how="off")[0].read_bytes(), b"drawn a-1")
+        shown = page.shown  # one second for the one that never comes, and time enough for the one that does, also while this computer is busy
+        with mock.patch.object(browser, "hidden", hidden), mock.patch.object(page, "shown", lambda scene, seconds, *more: shown(scene, seconds if came else 1, *more)):
+            self.assertEqual(page.show("a-1", 20, how="off")[0].read_bytes(), b"drawn a-1")
         self.assertEqual(len(came), 2)
 
     def test_the_next_one_starts_once_the_one_before_it_is_gone(self):

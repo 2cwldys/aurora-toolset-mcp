@@ -310,13 +310,13 @@ def inside(env=None):
     return {**(os.environ if env is None else env), WITHIN: "1"}
 
 
-def run(command, who, timeout=900, folder=None, kind=BIG, patience=600):
-    """Like subprocess.run with its output as text, in its turn and within its limit. Its time only counts from when it begins. waited: its seconds in line"""
+def run(command, who, timeout=900, folder=None, kind=BIG, patience=600, around=None):
+    """Like subprocess.run with its output as text, in its turn and within its limit. Its time only counts from when it begins. waited: its seconds in line. around: what only this program finds in its environment"""
     percent = limits(kind).percent
     with turn(kind, who, patience=patience) as waited:
         progress.say(who)
         with subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
-                              creationflags=beside(percent), env=inside() | ({LIMITED: f"{min(percent, limited() or percent):g}"} if percent else {}), cwd=folder) as process:
+                              creationflags=beside(percent), env=inside() | ({LIMITED: f"{min(percent, limited() or percent):g}"} if percent else {}) | (around or {}), cwd=folder) as process:
             cap(process, percent)
             try:
                 out, err = process.communicate(timeout=timeout)

@@ -10,6 +10,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A script does something else in the game than in its tests** (`au_*.ncs`): it was compiled with the short list of functions that the tests use (`test_smallgame.functions`), and a compiled script
   calls each function by its number in `nwscript.nss`. Compile with `terrain.found_file("nwscript.nss")` of the installed game. `test_every_script_of_ours_calls_the_functions_of_the_game` compares all
   of them.
+- **"Somebody else has changed these", though the folder was only deleted** (`gitfolder.py: planned`): what was known of it from before was held against an empty folder. An empty one is written anew.
+- **git shows a whole file as new after one changed word** (`textform.py: of_nasher`): nasher sorts the fields and writes each over four lines, we wrote one line for each. A file now stays in the way
+  in which it lies there, and a nasher project begins in that of nasher.
 - **A script whose `main()` stands in its include was taken for an include** (`byfiles.py: through`, `wholescript.py`): the compiler that comes along said NO FUNCTION MAIN, so what had been compiled
   was taken out of the module, and the event did nothing. The same compiler refuses a function that is announced with a value and written as void, as in two includes of the game itself, so 31 of its
   scripts could not be compiled. Both are made ready in memory before they are compiled, and the user hears about the second one. *An error of a compiler is no proof of what a script is: compare with
@@ -549,6 +552,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A test that waits in vain once must not give the second try the same short time.** A browser that never came got three seconds, and so did the one after it that did come: green for weeks, red once
+  while four other jobs ran here. Short for what never comes, long for what does: it is quicker and doesn't hang on how busy the computer is
+  (`test_an_unseen_browser_that_never_came_is_started_again`).
 - **A test that taps "Make it" must be ready to be asked once more:** whoever taps while the preview is just changing hears "It has just become more. Look once more", so that nobody agrees to what
   they haven't seen. On a slow computer at GitHub that was the first tap, `make_it` rightly said that the user had not said yes, the test passed over that answer and waited two minutes for somebody
   who was never made. It taps again now, as a person does, and no answer of a tool goes unread (`toolset/with_onphone.mjs`). `AURORA_SLOW_BROWSER=14` shows such faults here.
@@ -2946,15 +2952,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **"A road leads from there to a forest" gave the tavern a room called "A road"** (`rooms/sites.py`: `THE_WAY_OUT`): between two lands it was a way, but where a house lies in the land that is told of
+  next, one is there by its door, so nobody claimed the road and the plan took it for a room. It is a way with a check now, and whatever names the way goes with it, also in "a cook and a road leads to
+  a forest called Mossdeep", where the cook got the road and the name. It was found by saying aloud what a patch note promises: do that before the note is written.
 - **The benches of a village square stood among the trees at its edges** (`libraries/rooms/housing.py: in_place`): `furnish` knew that a place under the open sky has a middle and no walls
   (`openair.py`), and `new_area` did not tell the furnishing so: what was named for a square went to "the walls". Two ways lead into the same furnishing, and each has to hand on all that it knows.
   Test: `test_a_planned_place_under_the_open_sky_is_furnished_as_one`.
 - **A merchant sold at a stall, and the review said "a shop: 0 of 1 stand there"** (`libraries/villages/homes.py: checks`): outside, a building that a wish names was looked for among the houses and
   their signs, and a shop is also who sells. A store in the files counts now. A word can be a house and something that a person does: look for both before saying it is missing. Test:
   `test_who_sells_has_a_shop`.
-- **"A road leads from there to a forest" gave the tavern a room called "A road"** (`rooms/sites.py`: `THE_WAY_OUT`): between two lands it was a way, but where a house lies in the land that is told of
-  next, one is there by its door, so nobody claimed the road and the plan took it for a room. It is a way with a check now, and whatever names the way goes with it, also in "a cook and a road leads to
-  a forest called Mossdeep", where the cook got the road and the name. It was found by saying aloud what a patch note promises: do that before the note is written.
 - **"Nobody can walk to the east side"** (`plans.py`: `gate_somewhere`; `walk.py`: `together`): a hearer can't know which side of a land is open, and many are closed all around by trees. `link_areas`
   takes "any side" now: a road that leaves the map, or else the spot where the ground one can walk on comes nearest to the edge. Tests: `test_any_side_is_one_where_people_can_walk`,
   `test_a_land_closed_all_around_has_its_way_where_the_ground_ends`.
@@ -3796,6 +3802,22 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **A target for a hak is empty, or its files are in the module as well** (`libraries/nasher/project.py: also`): each target inherits `exclude` from `[package.sources]`. So the line belongs below the
+  target of the module, in a `[target.sources]` of its own.
+- **Your own change is gone after nasher has unpacked a file** (`libraries/nasher/project.py: replaced`): nasher keeps what was changed in the folder only until the next pack. Whatever an unpack
+  writes over lies in `.nasher/replaced` now, and the answer says so.
+- **Two agents build the same program, and one stops with "that file already exists"** (`tools/extra_nim.py: alone`): both wrote into one folder. Only one builds now. The other one waits, looks again,
+  and mostly finds it done.
+- **A program is built anew every second time, though nothing has changed** (`tools/extra_nim.py: stand`): its number was made over a set of two folders, and a set has another order in each program
+  that is started. Sort what goes into a number.
+- **Settings that one program should find would have been seen by all.** `os.environ` changed around a call, and put back behind it, holds for the whole server meanwhile: another tool that runs just
+  then would look for the user's settings in `tools/nim`. `turns.run(..., around={...})` gives them to that program alone.
+- **nimble refuses its list of packages for a certificate, and a flag would turn the check off.** It goes by its own list of certificates, which grows old. Never `--noSSLCheck`: Python fetches
+  `packages_official.json` with the certificates of Windows and lays it where nimble looks for it. On its command line `blarg >= 0.1.0` is `blarg@>= 0.1.0` in one word, and `glob#ab6087b` is
+  `glob@#ab6087b`. A package that asks for something that lies in `submodules/` (nwnt wants neverwinter.nim) brings a second one from the internet and builds all of it: fetch only its text
+  (`AS_IT_IS`).
+- **A program that is built here finds none of its packages, though they lie there.** "cannot open file: taskpools": the settings of neverwinter.nim say `--noNimblePath`, which turns the search for
+  packages off, and that wins over a `--nimblePath` on the command line. Name each package folder with its own `--path`, as nimble does (`tools/extra_nim.py`, `shelves`).
 - **"Spawn three goblins by the old gate" gave the goblins the tag of the gate** (`dmwords.py`): in nwn-dm-mcp `target_tag` is the tag that a new creature gets, and `actor_tag` the one at whose feet it appears. So its script would
   have refused each of them with "tag already exists". `dm_area_objects` wants the tag of an area and got that of the person. Both were green, for the stand-in of the tests took what its writer believed. What we hand to another
   program is held against that program itself now: its input schema, the sentences of its descriptions that we rely on, and the row that it writes. "Freeze" had no way back and no time, more than 100 of an item is refused there, and
@@ -4477,6 +4499,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **An update that Dependabot offers is red, and only "Patch notes" fails** (`patchnotes/notes.py: BLOCKS`): it can write no note. Its updates of submodules and of the building blocks of GitHub need
+  none, as long as nothing else changes with them.
 - **"Something isn't committed yet", said the queue, and all was** (`push_queue.py`): a worktree has no folders for the submodules unless somebody fetches them, and git calls each of them deleted. So
   main wasn't merged in, and the branch was held back. Whoever asks git whether somebody's work is open adds `--ignore-submodules=all`. Test: `test_empty_folders_of_submodules_are_no_open_work`.
 - **A check that was red after ten minutes had to run on for an hour** (`harness.py`): what was green was only written down at its end, so whoever stopped it to begin again with the mend had to do
