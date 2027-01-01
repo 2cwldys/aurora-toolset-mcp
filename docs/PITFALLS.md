@@ -4639,6 +4639,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A transition's arrival waypoint** may be made inside the trigger. `verify_transitions` reports it.
 
 ## Its tables and drawn controls
+- **A test of the camera measures what the key changes.** Page Up tilts the picture around its middle: signs in front go down and those behind go up, and their mean moved by 1 to 3 dots, once by 0.
+  How much of the height they take is a clear 1.2.
 - **A library writes a .gui or asks a hak past the one shared way** (`newlook.py`): `gff.write` leaves words in color as they are, and `hakbox.files_of` knows only the disk, so two things of one wish
   got the same number. `gfftree.write` and `hakbox.all_names` are the ways, and test_colortext and test_rehearsal look for whoever goes another one. Both run in the whole check only, so run them after
   a new library.
