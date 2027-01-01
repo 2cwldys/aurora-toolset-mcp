@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 717 | 2026-12-31 | [A lever that opens a door is tried on the door as it stands](0717-a-lever-that-opens-a-door-is-tried-on-the-door-as.md) |
 | 716 | 2026-12-31 | [The node toolset has checks of its own, and its badge is live](0716-the-node-toolset-has-checks-of-its-own-and-its-bad.md) |
 | 715 | 2026-12-31 | [What a whole small village found: seven faults, from a locked door to a lost ring](0715-what-a-whole-small-village-found-seven-faults-from.md) |
 | 714 | 2026-12-31 | [Anvil, nasher, neverwinter.nim, a Dungeon Master, and a wiki that programs can read](0714-anvil-nasher-neverwinter-nim-a-dungeon-master-and.md) |
