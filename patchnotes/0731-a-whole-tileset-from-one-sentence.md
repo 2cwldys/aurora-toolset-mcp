@@ -26,3 +26,4 @@ A world that no tileset of the game has, without modeling anything and without a
 ## Commits in it
 
 - A whole tileset from one sentence: ground, walls, roads, buildings and what grows there
+- The descriptions of the tileset tools fit into their room again
