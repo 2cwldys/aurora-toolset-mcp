@@ -241,6 +241,18 @@ class Settled(unittest.TestCase):
             self.assertEqual(self.lines(wish), lines, wish)
         self.assertEqual([one.words for one in self.of("Eleven cultists kneel before the altar, on which lies a bound sailor.", "doing")], ["kneel before the altar"])
 
+    def test_what_comes_next_in_a_list_is_nothing_of_whoever_stands_before_it(self):
+        """A cook was made "with a cellar and a locked chest", his rats stood beside him instead of in the cellar, and a wizard stood on the counter where the cat belongs"""
+        for wish, lines in (("An inn with a cook who sells bread, a cellar with two beggars and a statue.", ["a cook", "two beggars stand in the cellar"]),
+                            ("A shop with a wizard who sells wands, a cat on the counter and a statue.", ["a wizard", "a cat on the counter"]),
+                            ("A hall with a king who wears a crown, a statue and two guards.", ["a king who wears a crown", "two guards"]),
+                            ("A camp with a hunter, a cart with two beggars and a statue.", ["a hunter", "two beggars stand beside the cart"]),
+                            ("A smith, a baker and a cook at the well.", ["A smith at the well", "a baker at the well", "a cook at the well"]),
+                            ("Three guards, two archers stand on the wall.", ["Three guards stand on the wall", "two archers stand on the wall"]),
+                            ("A mother with a child begs at the gate.", ["A mother begs at the gate", "a child stands beside the mother"]),
+                            ("A guard who wears a red cloak, a helmet and a sword.", ["A guard who wears a red cloak, a helmet and a sword"])):
+            self.assertEqual(self.lines(wish), lines, wish)
+
     def test_at_the_door_stands_somebody_and_no_door_stand(self):
         """"At the door stands an innkeeper" made a market stall: "the door stands" was the thing beside which he is"""
         self.assertEqual(self.of("At the door stands an innkeeper named Tom.", "thing"), [])

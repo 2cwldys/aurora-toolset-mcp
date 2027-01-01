@@ -1387,6 +1387,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **What came next in a list stuck to whoever stood before it** (`libraries/wishes/cast.py: figures, in_between`): "an inn with a cook, a cellar with rats and a locked chest" made a cook "with a
+  cellar and a locked chest", and the rats stood beside the cook. Only things were known there as items of a list, and no rooms. "With" belongs to what stands right before it, and a place behind the
+  last of several belongs to all only if "and" joins them: "a smith and a cook at the well", but "a wizard, a cat on the counter".
 - **`json.dumps` without `ensure_ascii=False` in an answer makes numbers of letters:** the fields of a ring showed `<c\u00b0\u201d\u00fe>` instead of `<magic>`, for the one place that turns the game's
   colors into words no longer saw any, and Jörg was `J\u00f6rg`. What a model or a person reads is written with its letters (`module_check.inspect`).
 - **"5/-" fitted several: Resist 5 / - and Resist 50 / -** (`fieldbook.py`: `pick`): the words of what was said had to begin a word of the row, and "5" begins "50" too. An effect of an item could not be given at all
