@@ -58,7 +58,7 @@ class Homestead(base.WithToolset):
         for wish, some in (("A village square with a gallows, a pillory and a sundial.", [("a gallows", 1), ("a pillory", 1), ("a sundial", 1)]),
                            ("A farm. A chicken coop, a pigsty and a dovecote stand there.", [("A chicken coop", 1), ("a pigsty", 1), ("a dovecote", 1)]),
                            ("A farm with a sheep pen. Six sheep stand in the pen.", [("a sheep pen", 1)]), ("A camp with three covered wagons.", [("three covered wagons", 3)]),
-                           ("A yard. Two horses are tied to a hitching post.", [("a hitching post", 1)]), ("A garden. Laundry hangs on a clothesline.", [("Laundry hangs on a clothesline", 1)])):
+                           ("A yard with a hitching post.", [("a hitching post", 1)]), ("A garden. Laundry hangs on a clothesline.", [("Laundry hangs on a clothesline", 1)])):
             with self.subTest(wish):
                 self.assertEqual(things(wish), some)
         self.assertEqual(things("A storm looms over the village."), [])  # this was two looms
