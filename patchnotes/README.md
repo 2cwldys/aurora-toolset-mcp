@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 737 | 2027-01-01 | [Riders on their horses](0737-riders-on-their-horses.md) |
 | 736 | 2027-01-01 | [Things around a farm, a square and a workshop](0736-things-around-a-farm-a-square-and-a-workshop.md) |
 | 735 | 2027-01-01 | [Choirs, councils and everyday doings are heard](0735-choirs-councils-and-everyday-doings-are-heard.md) |
 | 734 | 2027-01-01 | [Ground with patches, tufts and pebbles](0734-ground-with-patches-tufts-and-pebbles.md) |
