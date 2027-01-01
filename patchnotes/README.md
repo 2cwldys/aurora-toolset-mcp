@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 747 | 2027-01-01 | [What wakes when somebody steals](0747-what-wakes-when-somebody-steals.md) |
 | 746 | 2027-01-01 | [Houses after a picture](0746-houses-after-a-picture.md) |
 | 745 | 2027-01-01 | [An oasis, standing stones and a cart across the road](0745-an-oasis-standing-stones-and-a-cart-across-the-roa.md) |
 | 744 | 2027-01-01 | [Smoke over the roofs, a fair on the green and books that float](0744-smoke-over-the-roofs-a-fair-on-the-green-and-books.md) |
