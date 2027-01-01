@@ -7,6 +7,7 @@ call: furnish(area="Drowned Temple", what="waist-deep water", where="the passage
 call: furnish(area="Drowned Temple", what="dry", where="the chamber")
 shows: life jobs.FINISHES, rooms shelf.PLANNERS, things shelf.MAKERS
 accepted: after update 673, 2026-12-30, 706cdd07: the first one
+accepted: after update 747, 2027-01-01, f782a02e: what lies on a pedestal can be taken since update 747, so the pearl has two states and a sound
 ---
 said 1
   - Made and saved: drownedtemple (Drowned Temple), Keep, 10 x 10 tiles
@@ -33,7 +34,7 @@ said 2
   - Water stands 0.45 m high over 9 tiles, where the chamber is: people wade through it, and it stops nobody
 said 3
   - Placed in drownedtemple and saved, nothing more to do: OK: placeable Pearl on a Pedestal at (76, 94.55) m.
-  - Made 'Pearl on a Pedestal', blueprint on_pedestal, scenery, 0.70 x 0.70 x 1.21 m. Pedestal, 0.70 x 0.70 x 1.10 m, of stone, pattern panels. Pearl, 0.12 x 0.12 x 0.11 m, of white porcelain. Size 0.70 x 0.70 x 1.21 m (wide, deep, tall), 760 triangles. People walk around it. placeables.2da row 230, blueprint on_pedestal, static.
+  - Made 'Pearl on a Pedestal', blueprint on_pedestal, scenery, 0.70 x 0.70 x 1.21 m. Pedestal, 0.70 x 0.70 x 1.10 m, of stone, pattern panels. Pearl, 0.12 x 0.12 x 0.11 m, of white porcelain. Size 0.70 x 0.70 x 1.21 m (wide, deep, tall), 760 triangles. Its states: damage, dead, default, die, off, off2on, on, on2off. Moving objects: loose. People walk around it. It sounds like lever. Its blueprint is not static, since static things don't move, and it can't be destroyed. A script moves it: AssignCommand(oThing, ActionPlayAnimation(ANIMATION_PLACEABLE_ACTIVATE)). placeables.2da row 230, blueprint on_pedestal, static.
   - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
   - 'the hall' is room 3 at 75, 80 m
   - To change it: make_thing again with name='Pearl on a Pedestal'. To go on by hand in Blender: HOME/data/for_blender/things/on_pedestal.glb, then make_placeable.
@@ -42,6 +43,11 @@ said 3
     | #585b65 #42454d #383c45 #4c4d53
     | #4d4e57 #44444e #3a3d47 #4f4d57
     | #41444e #3d4049 #373a45 #494a51
+  picture: 1020 x 184
+    | #40434d #3d4049 #40434d #3d404a
+    | #45474d #404348 #45474d #404348
+    | #484650 #42414b #484650 #42414b
+    | #45474e #41434a #45474e #41434a
 said 4
   - Water stands 0.95 m high over 4 tiles, where the passage is: people wade through it, and it stops nobody
 said 5
@@ -271,7 +277,7 @@ module
     placeable x3_plc_torch003: at 95.6 46.0, 270°
   module.ifo: Mod_Entry_Area drownedtemple, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 95.00, Mod_Entry_Y 15.00
     Mod_HakList: my_things
-  on_pedestal.utp: Appearance 230, CurrentHP 15, Faction 1, HP 15, Hardness 5, LocName "Pearl on a Pedestal", Static 1
+  on_pedestal.utp: AnimationState 5, Appearance 230, CurrentHP 15, Faction 1, HP 15, Hardness 5, LocName "Pearl on a Pedestal", Plot 1
 hak my_things
   amphora.dds: 1024 x 1024
     | #6a3b23 #6a3b23 #6a3b23 #553d2e
@@ -288,6 +294,7 @@ hak my_things
     | #373533 #393836 #434140 #797571
   on_pedestal.mdl: 760 triangles, 0.70 x 0.70 x 1.21 m
     pictures: on_pedestal 760 triangles
+    movements: damage 0.20 s, dead 0.03 s, default 0.03 s, die 0.25 s, off 0.03 s, off2on 0.10 s, on 0.03 s, on2off 0.10 s
   on_pedestal.pwk: 6 triangles, 0.70 x 0.70 x 0.00 m, ground 7 6 triangles
   placeables.2da: 231 rows
     row 229, new: Label Amphora, ModelName amphora

@@ -18,7 +18,7 @@ import flooding  # noqa: E402  the shelf knows where it stands
 
 def world():
     """The small game with the sheets of water that the real one has among its things"""
-    small = test_smallgame.world()
+    small = test_smallgame.with_lids()  # a pearl on a pedestal can be taken, and that is heard
     return small.with_files({f"{code}{n}x{n}.utp": small.files["plc_barrel.utp"] for code in flooding.CODES.values() for n in flooding.SIDES})
 
 
