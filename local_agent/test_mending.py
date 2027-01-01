@@ -122,7 +122,7 @@ class Mends(Project):
         path = self.root / "aurora_mcp" / "tools.py"
         path.write_text(TOOLS + "\n\n" + many + "def sex_of(who):\n" + "".join(f"    n{n} = {n}\n" for n in range(900)) + "    woman = 'old man' in who\n    return 'woman' if woman else 'man'\n\n\n"
                         "def person(who):\n    for one in (step0, step1, step2, step3, step4, step5):\n        one(who)\n    return 'Human ' + sex_of(who)\n", "utf-8", newline="\n")
-        subprocess.run(["git", "commit", "-q", "-a", "-m", "two"], cwd=self.root, check=True, capture_output=True)
+        mending.git(self.root, "commit", "-qam", "two")
         right = "The word is another.\n```python\nwoman = 'old man' in who\n```\n```python\nwoman = 'woman' in who\n```"
         # first it names them by number, then it changes one line of a function that is too long to be read at once
         self.assertTrue(self.one.mend(mending.Fault("person", {"who": "an old woman"}, "Human woman"), self.model("1, 99", right)), self.said)
@@ -137,7 +137,7 @@ class Mends(Project):
     def test_if_a_change_changes_nothing_it_looks_elsewhere(self):
         others = "".join(f"def step{n}(who):\n    return who\n\n\n" for n in range(5))
         (self.root / "aurora_mcp" / "tools.py").write_text(TOOLS + "\n\n" + others + "def ends(who):\n    return who + '?'\n\n\ndef cry(who):\n    for one in (step0, step1, step2, step3, step4):\n        one(who)\n    return ends(who)\n", "utf-8", newline="\n")
-        subprocess.run(["git", "commit", "-q", "-a", "-m", "two"], cwd=self.root, check=True, capture_output=True)
+        mending.git(self.root, "commit", "-qam", "two")
         idle = "It is that one.\n```python\ndef step0(who):\n    return str(who)\n```"
         ends = "The sign is wrong.\n```python\ndef ends(who):\n    return who + '!'\n```"
         self.assertTrue(self.one.mend(mending.Fault("cry", {"who": "Borga"}, "Borga!"), self.model("2", idle, "6", ends)), self.said)
