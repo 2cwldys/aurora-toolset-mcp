@@ -11,7 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
-| 719 | 2026-12-31 | [A server can run with Anvil, for plugins in C#](0719-a-server-can-run-with-anvil-for-plugins-in-c.md) |
+| 720 | 2026-12-31 | [A server can run with Anvil, for plugins in C#](0720-a-server-can-run-with-anvil-for-plugins-in-c.md) |
+| 719 | 2026-12-31 | [The wiki's web page is published with GitHub's newest building blocks](0719-the-wiki-s-web-page-is-published-with-github-s-new.md) |
 | 718 | 2026-12-31 | [The rats are in the cellar, and not beside the cook](0718-the-rats-are-in-the-cellar-and-not-beside-the-cook.md) |
 | 717 | 2026-12-31 | [A lever that opens a door is tried on the door as it stands](0717-a-lever-that-opens-a-door-is-tried-on-the-door-as.md) |
 | 716 | 2026-12-31 | [The node toolset has checks of its own, and its badge is live](0716-the-node-toolset-has-checks-of-its-own-and-its-bad.md) |
