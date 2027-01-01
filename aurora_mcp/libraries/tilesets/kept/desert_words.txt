@@ -7,6 +7,7 @@ call: place(area="Dunes", things=[{"kind": "building", "what": "Well", "x": 1, "
 call: preview(area="Dunes")
 shows: rooms shelf.PLANNERS, tilesets make_tileset, tilesets use_tileset
 accepted: after update 728, 2027-01-01, f56a29e4: the first one
+accepted: after update 733, 2027-01-01, 6b34cd4b: cacti grow in a desert and bushes in a meadow now
 ---
 said 1
   - Made red_desert (tileset ztf01), HOME/nwntilemaker/export/red_desert.hak
@@ -14,6 +15,7 @@ said 1
   - Walls: red rock (ttd01_cliff02)
   - Road, 4 m wide: dried mud (ttd01_driedmud01)
   - Well, 1 x 1 tiles: stone (tcm02_wall03), roof shingles (tcm02_roof04)
+  - Cacti, 3 on a tile
   - Sandstone Boulders, 3 on a tile
   - Dead Trees
   - LEFT OUT: whale: nobody here knows a shape for it
@@ -25,14 +27,15 @@ said 1
   - art/well.glb: LOOK: base: only 13 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
   - art/well.glb: LOOK: beam: only 12 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
   - art/well.glb: LOOK: roof: only 8 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
-  - art/life2.glb: Repaired: 89 small holes closed. 13 triangles seen from both sides got a back, for one looks in at (0.0, -0.2, 4.3), (-0.1, 0.0, 2.1), (-0.1, -0.1, 3.4).
+  - art/life1.glb: Repaired: 9 small holes closed.
+  - art/life3.glb: Repaired: 89 small holes closed. 13 triangles seen from both sides got a back, for one looks in at (0.0, -0.2, 4.3), (-0.1, 0.0, 2.1), (-0.1, -0.1, 3.4).
   - ok ztf01_red_desert (1 checks)
   - Look at the pictures, then use_tileset('red_desert').
   picture: 1232 x 660
-    | #b37145 #73503d #523a2c #b37246
-    | #986341 #64483b #49362c #986441
-    | #957254 #1c1f28 #1c1f28 #1c1f28
-    | #80644d #1c1f28 #1c1f28 #1c1f28
+    | #b47046 #754f3f #53392e #b47146
+    | #9a6341 #66473c #4a352d #996341
+    | #957355 #1c1f28 #1c1f28 #1c1f28
+    | #80654d #1c1f28 #1c1f28 #1c1f28
   picture: 320 x 200
     | #97826f #97826f #97826f #97826f
     | #97826f #97826f #97826f #97826f
@@ -65,18 +68,19 @@ module
   module.ifo: Mod_Entry_Area dunes, Mod_Entry_Dir_X -0.71, Mod_Entry_Dir_Y 0.71, Mod_Entry_X 20.00, Mod_Entry_Y 20.00
     Mod_HakList: red_desert
 hak red_desert
-  ztf01.set: 4 tiles, outside, step 5.00
+  ztf01.set: 5 tiles, outside, step 5.00
     terrains: Floor
-    buildings: Well 1 x 1, Sandstone Boulders 1 x 1, Dead Trees 1 x 1
+    buildings: Well 1 x 1, Cacti 1 x 1, Sandstone Boulders 1 x 1, Dead Trees 1 x 1
   ztf01_0.mdl: 200 triangles, 10.00 x 10.00 x 0.00 m
     pictures: ztf01_floor 200 triangles
   ztf01_0.wok: 200 triangles, 10.00 x 10.00 x 0.00 m, ground 0 200 triangles
-  ztf01_1.mdl and its like: 3 files, 210 triangles
+  ztf01_1.mdl and its like: 4 files, 210 triangles
     pictures: ztf01_floor 200 triangles, ztf01_wall 10 triangles
-    each: 1 10.00 x 10.00 x 3.20 m, 2 10.00 x 10.00 x 1.30 m, 3 10.00 x 10.00 x 6.31 m
+    each: 1 10.00 x 10.00 x 3.20 m, 2 10.00 x 10.00 x 2.86 m, 3 10.00 x 10.00 x 1.30 m, 4 10.00 x 10.00 x 6.31 m
   ztf01_1.wok: 200 triangles, 10.00 x 10.00 x 0.00 m, ground 0 192 triangles, ground 1 8 triangles
-  ztf01_2.wok: 200 triangles, 10.00 x 10.00 x 0.00 m, ground 0 116 triangles, ground 1 84 triangles
-  ztf01_3.wok: 200 triangles, 10.00 x 10.00 x 0.00 m, ground 0 128 triangles, ground 1 72 triangles
+  ztf01_2.wok: 200 triangles, 10.00 x 10.00 x 0.00 m, ground 0 140 triangles, ground 1 60 triangles
+  ztf01_3.wok: 200 triangles, 10.00 x 10.00 x 0.00 m, ground 0 116 triangles, ground 1 84 triangles
+  ztf01_4.wok: 200 triangles, 10.00 x 10.00 x 0.00 m, ground 0 128 triangles, ground 1 72 triangles
   ztf01_floor.tga: 32 x 32
     | #cda167 #d09c6e #d2a166 #c99f64
     | #c4a45e #c9a264 #cfa168 #cda165
@@ -88,7 +92,7 @@ hak red_desert
     | #9f806d #967e6f #997f6f #987f69
     | #9f856f #91886e #95816e #9c806c
   ztf01palstd.itp
-    Features: Dead Trees, Sandstone Boulders, Well
+    Features: Cacti, Dead Trees, Sandstone Boulders, Well
     Terrain: Floor
 page
   Dunes

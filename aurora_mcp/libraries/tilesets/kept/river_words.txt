@@ -3,6 +3,7 @@ world: test_landwords.world
 call: make_tileset(design="a meadow village by a river, a road of cobbles, banks of sand and a wooden bridge, called Riverford")
 shows: tilesets make_tileset
 accepted: after update 731, 2027-01-01, 67ff0081: the first one
+accepted: after update 733, 2027-01-01, 533e359b: cacti grow in a desert and bushes in a meadow now
 ---
 said 1
   - Made riverford (tileset ztf01), HOME/nwntilemaker/export/riverford.hak
@@ -14,6 +15,7 @@ said 1
   - Barn, 2 x 1 tiles: plaster (tcm02_wall02), roof shingles (tcm02_roof04)
   - House, 1 x 1 tiles: plaster (tcm02_wall02), roof shingles (tcm02_roof04)
   - Trees
+  - Bushes, 3 on a tile
   - Boulders, 3 on a tile
   - textures.floor, from HOME/data/temp/from_words/floor.png: its edges were joined, LOOK: it has only 32 x 32 dots, so it will look blurred
   - textures.wall, from HOME/data/temp/from_words/wall.png: made 256 x 256, for it goes on already, LOOK: it has only 64 x 64 dots, so it will look blurred
@@ -35,6 +37,7 @@ said 1
   - art/house.glb: LOOK: beam: only 12 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
   - art/house.glb: LOOK: roof: only 8 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
   - art/life3.glb: Repaired: 29 small holes closed. 952 corners without a direction for the light, or with a wrong one, got a new one.
+  - art/life4.glb: Repaired: 28 small holes closed. 840 corners without a direction for the light, or with a wrong one, got a new one.
   - ok ztf01_riverford (1 checks)
   - Look at the pictures, then use_tileset('riverford').
   picture: 1232 x 660
