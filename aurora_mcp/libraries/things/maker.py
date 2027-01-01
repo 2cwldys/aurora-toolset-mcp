@@ -52,7 +52,7 @@ LARGER = {"tiny": 0.45, "miniature": 0.4, "small": 0.7, "little": 0.7, "medium":
 LONGER = {"tall": (2, 1.35), "high": (2, 1.35), "low": (2, 0.65), "short": (2, 0.65), "wide": (0, 1.4), "broad": (0, 1.4), "long": (0, 1.5), "narrow": (0, 0.65), "slim": (0, 0.7), "slender": (0, 0.7),
           "deep": (1, 1.4), "flat": (2, 0.5)}
 FINE = {"fine": 0.6, "tight": 0.6, "dense": 0.6, "small": 0.65, "thin": 0.65, "narrow": 0.65, "tiny": 0.45, "large": 1.5, "big": 1.5, "wide": 1.4, "coarse": 1.6, "thick": 1.3, "huge": 2.0}
-GROWN = {name for name, shape in recipes.SHAPES.items() if shape.build.__module__ == "grown"}  # trees and hedges: whose color is that of their leaves
+GROWN = {name for name, shape in recipes.SHAPES.items() if shape.build.__module__ in ("grown", "greens")}  # trees and hedges: whose color is that of their leaves
 VARIANTS = (*((tree, words_, new) for tree in ("tree", "birch tree", "apple tree") for words_, new in ((r"\b(dead|bare|leafless|withered|burnt|charred)\b|\b(without|no) leaves\b", "bare tree"), (r"\b(autumn(al)?|fall)\b", "autumn tree"),
                                                                                                       (r"\b(in (full )?bloom|blooming|blossom(s|ing)?|flowering)\b", "blossom tree"))), ("table", r"\bround\b", "round table"), ("pillar", r"\b(broken|ruined|fallen|toppled|crumbling)\b", "broken pillar"), ("cylinder", r"\bbox\b", "cylinder"),
             ("box", r"\blid(ded)?\b|\b(that|it|can|which) (can )?opens?\b|\bopen(able|ing)\b", "lidded box"), ("crate", r"\blid(ded)?\b|\b(that|it|can|which) (can )?opens?\b|\bopen(able|ing)\b", "lidded box"),

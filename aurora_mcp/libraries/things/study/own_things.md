@@ -57,7 +57,7 @@ A good sentence says what it is, what it is made of, and what is special about i
 | For a story | star chart, roasted chestnuts, bag of chestnuts, mittens, pearl, roasting spit |
 | Small things for a table | coin stacks, playing cards, dice |
 | Work | anvil, ladder, wheel, lever, bell, target, cage, pickaxe, shovel |
-| What grows | tree (an oak), birch tree, willow tree, apple tree, fir tree, blossom tree, autumn tree, bare tree, hedge |
+| What grows | tree (an oak), birch tree, willow tree, apple tree, fir tree, blossom tree, autumn tree, bare tree, palm tree, bamboo, hedge, bush, cactus, fern, reeds, tall grass, wheat, flowers |
 | Nature and magic | boulder, water lilies, ore, stalagmite, mushroom, log pile, hay bale, haystack, heap, crystal, gem, orb, portal, book |
 
 Anything else can be put together from these, or from plain bodies such as a cylinder, a dome or a ring.
@@ -84,6 +84,12 @@ For a schoolhouse, or the study of somebody who hunts: *"a blackboard"*, *"a stu
 </div>
 
 For a village green: *"a market cross"*, *"a hedge with white flowers"*, *"an apple tree"*, *"a cherry tree in bloom"*, *"an oak"*. There are birches, willows, firs, trees in autumn and bare ones as well, and people walk beneath their leaves and around their trunks.
+
+<div align="center">
+<img src="../../../../docs/images/things_plants.webp" alt="Twelve plants side by side: a palm tree, a cactus with two arms, a bush, a rose bush with red flowers, a fern, reeds with brown cattails, tall grass, golden wheat, orange, yellow and blue flowers, and bamboo" width="100%">
+</div>
+
+For a garden, a pond or a desert: *"a palm tree"*, *"a cactus"*, *"a rose bush with red flowers"*, *"reeds at the pond"*, *"ripe wheat"*, *"blue flowers"*, *"bamboo"*. Reeds, grass, wheat, ferns and flowers are in nobody's way: people walk through them.
 
 <div align="center">
 <img src="../../../../docs/images/things_hall.webp" alt="A hall with a plank floor: a man with white hair in black stands at the keys of a large organ with silver pipes, before him a dark blue chart of the stars on a stand, a golden idol with green eyes, and three people at a grand piano" width="100%">

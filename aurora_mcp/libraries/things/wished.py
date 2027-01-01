@@ -39,7 +39,9 @@ WORN = re.compile(r"\b(?:robes?|cloaks?|coats?|capes?|dress(?:es)?|gowns?|tunics
 REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over|above|around|to|through|from)\s+(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:[\w-]+\s+)?$", re.I)
 
 
-GROWN = re.compile(r"(?<!shoe )(?<!coat )(?:trees?|bush(?:es)?)$", re.I)  # there is no shape for them, but the game has some
+GROWN = re.compile(r"(?<!shoe )(?<!coat )(?:trees?|bush(?:es)?)$", re.I)  # the game has some, and they are looked for first
+IN_A_VASE = re.compile(r"\b(?:vases?|(?:flower ?)?pots?|jars?|bowls?|baskets?|urns?|planters?|tubs?)\s+(?:(?:full|filled)\s+)?(?:with|of)\s+(?:[\w-]+\s+){0,2}$", re.I)  # what grows there stands on no ground of its own
+BLOOMS = re.compile(r"(?:flowers?|roses|daisies|poppies|violets|lilacs|blossoms|ferns?|reeds?|rushes|wheat|grass)$", re.I)
 
 
 TICKS = re.compile(rf"(?<![\w'’-])(?P<what>(?:{demands.FIRST}\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|to|the|an?)\b)[a-z][\w'’-]*\s+){{0,2}}clocks?)\s+(?:(?:is|are)\s+)?(?:\w+ly\s+)?(?:tick(?:s|ing)?|chim(?:es?|ing))\b(?:\s+(?:\w+ly|away))?"
@@ -84,7 +86,7 @@ def made(words, wish, end):
     words = re.sub(r"\b(clocks?)$", r"mantel \1", words, flags=re.I) if at else words  # the other one is as tall as a man
     where = f' {at["at"][0].lower()}{at["at"][1:]}' if at else f" {laid[0][0].lower()}{laid[0][1:]}" if laid else ""
     how = f'make_thing(what="{words}{" " + trimmed["with"] if trimmed else ""}{where}", area="AREA")'
-    return f'furnish(area="AREA", what="{words}{where}")\n{how}' if GROWN.search(words) and kind_of_tree(words) in ("", "tree", "bare tree") else how  # an apple tree is none of the game's own
+    return f'furnish(area="AREA", what="{words}{where}")\n{how}' if GROWN.search(words) and kind_of_tree(words) in ("", "tree", "bare tree", "bush") else how  # an apple tree is none of the game's own
 
 
 def hears(wish, so_far=()):
@@ -93,6 +95,8 @@ def hears(wish, so_far=()):
     for hit in SAID.finditer(wish):
         if re.search(r"\b(?:one|he|she|it|who|that|and)\s+$", wish[:hit.start()], re.I) and hit[0].lower().endswith("s") and re.match(r"\s+(?:the|an?|his|her|their|some|coal|earth|sand|snow|dirt|dung|wood|grain|wheat|ore|gravel)\b", wish[hit.end():], re.I):
             continue  # "one shovels coal" has a shovel in no other way than in their hands
+        if BLOOMS.search(hit[0]) and IN_A_VASE.search(wish[:hit.start()]):
+            continue
         start, end = demands.whole(wish, hit.start()), naming.made_of_it(wish, *hit.span()) or hit.end()  # "a stone quern" is no stone, "a hay cart" no hay
         if end > hit.end() and is_built(wish[start:end]):  # whoever builds "a stone hut" hears it
             continue
@@ -163,6 +167,8 @@ def listed(wish, taken, so_far):
             if not (hit := PIECE.match(part)):
                 continue
             words, a = hit["what"], start + hit.start("what")
+            if BLOOMS.search(words) and IN_A_VASE.search(wish[:a]):
+                continue
             many = re.match(rf"{demands.FIRST}\s", words, re.I)
             if (many or re.search(r"[^s]s$", words)) and len(words.split()) > bool(many) and not NO_THING.search(words) and not DOES.search(words) and not no_thing(words, plain) and not re.match(r"(?:the|his|her|their|its|my|our|both|another|one)\b", words, re.I) and all(a + len(words) <= x or a >= y for x, y in taken):
                 taken = [*taken, (a, a + len(words))]
@@ -171,7 +177,7 @@ def listed(wish, taken, so_far):
     return out
 
 
-TREES = re.compile("|".join(shape.words.pattern for name, shape in recipes.SHAPES.items() if shape.build.__module__ == "grown" and "tree" in name), re.I)
+TREES = re.compile("|".join([*(shape.words.pattern for name, shape in recipes.SHAPES.items() if shape.build.__module__ in ("grown", "greens") and "tree" in name), r"\b(?:berry|rose|thorn|holly|lilac|raspberry|blackberry|blueberry) ?bush(?:es)?\b"]), re.I)
 A_FEW = rf"(?!the\b)(?:an?|one|another|some|several|a (?:few|couple of|pair of)|{demands.NUMBER.pattern})"
 STANDS_THERE = re.compile(r"(?:^|[.,;:!?\n]|\b(?:and|with|has|have|is|are|stands?|grows?|rises?|(?<=[a-z] )between))\s*$", re.I)  # not "plants a tree", "under a tree" or "a carving of a tree"
 WOOD = 12  # more of them are one, for villages, too (homes.FEW_TREES)
@@ -585,7 +591,7 @@ BOAT = re.compile(r"\b(?:boats?|ships?|rowboats?|dingh(?:y|ies)|canoes?)$", re.I
 
 def kind_of_tree(words):
     """The name of its shape, or "" for a bush. "An apple tree" holds the words of "a tree", too"""
-    return max(((len(hit[0]), name) for name, shape in recipes.SHAPES.items() if shape.build.__module__ == "grown" and (hit := shape.words.search(words))), default=(0, ""))[1]
+    return max(((len(hit[0]), name) for name, shape in recipes.SHAPES.items() if shape.build.__module__ in ("grown", "greens") and (hit := shape.words.search(words))), default=(0, ""))[1]
 
 
 def lit(entry, haks):

@@ -126,22 +126,23 @@ LANDS = (
     Land(r"lava caves?|volcanic caves?|infernal halls?", True, "obsidian", "obsidian", "lava", "obsidian", "slate", life=("stalagmites",)),
     Land(r"caves?|caverns?|mines?|mine shafts?|underdark|drow|grottos?|lairs?|tunnels?|warrens?", True, "gravel", "rock", "dirt", "stone", "slate", life=("stalagmites", "mushrooms")),
     Land(r"snow(?:y|ed|bound)?|winter(?:y|ly)?|wintry|frozen|arctic|polar|ic[ey]|frost(?:y|bitten)?|tundra|glaci\w+", False, "snow", "snowy rock", "trampled snow", "dark stone", "snow covered", life=("fir trees", "boulders")),
-    Land(r"deserts?|dunes?|oas[ie]s|arid|sandy|sand|sands", False, "sand", "red rock", "dried mud", "adobe", "flat", "light", life=("sandstone boulders", "dead trees")),
-    Land(r"canyons?|badlands?|savannahs?|steppes?|prairies?", False, "dried mud", "red rock", "dirt", "adobe", "flat", "light", life=("sandstone boulders", "dead trees")),
+    Land(r"oas[ie]s", False, "sand", "red rock", "dried mud", "adobe", "flat", "light", life=("palm trees", "sandstone boulders")),
+    Land(r"deserts?|dunes?|arid|sandy|sand|sands", False, "sand", "red rock", "dried mud", "adobe", "flat", "light", life=("cacti", "sandstone boulders", "dead trees")),
+    Land(r"canyons?|badlands?|savannahs?|steppes?|prairies?", False, "dried mud", "red rock", "dirt", "adobe", "flat", "light", life=("tall grass", "sandstone boulders", "dead trees")),
     Land(r"volcan\w+|lava|hell(?:ish)?|infernal|abyss(?:al)?|ash(?:en|y|es)?|burnt|scorched|nine hells", False, "ash", "obsidian", "gravel", "obsidian", "slate", life=("burnt trees", "black boulders")),
-    Land(r"swamps?|swampy|bogs?|marsh(?:es|y|lands?)?|moors?|fens?|mires?", False, "mud", "mossy rock", "gravel", "planks", "reed", life=("willow trees", "dead trees")),
-    Land(r"jungles?|tropic(?:al|s)?|islands?|beach(?:es)?|coral|lagoons?", False, "lush grass", "rock", "sand", "planks", "palm leaves", "light", life=("trees", "boulders")),
+    Land(r"swamps?|swampy|bogs?|marsh(?:es|y|lands?)?|moors?|fens?|mires?", False, "mud", "mossy rock", "gravel", "planks", "reed", life=("willow trees", "reeds", "dead trees")),
+    Land(r"jungles?|tropic(?:al|s)?|islands?|beach(?:es)?|coral|lagoons?", False, "lush grass", "rock", "sand", "planks", "palm leaves", "light", life=("palm trees", "ferns", "boulders")),
     Land(r"undead|cursed|haunted|blight(?:ed)?|dead|grave ?yards?|cemeter(?:y|ies)|necropolis|shadow\w*", False, "ash", "dark stone", "gravel", "dark stone", "slate", "gray", life=("dead trees", "gravestones")),
     Land(r"alien|crystal(?:line)?|astral|otherworldly|dream\w*", False, "crystal", "crystal", "marble", "crystal", "copper", life=("purple crystals", "giant mushrooms")),
-    Land(r"forests?|woods?|woodlands?|groves?|fey|elven|elvish|druid\w*|glades?", False, "forest floor", "mossy rock", "dirt", "planks", "shingles", life=("trees", "tree stumps", "boulders")),
+    Land(r"forests?|woods?|woodlands?|groves?|fey|elven|elvish|druid\w*|glades?", False, "forest floor", "mossy rock", "dirt", "planks", "shingles", life=("trees", "ferns", "tree stumps", "boulders")),
     Land(r"mountains?|highlands?|alpine|hills?|hilly|dwar(?:f|ven|ves)|peaks?", False, "grass", "rock", "gravel", "stone", "slate", life=("fir trees", "boulders")),
     Land(r"cit(?:y|ies)|metropolis|harbou?rs?|ports?|castles?|citadels?|fortress(?:es)?|ruins?|ruined", False, "slabs", "stone", "cobbles", "plaster", "tiles", life=("trees",)),
-    Land(r"", False, "grass", "stone", "dirt", "plaster", "shingles", life=("trees", "boulders")),
+    Land(r"", False, "grass", "stone", "dirt", "plaster", "shingles", life=("trees", "bushes", "boulders")),
 )
 INSIDE = re.compile(r"\b(?:interiors?|inside|indoors?|underground|corridors?|rooms?|halls?(?! of fame))\b", re.I)
 OUTSIDE = re.compile(r"\b(?:outside|outdoors?|open[- ]air|landscapes?|countryside|exteriors?|villages?|towns?|cit(?:y|ies)|wilderness|under the (?:open )?sky)\b", re.I)
 # Places that have buildings although nobody names one
-LIVED = ((r"villages?|hamlets?|settlements?|farm ?lands?", ("House", "Barn", "Well")), (r"towns?|cit(?:y|ies)|harbou?rs?|ports?", ("House", "Inn", "Tower", "Well")),
+LIVED = ((r"villages?|hamlets?|settlements?|farm ?lands?|farms?|farmsteads?", ("House", "Barn", "Well")), (r"towns?|cit(?:y|ies)|harbou?rs?|ports?", ("House", "Inn", "Tower", "Well")),
          (r"ruins|ruined (?:cit(?:y|ies)|towns?|temples?)|lost cit(?:y|ies)", ("Ruin", "Columns")), (r"camps?|encampments?", ("Tent",)))
 
 ROADS = re.compile(r"\b(?:(?P<wide>wide|broad|narrow|small) )?(?P<made>(?:[\w-]+ ){0,3}?)(?P<what>roads?|streets?|paths?|trails?|tracks?|lanes?|walkways?|footpaths?)\b", re.I)
@@ -157,6 +158,7 @@ FROZEN = re.compile(r"\b(?:frozen|ice-covered|iced|icy)\b", re.I)  # one walks o
 BANK = re.compile(r"\b(?:river ?)?(?:banks?|shores?|shorelines?)\b(?! of (?:the|a)\b)", re.I)
 BRIDGE = re.compile(r"\b(?:foot)?bridges?\b", re.I)
 GREENS = re.compile(r"\b(?P<what>plazas?|squares?|market ?places?|courtyards?|patch(?:es)?|fields?|clearings?|lawns?|terraces?)\b", re.I)
+GRAIN = re.compile(r"\b(?:wheat|barley|rye|grain|corn)[ -]?fields?\b|\bfields? (?:of|with|full of) (?:\w+ )?(?:wheat|barley|rye|grain|corn)\b", re.I)
 HEIGHTS = re.compile(r"\b(?:cliffs?|heights|hills?|hilly|stairs|steep|plateaus?|raised ground|different levels|several levels|ledges?)\b", re.I)
 WALL = re.compile(r"\b(?:walls?|walled|cliffs?|rock faces?)\b", re.I)
 FLOOR = re.compile(r"\b(?:floors?|ground|soil|covered (?:in|with)|floored)\b", re.I)
@@ -174,7 +176,7 @@ HIGH = re.compile(r"\b(\d+(?:[.,]\d+)?) ?(?:m|meters?|metres?)[- ](?:high|tall)\
 FILE = re.compile(r"[\w ()-]*[\w()-]\.(?:png|jpe?g|webp|bmp|tga)\b", re.I)
 NAMED = re.compile(r"""\b(?:called|named)\s+(?:"([^"]{1,40})"|'([^']{1,40})'|((?:[A-Z][\w'-]*)(?: (?:of|the|and|[A-Z][\w'-]*))*))""")
 SAID = re.compile(r"^\s*(?:please\s+)?(?:(?:can|could) you\s+)?(?:make|create|build|design|generate|give)?\s*(?:me|us)?\s*(?:an?|the|my)?\s*(?:(?:whole|new|own|custom|complete)\s+)*tile ?sets?\s*(?:of|for|from|with|that (?:is|shows)|:|,)?\s*", re.I)
-PLANTS = re.compile(r"\b(?:(?!of\b|and\b|with\b|the\b|an?\b)[\w-]+ ){0,2}(?:trees?|firs?|birch(?:es)?|willows?|mushrooms?|crystals?|boulders?|stalagmites?|stumps?|grave ?stones?|tomb ?stones?|hedges?|statues?)\b", re.I)
+PLANTS = re.compile(r"\b(?:(?!of\b|and\b|with\b|the\b|an?\b)[\w-]+ ){0,2}(?:trees?|firs?|birch(?:es)?|willows?|mushrooms?|crystals?|boulders?|stalagmites?|stumps?|grave ?stones?|tomb ?stones?|hedges?|statues?|palms?(?! lea)|cact(?:us|uses|i)|bush(?:es)?|shrubs?|ferns?|cattails|bamboo|flowers|tall grass|wheat(?! fields?))\b", re.I)
 GROUP, FULL = 3, 5000  # so many of them stand together on a tile, unless they have more triangles than this
 # How somebody asks for a tileset that isn't there yet. Whoever wants Rural with other grass asks for a change, see tilemix.py
 ASKED = r"\b(?:new|whole|complete|custom)\s+(?:[\w-]+\s+){0,2}tile ?sets?\b|\b(?:make|create|build|design|generate)\s+(?:me\s+|us\s+)?(?:an?|my)\s+(?:[\w-]+\s+){0,2}tile ?sets?\b|\btile ?sets? of (?:my|our|its|their) own\b"
@@ -358,6 +360,9 @@ def words_of(text):
             words = {"own": ROADS.sub(lambda m: m["made"] or " ", piece)}
             roads.append((what, words, wide))
             before = words, "own"
+        elif n and GRAIN.search(piece):
+            things.append("wheat")
+            before = None
         elif (green := GREENS.search(piece)) and not form and n:
             words = {"own": GREENS.sub(" ", piece)}
             what, stuff = single(green["what"]).capitalize(), found(GROUNDS, words["own"])
@@ -559,30 +564,41 @@ def design_of(text, folder, home, haks=()):
 
 
 def planted(words, path):
-    """Trees, rocks or a statue as something of the tileset: one, or a loose group of one that is turned and a little larger or smaller -> (its name, where nobody walks, how many). ValueError: there is no such shape"""
+    """Trees, rocks or a statue as something of the tileset: one, or a loose group of one that is turned and a little larger or smaller, and of what is low as much as covers the tile -> (its name, where nobody walks, how many). ValueError: there is no such shape"""
     words = re.sub(r"^(?:(?:an?|the|some|many|few|of|old|with)(?: |$))+", "", words.strip(), flags=re.I)
     shapes, _, _, told, _ = maker.made(words, code="life", seed=7)
     shape = told[0][1]
-    low, high = glb.box(shapes)
-    half = max(abs(v) for v in (*low[:2], *high[:2]))
+    least, high = glb.box(shapes)
+    half = max(abs(v) for v in (*least[:2], *high[:2]))
     if half > 4.9:
         shapes = [part.moved(lambda p: tuple(c * 4.6 / half for c in p)) for part in shapes]
         half = 4.6
     far = 4.5 - 1.1 * half
-    many = min(GROUP, max(1, FULL // sum(len(part.faces) for part in shapes))) if far > 1.2 and re.search(r"(?<!s)s$", words.split(" of ")[0]) else 1
-    low, high = glb.box([part for part in shapes])
-    foot = 0.9 if shape and shape.name in maker.GROWN and shape.name != "hedge" else 0.85 * max(high[0] - low[0], high[1] - low[1])
+    many = min(GROUP, max(1, FULL // sum(len(part.faces) for part in shapes))) if far > 1.2 and re.search(r"(?:(?<!s)s|cacti)$", words.split(" of ")[0]) else 1
+    least, high = glb.box(shapes)
+    foot = 0.9 if shape and shape.name in maker.GROWN and shape.name != "hedge" else 0.85 * max(high[0] - least[0], high[1] - least[1])
     parts, blocks = [], []
+    low = shape is not None and shape.name in maker.GROWN and not shape.solid  # people walk through it
+    row, most = 0, max(1, FULL // sum(len(part.faces) for part in shapes))
+    if low and shape.name == "wheat":  # a whole field
+        row = min(round(8.8 / (high[0] - least[0])), math.isqrt(most))
+    if low:
+        many = row * row or min(9, most)
     for n in range(many):
-        angle, size = math.radians(70 + 120 * n), (1.0, 0.82, 1.1)[n] if many > 1 else 1.0
+        angle, size = math.radians(70 + 120 * n), (1.0, 0.82, 1.1)[n % 3] if many > 1 else 1.0
         x, y = (min(far, 2.9) * math.cos(angle), min(far, 2.9) * math.sin(angle)) if many > 1 else (0.0, 0.0)
         c, s = math.cos(2.4 * n), math.sin(2.4 * n)
+        if row:
+            x, y, size, (c, s) = (n % row + 0.5) * 8.8 / row - 4.4, (n // row + 0.5) * 8.8 / row - 4.4, 1.0, ((1, 0), (0, 1), (-1, 0), (0, -1))[n * 7 // 3 % 4]
+        elif low and many > 1:
+            x, y = 3.8 * math.sqrt((n + 0.3) / many) * math.cos(2.39996 * n), 3.8 * math.sqrt((n + 0.3) / many) * math.sin(2.39996 * n)
         turn = lambda p, c=c, s=s: (c * p[0] - s * p[1], s * p[0] + c * p[1], p[2])
         for part in shapes:
             new = part.moved(lambda p, x=x, y=y, size=size, turn=turn: (x + size * turn(p)[0], y + size * turn(p)[1], size * p[2]), turn)
             new.name = f"{part.name or 'thing'}{n}"
             parts.append(new)
-        blocks.append({"shape": "blocker", "x": round(x, 2), "y": round(y, 2), "width": round(max(0.4, foot * size), 2), "depth": round(max(0.4, foot * size), 2)})
+        if not low:
+            blocks.append({"shape": "blocker", "x": round(x, 2), "y": round(y, 2), "width": round(max(0.4, foot * size), 2), "depth": round(max(0.4, foot * size), 2)})
     glb.write(path, parts)
     return " ".join(re.sub(r"[^A-Za-z0-9 _-]", "", words).split()).title()[:32], blocks, many
 

@@ -286,7 +286,7 @@ def throne(b, w, d, h):
         b.turned([(0.05 * w, 0), (0.05 * w, 0.02 * h), (0.02 * w, 0.03 * h), (0.055 * w, 0.055 * h), (0, 0.1 * h)], b.trim, (s * w * 0.44, d * 0.43, 0.765 * h), sides=8)
 
 
-@shape("bed", "beds?|bunks?|cots?", (1.2, 2.2, 1.0), "oak", "", "planks", "furniture", top=0.55, free=True)
+@shape("bed", r"(?<!flower )(?<!rose )(?<!river )(?<!garden )(?:beds?|bunks?|cots?)", (1.2, 2.2, 1.0), "oak", "", "planks", "furniture", top=0.55, free=True)
 def bed(b, w, d, h):
     post, low = 0.09, 0.3 * h
     for x, y in corners(w - post, d - post):
@@ -1443,6 +1443,7 @@ GROUPS = ("containers", "furniture", "structures", "light", "vessels", "signs", 
 
 import festive  # noqa: E402,F401  more of them, which are built with what stands above
 import grown  # noqa: E402,F401  trees and hedges
+import greens  # noqa: E402,F401  bushes, reeds, palms and what else grows
 import handy  # noqa: E402,F401  and these
 import stately  # noqa: E402,F401  a piano, an organ, an idol, a grindstone, a market cross
 import statues  # noqa: E402,F401  a knight, a king, a queen, women, an angel and a lion on pedestals

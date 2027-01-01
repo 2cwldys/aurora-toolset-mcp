@@ -18,6 +18,7 @@ shelf.load()
 import gamepictures  # noqa: E402
 import glb  # noqa: E402
 import landwords  # noqa: E402
+import maker  # noqa: E402
 import masonry  # noqa: E402
 from PIL import Image, ImageStat  # noqa: E402
 
@@ -98,6 +99,11 @@ class Words(unittest.TestCase):
         for text, things in (("a meadow by a river, an inn, oak trees and reeds", ["oak trees", "reeds"]), ("a meadow with an inn, reeds and oak trees", ["reeds", "oak trees"]), ("a swamp with huts of mud and reeds", [])):
             self.assertEqual(landwords.words_of(text).things, things, text)
 
+    def test_a_farm_has_houses_and_wheat_that_stands(self):
+        for text in ("a farm with fields of wheat and a hedge", "farmland with golden wheat fields and a hedge"):
+            wish = landwords.words_of(text)
+            self.assertEqual(([form.name for form, _ in wish.buildings], wish.things, wish.grounds), (["House", "Barn", "Well"], ["wheat", "a hedge"], []), text)
+
     def test_which_liquid_it_is(self):
         for words, land, name, looks in (("river of lava", "", "Lava", "tdm01_lava01"), ("canals of green slime", "a sewer", "Slime", "#"), ("canals", "a sewer", "Water", "tcm02_water01"), ("lake", "a snowy town", "Water", "tts01_water01"),
                                          ("lake", "a meadow", "Water", "ttr01_water01"), ("red lake", "a meadow", "Water", "#"), ("lake of blood", "", "Blood", "#")):
@@ -172,6 +178,33 @@ class Colors(unittest.TestCase):
     def test_stones_stay_as_large_as_in_the_game(self):
         self.assertEqual(landwords.laid(Image.new("RGB", (256, 256)), 2.5).size, (512, 512))
         self.assertEqual(landwords.laid(Image.new("RGB", (512, 512)), 5).size, (512, 512))
+
+
+class Plants(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(mock.patch.object(gamepictures, "opened", drawn))
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory(dir=HOME)))
+
+    def test_trees_stand_in_the_way_and_grass_does_not(self):
+        for words, many, blocks in (("palm trees", 3, 3), ("a palm tree", 1, 1), ("cacti", 3, 3), ("bushes", 3, 3), ("ferns", 9, 0), ("reeds", 7, 0), ("tall grass", 9, 0), ("flowers", 9, 0)):
+            name, its, here = landwords.planted(words, self.folder / "a.glb")
+            self.assertEqual((here, len(its)), (many, blocks), words)
+
+    def test_wheat_covers_the_whole_tile(self):
+        _, blocks, many = landwords.planted("wheat", self.folder / "wheat.glb")
+        low, high = glb.box(glb.read(self.folder / "wheat.glb"))
+        self.assertEqual((blocks, many), ([], 16))
+        for a, b in zip(low[:2], high[:2]):
+            self.assertTrue(-5.0 <= a < -4.0 and 4.0 < b <= 5.0, (low, high))
+
+    def test_each_land_has_its_own(self):
+        """And all of it has a shape"""
+        for land in landwords.LANDS:
+            for words in land.life:
+                maker.understood(words)
+        life = lambda text: next(land.life for land in landwords.LANDS if re.search(rf"\b(?:{land.words})\b", text))
+        self.assertEqual([life(text)[0] for text in ("an oasis in the desert", "a red desert", "a jungle")], ["palm trees", "cacti", "palm trees"])
+        self.assertIn("reeds", life("a swamp"))
 
 
 class Bed(unittest.TestCase):
@@ -275,7 +308,7 @@ class Design(unittest.TestCase):
 
     def test_what_grows_there_comes_by_itself_and_what_is_said_first(self):
         named = lambda text: [one["name"] for one in self.design(text)[0].get("features", ())]
-        self.assertEqual(named("a dark forest"), ["Trees", "Tree Stumps", "Boulders"])
+        self.assertEqual(named("a dark forest"), ["Trees", "Ferns", "Tree Stumps", "Boulders"])
         self.assertEqual(named("a snowy pass with giant mushrooms"), ["Giant Mushrooms", "Fir Trees", "Boulders"])
         self.assertEqual(named("an old crypt"), [])
 

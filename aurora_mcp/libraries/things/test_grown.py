@@ -10,6 +10,8 @@ import test_harness as base  # noqa: E402  (first: it keeps the tests away from 
 
 import demands  # noqa: E402
 import gamepictures  # noqa: E402
+import glb  # noqa: E402
+import greens  # noqa: E402
 import maker  # noqa: E402
 import paper  # noqa: E402
 import test_smallgame  # noqa: E402
@@ -34,9 +36,40 @@ class Grown(base.WithToolset):
                 self.assertEqual(wish.shape, shape)
                 self.assertNotIn("tree", wish.unused)
         self.assertEqual(maker.understood("a wooden bench under an oak").trim, "")
-        for words in ("a tree house", "a palm tree", "a coat tree", "a family tree", "a hedge maze", "a hedge witch"):
+        for words in ("a tree house", "a coat tree", "a family tree", "a hedge maze", "a hedge witch"):
             with self.subTest(words), self.assertRaises(ValueError):
                 maker.understood(words)
+
+    def test_words_become_plants_of_their_kind(self):
+        for words, shape in (("a palm tree", "palm tree"), ("two palms", "palm tree"), ("a date palm 6 m high", "palm tree"), ("a cactus", "cactus"), ("cacti", "cactus"), ("a rose bush with red flowers", "bush"), ("berry bushes", "bush"),
+                             ("a fern", "fern"), ("reeds", "reeds"), ("cattails", "reeds"), ("tall dry grass", "tall grass"), ("grass tufts", "tall grass"), ("ripe wheat", "wheat"), ("blue flowers", "flowers"), ("a flower bed", "flowers"), ("bamboo", "bamboo"),
+                             ("a reed basket", "basket"), ("a hedge with white flowers", "hedge"), ("a rose arch", "flower arch"), ("a bamboo chair", "chair")):
+            with self.subTest(words):
+                self.assertEqual(maker.understood(words).shape, shape)
+
+    def test_plants_stand_on_the_ground_and_are_not_heavy(self):
+        """What grows low has the size that is asked for, and nobody bumps into it"""
+        self.enterContext(paper.opened(test_smallgame.world()))
+        for words in ("a palm tree", "a cactus", "a bush", "a fern", "reeds", "tall grass", "wheat", "flowers", "bamboo"):
+            with self.subTest(words):
+                parts, wish = maker.made(words)[0], maker.understood(words)
+                low, high = glb.box(parts)
+                self.assertAlmostEqual(low[2], 0.0, delta=0.16)
+                self.assertLess(sum(len(part.faces) for part in parts), 6000)
+                for a, b, size in zip(low, high, wish.size):
+                    self.assertLess(b - a, 1.25 * size)
+                self.assertEqual(maker.recipes.SHAPES[wish.shape].solid, words in ("a palm tree", "a cactus", "a bush", "bamboo"))
+
+    def test_flowers_come_in_their_own_color(self):
+        self.assertEqual(len({greens.in_color(words) for words in ("red silk", "blue silk", "white silk", "yellow wax", "pink silk")}), 5)
+        self.assertEqual(greens.in_color(""), greens.in_color("bright red silk"))
+
+    def test_flowers_in_a_vase_are_no_flower_bed(self):
+        heard = lambda wish: [one.words for one in demands.heard(wish) if one.kind == "thing" and not one.about]
+        self.assertNotIn("flowers", heard("a vase with flowers"))
+        self.assertIn("a rose bush", heard("a garden with a rose bush and a well"))
+        self.assertIn("a cactus", heard("a cactus beside the well"))
+        self.assertIn("tall grass", heard("tall grass behind the inn"))
 
     def test_a_hedge_around_a_place_leaves_a_way_in(self):
         """One came in nowhere, or it was a single hedge beside the garden"""

@@ -82,6 +82,12 @@ One sentence makes a whole tileset: its ground, walls, roads, buildings, and wha
 <img src="../../../../docs/images/tiles_lava.webp" alt="A glowing lake of lava in dark rock. A road crosses it on an iron bridge, and a round tower stands behind it" width="80%">
 </div>
 
+> *An oasis in the desert: adobe houses, palm trees, reeds, cacti, a well and a path of cracked mud, called Palm Oasis*
+
+<div align="center">
+<img src="../../../../docs/images/tiles_oasis.webp" alt="A pond in the sand with reeds at its bank, palm trees that throw long shadows, and three cacti in the distance" width="80%">
+</div>
+
 Then paint it into an area like any other ground: *"a river from the west to the east, and the road over it"*. People and monsters walk around it, and over the bridge.
 
 **These buildings are there,** each of whatever you name, such as *"huts of wood with thatched roofs"*:
@@ -98,7 +104,7 @@ Then paint it into an area like any other ground: *"a river from the west to the
 | The bridge over it | *"a bridge of planks"* |
 | The walls, and how high | *"walls of black marble, 5 m high"* |
 | Something that shines on them | *"glowing blue runes"* |
-| What grows or lies there | *"mushrooms, blue crystals and gravestones"* |
+| What grows or lies there | *"mushrooms, blue crystals and gravestones"*, *"palm trees and ferns"*, *"wheat"* for a whole field |
 | Your own picture | *"a floor of cobbles.png"* |
 | Its name | *"called Frostheim"* |
 

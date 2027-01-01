@@ -2,7 +2,7 @@
 
 guide things ~ make_thing("a box: own object; new thing; something the game does not have; own furniture; altar with runes; make a statue; fountain; mystic portal; well
 guide things ~ make_thing("a box: treasure chest with a special look
-guide things ~ A shape: which shapes can be made; table, chair, bed, shelf, barrel, column, gravestone
+guide things ~ A shape: which shapes can be made; table, chair, bed, shelf, barrel, column, gravestone; palm tree; cactus; flowers, bushes and reeds; a field of wheat
 guide things ~ What it is made of: material; wood, stone, marble, gold; made of ice; rusty; mossy
 guide things ~ A pattern: pattern; stripes; carved; grid
 guide things ~ How large: how tall; three meters high; tiny; huge

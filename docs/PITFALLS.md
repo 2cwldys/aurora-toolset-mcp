@@ -1423,6 +1423,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A cactus beside the well" was heard by nobody.** Whatever has no shape isn't a thing for whoever reads a wish, so palms, cacti, tall grass and wheat fell out of it without a word. They have
+  shapes now. And a new shape brings new words: "a vase with flowers" got a flower bed beside it, and "a flower bed" was a bed.
 - **"oak trees and reeds" lost the reeds, and nobody heard of it.** Reeds are a roof, too, so they went to the inn that was said before. What comes after something that grows is no material any more,
   and a tileset that is full says what didn't fit in.
 - **"The Lions and the Wolves fight a war over the fort" put a lion and a wolf into the fort** (`systems/warwords.py: BEFORE`): the names of two sides were only read behind "between". They can stand
