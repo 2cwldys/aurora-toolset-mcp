@@ -207,16 +207,21 @@ class Running(WithFolder):
         self.assertEqual(self.left(), [])
 
     def test_it_is_ended_with_all_it_started(self):
-        program = outside.Program(["bash", "-c", "(sleep 2; touch late) & touch began; sleep 600"], self.home)
+        """What it started beats like a heart, so it can be seen that it ended, however busy the computer is"""
+        program = outside.Program(["bash", "-c", "(for n in $(seq 600); do echo $n >> beats; sleep 0.2; done) & sleep 600"], self.home)
         until = time.time() + 120
-        while not (self.home / "began").exists() and time.time() < until:
+        while not (self.home / "beats").exists() and time.time() < until:
             time.sleep(0.1)
         self.assertIsNone(program.poll())
         program.kill()
         self.assertEqual(self.left(), [])
         self.assertIsNotNone(program.poll())  # its folder is gone, and whoever waits for it now would wait in vain
-        time.sleep(2.2)
-        self.assertFalse((self.home / "late").exists())
+        for _ in range(60):  # the last beat may still be on its way
+            beats = (self.home / "beats").read_text()
+            time.sleep(1)
+            if beats == (self.home / "beats").read_text():
+                return
+        self.fail("what it started still runs")
 
 
 class Using(WithFolder):
