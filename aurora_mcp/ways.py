@@ -3,6 +3,7 @@ import collections
 import heapq
 import math
 
+import walk
 from module_check import load_gff
 from shelf import Hook
 from terrain import TILE
@@ -33,6 +34,30 @@ def entrances(root, code, files, entry=None):
             middle = [sum(float(corner[f"Point{axis}"]) for corner in corners) / len(corners) for axis in "XY"]
             spots.append((float(one["XPosition"]) + middle[0], float(one["YPosition"]) + middle[1]))
     return spots
+
+
+def parted(ground, feet, reach=12.0, least=1.5):
+    """Whether things on these feet, each as walk.Walk.things has them, would cut off a piece of the ground that is one now. So many meters around them the way past them has to lead, for one that goes around half the area is none.
+    least: a corner of fewer square meters isn't missed"""
+    middle = [sum(foot[n] for foot in feet) / len(feet) for n in (0, 1)]
+    far = max(math.dist(foot[:2], middle) for foot in feet) + reach
+    col, row, many = int(middle[0] // STEP), int(middle[1] // STEP), math.ceil(far / STEP)
+    spot = lambda one: ((one[0] + 0.5) * STEP, (one[1] + 0.5) * STEP)
+    near = [thing for thing in ground.things if math.dist(thing[:2], middle) < far + 15]
+    free = {one for a in range(-many, many + 1) for b in range(-many, many + 1) if math.hypot(a, b) <= many and ground.stands(*spot(one := (col + a, row + b))) is not False and all(walk.away(thing, *spot(one)) >= walk.SLIM for thing in near)}
+
+    def parts(cells):
+        left, out = set(cells), []
+        while left:
+            part = [left.pop()]
+            for one in part:
+                new = {(one[0] + a, one[1] + b) for a, b in FOUR} & left
+                left -= new
+                part += new
+            out.append(part)
+        return out
+    still = {one for one in free if all(walk.away(foot, *spot(one)) >= walk.ROOM for foot in feet)}
+    return any(sum(len(part) * STEP ** 2 >= least for part in parts(still.intersection(whole))) > 1 for whole in parts(free))
 
 
 def strolling(files, area, haks):

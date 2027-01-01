@@ -233,6 +233,7 @@ void SetsUp(object oPC, object oItem, location lWhere)
     oGate = Gate(nLand);
     if (GetIsObjectValid(oGate))
         fFacing = VectorToAngle(GetPosition(oGate) - v);
+    fFacing += nKind == RAM ? 90.0 : 180.0;  // the point of the ram lies to the right in its model, and the ballista shoots backward in its own
     oGate = Stands(nSide, n, nKind, Location(oArea, v, fFacing), GetLocalInt(oItem, "AU_W_HITS"));
     if (!GetIsObjectValid(oGate))
         return;

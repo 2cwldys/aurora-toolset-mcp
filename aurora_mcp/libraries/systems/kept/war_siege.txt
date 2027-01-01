@@ -6,6 +6,7 @@ call: make_system(what="a war between the Lions and the Wolves over the Old Keep
 call: make_system(what="the gate is rebuilt for 1500 gold, and no guards any more")
 shows: equipment wardrobe.CUTS 2, life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, systems make_system
 accepted: after update 726, 2027-01-01, 965a35a8: the first one
+accepted: after update 726, 2027-01-01, 3bffd3ee: the gate has towers or fences beside it and looks to the attackers
 ---
 said 1
   - Made and saved: oldkeep (Old Keep), Keep, 12 x 12 tiles
@@ -42,7 +43,7 @@ said 3
   - - With one territory nobody ever wins the war: they hold it as long as they can.
   - - Each side has a war chest. Its fighters put gold into it at the herald, and each territory brings 50 gold into it every 60 minutes, as long as one of that side is in the game. Nobody takes anything out.
   - - Who holds what, what lies in the chests, and who fights for whom, is kept over a restart. Whoever leads the game can let the weapons rest at the herald.
-  - - A gate stands before the flag in Old Keep at 35, 51 m. As long as it stands nobody takes that flag, also if nobody holds the place yet. It withstands 600 damage. Those who hold the place have it rebuilt at the herald for 1000 gold from their war chest, or for a part of that if it is only damaged, and only while no enemy is there.
+  - - A gate stands before the flag in Old Keep at 27, 48 m with a fence on each side. As long as it stands nobody takes that flag, also if nobody holds the place yet. It withstands 600 damage. Those who hold the place have it rebuilt at the herald for 1000 gold from their war chest, or for a part of that if it is only damaged, and only while no enemy is there.
   - - At the herald a side buys a battering ram for 500 gold and a catapult for 500 gold from its war chest. It goes into the bag, and used on the ground near a gate it stands there. Every six seconds it strikes, as long as one of its side stands within 5 meters of it: a ram has to stand within 6 meters of the gate and does 25 damage, a catapult reaches 40 meters and does 15. Its own side uses it to take it apart and move it, and the others can break it. Each side has three at most in the field.
   - - The game has no model of a catapult, so it looks like a ballista.
   - - Guards: for 300 gold from the war chest 2 of them stand at the flag of a territory, fighters of level 5. They attack the other side, and as long as one of them is at the flag nobody else takes it. They are gone when the place is lost.
@@ -57,7 +58,7 @@ said 4
   - - With one territory nobody ever wins the war: they hold it as long as they can.
   - - Each side has a war chest. Its fighters put gold into it at the herald, and each territory brings 50 gold into it every 60 minutes, as long as one of that side is in the game. Nobody takes anything out.
   - - Who holds what, what lies in the chests, and who fights for whom, is kept over a restart. Whoever leads the game can let the weapons rest at the herald.
-  - - A gate stands before the flag in Old Keep at 35, 51 m. As long as it stands nobody takes that flag, also if nobody holds the place yet. It withstands 600 damage. Those who hold the place have it rebuilt at the herald for 1500 gold from their war chest, or for a part of that if it is only damaged, and only while no enemy is there.
+  - - A gate stands before the flag in Old Keep at 27, 48 m with a fence on each side. As long as it stands nobody takes that flag, also if nobody holds the place yet. It withstands 600 damage. Those who hold the place have it rebuilt at the herald for 1500 gold from their war chest, or for a part of that if it is only damaged, and only while no enemy is there.
   - - At the herald a side buys a battering ram for 500 gold and a catapult for 500 gold from its war chest. It goes into the bag, and used on the ground near a gate it stands there. Every six seconds it strikes, as long as one of its side stands within 5 meters of it: a ram has to stand within 6 meters of the gate and does 25 damage, a catapult reaches 40 meters and does 15. Its own side uses it to take it apart and move it, and the others can break it. Each side has three at most in the field.
   - - The game has no model of a catapult, so it looks like a ballista.
   - - While the weapons rest no engine strikes or can be harmed. All of it is kept over a restart: how each gate is, and where which engine stands.
@@ -76,7 +77,9 @@ module
   au_gate.utp: Appearance 15517, CurrentHP 15, Description "As long as this gate stands, nobody but those who hold the place can take its flag. Only a battering ram or a catapult breaks it. The herald of the war has them, for gold from the war chest.", Faction 1, HP 15, Hardness 5, Interruptable 1, LocName "Gate", PaletteID 9, Plot 1, Useable 1
   au_gate_down.utp: Appearance 84, CurrentHP 15, Description "The gate is broken. Those who hold the place can have it rebuilt at the herald of the war, for gold from their war chest.", Faction 1, HP 15, Hardness 5, Interruptable 1, LocName "Broken Gate", PaletteID 9, Plot 1, Tag AU_GATE, Useable 1
     VarTable: AU_DOWN 1
+  au_gate_fence.utp: Appearance 324, CurrentHP 15, Description "It stands beside a gate, and no engine harms it.", Faction 1, HP 15, Hardness 5, Interruptable 1, LocName "Fence", PaletteID 9, Plot 1, Static 1, Tag AU_GATE_SIDE
   au_gate_low.utp: Appearance 325, CurrentHP 15, Description "As long as this gate stands, nobody but those who hold the place can take its flag. Only a battering ram or a catapult breaks it. The herald of the war has them, for gold from the war chest.", Faction 1, HP 15, Hardness 5, Interruptable 1, LocName "Gate", PaletteID 9, Plot 1, Tag AU_GATE, Useable 1
+  au_gate_tower.utp: Appearance 15372, CurrentHP 15, Description "It stands beside a gate, and no engine harms it.", Faction 1, HP 15, Hardness 5, Interruptable 1, LocName "Tower", PaletteID 9, Plot 1, Static 1, Tag AU_GATE_SIDE
   au_ram.utp: Appearance 35, CurrentHP 120, Description "It works as long as somebody of its side stands beside it. Its own side takes it apart by using it, and the others can break it.", Faction 1, HP 120, Hardness 5, Interruptable 1, LocName "Battering Ram", OnDeath au_siege, OnUsed au_siege, PaletteID 9, Useable 1
     VarTable: AU_ENGINE 1
   au_ram_parts.uti: BaseItem 112, DescIdentified "All parts of a battering ram. Use it on the ground near the gate of a territory, and it stands there.", Description "All parts of a battering ram. Use it on the ground near the gate of a territory, and it stands there.", Identified 1, LocalizedName "Battering Ram (in parts)", ModelPart1 117, PaletteID 23, Plot 1, StackSize 1, Tag AU_ENGINE
@@ -244,7 +247,9 @@ module
     door nw_door_normal: at 5.0 79.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
     placeable au_flag0: at 38.0 48.0, 0°, LocName "Old Keep (nobody)"
-    placeable au_gate: at 34.9 50.5, 51°, LocName "Gate of Old Keep"
+    placeable au_gate_fence: at 27.0 45.2, 270°
+    placeable au_gate_fence: at 27.0 50.8, 90°
+    placeable au_gate_low: at 27.0 48.0, 270°, LocName "Gate of Old Keep"
     placeable dd_pl_paint1: at 4.5 54.3, 180°
     placeable plc_bench: at 4.3 55.5, 90°
     placeable plc_bench: at 44.7 28.5, 270°

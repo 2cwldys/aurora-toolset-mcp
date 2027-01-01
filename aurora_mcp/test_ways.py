@@ -14,7 +14,7 @@ import ways
 
 class Ground:
     """30 x 30 m of open floor. wall: whether nobody can be there, as walk.Walk tells it: with the room that somebody needs around them already taken off"""
-    width, height = 3, 3
+    width, height, things = 3, 3, ()
 
     def __init__(self, wall=lambda x, y: False):
         self.wall = wall
@@ -172,6 +172,19 @@ class Ways(unittest.TestCase):
         two = Walled((14.8, -40, 15.2, 3.8), (14.8, 6.2, 15.2, 13.8), (14.8, 16.2, 15.2, 70))  # and a second one at 15, 5
         way = ways.between(two, (5, 15), (25, 15), shut=[(15, 15)])
         self.assertTrue(any(y < 7 for _, y in way), way)
+
+    def test_what_would_cut_the_ground_in_two(self):
+        """A gate with its towers across a pass, and the land behind it was lost. Around the gate, and not around half the area, has to be a way"""
+        wall = lambda x, half: (x, 15.0, 0, (-0.3, -half, 0.3, half))
+        self.assertFalse(ways.parted(Ground(), [wall(15, 8)]))
+        self.assertTrue(ways.parted(Ground(), [wall(15, 15)]))
+        narrow = Walled((-5, -5, 35, 10), (-5, 20, 35, 35))  # a pass of ten meters
+        self.assertFalse(ways.parted(narrow, [wall(15, 2)]))
+        self.assertTrue(ways.parted(narrow, [wall(15, 4.5)]))
+        self.assertTrue(ways.parted(narrow, [(15.0, 12.5, 0, (-0.3, -2, 0.3, 2)), (15.0, 17.5, 0, (-0.3, -2, 0.3, 2))]))  # two of them, and the gap between is none
+        taken = Ground()
+        taken.things = [(15.0, 5.0, 0, (-0.3, -7, 0.3, 7)), (15.0, 25.0, 0, (-0.3, -7, 0.3, 7))]  # what stands there already counts
+        self.assertTrue(ways.parted(taken, [wall(15, 2.5)]))
 
     def test_how_wide_it_is_is_told_in_meters(self):
         those = ways.Ways(Ground(lambda x, y: 10 < x < 20 and not 13 < y < 16), [(5.0, 5.0)])

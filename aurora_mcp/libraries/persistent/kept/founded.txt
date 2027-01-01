@@ -7,6 +7,7 @@ call: use_ready_part(what="players can found their own towns here: a charter for
 call: use_ready_part(what="a charter costs 3000 gold, 5 % tax, three store fronts for 20 gold a week, a town falls with fewer than three citizens")
 shows: life jobs.FINISHES, persistent use_ready_part, rooms shelf.PLANNERS
 accepted: after update 726, 2027-01-01, 830b16fb: the first one
+accepted: after update 726, 2027-01-01, a2e8c2fe: what rises stands around the stone and looks to it
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Keep, 12 x 12 tiles
@@ -119,17 +120,17 @@ module
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
     placeable au_t_site: at 38.4 43.8, 0°, Tag GREENVALLE_F1
       VarTable: AU_FRONT site, AU_FRONT_KEY GREENVALLE_F1, AU_TOWN GREENVALLE
-    waypoint nw_waypoint001: at 35.8 43.8, 0°, Appearance 1, LocalizedName "Once players have founded a town here: store front", Tag AU_RISES_GREENVALLE
+    waypoint nw_waypoint001: at 33.6 45.1, 345°, Appearance 1, LocalizedName "Once players have founded a town here: store front", Tag AU_RISES_GREENVALLE
       VarTable: AU_FRONT stall, AU_FRONT_KEY GREENVALLE_S2, AU_MADE 1, AU_RENT 20, AU_TOWN GREENVALLE
-    waypoint nw_waypoint001: at 38.4 41.2, 0°, Appearance 1, LocalizedName "Once players have founded a town here: store front", Tag AU_RISES_GREENVALLE
-      VarTable: AU_FRONT stall, AU_FRONT_KEY GREENVALLE_S1, AU_MADE 1, AU_RENT 20, AU_TOWN GREENVALLE
-    waypoint nw_waypoint001: at 38.4 45.8, 0°, Appearance 1, LocalizedName "Once players have founded a town here: a notice board", Tag AU_RISES_GREENVALLE
+    waypoint nw_waypoint001: at 35.9 48.1, 300°, Appearance 1, LocalizedName "Once players have founded a town here: a notice board", Tag AU_RISES_GREENVALLE
       VarTable: AU_FRONT board, AU_FRONT_KEY GREENVALLE_B1, AU_MADE 1, AU_TOWN GREENVALLE
-    waypoint nw_waypoint001: at 40.4 43.8, 0°, Appearance 1, LocalizedName "Once players have founded a town here: a storage", Tag AU_RISES_GREENVALLE
+    waypoint nw_waypoint001: at 38.4 48.8, 270°, Appearance 1, LocalizedName "Once players have founded a town here: a storage", Tag AU_RISES_GREENVALLE
       VarTable: AU_FRONT vault, AU_FRONT_KEY GREENVALLE_V1, AU_MADE 1, AU_TOWN GREENVALLE
     waypoint nw_waypoint001: at 40.8 50.4, 180°, Appearance 1, LocalizedName "Whoever is banished from Old Road finds themselves here", Tag AU_OUT_OLDROAD
       VarTable: AU_MADE 1
-    waypoint nw_waypoint001: at 41.5 40.7, 0°, Appearance 1, LocalizedName "Once players have founded a town here: store front", Tag AU_RISES_GREENVALLE
+    waypoint nw_waypoint001: at 41.9 47.3, 225°, Appearance 1, LocalizedName "Once players have founded a town here: store front", Tag AU_RISES_GREENVALLE
+      VarTable: AU_FRONT stall, AU_FRONT_KEY GREENVALLE_S1, AU_MADE 1, AU_RENT 20, AU_TOWN GREENVALLE
+    waypoint nw_waypoint001: at 43.4 43.8, 180°, Appearance 1, LocalizedName "Once players have founded a town here: store front", Tag AU_RISES_GREENVALLE
       VarTable: AU_FRONT stall, AU_FRONT_KEY GREENVALLE_S3, AU_MADE 1, AU_RENT 20, AU_TOWN GREENVALLE
   millbrook.are: "Millbrook", tileset tvill, 12 x 12 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
     buildings
@@ -177,13 +178,13 @@ module
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
     placeable au_t_site: at 38.4 43.8, 0°, Tag OLDROAD_F1
       VarTable: AU_FRONT site, AU_FRONT_KEY OLDROAD_F1, AU_TOWN OLDROAD
-    waypoint nw_waypoint001: at 35.8 43.8, 0°, Appearance 1, LocalizedName "Once players have founded a town here: store front", Tag AU_RISES_OLDROAD
+    waypoint nw_waypoint001: at 33.6 45.1, 345°, Appearance 1, LocalizedName "Once players have founded a town here: store front", Tag AU_RISES_OLDROAD
       VarTable: AU_FRONT stall, AU_FRONT_KEY OLDROAD_S2, AU_MADE 1, AU_RENT 20, AU_TOWN OLDROAD
-    waypoint nw_waypoint001: at 38.4 41.2, 0°, Appearance 1, LocalizedName "Once players have founded a town here: store front", Tag AU_RISES_OLDROAD
-      VarTable: AU_FRONT stall, AU_FRONT_KEY OLDROAD_S1, AU_MADE 1, AU_RENT 20, AU_TOWN OLDROAD
-    waypoint nw_waypoint001: at 38.4 45.8, 0°, Appearance 1, LocalizedName "Once players have founded a town here: a notice board", Tag AU_RISES_OLDROAD
+    waypoint nw_waypoint001: at 35.9 48.1, 300°, Appearance 1, LocalizedName "Once players have founded a town here: a notice board", Tag AU_RISES_OLDROAD
       VarTable: AU_FRONT board, AU_FRONT_KEY OLDROAD_B1, AU_MADE 1, AU_TOWN OLDROAD
-    waypoint nw_waypoint001: at 40.4 43.8, 0°, Appearance 1, LocalizedName "Once players have founded a town here: a storage", Tag AU_RISES_OLDROAD
+    waypoint nw_waypoint001: at 38.4 48.8, 270°, Appearance 1, LocalizedName "Once players have founded a town here: a storage", Tag AU_RISES_OLDROAD
       VarTable: AU_FRONT vault, AU_FRONT_KEY OLDROAD_V1, AU_MADE 1, AU_TOWN OLDROAD
-    waypoint nw_waypoint001: at 41.5 40.7, 0°, Appearance 1, LocalizedName "Once players have founded a town here: store front", Tag AU_RISES_OLDROAD
+    waypoint nw_waypoint001: at 40.9 48.1, 240°, Appearance 1, LocalizedName "Once players have founded a town here: store front", Tag AU_RISES_OLDROAD
+      VarTable: AU_FRONT stall, AU_FRONT_KEY OLDROAD_S1, AU_MADE 1, AU_RENT 20, AU_TOWN OLDROAD
+    waypoint nw_waypoint001: at 43.2 45.1, 195°, Appearance 1, LocalizedName "Once players have founded a town here: store front", Tag AU_RISES_OLDROAD
       VarTable: AU_FRONT stall, AU_FRONT_KEY OLDROAD_S3, AU_MADE 1, AU_RENT 20, AU_TOWN OLDROAD

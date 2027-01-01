@@ -1,5 +1,6 @@
 """Tests of towns that players found themselves: what a sentence says, what is written into the module, changed and taken off again, and how it goes in the finished module. The scripts are played with several players and a real database, without the
 game, by the machine of test_settlements"""
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -159,6 +160,18 @@ class InTheModule(unittest.TestCase):
         self.assertEqual(sorted(one["AU_FRONT"] for one in waits), ["board", "stall", "stall", "vault"])
         self.assertEqual(len({one["AU_FRONT_KEY"] for one in waits}), 4)
         self.assertEqual(towns.looked_over(partcheck.of_files(files)) + founding.looked_over(partcheck.of_files(files)), [])
+
+    def test_what_rises_stands_around_the_stone_and_looks_to_it(self):
+        """All of it stood in one heap with its backs turned: a waypoint counts its turn from another side than a thing"""
+        files, _ = village(f"{ONE} with five store fronts", areas=SMALL)
+        root = load_gff(files["greenvalley.git"])[0]
+        stone = next((float(one["X"]), float(one["Y"])) for one in root["Placeable List"] if variables_of(one).get("AU_FRONT") == "site")
+        rises = [(float(one["XPosition"]), float(one["YPosition"]), math.atan2(float(one["YOrientation"]), float(one["XOrientation"]))) for one in root["WaypointList"] if str(one["Tag"]).startswith("AU_RISES_")]
+        self.assertEqual(len(rises), 7)
+        for x, y, turn in rises:  # the script gives the thing the turn of its waypoint, and a thing with the turn 0 looks to the south
+            self.assertAlmostEqual(math.cos(turn - math.pi / 2 - math.atan2(stone[1] - y, stone[0] - x)), 1, 2)
+            self.assertGreater(math.dist((x, y), stone), 3.9)
+        self.assertGreater(min(math.dist(one[:2], other[:2]) for one in rises for other in rises if one is not other), 2.5)
 
     def test_changes_hold_for_all_places(self):
         files, _ = village(WISH, "the charter costs 3000 gold, 5 % tax, three store fronts for 20 gold a week", areas=AREAS)

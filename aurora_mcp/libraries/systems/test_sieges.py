@@ -5,6 +5,7 @@ import math
 import re
 import sys
 import unittest
+from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -13,8 +14,12 @@ import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away
 from nwn import gff  # noqa: E402
 from nwn.nwscript.comp import Compiler  # noqa: E402
 
+import aurora_mcp  # noqa: E402
 import module_check  # noqa: E402
+import paper  # noqa: E402
 import test_scripts  # noqa: E402
+import walk  # noqa: E402
+import ways  # noqa: E402
 from module_check import load_gff, packed, variables_of  # noqa: E402
 
 import test_wars  # noqa: E402  (it loads the libraries)
@@ -228,7 +233,7 @@ class PlayedSiege(unittest.TestCase):
         self.assertNotIn("NOT DONE", said)
         files = self.module.files()
         self.assertEqual(wars.looked_over(pitheard.Files(files)), [])
-        for name in ("au_siege.ncs", "au_siege_if.ncs", "au_gate.utp", "au_gate_low.utp", "au_gate_down.utp", "au_ram.utp", "au_catapult.utp", "au_ram_parts.uti", "au_cata_parts.uti", "war_guard_5.utc"):
+        for name in ("au_siege.ncs", "au_siege_if.ncs", "au_gate.utp", "au_gate_low.utp", "au_gate_down.utp", "au_gate_tower.utp", "au_gate_fence.utp", "au_ram.utp", "au_catapult.utp", "au_ram_parts.uti", "au_cata_parts.uti", "war_guard_5.utc"):
             self.assertIn(name, files)
         self.assertEqual(str(load_gff(files["module.ifo"])[0]["Mod_OnActvtItem"]), "au_siege")
         self.assertIn("Captain Rolf stays", self.says("take the war away"))
@@ -249,7 +254,7 @@ class PlayedSiege(unittest.TestCase):
         self.says(ALL)
         files = self.module.files()
         looks = lambda name: str(load_gff(files[f"{name}.utp"])[0].get("OnHeartbeat") or "")
-        self.assertEqual([looks(name) for name in ("au_flag0", "au_flag1", "au_gate", "au_gate_low", "au_gate_down", "au_ram", "au_catapult")], ["au_war", "au_war", "", "", "", "", ""])
+        self.assertEqual([looks(name) for name in ("au_flag0", "au_flag1", "au_gate", "au_gate_low", "au_gate_down", "au_gate_tower", "au_gate_fence", "au_ram", "au_catapult")], ["au_war", "au_war", *[""] * 7])
         self.assertEqual([str(one["Tag"]) for one in load_gff(files["oldmill.git"])[0]["Placeable List"] if str(one.get("OnHeartbeat") or "") == "au_war"], ["AU_FLAG0"])
 
     def test_gates_come_and_go(self):
@@ -295,6 +300,8 @@ class PlayedSiege(unittest.TestCase):
         server.beats(4)
         self.assertEqual(server.kept["HURT_oldmill", NOBODY.id], 100)
         self.assertIn("The gate: 84 %.", server.told(server.ANNA))
+        sides = server.things("AU_GATE_SIDE")
+        self.assertEqual(len(sides), 2)
         server.goes(server.ANNA, "castlehale")
         server.beats(5)  # nobody is beside it
         self.assertEqual(server.kept["HURT_oldmill", NOBODY.id], 100)
@@ -302,6 +309,7 @@ class PlayedSiege(unittest.TestCase):
         server.beats(20)
         self.assertIn("The gate of Old Mill is broken by the Lions!", server.told(server.DAVE))
         self.assertEqual(server.beings[server.gate()]["name"], "Broken gate of Old Mill")
+        self.assertEqual(server.things("AU_GATE_SIDE"), sides)  # the fences stay
         server.goes(server.CARA, "oldmill", 1)
         server.beats(10)
         self.assertEqual(server.holds(), {"oldmill": 1})
@@ -319,6 +327,13 @@ class PlayedSiege(unittest.TestCase):
         self.stands(server, server.CARA, 2, 30)
         server.beats(2)
         self.assertEqual(server.kept["HURT_oldmill", NOBODY.id], 30)
+
+    def test_an_engine_points_at_the_gate(self):
+        """The point of the ram is at the side of its model, and the ballista shoots backward in its own"""
+        server = self.begun()
+        for kind in (1, 2):
+            self.stands(server, server.ANNA, kind, 4)  # the gate is in the west of it, 180 degrees
+        self.assertEqual([server.kept[f"ENGINE1_{n}_F", NOBODY.id] for n in (1, 2)], [180 + 90, 180 + 180])
 
     def test_where_it_cannot_be_set_up(self):
         server = self.begun(gold=9000)
@@ -454,6 +469,96 @@ class PlayedSiege(unittest.TestCase):
         self.assertIn(("script", "mine"), server.did)
         self.says("no gates")
         self.assertEqual(str(load_gff(self.module.files()["module.ifo"])[0]["Mod_OnActvtItem"]), "mine")
+
+
+class Gatehouse(unittest.TestCase):
+    """What a gate looks like: a castle gate alone in a meadow, with its back to those who come, was none"""
+    WAR = "a war between the Lions and the Wolves over the {}, with a gate that has to be broken. Captain Rolf is the herald"
+
+    @classmethod
+    def setUpClass(cls):
+        """With the keep once more as a tileset under the open sky"""
+        world = test_dying.world()
+        sky = {name.replace("tkeep", "tvill"): data.replace(b"Interior=1", b"Interior=0").replace(b"TKEEP", b"TVILL") for name, data in world.files.items() if name in ("tkeep.set", "tkeeppalstd.itp")}
+        opened = paper.opened(world.with_files(sky))
+        cls.module = opened.__enter__()
+        cls.addClassCleanup(opened.__exit__, None, None, None)
+        for name, its in (("Old Mill", {"rooms": "a hall"}), ("Small Cellar", {"rooms": "a cell, a cell"}), ("Stone Field", {"tileset": "tvill", "rooms": "a hall", "width": 8, "height": 8})):
+            cls.module.call("new_area", **{"name": name, "tileset": "tkeep", **its})
+        cls.module.call("make_person", who="Captain Rolf: a guard", area="Old Mill")
+        root, kind = load_gff(cls.module.files()["stonefield.are"])
+        floor = Counter(int(one["Tile_ID"]) for one in root["Tile_List"][:-1]).most_common()
+        ground = aurora_mcp.jobs().ground("stonefield")
+        plain = next(one for one, _ in floor if walk.stands(ground.set.models[one], ground.haks, 0, 0) and all(walk.stands(ground.set.models[one], ground.haks, x, y) for x in (-4, 4) for y in (-4, 4)))
+        for one in root["Tile_List"]:  # nothing but open floor
+            one["Tile_ID"] = type(one["Tile_ID"])(plain)
+        cls.module.check.kept["stonefield.are"] = packed(root, kind)
+        root, kind = load_gff(cls.module.files()["stonefield.git"])
+        for name in ("Placeable List", "Door List", "TriggerList"):
+            root[name] = gff.List([])
+        cls.module.check.kept["stonefield.git"] = packed(root, kind)
+        cls.start = {name: data for name, data in cls.module.files().items() if name.endswith((".git", ".are", ".ifo", ".dlg"))}
+
+    setUp, says = test_wars.Played.setUp, test_wars.Played.says
+
+    def standing(self, area="oldmill"):
+        """{"au_gate_fence": [(x, y, where its front looks, in degrees from the east)]} of the gate there, what is beside it and the flag"""
+        out = {}
+        for one in load_gff(self.module.files()[f"{area}.git"])[0]["Placeable List"]:
+            if str(one["Tag"]).startswith(("AU_GATE", "AU_FLAG")):
+                out.setdefault(str(one["TemplateResRef"]), []).append((float(one["X"]), float(one["Y"]), (math.degrees(float(one["Bearing"])) - 90) % 360))
+        return out
+
+    def looks_like_a_gate(self, there, gate, side, apart):
+        """It looks away from the flag, and its sides stand in one line with it, one on each side"""
+        ((x, y, way),), flag = there[gate], there["au_flag0"][0]
+        self.assertAlmostEqual(math.cos(math.radians(way) - math.atan2(y - flag[1], x - flag[0])), 1, 3)
+        left, right = ((one[0] - x, one[1] - y) for one in there[side])
+        for one in (left, right):
+            self.assertAlmostEqual(math.hypot(*one), apart, 1)
+            self.assertAlmostEqual(one[0] * math.cos(math.radians(way)) + one[1] * math.sin(math.radians(way)), 0, 1)
+        self.assertAlmostEqual(left[0] + right[0], 0, 1)
+        self.assertAlmostEqual(left[1] + right[1], 0, 1)
+        return math.dist((x, y), flag[:2])
+
+    def test_in_a_hall_a_fence_stands_on_each_side_of_the_gate(self):
+        said = self.says(self.WAR.format("Old Mill"))
+        self.assertIn("m with a fence on each side. As long as it stands", said)
+        there = self.standing()
+        self.assertEqual(set(there), {"au_flag0", "au_gate_low", "au_gate_fence"})
+        self.assertLessEqual(self.looks_like_a_gate(there, "au_gate_low", "au_gate_fence", 2.8), 11)
+        self.assertEqual({round(one[2]) % 90 for some in there.values() for one in some}, {0})  # square to the walls
+        self.says("the gate is rebuilt for 700 gold")
+        self.says("the Old Mill has a gate")
+        self.assertEqual(self.standing(), there)  # none of it twice
+        self.says("no gate at the Old Mill")
+        self.assertEqual(set(self.standing()), {"au_flag0"})
+        self.says("the Old Mill has a gate")
+        self.assertEqual(self.standing(), there)
+        self.says("take the war away")
+        self.assertEqual(self.standing(), {})
+
+    def test_under_the_open_sky_the_gate_stands_between_two_towers(self):
+        area, said = "stonefield", self.says(self.WAR.format("Stone Field"))
+        self.assertIn("between two towers", said)
+        there = self.standing(area)
+        far = self.looks_like_a_gate(there, "au_gate", "au_gate_tower", 7.8)
+        self.assertTrue(15 <= far <= 20)
+        flag = there["au_flag0"][0]
+        self.assertTrue(all(math.dist(one[:2], flag[:2]) > 10 + 4.15 for one in there["au_gate_tower"]))  # ten meters around the flag stay open
+        sides = [one for one in load_gff(self.module.files()[f"{area}.git"])[0]["Placeable List"] if str(one["Tag"]) == "AU_GATE_SIDE"]
+        self.assertEqual([(int(one["Static"]), int(one["Plot"])) for one in sides], [(1, 1), (1, 1)])
+
+    def test_no_gate_shuts_a_narrow_place(self):
+        area = "smallcellar"
+        self.says(self.WAR.format("Small Cellar"))
+        self.assertIn("au_gate_low", self.standing(area))
+        ground, those = aurora_mcp.jobs().ground(area), [one for one in load_gff(self.module.files()[f"{area}.git"])[0]["Placeable List"] if sieges.belongs(one)]
+        feet = [(float(one["X"]), float(one["Y"]), float(one["Bearing"]), sieges.FEET[str(one["TemplateResRef"])]) for one in those]
+        ground.things = [thing for thing in ground.things if all(math.dist(thing[:2], foot[:2]) > 0.01 for foot in feet)]
+        self.assertFalse(ways.parted(ground, feet))
+        for spot in sieges.doorways(pitheard.Files(self.module.files()), area):
+            self.assertTrue(all(walk.away(foot, *spot) >= sieges.DOORWAY for foot in feet))
 
 
 class SiegeScript(unittest.TestCase):

@@ -49,7 +49,7 @@ def free_areas(module, named=()):
 # ---- what is written -------------------------------------------------------------------------------------------------------------
 def lowered(module, key):
     """All that belongs to the town is taken away, but the stone, and a waypoint stays for each: the game puts it there again when the town is founded"""
-    for area in sorted(module.titles):
+    for area in sorted(module.titles):  # the script turns a thing as its waypoint is turned, and the Bearing of a thing begins in the east, where a waypoint counts from the north
         mine = [one for one in module.git(area).get("Placeable List") or () if (had := variables_of(one)).get("AU_TOWN") == key and had.get("AU_FRONT") not in (None, "site")]
         if not mine:
             continue
@@ -57,7 +57,7 @@ def lowered(module, key):
         mine = [one for one in its["Placeable List"] if (had := variables_of(one)).get("AU_TOWN") == key and had.get("AU_FRONT") not in (None, "site")]
         for one in mine:
             had = {name: value for name, value in variables_of(one).items() if name.startswith("AU_") and name != "AU_MADE"}
-            marks.append(living.waypoint(RISES + key, float(one["X"]), float(one["Y"]), float(one["Z"]), round(math.degrees(float(one["Bearing"])), 1), had, f"Once players have founded a town here: {WORDS[had['AU_FRONT']]}"))
+            marks.append(living.waypoint(RISES + key, float(one["X"]), float(one["Y"]), float(one["Z"]), round(math.degrees(float(one["Bearing"])) - 90, 1), had, f"Once players have founded a town here: {WORDS[had['AU_FRONT']]}"))
         its["Placeable List"] = gff.List([one for one in its["Placeable List"] if not any(one is other for other in mine)])
         its["WaypointList"] = gff.List([*(its.get("WaypointList") or ()), *marks])
 
@@ -78,14 +78,29 @@ def begun(module, area, key, rules, town):
     return "\n".join([f"Place for a town in {module.titles[area]}: the founding stone stands at {spot[0]:.0f}, {spot[1]:.0f} m.", *told])
 
 
+def place_around(module, area, x, y, size):
+    """A spot for one more thing around the stone, as on a market: first behind it, then on both sides, and its front stays open as long as it can. None if nothing is free"""
+    ground = partsetup.floor_of(module, area)
+    here = ground.up(x, y) or 0.0
+    for far in (5, 6.5, 8, 4):
+        for way in sorted(range(0, 360, 15), key=lambda way: abs((way + 180) % 360 - 180)):
+            spot = round(x - far * math.sin(math.radians(way)), 2), round(y + far * math.cos(math.radians(way)), 2)
+            inner = [(x + (spot[0] - x) * part, y + (spot[1] - y) * part) for part in (0.4, 0.6, 0.8)]
+            if ground.free(*spot, size + 0.5) and not ground.wet(*spot) and abs((ground.up(*spot) or 0.0) - here) < 0.6 and all(ground.stands(*one) is not False for one in inner):
+                return spot
+    return None
+
+
 def stands(module, key, kind, wanted, rent):
     """So many of a kind stand there once there is a town -> what couldn't be placed. They are put there as things, and lowered() takes them away again"""
     area, there = area_of(module, key), rising(module, key, kind)
     stone = next(one for _, _, one in towns.those_of(module, key) if variables_of(one).get("AU_FRONT") == "site")
-    near = (float(stone["X"]), float(stone["Y"]), 0, (-0.6, -0.6, 0.6, 0.6))
+    x, y = float(stone["X"]), float(stone["Y"])
+    near, size = (x, y, 0, (-0.6, -0.6, 0.6, 0.6)), towns.room_for(kind)
     for _ in range(wanted - len(there)):
+        spot = place_around(module, area, x, y, size) or next(iter(partsetup.floor_of(module, area).beside(near, size)), None)
         try:
-            towns.put_front(module, area, key, "", kind, near, rent.get(kind, 0))
+            towns.put_front(module, area, key, "", kind, near, rent.get(kind, 0), spot=spot, turn=math.degrees(math.atan2(spot[0] - x, y - spot[1])) if spot else None)  # all of them look to the stone
         except ValueError:
             return f"STILL OPEN: {module.titles[area]} has no more free floor for a {towns.LOOKS[kind][1].lower()}."
     for where, one in there[::-1][:max(0, len(there) - wanted)]:

@@ -61,7 +61,7 @@ If you allow it, each of them may take some gold out of it once a day, by the re
 
 | | |
 |---|---|
-| **The gate** | It withstands 600 damage, and no sword harms it. Those who hold the place read when it is attacked |
+| **The gate** | Under the open sky a great gate between two towers, and in a hall a low gate with a fence on each side. It withstands 600 damage, and no sword harms it. Those who hold the place read when it is attacked |
 | **A battering ram** | Comes from the herald, in parts, and goes into the bag. Used on the ground before the gate it stands there, and strikes every six seconds as long as one of its side stays beside it. Alone it takes two and a half minutes |
 | **A catapult** | Reaches 40 meters, so its crew can stand back. It takes four minutes, and it breaks sooner |
 | **Guards** | Stand around the flag, attack the others, and hold it for their side as long as one of them is left |
@@ -110,7 +110,7 @@ An example with three territories: the Legion holds the Old Mill and the Bridge.
 
 - **The rules** are variables of the module: `AU_WAR_TAKE` in seconds, `AU_WAR_REST` in minutes, `AU_WAR_GOLD`, `AU_WAR_XP`, `AU_WAR_PRIZE`, and the names of both sides.
 - **The flags** are three blueprints, `au_flag0`, `au_flag1` and `au_flag2`. Give them another look, and your war has flags of your own.
-- **The gate** is a thing with the tag `AU_GATE`. It stands before the flag, toward the way in. Move it where it looks best: between two walls, on a bridge. Give its blueprint `au_gate` another look, and you have a gate of your own. The game has no model of a catapult, so yours looks like a ballista until you have a better one.
+- **The gate** is a thing with the tag `AU_GATE`. It stands before the flag, toward the way in, and the towers or fences beside it have the tag `AU_GATE_SIDE`. Move them where they look best: between two walls, on a bridge. Give its blueprint `au_gate` another look, and you have a gate of your own. The game has no model of a catapult, so yours looks like a ballista until you have a better one.
 - **Each territory** has *Player vs. Player* on *Full*, and its number in the variable `AU_WAR_LAND`.
 - **What is kept** is in the campaign database `au_war`. Delete it with the server stopped, and nobody holds anything.
 

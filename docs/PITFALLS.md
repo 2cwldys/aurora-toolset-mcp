@@ -2971,6 +2971,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **The gate of a war stood alone in a meadow with its back to the attackers, the ram lay across it, and all stalls of a new town looked past its stone** (`systems/sieges.py: pieces`,
+  `scripts/au_siege.nss: SetsUp`, `persistent/founding.py: lowered`): a thing with the Bearing 0 looks to the south, a waypoint counts from the east in the game and `living.waypoint` from the north,
+  and `CreateObject` gives a thing the turn of its location as its Bearing. Some models have their front at the side: the point of the ram, the ballista. Every number was right, and only a picture
+  showed it. Whoever puts up something big asks `ways.parted` whether the ground is still one piece. Tests: `test_sieges.Gatehouse`, `test_an_engine_points_at_the_gate`,
+  `test_what_rises_stands_around_the_stone_and_looks_to_it`, `test_what_would_cut_the_ground_in_two`.
 - **"A road leads from there to a forest" gave the tavern a room called "A road"** (`rooms/sites.py`: `THE_WAY_OUT`): between two lands it was a way, but where a house lies in the land that is told of
   next, one is there by its door, so nobody claimed the road and the plan took it for a room. It is a way with a check now, and whatever names the way goes with it, also in "a cook and a road leads to
   a forest called Mossdeep", where the cook got the road and the name. It was found by saying aloud what a patch note promises: do that before the note is written.

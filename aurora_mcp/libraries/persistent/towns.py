@@ -217,10 +217,14 @@ def written(module, key, rules, old=None):
     with_variables(module.root(FILE), {f"AU_TOWN_{key}_{field.upper()}": value for field, value in rules._asdict().items() if old is None or getattr(old, field) != value})
 
 
+def room_for(kind):
+    return 1.6 if kind in ("stall", "market") else 1.0
+
+
 def put_front(module, area, key, name, kind, near=None, rent=0, spot=None, number="", turn=None):
     """One of the things that belong to a settlement -> (its number, its spot)"""
     ground = partsetup.floor_of(module, area)
-    size = 1.6 if kind in ("stall", "market") else 1.0
+    size = room_for(kind)
     spot = spot or next(iter(ground.beside(near, size) if near else ground.somewhere(1, size)), None)
     if not spot:
         raise ValueError(f"{module.titles[area]} has no free floor for {LOOKS[kind][1].lower()}. {STANDS}")
