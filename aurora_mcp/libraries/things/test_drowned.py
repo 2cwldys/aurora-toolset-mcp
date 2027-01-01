@@ -112,7 +112,7 @@ class Sizes(Drawn):
     def test_a_statue_of_nobody_needs_a_size(self):
         """Without one the game has enough of them"""
         self.assertEqual([maker.understood(words).shape for words in ("a statue 4 m high", "a statue of a god, 3.6 m high", "two statues of a goddess 4 m high")], ["king statue", "king statue", "woman statue"])
-        for words in ("a statue", "a statue of a god", "a statue of a dragon 4 m high"):
+        for words in ("a statue", "a statue of a god", "a statue of a griffin 4 m high"):
             with self.assertRaises(ValueError, msg=words):
                 maker.understood(words)
 
