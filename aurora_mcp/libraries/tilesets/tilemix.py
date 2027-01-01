@@ -17,6 +17,7 @@ import allowed
 import gfftree
 import hakbox
 import ownlooks
+import surfaces
 import tilebook
 import tilesets
 from gamemodels import measured, meshes
@@ -217,16 +218,29 @@ def material_of(row, color):
     return "brick" if (hue < 0.04 or hue > 0.95) and light > 70 else "wood"
 
 
+def painted_front(text, files):
+    """Whether a picture on the building shows all of a front with its windows, and no material: it is laid on only once, and doesn't go on at its edges"""
+    laid = {}
+    for picture, corners in meshes(text.encode("latin1")):
+        laid.setdefault(picture, []).extend(value for _, spot in corners for value in spot)
+    for picture, values in laid.items():
+        if (data := files.get(f"{picture}.tga")) and min(values) > -0.01 and max(values) < 1.01:
+            with Image.open(io.BytesIO(data)) as page:
+                if min(page.size) > 64 and not surfaces.fits(page.convert("RGB")):
+                    return True
+    return False
+
+
 def dress(text, files, tileset, wish=True):
     """A tile maker's building in the materials of a tileset, at that tileset's scale. Windows that shine and dark openings stay as they are.
-    wish: {picture: other picture} decides for single ones, and None keeps one. -> (text, {old picture: (new one, material)})"""
-    wish, worn = wish if isinstance(wish, dict) else {}, {}
+    wish: {picture: other picture} decides for single ones, and None keeps one. A house with a front of its own, as one after a picture has it, keeps its look. -> (text, {old picture: (new one, material)})"""
+    wish, worn, one_of_a_kind = wish if isinstance(wish, dict) else {}, {}, painted_front(text, files)
     has, rows = wardrobe(tileset), measured(meshes(text.encode("latin1")))
     shining = set(re.findall(r"(?m)^\s*bitmap (\S+)(?:\n(?!endnode).*)*?\n\s*selfillumcolor (?!0\.00 0\.00 0\.00)", text))
     floor = re.search(r"(?ms)^node trimesh \S+_floor\s*$.*?^\s*bitmap (\S+)", text)
     for picture, row in rows.items():
         data = files.get(f"{picture}.tga")
-        if picture in wish or not data or picture in shining or floor and picture == floor[1].lower():
+        if picture in wish or not data or picture in shining or one_of_a_kind or floor and picture == floor[1].lower():
             continue
         with Image.open(io.BytesIO(data)) as image:
             small = max(image.size) <= 64  # one color: an opening, or paint

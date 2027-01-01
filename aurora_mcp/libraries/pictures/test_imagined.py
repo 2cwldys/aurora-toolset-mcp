@@ -87,7 +87,7 @@ def world():
 class Words(unittest.TestCase):
     def test_what_it_is_says_how_it_is_shown(self):
         for words, kind in ((WISH, "weapon"), ("a tavern sign with a silver raven", "flat"), ("a dragon helmet", "helmet"), ("a shield with a dragon on it", "shield"), ("a red robe with a gold hem", "armor"),
-                            ("a fire breathing dragon", "creature"), ("an old innkeeper with a beard", "person"), ("the throne room of a dwarven king", "room"), ("a watchtower at the river", "building"), ("an old windmill", "building"), ("a gatehouse", "building"),
+                            ("a fire breathing dragon", "creature"), ("an old innkeeper with a beard", "person"), ("the throne room of a dwarven king", "room"), ("a watchtower at the river", "front"), ("an old windmill", "front"), ("a stone bridge", "building"), ("a gatehouse", "building"),
                             ("a village in the snow", "land"), ("a chest", "thing"), ("something odd", "thing"), ("a floor of wet cobbles", "surface"), ("mossy bricks, as the surface of a wall", "surface"),
                             ("a rough stone texture", "surface"), ("walls of rough sandstone", "surface"), ("a wall of old bricks with ivy", "surface"), ("grass with clover", "surface"), ("snow", "surface"),
                             ("a statue covered with moss", "thing"), ("a wall of stone with a gate", "building"), ("a castle wall", "building"), ("a snow golem", "creature"), ("a hall with a marble floor", "room"), ("a golem of lava", "creature"), ("a floor lamp", "thing")):

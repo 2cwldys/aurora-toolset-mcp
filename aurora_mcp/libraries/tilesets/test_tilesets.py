@@ -233,6 +233,14 @@ class Tilesets(base.WithToolset):
         self.assertAlmostEqual(now["mine_c"]["scale"], 2, 2)
         text, worn = tilemix.dress(new, files, hills, {"mine_a": "abc01_roof2", "mine_b": None})
         self.assertEqual(worn, {"mine_a": ("abc01_roof2", "as asked")})
+        front = Image.new("RGB", (128, 128), (200, 180, 140))  # one that somebody painted: its left is a dark timber, its right a light wall
+        front.paste((60, 40, 20), (0, 0, 40, 128))
+        front.paste((90, 50, 30), (0, 0, 128, 50))
+        out = io.BytesIO()
+        front.save(out, "TGA")
+        once = new.replace("4 0 0\n    4 4 0\n    0 4 0", "1 0 0\n    1 1 0\n    0 1 0")
+        self.assertEqual(tilemix.dress(once, {**files, "mine_b.tga": out.getvalue()}, hills)[1], {})  # a house after a picture keeps its look, the roof with it
+        self.assertTrue(tilemix.dress(once, files, hills)[1])
         for wish, why in (({"mine_z": "abc01_roof2"}, "has no picture mine_z"), ({"mine_a": "abc01_roof9"}, "no picture abc01_roof9")):
             with self.assertRaisesRegex(ValueError, why):
                 tilemix.dress(new, files, hills, wish)

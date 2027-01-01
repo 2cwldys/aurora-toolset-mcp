@@ -923,6 +923,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **The white between two beams looked like a door.** A door is of one color, darker than most of its wall, and near the middle: all three count, and the difference to the wall beside it alone isn't
+  enough.
+- **A painted house casts a shadow, and its walls are upright.** What sticks out beside them near the ground is cut away. Before that the shadow became a floor of the house, and the picture was
+  refused as one from a corner.
+- **What stands on a roof is taken out of the outline first.** With two chimneys the top of the house seemed to be as wide as the space between them, and the ridge was gone.
+- **A house after a picture of its front** is read from the outline, from the top down: where it goes back in, the roof ends. Read from the ground up, a stone ring around a tower counted as its eaves,
+  and the roof became a gable.
 - **The game's smoke plume alone is nearly invisible.** `tm_pl_smoke_plum` lets three pale clouds a second rise, and from the street nobody sees them. Four of them above each other, within two meters,
   are a column. Look from as far away as a player stands.
 - **A shape with many boards, ribs or rags: run `aurora_mcp/libraries/things/test_loose.py` the same hour.** The shipwreck looked right from afar, and 26 of its pieces touched nothing, the hull itself

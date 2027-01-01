@@ -17,6 +17,7 @@ Ask *"show me the barn and the tower of Rural"* first. What is there already cos
 | *"Rural once more, with an orange meadow like in autumn, as a tileset of its own called Autumn Meadow"* | One of your own that is mostly like an existing one: it bases a new one on it |
 | *"A house with a round door that is built into the cliff"* | A building in a cliff, against a castle wall, at the water, over a road: `study_places`, Blender, `build_into` |
 | *"A tileset for a snowy dwarven town with a road of dark cobbles, cottages of gray stone with slate roofs, and a watchtower"* | A world that no tileset has, in one sentence: `make_tileset` |
+| *"A village with an inn like my inn.png"* | A house after your own picture, with a door that opens: `make_tileset` |
 
 ## Step by step
 
@@ -117,6 +118,24 @@ Then paint it into an area like any other ground: *"a river from the west to the
 | Its name | *"called Frostheim"* |
 
 The answer says what each part is made of. **Left out** names what it couldn't make, such as a waterfall. One tileset has one liquid, and it has either that or cliffs. To change something, say the sentence again with the other words: under the same name it changes the same tileset.
+
+#### A house after a picture
+Have you a picture of a house? Put it into the folder `workspace` and name it where you name the house:
+
+> *A forest village with a cottage like thatched.png, a chapel like white chapel.png and a road of mud*
+
+<div align="center">
+<img src="../../../../docs/images/tiles_fronts.webp" alt="Above four painted fronts: a thatched cottage with timbers, a white elven house with a curved green roof, a smithy of gray stone with battlements, and a round tower with a pointed blue roof. Below each of them as a finished house, seen from its corner, with walls and roof on all sides and an open doorway" width="100%">
+</div>
+
+- **The front is your picture**, with its windows, timbers and stones. The outline tells where the roof begins and what kind it is: a ridge from left to right, a gable over the front, a pointed or a flat one, teeth of a wall, chimneys, a tower with a nave behind it.
+- **What nobody painted follows from it.** The sides and the back show the same wall without the door, and a gable end is plain wall.
+- **The door is a real hole**, 2 m wide and 3 m high, with one of the game's doors in it. It gives the house its size: an inn with a small door becomes a large inn on two tiles. Is no door to be seen, it gets one in the middle.
+- **Round or square?** A front can't tell. A tower and a hut become round, and *"a square tower like tower.png"* does as it says.
+
+No picture at hand? Let some be painted first: *"Show me three pictures of a crooked inn"*. Houses are painted straight from the front for this. Take one, then ask for the village with an inn, and that is the one which stands there.
+
+The picture has to show the house **straight from the front**, all of it, on a plain ground. One that stands on its corner is refused, and the answer says so.
 
 #### With a design, if you want each number yourself
 

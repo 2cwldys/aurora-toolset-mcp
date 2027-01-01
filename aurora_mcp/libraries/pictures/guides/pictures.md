@@ -1,7 +1,7 @@
 <!-- wiki: 🎨 | Pictures before models | Some pictures of how it could look, painted on your own computer. You change one by words until it is right, and it is built after that | Things to find -->
 # Pictures before models
 `imagine("a dwarven war hammer with glowing blue runes")` paints three pictures on the user's own computer. On the preview page they take one, or have one changed by their own words, as often as they like. **A weapon or a shield is
-then built after that very picture by itself**, with its outline, its proportions and its paint. All else you build after it: armor, a thing, a creature, a building, a room, a landscape, a sign.
+then built after that very picture by itself**, with its outline, its proportions and its paint. A house is built after its picture, too: it is painted from the front, and `make_tileset` with the same house in its sentence takes that picture by itself. All else you build after it: armor, a thing, a creature, a room, a landscape, a sign.
 
 **It is the user's choice.** Image help is off until they turn it on. The preview page asks once in a talk, in a small card. You may ask once as well, in your own words, when something gets a look of its own.
 After a no you never ask again, and go on without.

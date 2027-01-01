@@ -46,6 +46,8 @@ Image help is **off until you turn it on**. When something is about to get a loo
 | *"a floor of old gray cobbles with moss"* | Three grounds for a tileset, without a seam |
 | *"number 2"* | That one is taken |
 
+**A house** is painted straight from the front, and a new tileset [builds it after that picture](../../tilesets/study/tilesets.md#a-house-after-a-picture), with a real door.
+
 It works for weapons, armor, things, creatures, buildings, rooms, landscapes and signs, and for what floors, walls and roads are made of.
 
 ## Step by step

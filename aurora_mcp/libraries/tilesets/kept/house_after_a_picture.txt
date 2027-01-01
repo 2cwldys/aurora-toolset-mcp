@@ -1,0 +1,37 @@
+# An inn of a new tileset after a picture that somebody put into the folder workspace: its front is the picture, and its chimney stands on the roof
+world: test_fronts.world
+call: make_tileset(design="a snowy village with an inn like old inn.png and a road of mud, called Innford")
+shows: tilesets make_tileset
+accepted: after update 745, 2027-01-01, f67ecb34: the first one
+---
+said 1
+  - Made innford (tileset ztf01), HOME/nwntilemaker/export/innford.hak
+  - Ground: snowy village (tts01_grass02)
+  - Walls: snowy rock (trs02_rock02)
+  - Road, 4 m wide: mud (tcm02_dirt03)
+  - Inn, 1 x 1 tiles, after old inn.png: 9 x 6 m and 11 m high, a roof with its ridge from left to right, with 1 chimney or the like on it
+  - Fir Trees, 3 on a tile
+  - Boulders, 3 on a tile
+  - The ground has 3 more looks, with patches and what lies about there. They come by themselves where somebody paints it
+  - textures.floor, from HOME/data/temp/from_words/floor.png: its edges were joined, LOOK: it has only 32 x 32 dots, so it will look blurred
+  - textures.wall, from HOME/data/temp/from_words/wall.png: its edges were joined, LOOK: it has only 32 x 32 dots, so it will look blurred
+  - textures.trim, from HOME/data/temp/from_words/trim.png: its edges were joined, LOOK: it has only 32 x 32 dots, so it will look blurred
+  - textures.cap, from HOME/data/temp/from_words/cap.png: its edges were joined, LOOK: it has only 32 x 32 dots, so it will look blurred
+  - crossers.Road, from HOME/data/temp/from_words/road0.png: its edges were joined, LOOK: it has only 32 x 32 dots, so it will look blurred
+  - ok ztf01_innford (1 checks)
+  - Look at the pictures, then use_tileset('innford').
+  picture: 1232 x 660
+    | #d7dbe0 #858883 #60625e #d8dbe1
+    | #b6bac0 #737674 #555755 #b6bac0
+    | #3b2e13 #1c1f28 #1c1f28 #1c1f28
+    | #372c18 #1c1f28 #1c1f28 #1c1f28
+  picture: 320 x 200
+    | #97826f #97826f #97826f #97826f
+    | #97826f #97826f #97826f #97826f
+    | #97826f #97826f #97826f #97826f
+    | #97826f #97826f #97826f #97826f
+  picture: 320 x 200
+    | #cda069 #cda069 #cda069 #cda069
+    | #cda069 #cda069 #cda069 #cda069
+    | #cda069 #cda069 #cda069 #cda069
+    | #cda069 #cda069 #cda069 #cda069

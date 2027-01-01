@@ -209,8 +209,8 @@ def caption(file, what, before=False):
 
 
 def ground_of(words, what):
-    """The ground for a weapon or a shield, whose outline has to be exact, or None"""
-    return backdrop.ground_for(words) if wording.kind_of(what).name in ("weapon", "shield") else None
+    """The ground for a weapon, a shield or the front of a house, whose outline has to be exact, or None"""
+    return backdrop.ground_for(words) if wording.kind_of(what).name in ("weapon", "shield", "front") else None
 
 
 def kept_round(what, files, **more):

@@ -82,6 +82,8 @@ The tile maker in `nwntilemaker` turns a design into a complete tileset: ground,
    - Up to 3 roads and 2 more grounds (`"a plaza of green marble"`), `"walls 5 m high"`, `"glowing blue runes"` along them, a name with `called "Frostheim"`. A picture of theirs goes as its file name: `"a floor of cobbles.png"`.
    - A change: the same sentence with the other words. The same name changes the same tileset.
    - Only a part by hand: `design={"words": "a snowy town ..", "geometry": {"wallHeight": 6}}`.
+   A house after a picture: name its file where the house is named, `"a village with a cottage like my house.png"` (a file in the folder workspace, or its whole path). It has to show the front, straight on, on a plain ground.
+   A house that the user took from image help is built after that picture by itself.
    Or with a design of your own: `make_tileset(design, files)` saves, builds and checks it in seconds, and shows pictures. Look at them critically, and call it again with
    the same `prefix` and only what changes, until it looks right.
 3. `use_tileset(name)` copies the .hak to the game, adds it to the open module and saves. The toolset builds the module again: a minute or more.

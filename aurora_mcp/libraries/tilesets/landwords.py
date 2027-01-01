@@ -13,6 +13,7 @@ from PIL import Image, ImageColor, ImageStat
 import allowed
 import colors
 import demands
+import fronts
 import gamepictures
 import glb
 import maker
@@ -303,13 +304,13 @@ def single(word):
 
 def words_of(text):
     """Takes a sentence apart -> Wish"""
-    text = " ".join(text.split())
+    text, after = fronts.marked(" ".join(text.split()))
     title = NAMED.search(text)
     name = next((g for g in title.groups() if g), "") if title else ""
     text = SAID.sub("", text.replace(title[0], " ") if title else text).strip(" .!")
     text = AREA.sub("", text).strip(" ,.;") or text
     pieces = PARTS.split(text)
-    first = pieces[0]
+    first = fronts.plain(pieces[0])
     said, roads, grounds, buildings, left, things, heights, glow, context, before = {}, [], [], [], [], [], False, None, None, None
     wet = bridge = bank = None
     if FALLS.search(first):
@@ -343,6 +344,12 @@ def words_of(text):
             piece = rest  # "a tower by the lake"
         form = next(((f, hit) for f in masonry.FORMS if (hit := re.search(rf"\b(?:{f.words})\b", piece, re.I)) and not (f.name == "Tent" and "camp" in hit[0].lower())), None)
         place = any(re.search(rf"\b(?:{words})\b", piece, re.I) for words, _ in LIVED) if n == 0 else False
+        if shown := fronts.SAID.search(piece):
+            context = {"like": after[int(shown[1])]}
+            its, same = fronts.form_of(piece, form and form[0]), 1 + sum("like" in words and one.name.startswith(fronts.form_of(piece, None).name) for one, words in buildings)
+            buildings.append((its if same == 1 else its._replace(name=f"{its.name[:29]} {same}"), context))
+            before = None
+            continue
         if GLOW.search(piece):
             glow = color_of(piece) or colors.meant("bright blue")
         elif BRIDGE.search(piece):
@@ -522,6 +529,18 @@ def design_of(text, folder, home, haks=()):
     left += [f"{one[0].lower()}: a tileset has at most {most} of these" for many, most in ((roads, MOST["crossers"]), (wish.grounds, MOST["terrains"] - bool(wish.liquid and not wish.heights))) for one in many[most:]]
     general = {part: wish.said[part] for part in ("roof", "beam") if part in wish.said}
     for form, words in dict((form.name, (form, words)) for form, words in reversed(wish.buildings)).values():
+        file = f"art/{form.name.lower().replace(' ', '_')}.glb"
+        path = folder / Path(file).name
+        if like := words.pop("like", None) or fronts.taken(form):
+            try:
+                form, its = fronts.built(form, like, path)
+            except ValueError as err:
+                left.append(f"{form.name} after {Path(like).name}: {err}")
+            else:
+                files[file] = str(path)
+                design.setdefault("features", []).append(masonry.feature(form, file))
+                told.append(f"{form.name}, {form.size[0]} x {form.size[1]} tiles, {its}")
+                continue
         words = {**general, **words}
         house = surface(WALLS, words.get("wall", ""), land.house if form.doors and form.name != "Tower" else "stone" if land.house in ("plaster", "planks") else land.house, haks)
         over, usual = words.get("roof", words.get("wall", "") if form.name == "Tent" else ""), "canvas" if form.name == "Tent" else land.roof
@@ -534,8 +553,6 @@ def design_of(text, folder, home, haks=()):
         beam = gamepictures.opened(BEAMS[land.beam], haks).convert("RGB")
         stuff = {"wall": stuffed("wall", house), "roof": stuffed("roof", roof), "base": stuffed("base", base), "beam": masonry.Stuff("beam", beam.convert("RGBA"), 2.75),
                  "dark": masonry.Stuff("dark", None, 1, (0.01, 0.01, 0.012, 1)), "window": masonry.Stuff("window", None, 1, (1.0, 0.72, 0.3, 1), True)}
-        file = f"art/{form.name.lower().replace(' ', '_')}.glb"
-        path = folder / Path(file).name
         masonry.built(form, stuff, path, flat, framed)
         files[file] = str(path)
         design.setdefault("features", []).append(masonry.feature(form, file))

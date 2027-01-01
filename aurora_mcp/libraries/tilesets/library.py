@@ -19,7 +19,7 @@ here = Library(__file__, "1.0", "a new tileset from nothing, one based on an exi
                words=r"\b(?:tile ?sets?|in(?:to)? (?:a|the) (?:cliff|castle wall|city wall|mountain|hillside|water)|blend\w*)\b",
                parts=[["a tileset of its own", landwords.ASKED, "make_tileset(design=\"ALL the user's words for it\"), use_tileset(name as it says), then new_area(tileset = the code it says)", "make_tileset change_tileset"]],
                traps={"make_tileset": "design = ALL the user's words for the land, its ground, walls, roads and buildings, as one text, and nothing of your own. LEFT OUT = a new tileset can't have that: say so, go on. Then use_tileset, then new_area with its code."},
-               needs=("things",),
+               needs=("pictures", "things"),
                tries=[("make a new tileset of a snowy town with walls of blue ice, a road of dark cobbles and stone cottages with slate roofs, and an area with it where a cottage stands", {
                    "a tileset of its own": lambda old, new: landwords.in_use(new), "an area with it": lambda old, new: bool(new.areas)})])
 tilebook.ABOUT.append(tilemix.grounds_named)
