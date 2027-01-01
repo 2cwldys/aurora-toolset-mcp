@@ -64,6 +64,10 @@ string State(string sTown)
         sAll += " " + TownName(sMaster) + " protects it.";
     if (nEnd > 0)
         sAll += " A vote is on, for " + InDays(nEnd - Now()) + " more.";
+    if (Rule(sTown, "SITE") && Rule(sTown, "UPKEEP") > 0)
+        sAll += " Its upkeep is " + S(Rule(sTown, "UPKEEP")) + " gold a week.";
+    if (Rule(sTown, "SITE") && Danger(sTown) != "")
+        sAll += " " + Danger(sTown) + " If that stays so, the town falls in " + InDays(LeftUntilItFalls(sTown)) + ".";
     return sAll;
 }
 
@@ -313,6 +317,7 @@ void VaultMain(object oPC, string sTown)
 }
 
 #include "au_build_if_inc"
+#include "au_found_if_inc"
 
 // ---- which page ------------------------------------------------------------------------------------------------------------------
 void Shows(object oPC, string sPage)
@@ -331,15 +336,25 @@ void Shows(object oPC, string sPage)
             ChestMain(oPC, sFront);
         else if (sKind == "market")
             Shows(oPC, "market");
+        else if (sKind == "site" && TownName(sTown) == "")
+            SiteMain(oPC, sTown);
         else if (sKind == "board")
             Says(State(sTown) + News(sTown, 6));
         else
             ClerkMain(oPC, sTown);
+        if (sKind == "site" && TownName(sTown) != "" && IsMaster(oPC))
+            Offers(oPC, "[Dungeon master] This town falls.", "page|fall");
         return;
     }
     if (BuiltShows(oPC, sTown, sFront, sWhat, sOne))
         return;
-    if (sWhat == "office")
+    if (sWhat == "fall")
+    {
+        Says("Its citizens have no town any more, all that is rented and built there is gone, and the place is free for others. What people had put there goes into their storage.");
+        Offers(oPC, "I am sure.", "site|fall");
+        Offers(oPC, "No.", "page|main");
+    }
+    else if (sWhat == "office")
         Office(oPC, sTown);
     else if (sWhat == "folk")
         Folk(oPC, sTown, sOne);
@@ -484,8 +499,11 @@ int StartingConditional()
         DeleteLocalString(oPC, "AU_T_SAYS");
         DeleteLocalInt(oPC, "AU_T_AT");
         DeleteLocalString(oPC, "AU_T_AIMS");
+        DeleteLocalString(oPC, "AU_T_NAMES");
         Ready();
         Due(sTown);
+        if (Rule(sTown, "SITE"))
+            DueCharter(sTown);
         Seen(oPC, TownOf(GetArea(OBJECT_SELF)));
         Wages(oPC);
     }

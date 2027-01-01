@@ -201,6 +201,8 @@ def floor_of(module, area):
         if str(one.get("Tag", "")).startswith("AU_PLOT_"):  # a house of a player will stand there, see building.py
             wide = float(variables_of(one).get("AU_ROOM", 40)) / 10 * 0.7
             ground.things.append((float(one["XPosition"]), float(one["YPosition"]), 0, (-wide, -wide, wide, wide)))
+        elif str(one.get("Tag", "")).startswith("AU_RISES_"):  # and here a store front or a storage, once players have founded a town, see founding.py
+            ground.things.append((float(one["XPosition"]), float(one["YPosition"]), 0, (-1.2, -1.2, 1.2, 1.2)))
     return ground
 
 

@@ -22,6 +22,7 @@ A persistent world lives from what players do to each other's plans. A war gives
 | "either side can offer a cease-fire of 20 minutes" | One side offers it at the herald, the other agrees, and the weapons rest |
 | "each side has a shared war chest" | Its fighters put gold into it, its territories bring some, and the winners share it out |
 | "everybody may take 200 gold a day out of the war chest" | Another line at the herald, once a day for each |
+| "with a gate that has to be broken, rams and catapults for 500 gold from the war chest, the gate is rebuilt for 1000 gold, and guards paid from the war chest" | A siege: see below |
 | "Forest Road is a territory, too" | One more flag |
 | "how is the war?" | The rules as they are now |
 | "take the war away" | All is as it was before |
@@ -54,6 +55,28 @@ A persistent world lives from what players do to each other's plans. A war gives
 
 If you allow it, each of them may take some gold out of it once a day, by the real clock. Everybody on their side reads that, too.
 
+## A siege
+
+<div align="center">
+<img src="../../../../docs/images/war_siege.webp" alt="A great wooden gate between two stone towers. A ballista points at it, a battering ram stands before it, and two attackers in red meet two guards in blue" width="80%">
+</div>
+
+*"A war between the Lions and the Wolves over the keep, with a gate that has to be broken, rams and catapults for 500 gold from the war chest, the gate is rebuilt for 1000 gold, and guards paid from the war chest."* Now a flag isn't taken by whoever runs there first. As long as the gate before it stands, nobody takes it.
+
+| | |
+|---|---|
+| **The gate** | Under the open sky a great gate between two towers, and in a hall a low gate with a fence on each side. It withstands 600 damage, and no sword harms it. Those who hold the place read when it is attacked |
+| **A battering ram** | Comes from the herald, in parts, and goes into the bag. Used on the ground before the gate it stands there, and strikes every six seconds as long as one of its side stays beside it. Alone it takes two and a half minutes |
+| **A catapult** | Reaches 40 meters, so its crew can stand back. It takes four minutes, and it breaks sooner |
+| **Guards** | Stand around the flag, attack the others, and hold it for their side as long as one of them is left |
+| **The herald** | Sells all of it out of the war chest, and has a broken gate rebuilt for those who hold the place, once the enemy is gone |
+
+**Moving an engine:** click on it, and it is in the bag again. Each side has three at most in the field. **Stopping one:** attack it until it breaks, or drive its crew away. So both sides have something to do for those minutes, and a siege becomes a plan: who pays, who guards the ram, who comes from behind.
+
+**A cease-fire holds for all of it.** No engine strikes, none can be broken, and the guards let everybody be. It is the time to rebuild.
+
+**The server starts anew:** each gate is as broken as it was, each engine stands where it stood, and as many guards are left.
+
 ## An evening with three territories
 
 An example with three territories: the Legion holds the Old Mill and the Bridge. Two of the Horde walk to the Bridge, the Legion reads it, and three of them ride there. If they come in time the Horde has to fight for the last forty percent. If they don't, it is one against two again, and the Old Mill stands empty.
@@ -75,6 +98,7 @@ An example with three territories: the Legion holds the Old Mill and the Bridge.
 - **Begin with one.** A single hill with a flag, "king of the hill", needs no second area and shows you how your players like it.
 - **Something worth it.** Put a mine, a smithy or a good shop into each territory. What players fight for is then more than a color.
 - **A reason.** Let the herald, a letter or a monument tell why the two sides fight. A war with a story is remembered.
+- **One fortress.** Give a gate only to the place that matters: "the keep has a gate". The mill and the bridge go back and forth all evening, and the keep is the great day.
 - **Neutral ground.** Leave the city out of it, and players of both sides can trade there. Set *Player vs. Player* to *No PvP* in that area.
 
 ## Step by step
@@ -90,6 +114,7 @@ An example with three territories: the Legion holds the Old Mill and the Bridge.
 
 - **The rules** are variables of the module: `AU_WAR_TAKE` in seconds, `AU_WAR_REST` in minutes, `AU_WAR_GOLD`, `AU_WAR_XP`, `AU_WAR_PRIZE`, and the names of both sides.
 - **The flags** are three blueprints, `au_flag0`, `au_flag1` and `au_flag2`. Give them another look, and your war has flags of your own.
+- **The gate** is a thing with the tag `AU_GATE`. It stands before the flag, toward the way in, and the towers or fences beside it have the tag `AU_GATE_SIDE`. Move them where they look best: between two walls, on a bridge. Give its blueprint `au_gate` another look, and you have a gate of your own. The game has no model of a catapult, so yours looks like a ballista until you have a better one.
 - **Each territory** has *Player vs. Player* on *Full*, and its number in the variable `AU_WAR_LAND`.
 - **What is kept** is in the campaign database `au_war`. Delete it with the server stopped, and nobody holds anything.
 
@@ -98,6 +123,7 @@ An example with three territories: the Legion holds the Old Mill and the Bridge.
 - **"Over which five areas do they fight?":** there are more areas than that, or fewer. Name them, or say "every area is a territory".
 - **Two players of both sides can't hurt each other:** *Player vs. Player* is off in the area where they are. In a territory it has to be *Full*. Ask what is wrong with the module, and it is named.
 - **A player can't join a side:** it has more players than the other right now. The herald says so.
+- **Nobody can afford a ram:** the war chests are empty. Players put gold into them at the herald, and each territory brings some. Or say "rams for 100 gold".
 - **An area was deleted that is still a territory:** nobody can hold all any more. Say that it is no territory any more.
 
 ## For agents
@@ -105,5 +131,6 @@ An example with three territories: the Legion holds the Old Mill and the Bridge.
 - One tool, `make_system`, and guide `war` with all that can be said. It is the same tool as for death and pits, so name the war: "whoever takes one gets 200 gold" is enough only when there is one already.
 - The areas first. In a wish for a new place the war may stand in the same sentence: "a meadow with a ruined mill. Two sides fight over this territory".
 - "A village after the war between two kingdoms" is a story and no rule: only words about players, two sides or territories make one.
+- A gate without engines can't be broken, so rams come along, and engines bring a gate along. The answer names every number that nobody said: pass that on.
 - Tell the user that *Player vs. Player* is on in each territory, and that both sides are enemies elsewhere, too.
 - Areas of a settlement can be territories. Who leads the town and who holds the flag are two different things.

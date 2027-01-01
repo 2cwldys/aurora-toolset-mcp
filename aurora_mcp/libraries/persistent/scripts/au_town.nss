@@ -3,7 +3,8 @@
 // What its rules are, and where all of it is kept, stands in au_town_inc. What is said is made in au_town_if.
 //
 // It runs at the events of the module (load, enter, leave, target), of the areas of a settlement (enter), of boards and fronts (used), of the doors of homes (fail to open), and for each answer in the talk au_town.
-// What stood at these events before runs first: AU_NEXT_TOWN, and for the module AU_NEXT_TOWN_LOAD, _IN, _OUT and _AIMS.
+// Where players can found towns it also runs at the event of the module for the chat: the name of a town is said there.
+// What stood at these events before runs first: AU_NEXT_TOWN, and for the module AU_NEXT_TOWN_LOAD, _IN, _OUT, _AIMS and _CHAT.
 #include "au_town_inc"
 #include "au_build_inc"
 
@@ -227,6 +228,8 @@ void Again(object oPC)
     SetLocalInt(oPC, "AU_T_STAY", TRUE);
     AssignCommand(oOf, ActionStartConversation(oPC, "au_town", TRUE, FALSE));
 }
+
+#include "au_found_do_inc"
 
 // ---- what is decided -------------------------------------------------------------------------------------------------------------
 void Carry(string sTown, string sDoes, string sSays)
@@ -601,6 +604,8 @@ void Chosen(object oPC, string sDoes)
         Bank(oPC, sOne, StringToInt(Part(sDoes, 2)));
     else if (sWhat == "front")
         Front(oPC, sTown, sFront, sOne, From(sDoes, 2));
+    else if (sWhat == "site" && GetLocalString(OBJECT_SELF, "AU_FRONT") == "site")
+        Founding(oPC, sTown, sOne, StringToInt(Part(sDoes, 2)));
     else if (sWhat == "build")
         Built(oPC, sTown, sFront, sOne, Part(sDoes, 2));
     else if (sWhat == "chest" && sOne == "take" && Welcome(oPC, sFront))
@@ -777,6 +782,7 @@ void main()
         Ready();
         if (GetLocalInt(GetModule(), "AU_TOWN_KEEPS"))
             Clock();
+        AllRise();
         AllStand();
     }
     else if (nEvent == EVENT_SCRIPT_MODULE_ON_CLIENT_ENTER)
@@ -789,6 +795,8 @@ void main()
             DelayCommand(2.0, Returns(oPC));
         if (IsPlayer(oPC))
             DelayCommand(8.0, Reminds(oPC));
+        if (IsPlayer(oPC) && Rule(Home(Who(oPC)), "SITE"))
+            DelayCommand(9.0, Warns(oPC));
     }
     else if (nEvent == EVENT_SCRIPT_MODULE_ON_CLIENT_EXIT)
     {
@@ -805,6 +813,16 @@ void main()
         else
             Aimed(oPC);
     }
+    else if (nEvent == EVENT_SCRIPT_MODULE_ON_PLAYER_CHAT)
+    {
+        Before("AU_NEXT_TOWN_CHAT");
+        oPC = GetPCChatSpeaker();
+        if (GetLocalString(oPC, "AU_T_NAMES") != "")
+        {
+            Ready();
+            NameSaid(oPC, GetPCChatMessage());
+        }
+    }
     else if (nEvent == EVENT_SCRIPT_AREA_ON_ENTER)
     {
         Before("AU_NEXT_TOWN");
@@ -815,6 +833,8 @@ void main()
         Ready();
         Due(sTown);
         DueBuilt();
+        if (Rule(sTown, "SITE"))
+            FateOf(sTown);
         Seen(oPC, sTown);
         Turn(oPC, sTown);
         if (Home(Who(oPC)) == sTown && Many("SELECT vote_end FROM town WHERE key=@a", sTown) > 0)

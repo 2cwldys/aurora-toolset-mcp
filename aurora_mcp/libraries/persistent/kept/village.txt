@@ -5,11 +5,11 @@ call: new_area(name="Old Road", tileset="tvill", rooms="a hall")
 call: use_ready_part(what="Millbrook becomes a settlement: a mayor, 10 % tax, two store fronts for 50 gold a week")
 call: use_ready_part(what="a council of three leads it, the tax is 15 %, no storage, a market for goods")
 shows: equipment wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, persistent use_ready_part, rooms shelf.PLANNERS
-accepted: after update 506, 2026-12-28, a1428db7: the first one
 accepted: after update 506, 2026-12-28, e7574bc5: the owner wants no notice that it was not tried in the game
 accepted: after update 506, 2026-12-28, fdd9a644: A settlement brings the scripts for houses that players build along, too: they are parts of its own two
 accepted: after update 506, 2026-12-28, 054b537f: A settlement brings the scripts for houses that players build along, too: they are parts of its own two
 accepted: after update 608, 2026-12-29, fa608c38: places outdoors have one middle now, and the town clerk looks at it from 80 cm further west
+accepted: after update 726, 2027-01-01, 8f4e3db9: A settlement brings the scripts for towns that players found along, too: they are parts of its own two
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Keep, 12 x 12 tiles
@@ -65,8 +65,8 @@ said 4
   - - Each real week it uses up 200 gold worth of food, wood, cloth, metal and stone. It buys them for 50 % of their worth and sells them for 150 %. What is missing it buys for gold, and if there is none it decays.
 module
   au_barred.nss: as in libraries/life/scripts
-  au_build_do_inc.nss and its like: 6 files, as in libraries/persistent/scripts
-    each: build_do_inc, build_if_inc, build_inc, town, town_if, town_inc
+  au_build_do_inc.nss and its like: 8 files, as in libraries/persistent/scripts
+    each: build_do_inc, build_if_inc, build_inc, found_do_inc, found_if_inc, town, town_if, town_inc
   au_life.nss: as in libraries/life/scripts
   au_t_board.utp
     fields: Appearance 88, Conversation au_town, CurrentHP 15, Description "Who leads the town, and what is new.", Faction 1, HP 15, Hardness 5, Interruptable 1, LocName "Notice Board", OnUsed au_town, PaletteID 9, Plot 1, Useable 1

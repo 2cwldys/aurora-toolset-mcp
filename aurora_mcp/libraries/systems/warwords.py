@@ -3,6 +3,7 @@ import re
 from typing import NamedTuple
 
 import pitwords
+import siegewords
 from pitwords import GOLD, NAME, number, seconds
 
 
@@ -20,6 +21,13 @@ class Rule(NamedTuple):
     pays: int = 50   # gold that each territory brings into it
     every: int = 60  # in so many minutes
     draw: int = 0    # gold that each may take out of it once a day
+    gate: int = 0    # so much a gate before a flag withstands. 0: there are none
+    mend: int = 1000  # what it costs to rebuild a broken one, from the war chest. -1: nobody can
+    ram: int = 0     # what a battering ram costs, from the war chest. 0: there are none
+    catapult: int = 0
+    guards: int = 0  # what the guards of a territory cost, from the war chest. 0: nobody can hire any
+    watch: int = 2   # how many they are
+    level: int = 5   # and of which level
 
 
 class Order(NamedTuple):
@@ -31,8 +39,11 @@ class Order(NamedTuple):
     herald: str = ""
     stands: str = ""      # the area of the herald
     lost: tuple = ()
+    gated: tuple = ()     # "the Old Mill has a gate": only there
+    ungated: tuple = ()
 
 
+NEEDS_IT = "without a war chest nobody can pay for gates, engines and guards, so take those away first"
 COUNTS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12}
 MOST = 12
 WAR = r"(?:(?:territor(?:y|ial)|faction|clan|guild|realm|turf)\s+wars?|wars?)"
@@ -62,6 +73,17 @@ EVERY = r"\b(?:an|per|every|each|a)\s+(?:hour|minute)\b|\bevery\s+(?P<n>\d+|two|
 OF_IT = re.compile(rf"\b(?:{TRUCE}|{CHEST}|{pitwords.TIME}|(?:an?|per|each|every|once\s+a|one)\s+days?|daily|either|both|each|every|everybody|everyone|anybody|nobody|any|one|them|offers?|agrees?|asks?|call(?:s|ed)?|up|have|own|into|out|shared?|common|away|remove|no|not|without"
                    r"|never|territor(?:y|ies)|members?|fighters?|most|least|sides?|draws?|pays?|puts?|goes|go|gold|when|while|war)\b", re.I)
 PART = re.compile(r"\s*;\s*|[.!]\s+|[.!]$|\s*,(?!\d)\s*(?:(?:and|but|then)\s+)*|\s+where\s+|\s+(?:and|but)\s+", re.I)
+# "the Lions and the Wolves fight a war over the fort", "the Lions wage war against the Wolves": the two stand before the war
+_ONE = r"(?<![\w'’-])(?:the\s+)?(?!(?:the|two|both|players?|sides?|in|on|at|by|here|there|where|now|and|for|over|of)\b)[\w'’-]+(?:\s+(?!(?:the|and|over|for|in|on|with|who|where|now|both|against|fights?|fighting|wages?|waging|leads?|are|is|battle)\b)[\w'’-]+){0,3}"
+BEFORE = re.compile(rf"(?P<a>{_ONE})\s+and\s+(?P<b>{_ONE})\s+(?:(?:now|both)\s+)?(?:fight|are\s+(?:fighting|at|in)|wage|are\s+waging|lead|battle\s+in)\s+(?:an?\s+)?{WAR}\b(?:\s+(?:with|against)\s+each\s+other)?"
+                    rf"|(?P<c>{_ONE})\s+(?:fights?|(?:are|is)\s+(?:fighting|at|in)|wages?|(?:are|is)\s+waging|leads?)\s+(?:an?\s+)?{WAR}\s+(?:with|against|on)\s+(?!each\b)(?P<d>{SIDE})", re.I)
+
+
+def between(words):
+    """The same with the two behind the word: "a war between the Lions and the Wolves over the fort\""""
+    return BEFORE.sub(lambda hit: f"a war between {hit['a'] or hit['c']} and {hit['b'] or hit['d']}", words)
+
+
 FILLER = re.compile(rf"\b(?:{WAR}|{LAND}|{SIDES}|{HERALD}|please|make|build|add|create|set\s+up|put|start|begin|i\s+want|we\s+need|there\s+(?:is|are)|an?|the|with|where|in\s+which|who|whoever|which|and|for|of|is|are|it|its|that|this|now|new|also|too|can|may|must|has|have|had|to|be|become|becomes|in|at|on|over|about"
                     r"|players?|they|each|one|them|other|fights?|fighting|battle|between|against|only|instead|here|flags?|taking|takes?|taken|hold|holds|holding|held|stands?|beside|near|gets?|gives?|brings?|costs?|needs?|lasts?|long|time|some|all|areas?|places?|lands?|called|named|if|or|by|from|belongs?|control)\b|[^\w]", re.I)
 
@@ -124,7 +146,7 @@ def rests_and_chests(part, rule):
 def read(words, old=None, areas=()):
     """-> (Rule, Order). old: the war that is there, and only what is said about it changes. areas: the titles of all"""
     areas = [*areas]
-    rule, said = (old or Rule())._asdict(), " ".join(words.split())
+    rule, said = (old or Rule())._asdict(), between(" ".join(words.split()))
     lands, without, lost, herald, stands, many = [], [], [], "", "", 0
     if hit := re.match(r"\s*In\s+([^:]{1,60}):\s*", said):
         if there := titles_in(hit[1], areas):
@@ -133,7 +155,7 @@ def read(words, old=None, areas=()):
     if hit := BETWEEN.search(said):
         rule["side1"], rule["side2"] = sides_of(*filter(None, (hit[name] for name in "abcdef")))
         said = f"{said[:hit.start()]} {said[hit.end():]}"
-    said = in_full(said, areas)
+    said = in_full(said, [title for title in areas if not (title and rule["gate"] and siegewords.SIEGE.search(title))])  # "the gate" is that of the war then, and not the area Castle Gate
     for title in sorted(filter(None, areas), key=len, reverse=True):
         where = re.compile(STANDS.format(herald=HERALD, title=re.escape(re.sub(r"^the\s+", "", title, flags=re.I))), re.I)
         if (hit := where.search(said)) and (re.search(HERALD, said[:hit.end()], re.I)):
@@ -143,6 +165,8 @@ def read(words, old=None, areas=()):
     if hit := IS_HERALD.search(said):
         herald = next(filter(None, (hit[name] for name in "abc")))
         said = f"{said[:hit.start()]} {said[hit.end():]}"
+    said, gated, ungated, over = siegewords.read(said, rule, areas, titles_in)
+    lost += over
     if every := bool(re.search(ALL_OF, said, re.I)):
         said = re.sub(ALL_OF, " ", said, flags=re.I)
     those = titles_in(said, areas)
@@ -182,4 +206,7 @@ def read(words, old=None, areas=()):
         left = re.sub(rf"{PRIZE}|\bside\b", "", left, flags=re.I)
         if len(FILLER.sub("", left)) > 2:
             lost.append(part.strip())
-    return Rule(**rule), Order(tuple(dict.fromkeys(lands)), many, every, tuple(dict.fromkeys(without)), herald, stands, tuple(lost))
+    if (rule["gate"] or rule["guards"]) and not rule["chest"]:
+        rule["chest"] = 1
+        lost.append(NEEDS_IT)
+    return Rule(**rule), Order(tuple(dict.fromkeys(lands)), many, every, tuple(dict.fromkeys(without)), herald, stands, tuple(lost), gated, ungated)

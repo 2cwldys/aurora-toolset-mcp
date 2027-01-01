@@ -9,27 +9,6 @@
 
 const int ENTERS = 3004;  // EVENT_SCRIPT_MODULE_ON_CLIENT_ENTER
 
-void TellsAll(string sText)
-{
-    object oPC = GetFirstPC();
-    while (GetIsObjectValid(oPC))
-    {
-        SendMessageToPC(oPC, sText);
-        oPC = GetNextPC();
-    }
-}
-
-void TellsSide(int nSide, string sText)
-{
-    object oPC = GetFirstPC();
-    while (GetIsObjectValid(oPC))
-    {
-        if (SideOf(oPC) == nSide)
-            SendMessageToPC(oPC, sText);
-        oPC = GetNextPC();
-    }
-}
-
 // ---- who is whose enemy
 int Against(object oOne, object oOther)
 {
@@ -128,6 +107,15 @@ int Beside(object oPC)
     return !GetIsDead(oPC) && GetDistanceBetween(OBJECT_SELF, oPC) <= REACH;
 }
 
+// Gates, engines and guards: au_siege sees to them, at the flag of their land. nHow: 1 each look, 2 the weapons begin to rest or the war goes on
+void Siege(object oFlag, int nHow)
+{
+    if (!Rule("SIEGE") || !GetIsObjectValid(oFlag))
+        return;
+    SetLocalInt(oFlag, "AU_W_HOW", nHow);
+    ExecuteScript("au_siege", oFlag);
+}
+
 // Whether the weapons rest, for all. Only what whoever leads the game has said outlives a restart
 void Weapons(int nPeace)
 {
@@ -153,6 +141,8 @@ void Weapons(int nPeace)
             else if (nPeace && SideOf(Seen(n)) && SideOf(Seen(m)) && SideOf(Seen(n)) != SideOf(Seen(m)))
                 SetPCLike(Seen(n), Seen(m));
         }
+    for (n = Rule("LANDS"); n > 0; n--)
+        Siege(GetLocalObject(GetModule(), "AU_W_FLAG" + IntToString(n)), 2);
 }
 
 void Rests(object oDM, int bRest)
@@ -278,6 +268,8 @@ void Won(int nSide)
     for (n = Rule("LANDS"); n > 0; n--)
     {
         Owns(n, 0);
+        if (Gated(n))
+            Hurts(n, 0);  // whole again, for whoever comes first
         Set("TAKER" + IntToString(n), 0);
         Set("DONE" + IntToString(n), 0);
         Set("REST" + IntToString(n), Rule("REST") * 60 / BEAT);
@@ -344,6 +336,8 @@ void Watches()
         Counts();
     nOwner = Owner(nLand);
     Set("BEAT" + sLand, Now("BEAT" + sLand) + 1);
+    SetLocalObject(GetModule(), "AU_W_FLAG" + sLand, OBJECT_SELF);
+    Siege(OBJECT_SELF, 1);
     nSeen = Sees();
     for (n = 1; n <= nSeen; n++)
     {
@@ -361,6 +355,11 @@ void Watches()
             }
         }
     }
+    if (Now("GUARDS" + sLand) > 0)  // guards at the flag count like players of their side
+    {
+        nRed += nOwner == 1;
+        nBlue += nOwner == 2;
+    }
     if (Now("REST" + sLand) > 0)
     {
         Set("REST" + sLand, Now("REST" + sLand) - 1);
@@ -373,6 +372,12 @@ void Watches()
         nTaker = Now("TAKER" + sLand);
         nDone = Now("DONE" + sLand);
         nHere = nRed && nBlue ? -1 : nRed ? 1 : nBlue ? 2 : 0;
+        if (nHere > 0 && nHere != nOwner && Shut(nLand))
+        {
+            if (Now("BEAT" + sLand) % 5 == 0)
+                Says(nSeen, "The gate of " + LandName(nLand) + " still stands. Engines from the herald break it.");
+            nHere = 0;
+        }
         if (nHere == -1)
             Says(nSeen, Cap(LandName(nLand)) + ": both sides are here, so nobody takes it.");
         else if (nHere && nHere != nOwner && (nHere == nTaker || nDone <= 0))

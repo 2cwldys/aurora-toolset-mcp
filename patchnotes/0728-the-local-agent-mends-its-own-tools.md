@@ -12,7 +12,7 @@
 
 ## What it does for you
 
-a wish to the local agent. If a call fails for a reason that makes no sense, write `/mend`. It takes some minutes.
+Give your wishes to the local agent as before. If a call fails for a reason that makes no sense, write `/mend`. It takes some minutes.
 
 ## Good to know
 

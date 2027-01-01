@@ -1,0 +1,190 @@
+# places on which players found towns of their own, then changed by a sentence
+world: test_settlements.small_world
+call: new_area(name="Millbrook", tileset="tvill", rooms="a hall")
+call: new_area(name="Green Valley", tileset="tvill", rooms="a hall")
+call: new_area(name="Old Road", tileset="tvill", rooms="a hall")
+call: use_ready_part(what="players can found their own towns here: a charter for 5000 gold, at least four founders, two places for a town")
+call: use_ready_part(what="a charter costs 3000 gold, 5 % tax, three store fronts for 20 gold a week, a town falls with fewer than three citizens")
+shows: life jobs.FINISHES, persistent use_ready_part, rooms shelf.PLANNERS
+accepted: after update 726, 2027-01-01, 830b16fb: the first one
+accepted: after update 726, 2027-01-01, a2e8c2fe: what rises stands around the stone and looks to it
+---
+said 1
+  - Made and saved: millbrook (Millbrook), Keep, 12 x 12 tiles
+  - Nobody named its size, so it was chosen to fit. Give your own if the user wants another.
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 5, y 75, to 2
+  - 2: Hall, about 5 x 6 tiles, middle at x 25, y 30, to 1
+  - Exit 1 at tile (0, 7), turned 2x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Millbrook at 5.2, 75.0, looking south
+  - 1 door in Millbrook leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 79.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made and saved: greenvalley (Green Valley), Keep, 12 x 12 tiles
+  - Nobody named its size, so it was chosen to fit. Give your own if the user wants another.
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 5, y 75, to 2
+  - 2: Hall, about 5 x 6 tiles, middle at x 25, y 30, to 1
+  - Exit 1 at tile (0, 7), turned 2x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - 1 door in Green Valley leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 79.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 3
+  - Made and saved: oldroad (Old Road), Keep, 12 x 12 tiles
+  - Nobody named its size, so it was chosen to fit. Give your own if the user wants another.
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 5, y 75, to 2
+  - 2: Hall, about 5 x 6 tiles, middle at x 25, y 30, to 1
+  - Exit 1 at tile (0, 7), turned 2x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - 1 door in Old Road leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 79.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 4
+  - Place for a town in Green Valley: the founding stone stands at 38, 44 m.
+  - Place for a town in Old Road: the founding stone stands at 38, 44 m.
+  - Players can found towns of their own at 2 places: Green Valley, Old Road.
+  - - A charter costs 5000 gold, which the founders put together, and takes 4 names. Whoever begins it clicks on the founding stone and says the name of the town in the chat. The others sign it at the stone. After a week without a town everybody gets their gold back.
+  - - Then the stone is the office of the town, and beside it stand a storage, a notice board, 2 store fronts.
+  - - From then on it is a settlement like any other: whoever began it is called Mayor for 30 days, then the citizens vote. To become a citizen costs 100 gold, of each sale the town gets 10 %, and the treasury begins with 1000 gold.
+  - - It falls if for 14 days fewer than 2 citizens are left or it can't pay its upkeep of 100 gold for each real week. Then the place is free again, and what people had there is kept for them: each storage of a town and each founding stone gives it back.
+  - Tell the user: nobody said that a town needs 2 citizens, it pays 100 gold a week, it falls after 14 days in which something is wrong. A sentence changes each of them.
+said 5
+  - Players can found towns of their own at 2 places: Green Valley, Old Road.
+  - - A charter costs 3000 gold, which the founders put together, and takes 4 names. Whoever begins it clicks on the founding stone and says the name of the town in the chat. The others sign it at the stone. After a week without a town everybody gets their gold back.
+  - - Then the stone is the office of the town, and beside it stand a storage, a notice board, 3 store fronts.
+  - - From then on it is a settlement like any other: whoever began it is called Mayor for 30 days, then the citizens vote. To become a citizen costs 100 gold, of each sale the town gets 5 %, and the treasury begins with 1000 gold.
+  - - It falls if for 14 days fewer than 3 citizens are left or it can't pay its upkeep of 100 gold for each real week. Then the place is free again, and what people had there is kept for them: each storage of a town and each founding stone gives it back.
+module
+  au_barred.nss: as in libraries/life/scripts
+  au_build_do_inc.nss and its like: 8 files, as in libraries/persistent/scripts
+    each: build_do_inc, build_if_inc, build_inc, found_do_inc, found_if_inc, town, town_if, town_inc
+  au_t_board.utp
+    fields: Appearance 88, Conversation au_town, CurrentHP 15, Description "Who leads the town, and what is new.", Faction 1, HP 15, Hardness 5, Interruptable 1, LocName "Notice Board", OnUsed au_town, PaletteID 9, Plot 1, Useable 1
+  au_t_home.utp
+    fields: Appearance 142, Conversation au_town, CurrentHP 15, Description "Click on it to rent this home.", Faction 1, HP 15, Hardness 5, Interruptable 1, LocName "Home for Rent", OnUsed au_town, PaletteID 9, Plot 1, Useable 1
+  au_t_market.utp
+    fields: Appearance 525, Conversation au_town, CurrentHP 15, Description "The town buys food, wood, cloth, metal and stone here, and sells what it has.", Faction 1, HP 15, Hardness 5, Interruptable 1, LocName "Market for Goods", OnUsed au_town, PaletteID 9, Plot 1, Useable 1
+  au_t_site.utp
+    fields: Appearance 238, Conversation au_town, CurrentHP 15, Description "Here players can found a town of their own. Click on it to begin a charter, or to sign one.", Faction 1, HP 15, Hardness 5, Interruptable 1, LocName "Founding Stone", OnUsed au_town, PaletteID 9, Plot 1, Useable 1
+  au_t_stall.utp
+    fields: Appearance 525, Conversation au_town, CurrentHP 15, Description "Click on it to see what is sold here, or to rent it.", Faction 1, HP 15, Hardness 5, Interruptable 1, LocName "Store Front", OnUsed au_town, PaletteID 9, Plot 1, Useable 1
+  au_t_vault.utp
+    fields: Appearance 8, Conversation au_town, CurrentHP 15, Description "What you put in here is kept for you alone.", Faction 1, HP 15, Hardness 5, Interruptable 1, LocName "Storage", OnUsed au_town, PaletteID 9, Plot 1, Useable 1
+  au_town.dlg
+    | <CUSTOM47199><CUSTOM47200> (if au_town_if begins=1)
+    |   you: <CUSTOM47201> (if au_town_if answer=0, do au_town answer=0)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47202> (if au_town_if answer=1, do au_town answer=1)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47203> (if au_town_if answer=2, do au_town answer=2)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47204> (if au_town_if answer=3, do au_town answer=3)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47205> (if au_town_if answer=4, do au_town answer=4)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47206> (if au_town_if answer=5, do au_town answer=5)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47207> (if au_town_if answer=6, do au_town answer=6)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47208> (if au_town_if answer=7, do au_town answer=7)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47209> (if au_town_if answer=8, do au_town answer=8)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47210> (if au_town_if answer=9, do au_town answer=9)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47211> (if au_town_if answer=10, do au_town answer=10)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47212> (if au_town_if answer=11, do au_town answer=11)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: Goodbye.
+  greenvalley.are: "Green Valley", tileset tvill, 12 x 12 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, OnEnter au_town, SunAmbientColor x643232, SunDiffuseColor xffffff
+    buildings
+      Exit 1: at 0 7, turned 2
+    tiles, north on top: number/turns^height
+      | 0/2 0/2 0/1 0/1 0/3 0/3 0/1 0/0 0/3 0/2 0/2 0/0
+      | 0/1 0/0 0/0 0/0 0/1 0/1 0/3 0/0 0/2 0/3 0/3 0/2
+      | 0/1 0/1 0/2 0/0 0/1 0/2 0/3 0/2 0/1 0/0 0/0 0/3
+      | 0/1 0/1 0/2 0/0 0/0 0/0 0/1 0/3 0/3 0/1 0/1 0/3
+      | 39/2 0/1 0/0 0/1 0/2 0/2 0/0 0/3 0/2 0/2 0/1 0/1
+      | 3/0 0/2 0/1 0/1 0/2 0/1 0/2 0/0 0/3 0/2 0/1 0/2
+      | 8/1 14/0 14/0 14/0 6/0 0/2 0/0 0/2 0/1 0/1 0/1 0/0
+      | 14/1 33/3 33/2 33/1 14/3 0/3 0/1 0/2 0/2 0/3 0/3 0/0
+      | 14/1 33/2 33/1 33/0 14/3 0/0 0/1 0/3 0/0 0/1 0/0 0/1
+      | 14/1 33/1 33/0 33/3 14/3 0/0 0/1 0/3 0/2 0/3 0/1 0/1
+      | 14/1 33/0 33/3 33/2 14/3 0/2 0/2 0/3 0/3 0/0 0/3 0/2
+      | 6/2 14/2 14/2 14/2 6/3 0/2 0/0 0/3 0/3 0/2 0/3 0/3
+    lights: a is 0 0 0 0
+  greenvalley.git
+    door nw_door_normal: at 5.0 79.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable au_t_site: at 38.4 43.8, 0°, Tag GREENVALLE_F1
+      VarTable: AU_FRONT site, AU_FRONT_KEY GREENVALLE_F1, AU_TOWN GREENVALLE
+    waypoint nw_waypoint001: at 33.6 45.1, 345°, Appearance 1, LocalizedName "Once players have founded a town here: store front", Tag AU_RISES_GREENVALLE
+      VarTable: AU_FRONT stall, AU_FRONT_KEY GREENVALLE_S2, AU_MADE 1, AU_RENT 20, AU_TOWN GREENVALLE
+    waypoint nw_waypoint001: at 35.9 48.1, 300°, Appearance 1, LocalizedName "Once players have founded a town here: a notice board", Tag AU_RISES_GREENVALLE
+      VarTable: AU_FRONT board, AU_FRONT_KEY GREENVALLE_B1, AU_MADE 1, AU_TOWN GREENVALLE
+    waypoint nw_waypoint001: at 38.4 48.8, 270°, Appearance 1, LocalizedName "Once players have founded a town here: a storage", Tag AU_RISES_GREENVALLE
+      VarTable: AU_FRONT vault, AU_FRONT_KEY GREENVALLE_V1, AU_MADE 1, AU_TOWN GREENVALLE
+    waypoint nw_waypoint001: at 40.8 50.4, 180°, Appearance 1, LocalizedName "Whoever is banished from Old Road finds themselves here", Tag AU_OUT_OLDROAD
+      VarTable: AU_MADE 1
+    waypoint nw_waypoint001: at 41.9 47.3, 225°, Appearance 1, LocalizedName "Once players have founded a town here: store front", Tag AU_RISES_GREENVALLE
+      VarTable: AU_FRONT stall, AU_FRONT_KEY GREENVALLE_S1, AU_MADE 1, AU_RENT 20, AU_TOWN GREENVALLE
+    waypoint nw_waypoint001: at 43.4 43.8, 180°, Appearance 1, LocalizedName "Once players have founded a town here: store front", Tag AU_RISES_GREENVALLE
+      VarTable: AU_FRONT stall, AU_FRONT_KEY GREENVALLE_S3, AU_MADE 1, AU_RENT 20, AU_TOWN GREENVALLE
+  millbrook.are: "Millbrook", tileset tvill, 12 x 12 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
+    buildings
+      Exit 1: at 0 7, turned 2
+    tiles, north on top: number/turns^height
+      | 0/1 0/0 0/2 0/0 0/1 0/0 0/1 0/2 0/1 0/3 0/3 0/1
+      | 0/0 0/1 0/0 0/3 0/1 0/0 0/2 0/0 0/0 0/3 0/0 0/3
+      | 0/3 0/1 0/0 0/3 0/1 0/3 0/0 0/2 0/0 0/0 0/1 0/0
+      | 0/2 0/3 0/1 0/1 0/1 0/3 0/1 0/3 0/1 0/1 0/3 0/0
+      | 39/2 0/1 0/0 0/3 0/2 0/2 0/1 0/3 0/1 0/0 0/1 0/2
+      | 3/0 0/2 0/3 0/1 0/2 0/2 0/2 0/2 0/1 0/2 0/2 0/0
+      | 8/1 14/0 14/0 14/0 6/0 0/0 0/3 0/0 0/2 0/2 0/2 0/2
+      | 14/1 33/3 33/2 33/1 14/3 0/0 0/1 0/3 0/1 0/0 0/2 0/2
+      | 14/1 33/2 33/1 33/0 14/3 0/1 0/1 0/2 0/0 0/3 0/3 0/0
+      | 14/1 33/1 33/0 33/3 14/3 0/1 0/3 0/0 0/1 0/1 0/3 0/3
+      | 14/1 33/0 33/3 33/2 14/3 0/1 0/1 0/2 0/0 0/2 0/3 0/0
+      | 6/2 14/2 14/2 14/2 6/3 0/3 0/2 0/3 0/1 0/3 0/3 0/3
+    lights: a is 0 0 0 0
+  millbrook.git
+    door nw_door_normal: at 5.0 79.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    waypoint nw_waypoint001: at 40.8 50.4, 180°, Appearance 1, LocalizedName "Whoever is banished from Green Valley finds themselves here", Tag AU_OUT_GREENVALLE
+      VarTable: AU_MADE 1
+  module.ifo: Mod_Entry_Area millbrook, Mod_Entry_Dir_X 0.38, Mod_Entry_Dir_Y -0.93, Mod_Entry_X 5.20, Mod_Entry_Y 75.05, Mod_OnClientEntr au_town, Mod_OnClientLeav au_town, Mod_OnModLoad au_town, Mod_OnPlrChat au_town, Mod_OnPlrTarget au_town
+    VarTable: AU_GOODS_CLOTH "cloth hide pelt leather wool silk linen fur skin", AU_GOODS_FOOD "food bread meat fish cheese apple berry berries grain flour corn egg milk honey vegetable fruit mushroom ale wine", AU_GOODS_METAL "metal ore iron copper tin silver gold steel ingot bar mithral adamant", AU_GOODS_STONE "stone marble granite clay sand brick coal rock", AU_GOODS_WOOD "wood timber lumber plank log beam branch board", AU_NEXT_TOWN_IN x3_mod_def_enter, AU_NEXT_TOWN_LOAD x2_mod_def_load, AU_SITES "GREENVALLE,OLDROAD", AU_TOWN_GREENVALLE_BANS 3, AU_TOWN_GREENVALLE_BUYS 50, AU_TOWN_GREENVALLE_DAYS 3, AU_TOWN_GREENVALLE_DISGUISE 0, AU_TOWN_GREENVALLE_FEE 100, AU_TOWN_GREENVALLE_FOUNDERS 4, AU_TOWN_GREENVALLE_GOLD 1000, AU_TOWN_GREENVALLE_GRACE 14, AU_TOWN_GREENVALLE_LEADER Mayor, AU_TOWN_GREENVALLE_LEAST 3, AU_TOWN_GREENVALLE_LIMIT 1000, AU_TOWN_GREENVALLE_NEED 0, AU_TOWN_GREENVALLE_OWN 0, AU_TOWN_GREENVALLE_PRICE 3000, AU_TOWN_GREENVALLE_SEATS 1, AU_TOWN_GREENVALLE_SELLS 150, AU_TOWN_GREENVALLE_SITE 1, AU_TOWN_GREENVALLE_TAX 5, AU_TOWN_GREENVALLE_TERM 30, AU_TOWN_GREENVALLE_UPKEEP 100, AU_TOWN_GREENVALLE_VOTES 1, AU_TOWN_OLDROAD_BANS 3, AU_TOWN_OLDROAD_BUYS 50, AU_TOWN_OLDROAD_DAYS 3, AU_TOWN_OLDROAD_DISGUISE 0, AU_TOWN_OLDROAD_FEE 100, AU_TOWN_OLDROAD_FOUNDERS 4, AU_TOWN_OLDROAD_GOLD 1000, AU_TOWN_OLDROAD_GRACE 14, AU_TOWN_OLDROAD_LEADER Mayor, AU_TOWN_OLDROAD_LEAST 3, AU_TOWN_OLDROAD_LIMIT 1000, AU_TOWN_OLDROAD_NEED 0, AU_TOWN_OLDROAD_OWN 0, AU_TOWN_OLDROAD_PRICE 3000, AU_TOWN_OLDROAD_SEATS 1, AU_TOWN_OLDROAD_SELLS 150, AU_TOWN_OLDROAD_SITE 1, AU_TOWN_OLDROAD_TAX 5, AU_TOWN_OLDROAD_TERM 30, AU_TOWN_OLDROAD_UPKEEP 100, AU_TOWN_OLDROAD_VOTES 1
+  oldroad.are: "Old Road", tileset tvill, 12 x 12 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, OnEnter au_town, SunAmbientColor x643232, SunDiffuseColor xffffff
+    buildings
+      Exit 1: at 0 7, turned 2
+    tiles, north on top: number/turns^height
+      | 0/3 0/1 0/2 0/2 0/3 0/1 0/3 0/1 0/2 0/3 0/3 0/3
+      | 0/0 0/2 0/0 0/2 0/1 0/1 0/2 0/2 0/3 0/0 0/2 0/2
+      | 0/0 0/3 0/2 0/1 0/3 0/0 0/0 0/2 0/3 0/2 0/0 0/3
+      | 0/0 0/0 0/0 0/1 0/1 0/2 0/2 0/3 0/2 0/2 0/1 0/2
+      | 39/2 0/3 0/3 0/2 0/2 0/3 0/1 0/2 0/2 0/3 0/2 0/3
+      | 3/0 0/1 0/2 0/3 0/3 0/2 0/2 0/3 0/1 0/1 0/1 0/2
+      | 8/1 14/0 14/0 14/0 6/0 0/0 0/1 0/1 0/2 0/3 0/3 0/1
+      | 14/1 33/3 33/2 33/1 14/3 0/2 0/2 0/0 0/0 0/3 0/0 0/3
+      | 14/1 33/2 33/1 33/0 14/3 0/0 0/2 0/3 0/2 0/1 0/1 0/0
+      | 14/1 33/1 33/0 33/3 14/3 0/2 0/3 0/0 0/3 0/0 0/0 0/1
+      | 14/1 33/0 33/3 33/2 14/3 0/0 0/2 0/3 0/1 0/0 0/0 0/3
+      | 6/2 14/2 14/2 14/2 6/3 0/1 0/2 0/3 0/0 0/3 0/1 0/3
+    lights: a is 0 0 0 0
+  oldroad.git
+    door nw_door_normal: at 5.0 79.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable au_t_site: at 38.4 43.8, 0°, Tag OLDROAD_F1
+      VarTable: AU_FRONT site, AU_FRONT_KEY OLDROAD_F1, AU_TOWN OLDROAD
+    waypoint nw_waypoint001: at 33.6 45.1, 345°, Appearance 1, LocalizedName "Once players have founded a town here: store front", Tag AU_RISES_OLDROAD
+      VarTable: AU_FRONT stall, AU_FRONT_KEY OLDROAD_S2, AU_MADE 1, AU_RENT 20, AU_TOWN OLDROAD
+    waypoint nw_waypoint001: at 35.9 48.1, 300°, Appearance 1, LocalizedName "Once players have founded a town here: a notice board", Tag AU_RISES_OLDROAD
+      VarTable: AU_FRONT board, AU_FRONT_KEY OLDROAD_B1, AU_MADE 1, AU_TOWN OLDROAD
+    waypoint nw_waypoint001: at 38.4 48.8, 270°, Appearance 1, LocalizedName "Once players have founded a town here: a storage", Tag AU_RISES_OLDROAD
+      VarTable: AU_FRONT vault, AU_FRONT_KEY OLDROAD_V1, AU_MADE 1, AU_TOWN OLDROAD
+    waypoint nw_waypoint001: at 40.9 48.1, 240°, Appearance 1, LocalizedName "Once players have founded a town here: store front", Tag AU_RISES_OLDROAD
+      VarTable: AU_FRONT stall, AU_FRONT_KEY OLDROAD_S1, AU_MADE 1, AU_RENT 20, AU_TOWN OLDROAD
+    waypoint nw_waypoint001: at 43.2 45.1, 195°, Appearance 1, LocalizedName "Once players have founded a town here: store front", Tag AU_RISES_OLDROAD
+      VarTable: AU_FRONT stall, AU_FRONT_KEY OLDROAD_S3, AU_MADE 1, AU_RENT 20, AU_TOWN OLDROAD

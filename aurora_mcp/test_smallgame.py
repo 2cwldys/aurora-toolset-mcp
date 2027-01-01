@@ -440,7 +440,8 @@ LATER = [("void", "SetTransitionTarget(object,object) SetWeather(object,int)"), 
          ("void", "SetIsDestroyable(int,int=TRUE,int=FALSE,object=OBJECT_SELF)"), ("int", "GetDamageDealtByType(int) GetAppearanceType(object)"), ("location", "GetItemActivatedTargetLocation()"),
          ("void", "ActionGiveItem(object,object) SetLockKeyRequired(object,int=TRUE)"), ("int", "GetIsPossessedFamiliar(object) GetLockKeyRequired(object)"),
          ("void", "SetLocalFloat(object,string,float)"), ("void", "ActionWait(float) PrintString(string) SqlResetQuery(sqlquery,int=FALSE)"), ("object", "GetLastHostileActor(object=OBJECT_SELF)"),
-         ("int", "GetIsOpen(object) GetIsResting(object=OBJECT_SELF) GetIsTrapped(object) GetLocked(object) GetPCChatVolume() GetTrapBaseType(object) GetUseableFlag(object=OBJECT_SELF) GetIsAreaInterior(object=OBJECT_INVALID)"), ("void", "ClearPersonalReputation(object,object=OBJECT_SELF) SetIsTemporaryNeutral(object,object=OBJECT_SELF,int=FALSE,float=180.0)")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
+         ("int", "GetIsOpen(object) GetIsResting(object=OBJECT_SELF) GetIsTrapped(object) GetLocked(object) GetPCChatVolume() GetTrapBaseType(object) GetUseableFlag(object=OBJECT_SELF) GetIsAreaInterior(object=OBJECT_INVALID)"), ("void", "ClearPersonalReputation(object,object=OBJECT_SELF) SetIsTemporaryNeutral(object,object=OBJECT_SELF,int=FALSE,float=180.0)"),
+         ("void", "SetCurrentHitPoints(object,int) SetIsTemporaryFriend(object,object=OBJECT_SELF,int=FALSE,float=180.0)"), ("float", "VectorToAngle(vector)")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
 
 
 def functions():
