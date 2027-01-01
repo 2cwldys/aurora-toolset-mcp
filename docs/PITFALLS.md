@@ -557,6 +557,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A file of Python that is changed and run again within the same second can run as it was before:** Python compares the second and the length of the file with those in `__pycache__`, and `[1]` is as
+  long as `[0]`. Whoever changes code and plays it at once sets `PYTHONDONTWRITEBYTECODE=1`, as `local_agent/mending.py` does.
 - **A test that waits in vain once must not give the second try the same short time.** A browser that never came got three seconds, and so did the one after it that did come: green for weeks, red once
   while four other jobs ran here. Short for what never comes, long for what does: it is quicker and doesn't hang on how busy the computer is
   (`test_an_unseen_browser_that_never_came_is_started_again`).
