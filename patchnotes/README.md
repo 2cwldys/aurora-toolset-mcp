@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 735 | 2027-01-01 | [Choirs, councils and everyday doings are heard](0735-choirs-councils-and-everyday-doings-are-heard.md) |
 | 734 | 2027-01-01 | [Ground with patches, tufts and pebbles](0734-ground-with-patches-tufts-and-pebbles.md) |
 | 733 | 2027-01-01 | [Palms, cacti, reeds, wheat and flowers](0733-palms-cacti-reeds-wheat-and-flowers.md) |
 | 732 | 2027-01-01 | [Rivers, lakes and lava in your own tileset](0732-rivers-lakes-and-lava-in-your-own-tileset.md) |
