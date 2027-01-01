@@ -6,6 +6,7 @@ call: make_thing(what="2 herb beds\na pillar covered with ivy", area="Hall")
 call: make_person(area="Hall", who="two gardeners tend the herb beds")
 accepted: after update 743, 2027-01-01, 15e78662: the first one
 accepted: after update 743, 2027-01-01, 9e36e01a: gardeners: the made-up world has no monks
+accepted: after update 743, 2027-01-01, d7210614: the planks of the wreck are fastened and its bow lies in the sand
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 8 x 8 tiles
@@ -19,15 +20,15 @@ said 1
   - Players begin in Hall at 5.0, 25.0, looking south
   - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 29.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
-  - Placed in hall and saved, nothing more to do: OK: placeable Shipwreck at (26.96, 53.04) m.
-  - Made 'Shipwreck', blueprint shipwreck, scenery, 5.76 x 12.44 x 5.90 m. Shipwreck, 5.60 x 12.50 x 6.00 m, of old oak, pattern planks. Size 5.76 x 12.44 x 5.90 m (wide, deep, tall), 3838 triangles. Its lowest spot is 0.04 m under the ground, as it was modeled. People walk around its 3 separate parts, and between them where there is room. placeables.2da row 229, blueprint shipwreck, static.
+  - Placed in hall and saved, nothing more to do: OK: placeable Shipwreck at (26.88, 53.12) m.
+  - Made 'Shipwreck', blueprint shipwreck, scenery, 5.76 x 12.52 x 5.42 m. Shipwreck, 5.60 x 12.50 x 6.00 m, of old oak, pattern planks. Size 5.76 x 12.52 x 5.42 m (wide, deep, tall), 4974 triangles. Its lowest spot is 0.79 m under the ground, as it was modeled. People walk around its 3 separate parts, and between them where there is room. placeables.2da row 229, blueprint shipwreck, static.
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
   - To change it: make_thing again with name='Shipwreck'. To go on by hand in Blender: HOME/data/for_blender/things/shipwreck.glb, then make_placeable.
   picture: 990 x 346
-    | #333947 #333946 #343844 #353a47
-    | #3e4046 #363944 #414041 #4a4442
-    | #34363d #34343b #34353d #36302e
-    | #313644 #313642 #313643 #2f323c
+    | #333947 #333946 #333846 #343a47
+    | #3b3d44 #373a46 #403e40 #504c4b
+    | #36363c #34343a #343338 #362f2c
+    | #313644 #313542 #313643 #2e3037
 said 3
   - Placed in hall and saved, nothing more to do: OK: 2 x placeable Herb Bed at (40, 49.54), (36.82, 46.36) m; OK: placeable Ivy Pillar at (34.2, 51.61) m.
   - Made 'Herb Bed', blueprint herb_bed, scenery, 1.26 x 2.58 x 0.64 m. Garden bed, 1.30 x 2.60 x 0.62 m, of old oak, pattern planks. Size 1.26 x 2.58 x 0.64 m (wide, deep, tall), 1930 triangles. People walk around it. placeables.2da row 230, blueprint herb_bed, static. LOOK: The game has such a thing of its own, and nothing was said of how this one shall look. furnish(area=..., what="beds", where="x, y") takes that one. Keep this one only if the user wants another.
@@ -92,7 +93,7 @@ module
     placeable plc_statue1: at 25.0 74.4, 0°
     placeable plc_statue1: at 30.5 45.6, 180°
     placeable plc_table: at 44.3 60.0, 270°
-    placeable shipwreck: at 27.0 53.0, 0°
+    placeable shipwreck: at 26.9 53.1, 0°
     placeable tm_pl_rugrectred: at 8.2 60.0, 270°
     placeable tm_pl_rugrectred: at 13.8 60.0, 270°
     placeable tm_pl_rugrectred: at 19.4 60.0, 270°
@@ -167,10 +168,10 @@ hak my_things
     row 230, new: Label "Herb Bed", ModelName herb_bed
     row 231, new: Label "Ivy Pillar", ModelName ivy_pillar
   shipwreck.dds: 1024 x 1024
-    | #4c4033 #463425 #463120 #736357
-    | #43382b #4d4033 #443629 #5a4d41
-    | #443e35 #474036 #3f382f #655a4e
-    | #4e4337 #403429 #453628 #4d3a2a
-  shipwreck.mdl: 3838 triangles, 5.76 x 12.44 x 5.90 m
-    pictures: shipwreck 3838 triangles
-  shipwreck.pwk: 48 triangles, 5.76 x 11.77 x 0.00 m, ground 7 48 triangles
+    | #4c4134 #392617 #523e2e #412b1a
+    | #6c645a #413021 #544638 #4a3424
+    | #5e584f #494035 #504437 #4f4033
+    | #3f3b33 #49453b #433e35 #574638
+  shipwreck.mdl: 4974 triangles, 5.76 x 12.52 x 5.42 m
+    pictures: shipwreck 4974 triangles
+  shipwreck.pwk: 45 triangles, 5.76 x 12.21 x 0.00 m, ground 7 45 triangles
