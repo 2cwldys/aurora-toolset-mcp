@@ -3715,6 +3715,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   Whoever moves or deletes the stage by hand leaves them up in the air: `living.in_the_air` names them in the review of the area. Test: `test_who_stands_in_the_air_is_named_once_the_stage_is_gone`.
 
 ## Local models and other clients
+- **A 9B that reads a part of a long function gives the whole part back,** though it is told to give only the lines that change (`local_agent/mending.py: compared`): what it changed is found by
+  comparing, and what it left out stays. - **The example in a question came back as the answer** (`mending.py: chosen`): "such as: 4, 17, 2" was answered with 4, 17, 2. A question to a small model has
+  no example that could be an answer. - **Out of forty functions a small model picked by their names, and wrong** (`mending.py: PLAYS`): now it also reads what each got, gave and set in this very
+  call. "set female=False" tells where a woman became a man.
 - **Both models fit on the graphics card by the numbers, and the painter crawled until the driver cut it off** ("device lost", `aurora_mcp/graphics.py: SPARE`): 16 GB, 9.4 of them used, 5.2 needed,
   1.4 left over. But Windows gives all programs together only about 13.8 of 16 GB, and what is above that is moved to and fro: 92 seconds instead of 17 for a large picture, 26 instead of 13 for a
   small one with 2.4 GB left over. So 3 GB have to be left over, and what fails or crawls beside another one is done once more alone and remembered (`crowded` in notes.json). Whoever counts memory

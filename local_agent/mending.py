@@ -17,6 +17,7 @@ import argparse
 import ast
 import asyncio
 import contextlib
+import difflib
 import json
 import re
 import subprocess
@@ -62,6 +63,7 @@ class Piece(NamedTuple):
     name: str  # with its class: Work.link
     text: str
     part: str = ""  # of a long one, the lines that it reads: it changes some of them and doesn't write the whole anew
+    kept: tuple = ()  # for each of them which line of the whole it is, -1 for the words that others stand between
 
     @property
     def read(self):
@@ -228,15 +230,18 @@ def likely(folder, fault, was):
             if len(text) <= LONG // 2:
                 out.append((Piece(file, name, text), has))
             elif has:
-                out.append((Piece(file, name, text, part_of(text, has)), has))
+                out.append((Piece(file, name, text, *part_of(text, has)), has))
             elif len(text) <= LONG:
                 out.append((Piece(file, name, text), has))
     often = {word: sum(word in has for _, has in out) * (4 if word in said else 1) for word in wanted}
     return [piece for piece, _ in sorted(out, key=lambda one: -sum(1 / often[word] for word in one[1]))]
 
 
+BETWEEN = "    # ... more lines stand here ..."
+
+
 def part_of(text, words):
-    """The lines of a long function that speak of these words, with those around them"""
+    """The lines of a long function that speak of these words, with those around them -> (the text, which line of the whole each is)"""
     lines, keep = text.split("\n"), {0}
     about = re.compile(rf"(?<![a-z])(?:{'|'.join(map(re.escape, sorted(words)))})(?![a-z])", re.I)
     spots = [n for n, line in enumerate(lines) if about.search(line)]
@@ -245,11 +250,11 @@ def part_of(text, words):
         if sum(len(lines[n]) + 1 for n in more) > LONG // 2:
             break
         keep = more
-    out, last = [], -1
+    kept, last = [], -1
     for n in sorted(keep):
-        out += ["    # ... more lines stand here ..."] * (n != last + 1) + [lines[n]]
+        kept += [-1] * (n != last + 1) + [n]
         last = n
-    return "\n".join(out)
+    return "\n".join(lines[n] if n >= 0 else BETWEEN for n in kept), tuple(kept)
 
 
 def chosen(fault, was, some, model, did):
@@ -302,6 +307,8 @@ def answered(text, some):
     new = textwrap.dedent(blocks[-1]).strip("\n")
     if len(blocks) == 2 and any(one.part for one in some):
         new = exchanged(*blocks, [one for one in some if one.part])
+    elif part := next((one for one in some if one.part and re.match(rf"(?:@.*\n)*\s*(?:async )?def {re.escape(one.name.rpartition('.')[2])}\b", new)), None):
+        new = compared(part, new)
     try:
         written = [one for one in ast.parse(new).body if isinstance(one, (ast.FunctionDef, ast.AsyncFunctionDef))]
     except SyntaxError as err:
@@ -333,6 +340,32 @@ def exchanged(old, new, some):
     (lines, n), new = spots[0], textwrap.dedent(new).strip("\n").split("\n")
     right = lines[n][:len(lines[n]) - len(lines[n].lstrip())]
     return "\n".join([*lines[:n], *(right + line if line.strip() else "" for line in new), *lines[n + len(was):]])
+
+
+def compared(piece, new):
+    """The whole function, if the model gave back the part that it read with some lines changed: the 9B does that whatever it is told. Lines that it left out stay"""
+    bare = lambda lines: [line.strip() for line in lines]
+    right = lambda line: len(line) - len(line.lstrip())
+    was, now, whole = piece.part.split("\n"), new.split("\n"), piece.text.split("\n")
+    changes, shift = [], 0
+    for kind, a, b, c, d in difflib.SequenceMatcher(None, bare(was), bare(now), False).get_opcodes():
+        if kind == "equal":
+            shift = right(was[b - 1]) - right(now[d - 1])
+            continue
+        lines = ["" if not line.strip() else " " * max(0, right(line) + shift) + line.lstrip() for line in now[c:d] if "more lines" not in line]
+        old = [n for n in piece.kept[a:b] if n >= 0]
+        if kind == "delete" or not lines:
+            continue
+        if kind == "insert":
+            at = piece.kept[a - 1] + 1 if a else 0
+            changes.append((at, at, lines))
+        elif len(old) > len(lines) + 4 or old != [*range(old[0], old[0] + len(old))] if old else True:
+            raise Problem("Too much of the function is others now. Give two ```python blocks: first the one line that you change, exactly as it stands there, and then the same line as it has to be.")
+        else:
+            changes.append((old[0], old[-1] + 1, lines))
+    for begin, end, lines in reversed(changes):
+        whole[begin:end] = lines
+    return "\n".join(whole)
 
 
 def named(node):

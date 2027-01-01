@@ -242,6 +242,17 @@ class Answers(unittest.TestCase):
             with self.assertRaisesRegex(mending.Problem, why):
                 mending.answered(says(old, new), [long])
 
+    def test_the_part_that_it_read_can_come_back_with_a_line_changed(self):
+        text = "def two(a):\n" + "".join(f"    n{n} = {n}\n" for n in range(900)) + "    if a:\n        woman = 1\n    return woman"
+        long = mending.Piece("tools.py", "two", text, *mending.part_of(text, {"woman"}))
+        self.assertLess(len(long.part), mending.LONG)
+        says = lambda new: mending.answered(f"Why.\n```python\n{new}\n```", [long])[1]
+        right = text.replace("woman = 1", "woman = 2\n        n5 = 1")
+        self.assertEqual(says(long.part.replace("woman = 1", "woman = 2\n        n5 = 1")), right)
+        self.assertEqual(says("def two(a):\n    if a:\n        woman = 2\n        n5 = 1\n    return woman"), right)  # what it left out stays
+        with self.assertRaisesRegex(mending.Problem, "as it was"):
+            says(long.part)
+
     def test_nothing_that_deletes_starts_or_goes_out(self):
         for line, word in (("os.remove(who)", "remove"), ("subprocess.run(who)", "subprocess"), ("open(who, 'w')", "open"), ("import urllib.request", "urllib"), ("__import__('os')", "__import__")):
             with self.subTest(line):
