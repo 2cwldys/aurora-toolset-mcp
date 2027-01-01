@@ -262,6 +262,27 @@ class Deeds(unittest.TestCase):
         self.assertEqual([self.states("Two cats fight over a bone.", files) for files in (cats(AU_SAY_1="*growls*"), cats())], [[THERE], [WRONG]])
         self.assertEqual([self.states("A king is dead.", area(somebody("King", 1, 1, does))) for does in ("dead", "sleep", "sit")], [[THERE], [WRONG], [WRONG]])
 
+    def test_what_lies_dead_on_the_road_lies_there(self):
+        """ "Horse does dead", said the check of "a dead horse lies on the road" """
+        wish = "A dead cat lies in the middle of the road."
+        self.assertEqual(self.heard(wish)[0][0], "lies in the middle of the road")
+        self.assertNotIn(WRONG, self.states(wish, area(somebody("Cat", 1, 1, "dead"))))
+        self.assertEqual(doing.sided("sits in the middle of the old road"), "sits on the old road")
+        self.assertEqual(doing.sided("sits in the middle of the hall"), "sits in the middle of the hall")
+
+    def test_the_bone_they_gnaw_at_is_the_one_that_lies_there(self):
+        """The rat said "*gnaws at the bone*", for one lay there by then, and "gnaws at a bone" was missed"""
+        cat = lambda line: area(somebody("Cat", 1, 1, "stand", AU_SAY_1=line))
+        self.assertEqual([self.states("A cat gnaws at a bone.", cat(line)) for line in ("*gnaws at the bone*", "*gnaws at a bone*", "*squeaks*")], [[THERE], [THERE], [WRONG]])
+
+    def test_who_crawls_and_who_blocks_the_way(self):
+        """Nothing climbs a wall in the game: a spider that crawls over one walks around below it. Who blocks a bridge stands before it"""
+        for wish, words in (("Three cats crawl over the walls.", "crawl over the walls"), ("A thief blocks the bridge.", "blocks the bridge"), ("Two guards block the way.", "block the way")):
+            self.assertEqual([words for words, *_ in self.heard(wish)], [words], wish)
+        import cast
+        for said, plain in (("three spiders crawl over the walls", "three spiders wander around"), ("a troll blocks the bridge", "a troll stands before the bridge"), ("two guards block the road", "two guards stand on the road")):
+            self.assertEqual(cast.plainer(said), plain)
+
     def test_a_part_of_them_holds_books_or_sleeps(self):
         """"Two of them hold books" was a thing that lay about, and that one of them sleeps was heard by nobody"""
         wish = "Three monks kneel in the hall. Two of them hold books."

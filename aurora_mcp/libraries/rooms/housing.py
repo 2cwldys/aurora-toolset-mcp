@@ -27,7 +27,7 @@ import walk
 import worlds
 from arrange import Thing
 from jobs import names_of, spot_of
-from module_check import load_gff
+from module_check import load_gff, packed
 from nwn import gff
 from rooms import SQUARE
 from terrain import TILE
@@ -376,12 +376,27 @@ def by_a_building(plan, area, words):
 def by_the_ground(plan, area, words, hit):
     """What shall be by the path or in the water, or None if the area has no such ground"""
     inside, named = hit.re is onground.IN, hit["how"].lower()
-    spots = onground.within(plan, area) if inside else onground.beside(plan, area, hit)
+    spots = onground.within(plan, area, hit) if inside else onground.beside(plan, area, hit)
     spots = spots if onground.ALONG.search(words) else onground.together(spots)  # lanterns go on along the path, and three barrels stand together
+    if inside and hit["road"] and not spots:  # a pass without a road, or a street of stone
+        return by_the_ground(plan, area, words, onground.BY.search("by the road")) if onground.beside(plan, area, onground.BY.search("by the road")) else None
     if inside and not spots and (spots := onground.beside(plan, area, onground.BY.search(re.sub(r"^.*?\b(?=(?:the|its)\b(?! (?:middle|cent)))", "by ", named)))):
         said = put_there(plan, area, words, hit, spots, f"at the shore, in {plan.shown(area)}", "at the shore")
         return said and [*said, f"NOT {named}: the water here is too deep to stand in"]
-    return put_there(plan, area, words, hit, spots, f"{named}, in {plan.shown(area)}", named) if spots else None
+    told = put_there(plan, area, words, hit, spots, f"{named}, in {plan.shown(area)}", named) if spots else None
+    if told and inside and hit["road"]:
+        across(plan, area)
+    return told
+
+
+def across(plan, area):
+    """What was put on the road as the last one lies across it, so that nobody gets by"""
+    root, kind = load_gff(plan.drv.check.kept[f"{area}.git"])
+    last = root["Placeable List"][-1]
+    looks = next((way for spot, way in onground.on_the_road(plan, area).items() if math.dist(spot, spot_of(last)[:2]) < 4), None)
+    if looks is not None:
+        last["Bearing"] = gff.Float(math.radians(looks))
+        plan.drv.check.kept[f"{area}.git"] = packed(root, kind)
 
 
 def put_there(plan, area, words, hit, spots, where, there):

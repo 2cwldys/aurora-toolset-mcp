@@ -52,6 +52,18 @@ class Hovering(unittest.TestCase):
         for wish in ("Books lie on the desk", "A candle burns on the table", "A boat floats on the lake", "She reads books"):
             self.assertEqual(hovering.hears(wish), [], wish)
 
+    def test_fireflies_are_never_still(self):
+        """They flew nowhere: no library knew the word"""
+        for words in ("fireflies", "a swarm of fireflies", "glowworms"):
+            self.assertEqual(maker.understood(words).shape, hovering.ALWAYS, words)
+        slide = maker.made("fireflies")[1]["idle"]["slide"]
+        self.assertEqual(len(slide), len(hovering.FAR))
+        for rows in slide.values():
+            self.assertEqual(rows[0][1:], rows[-1][1:])
+            self.assertGreater(max(abs(x) + abs(y) for _, x, y, _ in rows), 0.1)
+        one, = hovering.hears("A lake in a forest. Fireflies dance over the lake, and two wolves wait")
+        self.assertEqual((one.words, "over the lake" in one.how or "the lake" in one.how), ("Fireflies dance over the lake", True))
+
     def test_books_on_a_shelf_do_not_float(self):
         """The check for furniture counted those, and nobody made any that float"""
         one, = hovering.hears("Books float above the desk")

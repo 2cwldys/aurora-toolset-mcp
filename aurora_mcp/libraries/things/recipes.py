@@ -332,7 +332,7 @@ def broken_pillar(b, w, d, h):
         b.turned([(r * 0.8, h * 0.76), (r * 0.86, h * 0.86), (r * 0.7, h * 0.93), (r * 0.4, h * 0.97), (0, h * 0.9)], b.plain)
 
 
-@shape("obelisk", "obelisks?|monoliths?|menhirs?|standing stones?", (0.9, 0.9, 3.6), "dark stone", "", "runes", "structures", top=None, unit=1.3)
+@shape("obelisk", "obelisks?|monoliths?", (0.9, 0.9, 3.6), "dark stone", "", "runes", "structures", top=None, unit=1.3)
 def obelisk(b, w, d, h):
     z = stack(b, (w, w, 0.05 * h), (w * 0.86, w * 0.86, 0.045 * h))
     tip = 0.1 * h
@@ -1449,5 +1449,6 @@ import stately  # noqa: E402,F401  a piano, an organ, an idol, a grindstone, a m
 import statues  # noqa: E402,F401  a knight, a king, a queen, women, an angel and a lion on pedestals
 import hovering  # noqa: E402,F401  books and candles that float in the air
 import drowned  # noqa: E402,F401  a cracked pillar, an amphora, nets that dry, a skull on a pole, an octopus idol, a boardwalk, water lilies
+import mined  # noqa: E402,F401  standing stones, a cart full of ore and its rails, crossed swords on a wall
 import tales  # noqa: E402,F401  a star chart, chestnuts, mittens, a pearl, a roast on a spit
 import homestead  # noqa: E402,F401  gallows, a watchtower, a chicken coop, a covered wagon, a loom

@@ -64,11 +64,16 @@ def on_top(wish, start, end):
     return SET_ON.match(wish, end) or SET_FIRST.search(wish[:start])
 
 
+def laid_at(wish, start, end):
+    """furniture.laid, and a road first: "in the middle of the street" is one place, and no middle of a room"""
+    return (road["at"], road.start("at")) if (road := ON_ROAD.match(wish, end)) else furniture.laid(wish, start, end)
+
+
 def set_on(words, wish, start):
     """"On the shelf" as a wish of its own, for what stands there: [Demand]. start: where these words begin in the wish"""
     end = start + len(words)
     at = on_top(wish, start, end)
-    laid = None if at else furniture.laid(wish, start, end)
+    laid = None if at else laid_at(wish, start, end)
     return [Demand(at["at"], "thing", about=words, start=at.start("at"), how=made(words, wish, end))] if at else [Demand(laid[0], "thing", about=words, start=laid[1])] if laid else []
 
 
@@ -88,7 +93,7 @@ def made(words, wish, end):
     if not re.match(rf"{demands.FIRST}\s", words, re.I) and furniture.one_of(noun.lower()) != noun.lower():
         words = f"{demands.number(words, noun.lower())} {words}"  # "scarecrows" are two at least
     at = on_top(wish, end - len(said), end)
-    laid = None if at else furniture.laid(wish, end - len(said), end)
+    laid = None if at else laid_at(wish, end - len(said), end)
     words = re.sub(r"\b(clocks?)$", r"mantel \1", words, flags=re.I) if at else words  # the other one is as tall as a man
     where = f' {at["at"][0].lower()}{at["at"][1:]}' if at else f" {laid[0][0].lower()}{laid[0][1:]}" if laid else ""
     how = f'make_thing(what="{words}{" " + trimmed["with"] if trimmed else ""}{where}", area="AREA")'
@@ -235,7 +240,7 @@ def stands(wish, so_far=()):
             continue
         first = re.match(r"the\s", words, re.I) and not re.search(r"\w", re.split(r"[.!?\n]", wish[:start])[-1]) and not NAMED.search(wish[:start])  # "The market cross stands in the middle"
         if (re.match(rf"{A_FEW}\s", words, re.I) or first or re.match(r"(?:sacks|bags|barrels|casks|kegs|crates|carts|wagons)\s|(?:laundry|washing)\b", words, re.I) or maker.ITS_GOODS.match(words)) and IS_THERE.search(wish[:start]):
-            how, at = made(words, wish, hit.end()), BEHIND_IT.match(wish, hit.end())
+            how, at = made(words, wish, hit.end()), ON_ROAD.match(wish, hit.end()) or BEHIND_IT.match(wish, hit.end())
             how = how.replace(f'{words}"', f'{words} {at["at"]}"') if at else how
             if not at and (room := IN_ITS_ROOM.match(wish, hit.end())):  # "a ghost plays the organ in the ballroom" had it in some other room
                 how = re.sub(r'(make_thing\(what="[^"]*)"', rf'\1 {room["at"]}"', how, count=1)
@@ -251,6 +256,7 @@ SIZED = re.compile(rf"(?<![\w'’-])(?P<what>{A_FEW}\s+(?:(?P<first>{SIZE})\s+)?
                    rf"(?(first)|,?\s+(?:(?:that|which)\s+is\s+|(?:is|are|stands?)\s+)?(?:(?:about|almost|nearly|over|at least)\s+)?(?P<size>{SIZES}))(?![\w'’-])", re.I)
 SAID_FIRST = re.compile(rf"(?:^|[.;!?\n]\s*)(?P<at>(?:by|at|under|beside|near|behind|before|next\s+to|in\s+front\s+of)\s+(?:the|an?)\s+[\w'’-]+)\s+(?:{AT_REST})\s+$", re.I)
 BESIDE_IT = re.compile(rf"\s+(?:(?:that|which)\s+)?(?:{AT_REST}\s+)?(?P<at>(?:by|at|under|on)\s+(?:the|an?)\s+(?!(?:door|way|same|time|left|right)\b)[\w'’-]+)\b", re.I)
+ON_ROAD = re.compile(rf"\s+(?:(?:that|which)\s+)?(?:(?:{AT_REST}|is|are)\s+)?(?P<at>(?:{onground.ACROSS})\s+{onground.OF}(?:{onground.ROADS}))\b", re.I)  # "in the middle of the street" is one place, and no middle of a room
 STANDS_AT = re.compile(rf"\s*,?\s*(?:(?:that|which)\s+)?(?:{AT_REST}\s+)?(?P<at>(?:in\s+the\s+(?:middle|cent(?:er|re)|corner)(?:\s+of\s+(?:it|the\s+[\w'’-]+))?|(?:before|behind|beside|near|next\s+to|in\s+front\s+of|opposite)\s+(?:the|an?)\s+[\w'’-]+))\b", re.I)
 
 

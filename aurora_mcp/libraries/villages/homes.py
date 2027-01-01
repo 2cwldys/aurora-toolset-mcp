@@ -8,6 +8,7 @@ import creatures
 import demands
 import furniture
 import hamlet
+import onground
 import plans
 import terrain
 from demands import MISSING, THERE, WRONG, Demand
@@ -28,6 +29,7 @@ GROUND = {r"rivers?|streams?|brooks?|creeks?": "stream|river|water", r"lakes?|po
           r"gorges?|chasms?|ravines?|canyons?|abyss": "chasm|pit|gorge|canyon|ravine|abyss|water|lava"}
 LAND = re.compile(rf"\b(?:{'|'.join(f'(?P<g{n}>{said})' for n, said in enumerate(GROUND))})\b(?!['’]|\s+of\s+(?!(?:the|an?|his|her|their|its)\b)(?-i:[a-z])|\s+as\s+(?:an?\s+|the\s+)?(?:scenery|backdrop|decoration))", re.I)  # "rivers of lava" and "a mountain of gold" are no land
 DRAWN = re.compile(r"\b(?:painted|drawn|carved|embroidered)\s+$|\b(?:painting|picture|drawing|model|map)s?\s+of\s+(?:(?:the|an?)\s+)?(?:[\w-]+\s+)?$", re.I)  # "a painted forest as scenery" has no trees
+ON_IT = re.compile(rf"\b(?:{onground.ACROSS})\s+(?:the|its)\s+$", re.I)  # where a thing stands or somebody lies, and no second place
 TOWNS = re.compile(rf"\b(?:(?:harbou?r|fishing|mining|farming|mountain|market|trading|port|desert|forest)\s+)?(?:{TOWN})(?:\s+(?:streets?|alleys?|lanes?|roads?))?\b(?!['’]|\s+(?:gates?|walls?|squares?|guards?|masters?|hall|watch|folk|houses?|interior)\b)", re.I)
 KNOWN = re.compile(r"\b(?:between|at|to|from|by|near|on|in|over|behind|before|beside|around|of|watch(?:es)?|guards?|into|through|along|beyond)\s+(?:the|his|her|their|its)\s+(?:[\w-]+\s+)?$", re.I)  # "walks to the inn" asks for a walk
 NEW_THERE = re.compile(r"(?:^|[.;!?\n])\s*outside\s*,?\s+(?:in|on|at|along)\s+(?:the|its)\s+(?:[\w-]+\s+)?$", re.I)  # "Outside, in the market square": nobody spoke of one before
@@ -46,7 +48,7 @@ def hears(wish, so_far=()):
         if sided:  # "water along the south" was only "water", and lay anywhere
             end = side.end() if (side := AT_SIDE.match(wish, end)) else end
             start = side.start() if end == hit.end() and (side := SIDE_FIRST.search(wish[:start])) else start
-        if demands.NAMES_A_THING.match(wish, hit.end()) or KNOWN.search(wish[:hit.start()]) and not (kind == "area" and (NEW_THERE.search(wish[:hit.start()]) or IN_THE_WILD.search(wish[:hit.end()]))) or one in known or any(start < b and a < end for a, b in taken):
+        if demands.NAMES_A_THING.match(wish, hit.end()) or re.fullmatch(onground.ROADS, hit[0], re.I) and ON_IT.search(wish[:hit.start()]) or KNOWN.search(wish[:hit.start()]) and not (kind == "area" and (NEW_THERE.search(wish[:hit.start()]) or IN_THE_WILD.search(wish[:hit.end()]))) or one in known or any(start < b and a < end for a, b in taken):
             return
         known.add(one)
         broken = hamlet.BROKEN.search(wish[:hit.end()])  # new_area puts it over a gorge

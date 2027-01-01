@@ -179,7 +179,7 @@ def hears(wish, so_far=()):
         till = furniture.past_list(wish, begin, end)  # "a bed and a chest stand in the corner": both do
         said = lambda upto: wish[begin:upto] if till == end else f"{words}{wish[till:upto]}"
         place = AT.match(wish, till)
-        place = None if place and (onground.BY.match(wish, till) or HIM.match(place[2]) or furniture.part_of(place[0]) in ("left", "right")) else place  # who "him" is, a sentence before said
+        place = None if place and (onground.BY.match(wish, till) or onground.IN.match(wish, till) or HIM.match(place[2]) or furniture.part_of(place[0]) in ("left", "right")) else place  # who "him" is, a sentence before said
         what = words if not place else re.sub(r"\s+in\s+an?\s+(?:wide\s+|half\s+)?(?:circle|ring)(?=\s)", "", said(place.end()), flags=re.I)
         hung = None if no else housing.BEFORE.match(wish, till) or None if place else next((hit for one in (housing.BETWEEN, housing.BEFORE, onground.BY, onground.IN, onground.AT_HOUSE) if (hit := one.match(wish, till))), None) or STRUNG.search(wish[:begin])
         if hung:  # "lanterns hang between the houses"

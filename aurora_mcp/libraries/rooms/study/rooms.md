@@ -211,6 +211,14 @@ It works for areas that are there already, too: *"smoke from the chimneys in Mil
 
 *"A harvest festival in the village square"* and *"a winter market"* get their stalls as well. Whoever names stalls or a stage gets those.
 
+### An oasis in the desert
+
+*"A desert oasis with palm trees and a pool. A merchant caravan rests in the shade, two camels drink, and a snake charmer plays the flute"*: the desert of the game has an oasis ready, with its palms and its water, and it lies in the area as a whole. Whoever has no place of their own goes there. People stay on the sand, and the camels drink at the edge:
+
+<div align="center">
+<img src="../../../../docs/images/rooms_oasis.webp" alt="Two pictures of a green pool between palm trees and brown cliffs: merchants and guards sit on the sand by rocks and palms, a snake charmer stands at the edge, and camels drink from the water" width="100%">
+</div>
+
 ### A gorge with one bridge
 
 <div align="center">

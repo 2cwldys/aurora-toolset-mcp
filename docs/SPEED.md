@@ -132,6 +132,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | systems/war_siege | new_area x 2, make_system x 2 |  | 1 / 1 / 1 | 4 / 5 / 4 | 3 / 3 / 3 |  |  | 458 / 248 / 458 | 2261 / 1206 / 1774 |
 | textures/sharper_keep | find_textures, sharpen_textures | 1 / 1 / 1 |  |  |  |  | 2 / 1 / 1 |  | 7 / 7 / 7 |
 | things/wreck_and_beds | new_area, make_thing x 2, make_person | 1 / 2 / 1 | 2 / 3 / 2 | 1 / 3 / 1 | 1 / 1 / 1 |  |  | 91 / 85 / 90 | 2528 / 1936 / 1737 |
+| things/grove_and_mine | new_area, make_thing x 2 | 1 / 2 / 1 | 2 / 3 / 2 | 1 / 2 / 1 |  |  |  | 13 / 16 / 13 | 1418 / 1016 / 887 |
 | tilesets/blue_keep | describe_tileset, study_places x 2, change_tileset, build_into, add_haks, new_area, where_fits, place | 1 / 2 / 1 | 2 / 3 / 2 |  |  | 34 / 26 / 26 | 2 / 2 / 2 |  | 239 / 245 / 184 |
 | tilesets/desert_words | make_tileset, use_tileset, new_area, place, preview |  | 2 / 2 / 2 |  |  |  | 1 / 0 / 0 | 1 / 1 / 1 | 157 / 153 / 131 |
 | tilesets/red_desert | make_tileset, use_tileset, new_area, place, change_tileset, preview | 1 / 1 / 1 | 3 / 3 / 3 |  |  |  |  | 1 / 1 / 1 | 211 / 220 / 177 |

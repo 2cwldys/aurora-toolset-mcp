@@ -36,7 +36,7 @@ def flows(picture, haks=()):
     try:
         return bool(re.search(rb"proceduretype\s+(?:arturo|water)", found_file(f"{picture}.txi", haks)[0].lower()))
     except ValueError:
-        return "water" in picture
+        return bool(re.search(r"water|wtr(?!fall)", picture.lower()))  # "ttd01_wtrgrad" is the shallow water of an oasis
 
 
 @functools.cache
@@ -65,6 +65,12 @@ def lakes(model, haks=()):
         return [(corners, True) for picture, some in seen(model, haks) if flows(picture, haks) for corners in some]
     except ValueError:
         return []
+
+
+@functools.cache
+def reaches_over(pools, model, haks=()):
+    """Whether the water of a tile lies over the ones beside it, too"""
+    return any(abs(way) > TILE / 2 + 0.5 for corners, _ in pools(model, haks) for spot in corners for way in spot[:2])
 
 
 def seen(model, haks=()):
@@ -342,11 +348,21 @@ class Walk:
         col, row = int(x // TILE), int(y // TILE)
         if not (0 <= col < self.width and 0 <= row < self.height):
             return None, None
-        number, turns = self.tiles[row * self.width + col]
-        model, a, b, level = self.set.models.get(number, ""), x - (col + 0.5) * TILE, y - (row + 0.5) * TILE, self.levels[row * self.width + col]
-        for _ in range(turns):
-            a, b = b, -a
+        def its(col, row):
+            """The model of a tile, and the spot as that one sees it"""
+            number, turns = self.tiles[row * self.width + col]
+            a, b = x - (col + 0.5) * TILE, y - (row + 0.5) * TILE
+            for _ in range(turns):
+                a, b = b, -a
+            return self.set.models.get(number, ""), a, b
+        level, (model, a, b) = self.levels[row * self.width + col], its(col, row)
         if (over := height(pools(model, self.haks), a, b)) is None:
+            for near in ((col + i, row + k) for i in (-1, 0, 1) for k in (-1, 0, 1) if (i or k) and 0 <= col + i < self.width and 0 <= row + k < self.height):  # the pool of an oasis is one sheet in its middle tile
+                there, *at = its(*near)
+                if reaches_over(pools, there, self.haks) and (over := height(pools(there, self.haks), *at)) is not None:
+                    over += self.levels[near[1] * self.width + near[0]] - level
+                    break
+        if over is None:
             return None, None
         ground = height([one for one in floor(model, self.haks) or () if one[1]], a, b)
         return over + level, None if ground is None else ground + level

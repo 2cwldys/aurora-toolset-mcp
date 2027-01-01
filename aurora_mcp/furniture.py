@@ -519,7 +519,7 @@ ALIKE = {"rug": ("round rug", "runner"), "runner": ("rug",), "banner": ("great b
          "barrel": ("barrels", "keg"), "bench": ("pew",), "pew": ("bench",), "bar": ("counter",), "counter": ("bar",), "tomb": ("coffin",), "coffin": ("tomb",)}  # these count, too
 SEATS, AT_IT = ("chair", "stool", "armchair", "bench"), ("long table", "table", "round table", "desk", "bar", "counter")  # what one sits on, and at what
 # what has its back to a wall, if nobody says where it stands. A grand piano has none, and a small clock stands on something
-AT_WALL = re.compile(r"\b(?:(?<!grand )(?<!concert )(?:pianos?|pianofortes?)|spinets?|clavichords?|organs?|book ?(?:cases?|shel(?:f|ves))|cabinets?|cupboards?|wardrobes?|(?<!mantel )(?<!table )clocks?|blackboards?|weapon racks?)\b", re.I)
+AT_WALL = re.compile(r"\b(?:(?<!grand )(?<!concert )(?:pianos?|pianofortes?)|spinets?|clavichords?|organs?|book ?(?:cases?|shel(?:f|ves))|cabinets?|cupboards?|wardrobes?|(?<!mantel )(?<!table )clocks?|blackboards?|weapon racks?|crossed (?:swords|axes))\b", re.I)
 BY_NAME = ("rug", "banner", "table", "bed", "barrel", "statue")  # whose others in ALIKE are called the same: a bunk is a bed, but a throne is no chair and a coffin no tomb
 
 

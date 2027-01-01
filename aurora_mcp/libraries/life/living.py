@@ -231,7 +231,7 @@ def where(plan, area, ground, parts, acts, things, gate=None, known=()):
             spots = [door[1:] for door in named if door[1:] in [spot_of(one) for one in load_gff(plan.drv.check.kept[f"{area}.git"])[0].get("Door List", ())]][:1]
         if not spots and act and (re.fullmatch(doing.WATER, act.what or "") or act.do == "work" and not act.what and re.search(doing.AT_WATER, f"{part.title} {part.wish.who}", re.I)):
             spots = at_shore(plan, area, ground, act)
-        spots = [*part.wish.spots, *spots] or [other for other in out if isinstance(other, tuple) and other[:2] != (gate or ())[:2]][:1] or [(thing.x, thing.y) for thing in things if thing.role in ("campfire", "fountain", "statue", "bench")][:1] or [middle(ground, goal) or plan.entry(area)[1:3]]
+        spots = [*part.wish.spots, *spots] or [other for other in out if isinstance(other, tuple) and other[:2] != (gate or ())[:2]][:1] or [(thing.x, thing.y) for thing in things if thing.role in ("campfire", "fountain", "statue", "bench")][:1] or [plan.at_the_oasis(area, ground) or middle(ground, goal) or plan.entry(area)[1:3]]
         out.append(tuple(spots[0]) if len(spots) == 1 or not (act and act.stations) else tuple(map(tuple, spots)))
     out, tiles = with_others(out, parts, acts), []
     fixed = list(dict.fromkeys(spots for spots in out if isinstance(spots, frozenset)))

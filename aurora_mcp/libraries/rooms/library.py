@@ -30,4 +30,4 @@ demands.WHOLE += [signs.hears, chimneys.hears, fittings.gazing]
 demands.HEARS += [fittings.hears, sites.hears, sites.aside, measures.hears, emptied.hears]
 demands.PLACED[:0] = [sites.settles, flooding.settles, wherein.settles, fittings.settles]  # before all who want to know in which place somebody is
 demands.MEANT += [fittings.meant_by, ships.meant_by]
-demands.CHECKS += [fittings.gaze, flooding.checks, wherein.checks, measures.checks, emptied.checks, fittings.checks, ships.checks, sites.checks, signs.checks, chimneys.checks]
+demands.CHECKS += [fittings.gaze, sites.at_the_oasis, flooding.checks, wherein.checks, measures.checks, emptied.checks, fittings.checks, ships.checks, sites.checks, signs.checks, chimneys.checks]

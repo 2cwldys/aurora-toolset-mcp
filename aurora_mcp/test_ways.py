@@ -108,6 +108,26 @@ class Water(unittest.TestCase):
                     self.assertEqual(([ground.wet(*spot) for spot in spots], len(set(spots))), ([not dry] * 2, 2))
 
 
+    def test_the_pool_of_an_oasis_lies_over_the_tiles_around_it(self):
+        """The game's oasis has its water as one sheet in the middle tile. The eight around it count as dry, and merchants rested in it up to the waist"""
+        files = {"pool.wok": strips((-5, 5, -1.9, self.WATER)), "pool.mdl": seen(8), "shore.wok": strips((-5, 0, -1.5, self.GRASS), (0, 5, 0, self.GRASS))}
+
+        def found_file(name, haks=()):
+            if name not in files:
+                raise ValueError(name)
+            return files[name], "here"
+        with mock.patch.multiple(walk, found_file=found_file, water=lambda: {self.WATER}, solid=lambda: {7}):
+            self.addCleanup(walk.forget)
+            walk.forget()
+            ground = walk.Walk.__new__(walk.Walk)
+            ground.width, ground.height, ground.set, ground.haks, ground.things, ground.people, ground.small = 3, 1, mock.Mock(models={0: "pool", 1: "shore"}), (), [], [], []
+            ground.levels, ground.tiles = [0, 0, 0], [(0, 0), (1, 0), (1, 0)]
+            self.assertEqual([ground.wet(*spot) for spot in ((5, 5), (12, 5), (14, 5), (16, 5), (22, 5))], [True, True, False, False, False])
+            self.assertTrue(walk.reaches_over(walk.pools, "pool"))
+            self.assertFalse(walk.reaches_over(walk.pools, "shore"))
+        self.assertEqual([walk.flows(name) for name in ("zz_wtrgrad", "zz_sand", "zz_water01")], [True, False, True])
+
+
 class Ways(unittest.TestCase):
     def test_people_get_through_every_doorway(self):
         """A door of two meters leaves 0.8 m for the middle of somebody. Wherever it lies in the wall, they get to the room behind it"""

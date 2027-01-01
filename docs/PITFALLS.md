@@ -343,6 +343,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **A longer way to name a shape must not have the shape's own name in it.** `maker.DROWNED` puts the name in the place of such words and reads them again. With the name inside of its own pattern that
+  never ends.
 - **A large thing needs more than a spot on which somebody can stand.** A shipwreck of 12 m took the first spot at the water and lay across the door of the lighthouse. `shelf.broad(words)` tells how
   large the thing will be, and `Jobs.with_room` takes the spot with the most open ground around it, away from doors.
 - **A new shape pushed out the game's own thing.** With a loom among our shapes, `furnish("a loom")` made one and needed a hak. What the game has comes first when nothing is said of its look:
@@ -1438,6 +1440,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"In the middle" is not always the middle of a room.** Of "a cart stands in the middle of the street" only the first half was taken, the cart stood in the middle of the village, and "street" was
+  left over. Ask for the ground first (`onground.IN`), and only then for a part of a room (`furniture.laid`).
+- **Compare lines without their articles.** The wish had "gnaws at a bone", the call said "the bone" since one lay there by then, and the check missed a rat that did just that. `deeds.plainly` takes
+  the articles out on both sides.
 - **A check that says "missing" can be outvoted.** Books that float were not there, and the check for furniture found books on a shelf. In `demands.CHECKS` one THERE counts more than a MISSING, unless
   that one has a third part, `True`: it knows better than all others.
 - **A noun before a verb that is a noun, too.** "A cook cleans a pot, a maid guards the door" was read like "Mira sits at the bar, Jorin at the table", so two maid guards cleaned the door. In
@@ -3072,6 +3078,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **A village has a street only if somebody lays it.** The rural tileset puts houses on grass, and "a street" in the words of `new_area` turns the village into a city. `sites.in_passing` adds `a
+  road`, also for the street that a cart blocks. In a city all that is no house is street, and nothing has to be laid.
+- **The water of one tile can lie over its neighbors.** The oasis of the game is nine tiles, and its pool is one sheet of 25 meters in the middle one. The other eight have no water of their own, so a
+  caravan rested in it up to the waist. `walk.Walk.surface` looks at the tiles around as well, if their water is wider than a tile (`reaches_over`).
 - **"On the desk" can mean the rug.** What lies under a desk has the same middle as the desk. `set_on` took whatever was nearest to that spot, so nothing found a free place on a desk with a rug below.
   Ask for the one with a top first (`ontop.top_of`), and only then for the nearest.
 - **The houses of a city are its ground, and no buildings.** `plan.standing(area)` lists the groups that a tileset has, as in a village. In City Exterior it finds nothing but fountains and gates. Who

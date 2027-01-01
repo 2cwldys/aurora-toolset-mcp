@@ -7,7 +7,7 @@ BUSY = ("cut carve whittle pour mix sew stitch knit weave embroider spin polish 
         "water sow rake shovel bury light snuff tie untie patch fix repair assemble weigh measure press squeeze stuff fill empty decorate arrange sort stack pack unpack wrap unwrap fold stamp seal sign draw sketch scribble "
         "shuffle deal hoist coil splice load unload butter sprinkle season taste smear stoke scrape paint feed count mend chop saw dig brew write forge roll haul drag scrub knead churn "
         "pump copy lay melt dust fetch collect pull push steer shoe saddle")  # hands at work
-SHOWN = ("raise lift throw toss swing twirl balance flip clench shake tap blow sniff spit sneeze blush smile grin frown sigh wink stretch hop jump leap climb hug embrace kiss tease tickle pet stroke rob cheat sob grumble curse "
+SHOWN = ("gnaw clutch raise lift throw toss swing twirl balance flip clench shake tap blow sniff spit sneeze blush smile grin frown sigh wink stretch hop jump leap climb hug embrace kiss tease tickle pet stroke rob cheat sob grumble curse "
          "boast brag recite threaten scold nag juggle hiccup snore gasp gulp nibble chew lick spill drop catch hurl brandish wield hoard admire inspect examine search stalk hunt "
          "check plan open close lock unlock steal bless herd drive lead row swim bathe bleed limp smoke eavesdrop drill")  # nobody moves the hands for it, or not in a way that the game has
 NOUNS = set("cut light plant water seal nail press pack stack wrap fold sign weed rake shovel brush comb patch measure fill oil wax dye skin shell gut trim load coil season taste curse raise lift throw swing flip tap blow sneeze smile "
@@ -19,7 +19,7 @@ GOES_ON = r"\s+(?:is|has|sits|stands|lies|sleeps|waits|lives|kneels|leans|rests|
 TURNS = r"(?:(?:the|an?|his|her|their)\s+)(?:[\w'-]+\s+)?(?:spits?|cranks?|wheels?|handles?|millstones?|roasts?|keys?|hourglass|meat)\b"  # nobody "turns to the door" with the hands
 # Of several words: the first one is the verb. What comes behind it belongs to the line as with all others
 PHRASES = {"work": ("hand out", "give out", "share out", "pass out", "take bets", "take money", "take coins", "take names", "take tickets", "hang up", "set the table", "set the tables", "clear the table", "clear the tables", "make the bed", "make the beds", "take orders", "pick pockets", "pick locks", "work the bellows", "work the loom", "blow up the fire"),
-           "stand": ("look for", "look out of", "look through", "look after", "wait for", "hold hands", "try on", "put on", "take off", "flee from", "hide from", "run from", "do magic", "do tricks", "cast a spell", "cast spells", "work magic", "show off")}
+           "stand": ("call for help", "cry for help", "shout for help", "scream for help", "call out for help", "gnaw at", "look for", "look out of", "look through", "look after", "wait for", "hold hands", "try on", "put on", "take off", "flee from", "hide from", "run from", "do magic", "do tricks", "cast a spell", "cast spells", "work magic", "show off")}
 SWORN = {"swear": "{}, I swear it!", "claim": "{}, believe me!", "insist": "{}, I tell you!", "vow": "{}, I give you my word!"}
 STILL = r"(?:and|or|who|while|that|which|but|then|as|until|when|because|whose|where|if)"
 VESSEL = r"in\s+(?:the|an?|his|her|their)\s+(?:[\w'-]+\s+)?(?:mortar|bowl|bucket|basket|pan|jug|cup|mug|goblet|bag|sack|tub|notebook|diary|ledger)\b"  # nobody stands in these: "grinds herbs in a mortar"

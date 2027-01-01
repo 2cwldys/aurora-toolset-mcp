@@ -12,9 +12,10 @@ from terrain import TILE
 
 ROADS, STREAMS, LAKES = r"(?:foot ?)?paths?|roads?|roadside|wayside|streets?|lanes?|trails?", r"streams?|brooks?|creeks?|rivers?", r"water|waterside|lakes?|ponds?|pools?|sea|shores?|banks?"
 VERB = r"\s*\b(?:(?:stands?|lies?|lie|hangs?|burns?|grows?|is|are)\s+)?"
+ACROSS = r"(?:blocks?|bars|obstructs?|closes?|cuts?)(?: off)?|(?:right |lying |just )?(?:across|in the (?:middle|cent(?:er|re)) of|in the way on|on)"  # on the road itself, and not beside it
 OF = r"(?:the|its)\s+(?:(?!(?:and|or|with|of)\b)[a-z-]+\s+)?"
 BY = re.compile(rf"{VERB}(?P<how>(?:right |close |just )?(?:by|beside|next to|near|along|alongside|at (?:the (?:side|edge|bank|shore) of)?)\s*{OF}(?:(?P<road>{ROADS})|(?P<stream>{STREAMS})|(?P<lake>{LAKES})))\b(?!\s*['’]|\s+(?:house|bed|barrel|mill|wheel|gate|sign|lamp)s?\b)", re.I)
-IN = re.compile(rf"{VERB}(?P<how>(?:half )?(?:in|into) (?:the (?:middle|cent(?:er|re)) of )?{OF}(?:(?P<stream>{STREAMS})|(?P<lake>{LAKES.replace('|shores?|banks?', '').replace('waterside|', '')})))\b(?!\s*['’]|\s+(?:barrel|jug|bucket|trough|house)s?\b)", re.I)
+IN = re.compile(rf"{VERB}(?P<how>(?:half )?(?:in|into) (?:the (?:middle|cent(?:er|re)) of )?{OF}(?:(?P<stream>{STREAMS})|(?P<lake>{LAKES.replace('|shores?|banks?', '').replace('waterside|', '')}))|(?:{ACROSS})\s+{OF}(?P<road>{ROADS.replace('|roadside|wayside', '')}|way|pass|track))\b(?!\s*['’]|\s+(?:barrel|jug|bucket|trough|house)s?\b)", re.I)
 A_ROAD = re.compile(rf"(?:(?:the|an?|its|old|muddy|dusty|narrow|main|village|forest)\s+)*(?:{ROADS})(?:['’]?s? (?:edge|side))?", re.I)
 NAMES = {"road": r"road|street|path|trail|track", "stream": r"stream|river|brook"}
 BESIDE, FAR = {"road": 3.4, "stream": 4.4}, 6.5  # meters from the middle of a road or a stream. So near to it the check still says that something stands by it
@@ -170,9 +171,19 @@ def from_building(entry, at):
     return min(math.dist(at, (min(max(at[0], a * TILE), (a + 1) * TILE), min(max(at[1], b * TILE), (b + 1) * TILE))) for a, b in entry["Covers"])
 
 
-def within(plan, area, hit=None):
-    """[(x, y)] in water through which one can wade"""
+def on_the_road(plan, area):
+    """{(x, y): in which direction something looks that lies across} in the middle of the road, and where it goes straight on if it does anywhere. What blocks it is met by whoever comes along"""
     land, ground = plan.land(area), ground_of(plan, area)
+    tiles = {tile: those for tile, those in ways(land, "road").items() if ground.stands(*middle_of(tile)) and not ground.wet(*middle_of(tile))}
+    straight = {tile: those for tile, those in tiles.items() if sorted(those) in ([0, 2], [1, 3])} or tiles
+    return {middle_of(tile): 90 if 0 in those or 2 in those else 0 for tile, those in straight.items()}
+
+
+def within(plan, area, hit=None):
+    """[(x, y)] in water through which one can wade, or on the road if the words name that"""
+    land, ground = plan.land(area), ground_of(plan, area)
+    if hit and hit.groupdict().get("road"):
+        return nearest(land, [*on_the_road(plan, area)])
     return nearest(land, [spot for tile in land.tiles() for dx, dy in ((0, 0), (2.5, 0), (-2.5, 0), (0, 2.5), (0, -2.5)) if ground.wet(*(spot := (middle_of(tile)[0] + dx, middle_of(tile)[1] + dy))) and ground.stands(*spot)])
 
 
@@ -206,6 +217,10 @@ def lies_by(plan, area, words, x, y):
     if not hit:
         return None
     land, ground = plan.land(area), ground_of(plan, area)
+    if inner and inner["road"] and not ways(land, "road") and "street" in words.lower() and re.search(r"city", str(land.set.title), re.I):  # there all is street that is no house
+        return bool(ground.stands(x, y)) and not ground.wet(x, y)
+    if inner and inner["road"]:
+        return min(math.dist((x, y), spot) for spot in spots) <= 3 if (spots := [middle_of(tile) for tile in ways(land, "road")]) else None
     if inner:
         return bool(ground.wet(x, y)) if within(plan, area) or terrain.wet(land.set) & {name for name, _ in land.corner.values()} else None
     spots = beside(plan, area, hit)

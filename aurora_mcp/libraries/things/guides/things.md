@@ -11,7 +11,7 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
 - **A shape** (needed), the first or the main word:
   - to keep things in: box, lidded box, open box, crate, chest, barrel, cabinet, sack
   - furniture: table, round table, bench, stool, chair, throne, bed, shelf, bookcase, mirror, weapon rack, blackboard, stuffed owl
-  - buildings and graves: post, pillar, broken pillar, obelisk, pedestal, altar, sarcophagus, coffin, gravestone, grave cross, painted cross, fence, palisade (pointed logs, 2.8 m), gate (shut), open gate (one walks through), wall, arch, stairs, platform,
+  - buildings and graves: post, pillar, broken pillar, obelisk, standing stone, pedestal, altar, sarcophagus, coffin, gravestone, grave cross, painted cross, fence, palisade (pointed logs, 2.8 m), gate (shut), open gate (one walks through), wall, arch, stairs, platform,
     barricade, well, fountain, tent, sunshade (a palm roof on four posts, or an awning of cloth), market stall (with vegetables, fruit, bread, cheese, fish, cloth or flowers on it)
   - signs: sign, signpost, noticeboard, banner, rug
   - light: brazier, campfire, lamp post, lantern, torch, candle, candelabra
@@ -24,6 +24,8 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
   - a farm, a square, a camp: gallows, pillory, watchtower (7 m, with a ladder; nobody climbs it), dovecote, chicken coop, pen (rails with a gate, "a sheep pen 8 m wide"), pigsty, outhouse, covered wagon, wheelbarrow ("with hay"), raft, hitching post, clothesline (with laundry).
     People and animals walk into a pen, a pigsty and under the laundry: make_person(who="four sheep in the pen") stands them within its rails
   - the game has a loom, a gallows, stocks, a wheelbarrow, a raft, a hitching post and a sundial: furnish(what="a loom") takes them. make_thing is for one with a look or a load of its own: "a blue loom", "a wheelbarrow with hay"
+  - a druid's grove: standing stones ("four standing stones with glowing blue runes"), dancing fireflies (over the water, if there is some). A mine: mine cart, ore cart, rails, railed ore cart ("a cart full of ore on rails"). A smithy, an armory: crossed swords, crossed axes, both on the wall
+  - on the road: "a cart blocks the road", "a log in the middle of the street" lies across it
   - a magician's house: floating books ("floating books on the desk" hang over it), floating candles. One call is a whole group of them, and they sway by themselves
   - a workshop, a study: loom, spinning wheel, butter churn, bellows, sundial, stuffed crocodile, towels, sealed letter
   - a hall, a temple: piano, grand piano, organ (with pipes), each with its bench, idol. An organ or a piano goes to a wall by itself, and "an old man plays the organ" seats him at the keys. A certain god or beast ("an idol of a snake god") is for sculpt

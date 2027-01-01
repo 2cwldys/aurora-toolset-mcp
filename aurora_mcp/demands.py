@@ -27,7 +27,7 @@ OPEN, THERE, WRONG, MISSING, CROSSED, EYES = "open", "there", "wrong", "missing"
 UNHEARD = "no library knows how to check this"
 ASKED = "What was asked for:"  # so begins the count in the answer of a preview
 TASTE = re.compile(r"\b(?:(?:very|really|quite|so|as) )?(?:nice(?:ly)?|pretty|beautiful(?:ly)?|scary|creepy|spooky|eerie|cool|awesome|amazing|epic|lovely|cozy|cosy|interesting|exciting|impressive|gorgeous|stunning"
-                   r"|realistic|believable|lively|fun|funny|atmospheric|magnificent|majestic)\b", re.I)
+                   r"|(?:lead|run|go|vanish|disappear)(?:e?s)? (?:away |off |down )?in(?:to)? the (?:dark|darkness|distance|deep|depths|fog|mist)|realistic|believable|lively|fun|funny|atmospheric|magnificent|majestic)\b", re.I)
 # Words that ask for nothing by themselves: how somebody speaks to an agent, and what holds a sentence together
 SMALL = set("""quietly silently calmly peacefully happily merrily cheerfully lazily idly proudly patiently gently slowly softly stand stands standing lie lies lying hang hangs hanging lean leans leaning a about above all also am an and any are as at be been below but by can could did do does each every for from get give gives go had has have having he her here hers him his home how i i'd i'll i'm in into is it
     its just let like make makes me my need now of on one or our out please put set she should so some than that the their them then there these they this those to too up us want wants was we were what when where which while who
@@ -87,7 +87,7 @@ STANDS = r"(?:sits?|stands?|lies?|lie|sleeps?|waits?|lives?|kneels?|hangs?|crouc
 
 
 # What a sentence about somebody goes on with that isn't about them: "an old knight in chains, the third is empty and its door stands open"
-NEXT_SUBJECT = re.compile(r"(?:,|;|\band\b)\s+(?:(?:and|but|while)\s+)?(?P<at>(?:in\s+|on\s+|at\s+)?the\s+(?:first|second|third|fourth|fifth|sixth|last|next|other)(?:\s+one)?\s+(?:is|are|has|have|stands?|lies?|something|nobody|nothing|there)\b"
+NEXT_SUBJECT = re.compile(r"(?:,|;|\band\b)\s+(?:(?:and|but|while)\s+)?(?P<at>(?:one|another)(?:\s+of\s+the)?\s+(?:[\w-]+\s+)?(?:cells?|rooms?|chambers?|beds?|chairs?|seats?|tables?|stalls?|cages?|coffins?|graves?|tombs?|doors?|windows?|thrones?)\s+(?:is|stands?|lies|remains)\b|(?:in\s+|on\s+|at\s+)?the\s+(?:first|second|third|fourth|fifth|sixth|last|next|other)(?:\s+one)?\s+(?:is|are|has|have|stands?|lies?|something|nobody|nothing|there)\b"
                           r"|(?:the|its|his|her|their)\s+(?:(?!(?:and|who|with|in|on|at|by|to)\b)[\w-]+\s+)?(?:doors?|gates?|windows?|shutters?|walls?|floor|ceiling|roof|candles?|torch(?:es)?|lamps?|bells?)\s+(?:is|are|stands?|hangs?|burns?|creaks?|rings?|closes?|opens?|shuts?|flickers?)\b"
                           r"|(?:(?:the|distant|church|some)\s+)?(?:bells\s+(?:ring|toll|chime)|wolves\s+howl|owls\s+hoot|crickets\s+chirp|waves\s+(?:crash|roar|break)|thunder\s+(?:rolls|rumbles|roars)|gulls\s+(?:cry|scream)|ravens\s+(?:caw|cry)|crows\s+(?:caw|cry)|drums\s+(?:beat|sound)|dogs\s+bark|birds\s+sing|(?:the\s+)?wind\s+(?:howls|blows|whistles)|(?:smoke|steam|fog|mist)\s+(?:rises|drifts|curls|hangs))\b"
                           r"|(?:(?:the|some|old|dusty|dark|ghostly|glowing|magic(?:al)?|strange|enchanted|many|two|three|four|five|six)\s+){0,2}(?:books|candles|portraits|paintings|pictures|eyes|faces|chairs|swords|plates|skulls|lanterns|torches|lights|orbs|runes|crystals|shadows|banners|flags|leaves|snowflakes|feathers|sparks|embers|fireflies|cobwebs|curtains|chains)"
@@ -410,6 +410,7 @@ NAMES_A_THING = re.compile(r"\s+(?:lamps?|lights?|lanterns?|signs?|troughs?|barr
 WHERE_NOW = re.compile(r"(?:outside|inside|front of (?:the|his|her|their|its|it)(?: [\w'’-]+)?)", re.I)  # "Outside, in the market square, a crier ..", "In front of the courthouse lies the market square"
 
 
+IN_A_TOWN = re.compile(r"(?:an?\s+)?(?:(?!(?:and|or|with|of)\b)[\w'’-]+\s+){0,3}?(?:cit(?:y|ies)|towns?|villages?|ports?|harbou?rs?|capital|settlement|metropolis|kingdom|empire)", re.I)  # "a smithy in a dwarven city": who tells of its inside wants the smithy, see sites.ITS_LAND
 BY_A_PLACE = re.compile(r"(?:right |just |very )?(?:beside|near|nearby|close|edge|outskirts|border|margin|(?:hidden )?(?:high|deep|far)(?: up)?)", re.I)  # "a camp at the edge of a forest": one area has both
 
 
@@ -429,6 +430,8 @@ def unheard(wish, some):
             first, last = start + says[0].start(), start + says[-1].end()
             if not (len(says) == 1 and re.search(r"\bthe\s+$", wish[:first], re.I) and any(one.kind in ("area", "room", "thing", "person") and re.search(rf"\b{re.escape(furniture.one_of(wish[first:last].lower()))}\b", one.words.lower()) for one in some)
                     or is_named(wish[first:last], last, some)
+                    or wish[first:last].lower() == "empty" and re.search(r"\b(?:is|are|stands?|remains?|lies)\s+$", wish[:first], re.I) and any(one.kind in ("room", "thing") and 0 < first - one.end < 10 for one in some)
+                    or IN_A_TOWN.fullmatch(wish[first:last]) and re.search(r"\b(?:in|of|by|near|at)\s+(?:the\s+)?$", wish[:first], re.I) and any(one.kind in ("area", "room") and one.many and 0 < first - one.end < 12 and not re.search(r"[.;:!?\n]", wish[one.end:first]) for one in some)
                     or wish[first:last].lower() in ("room", "place", "area") and re.search(r"\b(?:of|in|from|across|through) the\s+$", wish[:first], re.I)  # "in the middle of the room" is said already
                     or wish[first:last].lower() in {one.place.lower() for one in some if one.kind == "area"}  # "on the green of Applewick": the area is called so
                     or WHERE_NOW.fullmatch(wish[first:last]) and any(one.place and 0 <= one.start - last < 60 for one in some) and any(one.kind == "area" for one in some)  # who comes then has that place

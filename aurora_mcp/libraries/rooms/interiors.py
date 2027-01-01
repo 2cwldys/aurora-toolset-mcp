@@ -1165,7 +1165,7 @@ def extra(a, role, many, where=""):
                 a.had.append(other_one)  # and it counts as found
                 beyond[next(n for n, one in enumerate(beyond) if one is thing)] = other_one
         a.strayed += [(role, where, far_off(thing)) for thing in beyond]
-    elif role in HANGING:
+    elif role in HANGING or role.startswith("thing=") and where == "wall" and a.piece(role, 0).box[2] > 1.2:  # crossed swords of our own hung over a painting
         a.hang(role, ("head",) if where == "head" else ("entry",) if where == "door" else walls, many, apart=1.5, near=spots.get(where))
     elif role in ("rug", "round rug", "runner"):
         for n in range(many):

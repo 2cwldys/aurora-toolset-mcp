@@ -22,7 +22,7 @@ TOUCH = 0.01  # m: nobody sees a smaller gap in the game
 # {shape: why pieces of it lie by themselves}. One that isn't loose any more has to go from here
 MEANT = {"reeds": "each stalk comes out of the ground", "bamboo": "each stalk comes out of the ground", "campfire": "stones around it", "log pile": "round logs, each in the hollow between two", "mushroom": "three of them", "scarecrow": "straws in an open sleeve", "coin stacks": "coins",
          "broken bridge": "boards that fell down", "shipwreck": "planks in the sand around it",
-         "floating books": "each hangs in the air", "floating candles": "each hangs in the air", "water lilies": "leaves and blossoms, side by side on the water",
+         "floating books": "each hangs in the air", "floating candles": "each hangs in the air", "dancing fireflies": "each flies", "water lilies": "leaves and blossoms, side by side on the water",
          "playing cards": "cards", "dice": "dice", "flower arch": "roses on their stems, before the leaves", "painted scenery": "two rows of trees", "cannonballs": "a frame around them",
          "apple tree": "apples among the leaves, which are no bodies",
          "piano": "a bench before its keys", "grand piano": "a bench before its keys", "organ": "a bench before its keys",

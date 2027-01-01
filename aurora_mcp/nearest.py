@@ -33,7 +33,7 @@ GAPS = (
 )
 NO_WORD = re.compile(r"\b(?P<it>some(?:thing|body|one)|thing|beast|monster|creature|horror|being)(?P<many>s?)\s+(?:with|of)\s+(?:(?:many|long|slimy|black|green|eight|its|huge|writhing)\s+)*tentacles\b", re.I)
 
-SNAKE = re.compile(r"^(?P<before>(?:[^:\n]{1,40}:\s*)?(?:(?:an?|the|some|two|three|four|five|six|seven|eight|\d+)\s+)?(?:(?:big|large|huge|giant|great|small|black|green|old|venomous|poisonous)\s+){0,2})(?P<it>snakes?|vipers?|pythons?)\b(?!\s*['’-]|\s+(?:m[ae]n|people|folk|charmers?|priests?|priestess(?:es)?|gods?|cults?|cultists?|statues?)\b)", re.I)  # the game's snakes are all cobras
+SNAKE = re.compile(r"^(?P<before>(?:[^:\n]{1,40}:\s*)?(?:(?:an?|the|some|two|three|four|five|six|seven|eight|\d+)\s+)?(?:(?:big|large|huge|giant|great|small|black|green|old|venomous|poisonous)\s+){0,2})(?P<it>snakes?|vipers?|pythons?)\b(?!\s*['’-]|\s+(?:m[ae]n|people|folk|(?:charm|catch|hunt|handl|tam|keep|breed|eat)ers?|priests?|priestess(?:es)?|gods?|cults?|cultists?|statues?)\b)", re.I)  # the game's snakes are all cobras
 
 
 def said_plainly(line):

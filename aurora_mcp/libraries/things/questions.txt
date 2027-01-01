@@ -24,3 +24,4 @@ guide things ~ a feast, a farm, a stage: a maypole for the festival; a pumpkin; 
 guide things ~ a farm, a square, a camp: a gallows; a pen for the sheep; a chicken coop; a watchtower; a covered wagon; laundry on a line; a wheelbarrow
 guide things ~ a workshop, a study: a loom for the weaver; a spinning wheel; a butter churn; bellows for the forge; a sundial; a stuffed crocodile
 guide things ~ a magician's house: floating books; candles that float in the air; a magical study
+guide things ~ mine cart, ore cart, rails: a mine with a cart full of ore; rails for a mine; weapons on the wall of a smithy

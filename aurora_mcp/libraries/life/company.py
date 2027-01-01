@@ -454,8 +454,10 @@ class Company:
             return False
         return all(math.dist((x, y), spot) >= min(gap, 1.2) for spot in self.people) and all(math.dist((x, y), other[:2]) >= (gap if group is None or other[2] != group else min(gap, TALK * 0.75)) for other in self.placed)
 
-    def near(self, x, y, reach=3.0, gap=GAP, body=BODY, group=None, ok=lambda x, y: True, way=False):
-        """The nearest spot to there where somebody can stand -> (x, y) or None. First with the whole gap, then with less of it"""
+    def near(self, x, y, reach=3.0, gap=GAP, body=BODY, group=None, ok=None, way=False):
+        """The nearest spot to there where somebody can stand -> (x, y) or None. First with the whole gap, then with less of it. Who says nothing of water gets dry ground if there is some"""
+        if ok is None:
+            return self.near(x, y, reach, gap, body, group, self.dry, way) or self.near(x, y, reach, gap, body, group, lambda x, y: True, way)
         for far, pocket in ((reach, False), (2 * reach, False), (reach, True)) if reach >= 4 else ((reach, False),):  # behind an altar or between shelves only if nothing else is free, also a little farther off
             many = math.ceil(far / STEP)
             offsets = sorted(((a * STEP, b * STEP) for a in range(-many, many + 1) for b in range(-many, many + 1) if math.hypot(a, b) * STEP <= far), key=lambda one: (round(math.hypot(*one), 2), one))
@@ -655,8 +657,10 @@ class Company:
             x, y = self.room.spot(cell)
             u, v = self.frame.of(x, y)
             worth = -math.dist((x, y), row[-1]) - math.dist((x, y), row[0]) / 3 - 3 * abs((x - row[0][0]) * into[0] + (y - row[0][1]) * into[1]) if row else -math.dist((x, y), close_to or middle) - (3 if v * side < 0 else 0) - (4 if u < 3 else 0)
-            if (best is None or worth > best[0]) and self.fits(x, y, gap):
-                best = worth, x, y
+            if best is None or worth > best[0]:
+                worth -= 0 if self.dry(x, y) else 1000  # the edge of a pool counts as a wall, too: in it only if nothing else is left
+                if (best is None or worth > best[0]) and self.fits(x, y, gap):
+                    best = worth, x, y
         if not best:
             spot = self.near(*(close_to or middle), 12, 1.0)
             return spot and (*spot, toward(*spot, *middle))
@@ -810,7 +814,9 @@ class Company:
             if spot := self.near(x, y, 4, CLOSE if one.huddle else TALK * 0.8, group=group):
                 return *spot, toward(*spot, x, y)
         focus = self.focus()
-        spot = self.near(*(focus if len(self.placed) % 2 else self.open_spot()), 14, GAP + (0.8 if one.talks else 0), group=None, ok=lambda x, y: math.dist((x, y), focus) > 2.2 and self.aside(x, y)) or self.near(*self.frame.middle, 14, 1.0)
+        begin = focus if len(self.placed) % 2 else self.open_spot()
+        good = lambda x, y: math.dist((x, y), focus) > 2.2 and self.aside(x, y)
+        spot = next((spot for ok in (lambda x, y: good(x, y) and self.dry(x, y), good) if (spot := self.near(*begin, 14, GAP + (0.8 if one.talks else 0), group=None, ok=ok))), None) or self.near(*self.frame.middle, 14, 1.0)
         return spot and (*spot, toward(*spot, *focus))
 
     # ---- everybody --------------------------------------------------------------------------------------

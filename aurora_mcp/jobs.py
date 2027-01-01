@@ -92,6 +92,7 @@ KINDS = {"creature": ("tbCreatures", "Creatures"), "door": ("tbDoors", "Doors"),
 COUNTED = re.compile(r"\s*(\w+)/(\d+)\s*")  # "placeable/12": what stands there by its number in its list, as a window of our own counts them (panels.py). Not everything has a tag or a name
 COMPASS = {"north": 0, "northwest": 45, "west": 90, "southwest": 135, "south": 180, "southeast": 225, "east": 270, "northeast": 315}  # degrees as the toolset counts them
 SUNKEN = {"rock", "statue", "great statue", "fish", "plant", "skeleton", "bones", "skulls", "treasure", "mushrooms", "crystal", "pedestal", "fountain"}  # what may be meant to lie or stand in deep water
+FLIES = re.compile(r"\bfire[- _]?fl(?:y|ies)|\bglow[- _]?worms?", re.I)  # over the water, if there is some close by
 FLOATS = re.compile(r"\bwater[ _]?lil|\blotus|\blily[ _]?pads?", re.I)  # nobody wants it on dry land
 BOATS = re.compile(r"\b(?:boats?|rowboats?|dingh(?:y|ies)|skiffs?|canoes?|punts?|rafts?)\b", re.I)  # these float where they are put on water, and lie on land else
 AT_A_PIER = re.compile(r"\s+(?:(?:lies?|is|are|floats?|docked|moored|tied up|waits?)\s+)*(?:at|by|beside|next to)?\s*(?P<pier>(?:the|an?)\s+(?:(?:old|wooden|stone|long)\s+)?(?:piers?|jett(?:y|ies)|docks?|whar(?:f|fs|ves)|quays?))\b", re.I)
@@ -660,6 +661,8 @@ class Jobs:
                     stands = functools.partial(self.stands, area, gits, code[0], lies) if code and shelf.PLANNERS and shelf.planner().stands else None
                     out.append(self.in_rooms(area, ground, halls, roomsense.shares(many, halls, among), room, facing, people, stands))
                     continue
+                elif people and x is None and not ground.people and (by := self.at_the_oasis(area, ground)):
+                    spots = ground.row(many, *by, room, False) or ground.somewhere(many, room)
                 elif x is None and code and (spots := self.under_the_sky(area, ground, many, room, code[0])):
                     out.append(spots)
                     ground.fill([spot[:2] for spot in spots], room)
@@ -682,6 +685,12 @@ class Jobs:
             out.append([(*spot, facing or (self.comes_from(area, spot, paths) if people else None)) for spot in spots])
             ground.fill(spots, room, people)
         return out
+
+    def at_the_oasis(self, area, ground):
+        """(x, y) at the water of an oasis, or None: where else in a desert would a caravan rest"""
+        its = next((one["covers"] for one in self.standing(area) if "oasis" in one["name"].lower()), None) if self.is_outside(area) else None
+        middle = its and [(sum(tile[axis] for tile in its) / len(its) + 0.5) * TILE for axis in (0, 1)]
+        return next(iter(onground.around_it(ground, middle, its, False)), None) if its else None
 
     def at_a_wall(self, area, code):
         return self.is_called(area, code, furniture.AT_WALL)
@@ -1518,7 +1527,11 @@ class Jobs:
             self.notes.append(f"At ({x:g}, {y:g}) m {thing['what']} would lie deep below the ground beside it, as under water, so it is at the nearest spot where one can stand. To have it down there: give z as well.")
             x, y = spot
             spots = [(x, y, self.on_ground(area, x, y))] * 2
-        if kind == "placeable" and thing.get("z") is None and FLOATS.search(self.known_as(kind, thing["what"])):
+        if kind == "placeable" and thing.get("z") is None and FLIES.search(self.known_as(kind, thing["what"])):
+            if (spot := self.afloat(area, x, y, 1.2)) and math.dist(spot[:2], (x, y)) < 1.5 * TILE:
+                x, y, thing = *spot[:2], {**thing, "z": spot[2]}
+                spots = [(x, y, self.on_ground(area, x, y))] * 2
+        elif kind == "placeable" and thing.get("z") is None and FLOATS.search(self.known_as(kind, thing["what"])):
             if spot := self.afloat(area, x, y):
                 x, y, thing = *spot[:2], {**thing, "z": spot[2]}
                 spots = [(x, y, self.on_ground(area, x, y))] * 2
@@ -1904,12 +1917,15 @@ class Jobs:
         if not hit or not self.is_outside(area) or any(start <= hit.start() <= end + 1 for start, end in furniture.on_pictures(said)):
             return sentence, ""
         ground, inside, told = self.ground(area), hit.re is onground.IN, ""
-        if inside and (boat := BOATS.search(said[:hit.start()])) and not re.search(r"\b(?:with|of|on|in|for)\b", said[:boat.start()], re.I) and (spot := self.on_open_water(area, hit["how"] + (hit["stream"] or hit["lake"]))):
+        if inside and not hit["road"] and (boat := BOATS.search(said[:hit.start()])) and not re.search(r"\b(?:with|of|on|in|for)\b", said[:boat.start()], re.I) and (spot := self.on_open_water(area, hit["how"] + (hit["stream"] or hit["lake"]))):
             return f"{sentence[:hit.start()].rstrip()} at {spot[0]:g}, {spot[1]:g} facing {spot[2]}{sentence[hit.end():]}", ""
         broad = shelf.broad(said[:hit.start()])
         free = (lambda spots: self.with_room(area, ground, spots, broad)) if broad > LARGE else lambda spots: next((spot for spot in spots if all(walk.away(thing, *spot) >= 1.5 for thing in ground.things)), None)
-        spot = free(onground.within(self, area) if inside else onground.beside(self, area, hit))
-        if not spot and inside and (spot := free(onground.beside(self, area, onground.BY.search("by the water")))):
+        spot = free(onground.within(self, area, hit) if inside else onground.beside(self, area, hit))
+        if spot and inside and hit["road"]:
+            looks = "east" if onground.on_the_road(self, area).get(tuple(spot)) else "north"
+            return f"{sentence[:hit.start()].rstrip()} at {spot[0]:g}, {spot[1]:g} facing {looks}{sentence[hit.end():]}", ""
+        if not spot and inside and not hit["road"] and (spot := free(onground.beside(self, area, onground.BY.search("by the water")))):
             told = f"NOT {hit['how'].strip()}: the water here is too deep to stand in, so it is at the shore"
         return (f"{sentence[:hit.start()].rstrip()} at {spot[0]:g}, {spot[1]:g}{sentence[hit.end():]}", told) if spot else (sentence, "")
 

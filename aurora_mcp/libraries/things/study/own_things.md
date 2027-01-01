@@ -27,6 +27,7 @@ You need no Blender for that, no table of the game and no editor for haks. Shape
 | *"A red boat lies in the lake"*, *"a white boat at the pier"* | It floats, turned along the water, and beside the ship that lies there already |
 | *"A camp behind a palisade. It has a gate in the south"*, *"The inn stands behind a low wall with an iron gate"* | The gap is on the side that you say, and an open gate stands in it. One walks through between its leaves |
 | *"A stage 4 m wide"*, on a meadow | Its boards lie above the grass, which is up to 1.5 m high in some lands. The answer names its height, and *"0.8 m high"* gives it yours |
+| *"A cart blocks the road"*, *"a log lies in the middle of the street"* | It lies across the road where that goes straight on, so whoever comes along meets it |
 | *"Three trees"* | Three trees where nothing else stands. *"Among the trees"* means the wood that is there |
 | *"The chest shall be of black iron, with silver bands"* | The same chest looks different now, wherever it stands |
 | *"Make that gravestone half as large again, and turn it to the well"* | Only this one changes, all others stay |
@@ -45,11 +46,11 @@ A good sentence says what it is, what it is made of, and what is special about i
 | For | Shapes |
 |---|---|
 | Keeping things | box, crate, chest, barrel, cabinet, sack |
-| A room | table, round table, bench, stool, chair, throne, bed, shelf, bookcase, mirror, weapon rack, blackboard, stuffed owl, rug, banner |
+| A room | table, round table, bench, stool, chair, throne, bed, shelf, bookcase, mirror, weapon rack, crossed swords, crossed axes, blackboard, stuffed owl, rug, banner |
 | Light and fire | torch, candle, candelabra, lantern, lamp post, brazier, campfire |
 | The kitchen, and the witch | cauldron, pot, pan, urn, bowl, goblet, bottle, bucket, basket, trough |
 | Village and road | well, fountain, market stall (a stall with vegetables, fruit, bread, cheese, fish, cloth or flowers), tent, sunshade with a roof of palm leaves, awning of cloth, fishing nets that dry, boardwalk, broken bridge, shipwreck, garden bed, cart, sign, signpost, noticeboard, fence, palisade, gate, open gate, wall, arch, stairs, platform, barricade |
-| Graves and temples | altar, pedestal, obelisk, pillar, cracked pillar, broken pillar, ivy pillar, octopus idol, amphora, crown, skull on a pole, sarcophagus, coffin, gravestone, grave cross, painted cross |
+| Graves and temples | altar, pedestal, obelisk, standing stone, pillar, cracked pillar, broken pillar, ivy pillar, octopus idol, amphora, crown, skull on a pole, sarcophagus, coffin, gravestone, grave cross, painted cross |
 | A feast, a farm, a stage | maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery, rose arch, winch, wig, herbs, sledge, hammock |
 | A yard, a harbor, a house | barrier, boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock, mantel clock, pool, bathtub, cradle, trapdoor, parcel, pillow |
 | A farm, a square, a camp | gallows, pillory, watchtower, dovecote, chicken coop, pen, pigsty, outhouse, covered wagon, wheelbarrow, raft, hitching post, clothesline |
@@ -58,9 +59,9 @@ A good sentence says what it is, what it is made of, and what is special about i
 | Statues on a pedestal | knight statue, king statue, queen statue, woman statue, jug bearer, angel statue, lion statue, horse statue, unicorn statue, dolphin statue |
 | For a story | star chart, roasted chestnuts, bag of chestnuts, mittens, pearl, roasting spit |
 | Small things for a table | coin stacks, playing cards, dice |
-| Work | anvil, ladder, wheel, lever, bell, target, cage, pickaxe, shovel |
+| Work | mine cart, ore cart, rails, railed ore cart (a cart full of ore on its rails), anvil, ladder, wheel, lever, bell, target, cage, pickaxe, shovel |
 | What grows | tree (an oak), birch tree, willow tree, apple tree, fir tree, blossom tree, autumn tree, bare tree, palm tree, bamboo, hedge, bush, cactus, fern, reeds, tall grass, wheat, flowers |
-| Nature and magic | boulder, water lilies, ore, stalagmite, mushroom, log pile, hay bale, haystack, heap, crystal, gem, orb, portal, book, floating books, floating candles |
+| Nature and magic | boulder, water lilies, ore, stalagmite, mushroom, log pile, hay bale, haystack, heap, crystal, gem, orb, portal, book, floating books, floating candles, dancing fireflies |
 
 Anything else can be put together from these, or from plain bodies such as a cylinder, a dome or a ring.
 </details>
@@ -153,7 +154,15 @@ For the house of a magician there is what hangs in the air by itself, *"floating
 <img src="../../../../docs/images/things_floating.webp" alt="Two pictures: five books of red, blue, green and brown leather hang in the air over a desk, two of them open, and seven burning candles float in a study between bookshelves" width="100%">
 </div>
 
-*"Books float above the desk"* is enough in a whole wish.
+*"Books float above the desk"* is enough in a whole wish. *"Fireflies dance over the lake"* gives you a swarm in which each speck flies a loop of its own.
+
+A druid's grove and a mine have what they are known by. *"Four standing stones with glowing blue runes"* are rough slabs with moss at their feet, and *"a cart full of ore stands on the rails"* is one piece with its rails:
+
+<div align="center">
+<img src="../../../../docs/images/things_grove_mine.webp" alt="Two pictures: four tall gray stones with blue runes stand in a circle on a meadow before a dark forest, and a wooden cart full of ore and gold stands on rails in a mossy cave" width="100%">
+</div>
+
+*"Crossed swords"* and *"old axes on the wall"* hang on a small shield, as high as eyes look. In a smithy they find a free wall by themselves.
 
 For a harvest festival, a wedding and a haunted theater, each from its own few words: *"a tall pole with ribbons"*, *"a pumpkin"*, *"a scarecrow"*, *"an arch of roses"*, *"a white wedding cake"*, *"a torn red curtain"*, *"playing cards"*, *"a hammock"*. The game has none of them.
 

@@ -107,7 +107,7 @@ KINDS = {one.name: one for one in (
          "feels around with its arms", by=pond, does="lashes with the two arms in front", large=(("krakens?", 3.0), ("giant|huge|great|monstrous|enormous", 1.8)), walks="glides on its arms"))}
 
 
-NO_ANIMAL = r"(?![\w'’-])(?!\s+(?:ponds?|idols?|masks?|legs?|ink|soup|catchers?|princes?|drivers?|traders?|dealers?|trainers?|handlers?|keepers?|breeders?|hunters?|slayers?|owners?|lad(?:y|ies)|caravans?|riders?|venom|poison|stings?|kings?|queens?|trains?|races?|racers?|saddles?|humps?|hair|loads?|dogs?|herds?|herders?|pens?|sheds?|folds?|stables?|barns?|skins?|hides?|horns?|bells?|cheese|milk|meat|stew|pies?|roast|wool|hounds?|boys?|girls?|lofts?|cotes?|farms?|farmers?|st(?:y|ies)|troughs?|heads?|tails?|feed|iron|burglars?|nip|inn|tavern|people|folk|eyes?|statues?|figurines?|masks?)\b|\s+o['’]|\s+on\s+(?:a|the|its)\s+(?:spit|platter)\b)"
+NO_ANIMAL = r"(?![\w'’-])(?!\s+(?:ponds?|idols?|masks?|legs?|ink|soup|catchers?|charmers?|princes?|drivers?|traders?|dealers?|trainers?|handlers?|keepers?|breeders?|hunters?|slayers?|owners?|lad(?:y|ies)|caravans?|riders?|venom|poison|stings?|kings?|queens?|trains?|races?|racers?|saddles?|humps?|hair|loads?|dogs?|herds?|herders?|pens?|sheds?|folds?|stables?|barns?|skins?|hides?|horns?|bells?|cheese|milk|meat|stew|pies?|roast|wool|hounds?|boys?|girls?|lofts?|cotes?|farms?|farmers?|st(?:y|ies)|troughs?|heads?|tails?|feed|iron|burglars?|nip|inn|tavern|people|folk|eyes?|statues?|figurines?|masks?)\b|\s+o['’]|\s+on\s+(?:a|the|its)\s+(?:spit|platter)\b)"
 COOKED = r"(?<!roast )(?<!roasted )(?<!suckling )(?<!stuffed )(?<!smoked )(?<!fried )(?<!grilled )(?<!boiled )(?<!dried )"  # "a roast pig" lies on the table
 
 

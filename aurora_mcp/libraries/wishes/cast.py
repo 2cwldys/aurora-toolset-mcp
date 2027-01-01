@@ -39,7 +39,9 @@ AWAY = re.compile(r"\b(?:never (?:arrived|came(?: back| home)?|returned)|(?:is|a
 HE_IS = re.compile(r"(?:^|[;,.]|\band\b)\s*(?:he|she|they)\s+(?:is|are)\s+(?P<how>[^.;,!?\n]+)", re.I)
 HURT = re.compile(r"\b(?:wounded|injured|hurt|dying|unconscious|sick|ill)\b", re.I)
 # What people say, and how one says the same so that somebody can stand there and do it
-PLAINER = ((r"\b(?:who\s+|that\s+)?lie(?P<s>s?)\s+(?:(?:dead|wounded|sick|injured|drunk)\s+)?in\s+(?:the|an?|his|her|their)\s+(?:field|snow|mud|grass|road|street|sand|gutter|corner|tent|shelter|hut|ditch)\b", r"sleep\g<s> on the ground"),
+PLAINER = ((r"\b(?:crawl|scuttle|skitter|slither|swarm)(?P<s>s?)\s+(?:over|across|along|up|on|about|around)\s+(?:the|its|their)\s+[\w-]+", r"wander\g<s> around"),
+           (r"\b(?:block|bar|obstruct)(?P<s>s?)\s+(?:the|their|his|her|our)\s+(?:way|path)\b", r"stand\g<s> on the road"), (r"\b(?:block|bar|obstruct)(?P<s>s?)\s+(?:the|their|his|her|our)\s+(?=road|street)", r"stand\g<s> on the "), (r"\b(?:block|bar|obstruct)(?P<s>s?)\s+the\s+(?=(?:[\w-]+\s+)?(?:bridge|entrance|exit|door|gate|passage|stairs|tunnel)\b)", r"stand\g<s> before the "),
+           (r"\b(?:who\s+|that\s+)?lie(?P<s>s?)\s+(?:(?:dead|wounded|sick|injured|drunk)\s+)?in\s+(?:the|an?|his|her|their)\s+(?:field|snow|mud|grass|road|street|sand|gutter|corner|tent|shelter|hut|ditch)\b", r"sleep\g<s> on the ground"),
            (r"\bstir(?P<s>s?)\s+(?:an?|the|his|her|their)\s+(?:[\w-]+\s+){0,2}?(?P<pot>kettle|cauldron|pot|vat)\b(?:\s+(?:in front of|behind|beside|next to|near|before|outside)\s+(?:the|an?)\s+[\w-]+)?", r"stir\g<s> the \g<pot>"), (r"\bhold(?P<s>s?)\s+(?:his|her|their|an?|the)\s+(?:[\w-]+\s+)?(?P<kid>child|children|baby|son|daughter|boy|girl)\b", r"stand\g<s> beside the \g<kid>"),
            (r"\b(?:carry|carries|haul(?P<s>s)?|drag(?P<t>s)?|bring(?P<u>s)?)\s+[\w-]+(?:\s+[\w-]+)?\s+(?=from\s+the\b)", "walks "),
            (r"\bplay(?P<s>s?)\s+for\s+(?=the\b)", r"play\g<s> beside "),
@@ -438,7 +440,7 @@ def figures(wish, folk, talks=(), things=(), played=(), rooms=()):
                 if objects[k] or re.search(rf"[.;:]|\b(?:{DOES}|who|while)\b", wish[end:spots[k][0]], re.I) or not re.search(r"(?:,|\band)\s*$", wish[end:spots[k][0]], re.I):
                     break
                 crowd.setdefault(spots[k][0], deed)
-        elif many == 1 and not objects[n] and start not in crowd and not re.search(rf"\b(?:{DOES}|performs)\b", text, re.I) and (mate := next((spots[k] for k in follow if not objects[k]), None)) and re.search(r"\band\s+$", wish[end:front[spots.index(mate)]], re.I) \
+        elif many == 1 and not objects[n] and start not in crowd and not re.search(rf"\b(?:{DOES}|performs)\b", text, re.I) and not re.match(r"\s*[a-z]{3,}[^s\W]s(?![\w'’-])(?!\s*,)", text.replace(wish[start:end], "", 1)) and (mate := next((spots[k] for k in follow if not objects[k]), None)) and re.search(r"\band\s+$", wish[end:front[spots.index(mate)]], re.I) \
                 and (both := BOTH_DO.search(wish[mate[1]:stop])) and not re.search(r"\b(?:behind|beside|before|around|near|next to|in front of|with) (?:him|them|her(?!\s+(?!(?:with|and|at|in|on|under|near|while)\b)\w))\b", both["does"], re.I):  # who stands "behind him" is not he himself. "The bride Elena, a young woman in white, and the groom Tomas, a man in black, stand in front of a priest"
             deed = both["does"].strip()
             for a, b, noun in reversed([one for one in spots if mate[1] + both.start("does") <= one[0] < mate[1] + both.end("does")]):

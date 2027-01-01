@@ -77,6 +77,19 @@ class Country(unittest.TestCase):
         self.wet = lambda x, y: False
         self.assertEqual(onground.within(self.plan, "land"), [])  # the lakes of the game are too deep to stand in
 
+    def test_what_blocks_the_road_stands_on_it(self):
+        """ "A cart stands in the middle of the street" stood in the middle of the village, and the street was nobody's"""
+        for words in ("a cart blocks the road", "a cart in the middle of the street", "a log lies across the old road", "a barrel on the path"):
+            hit = onground.IN.search(words)
+            self.assertTrue(hit["road"], words)
+            spots = onground.within(self.plan, "land", hit)
+            self.assertEqual({x for x, _ in spots}, {35.0}, words)
+            self.assertTrue(onground.lies_by(self.plan, "land", hit["how"], *spots[0]), words)
+            self.assertFalse(onground.lies_by(self.plan, "land", hit["how"], 15, 22), words)
+        self.assertEqual({*onground.on_the_road(self.plan, "land").values()}, {90})  # the road leads from south to north, so what lies across looks east
+        self.edges = {at: name for at, name in self.edges.items() if name != "road"}
+        self.assertEqual(onground.within(self.plan, "land", onground.IN.search("a cart blocks the road")), [])
+
     def test_the_check_measures_from_there(self):
         for words, spot, right in (("by the path", (38, 22), True), ("by the path", (15, 22), False), ("in the water", (5, 22), True), ("in the water", (25, 22), False), ("on the table", (5, 5), None)):
             self.assertIs(onground.lies_by(self.plan, "land", words, *spot), right, words)
@@ -96,6 +109,20 @@ class Heard(unittest.TestCase):
             kind, about, how = self.ways(wish)[words]
             self.assertIn((kind, how), [("thing", f'furnish(area="AREA", what="{what}")'), ("thing", f'make_thing(what="{what}", area="AREA")')], wish)  # without the game nobody has a signpost ready
             self.assertIn(about, self.ways(wish))
+
+    def test_the_middle_of_the_street_is_one_place(self):
+        """ "In the middle" was that of a room, and "street" was left over, or became a second area"""
+        ways = self.ways("A cart stands in the middle of the street in a village.")
+        self.assertEqual(ways["in the middle of the street"][:2], ("thing", "A cart"))
+        self.assertEqual({*ways}, {"A cart", "in the middle of the street", "a village"})
+        self.assertIn('rooms="a village, a road"', ways["a village"][2])  # somebody has to lay it
+        ways = self.ways("A cart blocks the street in a village.")
+        self.assertEqual({*ways}, {"A cart", "blocks the street", "a village"})
+        self.assertNotIn("road", self.ways("A cart blocks the street in a city.")["a city"][2])  # that is all street
+        for wish, does in (("A dead horse lies in the middle of the road in a forest.", "lies in the middle of the road"), ("A beggar sits in the middle of the street of a village.", "sits in the middle of the street")):
+            self.assertEqual(self.ways(wish)[does][0], "doing", wish)
+            self.assertNotIn("", [kind for kind, *_ in self.ways(wish).values()], wish)
+        self.assertIn("in the middle", self.ways("A chest stands in the middle of a hall."))
 
     def test_what_another_library_has_heard_stands_there_too(self):
         """"A snowman stands by the lake": make_thing has the snowman, and nobody asked where it stood"""

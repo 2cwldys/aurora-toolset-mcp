@@ -31,13 +31,14 @@ from shelf import bench
 SHOWN = [said for line, said in doing.GESTURES.items() if line in ("*weeps*", "*shivers*", "*yawns*", "*coughs*", "*murmurs*", "*hums*", "*shouts*", "*growls*", "*barks*", "*howls*", "*bleats*", "*moos*", "*neighs*", "*clucks*", "*meows*", "*purrs*", "*{}*")]  # what is shown now and then, and heard as something that they do
 DEED = re.compile(rf"\b(?:trains?|training|practi[cs]es?|drills?)(?=\s+with\s+(?:(?!(?:the|his|her|their|an?)\b)[\w-]+\s+){{0,2}}(?:{doing.BLADES})(?![\w'’-]))|\bplay(?:s|ing)?\s+(?:{doing.TOY}|with\s+(?:an?|the|his|her|their|some)\s+(?:[\w'’-]+\s+)??(?:marbles|blocks|puppets?))\b|" + r"\b(?:is|are)\s+(?:(?:badly|very|gravely|so|quite|only)\s+)?(?:sick|ill|wounded|hurt|injured)\b|\b(?:hold|giv|mak|deliver)(?:e?s|ing)\s+(?:(?:an?|the|his|her|their|long|short|solemn|fiery)\s+)*(?:speech(?:es)?|sermons?|lectures?|eulogy)\b|\barm[- ]?wrestl(?:es?|ing)\b|\b(?:quarrel|bicker|squabbl)(?:e?s|ing|e)?\b(?!\s+over\b)|"
                   rf"{doing.LIES_DEAD.pattern.replace('?P<one>', '?:')}|{doing.TIED.pattern.replace('?P<one>', '?:').replace('?P<to>', '?:')}|" + r"\bkeep(?:s|ing)?\s+(?:watch|guard)\b|\b(?:sit|sleep|guard|patrol|dance|work|sweep|pray|kneel|read|play|sing|beg|rest|talk|speak(?=s?\s+(?:to|with)\b)|chat|gossip|haggle|bargain|flirt|listen|drink|eat|feast|serve|cook|walk|mend|repair|sell|watch|stand|wait|juggle|hammer|bake|tend|cheer|laugh|sway|pace"
-                  r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|wash|rins|scrub|stir|argu|whisper|stagger|lean|squat|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies?|lying)\b"
+                  r"|wander|roam|stroll|march|perform|worship|chant|celebrat|chop|clean|wash|rins|scrub|stir|argu|whisper|stagger|lean|squat|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies?|lying)\b"
+                  rf"|\b(?:{doing.CREEPS}|{doing.BLOCKS})"
                   rf"|\b(?:bring|fetch)(?:e?s|ing)?\s+{doing.ITS}{doing.BROUGHT}(?:\s+and\s+{doing.ITS}{doing.BROUGHT})?\b"
                   rf"|\b(?:{doing.forms(doing.HANDS)}|{doing.HANDS.replace(' ', '|')})(?=(?: up| down)? {doing.ITS}{doing.OBJECT}\b)|{doing.CROSSES.pattern.replace('?P<one>', '').replace('(?P<ing>ing)', 'ing')}|{doing.WATCHED.pattern.replace('?P<ends>', '?:')}|{'|'.join(said.pattern.replace('?P<one>', '?:').replace('?P<ing>', '?:').replace('?P<where>', '?:') for said, *_ in doing.STANDS_FOR)}|\b(?:hides?|hiding|lurks?|lurking|(?:sneak|creep|slink|prowl)(?:s|ing)?(?=\s+(?:in|at|by|behind|beside|near|among|around|between)\b)|linger(?:s|ing)?|loiter(?:s|ing)?|gather(?:s|ing)?(?=\s+(?:at|around|round|near|in|on|before|beside|by|behind)\b)|crouch(?:es|ing)?|flutter(?:s|ing)?|scurr(?:y|ies|ying)|fish(?:es|ing)|runs?|running|chas(?:es?|ing) (?:each other|one another))(?=\s+(?:{doing.WHERE}|among)\b)|\b(?:runs?|running|hurr(?:y|ies|ying)|limp(?:s|ing)?)(?=\s+to\s+(?:the|an?|his|her|their)\s+{doing.places()})|\b(?:{'|'.join(SHOWN)})(?![\w'-])|\bgraz(?:es?|ing)\b|\b(?:hides|lurks|crouches)(?=\s*(?:[,.;:!?\n]|$)|\s+(?:with|while|when|and|there|alone)\b)|(?<!\ba )(?<!\bthe )(?<!\bto )\b(?:{doing.VERBS['spar']})(?![\w'-])|(?<!\ba )(?<!\bthe )(?<!\bto )\b(?:knit|sew|weave|dig|spin|paint)s?(?=\s*(?:[,.;:!?\n]|$)|\s+(?:(?:{doing.WHERE}|and|while|outside|together|there)\b))|\bwarm(?:s|ing)? (?:his|her|their) (?:cold )?(?:hands|feet|fingers)\b|\b(?:writ(?:es?|ing) (?:[\w']+ ){{1,3}}down|tak(?:es?|ing) (?:the )?(?:minutes|notes))\b", re.I)
 CROSSED = re.compile(rf"{doing.CROSSES.pattern}\s+(?:the|an?|their|his|her|its)\s+(?:(?!(?:and|who|that|while|with|in|on|at)\b)[\w'’-]+\s+)??(?!(?:and|who|that|while|with|in|on|at)\b)[\w'’-]+(?:\s+of\s+the\s+[\w'’-]+)?(?=\s*(?:$|[,.;:!?\n]|(?:and|who|that|while|with|in|on|at)\b))", re.I)
 WATCHES_IT = re.compile(rf"{doing.WATCHED.pattern}\s+the\s+[a-z]+(?:\s+(?:in (?:complete |total )?silence|silently|quietly))?(?![\w'’-])", re.I)
 FAR_FROM = re.compile(r"\s+from\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+[\w'-]+)?\s+to\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+and back)?|\s+(?:between)\s+(?:the )?[\w'-]+\s+and\s+(?:the )?[\w'-]+", re.I)
-PLACE = re.compile(rf"(?:\s+in\s+(?:an?|the|their)\s+(?:row|line|circle|ring|queue|group))?\s+(?P<how>in\s+the\s+(?:shade|shadow)s?\s+of|{doing.WHERE}|among|{furniture.TO_A_SIDE})\s+(?!(?:an?|the)\s+(?:row|line|circle)\b)(?P<what>{doing.EDGE.pattern.replace('?P<of>', '?:')}|(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:(?:two|three|four|five|six|seven|eight|nine|ten|twelve|several|\d+)\s+(?=[\w'’-]+\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are|because|since|so|as|until|when|if|but|where|whose)\b)[\w'’-]))?(?:(?:small|little|large|big|huge|low|high|tall|old|new|broken|rough|simple|round|long|narrow|wide)\s+(?=[\w'’-]+\s+[\w'’-]))?(?:(?!(?:and|or|who|that|with|in|on|at|by|near|from|to|while|for)\b)[\w'’-]+)(?:\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are|because|since|so|as|until|when|if|but|where|whose)\b)[\w'’-]+)?)(?![\w'’-])", re.I)
+PLACE = re.compile(rf"(?:\s+in\s+(?:an?|the|their)\s+(?:row|line|circle|ring|queue|group))?\s+(?P<how>in\s+the\s+(?:shade|shadow)s?\s+of|{doing.OF_THE_ROAD}|{doing.WHERE}|among|{furniture.TO_A_SIDE})\s+(?!(?:an?|the)\s+(?:row|line|circle)\b)(?P<what>{doing.EDGE.pattern.replace('?P<of>', '?:')}|(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:(?:two|three|four|five|six|seven|eight|nine|ten|twelve|several|\d+)\s+(?=[\w'’-]+\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are|because|since|so|as|until|when|if|but|where|whose)\b)[\w'’-]))?(?:(?:small|little|large|big|huge|low|high|tall|old|new|broken|rough|simple|round|long|narrow|wide)\s+(?=[\w'’-]+\s+[\w'’-]))?(?:(?!(?:and|or|who|that|with|in|on|at|by|near|from|to|while|for)\b)[\w'’-]+)(?:\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are|because|since|so|as|until|when|if|but|where|whose)\b)[\w'’-]+)?)(?![\w'’-])", re.I)
 AT_THEM = re.compile(r"\b(beside|behind|before|near|around|in front of|next to|one of|between) them(?=[\"\s,])", re.I)
 CLOSE = re.compile(rf"\s+(?:{doing.TOGETHER}|in (?:complete |total )?silence(?![\w'’-]))", re.I)  # "stand in a circle"
 BESIDE = re.compile(r"\s+(?:in front of|beside|next to|behind|near|around|before|opposite|with|to|at)\s*(?=\s(?:an?|the|his|her|their|two|three|four|five|six|seven|eight|nine|ten|twelve|some|\d+)\s|\s*[A-Z]|\s*$)")
@@ -391,6 +392,11 @@ def act_of(verb):
 BESIDES = {"laugh": "*laughs*", "drink": "*raises a cup*", "cheer": "*cheers*"}  # the lines with which living.py shows it
 
 
+def plainly(line):
+    """A line without its articles: "*gnaws at the bone*" is what was wished with "gnaws at a bone", for the bone lies there by then"""
+    return re.sub(r"\b(?:an?|the)\s+", "", str(line), flags=re.I)
+
+
 def does(entry, points, time=""):
     """What somebody does by the files: {words of doing.ORDER}, by "day", at "night" or at any time. The game's own walk has only waypoints and no variable"""
     has = {str(one["Name"]): one["Value"] for one in entry.get("VarTable") or ()}
@@ -619,11 +625,13 @@ def deed(demand, files, areas):
         name = creatures.called(entry) or str(entry.get("Tag", ""))
         if wanted == "beg" and (asks := doing.BEGS.search(words)) and any(name.startswith("AU_SAY_") and stems(asks["what"]) & stems(str(value)) for name, value in has.items()):
             its = {*its, "beg"}  # sits in the cage, and it can be read what is begged for
+        if wanted == "sleep" and "dead" in its and re.match(r"l(?:ies?|ying|ay)\b", verb[0] if verb else "", re.I):  # "a dead horse lies on the road"
+            its = {*its, "sleep"}
         if wanted == "sit" and doing.is_beast(name):  # it sits by itself, and no chair is for it
             its = {*its, "sit"}
         if wanted == "sit" and "rest" in its and not (place and SEATED.search(place["what"].strip())):  # around a fire, in a cage
             its = {*its, "sit"}
-        if mime and not any(name.startswith("AU_SAY_") and (str(value) == mime.line or mime.line[0] == "*" and str(value).startswith(f"{mime.line[:-1]} ")) for name, value in has.items()):  # of "brushes a horse" the horse is somebody himself
+        if mime and not any(name.startswith("AU_SAY_") and (plainly(value) == plainly(mime.line) or mime.line[0] == "*" and plainly(value).startswith(f"{plainly(mime.line)[:-1]} ")) for name, value in has.items()):  # of "brushes a horse" the horse is somebody himself
             wrong.append(f"nothing above {name} says that they do it")
             continue
         if wanted.startswith("*"):

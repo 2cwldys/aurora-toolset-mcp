@@ -71,8 +71,9 @@ class Fittings(unittest.TestCase):
         """The palette has a "Stone" and an "Obelisk": the first one was taken, and the second one, right behind it, was held for what the stone does"""
         with mock.patch.object(fittings, "rows", lambda: [*PALETTE, *({"path": ["Misc", name]} for name in ("Stone", "Obelisk", "Stone Blocks"))]):
             for wish, words, many in (("A black stone obelisk stands there.", "A black stone obelisk", 1), ("Two stone obelisks stand there.", "Two stone obelisks", 2), ("Stone benches stand there.", "Stone benches", 2), ("Black stone benches stand there.", "Black stone benches", 2),
-                                      ("A black stone lies there.", "A black stone", 1), ("A black stone blocks the way.", "A black stone", 1), ("Six stone blocks lie there.", "Six stone blocks", 6)):
+                                      ("A black stone lies there.", "A black stone", 1), ("Six stone blocks lie there.", "Six stone blocks", 6)):
                 self.assertEqual([one[:3] for one in self.heard(wish)], [(words, "thing", many)], wish)
+            self.assertEqual([one[:3] for one in self.heard("A black stone blocks the way.")], [("A black stone", "thing", 1), ("blocks the way", "thing", 1)])  # that is where it lies
 
     def test_a_wooden_chest_is_no_iron_one(self):
         """The game has none of iron, and the check took any chest for it"""

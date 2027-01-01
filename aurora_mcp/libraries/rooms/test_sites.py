@@ -773,6 +773,28 @@ class Sites(unittest.TestCase):
             self.assertIn(room, self.rooms_of(wish)[0], wish)
         self.assertEqual(self.rooms_of("A manor with a kitchen. A cook sweeps in the kitchen")[0].count("kitchen"), 1)
 
+    def test_a_desert_with_an_oasis_gets_the_one_of_the_game(self):
+        """Its pool was a well, and its palms some plants"""
+        rooms, *_ = self.rooms_of("A desert oasis with palm trees and a pool. Two camels drink.")
+        self.assertIn("an oasis", rooms)
+        self.assertNotIn("palm", rooms)
+        for words, its in (("palm trees", True), ("a pool", True), ("three tall palms", True), ("a tent", False)):
+            self.assertEqual(bool(sites.OF_AN_OASIS.fullmatch(words)), its, words)
+        one = demands.Demand("palm trees", "thing", 2)
+        with mock.patch.object(demands, "meant", lambda word, files, areas: word == "oasis" and areas == ["dunes"]):
+            self.assertEqual(sites.at_the_oasis(one, {"dunes.git": b""}, ["dunes"]), (demands.THERE, ""))
+            self.assertIsNone(sites.at_the_oasis(one, {"wood.git": b""}, ["wood"]))
+            self.assertIsNone(sites.at_the_oasis(one._replace(words="a tent"), {"dunes.git": b""}, ["dunes"]))
+
+    def test_a_prison_beneath_a_castle_is_a_second_place(self):
+        calls = self.calls("A prison beneath a castle. Two guards wait.")
+        self.assertEqual({name: "castle" in given.get("rooms", "") for name, given in calls.items()}, {"Castle": True, "Prison": False})
+
+    def test_the_town_around_a_house_is_not_lost(self):
+        """ "A smithy in a dwarven city" wants the smithy, and whether its city shows is for the eyes"""
+        states = {one.words: one.state for one in demands.heard("A smithy in a dwarven city. A smith works at the anvil.")}
+        self.assertEqual([words for words, state in states.items() if "city" in words and state != demands.EYES], [])
+
     def test_portraits_that_stare_hang_on_the_walls(self):
         one, = (one for one in demands.heard("A manor. Three old portraits stare down from the walls") if one.kind == "thing")
         self.assertEqual((one.words, one.many), ("Three old portraits stare down from the walls", 3))

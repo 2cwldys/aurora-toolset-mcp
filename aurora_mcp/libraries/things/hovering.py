@@ -8,7 +8,9 @@ from demands import Demand
 from recipes import candle, shape
 
 LOOSE = r"(?:floating|hovering|levitating|flying|drifting)"
-WORDS = {"floating books": r"(?:books?|tomes?|grimoires?|spell ?books?)", "floating candles": r"candles?"}
+WORDS = {"floating books": r"(?:books?|tomes?|grimoires?|spell ?books?)", "floating candles": r"candles?",
+         "dancing fireflies": r"(?:fire[- ]?fl(?:y|ies)|glow[- ]?(?:worms?|bugs?)|lightning bugs?)"}
+ALWAYS = "dancing fireflies"  # never lie anywhere
 SWAY = ((0.0, 3.2, 20), (1.0, 4.0, -14), (0.4, 3.6, 26), (1.4, 4.4, -22), (0.8, 3.0, 16), (0.2, 4.2, -18), (1.2, 3.4, 12))  # when it is highest, how long a turn takes, how far it turns meanwhile
 ROUND = 8.0  # seconds until all begin again
 
@@ -64,19 +66,42 @@ def floating_candles(b, w, d, h):
             candle(b, 0.13, 0.13, 0.3 - 0.02 * (n % 4), plate=False)
 
 
+FAR = ((-0.44, 0.1, 0.5), (-0.3, -0.4, 0.72), (-0.16, 0.34, 0.9), (-0.05, -0.12, 0.42), (0.1, 0.42, 0.6), (0.18, -0.36, 0.95), (0.3, 0.05, 0.7), (0.44, -0.2, 0.5), (0.4, 0.36, 0.84), (-0.42, -0.2, 0.96), (-0.24, 0.02, 0.62), (0.02, 0.14, 0.78), (0.24, 0.24, 0.4), (0.06, -0.46, 0.55))
+
+
+def flying(w, d, h):
+    """Each goes around in a loop of its own, and never the whole swarm as one"""
+    slide = {}
+    for n in range(len(FAR)):
+        late, _, far = SWAY[n % len(SWAY)]
+        a, side, often = math.pi * late / 2 + 0.7 * n, 1 if far > 0 else -1, 1 + n % 2
+        at = lambda t: (0.055 * w * math.cos(side * often * 2 * math.pi * t / ROUND + a), 0.07 * d * math.sin(often * 2 * math.pi * t / ROUND + 2 * a), 0.09 * h * math.sin(2 * math.pi * t / ROUND + 3 * a))
+        slide[f"loose_{n + 1}"] = [[ROUND * k / 16, *(round(p - q, 4) for p, q in zip(at(ROUND * k / 16), at(0)))] for k in range(17)]
+    return {"idle": {"seconds": ROUND, "slide": slide}}
+
+
+@shape("dancing fireflies", rf"(?:(?:{LOOSE}|dancing|glowing|(?:a )?(?:swarms?|clouds?) of) )*{WORDS['dancing fireflies']}(?: (?:that |which )?(?:danc|glow|hover|fl(?:y|ie)|swarm)(?:e?s|e|ing)?(?: in the air)?)?", (3.4, 3.0, 2.1), "glowing yellow light", "", "", "nature", top=None, solid=False,
+       moves=flying)
+def dancing_fireflies(b, w, d, h):
+    """Fourteen specks of light"""
+    for n, (x, y, z) in enumerate(FAR):
+        with b.put((x * w, y * d, z * h), name=f"loose_{n + 1}"):
+            b.ball(0.026 + 0.006 * (n % 3), b.main, sides=6)
+
+
 SAID = "|".join(f"(?P<{name.split()[1]}>{words})" for name, words in WORDS.items())
-OVER = r"(?:over|above|around|beside|near|next\s+to|before|behind|between|along|at|by)\s+(?:the|a|an|his|her|its|their|every|each)\s+(?:[\w'’-]+\s+)?[\w'’-]+"
-IN_AIR = re.compile(rf"(?<![\w'’-])(?:(?:{demands.FIRST}|magic(?:al)?|old|burning|lit|enchanted|open|countless|dozens\s+of|hundreds\s+of)\s+)*(?:(?P<loose>{LOOSE})\s+(?:(?:magic(?:al)?|old|burning|lit|enchanted|open)\s+)?)?(?:{SAID})(?![\w'’-])"
-                    rf"(?P<does>\s+(?:(?:that|which)\s+)?(?:(?:is|are)\s+)?(?:(?:slowly|gently|silently|quietly)\s+)?(?:float|hover|levitat|drift|circl|fl(?:y|ie))(?:e?s|ing)?(?:\s+(?:slowly|gently|silently|quietly|freely))?(?:\s+(?:in\s+the\s+air|in\s+mid-?air|about|around(?!\s+(?:the|a|an|his|her|its)\b)))?)?(?P<at>\s+{OVER})?", re.I)
+OVER = r"(?:over|among|amid|through|above|around|beside|near|next\s+to|before|behind|between|along|at|by)\s+(?:the|a|an|his|her|its|their|every|each)\s+(?:[\w'’-]+\s+)?[\w'’-]+"
+IN_AIR = re.compile(rf"(?<![\w'’-])(?:(?:{demands.FIRST}|magic(?:al)?|old|burning|lit|enchanted|open|countless|dozens\s+of|hundreds\s+of|(?:a\s+)?(?:swarms?|clouds?)\s+of)\s+)*(?:(?P<loose>{LOOSE})\s+(?:(?:magic(?:al)?|old|burning|lit|enchanted|open)\s+)?)?(?:{SAID})(?![\w'’-])"
+                    rf"(?P<does>\s+(?:(?:that|which)\s+)?(?:(?:is|are)\s+)?(?:(?:slowly|gently|silently|quietly)\s+)?(?:float|hover|levitat|drift|circl|fl(?:y|ie)|(?:(?<=fireflies )|(?<=glowworms )|(?<=worms ))(?:danc|glow|shin|blink|twinkl|swarm|flicker|sparkl))(?:e?s|ing|e)?(?:\s+(?:slowly|gently|silently|quietly|freely))?(?:\s+(?:in\s+the\s+air|in\s+mid-?air|about|around(?!\s+(?:the|a|an|his|her|its)\b)))?)?(?P<at>\s+{OVER})?", re.I)
 
 
 def hears(wish, so_far=()):
     """demands.WHOLE: "books float above the desk", "floating candles light the hall" """
     out = []
     for hit in IN_AIR.finditer(wish):
-        if not hit["loose"] and not hit["does"]:
-            continue
         name = next(name for name in WORDS if hit[name.split()[1]])
+        if not hit["loose"] and not hit["does"] and name != ALWAYS:
+            continue
         there = re.sub(r"\s+", " ", hit["at"] or "").strip()
         its = re.sub(r"^.*?\s(?:the|a|an|his|her|its|their|every|each)\s+", "", there, flags=re.I)
         where = "" if not there else f" {'on' if re.match(r'(?:over|above)', there, re.I) else 'next to'} the {its}"
@@ -86,7 +111,7 @@ def hears(wish, so_far=()):
 
 def checks(demand, files, areas):
     """demands.CHECKS: whether one of ours hangs in the air there"""
-    if demand.kind != "thing" or demand.about or not (hit := IN_AIR.fullmatch(demand.words)) or not (hit["loose"] or hit["does"]):
+    if demand.kind != "thing" or demand.about or not (hit := IN_AIR.fullmatch(demand.words)) or not (hit["loose"] or hit["does"] or hit[ALWAYS.split()[1]]):
         return None
     import wished
     name = next(name for name in WORDS if hit[name.split()[1]])
