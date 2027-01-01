@@ -438,7 +438,7 @@ def on_them(demand):
 
 def whose(demand):
     """Whether only this file can tell if a demand came true"""
-    return demand.kind == "loot" and bool(on_them(demand) or LISTED.fullmatch(STATE.sub("", demand.words)) or KEY.fullmatch(demand.words)) or demand.kind == "trap" and (bool(re.search(r"\bhardest\b", demand.words, re.I)) or "a trap before each way out" in demand.how)
+    return demand.kind == "loot" and bool(on_them(demand) or not re.search(r"\bown\b", demand.words, re.I) and LISTED.fullmatch(STATE.sub("", demand.words)) or KEY.fullmatch(demand.words)) or demand.kind == "trap" and (bool(re.search(r"\bhardest\b", demand.words, re.I)) or "a trap before each way out" in demand.how)
 
 
 def guarded(roots):
