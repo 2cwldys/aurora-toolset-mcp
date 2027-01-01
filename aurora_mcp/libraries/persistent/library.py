@@ -21,7 +21,7 @@ import towns
 import townwords
 from shelf import Library, bench
 
-here = Library(__file__, "1.1", "persistent worlds: settlements that players run, with votes, taxes, store fronts and homes, and the ready parts of the module's own scripts",
+here = Library(__file__, "1.2", "persistent worlds: settlements that players run, with votes, taxes, store fronts and homes, and the ready parts of the module's own scripts",
                words=r"\b(?:persistent\s+worlds?|PWs?|(?:home|house|room|quarter|apartment|shop|stall)s?\s+(?:for\s+rent|that\s+players?\s+(?:can\s+)?rent)|(?:storage|persistent)\s+chests?|ready\s+parts?|settlements?|store\s*fronts?|player[- ]run\s+(?:towns?|cit(?:y|ies)|villages?)|players?\s+(?:can\s+)?found\s+(?:an?\s+|their\s+own\s+)?(?:towns?|cit(?:y|ies)|villages?))\b",
                parts=[["a settlement that players run", r"\b(?:player[- ]run|starting\s+settlement|settlement\s+(?:with|that))\b", "use_ready_part(the user's words about it)"], ["homes, shops and storage for players", r"\b(?:for\s+rent|players?\s+(?:can\s+)?rent|(?:storage|persistent)\s+chests?|ready\s+parts?)\b", "use_ready_part(the user's words about it), if the module has such parts"]],
                needs=("campaigns", "doors", "gamescripts", "life", "shops"),

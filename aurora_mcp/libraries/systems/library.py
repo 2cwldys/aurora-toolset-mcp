@@ -30,6 +30,8 @@ import restless
 import riseheard
 import shared
 import shelf
+import sieges
+import siegewords
 import stoneheard
 import stones
 import stonewords
@@ -43,7 +45,7 @@ from shelf import Library, bench
 EXAMPLES = '"when players die, they wake up in the temple, for 10 % of their gold", "players who die leave a body that others can carry to the priest, who raises them for 200 gold"'
 
 
-here = Library(__file__, "1.6", "systems for a whole module: what happens when a player dies, pits where players fight, a war over territories, hunger and thirst, a bank, travel stones, undead that rise again, chests that keep what players put in, crystals that lead back to a spot",
+here = Library(__file__, "1.7", "systems for a whole module: what happens when a player dies, pits where players fight, a war over territories, hunger and thirst, a bank, travel stones, undead that rise again, chests that keep what players put in, crystals that lead back to a spot",
                words=r"\b(?:respawn(?:s|ing)?|death\s+(?:system|rules?|penalty)|raises?\s+the\s+dead|dead\s+players?|when\s+(?:an?\s+|the\s+)?players?\s+dies?|perma-?death)\b",
                parts=[["what happens when players die", r"\b(?:respawn(?:s|ing)?|players?\s+(?:who\s+)?dies?|dead\s+players?)\b", "make_system(the user's words about it)"]],
                needs=("life", "campaigns", "shops"),
@@ -58,7 +60,7 @@ def make_system(what: str) -> str:
 
     Death of players: where they wake up, after how long, what it costs in gold and experience, whether a body stays that others can carry, who raises them. "when players die, they wake up in the temple, for 10 % of their gold". Then "and it
     costs 50 gold more", "how is it now?", "take the death system off". Pits: "a fighting pit in the arena, one against one for 100 gold, and the audience can bet 50 gold", then "the stake is 200 gold", "take the pit away". War: "a war
-    between the Legion and the Horde over the Old Mill, the Bridge and Millbrook. The herald stands in the castle", then "whoever takes one gets 200 gold", "the Bridge is no territory any more", "take the war away". Hunger: "players get hungry and
+    between the Legion and the Horde over the Old Mill, the Bridge and Millbrook. The herald stands in the castle", then "whoever takes one gets 200 gold", "a gate that rams and catapults break, and hired guards", "the Bridge is no territory any more", "take the war away". Hunger: "players get hungry and
     thirsty: food lasts four hours and water three", then "whoever starves dies", "take the hunger away". Banks: "a bank in Millbrook that keeps gold and things, with 2 % interest a week", then "players can borrow up to 1000 gold", "another
     banker in the castle", "take the bank away". Travel: "travel stones in Millbrook, the Old Mill and the Bridge", then "each journey costs 50 gold", "no stone in the Bridge any more". Undead: "undead
     rise again after ten seconds, unless holy damage or a stake ends them", then "vampires rise in their coffins", "skeletons stay dead", "undead rise only in the Old Crypt", "undead stay dead again". Chests: "a chest beside the innkeeper in which each player finds their own things again", then "it holds 60 things",
@@ -257,7 +259,21 @@ def about_a_war(module, what):
     """Whether these words mean a war over territories. Where one is there already, "whoever takes one gets 200 gold" is enough"""
     if deathwords.IS_ABOUT.search(what) or deathwords.AWAY.search(what) or pitwords.ABOUT.search(what) and not re.search(warwords.LAND, what, re.I):
         return False
-    return bool(warwords.ABOUT.search(what) or wars.rule_of(module) and re.search(rf"\b(?:{warwords.HERALD}|{warwords.SIDES}|{warwords.TRUCE}|{warwords.CHEST}|flags?|winners?|whoever\s+takes)\b", what, re.I) and not re.search(r"\b(?:pits?|stakes?|bets?)\b", what, re.I))
+    return bool(warwords.ABOUT.search(what) or wars.rule_of(module) and re.search(rf"\b(?:{warwords.HERALD}|{warwords.SIDES}|{warwords.TRUCE}|{warwords.CHEST}|flags?|winners?|whoever\s+takes|{siegewords.GATE})\b|{siegewords.SURE.pattern}", what, re.I) and not re.search(r"\b(?:pits?|stakes?|bets?)\b", what, re.I))
+
+
+def gates_of(module, old, rule, order, before, areas):
+    """-> (the rule, the areas that have a gate after this sentence). Without a name it is meant for all of them"""
+    code_of, had = {title: code for code, title in module.titles.items()}, sieges.gated(module, before)
+    named, without = [code_of[title] for title in order.gated], [code_of[title] for title in order.ungated]
+    if not rule.gate:
+        return rule, []
+    if old and old.gate:
+        those = [*had, *named, *([area for area in areas if area not in before] if len(had) == len(before) and not named else [])]
+    else:
+        those = named or areas
+    those = [area for area in areas if area in those and area not in without]
+    return (rule, those) if those else (rule._replace(gate=0, ram=0, catapult=0), [])
 
 
 def war(work, haks, module, what):
@@ -280,15 +296,26 @@ def war(work, haks, module, what):
     if not stands:
         stands = found[0][0] if found else str(module.root(wars.FILE).get("Mod_Entry_Area") or "").lower()
     stands = stands if stands in module.titles else next(iter(module.titles), "")
-    areas, lines = wars.fought_over(module, order, wars.lands(module), stands), []
+    before = wars.lands(module)
+    areas, lines = wars.fought_over(module, order, before, stands), []
+    rule, gated = gates_of(module, old, rule, order, before, areas)
     if not found:
         x, y = module.plan.ground(stands).somewhere(1, 1.0)[0]
         named = order.herald and questing.is_name(order.herald)
         lines.append(bench.first("make_person", who=f"{order.herald}: {wars.NEW}" if named else order.herald or f"Herald of the War: {wars.NEW}", area=module.titles[stands], x=x, y=y))
         module = questing.opened(work, haks)
         found = [(stands, len(module.those(stands)) - 1)]
-    wars.laid(module, found[0], rule, areas)
-    return "\n".join([*lines, *wars.told(module), *(wars.not_done(module, one) for one in order.lost), *brought(work, module, wars.script_files() | wars.blueprints())])
+    if rule.guards and f"{sieges.guard_code(rule)}.utc" not in module.files:
+        at = [module.titles[found[0][0]], questing.name_of(module.those(found[0][0])[found[0][1]])]
+        lines.append(bench.first("make_person", who=sieges.guard_words(rule)))
+        module = questing.opened(work, haks)
+        found = questing.those_called(module, at[1], found[0][0]) or found
+    narrow = wars.laid(module, found[0], rule, areas, gated)
+    lines += [f"NOT DONE: before the flag in {module.titles[area]} is no room for a gate. Put the flag where more floor is open, in the toolset, and say then: \"{module.titles[area]} has a gate\"." for area in narrow]
+    lines += [f"NOT DONE: {title} is no territory of the war, so it has no gate. Say first: \"{title} is a territory, too\"." for title in order.gated if code_of[title] not in areas]
+    new = sieges.nobody_said(rule, old, what) if sieges.used(rule) else []
+    return "\n".join([*lines, *wars.told(module), *([f"Tell the user: nobody said that {', '.join(new)}. A sentence changes each of them."] if new else []), *(wars.not_done(module, one) for one in order.lost),
+                      *brought(work, module, wars.script_files(rule) | wars.blueprints(rule))])
 
 
 def pit_faults(files):
@@ -370,6 +397,7 @@ shelf.LOOSE.extend((pit_loose, war_loose, hunger_loose, bank_loose, stone_loose,
 module_check.CHAINS.append({dying.SCRIPT: dying.NEXT})
 module_check.CHAINS.append({pits.SCRIPT: pits.KEEPS})
 module_check.CHAINS.append({wars.SCRIPT: {wars.EVENT: wars.KEEPS}})
+module_check.CHAINS.append({sieges.SCRIPT: {sieges.EVENT: sieges.KEEPS}})
 goods.also(homemade.Plain("stakes", r"(?:sharp(?:ened)? |pointed )?(?:wood(?:en)? )?stakes?(?: against (?:vampires|(?:the )?undead))?", "Wooden Stake", 79, restless.ICON, 5, "", restless.STAKE, restless.blueprints()[f"{restless.STAKE}.uti"]))
 goods.also(homemade.Plain("crystals of return", rf"(?:{crystalwords.NAMED})", "Crystal of Return", crystals.BASE, crystals.ICON, crystals.PRICE, "", crystals.CRYSTAL, crystals.blueprints()[f"{crystals.CRYSTAL}.uti"]))
 module_check.CHAINS.append({needs.SCRIPT: needs.NEXT})

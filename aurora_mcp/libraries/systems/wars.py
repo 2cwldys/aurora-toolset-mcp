@@ -10,6 +10,7 @@ import module_check
 import pits
 import questing
 import shared
+import sieges
 import warwords
 import whole
 from jobs import spot_of
@@ -24,7 +25,7 @@ FLAGS = {"au_flag0": ("nobody", 126), "au_flag1": ("the first side", 125), "au_f
 ROOMS = (6, 4, 3, 2)  # meters of open floor around a flag, the best first: ten meters around it count
 ASKS, NOW, NEW = "How does the war go?", "<CUSTOM47130>", "a herald in a dark red tunic"
 GIFTS = (100, 1000, 10000)  # what one can put into the war chest at once
-OWN = re.compile(r"AU_WAR_(?:SIDE|LAND|NAME)\d+|AU_WAR_(?:TAKE|REST|GOLD|XP|PRIZE|TRUCE|CHEST|PAYS|EVERY|DRAW|LANDS)")
+OWN = re.compile(r"AU_WAR_(?:SIDE|LAND|NAME)\d+|AU_WAR_(?:TAKE|REST|GOLD|XP|PRIZE|TRUCE|CHEST|PAYS|EVERY|DRAW|LANDS)|" + sieges.OWN.pattern)
 STANDS = "Nothing was changed."
 
 
@@ -58,8 +59,10 @@ def flags(module, area):
     return [one for one in module.git(area).get("Placeable List") or () if is_flag(one)]
 
 
-def script_files():
-    return {name: (SCRIPTS / name).read_bytes().replace(b"\r\n", b"\n") if name.endswith(".nss") else (SCRIPTS / name).read_bytes() for name in (f"{SCRIPT}.nss", f"{SCRIPT}.ncs", f"{IF}.nss", f"{IF}.ncs", f"{SCRIPT}_inc.nss")}
+def script_files(rule=None):
+    """Those of sieges come along only where there are some"""
+    names = [f"{SCRIPT}.nss", f"{SCRIPT}.ncs", f"{IF}.nss", f"{IF}.ncs", f"{SCRIPT}_inc.nss"] + ([f"{sieges.SCRIPT}{end}" for end in (".nss", ".ncs", "_if.nss", "_if.ncs", "_inc.nss")] if sieges.used(rule) else [])
+    return {name: (SCRIPTS / name).read_bytes().replace(b"\r\n", b"\n") if name.endswith(".nss") else (SCRIPTS / name).read_bytes() for name in names}
 
 
 # ---- where it is -----------------------------------------------------------------------------------------------------------------
@@ -104,30 +107,30 @@ def does(what, n=None):
     return {"do": SCRIPT, "do_values": {"does": what} | ({} if n is None else {"n": str(n)})}
 
 
-def talk(rule):
-    """What players can ask the herald, and all that follows"""
-    names = {1: rule.side1, 2: rule.side2}
+def talk(rule, names=(), those=()):
+    """What players can ask the herald, and all that follows. names: what the territories are called. those: the numbers of those with a gate"""
+    about, names = sieges.talk(rule, names, those), {1: rule.side1, 2: rule.side2}
     joins = [says(f"I fight for {name}.", says("Then take their flags wherever they fly. Stand beside one long enough, with nobody of the others near.", says("I will."), **does("joins", n)), **when("join", n)) for n, name in names.items()]
     full = [says(f"I want to fight for {name}.", says(f"They have more fighters than the others already. Come back later, or fight for {names[3 - n]}.", says("I will think about it.")), **when("full", n)) for n, name in names.items()]
     truce = [says(f"We offer {names[3 - n]} a cease-fire.", says(f"I tell them. If one of them agrees, the weapons rest for {in_time(60 * rule.truce)}.", says("I hope they do."), **does("offers")), **when("offer", n)) for n in names]
     truce += [says(f"We agree to the cease-fire with {names[3 - n]}.", says(f"Then it is so. The weapons rest for {in_time(60 * rule.truce)}.", says("Good."), **does("agrees")), **when("agree", n)) for n in names]
     chest = [says(f"I put {gold:,} gold into our war chest.", says("Your side will thank you for it.", says("It is for all of us."), **does("gives", gold)), **when("gives", gold)) for gold in GIFTS]
     draws = [says("I take my part out of our war chest.", says(f"Here it is. Come again tomorrow: {rule.draw:,} gold a day is the most for each.", says("Thank you."), **does("draws")), **when("draws"))]
-    return says(ASKS, says(NOW, *joins, *full, *(truce if rule.truce else ()), *(chest if rule.chest else ()), *(draws if rule.chest and rule.draw else ()),
+    return says(ASKS, says(NOW, *joins, *full, *(truce if rule.truce else ()), *(chest if rule.chest else ()), *(draws if rule.chest and rule.draw else ()), *about,
                            says("I don't want to fight for them any more.", says("As you wish. Nobody is your enemy from now on.", says("Good."), **does("leaves")), **when("in")),
                            says("[The weapons shall rest.]", says("I tell everybody.", says("Good."), **does("rest")), **when("war")),
                            says("[The war goes on.]", says("I tell everybody.", says("Good."), **does("war")), **when("peace")),
                            says("That is all I wanted to know."), **when("says")))
 
 
-def speaks_for_it(module, at, rule):
+def speaks_for_it(module, at, rule, areas):
     entry = module.those(at[0])[at[1]]
     module.git(at[0], changes=True)
     if "AU_WAR_WAS" not in variables_of(entry):
         with_variables(entry, {"AU_WAR_WAS": int(entry.get("Plot", 0))})
     entry["Plot"] = gff.Byte(1)
     with_variables(entry, {"AU_WAR_HERALD": 1})
-    shared.speaks(module, at, talk(rule), IF, TALK, "war")
+    shared.speaks(module, at, talk(rule, [module.titles[area] for area in areas], [n for n, area in enumerate(areas, 1) if sieges.gates(module, area)]), IF, TALK, "war")
 
 
 def silent(module, at):
@@ -139,18 +142,24 @@ def silent(module, at):
 
 
 # ---- what is written -------------------------------------------------------------------------------------------------------------
-def blueprint(code):
-    whose, look = FLAGS[code]
+def thing(code, tag, name, about, look, what, **more):
+    """A placeable of the war. more: the fields in which it is another one than a flag"""
     empty = {event: gff.ResRef("") for event in ("OnClosed", "OnDamaged", "OnDeath", "OnDisarm", "OnInvDisturbed", "OnLock", "OnMeleeAttacked", "OnOpen", "OnTrapTriggered", "OnUnlock", "OnUserDefined", "OnClick", "OnSpellCastAt", "OnUsed", "Conversation")}
-    return gff.Struct(0xFFFFFFFF, **empty, TemplateResRef=gff.ResRef(code), Tag=gff.CExoString(code.upper()), LocName=whole.words("Flag"), Description=whole.words("Whoever stands beside this flag long enough, with nobody of the other side near, takes the place for "
-                      "their side."), Appearance=gff.Dword(look), OnHeartbeat=gff.ResRef(SCRIPT), Useable=gff.Byte(1), Static=gff.Byte(0), Plot=gff.Byte(1), HasInventory=gff.Byte(0), HP=gff.Short(15), CurrentHP=gff.Short(15), Hardness=gff.Byte(5),
+    one = gff.Struct(0xFFFFFFFF, **empty, TemplateResRef=gff.ResRef(code), Tag=gff.CExoString(tag), LocName=whole.words(name), Description=whole.words(about), Appearance=gff.Dword(look), OnHeartbeat=gff.ResRef(""), Useable=gff.Byte(1), Static=gff.Byte(0), Plot=gff.Byte(1), HasInventory=gff.Byte(0), HP=gff.Short(15), CurrentHP=gff.Short(15), Hardness=gff.Byte(5),
                       Fort=gff.Byte(0), Ref=gff.Byte(0), Will=gff.Byte(0), Faction=gff.Dword(1), AnimationState=gff.Byte(0), AutoRemoveKey=gff.Byte(0), BodyBag=gff.Byte(0), CloseLockDC=gff.Byte(0), DisarmDC=gff.Byte(0), Interruptable=gff.Byte(1),
                       KeyName=gff.CExoString(""), KeyRequired=gff.Byte(0), Lockable=gff.Byte(0), Locked=gff.Byte(0), OpenLockDC=gff.Byte(0), PortraitId=gff.Word(0), TrapDetectable=gff.Byte(0), TrapDetectDC=gff.Byte(0), TrapDisarmable=gff.Byte(0),
-                      TrapFlag=gff.Byte(0), TrapOneShot=gff.Byte(0), TrapType=gff.Byte(0), PaletteID=gff.Byte(9), Comment=gff.CExoString(f"The library systems made it: the flag of {whose} in a war over territories"))
+                      TrapFlag=gff.Byte(0), TrapOneShot=gff.Byte(0), TrapType=gff.Byte(0), PaletteID=gff.Byte(9), Comment=gff.CExoString(f"The library systems made it: {what}"))
+    one.update(more)
+    return one
 
 
-def blueprints():
-    return {f"{code}.utp": packed(blueprint(code), FileMagic(b"UTP ")) for code in FLAGS}
+def blueprint(code):
+    whose, look = FLAGS[code]
+    return thing(code, code.upper(), "Flag", "Whoever stands beside this flag long enough, with nobody of the other side near, takes the place for their side.", look, f"the flag of {whose} in a war over territories", OnHeartbeat=gff.ResRef(SCRIPT))
+
+
+def blueprints(rule=None):
+    return {f"{code}.utp": packed(blueprint(code), FileMagic(b"UTP ")) for code in FLAGS} | (sieges.blueprints(thing, rule) if sieges.used(rule) else {})
 
 
 def hoisted(module, area):
@@ -168,11 +177,12 @@ def lowered(module, area):
     its = module.git(area, changes=True)
     its["Placeable List"] = gff.List([one for one in its.get("Placeable List") or () if not is_flag(one)])
     with_variables(its, {"AU_WAR_LAND": None})
+    sieges.lowered(module, area)
     shared.players_fight(module, area, "war", False)
 
 
-def laid(module, who, rule, areas):
-    """They fight over these areas from now on, by these rules, and who is the herald"""
+def laid(module, who, rule, areas, gated=()):
+    """They fight over these areas from now on, by these rules, and who is the herald. gated: those with a gate -> those of them that have no room for one"""
     root = module.root(FILE)
     module.changed.add(FILE)
     for area in lands(module):
@@ -182,13 +192,20 @@ def laid(module, who, rule, areas):
         hoisted(module, area)
         with_variables(module.git(area, changes=True), {"AU_WAR_LAND": n})
         shared.players_fight(module, area, "war")
+    for area in areas:
+        if area not in gated:
+            sieges.lowered(module, area)
+    narrow = [area for area in areas if area in gated and not sieges.raised(module, area, thing, flags(module, area)[0])]
+    those = sieges.gated(module, areas)
     if (old := herald(module)) and old != who:
         silent(module, old)
-    speaks_for_it(module, who, rule)
+    speaks_for_it(module, who, rule, areas)
     named = {f"AU_WAR_LAND{n}": area for n, area in enumerate(areas, 1)} | {f"AU_WAR_NAME{n}": module.titles[area] for n, area in enumerate(areas, 1)}
-    with_variables(root, {f"AU_WAR_{field.upper()}": value for field, value in rule._asdict().items()} | named | {"AU_WAR_LANDS": len(areas)}, lambda name: OWN.fullmatch(name) is not None)
+    with_variables(root, {f"AU_WAR_{field.upper()}": value for field, value in rule._asdict().items() if field not in sieges.FIELDS} | named | {"AU_WAR_LANDS": len(areas)} | sieges.variables(rule, areas, those, sieges.guard_code(rule)), lambda name: OWN.fullmatch(name) is not None)
     root.setdefault(EVENT, gff.ResRef(""))
     module_check.in_front(root, EVENT, SCRIPT)
+    sieges.wired(module, rule)
+    return narrow
 
 
 def off(module):
@@ -200,6 +217,7 @@ def off(module):
     if at := herald(module):
         silent(module, at)
     module_check.taken_out(root, EVENT, SCRIPT)
+    sieges.wired(module, None)
     with_variables(root, {}, lambda name: OWN.fullmatch(name) is not None)
 
 
@@ -222,6 +240,7 @@ def told(module):
             *([f"- Each side has a war chest. Its fighters put gold into it at the herald, {f'and each territory brings {rule.pays} gold into it every {in_time(60 * rule.every)}, as long as one of that side is in the game' if rule.pays else 'and nothing else comes into it'}. "
                f"{f'Each may take {rule.draw} gold out of it once a day' if rule.draw else 'Nobody takes anything out'}{', and' if len(areas) > 1 else '.'}{' those of the side that wins the war share out their own among all who are in the game.' if len(areas) > 1 else ''}"] if rule.chest else []),
             f"- Who holds what, {'what lies in the chests, ' if rule.chest else ''}and who fights for whom, is kept over a restart. Whoever leads the game can let the weapons rest at the herald.",
+            *sieges.told(module, rule, areas),
             *([f"- A cease-fire: somebody of one side offers it at the herald, and somebody of the other agrees within five minutes. Then the weapons rest for {in_time(60 * rule.truce)}, and no territory can be taken."] if rule.truce else []),
             f"- Players can hurt each other everywhere in {'these areas' if len(areas) > 1 else 'this area'} from now on. Elsewhere it is as the area has it, but both sides are enemies there, too."]
 
@@ -230,7 +249,7 @@ def not_done(module, words):
     """What was left over of a sentence. A name alone is an area that isn't there"""
     if re.fullmatch(warwords.NAME, bare := re.sub(r"^(?:the|over)\s+|\s+(?:is|becomes)\s+an?\s+territory\b.*$", "", words)):
         return f"NOT DONE: no area is called {bare}. There are: {', '.join(module.titles.values())}. Make it with new_area, and say then: \"{bare} is a territory, too\"."
-    return f"NOT DONE, not understood: {words}."
+    return f"NOT DONE: {words}." if words == warwords.NEEDS_IT else f"NOT DONE, not understood: {words}."
 
 
 def looked_over(module):
@@ -253,6 +272,7 @@ def looked_over(module):
             out.append((area, "players can't hurt each other in this territory of the war: Player vs. Player has to be Full"))
     if not herald(module):
         out.append(("", "nobody is the herald of the war, so no player can join a side. make_system(\"NAME is the herald\")"))
+    out += sieges.looked_over(module, had, {n: area for n in range(1, int(had["AU_WAR_LANDS"]) + 1) if (area := str(had.get(f"AU_WAR_LAND{n}", ""))) in module.titles})
     if SCRIPT not in module_check.scripts_of(module.root(FILE), EVENT):
         out.append(("", f"the script {SCRIPT} doesn't run when a player enters the game, so nobody fights for their side any more after they come back"))
     return out

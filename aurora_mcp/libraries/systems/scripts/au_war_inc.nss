@@ -12,6 +12,7 @@
 //   AU_WAR_PAYS    so much gold each territory brings into the chest of its side
 //   AU_WAR_EVERY   in so many minutes
 //   AU_WAR_DRAW    so much gold each of them may take out once a day. 0: nobody takes any out
+//   AU_WAR_SIEGE   1: there are gates, engines or guards, and au_siege sees to them. au_siege_inc says what can be set for these
 //   AU_WAR_LANDS   how many territories there are
 //   AU_WAR_LAND1, AU_WAR_NAME1 and so on   the file name of each area, and what players read. The area itself has its number in AU_WAR_LAND
 //
@@ -58,9 +59,20 @@ string Cap(string s)
 }
 
 // ---- what stays. It is read from the database once, and then only written
+string Area(int nLand)
+{
+    return GetLocalString(GetModule(), "AU_WAR_LAND" + IntToString(nLand));
+}
+
 string Row(int nLand)
 {
-    return "OWN_" + GetLocalString(GetModule(), "AU_WAR_LAND" + IntToString(nLand));
+    return "OWN_" + Area(nLand);
+}
+
+// Whether a gate belongs to this land
+int Gated(int nLand)
+{
+    return Rule("GATE") > 0 && GetLocalInt(GetModule(), "AU_WAR_GATED" + IntToString(nLand));
 }
 
 void Reads()
@@ -71,7 +83,33 @@ void Reads()
     Set("READ", TRUE);
     Set("PEACE", GetCampaignInt(KEPT, "PEACE"));
     for (n = Rule("LANDS"); n > 0; n--)
+    {
         Set("OWNER" + IntToString(n), GetCampaignInt(KEPT, Row(n)));
+        if (Gated(n))
+            Set("HURT" + IntToString(n), GetCampaignInt(KEPT, "HURT_" + Area(n)));
+    }
+}
+
+// How much a gate has suffered. It is broken when that is as much as it withstands
+int Hurt(int nLand)
+{
+    int n;
+    Reads();
+    n = Now("HURT" + IntToString(nLand));
+    return n > Rule("GATE") ? Rule("GATE") : n;
+}
+
+void Hurts(int nLand, int n)
+{
+    Reads();
+    Set("HURT" + IntToString(nLand), n);
+    SetCampaignInt(KEPT, "HURT_" + Area(nLand), n);
+}
+
+// Whether a gate still stands there
+int Shut(int nLand)
+{
+    return Gated(nLand) && Hurt(nLand) < Rule("GATE");
 }
 
 int Owner(int nLand)
@@ -123,6 +161,27 @@ int Others(object oPC, int nSide)
         oOne = GetNextPC();
     }
     return nMany;
+}
+
+void TellsAll(string sText)
+{
+    object oPC = GetFirstPC();
+    while (GetIsObjectValid(oPC))
+    {
+        SendMessageToPC(oPC, sText);
+        oPC = GetNextPC();
+    }
+}
+
+void TellsSide(int nSide, string sText)
+{
+    object oPC = GetFirstPC();
+    while (GetIsObjectValid(oPC))
+    {
+        if (SideOf(oPC) == nSide)
+            SendMessageToPC(oPC, sText);
+        oPC = GetNextPC();
+    }
 }
 
 // A side that has more players than the other takes nobody until both are alike again

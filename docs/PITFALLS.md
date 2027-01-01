@@ -1404,6 +1404,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A wish with a war whose second sentence is "Captain Rolf is the herald" left that sentence over** (`systems/warheard.py`): the sentences that go on about a war were known by one word before "is
+  the herald", so "Rolf is the herald" belonged to it and a name of two words did not. Up to three words count now.
 - **One word takes the whole wish** (`libraries/seafaring/seaheard.py: SURE`): "a ferry landing" and a rope that runs "across the water" were a wish for a ferry between two ports. Where nobody is
   taken anywhere, there is only a landing.
 - **A prison cart makes a prison, a forge makes no place, a market under the city makes a city** (`demands.py: NAMES_A_THING`, `rooms.py: KINDS`, `sites.py: BELOW`): the word for a place counts only

@@ -38,10 +38,14 @@ guide war ~ What it brings: reward for a capture; gold for taking a flag; experi
 guide war ~ The end: prize for the winning faction; victory of a side
 guide war ~ How it goes: contested capture point; balance of the teams; too many players join one team; warning that a territory is attacked
 guide war ~ How it goes: cease-fire between two factions; truce in the war; shared war chest of a side; donate gold to my faction; faction treasury; tax from conquered land
+guide war ~ Gates: siege of a castle; break the gate; castle gate that players destroy; rebuild the defenses; strength of a gate
+guide war ~ Engines: siege engines; battering ram; catapult; trebuchet that players use; buy siege weapons
+guide war ~ How a siege goes: move a catapult; how far does a ram reach; do engines stop in a cease-fire; hire guards from the war chest; who pays for the siege
 guide war ~ What it is made of: conquered land after a server restart; who holds a castle after the server restarts; variables of the war; reset the war; who owns which territory in the database
-lesson war: territories; factions at war; capture points; king of the hill
+lesson war: castle siege with rams; territories; factions at war; capture points; king of the hill
 
 about make_system: two sides fight over territories; faction war; capture the hill; each area gets a flag; players join a faction; war between two guilds
+about make_system: a gate that has to be broken with rams and catapults; hired guards for a captured territory
 about make_system: take the war away; how is the war; one more territory; reward for a captured flag; the herald of the war
 
 guide hunger ~ One call: survival mode; players need food; hunger system; thirst system

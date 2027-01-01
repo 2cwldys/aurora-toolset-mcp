@@ -3,6 +3,7 @@ import re
 from typing import NamedTuple
 
 import pitwords
+import siegewords
 from pitwords import GOLD, NAME, number, seconds
 
 
@@ -20,6 +21,13 @@ class Rule(NamedTuple):
     pays: int = 50   # gold that each territory brings into it
     every: int = 60  # in so many minutes
     draw: int = 0    # gold that each may take out of it once a day
+    gate: int = 0    # so much a gate before a flag withstands. 0: there are none
+    mend: int = 1000  # what it costs to rebuild a broken one, from the war chest. -1: nobody can
+    ram: int = 0     # what a battering ram costs, from the war chest. 0: there are none
+    catapult: int = 0
+    guards: int = 0  # what the guards of a territory cost, from the war chest. 0: nobody can hire any
+    watch: int = 2   # how many they are
+    level: int = 5   # and of which level
 
 
 class Order(NamedTuple):
@@ -31,8 +39,11 @@ class Order(NamedTuple):
     herald: str = ""
     stands: str = ""      # the area of the herald
     lost: tuple = ()
+    gated: tuple = ()     # "the Old Mill has a gate": only there
+    ungated: tuple = ()
 
 
+NEEDS_IT = "without a war chest nobody can pay for gates, engines and guards, so take those away first"
 COUNTS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12}
 MOST = 12
 WAR = r"(?:(?:territor(?:y|ial)|faction|clan|guild|realm|turf)\s+wars?|wars?)"
@@ -133,7 +144,7 @@ def read(words, old=None, areas=()):
     if hit := BETWEEN.search(said):
         rule["side1"], rule["side2"] = sides_of(*filter(None, (hit[name] for name in "abcdef")))
         said = f"{said[:hit.start()]} {said[hit.end():]}"
-    said = in_full(said, areas)
+    said = in_full(said, [title for title in areas if not (title and rule["gate"] and siegewords.SIEGE.search(title))])  # "the gate" is that of the war then, and not the area Castle Gate
     for title in sorted(filter(None, areas), key=len, reverse=True):
         where = re.compile(STANDS.format(herald=HERALD, title=re.escape(re.sub(r"^the\s+", "", title, flags=re.I))), re.I)
         if (hit := where.search(said)) and (re.search(HERALD, said[:hit.end()], re.I)):
@@ -143,6 +154,8 @@ def read(words, old=None, areas=()):
     if hit := IS_HERALD.search(said):
         herald = next(filter(None, (hit[name] for name in "abc")))
         said = f"{said[:hit.start()]} {said[hit.end():]}"
+    said, gated, ungated, over = siegewords.read(said, rule, areas, titles_in)
+    lost += over
     if every := bool(re.search(ALL_OF, said, re.I)):
         said = re.sub(ALL_OF, " ", said, flags=re.I)
     those = titles_in(said, areas)
@@ -182,4 +195,7 @@ def read(words, old=None, areas=()):
         left = re.sub(rf"{PRIZE}|\bside\b", "", left, flags=re.I)
         if len(FILLER.sub("", left)) > 2:
             lost.append(part.strip())
-    return Rule(**rule), Order(tuple(dict.fromkeys(lands)), many, every, tuple(dict.fromkeys(without)), herald, stands, tuple(lost))
+    if (rule["gate"] or rule["guards"]) and not rule["chest"]:
+        rule["chest"] = 1
+        lost.append(NEEDS_IT)
+    return Rule(**rule), Order(tuple(dict.fromkeys(lands)), many, every, tuple(dict.fromkeys(without)), herald, stands, tuple(lost), gated, ungated)

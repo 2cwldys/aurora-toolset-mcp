@@ -2,6 +2,7 @@
 say that players or two sides fight over places that belong to them then"""
 import re
 
+import siegewords
 import wars
 import warwords
 from demands import MISSING, THERE, Demand
@@ -10,7 +11,7 @@ from pitheard import SENTENCE, Files
 
 STORY = re.compile(r"\b(?:after|before|since|during|lost|died|fell|old|ancient|past|last|long|veterans?|ruined|destroyed|story|history|legend|tells?|remembers?)\b", re.I)
 SAYS = re.compile(rf"\b(?:(?:territor(?:y|ial)|faction|clan|guild|realm|turf)\s+wars?|(?:war|fight|battle)\b[^.;]*\bover\b|players?\b[^.;]*\b(?:sides?|{warwords.LAND})|(?:two|both)\s+(?:sides|teams|factions|armies))\b", re.I)
-ONWARD = re.compile(rf"\s*(?:(?:either|both|each)\s+sides?|(?:an?|the)\s+(?:{warwords.TRUCE}|{warwords.CHEST})|the\s+(?:sides?|herald|winners?|flags?|war|side\s+that)|{warwords.LAND}|who(?:ever)?\s+(?:takes|holds|wins)|taking|each\s+(?:side|territory)|an?\s+(?:territory|flag|herald)|[A-Z][\w']+\s+is\s+the\s+{warwords.HERALD})\b", re.I)
+ONWARD = re.compile(rf"\s*(?:(?:either|both|each)\s+sides?|(?:an?|the)\s+(?:{warwords.TRUCE}|{warwords.CHEST})|the\s+(?:sides?|herald|winners?|flags?|war|side\s+that)|{warwords.LAND}|who(?:ever)?\s+(?:takes|holds|wins)|taking|each\s+(?:side|territory)|an?\s+(?:territory|flag|herald)|[A-Z][\w']+(?:\s+[\w']+){{0,2}}\s+is\s+the\s+{warwords.HERALD}|{siegewords.ONWARD})\b", re.I)
 
 
 def hears(wish, so_far=()):
@@ -20,7 +21,7 @@ def hears(wish, so_far=()):
         end = next((one.start() for one in SENTENCE.finditer(wish, hit.end())), len(wish))
         begin = max((one.end() for one in SENTENCE.finditer(wish, 0, hit.start() + 1)), default=0)
         at = hit.end()
-        if not SAYS.search(wish[hit.start():end]) or not warwords.SURE.search(wish[hit.start():end]) or STORY.search(wish[begin:end]):
+        if not SAYS.search(wish[hit.start():end]) or not (warwords.SURE.search(wish[hit.start():end]) or siegewords.SURE.search(wish[hit.start():end])) or STORY.search(wish[begin:end]):
             continue
         while (more := SENTENCE.match(wish, end + len(re.match(r"[.!?;]*", wish[end:])[0]))) and ONWARD.match(wish, more.end()):
             end = next((one.start() for one in SENTENCE.finditer(wish, more.end())), len(wish))

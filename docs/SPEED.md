@@ -128,6 +128,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | systems/war | new_area x 2, make_system x 2 |  | 1 / 1 / 1 | 2 / 3 / 2 | 2 / 2 / 2 |  |  | 165 / 81 / 165 | 2040 / 974 / 1323 |
 | systems/war_chest | new_area x 2, make_system x 2 |  | 1 / 1 / 1 | 3 / 4 / 3 | 2 / 2 / 2 |  |  | 165 / 81 / 165 | 1959 / 928 / 1277 |
 | systems/war_shut | new_area, make_system, set_properties, review_area |  | 1 / 1 / 1 | 2 / 2 / 2 | 3 / 3 / 3 | 1 / 1 / 1 | 1 / 1 / 1 | 165 / 81 / 165 | 1375 / 616 / 911 |
+| systems/war_siege | new_area x 2, make_system x 2 |  | 1 / 1 / 1 | 4 / 5 / 4 | 3 / 3 / 3 |  |  | 458 / 248 / 458 | 2261 / 1206 / 1774 |
 | textures/sharper_keep | find_textures, sharpen_textures | 1 / 1 / 1 |  |  |  |  | 2 / 1 / 1 |  | 7 / 7 / 7 |
 | tilesets/blue_keep | describe_tileset, study_places x 2, change_tileset, build_into, add_haks, new_area, where_fits, place | 1 / 2 / 1 | 2 / 3 / 2 |  |  | 34 / 26 / 26 | 2 / 2 / 2 |  | 239 / 245 / 184 |
 | tilesets/red_desert | make_tileset, use_tileset, new_area, place, change_tileset, preview | 1 / 1 / 1 | 3 / 3 / 3 |  |  |  |  | 1 / 1 / 1 | 211 / 220 / 177 |
