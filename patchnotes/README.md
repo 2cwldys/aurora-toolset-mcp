@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 752 | 2027-01-01 | [After the brawl](0752-after-the-brawl.md) |
 | 751 | 2027-01-01 | [It burns, it bubbles, and it hangs from the ceiling](0751-it-burns-it-bubbles-and-it-hangs-from-the-ceiling.md) |
 | 750 | 2027-01-01 | [A secret door, and the room behind it](0750-a-secret-door-and-the-room-behind-it.md) |
 | 749 | 2027-01-01 | [What lies in a chest](0749-what-lies-in-a-chest.md) |
