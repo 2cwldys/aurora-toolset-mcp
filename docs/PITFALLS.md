@@ -4481,6 +4481,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **An update that Dependabot offers is red, and only "Patch notes" fails** (`patchnotes/notes.py: BLOCKS`): it can write no note. Its updates of submodules and of the building blocks of GitHub need
+  none, as long as nothing else changes with them.
 - **"Something isn't committed yet", said the queue, and all was** (`push_queue.py`): a worktree has no folders for the submodules unless somebody fetches them, and git calls each of them deleted. So
   main wasn't merged in, and the branch was held back. Whoever asks git whether somebody's work is open adds `--ignore-submodules=all`. Test: `test_empty_folders_of_submodules_are_no_open_work`.
 - **A check that was red after ten minutes had to run on for an hour** (`harness.py`): what was green was only written down at its end, so whoever stopped it to begin again with the mend had to do

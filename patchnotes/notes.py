@@ -39,6 +39,7 @@ LISTS = re.compile(r"docs/PITFALLS\.md$|aurora_mcp/(pitfalls\.py|guides/pitfalls
 CODE = re.compile(r"(aurora_mcp|local_agent|tools|toolset|window|linux|nwntilemaker/tools|nwntilemaker/tilesets|previewer|upscaler|workflow_harness|\.githooks|\.github)/|submodules/[^/]+$|[^/]+\.(cmd|sh|ps1|py|ini)$|patchnotes/[^/]+\.py$|nwntilemaker/[^/]+\.(cmd|ps1|json)$")
 TESTS = re.compile(r"(^|/)(test|tests)/|(^|/)test[_a-z]*\.(py|cjs|cmd)$|/submodules/README")
 NEWER = re.compile(r"^(?:[\w ()-]+: )?[Bb]ump submodules/\S+ from \S+ to \S+(?: \(#\d+\))?\s*$", re.M)  # how dependabot calls it: somebody else's project in its newest state. It is only read here, so nothing has to be told
+BLOCKS = re.compile(r"^(?:[\w ()-]+: )?[Bb]ump [\w.-]+/[\w./-]+ from v?\d[\w.-]* to v?\d[\w.-]*(?: \(#\d+\))?\s*$(?=.*^Signed-off-by: dependabot\[bot\] )", re.M | re.S)  # the same for a building block of GitHub that our checks use, such as actions/checkout
 START = "<!-- list -->"
 COMMITS, NAMED = "## Commits in it", 61  # from this note on each one names its commits. The older ones were written before that rule
 TOGETHER = re.compile(r"^<!-- together: \S.*-->$", re.M)
@@ -139,7 +140,7 @@ def unexplained(changed, messages):
     """The files that changed without a note. Empty if there is a note, or a reason to leave it out."""
     if any(name.startswith("patchnotes/") and NAME.fullmatch(name.split("/")[-1]) for name in changed):
         return []
-    if re.search(r"^Patch-Notes: skip \S", messages, re.M) or NEWER.search(messages) and all(name.startswith("submodules/") for name in changed):
+    if re.search(r"^Patch-Notes: skip \S", messages, re.M) or any(said.search(messages) and all(name.startswith(where) for name in changed) for said, where in ((NEWER, "submodules/"), (BLOCKS, ".github/workflows/"))):
         return []
     return [name for name in changed if CODE.match(name) and not TESTS.search(name)]
 
