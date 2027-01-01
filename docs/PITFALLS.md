@@ -557,6 +557,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **More parts don't divide a single long test:** the harness deals out whole tests, and three of them held all kept results. What takes longer than about 150 s is cut inside, and `PARTS` in
+  `harness.py` has one part for each.
 - **A test that waits in vain once must not give the second try the same short time.** A browser that never came got three seconds, and so did the one after it that did come: green for weeks, red once
   while four other jobs ran here. Short for what never comes, long for what does: it is quicker and doesn't hang on how busy the computer is
   (`test_an_unseen_browser_that_never_came_is_started_again`).
@@ -3817,6 +3819,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **`python -` without a script on its input never ends in some shells,** and uses a whole core of the processor for days. Give it a file or a heredoc, and `</dev/null` only to commands that read
+  nothing.
 - **While the agent waited for a word of the players, every other tool waited too** (`library.py: lead_server`): one lock holds all tools, so that no two of them write into the module at once, and a call that
   only listens for 40 seconds held it. A tool that waits for the world outside is hung up with `beside=True`, and takes the lock for nothing but what it reads of the module. Test:
   `test_dmlive.Led.test_others_go_on_while_the_agent_listens`. Such a tool asks for the stop key itself at each step, or it goes on after it: what it had ordered and nobody had begun is taken back. Test:
