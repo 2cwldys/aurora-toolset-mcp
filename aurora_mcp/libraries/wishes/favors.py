@@ -8,7 +8,7 @@ import demands
 KILL_IT = re.compile(r"((?:kill|slay|stop|catch|hunt|defeat|drive|destroy|fight)(?:\s+(?:away|out|down))?)\s+(?:it|him|her|them)\b", re.I)
 GERUNDS = {"bringing": "bring", "driving": "drive", "making": "make", "taking": "take", "rescuing": "rescue", "saving": "save", "chasing": "chase", "solving": "solve", "giving": "give", "removing": "remove", "leaving": "leave", "getting": "get", "stopping": "stop", "digging": "dig"}
 TELLS = r"[^.;!?\n]"
-PLAYER = r"(?:the\s+(?:players?|party|adventurers?|heroes|hero|visitors?)|whoever|anybody|anyone|somebody|someone|everybody|everyone|you)"
+PLAYER = r"(?:(?:the|all|any|some|brave|passing)\s+(?:players?|party|adventurers?|heroes|hero|visitors?)|players|adventurers|heroes|whoever|anybody|anyone|somebody|someone|everybody|everyone|you)"
 GOODS = r"(?:an?|the|his|her|their|some|one|two|three|five|ten|twenty|free|\d+)\b"
 GIVES = (rf"(?:(?:will|would)\s+)?(?:(?:gives?|pays?|offers?|promises|promise|grants?|hands?)(?:\s+(?:{PLAYER}|him|her|them)(?=\s+{GOODS}))?|rewards?\s+(?:{PLAYER}|him|her|them)\s+with|(?:forges?|makes?|brews?|bakes?|sews?|teach|teaches)\s+{PLAYER}(?=\s+{GOODS}))")
 FOES = re.compile(r"\b(?:goblins?|orcs?|ogres?|trolls?|wol(?:f|ves)|bandits?|robbers?|pirates?|undead|skeletons?|zombies?|spiders?|dragons?|giants?|kobolds?|gnolls?|bugbears?|demons?|devils?|vampires?|rats?|bears?|raiders?|cultists?)\b", re.I)

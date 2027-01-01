@@ -662,6 +662,11 @@ def of_all(goal):
     return ", ".join([first, *(part.strip() for part in parts if not re.match(rf"\s*(?:an?|the|its|one|{whereto.COUNTS})\s", part) and not re.search(HOUSES, part, re.I))])
 
 
+# Whose camp has cages for others. That of an army, of travellers or of woodcutters got a rack as well
+CAPTORS = re.compile(r"\b(?:goblins?|hobgoblins?|orcs?|orcish|ogres?|gnolls?|kobolds?|bugbears?|trolls?|giants?|lizard ?(?:folk|men|man)|bandits?|brigands?|outlaws?|robbers?|raiders?|slavers?|slave|pirates?|smugglers?|cultists?|"
+                     r"drow|duergar|hide-?outs?|hide outs?|prison|captives?|monsters?)\b", re.I)
+
+
 def recipes(goal, name):
     """{number of a room: its recipe or None} for the rooms of a plan that have no furniture of their own: by the words for the room, else by those for the whole place. In the
     camp of goblins they live in the largest cave and keep their things in the next one"""
@@ -678,7 +683,7 @@ def recipes(goal, name):
     left = sorted((n for n in out if not out[n]), key=lambda n: (-roomy(n), n))  # of "a temple with a hall and a chamber" the altar stands in the hall
     if whole in (den, lair):
         plan = [whole, *([storage] if whole is den and len(left) > 2 else [])]
-        plan += [cavern if natural else prison] * len(left) if natural or goal.set.interior else [prison] * (len(left) > 3)  # outdoors the other clearings stay green, and one has their cages
+        plan += [cavern if natural else prison] * len(left) if natural or goal.set.interior else [prison] * (len(left) > 3 and bool(CAPTORS.search(f"{name} {goal.said}")))  # outdoors the other clearings stay green, and one has their cages
     elif natural:
         plan = [cavern] * len(left)
     elif whole in (crypt, temple, prison):

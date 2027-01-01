@@ -109,6 +109,11 @@ class Listened(unittest.TestCase):
     def test_now_and_then_is_no_part_of_the_sound(self):
         self.assertIn('what="a groan, everywhere"', next(one.how for one in demands.heard("One hears a groan now and then.") if one.kind == "mood"))
 
+    def test_the_time_is_no_part_of_the_noise(self):
+        """"At night wolves howl" was night wolves, and a pack of them came"""
+        for wish in ("At night wolves howl.", "At dusk frogs croak."):
+            self.assertEqual([one.kind for one in demands.heard(wish) if one.kind == "person"], [], wish)
+
 
 if __name__ == "__main__":
     unittest.main()

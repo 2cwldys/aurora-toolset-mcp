@@ -256,9 +256,13 @@ def low_names(names):
     return {str(name).lower() for name in names}
 
 
+IN_WORDS = re.compile(r"(?:(?:an?|the|his|her|their|some|last|new|secret|clear|good)\s+)*(?:orders?|commands?|instructions?|directions?|advice|warnings?|lessons?)$", re.I)  # what is given by speaking, so nobody holds it out
+ON_THE_WAY = re.compile(r"\b(?:messengers?|couriers?|envoys?|heralds?|scouts?|riders?|runners?|recruits?|lieutenants?|sergeants?)$", re.I)
+
+
 def given_to(text, start=0):
     """[a hit of whereto.GIVEN_TO] where it is somebody who gets it: "brings wine to the king", and not "brings water to the kitchen" """
-    return [hit for hit in whereto.GIVEN_TO.finditer(text, start) if (whom := hit["whom"] or hit["whom2"]) and (FAMILY.search(whom) or trade_of(whom))]
+    return [hit for hit in whereto.GIVEN_TO.finditer(text, start) if (whom := hit["whom"] or hit["whom2"]) and (FAMILY.search(whom) or trade_of(whom) or ON_THE_WAY.search(whom) or IN_WORDS.match(hit["what"] or hit["what2"]))]
 
 
 def understood(sentence, names=(), speech=True, here=()):
@@ -281,14 +285,15 @@ def understood(sentence, names=(), speech=True, here=()):
         says += ["*growls*"] if beast else [f"The {what} {'are' if many else 'is'} mine!", "I saw it first!" if not many else "I saw them first!", "Let go!"] if not says else []
         text = f"{text[:over.start()].rstrip(' ,') if beast else text[:over.start()] + ('argues' if over['ending'] in ('s', 'es') else 'arguing' if over['ending'] == 'ing' else 'argue')} {text[over.end():].lstrip()}"
     told, given = whereto.TOLD_TO.search(covered(text)), next(iter(given_to(covered(text))), None)
+    by_noun = lambda whom: re.sub(rf"^(?P<first>[\w'’-]+\s+)(?:{whereto.HOW})\s+", r"\g<first>", whom, flags=re.I)  # nobody is called "young", and that was who a "young messenger" was looked for as
     if told:  # one talks to them, whichever of the two comes first
-        whom, ends = told["whom"] or told["whom2"], "ing" if told["does"].lower().endswith("ing") else "s" if told["does"].lower().endswith("s") else ""
+        whom, ends = by_noun(told["whom"] or told["whom2"]), "ing" if told["does"].lower().endswith("ing") else "s" if told["does"].lower().endswith("s") else ""
         says += [] if says else ["*turns a page*"] if told["does"].lower().startswith("read") else ["Once upon a time..."] if re.search(r"stor|tale|legend|fable", told["what"] or told["what2"], re.I) else []
         text = f"{text[:told.start()]}talk{ends} to {whom}{text[told.end():]}"
     elif given:  # one stands with them and holds it out, for no hand of the game takes anything
         what, does = given["what"] or given["what2"], given["does"].lower()
-        says += [] if says else ["Listen closely, I will show you once more."] if does.startswith("teach") else ["Look there!"] if does.startswith("show") else [f"*holds out {what}*"]
-        text = f"{text[:given.start()]}talk{'ing' if does.endswith('ing') else 's' if does.endswith('s') else ''} to {given['whom'] or given['whom2']}{text[given.end():]}"
+        says += [] if says else ["You have your orders. Be quick, and trust nobody on the way!"] if IN_WORDS.match(what) else ["Listen closely, I will show you once more."] if does.startswith("teach") else ["Look there!"] if does.startswith("show") else [f"*holds out {what}*"]
+        text = f"{text[:given.start()]}talk{'ing' if does.endswith('ing') else 's' if does.endswith('s') else ''} to {by_noun(given['whom'] or given['whom2'])}{text[given.end():]}"
     if asks := BEGS.search(covered(text)):  # "sits in the cage and begs for water": the game's beggars only hold out a hand
         what = re.sub(r"^(?:his|her|their|its)\b", "my", asks["what"], flags=re.I)
         says += [] if says else ["*whimpers*"] if GROWLS.search(text[:asks.start()]) else ["Please, spare my life!", "I beg you, let me live!"] if re.fullmatch(r"my li(?:fe|ves)", what, re.I) else [f"Please... {what}!", f"I beg you: {what}!"]

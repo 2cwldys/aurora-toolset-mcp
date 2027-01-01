@@ -236,7 +236,7 @@ def items_like(words):
     if not spans and len(one) < 3:
         return None
     roles = {role for span in spans for role in (span, *SAME.get(span, "").split("|")) if role} | ({"campfire", "fireplace", "pyre"} if one == "fire" else set())  # "a great fire burns there"
-    said = {re.escape(text), re.escape(furniture.one_of(text)), re.escape(one), *(furniture.CALLED[role] for role in spans if role in furniture.CALLED), *([EATEN] if "food" in spans else []), *(["(?:camp|bon) ?fire|fire ?place"] if one == "fire" else [])}
+    said = {re.escape(text), re.escape(furniture.one_of(text)), re.escape(one), *(furniture.CALLED[role] for role in spans if role in furniture.CALLED), *([EATEN] if "food" in spans else []), *(["(?:camp|bon) ?fire|fire ?place"] if one == "fire" else []), *([rf"[a-z]+{one}"] if one in ("tower", "mill", "boat") else [])}
     own = rf"\b(?:{'|'.join(sorted(said))})(?:e?s)?\b(?! of drawers)"  # "a wooden open box" is a crate, and a chest of drawers is no chest
     return lambda item: bool(roles & item.roles) or bool(re.search(own, item.words))
 

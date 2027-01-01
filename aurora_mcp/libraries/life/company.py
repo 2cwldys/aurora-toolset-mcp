@@ -14,6 +14,7 @@ import furniture
 import leftright
 import ontop
 import openair
+import riding
 import roomsense
 import space
 import walk
@@ -59,6 +60,7 @@ class Someone(NamedTuple):
     row: bool = False  # all of them on one line
     circle: str = ""  # "half" or "whole": all of them around what they stand at
     beast: bool = False  # an animal: no chair is for it, it sits where it is
+    rides: bool = False  # on a horse, which is longer than whoever sits on it is wide
 
 
 class Seat(NamedTuple):
@@ -211,6 +213,8 @@ class Company:
             self.used += [Seat(thing.x, thing.y, 0, thing) for _, thing in self.things if thing.role in SAME["bed"] and math.dist((thing.x, thing.y), (x, y)) < thing.piece.deep / 2]
         self.lines = {}  # {title: the spots of those who stand in a row}
         self.placed = []  # [(x, y, the group it belongs to or None)]
+        self.rides, self.riders = False, []  # whether the one who gets a place now sits on a horse, and where the riders are
+        self.rounds = {}  # {id of a Someone: the stations of their patrol}
         self.bends = {}  # {id of a Someone: the spot by the road where the first of them went}
         self.stages = stages_in(git_data, self.rows, store)
         self.doorways = set()
@@ -435,6 +439,8 @@ class Company:
         if self.ground.stands(x, y) is False:
             return False
         if any(math.dist((x, y), (seat.x, seat.y)) < min(gap, 1.0) for seat in self.used):
+            return False
+        if any(math.dist((x, y), other) < 2 * riding.ROOM for other in self.riders) if self.rides else any(math.dist((x, y), other) < riding.ROOM + 0.3 for other in self.riders):
             return False
         return all(math.dist((x, y), spot) >= min(gap, 1.2) for spot in self.people) and all(math.dist((x, y), other[:2]) >= (gap if group is None or other[2] != group else min(gap, TALK * 0.75)) for other in self.placed)
 
@@ -822,7 +828,7 @@ class Company:
 
     def place_one(self, one, n, titles):
         act, title = one.act or doing.Act(""), one.title or one.trade or "somebody"
-        goals, goal, low = [], None, False
+        goals, goal, low, self.rides = [], None, False, one.rides
         if act.stations and act.do != "patrol":
             goals = self.between(act.stations, title, titles)
             goal = goals[0] if goals else None
@@ -898,8 +904,9 @@ class Company:
                 low or self.note(f"no free seat for {title}: {'they stand' if one.many > 1 else 'stands'}{' instead' if said else ''}. furnish(area, 'chairs') brings some", said)
             act = act._replace(how="next to") if act.how in ("on", "in", "upon") else act  # "Queen: stand on the throne", while the king sits there
         if act.do == "patrol":
-            route = self.route(act, titles)
-            spot = self.near(*route[0][:2], 2.5, 1.0, way=True) or route[0][:2]
+            route = self.rounds[id(one)] = self.rounds.get(id(one)) or self.route(act, titles)  # one for all of them: those who stand there already were in the way of the next one's
+            begins = [(x + a, y + b) for x, y, _ in route for a, b in ((0, 0), (3, 0), (0, 3), (-3, 0), (0, -3))] if one.rides else [route[0][:2]]  # four riders began their round on one spot, each horse in the next
+            spot = next((spot for at in begins if (spot := self.near(*at, 2.5, 1.0, way=True))), None) or route[n % len(route) if one.rides else 0][:2]
             return self.settled(one, Place(*spot, route[0][2], at="on patrol", stations=tuple(route)))
         if act.do == "sleep" and (beds := [other for other in (goals or [] if act.dead else goals or self.thing_targets(NIGHTLY["sleep"])) if other.thing is not None and other.thing.role in SAME["bed"] and (other.x, other.y) not in [seat[:2] for seat in self.used]]):
             bed = beds[0]
@@ -1028,6 +1035,8 @@ class Company:
 
     def settled(self, one, place):
         self.placed.append((place.x, place.y, self.of_group(one)))
+        if one.rides:
+            self.riders.append((place.x, place.y))
         if one.trade == "ruler":
             self.rulers.append((place.x, place.y, place.turn))
         return place

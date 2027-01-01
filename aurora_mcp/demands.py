@@ -404,6 +404,9 @@ NAMES_A_THING = re.compile(r"\s+(?:lamps?|lights?|lanterns?|signs?|troughs?|barr
 WHERE_NOW = re.compile(r"(?:outside|inside|front of (?:the|his|her|their|its|it)(?: [\w'’-]+)?)", re.I)  # "Outside, in the market square, a crier ..", "In front of the courthouse lies the market square"
 
 
+BY_A_PLACE = re.compile(r"(?:right |just |very )?(?:beside|near|nearby|close|edge|outskirts|border|margin)", re.I)  # "a camp at the edge of a forest": one area has both
+
+
 def unheard(wish, some):
     """What is left of the wish: a demand for each piece of a sentence that says something and that no library heard"""
     left = list(wish)
@@ -423,6 +426,7 @@ def unheard(wish, some):
                     or wish[first:last].lower() in ("room", "place", "area") and re.search(r"\b(?:of|in|from|across|through) the\s+$", wish[:first], re.I)  # "in the middle of the room" is said already
                     or wish[first:last].lower() in {one.place.lower() for one in some if one.kind == "area"}  # "on the green of Applewick": the area is called so
                     or WHERE_NOW.fullmatch(wish[first:last]) and any(one.place and 0 <= one.start - last < 60 for one in some) and any(one.kind == "area" for one in some)  # who comes then has that place
+                    or BY_A_PLACE.fullmatch(wish[first:last]) and any(one.kind in ("area", "room") and one.many and 0 < one.start - last < 9 for one in some) and any(one.kind in ("area", "room") and one.end <= first for one in some)
                     or re.fullmatch(rf"{NUMBER.pattern} of (?:them|these|those) \w+", wish[first:last], re.I) and any(one.kind == "person" and 0 < one.start - last < 3 for one in some)):  # "in six of them lie sick people"
                 out.append(Demand(wish[first:last], start=first, why=UNHEARD))  # but "In the forest a hermit sleeps", after "a forest in the north", says only where he is
         start = end[1]

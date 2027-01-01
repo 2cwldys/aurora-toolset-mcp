@@ -273,7 +273,7 @@ CALLED = {
     "wheelbarrow": "wheel ?barrows?", "footstool": "foot ?stools?", "bar": "bars?(?: counters?)?", "torture": "torture (?:racks?|devices?|tables?|wheels?)|iron maidens?|stocks|pillor(?:y|ies)", "treasure": "treasures?|(?:(?:piles?|heaps?|mounds?|mountains?) of )?(?:gold|coins)|(?:dragon )?hoards?|riches|jewels?",
     "corpse": "corpses?|dead bod(?:y|ies)", "forge": "forges?|furnaces?|smelters?|kilns?", "nest with eggs": "nests? (?:with|full of) (?:\\w+ )?eggs", "pyre": "(?:funeral )?pyres?", "smoke": "(?:plumes? of )?smoke",
     "bear skin": "(?:bear|wolf|deer|animal|fox|fur) ?(?:skins?|hides?|pelts?)(?: rugs?)?|fur rugs?|(?<!the )skins(?= on the floor)",
-    "bedroll": "bed ?rolls?|sleeping ?bags?", "mushrooms": "mushrooms?|fung(?:us|i)", "rock": "rocks?|boulders?", "skeleton": "skeletons?", "skull pole": "skull poles?|totems?", "bones": "bones?", "skulls": "skulls?", "web": "(?:cob|spider ?)webs?", "fish": "fish",}
+    "bedroll": "bed ?rolls?|sleeping ?(?:bags?|mats?)|(?<!with a )(?<!with )(?<!in a )(?<!under a )(?<!horse )blankets?", "mushrooms": "mushrooms?|fung(?:us|i)", "rock": "rocks?|boulders?", "skeleton": "skeletons?", "skull pole": "skull poles?|totems?", "bones": "bones?", "skulls": "skulls?", "web": "(?:cob|spider ?)webs?", "fish": "fish",}
 CALLED = {role: CALLED.get(role, f"{role}s?") for role in ROLES}
 # what a style has and a plain room doesn't
 STYLE_OF = {style: {code.partition("@")[0] for styles in ROLES.values() for code in styles.get(style, ())} - {code.partition("@")[0] for styles in ROLES.values() for code in styles["*"]}

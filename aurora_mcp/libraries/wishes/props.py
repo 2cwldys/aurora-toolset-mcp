@@ -5,6 +5,7 @@ import re
 
 import demands
 import furniture
+import roomsense
 from demands import MISSING, THERE, Demand
 
 SEATS = {"table": "chairs", "desk": "chairs"}
@@ -69,7 +70,8 @@ def stood_at(wish, some):
                 known[words] = next((one for one in demands.heard(f"There {'are' if words[:4] == 'some' else 'is'} {words}.") if one.kind and one.start == len("There are ") - (words[:4] != "some")), None)
             it = known[words]
             if it and it.kind == "thing" and it.many and it.words == words and (it.how.startswith("furnish(") or can_be_made(words)):
-                some.append(Demand(what, "thing", 1, start=start, place=place, how=it.how))
+                room = re.search(rf"\bin (?:the|an?) (?P<room>{roomsense.NOUN})(?![\w'’-])", f"{act.how} {him.how}", re.I)  # "in the cellar a prisoner sits in a cage": it stood in the library
+                some.append(Demand(what, "thing", 1, start=start, place=place, how=re.sub(r'(what="[^"]*?)(?=")', lambda hit: f"{hit[1]} in the {room['room']}", it.how) if room and room["room"].lower() not in its.lower() else it.how))
         if him and (post := TIED_TO.search(wish, act.start, act.start + len(act.words))) and not any(one.kind == "thing" and one.many and furniture.one_of(post["noun"].lower()) in one.words.lower() for one in some):
             some.append(Demand(post["what"], "thing", 1, start=post.start("what"), place=act.place or him.place, how=f'make_thing(what="{post["what"]}", area="AREA")'))
 
@@ -113,14 +115,21 @@ def carried(wish, some):
             some[there] = asked
 
 
+STANDS_OUT = re.compile(r"\b(?:camp|campsite|encampment|watch ?tower|tower|barn|mill|windmill|house|hut|cottage|cabin|farmhouse|castle|shrine|temple|chapel|lighthouse|stable|gatehouse)$", re.I)  # one can walk around these
+
+
 def what_it_is(some):
     """ "A tall pole, and six villagers dance around it": make_person hears only the second half, so "it" becomes the thing that was named last"""
     things = sorted((one for one in some if one.kind == "thing" and one.many and not one.about), key=lambda one: one.start)  # "with red ribbons" says how it looks, and is no "it"
+    out = [one for one in some if one.kind in ("room", "area") and one.many == 1 and STANDS_OUT.search(one.words)]
     for n, one in enumerate(some):
         if one.kind not in ("person", "doing") or not (hit := AT_IT.search(one.how)) or re.search(r"\b(?:an?|the|\d+)\s+(?:[\w-]+\s+)?[\w-]+\b.*\b(?:and|which|that)\b", one.how[one.how.index('who="') + 5:hit.start()] if 'who="' in one.how else ""):
             continue
         begins = next((old.start for old in some if old.kind == "person" and old.words == one.about), one.start) if one.kind == "doing" else one.start
         meant = next((old for old in reversed(things) if old.start < begins and (hit["it"] == "them") == (old.many > 1)), None)
+        if not meant and hit["it"] == "it" and (those := [old for old in out if old.start < begins]):  # "a camp beside a watchtower. Guards patrol around it": the camp has no middle but its fire
+            meant = next((old for old in those if re.search(r"camp", old.words, re.I)), those[-1])
+            meant = meant._replace(words="the campfire") if re.search(r"(?:camp|campsite|encampment)$", meant.words, re.I) else meant
         if meant:
             noun = re.split(r"\s+(?:with|of|in|on|at|from|that|which|full)\b", meant.words)[0].split()[-1].lower()
             some[n] = one._replace(how=AT_IT.sub(lambda it: f"{it['how']} the {noun}", one.how))

@@ -2,6 +2,7 @@
 test_furnishing.py: neither the game nor the toolset is needed."""
 import copy
 import io
+import itertools
 import math
 import sys
 import types
@@ -32,6 +33,7 @@ import openair
 import people
 import plans
 import responding
+import riding
 import roomsense
 import scenes
 import shelf
@@ -1308,6 +1310,17 @@ class Places(World):
         self.assertIn("NOT as said: no altar is there for Maid", said)
         self.assertLess(apart(layout, spot_of(self.people()[-1][0]), "table")[0], 2)
 
+    def test_riders_of_a_patrol_share_one_round(self):
+        """Four guards on horses began on one spot, each in the horse of the next. And those who stood there already were in the way of the round of the next one"""
+        plan, area, *_ = self.hall("a great hall with a throne", wide=12, high=12)
+        rounds = []
+        with mock.patch.object(company.Company, "route", lambda *given, old=company.Company.route: rounds.append(old(*given)) or rounds[-1]):
+            self.settle(plan, area, Wish("four guards on horses patrol around the hall", title="Guard", many=4, code="guard"))
+        self.assertEqual(len(rounds), 1)
+        spots = [living.spot_of(entry) for entry, _ in self.people()]
+        self.assertEqual(len(spots), 4)
+        self.assertGreaterEqual(min(math.dist(one, other) for one, other in itertools.combinations(spots, 2)), 2 * riding.ROOM - 0.1)
+
     def test_a_patrol_walks_waypoints_of_its_own(self):
         plan, area, layout, _ = self.hall()
         said = self.settle(plan, area, ("two guards who patrol between the throne and the door", "guard", 2, "Guard"))
@@ -1912,6 +1925,25 @@ class Pictures(unittest.TestCase):
         pose, bed = living.pose_of(entry(AU_DO="sleep", AU_AT="au_spot_1", AU_UP=0.75), [chair, mark])  # she stands beside the bed in the file, and was seen on the floor there
         self.assertEqual((pose, bed["X"], bed["Y"], bed["Z"], round(math.degrees(bed["Bearing"]) + 180) % 360), ("deadbck", 7.0, 3.0, 0.75, 0))
         self.assertEqual((scenes.alike("deadbck"), scenes.alike("getmid"), scenes.alike("")), (("deadbck", "cdeadbck", "cdead"), ("getmid", "cgetmid"), ()))  # an animal lies there in a movement of its own
+
+    def test_who_goes_on_doing_something_is_nobody_else(self):
+        """"A captain stands at the fire and gives orders to the messenger" were a captain and a nameless stranger"""
+        own = whereto.People(lambda words: any(who in words for who in ("captain", "guard", "messenger", "king", "queen")))
+        for line in ("a captain stands at the campfire and gives orders to the messenger", "a captain stands at the campfire and talks to a guard"):
+            self.assertEqual(whereto.apart([line], own), [line])
+        self.assertEqual(len(whereto.apart(["the king greets each guest, and the queen smiles"], own)), 2)
+
+    def test_who_is_talked_to_comes_along(self):
+        line, others = "a young messenger on a brown horse", ["a captain in blue plate stands at the campfire and gives orders to the messenger"]
+        self.assertEqual(living.speaks_to(line, others), ("captain", True))
+        self.assertEqual(living.speaks_to(line, ["a captain gives orders to a young messenger"]), ("captain", False))
+        self.assertIsNone(living.speaks_to(line, ["a captain talks to the cook"]))
+
+    def test_orders_are_spoken(self):
+        """A captain held out the orders with an empty hand, or did nothing at all"""
+        day, says = (got := doing.understood("a captain gives orders to a young messenger", ["messenger"])[1]).day, got.says
+        self.assertEqual((day.do, day.to), ("talk", "messenger"))
+        self.assertFalse([line for line in says if "holds out" in line])
 
 
 if __name__ == "__main__":

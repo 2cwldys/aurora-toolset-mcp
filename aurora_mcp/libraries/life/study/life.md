@@ -106,6 +106,14 @@ Whether it came out as you said is measured afterwards: whether they stand on on
 <img src="../../../../docs/images/life_feet.webp" alt="A king in purple on a golden throne: a servant stands before him and looks at him, a queen in a long red gown stands at his side, and a jester in many colors sits on the carpet beside them" width="85%">
 </div>
 
+Who talks to somebody stands with them, whichever of the two you name first. This whole camp is one wish: *"A camp beside a watchtower. Four mounted guards patrol around it, a captain in blue plate stands at the campfire and gives orders to a young messenger on a brown horse. Behind the tower an old woman hides with a wounded rider who lies on a blanket."*
+
+<div align="center">
+<img src="../../../../docs/images/life_camp.webp" alt="A camp in an autumn forest before a wall of rock: a wooden watchtower with a thatched roof, guards on gray, black and dun horses around a campfire, a captain in blue armor beside a messenger on a brown horse, an old woman in green next to a tent, and somebody lying on a blanket" width="85%">
+</div>
+
+The guards share one round and begin it at different points, so no horse stands in the next one. *"It"* is the camp, and around a camp means around its fire. Anybody who gets orders, advice or a warning hears them, and only what can be held is held out.
+
 *"Eleven hooded cultists kneel in a half circle before the altar, on which a bound sailor lies"* is enough for this:
 
 <div align="center">

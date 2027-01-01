@@ -630,6 +630,12 @@ class Reactions(unittest.TestCase):
         self.assertEqual(self.states("Two maids. At noon they all come to the long table.", area(*[self.reacts(somebody("Maid", n, 1), "", **noon) for n in range(2)])), [THERE])
         self.assertEqual(self.states("A dog, a squire and a knight. The squire follows the knight.", area(somebody("Squire", 1, 1, "follow"), somebody("Knight", 1, 1))), [THERE])
 
+    def test_a_place_that_begins_the_sentence(self):
+        """"Behind the tower an old woman hides": nobody looked whether she is there"""
+        wish = "Behind the tower stands an old woman."
+        near, far = (area(somebody("Old Woman", x, 2, "stand"), thing("Watchtower", 1, 1)) for x in (2, 30))
+        self.assertEqual([self.states(wish, files) for files in (near, far)], [[THERE], [WRONG]])
+
 
 if __name__ == "__main__":
     unittest.main()

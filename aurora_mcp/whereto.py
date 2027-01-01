@@ -95,6 +95,7 @@ class People:
     That was no number and no "a", and "the king and the queen" were a king alone"""
     NAME = r"\s*[A-ZÀ-Þ][\w'’-]+(?:\s+(?:(?:the|of|von|van|de)\s+)?[A-ZÀ-Þ][\w'’-]+){0,3}\s*"
     ANOTHER = rf"(?:his|her|its|their|the)\s+(?=[^\W\d])|(?:[\w'’-]+\s+){{0,3}}?[\w'’-]+(?:s|men|women|children|people|folk)\b"
+    GOES_ON = re.compile(r"(?:(?:then|also|quietly|loudly|slowly|always|often|only)\s+)?(?:gives?|hands|brings?|offers?|serves|shows?|teach(?:es)?|tells?|reads?|talks?|speaks?|listens?|waits?|sells?|pours?|writes?|shouts?|whispers?|sings?|sits?|stands?|leans?|looks?|stares?|points?|waves?|bows?|nods?|kneels?|holds?|carr(?:y|ies)|drinks?|eats?|sleeps?|prays?|laughs?|greets?|asks?|answers?|argues?)\s+(?!who\b)", re.I)
     JOINED = r"with(?:out)?|in|on|of|at|by|for|from|next|near|beside|behind|before|around|between|to|towards|under|over|inside|outside|like|as|and|or|who|that|which|called|named|[\w'’-]+ing"
 
     def __init__(self, somebody, folk=None, there=()):
@@ -110,6 +111,8 @@ class People:
         """Whether these words are somebody else than those before them"""
         if re.match(rf"(?:{COUNTS}|an?|one)\s", words, re.I):
             return self.somebody(words) and self.somebody(before) and not self.is_verb(words)
+        if self.GOES_ON.match(words):  # "a captain stands at the fire and gives orders to the messenger": a nameless stranger gave them
+            return False
         return self.somebody(words) and (bool(re.fullmatch(self.NAME, before)) or self.somebody(before) and (self.begins_anew(words) or not self.about_others(before)))
 
     def is_verb(self, words):
@@ -225,8 +228,8 @@ def furnished(said, names):
 
 
 def in_short(said, name):
-    """"The smith" is a blacksmith, "the keeper" keeps an inn, and who dances around "the pole" dances around the maypole. Not every ending says that: a viking is no king"""
-    return said in ("smith", "keeper", "pole") and name.endswith(said)
+    """"The smith" is a blacksmith, "the keeper" keeps an inn, who dances around "the pole" dances around the maypole, and "behind the tower" is behind the watchtower. Not every ending says that: a viking is no king"""
+    return said in ("smith", "keeper", "pole", "tower", "mill", "boat") and name.endswith(said)
 
 
 OWN_NAME = re.compile(r"(?:[a-z][\w'’-]*\s+){1,4}([A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*){0,3})$")  # what somebody is, and then their name

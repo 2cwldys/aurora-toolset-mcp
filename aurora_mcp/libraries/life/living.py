@@ -163,9 +163,10 @@ def at_trees(plan, area, ground):
 
 
 def with_others(out, parts, acts):
-    """Who plays beside the soldiers is where they are, and not in a tent of their own"""
+    """Who plays beside the soldiers is where they are, and not in a tent of their own. So is who talks to them"""
     for n, act in enumerate(acts):
-        if act and act.what and not parts[n].wish.spots and (other := next((m for m, part in enumerate(parts) if m != n and company.is_called(act.what, part.title)), None)) is not None:
+        whom = act and (act.what or (act.to if act.do == "talk" else ""))
+        if whom and not parts[n].wish.spots and (other := next((m for m, part in enumerate(parts) if m != n and company.is_called(whom, part.title)), None)) is not None:
             out[n] = out[other]
     return out
 
@@ -308,7 +309,7 @@ def located(plan, area, parts, acts, apart=(), taken=()):
             talks = part.does.talks or act is not None and act.do == "talk"
             together = act is not None and act.do == "spar"  # two and two, near the first of these spots: in a row nobody saw who fought whom
             for spot in part.wish.spots[:1 if together else None] or (None,):
-                crowd.append(company.Someone(part.trade, act, len(part.wish.spots) or many if together else 1 if part.wish.spots else many, part.title, part.does.huddle, talks, spot, sits_low(part, land.set.interior, in_rooms[n]), "" if act is None else errand(part), row=part.does.row, circle=part.does.circle, beast=doing.is_beast(part.wish.who)))
+                crowd.append(company.Someone(part.trade, act, len(part.wish.spots) or many if together else 1 if part.wish.spots else many, part.title, part.does.huddle, talks, spot, sits_low(part, land.set.interior, in_rooms[n]), "" if act is None else errand(part), row=part.does.row, circle=part.does.circle, beast=doing.is_beast(part.wish.who), rides=riding.taken(part.wish.who)[1] is not None))
         found, said = company.places(ground, kept[f"{area}.git"], store, crowd, set(tiles), doors, None, apart, taken, land.set.interior, its_shore(plan, area, acts), gate, known, halls, plan.woods(area) if any(re.search(doing.WOODS, f"the {words}") for act in acts if act for words in (act.what, *act.stations)) else (), plan.roads(area) if any(doing.by_a_road(words, known) for act in acts if act for words in (act.what, *act.stations)) else ((), ()))
         notes += said
         for n, _ in those:
@@ -948,10 +949,22 @@ def heard(lines, name, files, home, others, together=None):
         usual = doing.usual(doing.trade_of(rest) or doing.trade_of(name))
         if does.day and (does.day.do or usual or does.day.what and (does.day.how in ("behind", "in front of", "before") or doing.is_ground(does.day.what) or does.day.how in cages.INTO and cages.HOLDS.search(does.day.what))) or does.night or does.also or does.says or reacts:
             lives[len(out)], line = Wish(line), free_hands(rest, does)
+        elif says := speaks_to(line, [other for other in split if other is not line]):  # the captain at the fire gave orders, and the messenger who got them stood across the forest
+            lives[len(out)] = Wish(f"{line.rstrip(' .,')} stands beside the {says[0]}") if says[1] else Wish(line, title=USUAL)
         elif usual or any(re.search(rf"\b(?:{doing.WHERE})\s+(?:the\s+)?{re.escape(word)}\b", other, re.I) for word in spoken_of(line) for other in split if other is not line):  # what they do was not said. If no place is said either, they get the one that belongs to them
             lives[len(out)] = Wish(line, title=USUAL)
         out.append(line)
     return out, lives, known
+
+
+def speaks_to(line, others):
+    """-> (what the one is called who talks to whoever this line is about, whether that one has a place for it), or None if nobody does"""
+    its = spoken_of(line)
+    for other in others if its else ():
+        rest, does = doing.understood(other)
+        if (day := does.day) and day.do == "talk" and day.to in its and (name := spoken_of(rest)):
+            return name[0], bool(day.what and day.what != day.to)
+    return None
 
 
 def free_hands(who, does):

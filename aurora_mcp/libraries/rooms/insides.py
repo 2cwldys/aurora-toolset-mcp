@@ -293,6 +293,16 @@ def only_named(rooms):
     return bool(words) and not re.search(r"[a-z]{3,}", re.sub(rf"\b(?:{words}|an?|the|of|in|and|with|for|inside|interior|insides?|building|house|shop|store|place|very|small|little|large|big|great|old|new|nice|cozy|cosy|rich|poor|simple|busy|quiet)\b", " ", rooms.lower()))
 
 
+def with_its_own(rooms, usual):
+    """"A monastery, a library" with the room that makes it one, the chapel, for a monastery is no room by itself: a library and nothing else was made of it. usual: the rooms that such a building mostly has, that one first"""
+    first, *others = [part.strip() for part in re.split(r",|\band\b", rooms)]
+    main = usual.partition(",")[0].strip()
+    if not others or not main or usual.startswith("= ") or KINDS.search(first) or not only_named(first):
+        return rooms
+    its = lambda words: {re.sub(r"s$", "", hit[0].lower()) for hit in KINDS.finditer(words)}
+    return rooms if not its(main) or any(its(main) & its(part) for part in others) else f"{first}, {main}, {rooms[rooms.index(others[0], len(first)):]}"
+
+
 def roofed(file):
     """Whether a tileset of the game is one for insides and places below ground"""
     return file.lower() in {one[0] for _, those in BEHIND for one in those} | {"tni02"}

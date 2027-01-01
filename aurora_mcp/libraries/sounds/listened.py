@@ -16,7 +16,7 @@ HOWLS = re.compile(r"\b(?:the\s+)?wind\s+(?:howls|whistles|moans|roars)\b", re.I
 SPELLS = re.compile(r"\b(?:magical|eerie|strange)\s+(?:[\w-]+\s+and\s+)?(?P<what>sounds|noises)\b", re.I)  # "soft magical light and sounds"
 NOISY = r"(?:crows?|ravens?|owls?|frogs?|toads?|insects?|crickets?|cicadas?|bees|flies|mosquitoe?s|birds?|gulls?|wol(?:f|ves)|dogs?|rats?|bats?|bells?|drums?|horns?|thunder|wind|rain|waves|surf|waterfalls?|rivers?|streams?|brooks?|leaves|floorboards|machines|chains|(?:a |the )?crowds?|gongs?)"
 VOICE = r"(?:croak|buzz|hum|caw|hoot|toll|chirp|howl|screech|squeak|ring|roar|bark|rattle|crash|murmur|cheer|chime|rumble|rustle|sing|creak|crackle|gurgle|splash|hiss|groan|clank)"
-SOUNDING = re.compile(rf"\b(?:(?:the|an?|some|many)\s+)?(?:(?!and\b|or\b)[a-z]+\s+)?{NOISY}\s+(?:that\s+)?{VOICE}(?:e?s|ing)?\b(?!\s+(?:at|to|for)\b)", re.I)  # "frogs croak", "a bell that tolls". A dog that barks at strangers is a dog
+SOUNDING = re.compile(rf"\b(?:(?:the|an?|some|many)\s+)?(?:(?!(?:and|or|night|nights|nightfall|day|dawn|dusk|evening|midnight|times|outside|there)\b)[a-z]+\s+)?{NOISY}\s+(?:that\s+)?{VOICE}(?:e?s|ing)?\b(?!\s+(?:at|to|for)\b)", re.I)  # "frogs croak", "a bell that tolls". A dog that barks at strangers is a dog
 OWNED = re.compile(r"(?:their|his|her|our|its|my)\s+", re.I)
 ONE_OF = rf"\b(?:(?:the|an?|some|many)\s+)?(?:(?!and\b|or\b)[a-z]+\s+)?{NOISY}(?:\s+(?:that\s+)?{VOICE}(?:e?s|ing)?)?"
 ONLY = re.compile(rf"(?:^|(?<=[.;!?\n]))\s*(?P<list>{ONE_OF}(?:\s*,\s*(?:and\s+)?{ONE_OF})*(?:\s*,?\s+and\s+{ONE_OF})?)(?:\s+(?:far away|in the distance))?(?=\s*(?:[.;!?\n]|$))", re.I)  # "Crows, an owl, and a bell that tolls.": nobody does anything there, one only hears them

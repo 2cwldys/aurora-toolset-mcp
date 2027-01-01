@@ -69,6 +69,7 @@ FURTHER = re.compile(r"""(?:\b(?:leads?|leading|opens)\s+(?:from\s+(?:there|here
     |\bthere\s+(?:one|you|they)\s+(?:finds?|reach(?:es)?|sees?)|\b(?:(?P<under>(?:below|beneath|underneath)(?:\s+(?:it|(?:the|its)\s+[\w-]+))?|downstairs)|under\s+(?:it|(?:the|its)\s+[\w-]+)|(?P<over>above|upstairs))\s+(?:is|are|lies?|there\s+(?:is|are)))\s+(?=(?:the|an?|his|her|their|its|two|three|four|five|six|seven|eight)\s)""", re.I | re.X)  # a place behind, below or above the first one, told in a sentence of its own
 STAIRS = re.compile(r"\b(?:stairs?|staircase|steps|ladder|trap\s?doors?|hatch|tunnel|shaft|passage)\b", re.I)
 STOREY = re.compile(rf"(?:^|(?<=[.;,!?\n]))\s*(?:and\s+)?(?P<what>(?:the|an?)\s+(?:[\w-]+\s+){{0,2}}?{NOUNS})\s+(?:(?P<below>below|beneath|underneath|downstairs)|above|upstairs)\b", re.I)  # "The cold cellar below holds the oldest barrel"
+ON_LEGS = re.compile(r"\b(?:watch|look-?out|guard)[ -]?towers?$", re.I)  # beside a camp it is one of wood, and no guardroom with a cage under the open sky
 A_CAMP = re.compile(r"\b(?:camp|campsite|encampment)$", re.I)  # it has no house, and what stands in it tells where it is
 WITH_ALL = re.compile(r"\s+(?:with|of)\s+(?:(?!\b(?:on|atop|at)\b)[^.;:!?\n])+?(?=\s+(?:(?:up)?on|atop|at)\s)", re.I)  # "a camp with three tents at the foot of a hill"
 BENEATH = re.compile(r"(?:\s+(?:that|which))?(?:\s+(?:lies|is|lie|are))?(?:\s+(?:deep|hidden|far|right|just|directly))?\s+(?:under|below|beneath|underneath)\s+(?=an?\s)", re.I)  # "a crypt under a church"
@@ -347,6 +348,7 @@ def told_places(wish, some):
     event = EVENT.match(wish) if first[0] == first_of(EVENT, wish) else None
     if event:
         name, words = titled(event["what"]), f"the {event['there']}"
+    low = None if low and A_CAMP.search(words) and re.fullmatch(r"(?:mountains|hills|cliffs)", low["what"], re.I) else low  # a camp in the mountains is among them, one in a mountain is inside of it
     if low:  # "a camp in a cave" is no camp under the open sky, and a hideout in the sewers is made of what sewers are made of
         first, words = (first[0], low.end()), f"{words} in the {'mines' if re.match('mountain|hill|cliff', low['what'], re.I) else 'sewers' if re.match('city|town|village|street', low['what'], re.I) else low['what']}"
     if (flows := flowing(wish, first[1]))[0]:
@@ -798,6 +800,7 @@ def told(wish, site, mine):
     mine = [one for one in mine if not TRACKS.search(wish[:one.end]) and not (one.kind == "area" and any(water.start <= one.start and one.end <= water.end for water in wet))]
     comes = next((hit for hit in FROM.finditer(wish) if site.outside and hit.end() == site.start), None)  # the way down is a door of this place, see call
     those = [one for one in mine if not (comes and comes.start("by") <= one.start < comes.end()) and (one.kind in ("room", "area") or site.outside and one.kind == "thing" and re.search(r"\b(?:fountain|well)$", one.words, re.I)) and not re.match(r"where\b|one(?:\s+of\b|$)", one.words) and one.many and not (one.start < site.end and site.start < one.end) and not re.search(r"\b(?:interior|inside)\b", one.words, re.I)]
+    those = [one for one in those if not (site.outside and A_CAMP.search(site.words) and ON_LEGS.search(one.words))]
     out, known, upto = [], [site.words], -1
     for one in those:
         if any(is_same(one.words, other) for other in known) or one.start < upto:
@@ -816,6 +819,7 @@ def told(wish, site, mine):
             words, end = words + flows[0], flows[1]
         elif (more := WITH.match(wish, end)) and not any(other.kind == "person" and end < other.start < more.end() for other in mine):
             words, end = words + re.sub(r"^\s+(?:upstairs|downstairs|next door|nearby)\b", "", more[0]), more.end()
+            words = re.sub(rf"\s+with\s+(?:an?|one)\s+{ON_LEGS.pattern}", "", words, flags=re.I) if site.outside and A_CAMP.search(site.words) else words
             while not site.outside and (also := next((other for other in mine if other.kind == "thing" and other.many and not other.about and re.fullmatch(r"\s*(?:,|,?\s*and)\s*", wish[end:other.start])), None)):  # "with a blackboard, three rows of desks and a globe": all of it stands there from the beginning
                 words, end = f"{words} and {also.words}", also.end
                 if up := UPON.match(wish, end):  # "a pearl on a pedestal" is one thing
@@ -830,6 +834,7 @@ def told(wish, site, mine):
             words += " behind it"
         upto, words = end, SIDE_FIRST.sub(lambda hit: f"{hit['what']} {hit['side'].lower()}", words.strip())
         known += [other.words for other in those if one.start < other.start < end]
+        words = re.sub(r"^the\s+(?=(?:[\w-]+\s+)?(?:mountains|hills|woods)$)", "", words, flags=re.I)
         out.append(re.sub(r"^(?:the|his|her|its|their)\s+", lambda hit: "an " if words[hit.end():hit.end() + 1].lower() in "aeiou" else "a ", re.sub(r"^one\s+", "a ", words, flags=re.I), flags=re.I))
         out += emptied.told(wish, mine, one)
     return ", ".join(out)
@@ -926,6 +931,8 @@ def call(wish, site, mine, doors=(), ground=()):
             parts = [f"{site.words} {'at the foot of' if hill['foot'] else 'on'} {hill['hill']}", *(part for part in parts if part.lower() != site.words.lower() and not part.lower().startswith(hill["hill"].lower()))]
         parts = [part.replace(its, "").strip(" ,") for part in parts] if its else parts
         parts = [*dict.fromkeys(re.sub(r"(?:,\s*)+", ", ", part) for part in parts if part), *([its + " at its foot" * bool(hill["foot"])] if its else [])]
+    if site.outside and not hill and A_CAMP.search(site.words) and not any(re.search(r"camp", part, re.I) for part in parts):  # "a forest" alone has no fire and no bedrolls
+        parts = [f"{'an' if (bare := re.sub(r'^(?:the|an?)[ ]', '', site.words.lower()))[:1] in 'aeiou' else 'a'} {bare}", *parts]
     parts += [f"a {word}" for word in ground if not any(re.search(kind, word) and re.search(kind, ", ".join(parts), re.I) for kind in OF_ONE_KIND)]
     side = 0
     light = ", ".join(dict.fromkeys(re.sub(r"^(?:to\s+)?(?:hear|listen to)\s+", "", one.words, flags=re.I) for one in mine if one.kind == "mood" and is_mood(one, site.outside) and "darker" not in one.words and not re.fullmatch(r"(?:laugh|clap|cheer|applaud|giggle)s?|(?:bubbl|hammer|sing|chant)ing", one.words, re.I)))

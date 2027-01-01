@@ -31,6 +31,8 @@ DRAWN = re.compile(r"\b(?:painted|drawn|carved|embroidered)\s+$|\b(?:painting|pi
 TOWNS = re.compile(rf"\b(?:(?:harbou?r|fishing|mining|farming|mountain|market|trading|port|desert|forest)\s+)?(?:{TOWN})(?:\s+(?:streets?|alleys?|lanes?|roads?))?\b(?!['’]|\s+(?:gates?|walls?|squares?|guards?|masters?|hall|watch|folk|houses?|interior)\b)", re.I)
 KNOWN = re.compile(r"\b(?:between|at|to|from|by|near|on|in|over|behind|before|beside|around|of|watch(?:es)?|guards?|into|through|along|beyond)\s+(?:the|his|her|their|its)\s+(?:[\w-]+\s+)?$", re.I)  # "walks to the inn" asks for a walk
 NEW_THERE = re.compile(r"(?:^|[.;!?\n])\s*outside\s*,?\s+(?:in|on|at|along)\s+(?:the|its)\s+(?:[\w-]+\s+)?$", re.I)  # "Outside, in the market square": nobody spoke of one before
+IN_THE_WILD = re.compile(rf"(?:^|[.;!?\n])\W*(?:an?|the|one)\s+(?:[\w'’-]+\s+){{0,3}}?(?:(?:camps?|encampments?)(?=.*(?:mountains|hills)$)|{TOWN}|farm)\s+(?:(?:high|deep|hidden|somewhere)\s+)?(?:up\s+)?in\s+the\s+"
+                         r"(?:[\w-]+\s+)?(?:mountains|hills|woods|forest)$", re.I)  # "a village in the mountains": nobody spoke of them before, and yet they are wanted. A camp in the forest gets the tileset of it
 IN_WATER = re.compile(r"\s+(?:(?:that|which)\s+)?(?:(?:lies?|floats?|swims?|drifts?|is|are)\s+)?(?:(?:in|on)\s+(?P<water>(?:the|an?)\s+(?:lake|pond|stream|river|brook|creek|sea|water))|(?:at|by)\s+(?P<pier>(?:the|an?)\s+(?:pier|jetty|dock|wharf|quay)))\b", re.I)
 NO = re.compile(r"\b(?:no|without(?: any)?)\s+$", re.I)
 
@@ -44,7 +46,7 @@ def hears(wish, so_far=()):
         if sided:  # "water along the south" was only "water", and lay anywhere
             end = side.end() if (side := AT_SIDE.match(wish, end)) else end
             start = side.start() if end == hit.end() and (side := SIDE_FIRST.search(wish[:start])) else start
-        if demands.NAMES_A_THING.match(wish, hit.end()) or KNOWN.search(wish[:hit.start()]) and not (kind == "area" and NEW_THERE.search(wish[:hit.start()])) or one in known or any(start < b and a < end for a, b in taken):
+        if demands.NAMES_A_THING.match(wish, hit.end()) or KNOWN.search(wish[:hit.start()]) and not (kind == "area" and (NEW_THERE.search(wish[:hit.start()]) or IN_THE_WILD.search(wish[:hit.end()]))) or one in known or any(start < b and a < end for a, b in taken):
             return
         known.add(one)
         broken = hamlet.BROKEN.search(wish[:hit.end()])  # new_area puts it over a gorge
@@ -71,6 +73,9 @@ def hears(wish, so_far=()):
             add(hit, "thing", lambda one: f'make_thing(what="{what[0].lower()}{what[1:]}{(f" in {place['water']}" if place["water"] else f" at {place['pier']}") if place else ""}", area="AREA")')
             continue
         many = min(demands.number(wish[demands.whole(wish, hit.start()):hit.end()], hit[0].lower()), hamlet.LARGEST)
+        if re.match(r"(?:watch|look-?out|guard)[ -]?tower", hit[0], re.I) and re.search(r"\bcamps?\b", wish, re.I):  # no tileset with trees has one
+            add(hit, "room", lambda one: f'make_thing(what="a {one} beside the campfire", area="AREA")')
+            continue
         add(hit, "room", lambda one: f"place(area=\"AREA\", things={json.dumps([{'kind': 'building', 'what': one}] * many)})")
     things = [(one.start, one.end) for one in so_far if one.kind == "thing"]
     for hit in OTHERS.finditer(wish):
@@ -168,7 +173,7 @@ def checks(demand, files, areas):
         pier = bool(hamlet.PIERS.search(hit[0])) and any(hamlet.kin(plan.land(area), hit[0]) for area in outside)
         return ((WRONG, "it is still there") if good else (THERE, "")) if demand.many == 0 else (THERE, "") if good else (MISSING, "the ground has none", True, place_one("pier")) if pier else (MISSING, "the ground has none")
     if demand.kind == "room" and outside and (hit := HOUSES.search(low) or OTHERS.search(low) or re.search(r"\bcastles?$", low)):  # that is only heard where it stands on a hill
-        have = sum(bool(one.get("Building")) for _, one in demands.meant(hit[0], files, areas)) or signs(furniture.one_of(hit[0]), files, outside)
+        have = sum(bool(one.get("Building")) or "tower" in hit[0].lower() and "Appearance" in one for _, one in demands.meant(hit[0], files, areas)) or signs(furniture.one_of(hit[0]), files, outside)
         if furniture.one_of(hit[0].lower()) == "camp":  # it is no building: a fire with something to sleep on or under beside it
             its = [(demands.spot(one)[:2], f"{creatures.called(one)} {one.get('TemplateResRef', '')} {furniture.ROLE_OF.get(str(one.get('TemplateResRef', '')).lower(), '')}".lower()) for area in outside for one in demands.opened(files[f"{area}.git"]).get("Placeable List", ())]
             have = max(have, sum(any(re.search(r"tent|bed ?roll|log", other) and math.dist(at, there) < 12 for there, other in its) for at, name in its if re.search(r"camp ?fire|campfr|bonfire", name)))

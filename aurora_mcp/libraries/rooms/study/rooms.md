@@ -146,6 +146,16 @@ A garden or a clearing has no walls that say what belongs together, so it gets a
 
 What stands in the middle comes along if you say **a** and it isn't there yet. *"Six chairs around **a** big table"* brings the table, too. *"Six chairs around **the** table"* speaks of one that you have, and if there is none, the answer says so.
 
+### Between mountains
+
+<div align="center">
+<img src="../../../../docs/images/rooms_mountains.webp" alt="A village of four half-timbered houses around a well in a green valley: trees and a first cliff run around it on all sides, a second, higher cliff rises behind them, and blue mountains stand on the horizon" width="90%">
+</div>
+
+*"A village with four houses and a well, mountains"*. The land between the clearings goes up in two steps of cliffs, and what one walks on stays low: the village lies in its valley, and every way in and out is still open. With *"hills"* it is one step. Where the cliffs would block a way they move back, and if there is no room for them at all, the answer says so. It needs a tileset with raised ground, such as Rural or Rural Winter. *"A hill with a tower on top"* is still one hill.
+
+A building that is only named also gets the room that makes it one: *"a monastery, a library, a cellar"* has its chapel, and *"a castle, a library"* its great hall.
+
 ### A gorge with one bridge
 
 <div align="center">

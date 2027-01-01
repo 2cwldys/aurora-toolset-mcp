@@ -18,7 +18,9 @@ room is, the plan knows the rest: beds with their heads to the wall, chairs at t
 - **Where it lies:** "a brewery inside a mountain", "a hideout in the sewers", "a temple in a cave" get walls of rock or of the sewers, whatever such a place is made of elsewhere. "a hall with rivers of lava and an island in the middle" is
   built in the dungeon, the only tileset of the game with lava.
 - **Outside,** with a tileset such as Rural or Forest: village, hamlet, clearing, square, forest path. A village has houses around a green, which is as large as the area allows: three to six if nobody says how many. "a road", "a crossroads",
-  "a stream", "a bridge over a stream" and "a lake" are drawn where the tileset has them, and the answer says where each runs. What it lacks, such as mountains, snow or a pier, stands after LEFT OVER.
+  "a stream", "a bridge over a stream" and "a lake" are drawn where the tileset has them, and the answer says where each runs. What it lacks, such as snow or a pier, stands after LEFT OVER.
+- **Between mountains:** `rooms="a village, mountains"` or `"a camp, hills"`: cliffs rise between the clearings, two steps for mountains and one for hills, and all ways stay open. It takes a tileset with raised ground and about 16 x 16 tiles.
+- **A building and some of its rooms:** "a monastery, a library, a cellar" gets its chapel as well, "a castle, a library" its great hall. Name its main room yourself to say how it is.
 - **A bridge as the only way across:** "a stone bridge over a deep gorge, a camp, on the other side a ruined watchtower". A gorge, chasm, ravine, canyon or river with a bridge runs from edge to edge and cuts the
   land in two. Players come in on the near side. "on this side", "on the other side" and "beyond the bridge" say what lies where; if nobody says, what is named first lies near. "that runs from north to south" sets
   its direction. The answer has x and y of both ends of the bridge, for guards, a toll or an ambush. It takes an area of about 12 x 12 tiles.

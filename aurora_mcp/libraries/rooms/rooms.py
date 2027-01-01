@@ -110,7 +110,8 @@ JUST_SIZE = re.compile(r"\b(of|them|which|is|are|being|be|the|a|an|very|and|othe
 MOST = 30  # rooms, if no number is said: a larger area has larger ones
 LAKE = 45  # corners, about 70 x 70 m
 TRIES, KEPT = 70, 14  # how many plans are begun, and how many finished ones are compared
-LEDGE = re.compile(r"\b(ledges?|plateaus?|terraces?|cliffs?|heights?|hills?|(?:high|higher|raised) (?:ground|parts?|floors?|places?)|ramps?)\b")
+MOUNTAINS = re.compile(r"(?:(?:the|some|high|steep|rocky|green|wooded|surrounded by|among|between)\s+)*(?P<what>mountains|hills)(?:\s+(?:all\s+)?around(?:\s+it)?)?", re.I)  # all the land is like that, and no two humps in it
+LEDGE = re.compile(r"\b(ledges?|plateaus?|terraces?|cliffs?|heights?|hills?|mountains|(?:high|higher|raised) (?:ground|parts?|floors?|places?)|ramps?)\b")
 
 
 JOINT = re.compile(r"\b(?:around|round|for|of|in|on|at|by|near|next to|beside|behind|between|before|under|over|above|below|along|from|to|where|who|which|that)\b")  # what follows is something else
@@ -291,6 +292,7 @@ class Wish:
         self.lines, self.led = {kind: next((crossers[name] for name in names if name in crossers), None) for kind, (_, names) in LED.items()}, {}  # led: {"road": how the tileset calls it}, those that were asked for
         self.rooms, self.ways_in, self.gap, self.landmarks, self.unknown, self.asks, self.people = [], [], None, [], [], {}, []
         self.lost, self.speaks_of = {}, None  # {what no plan knows: where it was said to be}: the number of the room of which the words speak, or "the passage"
+        self.among = 0  # how many levels the land rises between the clearings: 1 for hills, 2 for mountains
         self.lies = ()  # at which sides of the area the water lies: ("south", "west")
         self.yards, self.place = [], []  # yards: they come after the other rooms, for a village with a smithy is more than that. place: the furniture that was named for all of it, and not for one room
         self.strewn, self.wooded = [], self.outside and any(re.search(r"tree|forest|wood", name) for n in grounds for name in (n, self.called[n]))  # strewn: the rocks and logs that lie around in all of the land
@@ -357,12 +359,12 @@ class Wish:
             self.led["road"] = self.lines["road"]
         if self.bridge and ("stream" in self.led or "bridge" in crossers and (self.gap or self.over)):  # "a brook with a bridge": it goes onto the stream when that is there, see villages/hamlet.py. And over a lake span() draws it
             self.landmarks = [one for one in self.landmarks if "bridge" not in one[0]["path"][-1].lower()]
-        self.unknown += [hit[0] for said, has in SCENES if self.outside and (hit := said.search(text)) and not re.search(has, tileset.title, re.I) and not any(hit[0] in one for one in self.unknown)]
+        self.unknown += [hit[0] for said, has in SCENES if self.outside and (hit := said.search(text)) and not (tileset.heights and hit[0].lower() == "mountains") and not re.search(has, tileset.title, re.I) and not any(hit[0] in one for one in self.unknown)]
         settled = self.outside and not self.crossing and self.called[self.solid] != "building" and parts and SETTLED.search(parts[0]) and not self.rooms
         if not self.rooms:
             if not self.floors:
                 raise ValueError(f"{tileset.title} has no open ground for rooms, only ready-made ones: {', '.join(e['path'][-1] for e in tileset.entries)}. Lead a Corridor (path) and place them")
-            self.rooms = self.ordinary(text, tiles)[:max(1, tiles // 300) if settled else max(2, tiles // 60) if self.crossing else max(2, tiles // 40) if self.through else None]
+            self.rooms = self.ordinary(text, tiles)[:max(1, tiles // 300) if settled else max(2, tiles // 60) if self.crossing else max(2, tiles // 40) if self.through else max(2, tiles // 80) if self.among else None]
         elif all(room.get("meant") for room in self.rooms) and self.floors and not self.whole and WHOLE.search(parts[0]):  # there is more in a castle than the kitchen that the cook is in
             more = self.ordinary(text, tiles)[len(self.rooms):]
             self.asks = {n + (len(more) if n >= 0 else 0): those for n, those in self.asks.items()}
@@ -550,6 +552,9 @@ class Wish:
                 room["size"] = size
             return None
         if (height := LEDGE.search(part)) and not ROOM.search(LEDGE.sub("", part)) and (not WAY_IN.search(part) or re.match("ledge|plateau|terrace", height[0])):
+            if self.outside and (land := MOUNTAINS.fullmatch(part.strip())):
+                self.among = {"mountains": 2, "hills": 1}[land["what"].lower()]
+                return
             self.ledges = (self.ledges or 0) + min(number_in(part, 1 + height[0].endswith("s")), 6) if self.ledges != 0 else 0
             return None
         if WAY_IN.search(part) and not self.named(part) and not ENTRANCE.search(part) or self.ways_in and re.fullmatch(r"(?:one|another|a second|a third)?(?: one| more)? ?(?:from|in|at|to)? ?(?:the )?(?:north|south|east|west)(?:ern side|ern edge)?", part):
@@ -802,6 +807,7 @@ class Draft:
         self.links, self.trunk, self.doorsteps = [], [], []  # doorsteps: the tiles of each way in
         self.cut = gorges.cut(box, wish.crossing, deal, next((side for side, kind, _ in wish.ways_in if side in SIDE and not kind), None)) if wish.crossing else None
         self.crown = set()  # the tiles of the house that stands on the hill
+        self.risen = False  # whether the land between the clearings went up
         self.ledges = []  # [(the corners of ground that lies higher, the tile with the slope that leads up, the side its foot is on)]
         self.laid, self.lanes = set(), []  # roads and streams: their edges, and [(which of both, its tiles)]
 
@@ -1347,6 +1353,29 @@ class Draft:
                 break
         self.no_hill(grounds)
 
+    def rise_between(self, far=False):
+        """Hills or mountains around the clearings: the ground between them goes up as cliffs, as high as the tileset can, and everything that one walks on stays where it is. far: also away from the gaps in the trees through which one gets from one clearing to the next"""
+        land, wish = self.land, self.wish
+        if not wish.among or not land.set.heights:
+            return
+        walked = {tile for room in self.rooms for tile in room.tiles} | self.reserved | {tile for _, way in self.lanes for tile in way if len(tile) == 2}
+        green = {spot for spot, (name, _) in land.corner.items() if far and name in wish.floors}
+        free = lambda spot: all(tile not in walked and not any(land.edges_of(*tile)) and not {(tile[0] + a, tile[1] + b) for a in (0, 1) for b in (0, 1)} & green for tile in around(spot) if self.inside(*tile))
+        around = lambda spot: [(spot[0] - a, spot[1] - b) for a in (0, 1) for b in (0, 1)]
+        flat = {n for n in wish.floors if any(high for look in land.set.shapes for name, high in look[0] if name == n)}  # the trees of most tilesets grow only on low ground: what rises is bare
+        for high, ground in itertools.product(range(1, wish.among + 1), sorted(flat)):
+            ring = lambda spot: all(land.corner.get((spot[0] + a, spot[1] + b), (0, high - 1))[1] >= high - 1 for a in (-1, 0, 1) for b in (-1, 0, 1))  # no cliff of two levels in one
+            up = {spot: land.corner[spot] for spot in land.corner if land.corner[spot][1] == high - 1 and free(spot) and ring(spot)}
+            while up:
+                land.corner |= dict.fromkeys(up, (ground, high))
+                wrong = {tile for spot in up for tile in around(spot) if 0 <= tile[0] < land.width and 0 <= tile[1] < land.height and not land.fits(*tile)}
+                if not wrong:
+                    break
+                land.corner |= up
+                lost = {(x + a, y + b) for x, y in wrong for a in (0, 1) for b in (0, 1)} & up.keys()
+                up = {spot: was for spot, was in up.items() if spot not in set(self.deal.sample(sorted(lost), (len(lost) + 1) // 2))}  # not all of them, or nothing is left
+            self.risen = self.risen or bool(up)
+
     def no_hill(self, grounds):
         """Tells of those that found no place"""
         wish = self.wish
@@ -1785,8 +1814,18 @@ def drawn(land, words, box):
             continue
         above = {len(rooms) + number: {(x, y) for x, y in top if {(x + 1, y), (x, y + 1), (x + 1, y + 1)} <= top} for number, (top, _, _) in enumerate(draft.ledges, 1)}
         if draft.ledges and tilesense.cut_off(built, tileset, *land.size, rooms | above):  # in the way, or nobody gets up
-            land.corner, draft.ledges, draft.left = flat, [], left + ["a ledge"] * bool(wish.ledges)
+            land.corner, draft.ledges, draft.left, above = flat, [], left + ["a ledge"] * bool(wish.ledges), {}
             built, passages = as_built(land, draft)
+        for far in (False, True) if wish.among else ():  # the cliffs stand close, but where that cuts a room off they keep away from every gap in the trees
+            low, told_of = dict(land.corner), list(draft.left)
+            draft.rise_between(far)
+            risen = as_built(land, draft)
+            if draft.risen and not tilesense.cut_off(risen[0], tileset, *land.size, rooms | above):
+                built, passages = risen
+                break
+            land.corner, draft.risen, draft.left = low, False, told_of
+        else:
+            draft.left += ["the mountains" if wish.among > 1 else "the hills"] * bool(wish.among)
         if not tilesense.cut_off(built, tileset, *land.size, rooms):
             order = ordered(draft)
             more, lost, hints = asked_there(draft, order)
@@ -1813,7 +1852,7 @@ def as_built(land, draft):
         fits = land.set.shapes.get(shape(trial.corners_of(x, y), trial.edges_of(x, y)), ())
         if (x, y) not in trial.fixed and len(fits) > 1:
             good = tilesense.open_ones(land.set, tuple(fits))
-            if draft.ledges and len({high for _, high in trial.corners_of(x, y)}) > 1:
+            if (draft.ledges or draft.risen) and len({high for _, high in trial.corners_of(x, y)}) > 1:
                 cliffs = [look for look in fits if not tilesense.climbs(land.set, look[0])]
                 if not any(tile == (x, y) for _, tile, _ in draft.ledges):  # the other sides may be either: at worst, cliffs
                     looks[x, y] = (cliffs or fits)[0]

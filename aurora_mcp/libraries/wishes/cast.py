@@ -363,7 +363,7 @@ def figures(wish, folk, talks=(), things=(), played=(), rooms=()):
             if which and (room := room_meant(wish, start)):
                 text = f"{trimmed(text)}{'' if re.search(rf'{chr(92)}b{DOES}{chr(92)}b', text, re.I) else ' stands' if many == 1 else ' stand'} in the {which[0]} {room}"
                 lead = None
-            inside = lead and ROOMS.search(lead[1]) and not re.match(r"(?:corner|middle|cent(?:er|re))\b", lead[1], re.I)
+            inside = lead and ROOMS.search(lead[1]) and not re.match(r"\W*(?:and\s+)?(?:behind|beside|before|around|near|next to|in front of|under)\b", lead[0], re.I) and not re.match(r"(?:corner|middle|cent(?:er|re))\b", lead[1], re.I)
             text = f"{trimmed(text)} in the {lead[1]}" if inside else text
             its = re.split(rf"(?=,?\s+and\s+(?:an?|the|{NUMBER.pattern})\s)", trimmed(text)[len(said):], maxsplit=1, flags=re.I)[0]  # "... a woman prays, and a banner hangs at the wall": the wall isn't hers
             bare = re.sub(rf"^\s+(?:in|with|wearing)\s+(?:an?|his|her)\s+(?:(?!{DOES}\b)[\w-]+\s+){{1,4}}(?={DOES}\b)", " ", its, flags=re.I)  # "behind the stalls a thief in a gray hood waits": what they wear is no other place

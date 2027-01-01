@@ -1432,6 +1432,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"It" is not always a thing.** "A camp beside a watchtower. Guards patrol around it" sent them around a thing called it. Where no thing was named before, "it" is the camp, and that has no middle
+  but its campfire, or else the last building (`props.what_it_is`).
+- **A building lost the room that makes it one.** "A castle, a library" became a library and nothing else, because castle, monastery, house and school are no rooms by themselves.
+  `insides.with_its_own` adds the first of their usual rooms unless it was named.
 - **The number at the end of a line is no number of the next thing.** "a well at 20, 20" and below it "a campfire at 30, 20" were twenty campfires. `housing.at_spots` gives each thing its spot first.
   Test: `test_spots_in_the_words_are_no_numbers_of_things`.
 - **"A chicken coop" was a chicken that stands.** An animal before the name of its house is no animal: `asked.AFTER` has coops, pens, folds and sties. "A gallows" were two, for its name ends like that
@@ -2468,6 +2472,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **Who goes on doing something was cut into two people.** "A captain stands at the campfire and gives orders to the messenger" made a captain and a nameless stranger who gave the orders, for "gives
+  orders" ends with an s and looked like several people. A piece that begins with a verb such as gives, talks, tells or stands goes on about the one before it (`whereto.People.GOES_ON`). Who is talked
+  to and has nothing else to do stands beside the one who talks (`living.speaks_to`).
 - **Riders need more room than people.** 1.6 m apart, four horses stood in each other. `jobs.room_of` answers `riding.ROOM` for who rides, whatever footprint the blueprint has. Test: `test_people.py
   test_riders_need_room`.
 - **A rider is one person, and the horse is their tail.** phenotype.2da has bodies with legs apart (3 and 5), tailmodel.2da the horses. As a second creature the horse stood beside its rider, and
@@ -3020,6 +3027,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **Cliffs right at the clearings cut them off from each other.** The land rises close to the clearings first, and if somebody can't get from one to the other any more, it is dealt out again with
+  cliffs that keep away from every gap in the trees (`rooms.rise_between`). Trees of most tilesets grow only on low ground, so what rises becomes grass.
+- **Each guard of a patrol had a round of their own.** The round was worked out anew for each of them, and those who stood there already blocked its corners, so the fourth guard walked along the edge
+  of the forest. It is worked out once for all of them (`Company.rounds`), and riders begin it at different points, or one horse stands in the next.
 - **Two of a council sat in the middle of their table.** The boards below a tabletop are as high as a seat, so `space.seats` took them for one. Nothing with a tabletop less than 20 cm above it is a
   seat. And the other three sat at two more tables: a long table was counted as two small ones. Only the picture showed it, the answer said "sit at the table".
 - **The gate of a war stood alone in a meadow with its back to the attackers, the ram lay across it, and all stalls of a new town looked past its stone** (`systems/sieges.py: pieces`,

@@ -203,6 +203,11 @@ class Asked(unittest.TestCase):
         self.assertEqual([one[0] for one in self.heard("Five thieves drink and count money")], ["Five thieves"])
         self.assertEqual([one[0] for one in self.heard("A count drinks there")], ["A count"])
 
+    def test_to_hide_is_no_fur(self):
+        """"A woman hides with a child" was heard as the hide of a woman"""
+        for wish, who in (("A woman hides with a wounded rider.", "A woman"), ("A thief hides alone.", "A thief")):
+            self.assertIn(who, [one.words for one in demands.heard(wish) if one.kind == "person"], wish)
+
 
 if __name__ == "__main__":
     unittest.main()

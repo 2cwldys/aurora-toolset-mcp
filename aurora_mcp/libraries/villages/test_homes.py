@@ -166,6 +166,16 @@ class Homes(unittest.TestCase):
         """"Two bakery stalls" became two bakeries, and lanterns "between the houses" more houses"""
         self.assertEqual([one.words for one in homes.hears("Two bakery stalls and a bakery. Lanterns hang between the houses.")], ["a bakery"])
 
+    def test_a_watchtower_of_a_camp_is_one_of_wood(self):
+        """It was a guardroom with a cage, for no land with trees has such a building"""
+        hows = [one.how for one in demands.heard("A camp with a watchtower.") if "tower" in one.words]
+        self.assertTrue(any("make_thing" in how for how in hows), hows)
+
+    def test_a_village_in_the_mountains_is_wanted(self):
+        """"The mountains" were spoken of as if they were there already"""
+        for wish, land in (("A village in the mountains.", "mountains"), ("A camp in the hills.", "hills")):
+            self.assertNotIn(land, " ".join(one.words for one in demands.heard(wish) if not one.kind or one.kind == "LOST"), wish)
+
 
 if __name__ == "__main__":
     unittest.main()

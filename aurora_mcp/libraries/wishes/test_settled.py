@@ -949,6 +949,26 @@ class Settled(unittest.TestCase):
         self.assertEqual(self.hows("A hall and a treasury. The treasury lies behind a locked iron door with two traps.", "thing"),
                          ['make_door(what="a locked iron door with a trap to the treasury", area="AREA"), then grade(area="AREA", what="a trap on the way to the treasury, for level 3")'])  # a door holds one trap
 
+    def test_a_camp_with_all_that_goes_on_in_it(self):
+        """"Patrol around it" looked for a thing called it, the cage of the cellar stood in the library, and nobody knew what the players were asked for"""
+        camp = ("A camp beside a watchtower at the edge of a forest. Four guards patrol around it, and a captain stands at the campfire and gives orders to a young messenger. Behind the tower an old woman hides with "
+                "a wounded rider who lies on a blanket. At night wolves howl. The captain asks players to find the missing supply wagon, and pays 200 gold for it.")
+        some = demands.heard(camp)
+        self.assertEqual([one.words for one in some if one.kind == "LOST" or not one.kind or not one.many], [])
+        hows = "\n".join(one.how for one in some)
+        for call in ("patrol around the campfire", "a watchtower beside the campfire", "stands behind the tower", "hides with the wounded rider", "lies on the blanket"):
+            self.assertIn(call, hows)
+        self.assertEqual([one.kind for one in some if "wolves" in one.words], ["mood"])
+        self.assertTrue([one for one in some if one.kind == "quest"])
+
+    def test_it_may_be_a_building(self):
+        for wish, call in (("A farm with a barn. A dog sleeps behind it.", "sleeps behind the barn"), ("A well in a village. Three women talk beside it.", "talk beside the well")):
+            self.assertIn(call, "\n".join(one.how for one in demands.heard(wish) if one.kind == "person"), wish)
+
+    def test_what_stands_in_a_room_is_made_there(self):
+        cage = next(one for one in demands.heard("In the cellar a prisoner sits in a cage.") if one.kind == "thing")
+        self.assertIn("a cage in the cellar", cage.how)
+
 
 if __name__ == "__main__":
     unittest.main()
