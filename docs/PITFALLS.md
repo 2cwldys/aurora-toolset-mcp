@@ -7,6 +7,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **Whether a file was changed is told by its time AND its content,** never by the time alone: the clock of Windows stands still for up to 16 ms, so a file that is written twice within one tick has
+  the same time, and a fast computer reports "nothing is different".
 - **A script does something else in the game than in its tests** (`au_*.ncs`): it was compiled with the short list of functions that the tests use (`test_smallgame.functions`), and a compiled script
   calls each function by its number in `nwscript.nss`. Compile with `terrain.found_file("nwscript.nss")` of the installed game. `test_every_script_of_ours_calls_the_functions_of_the_game` compares all
   of them.

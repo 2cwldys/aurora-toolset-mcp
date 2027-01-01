@@ -1,5 +1,6 @@
 """Tests of nasher projects: what a wish means, what each call says itself whatever a file in the folder says, and that nothing outside of the project is touched. nasher is pretended. What our calls say is
 held against its own manual and its own program text in submodules/, so an update that changes a word shows here"""
+import os
 import re
 import sys
 import tempfile
@@ -145,6 +146,15 @@ class Projects(unittest.TestCase):
         self.assertEqual(kept.read_text("utf-8"), '{"Tag": "MY_BRAM"}')
         self.assertEqual(kept.relative_to(self.there / ".nasher" / "replaced").parts[1:], ("src", "mine.utc.json"))
         self.assertRegex(said, r"How this file was before lies in .*replaced.*\nNew in the folder: 1 \(src/new\.nss\)\nChanged in the folder: 1 \(src/mine\.utc\.json\)")
+        mine.write_text("old", "utf-8")  # as long as what is written over it, and within the same tick of the clock
+        then, ask = mine.stat(), self.nim.ask
+
+        def quick(*words, **more):
+            done = ask(*words, **more)
+            os.utime(mine, ns=(then.st_atime_ns, then.st_mtime_ns))
+            return done
+        with mock.patch.object(self.nim, "ask", quick):
+            self.assertIn("Changed in the folder: 1 (src/mine.utc.json)", self.asked("unpack"))
         again = self.asked("unpack")  # written anew, and nothing in it is different
         self.assertNotIn("before lies in", again)
         self.assertIn("Nothing in the folder is different", again)

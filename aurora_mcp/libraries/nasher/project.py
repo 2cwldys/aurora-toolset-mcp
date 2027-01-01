@@ -178,14 +178,14 @@ def ran(command, what, there):
     more = [f"--file:{allowed.opened(file) if FULL.match(file) else file}" for file in files]
     if re.search(r"\bclean\b", what, re.I) and command != "unpack":
         more.append("--clean")
-    before = {path: path.stat().st_mtime_ns for path in there.rglob("*") if path.is_file() and ".git" not in path.parts}
+    before = {path: stamp(path) for path in there.rglob("*") if path.is_file() and ".git" not in path.parts}
     texts = {path: path.read_bytes() for path in before if path.suffix.lower() in KEPT and ".nasher" not in path.parts} if command == "unpack" else {}
     done = NIM.it.ask("nasher", command, *some, *more, *safe(there, command, over), folder=there, more=around())
     told = in_whole_lines(said(done))
     if command == "install" and "already exists" in told and not over:
         told += "\nOne with that name is in the game's folder already, and it stayed as it is. Ask the user whether it may be replaced. After their yes: use_nasher(\"install over it\")."
     told += replaced(there, texts)
-    before |= {path: path.stat().st_mtime_ns for path, data in texts.items() if path.is_file() and path.read_bytes() == data}  # written anew, and it says the same
+    before |= {path: stamp(path) if path.read_bytes() == data else None for path, data in texts.items() if path.is_file()}  # written anew it may say the same, and something else within one tick of the clock
     return "\n".join([told, *(changed(there, before) if command in ("pack", "unpack", "convert") else [])])
 
 
@@ -221,9 +221,14 @@ def in_whole_lines(text):
     return "\n".join(out)
 
 
+def stamp(path):
+    """When it was written, and how long it is. The clock of Windows stands still for up to 16 ms, so the time alone doesn't tell"""
+    return (seen := path.stat()).st_mtime_ns, seen.st_size
+
+
 def changed(there, before):
     """What is new or another one in the folder now, seen with our own eyes: nasher says what it wanted to do"""
-    now = {path: path.stat().st_mtime_ns for path in there.rglob("*") if path.is_file() and not {".git", ".nasher"} & {*path.relative_to(there).parts}}
+    now = {path: stamp(path) for path in there.rglob("*") if path.is_file() and not {".git", ".nasher"} & {*path.relative_to(there).parts}}
     new, other = [path for path in now if path not in before], [path for path in now if path in before and before[path] != now[path]]
     name = lambda some: gitfolder.some([path.relative_to(there).as_posix() for path in some])
     lines = [f"{words}: {len(some)} ({name(some)})" for words, some in (("New in the folder", new), ("Changed in the folder", other)) if some] or ["Nothing in the folder is different from before."]
