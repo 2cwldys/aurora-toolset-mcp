@@ -33,7 +33,7 @@ class Signs(unittest.TestCase):
 
     def test_an_inn_with_a_name_is_a_place_behind_its_door(self):
         for wish, name in (("A village with an inn, the Golden Knight.", "The Golden Knight"), ("A village. The Golden Knight is an inn.", "The Golden Knight"), ("A village with the Golden Knight Inn.", "The Golden Knight Inn")):
-            self.assertEqual((self.calls(wish), self.folk(wish)), ([("Village", "an inn", ""), (name, "", "Village > inn")], []), wish)
+            self.assertEqual((self.calls(wish), self.folk(wish)), ([("Village", "a village, an inn", ""), (name, "", "Village > inn")], []), wish)
 
     def test_who_is_in_a_tavern_stays_somebody(self):
         for wish, folk in (("Bruno is a tavern keeper.", ["Bruno is a tavern keeper"]), ("The Golden Knight is a hero.", ["The Golden Knight", "a hero"]), ("The Old Smith lives in a tavern.", ["The Old Smith"]), ("Marta is an innkeeper in a tavern.", ["Marta is an innkeeper"]),
