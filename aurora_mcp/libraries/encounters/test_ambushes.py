@@ -124,7 +124,7 @@ class Words(unittest.TestCase):
 
     def test_each_example_of_the_guide_is_understood(self):
         """What a guide says one can say was not always tried. All that stands in quotes there is read here: nothing may be left over, and nobody may have a name that is none"""
-        people = set("bandit bandits undead goblin goblins archer archers necromancer skeleton skeletons wolf wolves troll mage shaman spider ghosts chief".split())
+        people = set("bandit bandits undead goblin goblins archer archers necromancer skeleton skeletons wolf wolves troll mage shaman spider ghost ghosts armor dragon chief".split())
         names = lambda said: {word for group in said.groups for word in group.who.lower().split()} - people
         guide = (HERE / "guides/ambushes.md").read_text("utf-8")
         part = lambda text, begins, ends: text.partition(begins)[2].partition(ends)[0]
