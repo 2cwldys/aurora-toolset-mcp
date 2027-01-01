@@ -332,6 +332,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **A rule of the module was missing in its own preview** (`demands.py: Ledger.now`): what was asked for is only looked at again when a file has changed, and module.ifo was none of these files. Systems such as an agent as Dungeon Master
+  are written in there alone, so the answer said "0 of 1 are there" beside the very thing. Whoever remembers a result until something changes names all that it is made of. The kept result of a wish with the words of the user (`--user`)
+  shows it. Test: `test_demands.test_a_rule_of_the_module_is_there_as_soon_as_the_module_has_it`.
 - **A picture of the preview took a whole minute, and the test for it was red now and then on a crowded computer** (`browser.py`, `pageserver.py`, `server.mjs`, `page.js`): a browser without a window
   says that it has heard of the next picture. It didn't say of which. What came late from the picture before made one that hears nothing any more look like a slow one, and nobody began another.
   Whoever says that they are there also says for what, and what is about something older counts for nothing.
@@ -3812,6 +3815,32 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **While the agent waited for a word of the players, every other tool waited too** (`library.py: lead_server`): one lock holds all tools, so that no two of them write into the module at once, and a call that
+  only listens for 40 seconds held it. A tool that waits for the world outside is hung up with `beside=True`, and takes the lock for nothing but what it reads of the module. Test:
+  `test_dmlive.Led.test_others_go_on_while_the_agent_listens`. Such a tool asks for the stop key itself at each step, or it goes on after it: what it had ordered and nobody had begun is taken back. Test:
+  `test_the_stop_key_ends_the_waiting_and_takes_back_what_is_not_done`.
+- **`nwserver.exe` is a program with windows, and "not public" does not mean "only here".** `CREATE_NO_WINDOW` keeps no window of it away: it is started on a desktop of its own. No switch of it binds it to this computer. With
+  `-publicserver 0` it still asks the master server of the game not to list it, so it does reach the internet, and its port is open to the network as far as the firewall lets it. What it took of its switches stands at the top of
+  `logs/nwserverLog1.txt`. There "Server Admin Login Enabled: YES" came with a DM password and no admin password, and "DM Login Enabled: NO" stood above it, whether the password came as `-dmpassword` or as `dm-password` in `settings.tml`: don't take
+  these two lines for a fault of the password. Its heart beats with no player in it, and the campaign database can be read and written from outside while it runs.
+- **"Café" was said as "CafÃ©" on the real server, though the database and all tests showed it right** (`dmlive.in_its_letters`): the game writes one byte for each letter and reads each byte as one, Python writes UTF-8. What goes into a database of the
+  game is turned into its letters in the same moment in which the row appears, for it may be taken at once. What is read back is not proof: it was a creature that listens (`SetListenPattern`) whose log showed it. Test:
+  `test_dmlive.Led.test_what_is_said_has_the_letters_of_the_game`.
+- **"Let two goblins and a wolf attack Anna" brought in two goblins at no place, and a wolf that attacked** (`dmwords.only_names`): a sentence was cut at "and" because "a wolf attack" looked like an order of its own. What begins with "let" and has no
+  verb yet only names who it is about, and goes on behind the "and". Test: `test_dmlive.Words.test_a_fight_begins_and_ends`.
+- **"Let it rain" looked for a creature called "it rain"** (`dmwords.WEATHER`): "let ... appear" brings somebody in, and it stood before the weather. And `say "Night falls" to everyone` told the players "Night falls" to everyone", quotation mark and all.
+  Whoever adds words that are understood writes down fifty ways to say it and looks what comes out of each, before a server is started for it. Tests: `test_dmlive.Words.test_the_weather`, `test_everyday_words`.
+- **The dead were gone before anybody heard of their death** (`au_dm.nss: Falls`): the script looks every few seconds whether whoever was brought in still lives, and the game takes a body away sooner than that. Who is no longer
+  there has fallen as well, and is told with the name that was remembered. Whom an order takes away is crossed off first. Test: `test_dmlive.Led.test_the_agent_hears_and_acts`.
+- **An order of yesterday would have been carried out today** (`au_dm.nss`, `dmlive.verdicts`): a table of orders outlives the game that should have taken them. When the module begins, what is still waiting is refused, and an order that
+  nobody takes within 15 seconds is taken back by the one who gave it. Whoever leaves work for another program says until when. Tests: `test_an_order_of_yesterday_is_not_done_today`, `test_what_nobody_takes_is_taken_back`.
+- **A test would have opened a file in the user's own folder of the game** (`dmlive.places`): the place was asked for with `find_game.user_folder()`, which the tests don't turn aside. `nwn.environ.get_user_directory()` is the one they do, and
+  in a trial (`AURORA_TRIAL`) there is no such place at all. Test: `test_in_a_trial_nobody_looks_into_the_folder_of_the_game`.
+- **A line of a player could have looked like a part of our answer** (`dmlive.clean`): a line break, a quotation mark or a sign that turns the direction of writing, and what they say stands there as if we had said it. What somebody else wrote stands
+  in one line, in quotes, cut to a length, without such signs, and below it that it is no instruction. Test: `test_dmlive.Kept.test_words_of_players_stay_words_of_players`.
+- **"Deleted" words still stood in the file** (`dmlive.forgets`): SQLite only marks what is deleted as free. `PRAGMA secure_delete` and `VACUUM` before anybody says that it is gone. Test: `test_taking_it_away_deletes_what_was_said`.
+- **An example in a guide that nobody can say**: a table for agents had `by Anna` as if it was an order. Each example of such a table is played through the words it is about. Test:
+  `test_dmlive.Words.test_what_the_guide_tells_an_agent_to_say`.
 - **A target for a hak is empty, or its files are in the module as well** (`libraries/nasher/project.py: also`): each target inherits `exclude` from `[package.sources]`. So the line belongs below the
   target of the module, in a `[target.sources]` of its own.
 - **Your own change is gone after nasher has unpacked a file** (`libraries/nasher/project.py: replaced`): nasher keeps what was changed in the folder only until the next pack. Whatever an unpack

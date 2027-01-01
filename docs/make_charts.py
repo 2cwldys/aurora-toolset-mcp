@@ -115,6 +115,7 @@ NASHER = {"module": ("\U0001f3f0", "Your module", "one large file"), "folder": (
 TARGETS = {"folder": ("\U0001f4c1", "One folder", "src and nasher.cfg"), "one": ("\U0001f3af", "Target default", "all of it"), "two": ("\U0001f3af", "Target rules", "only src/rules"), "mod": ("\U0001f3f0", "inn.mod", "the module"),
            "hak": ("\U0001f4e6", "rules.hak", "for several modules")}
 PROJECTS = {"they": ("\U0001f465", "Their makers", "add something"), "offer": ("\U0001f916", "A helper on GitHub", "offers the update"), "check": ("\U0001f9ea", "All checks", "run on it"), "agent": ("\U0001f9e9", "Your agent", "knows it")}
+LEADS = {"players": ("\U0001f465", "Your players", "speak, walk, fight"), "module": ("\U0001f4dc", "The module", "writes down, carries out"), "agent": ("\U0001f9d9", "Your agent", "decides")}
 SERVER = {"line": ("\u25b6\ufe0f", "The start line", "wins over all"), "file": ("\u2699\ufe0f", "settings.tml", "what you wrote"), "game": ("\U0001f3f0", "The game", "what it comes with")}
 NWGUARD = {"one": ("\U0001f44b", "The usual part", "says Welcome"), "ask": ("\u2753", "Is NWNX there?", "and the plugin"), "call": ("\U0001f427", "The NWNX call", "a new name"), "on": ("\u2705", "Goes on", "without it")}
 
@@ -430,6 +431,11 @@ CHARTS = {
     "nwnx_folder": (NWFOLDER, 'A sentence such as run my module goes to nwnx_server, which reads the module and prepares a folder for a server; on Linux it starts after your yes', {
                     "": ((830, 160), {"say": (110, 80, 150, 92), "tool": (315, 80, 150, 92), "folder": (520, 80, 150, 92), "start": (725, 80, 150, 92)}, [("say.r", "tool.l", "", "over"), ("tool.r", "folder.l", "", "over"), ("folder.r", "start.l", "", "over")]),
                     "tall": ((360, 540), {"say": (180, 62, 170, 92), "tool": (180, 200, 170, 92), "folder": (180, 338, 170, 92), "start": (180, 476, 170, 92)}, [("say.b", "tool.t", "", "right"), ("tool.b", "folder.t", "", "right"), ("folder.b", "start.t", "", "right")])}),
+    "dungeon_master": (LEADS, "The module writes down what your players say and do. Your agent reads it, decides, and gives an order. The module carries it out, and your players see it", {
+                    "": ((830, 160), {"players": (110, 80, 170, 92), "module": (415, 80, 190, 92), "agent": (720, 80, 170, 92)}, [
+                        ("players.r-16", "module.l-16", "words", "over"), ("module.r-16", "agent.l-16", "news", "over"), ("agent.l+16", "module.r+16", "orders", "under"), ("module.l+16", "players.r+16", "deeds", "under")]),
+                    "tall": ((360, 402), {"players": (180, 62, 190, 92), "module": (180, 200, 190, 92), "agent": (180, 338, 190, 92)}, [
+                        ("players.b-30", "module.t-30", "words", "left"), ("module.b-30", "agent.t-30", "news", "left"), ("agent.t+30", "module.b+30", "orders", "right"), ("module.t+30", "players.b+30", "deeds", "right")])}),
     "server": (SERVER, "What stands in the line that starts the server counts first. If it says nothing, the file settings.tml counts, and if that says nothing, what the game comes with", {
                     "": ((830, 160), {"line": (110, 80, 170, 92), "file": (415, 80, 170, 92), "game": (720, 80, 170, 92)}, [("line.r", "file.l", "else", "over"), ("file.r", "game.l", "else", "over")]),
                     "tall": ((360, 402), {"line": (180, 62, 190, 92), "file": (180, 200, 190, 92), "game": (180, 338, 190, 92)}, [("line.b", "file.t", "else", "right"), ("file.b", "game.t", "else", "right")])}),

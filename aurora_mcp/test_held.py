@@ -388,7 +388,7 @@ class Sorted(unittest.TestCase):
         self.assertEqual((BY_HAND | THEMSELVES | held.EACH | held.FREE) - engine - held.STILL, set())
         self.assertEqual({name for name in BY_HAND | THEMSELVES if aurora_mcp.may_be_step(name) or name in free}, set())
         asks = {name for name, one in library.items() if not (one.looks is True or one.beside or aurora_mcp.may_be_step(name))}
-        self.assertEqual(asks, {"nwnx_server", "lead_server", "find_sounds", "find_textures", "sharpen_textures"} & set(library))
+        self.assertEqual(asks, {"nwnx_server", "find_sounds", "find_textures", "sharpen_textures"} & set(library))
 
 
 class Held(base.WithToolset):

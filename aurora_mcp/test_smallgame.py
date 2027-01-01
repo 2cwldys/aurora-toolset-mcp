@@ -405,7 +405,7 @@ NUMBERS = ("VFX_DUR_GLOW_LIGHT_BLUE=408 EVENT_SCRIPT_PLACEABLE_ON_CLOSED=9000 EV
            "ACTION_FOLLOW=35 ALIGNMENT_CHAOTIC=3 ALIGNMENT_EVIL=5 ALIGNMENT_GOOD=4 ALIGNMENT_LAWFUL=2 BASE_ITEM_TORCH=15 CLASS_TYPE_INVALID=255 CREATURE_TYPE_IS_ALIVE=4 "
            "EVENT_SCRIPT_CREATURE_ON_DAMAGED=5004 EVENT_SCRIPT_CREATURE_ON_DEATH=5010 EVENT_SCRIPT_CREATURE_ON_DIALOGUE=5007 EVENT_SCRIPT_CREATURE_ON_DISTURBED=5005 "
            "EVENT_SCRIPT_PLACEABLE_ON_OPEN=9008 EVENT_SCRIPT_CREATURE_ON_END_COMBATROUND=5006 EVENT_SCRIPT_CREATURE_ON_HEARTBEAT=5000 EVENT_SCRIPT_CREATURE_ON_MELEE_ATTACKED=5003 EVENT_SCRIPT_CREATURE_ON_NOTICE=5001 "
-           "EVENT_SCRIPT_CREATURE_ON_SPELLCASTAT=5002 GENDER_MALE=0 INVENTORY_DISTURB_TYPE_ADDED=0 INVENTORY_SLOT_RIGHTHAND=4 OBJECT_TYPE_ITEM=2 TALKVOLUME_SILENT_TALK=3 WEATHER_RAIN=1 "
+           "EVENT_SCRIPT_CREATURE_ON_SPELLCASTAT=5002 GENDER_MALE=0 INVENTORY_DISTURB_TYPE_ADDED=0 INVENTORY_SLOT_RIGHTHAND=4 OBJECT_TYPE_ITEM=2 TALKVOLUME_SILENT_TALK=3 WEATHER_RAIN=1 WEATHER_CLEAR=0 "
            "WEATHER_SNOW=2 OBJECT_TYPE_ALL=32767 "
            "BASE_ITEM_GREATAXE=18 BASE_ITEM_GREATSWORD=13 BASE_ITEM_HALBERD=10 BASE_ITEM_HEAVYFLAIL=35 BASE_ITEM_QUARTERSTAFF=50 BASE_ITEM_SCYTHE=55 BASE_ITEM_SHORTSPEAR=58 BASE_ITEM_TRIDENT=95 VOICE_CHAT_GATTACK1=11 "
            "ACTION_INVALID=65535 CREATURE_TYPE_REPUTATION=3 EVENT_SCRIPT_TRIGGER_ON_HEARTBEAT=7000 EVENT_SCRIPT_TRIGGER_ON_OBJECT_ENTER=7001 OBJECT_TYPE_ENCOUNTER=256 OBJECT_TYPE_TRIGGER=4 REPUTATION_TYPE_ENEMY=1 "
@@ -418,7 +418,9 @@ NUMBERS = ("VFX_DUR_GLOW_LIGHT_BLUE=408 EVENT_SCRIPT_PLACEABLE_ON_CLOSED=9000 EV
            "EVENT_SCRIPT_PLACEABLE_ON_SPELLCASTAT=9009 SPELL_RAISE_DEAD=142 SPELL_RESURRECTION=153 VFX_DUR_CUTSCENE_INVISIBILITY=355 VFX_IMP_RAISE_DEAD=90 "
            "ABILITY_CONSTITUTION=2 ABILITY_DEXTERITY=1 ABILITY_INTELLIGENCE=3 ABILITY_STRENGTH=0 ABILITY_WISDOM=4 ALIGNMENT_NEUTRAL=1 VFX_FNF_FIREBALL=22 VFX_FNF_LOS_EVIL_10=185 VFX_FNF_SCREEN_SHAKE=286 "
            "VFX_FNF_STRIKE_HOLY=184 VFX_FNF_SUMMON_MONSTER_1=33 VFX_IMP_HEALING_M=68 VFX_IMP_LIGHTNING_M=74 VFX_IMP_MAGBLUE=76 "
-           "EVENT_SCRIPT_MODULE_ON_PLAYER_CANCEL_CUTSCENE=3014 SCREEN_ANCHOR_BOTTOM_LEFT=2 STANDARD_FACTION_COMMONER=1")
+           "EVENT_SCRIPT_MODULE_ON_PLAYER_CANCEL_CUTSCENE=3014 SCREEN_ANCHOR_BOTTOM_LEFT=2 STANDARD_FACTION_COMMONER=1 "
+           "ANIMATION_PLACEABLE_CLOSE=203 ANIMATION_PLACEABLE_OPEN=202 EFFECT_TYPE_CUTSCENEIMMOBILIZE=84 EVENT_SCRIPT_MODULE_ON_HEARTBEAT=3000 EVENT_SCRIPT_MODULE_ON_PLAYER_CHAT=3017 OBJECT_TYPE_AREA_OF_EFFECT=16 "
+           "STANDARD_FACTION_DEFENDER=3 TALKVOLUME_PARTY=5 TALKVOLUME_SHOUT=2 TALKVOLUME_SILENT_SHOUT=4 TALKVOLUME_WHISPER=1 VFX_IMP_HEALING_L=67")
 
 CHAIR = """// Whoever uses this chair sits down on it
 void main()
@@ -437,7 +439,8 @@ LATER = [("void", "SetTransitionTarget(object,object) SetWeather(object,int)"), 
          ("object", 'CopyObject(object,location,object=OBJECT_INVALID,string="",int=FALSE) GetLastPCToCancelCutscene()'), ("effect", "EffectCutsceneGhost() EffectEthereal()"), ("int", "GetPlayerDeviceProperty(object,string)"), ("float", "VectorMagnitude(vector)"),
          ("void", "SetIsDestroyable(int,int=TRUE,int=FALSE,object=OBJECT_SELF)"), ("int", "GetDamageDealtByType(int) GetAppearanceType(object)"), ("location", "GetItemActivatedTargetLocation()"),
          ("void", "ActionGiveItem(object,object) SetLockKeyRequired(object,int=TRUE)"), ("int", "GetIsPossessedFamiliar(object) GetLockKeyRequired(object)"),
-         ("void", "SetLocalFloat(object,string,float)")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
+         ("void", "SetLocalFloat(object,string,float)"), ("void", "ActionWait(float) PrintString(string) SqlResetQuery(sqlquery,int=FALSE)"), ("object", "GetLastHostileActor(object=OBJECT_SELF)"),
+         ("int", "GetIsOpen(object) GetIsResting(object=OBJECT_SELF) GetIsTrapped(object) GetLocked(object) GetPCChatVolume() GetTrapBaseType(object) GetUseableFlag(object=OBJECT_SELF) GetIsAreaInterior(object=OBJECT_INVALID)"), ("void", "ClearPersonalReputation(object,object=OBJECT_SELF) SetIsTemporaryNeutral(object,object=OBJECT_SELF,int=FALSE,float=180.0)")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
 
 
 def functions():
@@ -830,7 +833,7 @@ class Small(unittest.TestCase):
         """Whoever writes a script that calls something new adds the function above, or no kept result with that script can be made on GitHub"""
         every = [*Path(paper.__file__).parent.glob("libraries/**/*.nss")]
         shared = {path.name: path.read_bytes() for path in every if path.stem.endswith("_inc")}  # what several scripts of a library have in common: it does nothing by itself, and those that name it are compiled with it
-        ours = [path for path in every if path.name not in shared]
+        ours = [path for path in every if path.name not in shared and path.stem not in ("au_dm", "au_dm_sql")]  # those two are parts of one script, and test_dmlive compiles it with what lies between them
         self.assertGreater(len(ours), 3)
         self.assertFalse([name for name in shared if not any(f'#include "{name[:-4]}"' in path.read_text("cp1252") for path in ours)])
         with paper.opened(world().with_files(shared)) as module:

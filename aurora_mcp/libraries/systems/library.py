@@ -63,7 +63,7 @@ def make_system(what: str) -> str:
     banker in the castle", "take the bank away". Travel: "travel stones in Millbrook, the Old Mill and the Bridge", then "each journey costs 50 gold", "no stone in the Bridge any more". Undead: "undead
     rise again after ten seconds, unless holy damage or a stake ends them", then "vampires rise in their coffins", "skeletons stay dead", "undead rise only in the Old Crypt", "undead stay dead again". Chests: "a chest beside the innkeeper in which each player finds their own things again", then "it holds 60 things",
     "everybody shares it", "another personal chest in Millbrook", "take the personal chest away". Crystals: "a crystal of return that remembers a spot and leads players back to it", then "it breaks after three journeys", "friends come along",
-    "not in the Old Crypt", "take the crystals away"."""
+    "not in the Old Crypt", "take the crystals away". You as Dungeon Master: "an agent can be the Dungeon Master of this module", then lead_server, "take the dungeon master away"."""
     work, haks = bench.jobs(), tuple(bench.module_haks())
     module = questing.opened(work, haks)
     if other := next((one for one in shared.SYSTEMS if one.about(module, what)), None):
