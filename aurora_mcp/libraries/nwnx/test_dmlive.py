@@ -347,9 +347,38 @@ class Led(unittest.TestCase):
         self.play("play: wait 6 seconds")
         with mock.patch.dict(enacting.USUAL, GetIsInCombat=1, GetIsEnemy=1):
             self.assertIn("2. done: Wolf attacks Ana", self.lead("let a wolf attack Ana"))
-            self.assertIn("1. done: 3 stop fighting", self.lead("stop the fight"))
-        for line in ("You become neutral to Wolf", "Wolf becomes neutral to you", "Ana becomes neutral to Wolf", "Wolf becomes neutral to Ana"):
-            self.assertIn(line, self.seen[-1])
+            self.assertIn("1. done: they stop, and are neutral to each other: PLAYER, Ana, Wolf. Whom you brought in keeps the peace until you let them attack", self.lead("stop the fight"))
+            first = self.seen[-1]
+            self.assertIn("- Wolf still fights, though you stopped it", self.lead("listen"))  # what the stand-in of the game says to all questions
+        for line in ("You become neutral to Wolf", "Wolf becomes neutral to you", "Ana becomes neutral to Wolf", "Wolf becomes neutral to Ana", "Wolf changes to the faction"):
+            self.assertIn(line, first)
+        self.lead("the wolf attacks Ana")
+        self.assertIn("Wolf changes to the faction", self.seen[-1])  # and is hostile again
+        with mock.patch.dict(enacting.USUAL, GetIsInCombat=1, GetIsEnemy=1):
+            said = self.lead("stop the fight, then the wolf attacks Ana, then listen for 30 seconds")
+        self.assertNotIn("still fights", said)  # the new order ends the peace
+
+    def test_people_of_the_module_who_die_are_told_too(self):
+        """Wilma fell on the real server, and only the deaths of whoever was brought in were told"""
+        self.play("play: wait 6 seconds")
+        self.lead("let a wolf attack Ana")
+        self.play("play on: kill Ana, wait 6 seconds")
+        self.assertIn("- Ana (ANA) is dead", self.lead("listen"))
+        self.assertNotIn("is dead", self.lead("listen for 20 seconds"))  # once
+
+    def test_those_who_stand_there_are_taken_before_others_come(self):
+        """On a real server three more goblins came, though three stood beside her"""
+        self.play("play: wait 6 seconds")
+        self.lead("spawn two wolves by Ana")
+        brought = lambda: sum(verb == "spawn" for verb, *_ in self.rows())
+        said = self.lead("listen for 1 second, then let two wolves attack Ana, then make them friendly")
+        self.assertRegex(said, r"(?s)Wolf: 2 stood there already, so nobody new was brought in\n1\. done: Wolf attacks Ana\n2\. done: Wolf attacks Ana\n3\. done: Wolf is friendly now\n4\. ")
+        self.assertEqual(brought(), 2)
+        self.assertEqual({row[0] for row in self.rows("actor_tag") if row[0].startswith("RGX")}, {"RGX_SPAWN_1", "RGX_SPAWN_2"})
+        self.assertIn("3. done: Wolf is there", self.lead("let three wolves attack Ana"))
+        self.assertEqual(brought(), 5)
+        with mock.patch.dict(enacting.USUAL, GetIsInCombat=1):  # all of them fight
+            self.assertIn("1. done: Wolf is there", self.lead("let a wolf attack Ana"))
 
     def test_what_was_given_can_be_taken(self):
         self.play("play: wait 6 seconds")
@@ -442,7 +471,7 @@ class Offline(unittest.TestCase):
         """Without a module that runs, what only its script can do is no order for the other way"""
         self.assertEqual({*dmseat.OURS} - {"speak"}, {name for name in re.findall(r'"(au_\w+)"', Path(dmwords.__file__).read_text("utf-8"))})
         script = (dmlaid.SCRIPTS / "au_dm.nss").read_text("utf-8")
-        self.assertEqual({*re.findall(r'sAction == "(au_\w+)"', script)}, {*dmseat.OURS} - {"speak", "au_listen"} | {"au_say", "au_freeze"})  # these two are said as those of nwn-dm-mcp, see dmlive.row_of
+        self.assertEqual({*re.findall(r'sAction == "(au_\w+)"', script)}, {*dmseat.OURS} - {"speak", "au_listen"} | {"au_say", "au_freeze", "au_spare"})  # two are said as those of nwn-dm-mcp, see dmlive.row_of, and dmlive.spared asks the third
         self.assertTrue(shelf.SHELF and importlib.util.find_spec("dmlaid"))
 
 

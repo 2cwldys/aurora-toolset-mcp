@@ -183,8 +183,8 @@ def heard(words, tags, creatures, items, areas=None, live=False):
         """An area itself, or somebody or something: then the area around them is meant"""
         return fitting(name, areas or {}) or the(name, "person, thing or area")
 
-    def brought(kinds, where):
-        """Spawns them -> [those who are new]. where: None if that place is unknown, and that was told"""
+    def brought(kinds, where, spare=False):
+        """Spawns them -> [those who are new]. where: None if that place is unknown, and that was told. spare: not if so many stand there already and do nothing, see dmlive.spared"""
         if (all_of := sum(many for many, _ in kinds)) > MOST:
             left.append(f"{all_of} at once are too many: at most {MOST}")
             return []
@@ -194,7 +194,7 @@ def heard(words, tags, creatures, items, areas=None, live=False):
                 for _ in range(many):
                     new.append(Fresh(code))
                     new[-1].order = len(out)
-                    out.append(("dm_spawn", {"resref": code, **({"actor_tag": where} if where else {})}))
+                    out.append(("dm_spawn", {"resref": code, **({"actor_tag": where} if where else {}), **({"spare": True} if spare else {})}))
                 if live:
                     tags[next((name for name, its in creatures.items() if its == code), code)] = new[-many:]
         if live and new:
@@ -306,9 +306,9 @@ def heard(words, tags, creatures, items, areas=None, live=False):
         elif (hit := ATTACK.match(clean)) or FOLLOW.match(clean) or WALK.match(clean):
             how = "attack" if hit else "follow" if (hit := FOLLOW.match(clean)) else "move"
             hit = hit or WALK.match(clean)
-            if live and how == "attack" and NEW.match(hit["who"]) and all(fitting(what, creatures) for _, what in several(hit["who"], creatures)):  # they are not there yet
+            if live and how == "attack" and NEW.match(hit["who"]) and all(fitting(what, creatures) for _, what in several(hit["who"], creatures)):  # they come, if they are not there yet
                 if to := the(hit["to"], "person"):
-                    out += [("au_go", {"actor_tag": one, "target_tag": to, "param": how}) for one in brought(several(hit["who"], creatures), to)]
+                    out += [("au_go", {"actor_tag": one, "target_tag": to, "param": how}) for one in brought(several(hit["who"], creatures), to, spare=True)]
                 continue
             who = those(hit["who"], "person")
             to = place(hit["to"]) if how == "move" else the(hit["to"], "person")
