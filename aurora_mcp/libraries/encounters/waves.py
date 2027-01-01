@@ -14,6 +14,7 @@ import grading
 import lairs
 import naming
 import rising
+import stolen
 import walk
 import whole
 import yardstick
@@ -26,9 +27,10 @@ SAME = 10.0     # meters: what is said of an ambush so near is about that one
 ASKS = re.compile(r"^\W*(?:(?:please|can\s+you|tell\s+me|show\s+me)\s+)*(?:which|what|list|show|where|how\s+many|are\s+there|is\s+there|do\s+we\s+have|have\s+we)\b", re.I)
 ANOTHER = re.compile(r"\b(?:another|a\s+(?:second|third|further|new)|one\s+more)\s+(?:(?:[\w'-]+\s+){0,2}?(?:ambush|encounter|nest|spawner|trap)|one\b)", re.I)
 ALL = re.compile(r"\b(?:all|every|each|both)\b|\b(?:ambushes|encounters)\b", re.I)
-EVENTS = {"used": ("OnUsed", "uses"), "opened": ("OnOpen", "opens"), "taken": ("OnInvDisturbed", "takes something out of"), "broken": ("OnDeath", "destroys")}
+EVENTS = {"used": ("OnUsed", "uses"), "opened": ("OnOpen", "opens"), "taken": ("OnInvDisturbed", "takes"), "broken": ("OnDeath", "destroys")}
 NEXT = " | "    # between the sentences about one ambush, in its variable AU_SAID
 HOLDS = ("Encounter List", "TriggerList", "WaypointList")
+STONE = re.compile(r"armou?r", re.I)  # everything else that comes to life is made of stone
 WAS = "AU_AMBUSH_WAS"  # on a thing that had to be usable or destroyable for an ambush: "Static=1 Plot=1 Useable=0", as it was before
 
 
@@ -42,6 +44,7 @@ class Site(NamedTuple):
     rooms: dict      # {number: its tiles} of a house or a cave
     room: object     # room(blueprint): how many meters from others somebody of that kind needs
     folk: foes.Folk
+    own: dict = None  # the blueprints that it makes, {name: bytes}
 
 
 class Old(NamedTuple):
@@ -90,7 +93,7 @@ def taken_away(root, old):
             if not left:
                 for field, _ in EVENTS.values():
                     taken_out(one, field, SCRIPT)
-            with_variables(one, {"AU_RINGS": " ".join(left) or None} | ({} if left else {"AU_RINGS_NEXT": None}))
+            with_variables(one, {"AU_RINGS": " ".join(left) or None} | ({} if left else {"AU_RINGS_NEXT": None, "AU_TAKEN": None, "AU_BARE": None}))
             freed.append(yardstick.name_of(one))
     return freed
 
@@ -106,7 +109,7 @@ def needs(root, thing, **fields):
 
 def given_back(root):
     """What no ambush needs any more is as it was before"""
-    until = {str(variables_of(one).get("AU_UNTIL", "")) for one in root.get("TriggerList") or ()}
+    until = {str(value).split(" ")[0] for one in root.get("TriggerList") or () for name, value in variables_of(one).items() if name == "AU_UNTIL" or name.startswith("AU_STOOD_")}
     for one in things_of(root):
         own = variables_of(one)
         if WAS in own and not own.get("AU_RINGS") and str(one.get("Tag")) not in until:
@@ -177,7 +180,7 @@ def listed(root, title):
 def plain(said, bands):
     """Whether encounters of the game can do all of it"""
     more = said.only or said.until or said.every or said.again == -1 or 0 < said.most < sum(band.many for band in bands)
-    return not more and not any(band.group.when or band.group.says for band in bands) and all(foe.fights for band in bands for foe, _ in band.some)
+    return not more and not any(band.group.when or band.group.says or band.group.stood for band in bands) and all(foe.fights for band in bands for foe, _ in band.some)
 
 
 def put(entry, x, y, z):
@@ -244,8 +247,8 @@ def as_trigger(site, number, words, said, bands, strip, dens):
     told, tags = [], {}
     for n, (where, den) in enumerate(dens.items()):
         tags[where] = f"{TAG}{number}_{chr(65 + n)}"
-        for spot in den.spots:
-            added(site.root, "WaypointList", waypoint(tags[where], f"Ambush {number}: here they appear", *spot))
+        for at in den.spots:
+            added(site.root, "WaypointList", waypoint(tags[where], f"Ambush {number}: here they appear", *at))
     rows = {"AU_SAID": words, "AU_MADE": 1, "AU_GROUPS": len(bands), "AU_MOST": said.most, "AU_EVERY": said.every, "AU_AGAIN": said.again or 0, "AU_ONLY": said.only,
             yardstick.CALLS: round(foes.strength(bands, said.most if said.every else 0), 1) or 0.1}
     if said.until:
@@ -256,12 +259,20 @@ def as_trigger(site, number, words, said, bands, strip, dens):
         group = band.group
         when = {"after": f"after {group.seconds}", "used": "rung", "taken": "rung", "broken": "rung"}.get(group.when, group.when)
         if when == "rung":
-            told += rings(site.root, named(site, group.what, strip)[0], group.when, f"{TAG}{number}", n)
+            told += rings(site.root, (thing := named(site, group.what, strip)[0]), group.when, f"{TAG}{number}", n)
+            if group.when == "taken" and site.own is not None:
+                told += taken(site, thing)
         elif when == "dies":
             who = named(site, group.what, strip)[0]
             when = f"dies {who['Tag']}"
             if (many := sum(str(one.get("Tag")) == str(who["Tag"]) for one in things_of(site.root))) > 1:
                 told.append(f"{many} there have the tag {who['Tag']}: all of them have to be dead.")
+        if group.stood:
+            things = standing(site, group, strip)
+            for thing in things:
+                if int(thing.get("Static", 0)):
+                    needs(site.root, thing, Static=0)
+            rows[f"AU_STOOD_{n}"] = f"{things[0]['Tag']}{'' if STONE.search(group.stood) else ' stone'}"
         rows |= {f"AU_WHO_{n}": " ".join(f"{foe.code}*{many}" for foe, many in band.some), f"AU_FROM_{n}": tags[group.where.lower()], f"AU_WHEN_{n}": when, f"AU_SAYS_{n}": group.says}
     added(site.root, "TriggerList", trigger(number, strip, {name: value for name, value in rows.items() if value}))
     return told
@@ -281,6 +292,31 @@ def named(site, name, strip):
     return sorted(those, key=lambda one: math.dist(spot(one), (strip.x, strip.y)))
 
 
+def names_of(stood):
+    """What a thing that comes to life may be called in the area: "the statues of knights" -> "the statue of a knight", "the knight statue", "the statue" """
+    what, of, whom = stood.partition(" of ")
+    what, whom = naming.singular(what), naming.singular(re.sub(r"^(?:an?|the)\s+", "", whom))
+    if of and not STONE.search(whom):
+        return f"{what} of {yardstick.an(whom)}", f"the {whom} {what.split()[-1]}", what
+    if hit := re.match(r"(?:the\s+)?(?:stone|marble|bronze|granite|petrified)\s+(?P<whom>.+)", what + of + whom, re.I):  # "the stone dragon" is a statue of one
+        return what + of + whom, f"the statue of {yardstick.an(hit['whom'])}", f"the {hit['whom']} statue"
+    return stood, what + of + whom
+
+
+def standing(site, group, strip):
+    """The things that come to life, as many as were said. "The statues" are all there are"""
+    for n, name in enumerate(every := names_of(group.stood), 1):
+        try:
+            things = named(site, name, strip)
+            break
+        except (ValueError, LookupError):
+            if n == len(every):
+                raise
+    same = [thing for thing in things if str(thing.get("Tag")) == str(things[0].get("Tag"))]  # the script knows them by their tag
+    several = naming.singular(head := group.stood.split(" of ")[0]) != head or STONE.search(group.stood) and re.search(r"\bsuits\b", head, re.I)
+    return same[:group.many or (len(same) if several else 1)]
+
+
 def spot(entry):
     return float(entry.get("XPosition", entry.get("X", 0))), float(entry.get("YPosition", entry.get("Y", 0)))
 
@@ -296,9 +332,14 @@ def breakable(root, thing, tag):
     return told
 
 
+def a_door(thing):
+    """A placeable has OnClick as well: altars and levers waited for OnOpen, which the game never calls for what has no lid, and nobody ever came"""
+    return "LinkedTo" in thing
+
+
 def rings(root, thing, how, tag, n):
     """Whoever uses a thing calls a group. The script that stood there before runs first -> [what has to be told]"""
-    if how == "used" and ("OnClick" in thing or int(thing.get("HasInventory", 0))):  # a door, or a chest
+    if how == "used" and (a_door(thing) or int(thing.get("HasInventory", 0))):  # or a chest
         how = "opened"
     if how == "taken" and not int(thing.get("HasInventory", 0)):
         how = "used"
@@ -311,11 +352,22 @@ def rings(root, thing, how, tag, n):
     return []
 
 
+def taken(site, thing):
+    """Whoever takes the crown has it -> [what has to be told]"""
+    if int(thing.get("HasInventory", 0)) or a_door(thing) or not (its := stolen.item(thing, site.folk.kind.yard)):
+        return []
+    code, data, name, left = its
+    if f"{code}.uti" not in site.files:  # one that is there may have been given its magic
+        site.own[f"{code}.uti"] = data
+    with_variables(thing, {"AU_TAKEN": code, "AU_BARE": int(left)})
+    return [f"Whoever takes it has {yardstick.an(name.lower())} in the pack (blueprint {code}, worth {stolen.WORTH} gold, no magic yet: set_properties or edit_blueprint), and {'its pedestal is empty' if left else 'it is gone from there'}."]
+
+
 # ---- from the sentence to all that ------------------------------------------------------------------------------
 def places(said, lairs_):
     """The strip that somebody walks into: where they said, else at what it is about"""
     if not said.place:
-        about = [said.until, *(group.what for group in said.groups), *(thing for group in said.groups if (thing := ambushes.apart(group.where)[0]) and not re.search(r"\bsides\b", thing))]
+        about = [said.until, *(group.what for group in said.groups), *(group.stood for group in said.groups), *(thing for group in said.groups if (thing := ambushes.apart(group.where)[0]) and not re.search(r"\bsides\b", thing))]
         for one in filter(None, about):
             name = lairs.LEAD.match(one)["name"]
             try:
@@ -345,10 +397,14 @@ def several(site, said, strip):
     return out
 
 
-def dens_of(said, bands, lairs_, strip, room):
+def dens_of(said, bands, lairs_, strip, room, site):
     """{where: lairs.Den}. Those who come one after the other appear at the same spots"""
     out, taken = {}, []
-    for where in dict.fromkeys(band.group.where.lower() for band in bands):
+    for band in bands:
+        if band.group.stood:
+            spots = tuple((*spot(thing), float(thing.get("Z", 0)), float(thing.get("Bearing", 0)) - math.pi / 2) for thing in standing(site, band.group, strip))
+            out[band.group.where.lower()] = lairs.Den(spots, False, f"where {band.group.stood} {'stood' if len(spots) > 1 else 'stands'}, {math.dist(spots[0][:2], (strip.x, strip.y)):.0f} m away", len(spots))
+    for where in dict.fromkeys(band.group.where.lower() for band in bands if not band.group.stood):
         here = [band for band in bands if band.group.where.lower() == where]
         most = max(sum(bands[n].many for n in heap if bands[n] in here) for heap in foes.at_once([band.group for band in bands]))
         out[where] = lairs_.dens(strip, min(most, SPOTS), next(band.group.where for band in here), max(room(foe.code) for band in here for foe, _ in band.some), taken)
@@ -433,9 +489,11 @@ def made(site, words):
             raise ValueError(f"There is no ambush in {site.title} yet that this could be about. Say who comes and where: \"an ambush at the bridge: four bandits, two archers behind the rocks\". Nothing was changed.")
         said = said._replace(groups=(ambushes.Group(),))  # whoever fights there already
     strip = places(said, lairs_)
+    said = said._replace(groups=tuple(group._replace(many=len(standing(site, group, strip)), where=f"as {group.stood}") if group.stood else group._replace(where=f"out of {group.what}") if not group.where and group.when in ("used", "broken") and ambushes.SOURCE.search(group.what) else group for group in said.groups))
     if fresh and not said.place and there and min(math.dist(one.spot, (strip.x, strip.y)) for one in there.values()) < lairs.ALONE:  # two in one spot are one fight, and nobody has said that they want that
         strip = lairs_.elsewhere([one.spot for one in there.values()])
-    if instead := None if old or ANOTHER.search(words) else min((one for one in there.values() if math.dist(one.spot, (strip.x, strip.y)) <= SAME), key=lambda one: math.dist(one.spot, (strip.x, strip.y)), default=None):
+    signs = {group.what.lower() for group in said.groups if group.when in ("used", "taken", "broken")}  # who takes the crown doesn't open the coffin beside it: those are two
+    if instead := None if old or ANOTHER.search(words) or signs and all(group.when for group in said.groups) and not any(signs & {group.what.lower() for group in ambushes.all_of(one.said.split(NEXT)).groups} for one in there.values()) else min((one for one in there.values() if math.dist(one.spot, (strip.x, strip.y)) <= SAME), key=lambda one: math.dist(one.spot, (strip.x, strip.y)), default=None):
         old = instead
     if old:
         taken_away(site.root, old)
@@ -448,7 +506,7 @@ def made(site, words):
         said = said._replace(most=max(4, 2 * sum(band.many for band in bands)))
     if said.again == -1 and not said.only:
         said = said._replace(only="night")
-    dens = dens_of(said, bands, lairs_, strip, site.room)
+    dens = dens_of(said, bands, lairs_, strip, site.room, site)
     number = old.number if old else max(there, default=0) + 1
     simple = plain(said, bands)
     told += (as_encounters if simple else as_trigger)(site, number, NEXT.join(sentences), said, bands, strip, dens) or []
@@ -466,10 +524,13 @@ def span(seconds):
     return f"{seconds} seconds" if seconds < 120 else f"{seconds / 60:g} minutes" if seconds < 7200 else f"{seconds / 3600:g} hours"
 
 
+A_BOX = re.compile(r"\b(?:chests?|crates?|box(?:es)?|barrels?|coffins?|sarcophagus|urns?|sacks?|bags?|cabinets?|caskets?|coffers?)$", re.I)
+
+
 def when_of(group, n, before):
     how = EVENTS.get(group.when, ("", ""))[1]
     return {"": "at once" if not n else "with them", "dead": "when all before them are dead", "after": f"{span(group.seconds)} later", "dies": f"when {group.what} is dead",
-            "alarm": "when one of them fights" if n and before else "when enemies around there fight", "used": f"when somebody uses or opens {group.what}"}.get(group.when) or f"when somebody {how} {group.what}"
+            "alarm": "when one of them fights" if n and before else "when enemies around there fight", "used": f"when somebody uses or opens {group.what}"}.get(group.when) or f"when somebody {how}{' something out of' if group.when == 'taken' and A_BOX.search(group.what) else ''} {group.what}"
 
 
 def times(only):

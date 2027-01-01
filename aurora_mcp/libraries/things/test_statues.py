@@ -21,10 +21,10 @@ class Statues(base.WithToolset):
             self.addCleanup(one.stop)
 
     def test_whom_they_show(self):
-        for words, shape, title in (("a statue of a knight", "knight statue", "Statue Of A Knight"), ("a statue of the old king Harald", "king statue", "Statue Of The Old King Harald"), ("a queen statue", "queen statue", "Queen Statue"),
+        for words, shape, title in (("a statue of a knight", "knight statue", "Statue of a Knight"), ("a statue of the old king Harald", "king statue", "Statue of the Old King Harald"), ("a queen statue", "queen statue", "Queen Statue"),
                                     ("a sculpture of a sleeping maiden", "woman statue", None), ("a statue of a woman with a jug", "jug bearer", None), ("a statue of a girl carrying a water jug", "jug bearer", None),
                                     ("a stone angel", "angel statue", "Stone Angel"), ("two marble lions", "lion statue", None), ("a monument to the fallen soldiers", "knight statue", None),
-                                    ("a bronze horse", "horse statue", None), ("a statue of a horse", "horse statue", "Statue Of A Horse"), ("four stone dolphins", "dolphin statue", None), ("a statue of a unicorn with a horn", "unicorn statue", None),
+                                    ("a bronze horse", "horse statue", None), ("a statue of a horse", "horse statue", "Statue of a Horse"), ("four stone dolphins", "dolphin statue", None), ("a statue of a unicorn with a horn", "unicorn statue", None),
                                     ("a marble statue of a leaping dolphin", "dolphin statue", None), ("a stone unicorn", "unicorn statue", "Stone Unicorn")):
             with self.subTest(words):
                 wish = maker.understood(words)
@@ -46,14 +46,14 @@ class Statues(base.WithToolset):
 
     def test_what_they_do_there_is_no_word_for_them(self):
         """"A statue of an angel stands behind the throne" was a marble stand"""
-        for words, shape, title in (("a marble statue of an angel stands behind the throne", "angel statue", "Marble Statue Of An Angel"), ("two statues of old kings that stand at the wall", "king statue", "Old King Statue")):
+        for words, shape, title in (("a marble statue of an angel stands behind the throne", "angel statue", "Marble Statue of an Angel"), ("two statues of old kings that stand at the wall", "king statue", "Old King Statue")):
             wish = maker.understood(words)
             self.assertEqual((wish.shape, maker.title_of(wish)), (shape, title))
         self.assertEqual(maker.understood("a marble stand").shape, "pedestal")
 
     def test_nobody_else_is_one(self):
         """A living one is made by others, and one that no shape shows is sculpted"""
-        for words in ("a knight", "a lion", "a king", "a statue of a dragon", "a statue of a wizard", "a statue of a knight's horse", "a statue of the king's dog", "a bust of a king", "a horse", "a bronze horse shoe", "a statue of a horse and its rider", "a statue of a horse with a knight", "a statue of a horse tamer"):
+        for words in ("a knight", "a lion", "a king", "a statue of a wizard", "a statue of a knight's horse", "a statue of the king's dog", "a bust of a king", "a horse", "a bronze horse shoe", "a statue of a horse and its rider", "a statue of a horse with a knight", "a statue of a horse tamer"):
             with self.subTest(words), self.assertRaises(ValueError):
                 maker.understood(words)
 

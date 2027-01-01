@@ -1712,7 +1712,7 @@ class Tools(unittest.TestCase):
         self.assertEqual(sorted(named), ["Painting of a fish", "Portrait of Magda Vell", "Statue of a lion"])
 
     def test_whom_it_shows_is_no_furniture(self):
-        for words, names, roles in (("a picture of an old table, a bed", ["Picture of an old table"], ["painting", "bed"]), ("a statue of white marble and a suit of armour", [], ["statue", "statue"]),
+        for words, names, roles in (("a picture of an old table, a bed", ["Picture of an old table"], ["painting", "bed"]), ("a statue of white marble and a suit of armour", [], ["statue"]),
                                     ("a portrait of the king and his queen and a chest", ["Portrait of the king and his queen"], ["painting", "chest"]), ("two paintings and a chair", [], ["painting", "chair"]),
                                     ("a great statue of Saint Aldric, the healer", ["Statue of Saint Aldric"], ["great statue"])):
             self.assertEqual(([name for _, name in furniture.shown(words)], [ask.role for ask in furniture.asked(words)]), (names, roles), words)

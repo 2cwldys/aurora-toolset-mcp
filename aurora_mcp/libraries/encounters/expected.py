@@ -13,6 +13,10 @@ from demands import MISSING, THERE, WRONG, Demand
 
 SPEAKS = re.compile(r"\b(?:ambush(?:es|ed|ing)?|waylay(?:s|ing)?|waylaid|encounters?|spawn(?:s|ers?|ing)?|re-?spawn(?:s|ing)?|reinforcements?|waves?\s+of\s+(?!(?:heat|sound|light|water|the\s+sea)\b)[\w'-]+"
                     r"|until\s+(?:the|their|its|that)\s+[\w'-]+\s+(?:is|are|gets?)\s+(?:destroyed|burn(?:ed|t)|smashed|broken|gone))\b", re.I)
+# "A ghost wakes when somebody takes the crown": nobody said ambush, and nobody else knows what happens then
+WAKES = re.compile(rf"\b(?:{ambushes.ALIVE}|ris(?:es?|ing)|appears?|emerges?|(?:climb|burst|crawl|creep|step|jump|leap|break|com)(?:e?s)?\s+(?:out|forth|up)|materiali[sz]es?)\b", re.I)
+MONSTER = re.compile(r"\b(?:ghosts?|spirits?|specters?|spectres?|phantoms?|wraiths?|undead|skeletons?|zombies?|mumm(?:y|ies)|ghouls?|ghasts?|wights?|vampires?|lich(?:es)?|shadows?|golems?|gargoyles?|constructs?|guardians?|horrors?|elementals?|demons?|devils?|fiends?|imps?|dragons?|wyrmlings?"
+                     r"|spiders?|scorpions?|beetles?|snakes?|serpents?|rats?|bats?|wol(?:f|ves)|worgs?|bears?|trolls?|ogres?|giants?|goblins?|hobgoblins?|bugbears?|orcs?|kobolds?|gnolls?|minotaurs?|medusas?|harp(?:y|ies)|slimes?|oozes?|bandits?|robbers?|cultists?|assassins?|monsters?|beasts?|creatures?|enem(?:y|ies))\b", re.I)
 SAID = re.compile(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'(?:[^']|(?<=\w)'(?=\w))*'(?!\w)")  # a guard may well speak of an ambush
 NO = re.compile(r"\b(?:no|without(?:\s+any)?)\s+(?:[\w'-]+\s+)?$", re.I)
 WHERE = re.compile(r"\b(?:where|in\s+which|on\s+which|at\s+which)\s+", re.I)
@@ -72,7 +76,8 @@ def within(words, room):
 
 def in_full(words, before=""):
     """The same with the room that "in the second one" and "there" mean, or whose name stands before a colon. before: what was said before these words"""
-    if hit := OPENS_IT.search(words):  # "a chest, two ghouls ambush whoever opens it"
+    own = (it := ambushes.OPENS_IT.search(words)) and ambushes.NAMED_LAST.search(words[:it.start()])  # "a skeleton climbs out of a coffin when somebody opens it"
+    if not own and (hit := OPENS_IT.search(words)):  # "a chest, two ghouls ambush whoever opens it"
         things = sorted([*((a, b) for a, b, _ in furniture.spans(before.lower())), *(one.span() for one in CAN_BE_USED.finditer(before))])
         words = f"{words[:hit.end('does')]} the {' '.join(before[slice(*things[-1])].split()[-2:])}{words[hit.end():]}" if things else words
     colon = words.find(":") + 1
@@ -119,9 +124,33 @@ def goes_on(piece):
     return not said.place and bool(said.only or said.again is not None or said.every or said.most or said.until or said.level)
 
 
+SMALL = re.compile(r"\b(?:crowns?|gems?|jewels?|rub(?:y|ies)|diamonds?|emeralds?|sapphires?|pearls?|rings?|amulets?|orbs?|skulls?|idols?|chalices?|goblets?|cups?|grails?|books?|tomes?|swords?|daggers?|scepters?|sceptres?|masks?|eggs?|crystals?|hearts?|treasures?|relics?)$", re.I)  # nobody finds such a thing on the floor
+THEY = re.compile(rf"(?P<they>\b(?:they(?:\s+(?:all|both))?|all\s+of\s+them|both\s+of\s+them|it)\s+)(?={ambushes.ALIVE}\b)", re.I)
+THINGS = re.compile(rf"(?:\b(?P<many>{ambushes.N}|an?|the)\s+)?(?P<what>\b(?:[\w'-]+\s+)?(?:statues?|idols?|sculptures?|suits?\s+of\s+armou?r)(?:\s+of\s+(?:(?:an?|the)\s+)?[\w'-]+)?|\b(?:stone|marble|bronze|granite)\s+(?!(?:floors?|walls?|stairs?|tables?|bench(?:es)?|altars?|pillars?|columns?|steps|blocks?|bridges?)\b)[\w'-]+)", re.I)
+
+
+def on_a_sign(said):
+    """Whether something wakes because somebody does something to a thing: then it is a fight, although nobody called it so"""
+    return bool(said.groups) and any(group.when in ("used", "taken", "broken") for group in said.groups) and all(group.stood or MONSTER.search(group.who) for group in said.groups)
+
+
+def touched(wish, words, start, said):
+    """The things on which all of it depends, each one that was not named before: without them there is nothing to take"""
+    for what, makes in [*((group.what, True) for group in said.groups), *((group.stood, False) for group in said.groups)]:
+        name = what.split(" ", 1)[-1]
+        noun = name.split(" of ")[0].split()[-1] if what else ""
+        if noun and not re.search(rf"\b{re.escape(naming.singular(noun))}", wish[:start], re.I) and (at := words.lower().find(name.lower())) >= 0:
+            thing, many = words[at:at + len(name)], 1 if makes else max(1, sum(group.many for group in said.groups if group.stood == what), 2 * (naming.singular(noun) != noun))
+            asked = f"{many} {thing}" if many > 1 else yardstick.an(thing)
+            small = makes and SMALL.search(thing)
+            how, made = f'furnish(area="AREA", what="{asked}")', f'make_thing(what="{asked}{" on a pedestal" if small else ""}", area="AREA")'
+            yield Demand(thing, "thing", many, start=start + at, how=f"{made}\n{how}" if small or not furniture.spans(thing.lower()) else f"{how}\n{made}")
+
+
 def hears(wish, so_far=()):
     out, done = [], 0
-    for hit in SPEAKS.finditer(SAID.sub(lambda said: "_" * len(said[0]), wish)):
+    bare = SAID.sub(lambda said: "_" * len(said[0]), wish)
+    for hit in sorted([*SPEAKS.finditer(bare), *WAKES.finditer(bare)], key=lambda one: one.start()):
         if hit.start() < done:
             continue
         first = max(done, *(wish.rfind(sign, 0, hit.start()) + 1 for sign in ".;:!?\n,"))
@@ -138,11 +167,28 @@ def hears(wish, so_far=()):
             if more == comma.end() or not goes_on(wish[comma.end():more]):
                 break
             end = more
-        words, done = wish[start:end].rstrip(), end
+        words, before = wish[start:end].rstrip(), done
+        done = end
         try:
             said = ambushes.read(full := in_full(words, wish[:start]))
         except ValueError:  # a level of 900: the tool says so
             continue
+        if they := THEY.search(full) if hit.re is WAKES else None:  # "two suits of armor. They come to life when .."
+            if its := [*THINGS.finditer(wish[:start])]:
+                full = f"{full[:they.start()]}{its[-1]['many'] or 'the'} {its[-1]['what']} {full[they.end():]}"
+                said = ambushes.read(full)
+                if stone := re.match(r"(?:stone|marble|bronze|granite)\s", its[-1]["what"], re.I):  # "a stone dragon" was one that lives
+                    many, whom = ambushes.number(its[-1]["many"] or "") or 1, its[-1]["what"][stone.end():]
+                    out.append(Demand(its[-1][0], "thing", many, start=its[-1].start(), how=f'make_thing(what="{many} {stone[0].strip()} statues of {yardstick.an(naming.singular(whom))}", area="AREA")' if many > 1 else f'make_thing(what="a {stone[0].strip()} statue of {yardstick.an(whom)}", area="AREA")'))
+        elif hit.re is WAKES and (stood := next((group.stood for group in said.groups if group.stood and not group.many), "")) and (
+                its := next((one for one in reversed([*THINGS.finditer(wish[:start])]) if (ambushes.number(one["many"] or "") or 1) > 1 and one["what"].lower() == re.sub(r"^the\s+", "", stood, flags=re.I).lower()), None)):
+            full = re.sub(rf"\b(?:the\s+)?{re.escape(its['what'])}", f"the {its['many']} {its['what']}", full, count=1, flags=re.I)  # "a gallery with two suits of armor": six stood there already, and all of them woke
+            said = ambushes.read(full)
+        if hit.re is WAKES:
+            if not on_a_sign(said):
+                done = before
+                continue
+            out += touched(wish, words, start, said)
         about = ""
         if (does := re.search(r"\s(?:who|that)\s+(?:[\w'-]+\s+){0,2}$", wish[start:hit.start()])) and len(said.groups) == 1 and said.groups[0].many < 2:
             about = wish[start:start + does.start()].strip()

@@ -408,7 +408,7 @@ NUMBERS = ("VFX_DUR_GLOW_LIGHT_BLUE=408 EVENT_SCRIPT_PLACEABLE_ON_CLOSED=9000 EV
            "EVENT_SCRIPT_CREATURE_ON_SPELLCASTAT=5002 GENDER_MALE=0 INVENTORY_DISTURB_TYPE_ADDED=0 INVENTORY_SLOT_RIGHTHAND=4 OBJECT_TYPE_ITEM=2 TALKVOLUME_SILENT_TALK=3 WEATHER_RAIN=1 WEATHER_CLEAR=0 "
            "WEATHER_SNOW=2 OBJECT_TYPE_ALL=32767 "
            "BASE_ITEM_GREATAXE=18 BASE_ITEM_GREATSWORD=13 BASE_ITEM_HALBERD=10 BASE_ITEM_HEAVYFLAIL=35 BASE_ITEM_QUARTERSTAFF=50 BASE_ITEM_SCYTHE=55 BASE_ITEM_SHORTSPEAR=58 BASE_ITEM_TRIDENT=95 VOICE_CHAT_GATTACK1=11 "
-           "ACTION_INVALID=65535 CREATURE_TYPE_REPUTATION=3 EVENT_SCRIPT_TRIGGER_ON_HEARTBEAT=7000 EVENT_SCRIPT_TRIGGER_ON_OBJECT_ENTER=7001 OBJECT_TYPE_ENCOUNTER=256 OBJECT_TYPE_TRIGGER=4 REPUTATION_TYPE_ENEMY=1 "
+           "ACTION_INVALID=65535 ANIMATION_PLACEABLE_ACTIVATE=200 ANIMATION_PLACEABLE_DEACTIVATE=201 CREATURE_TYPE_REPUTATION=3 EVENT_SCRIPT_TRIGGER_ON_HEARTBEAT=7000 EVENT_SCRIPT_TRIGGER_ON_OBJECT_ENTER=7001 OBJECT_TYPE_ENCOUNTER=256 OBJECT_TYPE_TRIGGER=4 REPUTATION_TYPE_ENEMY=1 "
            "STANDARD_FACTION_HOSTILE=0 EVENT_SCRIPT_AREA_ON_ENTER=4002 EVENT_SCRIPT_AREA_ON_EXIT=4003 EVENT_SCRIPT_DOOR_ON_DEATH=10003 EVENT_SCRIPT_DOOR_ON_OPEN=10000 "
            "JSON_TYPE_NULL=0 JSON_TYPE_OBJECT=1 JSON_TYPE_STRING=3 JSON_TYPE_FLOAT=5 RESTYPE_JUI=2083 "
            "EVENT_SCRIPT_PLACEABLE_ON_DEATH=9002 EVENT_SCRIPT_PLACEABLE_ON_USED=9012 EVENT_SCRIPT_TRIGGER_ON_OBJECT_EXIT=7002 SCREEN_ANCHOR_CENTER=4 SCREEN_ANCHOR_TOP_LEFT=0 "
@@ -441,7 +441,8 @@ LATER = [("void", "SetTransitionTarget(object,object) SetWeather(object,int)"), 
          ("void", "ActionGiveItem(object,object) SetLockKeyRequired(object,int=TRUE)"), ("int", "GetIsPossessedFamiliar(object) GetLockKeyRequired(object)"),
          ("void", "SetLocalFloat(object,string,float)"), ("void", "ActionWait(float) PrintString(string) SqlResetQuery(sqlquery,int=FALSE)"), ("object", "GetLastHostileActor(object=OBJECT_SELF)"),
          ("int", "GetIsOpen(object) GetIsResting(object=OBJECT_SELF) GetIsTrapped(object) GetLocked(object) GetPCChatVolume() GetTrapBaseType(object) GetUseableFlag(object=OBJECT_SELF) GetIsAreaInterior(object=OBJECT_INVALID)"), ("void", "ClearPersonalReputation(object,object=OBJECT_SELF) SetIsTemporaryNeutral(object,object=OBJECT_SELF,int=FALSE,float=180.0)"),
-         ("void", "SetCurrentHitPoints(object,int) SetIsTemporaryFriend(object,object=OBJECT_SELF,int=FALSE,float=180.0)"), ("float", "VectorToAngle(vector)")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
+         ("void", "SetCurrentHitPoints(object,int) SetIsTemporaryFriend(object,object=OBJECT_SELF,int=FALSE,float=180.0)"), ("float", "VectorToAngle(vector)"),
+         ("void", "SetUseableFlag(object,int)")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
 
 
 def functions():

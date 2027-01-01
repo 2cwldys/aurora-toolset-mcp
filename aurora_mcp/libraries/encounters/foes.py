@@ -32,13 +32,14 @@ class Band(NamedTuple):
         return sum(many for _, many in self.some)
 
 
-# Words that are nobody's name -> what to look for: a folder of the palette (>), or words of a name
+# Words that are nobody's name -> what to look for: a folder of the palette (>), words of a name, or several names (|), of which the level decides
 FAMILIES = {"undead": ">Undead", "animal": ">Animals", "beast": ">Animals", "insect": ">Insects", "bug": ">Insects", "vermin": ">Insects", "demon": ">Fiendish", "devil": ">Fiendish", "fiend": ">Fiendish", "imp": ">Imps",
             "celestial": ">Celestial", "angel": ">Celestial", "elemental": ">Elementals", "giant": ">Giant", "dragon": ">Dragons", "construct": ">Constructs", "fey": ">Fey", "fairy": ">Fey", "bird": ">Birds", "cat": ">Feline",
             "lycanthrope": ">Shapechangers", "werebeast": ">Shapechangers", "shapeshifter": ">Shapechangers", "dog": ">Canine", "bear": ">Bear", "ogre": ">Ogres", "troll": ">Trolls", "beetle": ">Beetles", "spider": ">Spiders",
             "lizardman": "lizardfolk", "ratman": "wererat", "ghost": ">Wraith", "spirit": ">Wraith", "phantom": ">Wraith", "slime": "ooze", "snake": "cobra", "serpent": "cobra", "merfolk": "sahuagin", "merman": "sahuagin",
             "robber": "bandit", "thief": "bandit", "highwayman": "bandit", "brigand": "bandit", "outlaw": "bandit", "raider": "bandit", "marauder": "bandit", "mugger": "bandit", "thug": "bandit", "pirate": "bandit",
-            "criminal": "bandit", "rogue": "bandit", "cultist": "cult member", "fanatic": "cult member", "soldier": "guard", "watchman": "guard", "guardsman": "guard", "golem": "golem"}
+            "criminal": "bandit", "rogue": "bandit", "cultist": "cult member", "fanatic": "cult member", "soldier": "guard", "watchman": "guard", "guardsman": "guard", "golem": "golem",
+            **dict.fromkeys(("statue", "idol", "sculpture", "effigy"), "|gargoyle|stone golem"), **dict.fromkeys(("armor", "armour"), "|helmed horror|battle horror")}  # what has come to life
 PEOPLES = {"dark elf": "drow", "gray dwarf": "duergar", "grey dwarf": "duergar", "deep gnome": "svirfneblin", "fish man": "sahuagin", "wild animal": "animal"}
 ROLES = {"archer": r"archer|ranger|hunter", "bowman": "archer|ranger", "arrow": "archer|ranger", "crossbowman": "archer", "mage": "mage|wizard|sorcerer|shaman", "wizard": "wizard|mage|sorcerer", "sorcerer": "sorcerer|mage|wizard",
          "witch": "hag|mage|shaman", "cleric": "cleric|priest(?:ess)?|shaman|healer", "priest": "priest(?:ess)?|cleric|shaman", "shaman": "shaman|cleric|priest(?:ess)?", "healer": "healer|cleric|priest(?:ess)?|shaman",
@@ -137,6 +138,8 @@ class Folk:
         its = FAMILIES.get(words[-1], "")
         if not its:
             return []
+        if its.startswith("|"):
+            return [row for name in its[1:].split("|") for row in self.called(name.split()) if row["path"][-1].lower() == name]
         rows = self.folder(its[1:]) if its.startswith(">") else self.called(its.split())
         return [row for row in rows if set(words[:-1]) <= set(re.findall(r"[\w'-]+", row["path"][-1].lower()))]
 

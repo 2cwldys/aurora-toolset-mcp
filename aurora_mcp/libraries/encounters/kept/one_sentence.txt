@@ -3,11 +3,11 @@ world: test_foes.world
 call: new_area(name="Keep", tileset="Keep", rooms="three chambers in a row. Second chamber: four goblins ambush the party. Last chamber: a chest, two wolves ambush whoever opens it")
 also: shown first, and made after a yes
 shows: encounters make_encounter, life jobs.FINISHES, rooms shelf.PLANNERS
-accepted: after update 308, 2026-12-26, f8395d9f: the first one
 accepted: after update 308, 2026-12-26, 5143f0dc: the trigger of an ambush says how hard its fight is, so whoever measures the area counts it
 accepted: after update 321, 2026-12-26, 57c16ac1: Those of an encounter look to where the players walk in: the game counts the way of a spawn point from the north
 accepted: after update 464, 2026-12-27, 7205466c: the floor before a chest stays free, so the chest and the wheelbarrow of the last chamber changed places
 accepted: after update 681, 2026-12-30, 8ae4259b: a chamber is called Chamber in the plan, and no longer Floor after what lies on its ground
+accepted: after update 746, 2027-01-01, e0e4e4bb: a chest without an inventory, as that of the small test game is one, can't be opened: whoever uses it calls them. Altars and levers waited for an opening that never comes
 ---
 said 1
   - Made and saved: keep (Keep), Keep, 12 x 12 tiles
@@ -92,7 +92,7 @@ module
     placeable plc_box4: at 78.1 24.3, 11°
     placeable plc_box4: at 78.3 23.5, 11°
     placeable plc_box4: at 103.9 9.7, 263°
-    placeable plc_chest1: at 63.2 25.6, 0°, OnOpen au_ambush, Useable 1
+    placeable plc_chest1: at 63.2 25.6, 0°, OnUsed au_ambush, Useable 1
       VarTable: AU_AMBUSH_WAS "Static=1 Plot=0 Useable=0", AU_RINGS "AU_AMBUSH_2 1"
     placeable plc_chest1: at 104.6 15.5, 270°
     placeable plc_chstdrwrs: at 104.5 14.5, 270°

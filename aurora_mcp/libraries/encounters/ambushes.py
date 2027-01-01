@@ -18,6 +18,7 @@ class Group(NamedTuple):
     says: str = ""     # what the first of them calls
     boss: bool = False
     maybe: bool = False  # it was only a part of a sentence, "with arrows": if nobody is called so, it was about something else
+    stood: str = ""    # the thing that comes to life: "the statue". It is gone when they are there
 
 
 class Said(NamedTuple):
@@ -209,7 +210,8 @@ BOSS_LAST = re.compile(r"\b(?:final|last|end)[ -]?boss\b|\bboss\b.*\b(?:at|in)\s
 OF_THEM = re.compile(rf"(?:(?:and|but|with)\s+)?(?:(?P<n>{N})\s+of\s+(?:them|those|these)|the\s+(?:other\s+{N}|others?|rest|remaining(?:\s+(?:{N}|ones?))?)(?:\s+of\s+them)?)\b", re.I)
 MORE = re.compile(r"\b(?:reinforcements?|re-?enforcements?|back-?up|more\s+(?:of\s+(?:them|those|the\s+same)|enem(?:y|ies)|monsters?)|more|others?|another\s+(?:group|wave|one|few)|help|support|friends|(?:the\s+)?(?:rest|same)(?:\s+of\s+them)?|new\s+ones)\b", re.I)
 REINFORCED = re.compile(r"\b(?:re-?inforcements?|re-?enforcements?|back-?up|support|re-?inforces?)\b", re.I)
-VERBS = re.compile(r"\b(?:(?:who|that|which|they|it|he|she|only|also|always|just|then|all|will|would|should|shall|must|can|may|might|to|be|being|is|are|was|were|has|have|had|gets?|starts?|begins?|try|tries)\s+)*(?:comes?|coming|came|arriv(?:es?|ing|ed)|appear(?:s|ing|ed)?|attack(?:s|ing|ed)?|wait(?:s|ing|ed)?|hid(?:es?|ing|den)|lurk(?:s|ing)?|"
+ALIVE = r"(?:(?:com(?:es?|ing)|spring(?:s|ing)?)\s+(?:alive|(?:back\s+)?to\s+life)|wak(?:es?|ing)(?:\s+up)?|awak(?:es?|ens?|ening)|stir(?:s|ring)?|moves?)"
+VERBS = re.compile(rf"\b(?:(?:who|that|which|they|it|he|she|only|also|always|just|then|all|will|would|should|shall|must|can|may|might|to|be|being|is|are|was|were|has|have|had|gets?|starts?|begins?|try|tries)\s+)*(?:{ALIVE}|" r"comes?|coming|came|arriv(?:es?|ing|ed)|appear(?:s|ing|ed)?|attack(?:s|ing|ed)?|wait(?:s|ing|ed)?|hid(?:es?|ing|den)|lurk(?:s|ing)?|"
                    r"jump(?:s|ing)?|leap(?:s|ing)?|ris(?:es?|ing)|spawn(?:s|ing|ed)?|show(?:s|ing)?\s+up|pop(?:s|ping)?(?:\s+(?:up|out))?|crawl(?:s|ing)?|climb(?:s|ing)?|charg(?:es?|ing)|storm(?:s|ing)?|rush(?:es|ing)?|ambush(?:es|ing|ed)?|stand(?:s|ing)?|sit(?:s|ting)?|sleep(?:s|ing)?|guard(?:s(?=\s+(?:the|an?|it|our|my|his|her|their|this)\b)|ing)|emerg(?:es?|ing)|"
                    r"enter(?:s|ing)?|join(?:s|ing)?|help(?:s|ing)?|follow(?:s|ing)?|gather(?:s|ing)?|liv(?:es?|ing)|reinforc(?:es?|ing)|block(?:s|ing)?(?:\s+(?:the|their|our|your)\s+(?:way|road|path|passage)\b(?!\s+to\b))?|roam(?:s|ing)?|prowl(?:s|ing)?|exist(?:s|ing)?|fight(?:s|ing)?|happen(?:s|ing)?|set[ -]?up|placed?|there|here|"
                    r"drop(?:s|ping)?|descend(?:s|ing)?|swoop(?:s|ing)?|burst(?:s|ing)?|lung(?:es?|ing)|pounc(?:es?|ing)|creep(?:s|ing)?|sneak(?:s|ing)?|slither(?:s|ing)?|march(?:es|ing)?|pour(?:s|ing)?|dash(?:es|ing)?|surround(?:s|ing)?|encircl(?:es?|ing)|walk(?:s|ing)?|awak(?:es?|ens?|ing)|"
@@ -229,6 +231,10 @@ QUOTE = re.compile(r"(?:\b(?:(?:and|who|which|that|they|he|she|it|one|the\s+firs
 KEPT = re.compile("\ue000(\\d+)\ue001")
 AT_ONCE_THEN = re.compile(r"\b(?:all\s+)?(?:at\s+once|(?:right|straight)\s+away|immediately|at\s+the\s+same\s+time)\b", re.I)  # which they do anyway if nobody says more
 THEIR_END = re.compile(rf"\b({WHEN})(?:both\s+|all\s+)?(?:the|these|those)\s+[\w'-]+(?:\s+[\w'-]+)?(?:\s*,\s*(?:the\s+)?[\w'-]+(?:\s+[\w'-]+)?)*\s*,?\s+and\s+(?:the\s+)?[\w'-]+(?:\s+[\w'-]+)?\s+(?:are|have\s+been|were)\s+(?:all\s+|both\s+)?{DEAD}\b", re.I)  # "when the goblins and the archers are dead"
+# What has no life until then: "two stone lions come to life", "the statue of a knight wakes", "the suits of armor stir"
+LIFELESS = re.compile(r"(?:[\w'-]+\s+){0,2}?(?:(?P<thing>statues?|idols?|sculptures?|effig(?:y|ies)|suits?\s+of\s+armou?r|armou?rs?)(?:\s+of\s+(?:(?:an?|the|some|old|ancient)\s+)*(?P<of>[\w'-]+(?:\s+[\w'-]+)?))?|(?:stone|marble|bronze|granite|petrified)\s+(?P<who>(?!(?:golems?|giants?)\b)[\w'-]+))", re.I)
+OPENS_IT = re.compile(rf"(?P<when>\b{WHEN}{SOMEBODY}\s+{DOES})\s+(?:it|them)\b", re.I)  # "two skeletons climb out of the coffin when somebody opens it"
+NAMED_LAST = re.compile(r"\b(?:the|an?|their|its|his|her)\s+(?P<what>[\w'-]+(?:\s+[\w'-]+)?)\s*(?:,\s*)?$", re.I)
 # How somebody looks: an encounter takes its people as they are in the palette or in the module
 CLOTHES = (r"(?:armou?r|cloth(?:es|ing)?|outfits?|dress(?:es)?|gowns?|robes?|uniforms?|tunics?|helmets?|helms?|hats?|hoods?|crowns?|cloaks?|capes?|boots|shoes|gloves|gauntlets|masks?|rags|leathers?|furs?|silks?|velvet|chain|chain\s?mail|scale\s?mail|half\s?plate|"
            r"full\s?plate|plate|mail|shirts?|coats?|jackets?|scar(?:f|ves)|veils?|turbans?|beards?|hair|eyes?|scars?|tattoos?|wings|horns|red|blue|green|white|black|brown|gold|silver|purple|yellow|gr[ae]y|orange)")
@@ -335,6 +341,7 @@ def comes(clause):
             rest = " ".join(f"{clause[:hit.start()]} {clause[hit.end():]}".split())
             its = next((" ".join(hit[name].split()) for name in ("a", "b", "c") if name in pattern.groupindex and hit[name]), "")
             when = next((how for how, does in HOW_USED.items() if does.search(hit[0])), when) if when == "used" else when
+            its = re.sub(r"^(?:its|their|his|her)\s", "the ", re.sub(r"\s+(?:from|off|out\s+of)\s+.*$", "", its), flags=re.I)  # "when somebody disturbs its tomb", "takes the sword from the pedestal"
             return ("after" if when == "later" else when), seconds(hit) if when == "after" else LATER["group"] if when == "later" else 0, its, rest
     return "", 0, "", clause
 
@@ -442,6 +449,8 @@ def read(what, more_=False):
     text = plain(what)
     if gone := GONE.match(text):
         return Said(gone=gone["what"])
+    if (it := OPENS_IT.search(text)) and (thing := NAMED_LAST.search(text[:it.start()])):
+        text = f"{text[:it.start()]}{it['when']} the {thing['what']}{text[it.end():]}"
     quotes, lost, begins = [], [], ""
     text = QUOTE.sub(lambda hit: quotes.append(((hit[1] or hit[2]).strip(), bool(re.search(r"\bfirst\b", hit[0][:hit.start(1 if hit[1] else 2) - hit.start()], re.I)))) or f" \ue000{len(quotes) - 1}\ue001 ", TITLED.sub(lambda hit: f"{hit[1]}{hit[2] or hit[3]}", text))
     text = RANGE.sub(between, text)
@@ -484,6 +493,9 @@ def read(what, more_=False):
         if (home := HOMES.search(who)) and said.until and said.until.split()[-1].lower().rstrip("s") == home[0].strip().lower().rstrip("s"):
             who, many, boss = "", 0, False  # "a spider nest, a spider every ten seconds until the nest is gone": the nest is no spider
         who = HOMES.sub("", who)
+        stood = (LIFELESS.fullmatch(who) if re.search(rf"\b{ALIVE}\b", clause, re.I) else None)
+        if stood:
+            stood, who = f"the {who}", re.sub(r"^suits?\s+of\s+(?=(?:[\w'-]+\s+)?armou?r$)", "", stood["of"] or stood["who"] or stood["thing"], flags=re.I)
         if boss and says and groups and not says_something(who) and not groups[-1].says:  # "three highwaymen, the leader says": one of them
             at_ = next((n for n, group in enumerate(groups) if group.boss), len(groups) - 1)
             groups[at_], boss, says = groups[at_]._replace(says=says), False, ""
@@ -514,7 +526,7 @@ def read(what, more_=False):
         if bare and groups and who and (out or there) and not (when or groups[-1].where) and re.search(r"\b(?:and|plus)\s*$|,\s*$" if sides else r"\b(?:and|plus)\s*$", before, re.I):  # "three wolves and two bandits from both sides": all of them. "Four bandits, two archers behind the rocks": only these
             groups[-1] = groups[-1]._replace(where=out or there)
         many = many or on_each
-        groups.append(Group("" if more and not says_something(who) else who, many, out or there or all_from, when, after, its, says, boss, bool(re.search(r"\bwith\s*$", before, re.I)) and not boss and not many))
+        groups.append(Group("" if more and not says_something(who) else who, many, out or there or all_from, when, after, its, says, boss, bool(re.search(r"\bwith\s*$", before, re.I)) and not boss and not many, stood or ""))
         bare = not VERBS.search(clause)
     if some := [n for n, group in enumerate(groups) if not group.many] if total else []:  # "thirty in all": all who have no number share them
         left = max(len(some), total - sum(group.many for group in groups))

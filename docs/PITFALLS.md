@@ -1447,6 +1447,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A treasury with a golden mask" was left unheard** (`wished.listed`): crowns and masks are worn, so they were no things. Behind a room they are, for no room wears one.
+  `test_a_treasury_has_a_mask_and_a_king_wears_one`.
+- **Any statue was "a stone dragon" or "a suit of armor"** (`furniture.py`, `fittings.thing_checked`, `wished.checks`): the statues that a hall is furnished with counted, so nothing was made, and then
+  nothing could wake. Whose figure it is has to be looked at, by its name or its shape. `test_a_stone_dragon_is_no_dragon`.
 - **"In the middle" is not always the middle of a room.** Of "a cart stands in the middle of the street" only the first half was taken, the cart stood in the middle of the village, and "street" was
   left over. Ask for the ground first (`onground.IN`), and only then for a part of a room (`furniture.laid`).
 - **Compare lines without their articles.** The wish had "gnaws at a bone", the call said "the bone" since one lay there by then, and the check missed a rat that did just that. `deeds.plainly` takes
@@ -2516,6 +2520,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **Somebody took the crown, and it still lay there** (`au_ambush.nss`, `stolen.py`): the thief gets an item of that name now, and the upper half of the thing goes down into its pedestal at a wink,
+  for a model of one piece can't lose a part. Read who used it before another script is started: afterwards the game may mean somebody else. `test_the_thief_has_the_crown_and_the_pedestal_is_empty`.
+- **An ambush on an altar or a lever never began** (`waves.a_door`): a placeable has `OnClick` as a door has, so it was taken for one and its script waited for `OnOpen`, which the game never calls for
+  what has no lid. A door is what has `LinkedTo`. `test_what_has_no_lid_is_used_and_not_opened`.
 - **A name that the game doesn't have needs one place where it is translated.** "A snake" became a cobra for make_person, but the check still looked for somebody called snake. `nearest.said_plainly`
   is for both: what is asked for, and what is looked for.
 - **"Before the altar" is "in front of the altar" for things, too.** People understood both, a coffin only the second, and it stood in the corner of the chapel without a word about it
@@ -3085,6 +3093,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **Four statues stood in a heap in the middle of the temple** (`jobs.spots_for`): several figures go along the walls now if nobody says where, like shelves and torches. The blueprint's name is cut at
+  "of" before it is looked at, so "Suit of Armor" is only "Suit" there.
 - **A village has a street only if somebody lays it.** The rural tileset puts houses on grass, and "a street" in the words of `new_area` turns the village into a city. `sites.in_passing` adds `a
   road`, also for the street that a cart blocks. In a city all that is no house is street, and nothing has to be laid.
 - **The water of one tile can lie over its neighbors.** The oasis of the game is nine tiles, and its pool is one sheet of 25 meters in the middle one. The other eight have no water of their own, so a

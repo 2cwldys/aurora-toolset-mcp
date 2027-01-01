@@ -12,14 +12,17 @@ import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away
 import terrain  # noqa: E402
 import test_smallgame  # noqa: E402
 from nwn.nwscript import Object  # noqa: E402
-from nwn.nwscript._types import Location  # noqa: E402
+from nwn.nwscript._types import Effect, Location  # noqa: E402
 from nwn.nwscript.comp import Compiler  # noqa: E402
 from nwn.types import Vector  # noqa: E402
 
+import creatures  # noqa: E402
+import stolen  # noqa: E402
 import test_scripts  # noqa: E402
+import waves  # noqa: E402
 
 SCRIPTS = Path(__file__).with_name("scripts")
-SCRIPT, BEAT, ENTERS, OPENED = "au_ambush", 7000, 7001, 9008
+SCRIPT, BEAT, ENTERS, OPENED, ACTIVATE = "au_ambush", 7000, 7001, 9008, 200
 NOBODY, AREA, ME = Object.INVALID, Object(900), Object(1)
 
 
@@ -123,6 +126,22 @@ class Place(test_scripts.World):
         self.did.append(("goes", self.one(who).get("code")))
         self.waits.append((self.now + after, lambda: self.beings.pop(who, None)))
 
+    SupernaturalEffect = lambda self, effect: effect
+    GetLastUsedBy = lambda self: self.event.get("user", NOBODY)
+    CreateItemOnObject = lambda self, code, who, *_: self.did.append(("gives", code, who)) or NOBODY
+    SetUseableFlag = lambda self, who, usable: self.did.append(("usable", bool(usable)))
+    PlayAnimation = lambda self, number, *_: self.did.append(("shows", number))
+    SetPlotFlag = lambda self, who, plot: self.did.append(("plot", plot))
+
+    def EffectVisualEffect(self, number, *_):
+        return Effect(number)
+
+    def ApplyEffectAtLocation(self, kind, effect, at, *_):
+        self.did.append(("effect", effect.type))
+
+    def ApplyEffectToObject(self, kind, effect, who, *_):
+        self.did.append(("effect", effect.type))
+
     def ActionAttack(self, who, _):
         self.beings[self.machine.object_self]["busy"] = True
         self.did.append(("attacks", self.one(self.machine.object_self).get("code"), who))
@@ -169,6 +188,57 @@ class Ambush(unittest.TestCase):
         place = Place(dens={}, AU_WHO_1="goblin*1")  # somebody deleted the waypoints
         place.comes()
         self.assertEqual([one[2] for one in place.did if one[0] == "makes"], [(0, 0)])
+
+    def test_statues_come_to_life(self):
+        """Each of them where its statue stood, also right beside whoever woke it, and the statue is gone. One that stands elsewhere stays"""
+        place = Place(dens={"DEN": [(1, 1), (-1, 1)]}, AU_WHO_1="gargoyle*2", AU_WHEN_1="rung", AU_STOOD_1="lion stone")
+        lions = [place.new(tag="lion", kind=64, at=at) for at in ((1, 1), (-1, 1), (9, 9))]
+        place.comes(at=(0, 1))
+        self.assertEqual(place.beats(2), [[], []])  # nobody has touched anything yet
+        gem = place.new(tag="gem", kind=64, at=(0, 2))
+        place.vars[gem, "AU_RINGS"] = "AU_AMBUSH_1 1"
+        place.runs(OPENED, me=gem)
+        self.assertEqual(sorted(one[1:] for one in place.did if one[0] == "makes"), [("gargoyle", (-1, 1)), ("gargoyle", (1, 1))])
+        self.assertEqual(sum(one == ("effect", 354) for one in place.did), 2)  # splinters fly
+        self.assertEqual(sum(one == ("effect", 15) for one in place.did), 2)   # and they stay as gray as stone
+        place.passes(1)
+        self.assertEqual([lion in place.beings for lion in lions], [False, False, True])
+        self.assertEqual(place.beats(3), [[]] * 3)
+
+    def test_the_thief_has_the_crown_and_the_pedestal_is_empty(self):
+        """Once, and if the ambush begins again after a while, it lies there again. What lay on nothing is gone altogether"""
+        place = Place(AU_WHO_1="ghost*1", AU_WHEN_1="rung", AU_AGAIN=60)
+        hero, crown = place.comes(at=(0, 1)), place.new(tag="crown", kind=64, at=(0, 2))
+        place.vars |= {(crown, "AU_RINGS"): "AU_AMBUSH_1 1", (crown, "AU_TAKEN"): "au_crown", (crown, "AU_BARE"): 1}
+        place.runs(OPENED, me=crown, user=hero)
+        theft = [one for one in place.did if one[0] in ("gives", "usable", "shows")]
+        self.assertEqual(theft, [("gives", "au_crown", hero), ("usable", False), ("shows", ACTIVATE)])
+        self.assertEqual([one[1] for one in place.did if one[0] == "makes"], ["ghost"])
+        place.passes(61)
+        self.assertEqual([one for one in place.did if one[0] in ("usable", "shows")][2:], [("usable", True), ("shows", ACTIVATE + 1)])
+        self.assertIn(crown, place.beings)
+        place.vars[crown, "AU_BARE"] = 0
+        place.runs(OPENED, me=crown, user=hero)
+        place.passes(1)
+        self.assertNotIn(crown, place.beings)
+
+    def test_what_has_no_lid_is_used_and_not_opened(self):
+        """A placeable has OnClick like a door, and an altar was taken for one: its script waited for OnOpen, which the game never calls there"""
+        for thing, event in (({"OnClick": "", "HasInventory": 0}, "OnUsed"), ({"OnClick": "", "HasInventory": 1}, "OnOpen"), ({"OnClick": "", "LinkedTo": ""}, "OnOpen")):
+            thing |= {"Tag": "X", "Useable": 1, "Static": 0}
+            waves.rings({}, thing, "used", "AU_AMBUSH_1", 1)
+            self.assertEqual([key for key, value in thing.items() if str(value) == SCRIPT], [event])
+
+    def test_only_what_fits_into_a_pack_is_taken_along(self):
+        for name, its in (("Golden Crown on a Pedestal", ("Golden Crown", True)), ("Skull", ("Skull", False)), ("Altar", None), ("Statue of a King with a Sword", None), ("Candle on a Table", None)):
+            self.assertEqual(stolen.what_of({"LocName": creatures.text(name), "Tag": "X"}), its, name)
+
+    def test_who_has_no_statue_left_appears_as_anybody_does(self):
+        place = Place(AU_WHO_1="horror*2", AU_STOOD_1="armor")
+        place.new(tag="armor", kind=64, at=(22, 0))
+        place.comes()
+        self.assertEqual([one[2] for one in place.did if one[0] == "makes"], [(22, 0), (22, 0)])
+        self.assertFalse([one for one in place.did if one[0] == "effect"])  # armor is no stone
 
     def test_never_more_at_once(self):
         place = Place(AU_WHO_1="goblin*3 orc*2", AU_MOST=2)

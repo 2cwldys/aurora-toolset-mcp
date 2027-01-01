@@ -186,6 +186,7 @@ class NotListed(RuntimeError):
 
 
 A_POOL = re.compile(r"\b(?:pool|bath ?tub|hot tub)\b", re.I)
+A_FIGURE = re.compile(r"\b(?:statues?|sculptures?|(?:armou?r )?suits?)\b", re.I)  # "of armor" is cut off before it is looked at
 A_STAGE = re.compile(r"\b(?:stage|podium|dais)\b", re.I)  # it stands in the largest room, before the seats, and not at the door
 
 
@@ -626,6 +627,7 @@ class Jobs:
             area, x, y, next_to, around, facing, _, rooms, lies, among = where
             lies = lies or ("wall" if code and x is None and not next_to and self.at_a_wall(area, code[0]) else "") or (
                 "rows 2" if code and x is None and not next_to and many > 3 and self.is_called(area, code[0], furniture.CARRIES) else "")
+            lies = lies or ("wall" if code and x is None and not next_to and many > 1 and self.is_called(area, code[0], A_FIGURE) else "")  # four statues stood in a heap in the middle of the temple
             lies = lies or ("stage" if code and x is None and not next_to and self.is_called(area, code[0], A_STAGE) else "")
             if code and x is None and not next_to and not rooms and self.is_called(area, code[0], A_POOL):
                 rooms = self.bathing_hall(area)

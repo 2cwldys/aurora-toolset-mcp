@@ -101,6 +101,12 @@ For a garden, a pond or a desert: *"a palm tree"*, *"a cactus"*, *"a rose bush w
 For a farm, a village square or a workshop: *"a sheep pen with a gate"*, *"a covered wagon"*, *"a wheelbarrow with hay"*, *"laundry on a clothesline"*, *"a gallows"*, *"a loom"*. Animals stand in a pen, and people walk under the laundry. The others are in their way.
 
 <div align="center">
+<img src="../../../../docs/images/things_relics.webp" alt="Ten things in two rows: a sword and a dagger that stand on their points, a skull, a golden mask on a stand, a dark red dragon egg in a nest, a scepter and an amulet on cushions, a blue shield with a cross, a suit of armor and a dragon of dark stone on its pedestal" width="100%">
+</div>
+
+For a vault, a tomb or a gallery: *"a golden mask on a pedestal"*, *"a dragon egg"*, *"a royal scepter"*, *"two suits of armor"*, *"a stone dragon"*. Statues and suits of armor stand along the walls if you don't say where. And somebody may wake when it is stolen: [Ambushes and waves](../../encounters/study/ambushes.md).
+
+<div align="center">
 <img src="../../../../docs/images/things_farm.webp" alt="A farm on a meadow: a watchtower with a straw roof on a rock, a covered wagon, four sheep within the rails of a pen, two pink pigs in the mud of a sty, a chicken coop and a hen, a dovecote, a wheelbarrow with hay, a farmer and laundry on a line" width="100%">
 </div>
 

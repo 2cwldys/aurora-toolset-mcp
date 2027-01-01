@@ -22,8 +22,8 @@ class Filled(base.WithToolset):
 
     def test_what_is_in_it_is_no_material(self):
         """A bucket of water was made of water, and the soup was a word that nobody used"""
-        for words, shape, main, goods, title in (("a bucket of water", "bucket", "", "water", "Bucket Of Water"), ("a wooden pail full of milk", "bucket", "wooden", "milk", None), ("a bowl of hot soup", "bowl", "", "soup", "Bowl Of Hot Soup"),
-                                                 ("a basket with apples", "basket", "", "apples", "Basket Of Apples"), ("three baskets of apples and pears", "basket", "", "apples pears", None), ("a mug of beer", "goblet", "oak", "beer", None),
+        for words, shape, main, goods, title in (("a bucket of water", "bucket", "", "water", "Bucket of Water"), ("a wooden pail full of milk", "bucket", "wooden", "milk", None), ("a bowl of hot soup", "bowl", "", "soup", "Bowl of Hot Soup"),
+                                                 ("a basket with apples", "basket", "", "apples", "Basket of Apples"), ("three baskets of apples and pears", "basket", "", "apples pears", None), ("a mug of beer", "goblet", "oak", "beer", None),
                                                  ("a tub of water", "bathtub", "", "water", None), ("a golden goblet filled with wine", "goblet", "gold", "wine", None)):
             with self.subTest(words):
                 wish = maker.understood(words)

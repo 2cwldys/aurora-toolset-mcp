@@ -31,8 +31,11 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
   - a hall, a temple: piano, grand piano, organ (with pipes), each with its bench, idol. An organ or a piano goes to a wall by itself, and "an old man plays the organ" seats him at the keys. A certain god or beast ("an idol of a snake god") is for sculpt
   - a sunken temple, a swamp, a shore: cracked pillar, octopus idol ("an idol with the head of an octopus"), ivy pillar, shipwreck ("a shipwreck by the sea"), garden bed ("2 herb beds"), crown, amphora, skull pole ("skulls on poles"), drying nets ("fishing nets hung up to dry"), boardwalk,
     broken bridge (one looks at it, the ground below decides where people walk), water lilies ("pink water lilies": the leaves stay green). "A black pearl on a pedestal" is both in one
-  - statues on a pedestal, 2.6 m high: knight statue (closed helmet, both hands on the sword), king statue, queen statue, woman statue (a goddess), jug bearer (a woman with a jug), angel statue, lion statue; larger: horse statue (3 m, walking), unicorn statue, dolphin statue (leaping over a wave).
-    "A bronze statue of the old king Harald" gets that name. Anybody else, such as a dragon or a wizard, is for sculpt
+  - statues on a pedestal, 2.6 m high: knight statue (closed helmet, both hands on the sword), king statue, queen statue, woman statue (a goddess), jug bearer (a woman with a jug), angel statue, lion statue; larger: horse statue (3 m, walking), unicorn statue, dolphin statue (leaping over a wave), dragon statue (crouching, its wings half open: "a stone dragon" is one, too).
+    Several of them, and suits of armor, stand along the walls of a room if nobody says where.
+    "A bronze statue of the old king Harald" gets that name. Anybody else, such as a wizard, is for sculpt
+  - worth stealing, and who watches over it: sword (upright, on its point), dagger, skull, mask (on a stand), dragon egg (in a nest), scepter and amulet (each on a cushion), shield (leaning on a stand), suit of armor (a knight's, with nobody in it). "A golden mask on a pedestal" is both in one.
+    "A ghost wakes when somebody takes the mask" is for `make_encounter`, see `guide("ambushes")`: the thief has it then, and the pedestal is empty
   - for a story: star chart, roasted chestnuts, bag of chestnuts, mittens, pearl, roasting spit (a boar on a spit over a fire)
   - on a table: coin stacks, playing cards, dice. "some playing cards on the round table" puts them on it
   - nature and magic: log pile, hay bale, haystack, crystal, gem, boulder, ore, stalagmite, mushroom, heap, portal, orb, book

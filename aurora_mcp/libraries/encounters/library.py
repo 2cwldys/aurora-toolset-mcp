@@ -96,7 +96,7 @@ def make_encounter(area: str, what: str) -> str:
         there = sorted({one for one, _ in boxes if one and not re.match(rf"{waves.TAG}|ambush \d", one, re.I)})
         raise ValueError(f"Nothing in {title} is called {name}. Place it first and say this again, or name something that is there: {', '.join(there[:16])}. Nothing was changed.")
     site = waves.Site(root, title, files, ways.Ways(work.ground(code), ways.entrances(root, code, files, plan.entry)), things, {n: tiles for n, (tiles, _) in halls.items()},
-                      lambda who: work.room_of("creature", who), foes.Folk(files, haks, yardstick.Yard(haks)))
+                      lambda who: work.room_of("creature", who), foes.Folk(files, haks, yardstick.Yard(haks)), {})
     said, refused = [], []
     for number in dict.fromkeys(re.findall(r"\d+", hit[1])) if (hit := SEVERAL_ROOMS.search(what)) else (0,):  # "in each chamber": an ambush in each
         try:
@@ -106,7 +106,7 @@ def make_encounter(area: str, what: str) -> str:
     if not said:
         raise refused[0]
     said += [f"NOT DONE for one of these rooms: {err}" for err in refused]
-    plan.drv.check.kept |= {git: packed(root, kind)} | (waves.script_files() if waves.ours(root) else {})
+    plan.drv.check.kept |= site.own | {git: packed(root, kind)} | (waves.script_files() if waves.ours(root) else {})
     return "\n".join(said + work.brought(plan, code) + rooms)
 
 

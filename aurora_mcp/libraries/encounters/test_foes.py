@@ -419,7 +419,7 @@ class Shown(unittest.TestCase):
             root = self.root(module, "an ambush in the second chamber: three zombies, 20 seconds later two skeletons, and when all are dead a troll, only at night",
                              "another ambush in the last chamber: when somebody opens the chest, two wolves come", "another ambush at the way in: a wolf every ten seconds, never more than three")
             told, coming = self.words(root)
-            self.assertEqual(told, {"Ambush 1, at once, only at night": ["t_zombie"] * 3, "Ambush 1, 20 seconds later": ["t_skeleton"] * 2, "Ambush 1, when all before them are dead": ["t_troll"], "Ambush 2, when somebody opens the plc_chest1": ["t_wolf"] * 2,
+            self.assertEqual(told, {"Ambush 1, at once, only at night": ["t_zombie"] * 3, "Ambush 1, 20 seconds later": ["t_skeleton"] * 2, "Ambush 1, when all before them are dead": ["t_troll"], "Ambush 2, when somebody uses or opens the plc_chest1": ["t_wolf"] * 2,
                                     "Ambush 3, at once and every 10 seconds": ["t_wolf"]})
             marks = {(round(float(one["XPosition"]), 2), round(float(one["YPosition"]), 2)): one for one in root["WaypointList"]}
             for code, x, y, _, turn, _ in coming:
@@ -484,6 +484,19 @@ class Wished(unittest.TestCase):
             self.assertEqual(self.heard(wish), [(words, many)], wish)
         one = next(one for one in demands.heard("Old Grim: a bandit chief in black leather who ambushes travellers") if one.kind == "fight")
         self.assertEqual((one.words, one.about, one.how), ("who ambushes travellers", "a bandit chief in black leather", 'make_encounter(area="AREA", what="the bandit chief in black leather ambushes travellers")'))
+
+    def test_what_wakes_when_somebody_takes_or_opens_something(self):
+        """Nobody said ambush. Who "they" are, and how many, stands in the sentence before"""
+        for wish, many, call in (("A temple with an altar and four statues of knights. They come to life when somebody touches the altar.", 4, "four statues of knights come to life when somebody touches the altar"),
+                                 ("A gallery with two suits of armor and a sword on a pedestal. The suits of armor come to life when somebody takes the sword.", 2, "the two suits of armor come to life when somebody takes the sword"),
+                                 ("A hall with a stone dragon and a chest. The stone dragon wakes when somebody opens the chest.", 1, "The stone dragon wakes when somebody opens the chest"),
+                                 ("A crypt. A ghost wakes when somebody takes the crown.", 1, "A ghost wakes when somebody takes the crown")):
+            with self.subTest(wish):
+                fights = [one for one in demands.heard(wish) if one.kind == "fight"]
+                self.assertEqual([(one.many, one.how) for one in fights], [(many, f'make_encounter(area="AREA", what="{call}")')])
+        crown = next(one for one in demands.heard("A crypt. A ghost wakes when somebody takes the crown.") if one.words == "crown")
+        self.assertIn('make_thing(what="a crown on a pedestal"', crown.how)  # without it there is nothing to take
+        self.assertEqual([one for one in demands.heard("A bedroom with a bed. A child wakes when somebody opens the door.") if one.kind == "fight"], [])
 
     def test_which_room_is_meant(self):
         for before, words, full in (("a mine with three chambers, ", "four goblins ambush the party in the second one", "four goblins ambush the party in the second chamber"), ("a chest in the last chamber, ", "two wolves ambush the party there", "two wolves ambush the party in the last chamber"),

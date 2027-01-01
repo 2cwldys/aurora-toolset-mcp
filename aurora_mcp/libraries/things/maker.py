@@ -164,9 +164,11 @@ ON_THE_GROUND = re.compile(r"\s+(?:(?:standing|lying|half) )?(?:in|into|by|besid
 
 def understood(text, material="", pattern="", trim="", says=""):
     """What somebody wants, from their words. What is given beside them counts more"""
+    text = re.sub(r"\bsuit(s?) of (?P<how>(?:[a-z]+ ){0,2})(?:armou?r|plate)\b", r"\g<how>armor suit\1", str(text), flags=re.I)  # "of" cuts a sentence
     text, called = statues.plain(re.sub(r"\b(?:chart|map)(s?) of the (?:night )?(?:stars|sky|heavens)\b", r"star chart\1", in_meters(text), flags=re.I))
     text = ON_THE_GROUND.sub(" ", STANDS.sub(" ", text))
     wish = heard(text, material, pattern, trim, says)
+    wish = wish._replace(called=wish.shape) if wish.shape == "suit of armor" else wish  # and no "armor suit"
     if wish.shape in statues.HAS:
         alive = wish.main == "stone" and not material  # "a stone lion" only tells that it is no living one
         wish = wish._replace(called=called or (f"stone {wish.called}" if alive and wish.called else wish.called), main="" if alive else wish.main, unused=" ".join(re.sub(rf"\b(?:{statues.HAS[wish.shape]})\b", " ", wish.unused).split()))
@@ -462,6 +464,10 @@ def odd(b, part, wish, number):
         b.turned(rows, look, low=b.plain if rows[0][0] else None, high=b.plain if rows[-1][0] else None)
 
 
+HANGS = ("crossed swords", "crossed axes", "sword", "dagger", "shield", "mask", "amulet")
+LOOSE = "loose"  # what lies alone on a pedestal
+
+
 def composed(parts, seed=0):
     """[{"what": ..., "at": ...}] -> (Builder, movements, hinges, sounds, [what each is])"""
     b, moves, hinges, sounds, told, places = shapebox.Builder(None, None, seed), {}, {}, None, [], []
@@ -522,6 +528,8 @@ def composed(parts, seed=0):
                     odd(b, part, wish, number)
             if part.get("name"):  # so that movements find it
                 b.faces[first:] = [(str(part["name"]) if name == b.prefix + "body" else name, *rest) for name, *rest in b.faces[first:]]
+            if part.get("name") == LOOSE and shape:  # whoever steals it leaves an empty pedestal behind: at a wink it is down inside of the stone
+                moves.setdefault("switch", {"seconds": 0.1}).setdefault("slide", {})[LOOSE] = [0, 0, round(-size[2] - 0.05, 3)]
             if shape and shape.moves:
                 for word, spec in shape.moves(*size).items():
                     whole = moves.setdefault(word, {"seconds": spec["seconds"]})
@@ -562,12 +570,14 @@ def spread(text):
     shape = recipes.SHAPES[ground.shape]
     if shape.top is None or not things or not under:
         return None
+    if ground.shape == "wall" and any(one.shape in HANGS for one in things):  # "swords on a wall" hang there. One stood on top of it
+        return None
     room, wide = ground.size[0] * 0.8, sum(t.size[0] for t in things)
     fit = min(1.0, room / wide, ground.size[1] * 0.8 / max(t.size[1] for t in things))
     gap, x, out = (room - wide * fit) / (len(things) + 1), -room / 2, [{"what": under}]
     for n, thing in enumerate(things):
         x += gap + thing.size[0] * fit / 2
-        out.append({"thing": thing._replace(size=tuple(v * fit for v in thing.size)), "at": [round(x, 3), round(ground.size[1] * 0.08 * (-1) ** n, 3)], "on": 1, "turn": (0, 14, -9, 21)[n % 4]})
+        out.append({"thing": thing._replace(size=tuple(v * fit for v in thing.size)), "at": [round(x, 3), round(ground.size[1] * 0.08 * (-1) ** n, 3)], "on": 1, "turn": (0, 14, -9, 21)[n % 4]} | ({"name": LOOSE} if len(things) == 1 and ground.shape == "pedestal" else {}))
         x += thing.size[0] * fit / 2
     return out
 
@@ -593,7 +603,7 @@ def title_of(wish):
     main = re.sub(r"\s*\bwax$", "", wish.main) if wish.shape != "candle" else wish.main  # a white wedding cake, and not a white wax one
     main = "" if main and " " in main and noun.startswith(f"{main.split()[0]} ") else main  # a black pearl, and no Black Marble Black Pearl
     both = noun if noun.startswith(f"{main} ") else main if main.endswith(f" {noun}") else f"{main} {noun}"  # "a stone cross" of stone, "an old rock" of old rock
-    return " ".join(w.capitalize() for w in f"{how} {both}".split())
+    return " ".join(w if n and w in ("of", "a", "an", "the", "on") else w.capitalize() for n, w in enumerate(f"{how} {both}".split()))
 
 
 def title_upon(what, first):

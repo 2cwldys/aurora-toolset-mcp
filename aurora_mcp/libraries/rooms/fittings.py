@@ -351,6 +351,9 @@ def room_checked(demand, plan, files, areas):
     return (MISSING, f"{many} of {demand.many}" if many else f"the rooms look like {', '.join(dict.fromkeys(seen))}" if seen else "no room has such furniture") if inside else None  # outside it is a building, which others know
 
 
+A_FIGURE = re.compile(r'make_thing\(what="(?:an?|\w+) statues? of an? [\w -]+, of ')
+
+
 def thing_checked(demand, plan, files, areas):
     if DOORS.search(demand.words) and not demand.about:
         if demand.how:  # a library that makes doors heard more in it than that there is one, and looks for that
@@ -359,6 +362,8 @@ def thing_checked(demand, plan, files, areas):
         if "locked" in demand.words.lower():
             have = [entry for entry in have if int(entry.get("Locked", 0))]
         return (THERE, "") if len(have) >= demand.many else (MISSING, f"{len(have)} of {demand.many}")
+    if not demand.about and A_FIGURE.match(demand.how):  # any statue in the hall passed for "a stone dragon". Whoever makes things looks whom it shows
+        return None
     items = standing(files, areas)
     if demand.about and SHOWS.match(demand.words):  # who points at the picture reads it
         those, says = [item for _, item in items if (its := items_like(demand.about)) and its(item)], lambda words: {furniture.one_of(word) for word in re.findall(r"[\w'’-]+", words.lower())}  # "of two kings", and each is a King Statue

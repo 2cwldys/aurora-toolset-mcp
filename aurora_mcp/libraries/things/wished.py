@@ -175,6 +175,8 @@ def listed(wish, taken, so_far):
             continue  # "a man with a scar" is no list of things, and what a chest is filled with lies in it
         if some[0][0] == ":" and any(one.kind == "person" and one.many > 1 and one.end <= some.start() and not re.search(r"[.;!?\n:]", wish[one.end:some.start()]) for one in so_far):
             continue  # "ten monks live there: three write, two brew beer"
+        before = max((one for one in so_far if one.kind and one.end <= some.start()), key=lambda one: one.end, default=None)
+        laid_out = before is not None and before.kind in ("area", "room") and not wish[before.end:some.start()].strip()  # "a treasury with a golden mask": no room wears one
         at = some.start("list")
         for part in re.split(r"(,|\band\b|(?<=hall) with\b|(?<=room) with\b|(?<=yard) with\b|(?<=house) with\b|(?<=field) with\b|(?<=garden) with\b|(?<=square) with\b|(?<=cellar) with\b)", some["list"]):  # "a hall with a stage"
             start, at = at, at + len(part)
@@ -184,7 +186,7 @@ def listed(wish, taken, so_far):
             if BLOOMS.search(words) and IN_A_VASE.search(wish[:a]):
                 continue
             many = re.match(rf"{demands.FIRST}\s", words, re.I)
-            if (many or re.search(r"[^s]s$", words)) and len(words.split()) > bool(many) and not NO_THING.search(words) and not DOES.search(words) and not no_thing(words, plain) and not re.match(r"(?:the|his|her|their|its|my|our|both|another|one)\b", words, re.I) and all(a + len(words) <= x or a >= y for x, y in taken):
+            if (many or re.search(r"[^s]s$", words)) and len(words.split()) > bool(many) and not NO_THING.search(words) and not DOES.search(words) and not no_thing(words, plain and not (laid_out and has_shape(words))) and not re.match(r"(?:the|his|her|their|its|my|our|both|another|one)\b", words, re.I) and all(a + len(words) <= x or a >= y for x, y in taken):
                 taken = [*taken, (a, a + len(words))]
                 out.append(Demand(words, "thing", demands.number(words, words.split()[-1].lower()), start=a, how=made(words, wish, a + len(words))))
                 out += [*set_on(words, wish, a), *trimmings(words, wish, a + len(words))]
@@ -212,7 +214,7 @@ def grows(wish, so_far=()):
 
 
 ANYWHERE = ("grand piano", "piano", "organ", "market cross", "palisade", "gallows", "pillory", "dovecote", "chicken coop", "pen", "pigsty", "outhouse", "covered wagon", "wheelbarrow", "raft", "hitching post", "clothesline", "sundial", "loom",
-            "spinning wheel", "butter churn", "stuffed crocodile")  # words that mean nothing else, so they are heard outside of a list, too
+            "spinning wheel", "butter churn", "stuffed crocodile", "suit of armor")  # words that mean nothing else, so they are heard outside of a list, too
 ON_POSTS = r"\s+(?:on|with|between)\s+(?:[\w'’-]+\s+){0,2}(?:posts|poles)\b"
 A_SHADE = rf"\b(?:(?:palm(?:[- ](?:roofed|leaf|thatched))?|thatched|straw|reed)\s+)?(?:sun ?(?:shades?|sails?)|awnings?|(?<=roofed\s)shades?|(?<=thatched\s)shades?|shades?(?={ON_POSTS}))\b(?:{ON_POSTS})?"  # no "canopy": that one is of leaves or of stars
 FULL_OF = r"(?:(?:half\s+)?(?:full|filled|loaded|laden|heaped|piled(?:\s+high)?)\s+)?(?:of|with)"
@@ -238,13 +240,19 @@ def stands(wish, so_far=()):
         words = wish[start:hit.end()]
         if any(ring.start <= start < ring.end for ring in rings) or re.search(r"[^\W\d]*[^\Ws]s\s+$", wish[start:hit.start()]):  # "a merchant sells barrels of beer"
             continue
+        if "armo" in words.lower() and somebody_has(wish[:start]):  # "a knight with a suit of black armor" has it on
+            continue
         first = re.match(r"the\s", words, re.I) and not re.search(r"\w", re.split(r"[.!?\n]", wish[:start])[-1]) and not NAMED.search(wish[:start])  # "The market cross stands in the middle"
         if (re.match(rf"{A_FEW}\s", words, re.I) or first or re.match(r"(?:sacks|bags|barrels|casks|kegs|crates|carts|wagons)\s|(?:laundry|washing)\b", words, re.I) or maker.ITS_GOODS.match(words)) and IS_THERE.search(wish[:start]):
             how, at = made(words, wish, hit.end()), ON_ROAD.match(wish, hit.end()) or BEHIND_IT.match(wish, hit.end())
             how = how.replace(f'{words}"', f'{words} {at["at"]}"') if at else how
+            if (does := None if at else KEEPS.match(wish, hit.end())) and does["its"] and not re.search(r"\b(?:watch|look|gaze|tower)", does["does"], re.I):  # "a suit of armor guards the door"
+                how = how.replace(f'{words}"', f'{words}, before {does["its"]}"')
             if not at and (room := IN_ITS_ROOM.match(wish, hit.end())):  # "a ghost plays the organ in the ballroom" had it in some other room
                 how = re.sub(r'(make_thing\(what="[^"]*)"', rf'\1 {room["at"]}"', how, count=1)
             out += [Demand(words, "thing", demands.number(bare := re.sub(rf"{ON_POSTS}$", "", words, flags=re.I), held_by(bare).lower()), start=start, how=how), *([Demand(at["at"], "thing", about=words, start=at.start("at"), how=how)] if at else set_on(words, wish, start))]
+            if does:  # "two suits of armor guard it"
+                out.append(Demand(does["does"], "thing", about=words, start=does.start("does"), how=how))
             if ring := re.match(r"\s+(?P<at>(?:all\s+)?a?round\s+(?:it|(?:the|an?)\s+[\w'’-]+))\b", wish[hit.end():], re.I):  # of a whole village: no call goes around that, and one piece is no ring
                 out.append(Demand(ring["at"], "thing", about=words, start=hit.end() + ring.start("at")))
     return out
@@ -667,10 +675,15 @@ def checks(demand, files, areas):
     if demand.kind == "thing" and demand.about and OURS_THERE.fullmatch(demand.words) and (hit := BY_NAME.fullmatch(demand.about)):  # "a shipwreck lies": it does, if there is one
         have = any(maker.understood(hit["what"]).shape == its for its in shapes_made(files, areas))
         return (THERE, "") if have else (MISSING, f"no {demand.about} there")
+    if demand.kind == "thing" and demand.about and (does := KEEPS.fullmatch(f" {demand.words}")) and (does["its"] or "it").lower() == "it":  # "two suits of armor guard it": who is there does
+        those = {maker.understood(said).shape} if (said := carved_as(demand.about)) else {shape.name for shape in shapes_of(demand.about)}
+        return None if not those else (THERE, "") if those & {*shapes_made(files, areas)} else (MISSING, f"no {demand.about} there")
     if demand.kind != "thing" or demand.about or not demand.many:
         return None
     if (said := carved_as(demand.words)) and demand.how.startswith("make_thing("):
-        have = sum(maker.understood(said).shape == its for its in shapes_made(files, areas))
+        its_noun = said.split(",")[0].split()[-1]  # the game has a few of its own, and their names say whom they show
+        games = sum(bool(re.search(rf"\b{re.escape(its_noun)}", called, re.I) and re.search(r"\bstatue|\bstone|\bsculpture", called, re.I)) for area in areas for one in demands.opened(files[f"{area}.git"]).get("Placeable List") or () for called in [creatures.called(one)])
+        have = max(games, sum(maker.understood(said).shape == its for its in shapes_made(files, areas)))
         return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many}")
     if (up := re.match(r'make_thing\(what="(?P<what>.+) on (?:the|a) (?P<its>[^"]+)", area', demand.how)) and re.fullmatch(RAISED, up["its"], re.I):
         noun = re.sub(r"s$", "", demand.words.lower().split()[-1])

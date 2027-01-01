@@ -37,6 +37,24 @@ This is a real answer, drawn from above: *"an ambush in the second chamber: four
 
 It works all of that out from your area: the ground that people can walk on, how high the walls and rocks are, and how wide each thing is. Move a rock, and the same sentence may find another place.
 
+## What wakes when somebody steals
+
+<div align="center">
+<img src="../../../../docs/images/ambush_treasury.webp" alt="A treasury: a black dragon of stone crouches on its pedestal between a sword that stands on its point and a golden crown, each on a pedestal of its own. In front lies a dark red dragon egg in its nest, and chests stand around" width="100%">
+</div>
+
+*"A treasury with a stone dragon, a golden crown on a pedestal, a sword on a pedestal and a dragon egg on a pedestal. Two suits of armor guard it. The stone dragon wakes when somebody takes the crown."* That was all it took.
+
+| You say | What comes of it |
+|---|---|
+| "a ghost wakes when somebody takes the crown" | Whoever clicks on the crown has it in the pack. Its pedestal is empty, and the ghost comes |
+| "the two suits of armor come to life when somebody takes the sword" | Two creatures stand where the armor stood, and the armor is gone |
+| "four statues of knights wake when somebody touches the altar" | Splinters fly, and who steps down is still as gray as stone |
+| "a skeleton climbs out of the coffin when somebody opens it" | It comes out of that one, not out of another |
+| "... comes back after ten minutes" | The crown lies there again, and so does the danger |
+
+The crown is an item of your own then. It has no magic yet: *"the crown gives two points of charisma"*.
+
 ## See who will come
 
 <div align="center">

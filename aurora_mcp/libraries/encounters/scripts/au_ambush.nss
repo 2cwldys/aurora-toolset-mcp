@@ -6,6 +6,7 @@
 //   AU_WHEN_1   nothing: as soon as somebody walks in, or together with the group before. "after 20": so many seconds later. "dead": when all before them are. "alarm": when one of them fights, or another
 //               enemy around while none of them is there. "rung": when somebody uses a thing with AU_RINGS. "dies TAG": when that creature is dead
 //   AU_SAYS_1   what the first of them calls
+//   AU_STOOD_1  tag of a thing at those waypoints that comes to life: it is gone when they are there. "statue stone": and they stay as gray as it was
 //   AU_MOST     never more of them at once. The others come when there is room
 //   AU_EVERY    after so many seconds all of them come once more, however many are left, as long as a player is near
 //   AU_UNTIL    tag of a thing. Once it is gone nobody comes any more
@@ -13,10 +14,14 @@
 //   AU_AGAIN    so many seconds after the last one died it begins anew. -1: the next time that AU_ONLY is true. Without it: never
 // The game looks after it every six seconds.
 // On a thing with AU_RINGS, "AU_AMBUSH_1 2", this script calls group 2 of that trigger. AU_RINGS_NEXT is the script that stood there before, and runs first.
+// AU_TAKEN on such a thing is the blueprint of what somebody takes from it. They get it once, and then it is gone. AU_BARE 1: what it lay on stays, and only its upper half goes (the movement "switch" of the model). If the
+// ambush begins again after a while (AU_AGAIN), it lies there again.
 // In OnEntered of an encounter it sends those who have just been made to whoever came, for by themselves they only wait until they see somebody.
 
 const int BEAT = 6;         // seconds between two heartbeats
 const float CLOSE = 8.0;    // nobody appears so close to a player
+const int SPLINTERS = 354;  // VFX_COM_CHUNK_STONE_MEDIUM
+const int OF_STONE = 15;    // VFX_DUR_PROT_STONESKIN
 const float AROUND = 40.0;  // meters from the trigger: whoever is further away isn't there
 
 int Num(string sName) { return GetLocalInt(OBJECT_SELF, sName); }
@@ -142,8 +147,29 @@ object Place(string sTag, int n)
     return GetNearestObjectByTag(sTag, OBJECT_SELF, n % nMany + 1);
 }
 
+// What stands at a waypoint until it comes to life
+object Standing(object oPlace, string sTag)
+{
+    object oThing = GetNearestObjectByTag(sTag, oPlace);
+    return GetIsObjectValid(oThing) && GetDistanceBetween(oThing, oPlace) < 1.0 && !GetLocalInt(oThing, "AU_ALIVE") ? oThing : OBJECT_INVALID;
+}
+
+// The next waypoint where such a thing still stands
+object Lifeless(string sFrom, string sTag)
+{
+    int n = 1;
+    object oPlace = GetNearestObjectByTag(sFrom);
+    while (GetIsObjectValid(oPlace))
+    {
+        if (GetIsObjectValid(Standing(oPlace, sTag))) return oPlace;
+        n++;
+        oPlace = GetNearestObjectByTag(sFrom, OBJECT_SELF, n);
+    }
+    return OBJECT_INVALID;
+}
+
 // Makes those for whom there is room -> who is still to come
-string Make(string sWho, string sFrom, int nRoom)
+string Make(string sWho, string sFrom, int nRoom, string sStood)
 {
     int n = 0;
     while (sWho != "" && nRoom > 0)
@@ -152,7 +178,18 @@ string Make(string sWho, string sFrom, int nRoom)
         int nMany = FindSubString(sOne, "*") < 0 ? 1 : StringToInt(Behind(sOne, "*"));
         if (nMany > 0)
         {
-            object oNew = CreateObject(OBJECT_TYPE_CREATURE, sCode, GetLocation(Place(sFrom, n)));
+            object oPlace = sStood == "" ? OBJECT_INVALID : Lifeless(sFrom, First(sStood));
+            if (GetIsObjectValid(oPlace))
+            {
+                object oThing = Standing(oPlace, First(sStood));
+                SetLocalInt(oThing, "AU_ALIVE", TRUE);
+                SetPlotFlag(oThing, FALSE);
+                DestroyObject(oThing);
+                if (Behind(sStood) != "") ApplyEffectAtLocation(DURATION_TYPE_INSTANT, EffectVisualEffect(SPLINTERS), GetLocation(oPlace));
+            }
+            else oPlace = Place(sFrom, n);
+            object oNew = CreateObject(OBJECT_TYPE_CREATURE, sCode, GetLocation(oPlace));
+            if (Behind(sStood) != "") ApplyEffectToObject(DURATION_TYPE_PERMANENT, SupernaturalEffect(EffectVisualEffect(OF_STONE)), oNew);
             if (GetIsObjectValid(oNew))
             {
                 Set("AU_MANY", Num("AU_MANY") + 1);
@@ -293,7 +330,7 @@ void Watch()
             nAlive = Num("AU_MANY");
             if (Text("AU_LEFT_" + sN) != "" && (!nMost || nAlive < nMost))
             {
-                SetLocalString(OBJECT_SELF, "AU_LEFT_" + sN, Make(Text("AU_LEFT_" + sN), Text("AU_FROM_" + sN), nMost ? nMost - nAlive : 100));
+                SetLocalString(OBJECT_SELF, "AU_LEFT_" + sN, Make(Text("AU_LEFT_" + sN), Text("AU_FROM_" + sN), nMost ? nMost - nAlive : 100, Text("AU_STOOD_" + sN)));
                 object oFirst = One(nAlive + 1);
                 string sSays = Text("AU_SAYS_" + sN);
                 if (sSays != "" && !Num("AU_CALLED_" + sN)) DelayCommand(1.5, AssignCommand(oFirst, SpeakString(sSays)));
@@ -309,18 +346,44 @@ void Watch()
 }
 
 // ---- things that call them, and encounters --------------------------------------------------------------
+void Back()
+{
+    SetUseableFlag(OBJECT_SELF, TRUE);
+    PlayAnimation(ANIMATION_PLACEABLE_DEACTIVATE);
+}
+
+void Take(object oWho, int nAgain)
+{
+    CreateItemOnObject(Text("AU_TAKEN"), oWho);
+    SetUseableFlag(OBJECT_SELF, FALSE);
+    if (Num("AU_BARE"))
+    {
+        PlayAnimation(ANIMATION_PLACEABLE_ACTIVATE);
+        if (nAgain > 0) DelayCommand(IntToFloat(nAgain), Back());
+    }
+    else
+    {
+        SetPlotFlag(OBJECT_SELF, FALSE);
+        DestroyObject(OBJECT_SELF, 0.3);
+    }
+}
+
 void Ring()
 {
     string sRings = Text("AU_RINGS");
+    object oUser = GetLastUsedBy();
+    int nAgain = 0;
     if (Text("AU_RINGS_NEXT") != "") ExecuteScript(Text("AU_RINGS_NEXT"));
     while (sRings != "")
     {
         object oTrigger = GetNearestObjectByTag(First(sRings));
+        if (GetLocalInt(oTrigger, "AU_AGAIN") > nAgain) nAgain = GetLocalInt(oTrigger, "AU_AGAIN");
         sRings = Behind(sRings);
         SetLocalInt(oTrigger, "AU_RUNG_" + First(sRings), TRUE);
         sRings = Behind(sRings);
         ExecuteScript("au_ambush", oTrigger);
     }
+    if (Text("AU_TAKEN") != "" && GetIsObjectValid(oUser)) Take(oUser, nAgain);
 }
 
 void SendAll(object oTo)

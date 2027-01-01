@@ -141,8 +141,8 @@ class Things(base.WithToolset):
 
     def test_what_is_in_it_and_what_it_carries(self):
         """ "I did not use these words: beer" stood behind a barrel of beer, and a hay cart was made of hay, wheels and all"""
-        for words, shape, title, main in (("a barrel of beer", "barrel", "Barrel Of Beer", ""), ("two kegs of dark ale", "barrel", "Keg Of Dark Ale", ""), ("a barrel full of water", "barrel", "Barrel Of Water", ""),
-                                          ("a sack of flour", "sack", "Sack Of Flour", ""), ("a hay cart", "cart", "Hay Cart", ""), ("a wagon loaded with hay", "cart", "Hay Wagon", ""),
+        for words, shape, title, main in (("a barrel of beer", "barrel", "Barrel of Beer", ""), ("two kegs of dark ale", "barrel", "Keg of Dark Ale", ""), ("a barrel full of water", "barrel", "Barrel of Water", ""),
+                                          ("a sack of flour", "sack", "Sack of Flour", ""), ("a hay cart", "cart", "Hay Cart", ""), ("a wagon loaded with hay", "cart", "Hay Wagon", ""),
                                           ("a cart of oak", "cart", "Oak Cart", "oak"), ("a barrel of oak with iron bands", "barrel", "Oak Barrel", "oak")):
             with self.subTest(words):
                 wish = maker.understood(words)

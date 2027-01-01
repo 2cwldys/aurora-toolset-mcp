@@ -9,6 +9,7 @@ shows: encounters make_encounter, encounters scenes.COMES, life jobs.FINISHES, r
 accepted: after update 321, 2026-12-26, 44240de6: the first one
 accepted: after update 655, 2026-12-30, 003935b5: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
 accepted: after update 681, 2026-12-30, 24e8ad03: a chamber is called Chamber in the plan, and no longer Floor after what lies on its ground
+accepted: after update 746, 2027-01-01, 916b9f56: a chest without an inventory, as that of the small test game is one, can't be opened: whoever uses it calls them. Altars and levers waited for an opening that never comes
 ---
 said 1
   - Made and saved: keep (Keep), Keep, 12 x 12 tiles
@@ -110,7 +111,7 @@ module
     placeable plc_box4: at 8.2 75.4, 186°
     placeable plc_chest1: at 9.5 75.4, 180°
     placeable plc_chest1: at 19.8 65.4, 180°
-    placeable plc_chest1: at 30.5 44.6, 0°, OnOpen au_ambush, Useable 1
+    placeable plc_chest1: at 30.5 44.6, 0°, OnUsed au_ambush, Useable 1
       VarTable: AU_AMBUSH_WAS "Static=1 Plot=0 Useable=0", AU_RINGS "AU_AMBUSH_2 1"
     placeable plc_chstdrwrs: at 5.5 85.0, 90°
     placeable plc_haybundle: at 41.8 114.6, 0°
@@ -218,6 +219,6 @@ page
     Goblin, Ambush 1, at once: at 38.9 106.1, looks to 161°
     Wolf, Ambush 1, at once: at 40.4 106.1, looks to 154°
     Wolf, Ambush 1, at once: at 40.4 107.5, looks to 157°
-    Zombie, Ambush 2, when somebody opens the plc_chest1, only at night: at 13.2 43.2, looks to 280°
-    Zombie, Ambush 2, when somebody opens the plc_chest1, only at night: at 11.8 43.2, looks to 279°
+    Zombie, Ambush 2, when somebody uses or opens the plc_chest1, only at night: at 13.2 43.2, looks to 280°
+    Zombie, Ambush 2, when somebody uses or opens the plc_chest1, only at night: at 11.8 43.2, looks to 279°
     Troll, Ambush 2, when all before them are dead: at 14.6 43.5, looks to 280°

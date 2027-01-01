@@ -1451,4 +1451,5 @@ import hovering  # noqa: E402,F401  books and candles that float in the air
 import drowned  # noqa: E402,F401  a cracked pillar, an amphora, nets that dry, a skull on a pole, an octopus idol, a boardwalk, water lilies
 import mined  # noqa: E402,F401  standing stones, a cart full of ore and its rails, crossed swords on a wall
 import tales  # noqa: E402,F401  a star chart, chestnuts, mittens, a pearl, a roast on a spit
+import relics  # noqa: E402,F401  a sword on its point, a skull, a mask, a dragon's egg, a scepter, an amulet, a suit of armor, a dragon of stone
 import homestead  # noqa: E402,F401  gallows, a watchtower, a chicken coop, a covered wagon, a loom

@@ -10,7 +10,7 @@ OF = re.compile(r"\b(?P<word>statue|sculpture|monument)(?P<many>s?) (?:of|to|sho
 JUG = re.compile(r"\s*,?\s*(?:with|who (?:holds|carries)|holding|carrying|bearing|and) (?:an? |the |her )?(?:(?!and\b)[a-z]+ )?(?:jugs?|pitchers?|amphoras?|ewers?|urns?|vases?|jars?)\b", re.I)
 WHO = {"knight": "knights?|warriors?|soldiers?|guards?|guardians?|paladins?|crusaders?|templars?", "king": "kings?|emperors?|monarchs?", "queen": "queens?|empress(?:es)?",
        "woman": "women|woman|maidens?|girls?|goddess(?:es)?|lad(?:y|ies)|priestess(?:es)?|nymphs?|muses?|heroines?|princess(?:es)?", "angel": "angels?|seraphs?", "lion": "lions?", "horse": "horses?|stallions?|mares?|steeds?",
-       "unicorn": "unicorns?", "dolphin": "dolphins?"}  # the last three: beasts.py
+       "unicorn": "unicorns?", "dolphin": "dolphins?", "dragon": "dragons?|wyverns?|drakes?"}  # the last four: beasts.py and relics.py
 BEASTS = ("horse", "unicorn", "dolphin")
 OF_WHAT = "(?:(?<=stone )|(?<=marble )|(?<=bronze )|(?<=granite ))"  # "a bronze horse" is one without the word statue
 
@@ -26,7 +26,7 @@ def plain(text):
     if not (hit := OF.search(text)):
         return text, ""
     who = next((name for name, said in WHO.items() if re.search(rf"\b(?:{said})\b", hit["whom"], re.I)), None)
-    if not who or re.search(rf"\b(?:{WHO[who]})['’]", hit["whom"], re.I) or re.search(rf"\b(?:head|bust|skull|sword|{'' if who == 'horse' else 'horse|'}dragon|hand)s?\b", hit["whom"], re.I) or who in BEASTS and (
+    if not who or re.search(rf"\b(?:{WHO[who]})['’]", hit["whom"], re.I) or re.search(rf"\b(?:head|bust|skull|sword|{'' if who == 'horse' else 'horse|'}{'' if who == 'dragon' else 'dragon|'}hand)s?\b", hit["whom"], re.I) or who in BEASTS and (
             re.search(rf"['’]|\b(?:{WHO[who]})\s+\w", hit["whom"], re.I) or RIDDEN.match(text, hit.end() - (hit[0][-1] == " "))):
         return text, ""
     end, jug = hit.end(), JUG.match(text, hit.end() - (hit[0][-1] == " ")) if who == "woman" else None
@@ -60,7 +60,8 @@ def named(words, behind=""):
 
 HAS = {"knight statue": "swords?|helmets?|helm|visor|cloak|cape|armou?r|plate|closed", "king statue": "crowns?|crowned|scept(?:er|re)|orb|beard(?:ed)?|cloak|robes?", "queen statue": "crowns?|crowned|scept(?:er|re)|orb|gown|robes?|cloak",
        "woman statue": "gown|dress|robes?", "jug bearer": "shoulder|gown|dress|water", "angel statue": "wings?|winged|praying|prays|hands|robes?", "lion statue": "mane|sits|sitting|seated", "horse statue": "mane|tail|hoo(?:f|ves)|walks|walking|trots|trotting|prancing",
-       "unicorn statue": "horns?|horned|mane|tail|beard|hoo(?:f|ves)|walks|walking|prancing", "dolphin statue": "leaps|leaping|jumps|jumping|waves?|fins?"}  # what each has anyway
+       "unicorn statue": "horns?|horned|mane|tail|beard|hoo(?:f|ves)|walks|walking|prancing", "dolphin statue": "leaps|leaping|jumps|jumping|waves?|fins?",
+       "dragon statue": "wings?|winged|horns?|horned|tail|claws?|spread|open|crouching|scales|teeth|thorns"}  # what each has anyway
 
 
 def said(who):
@@ -258,10 +259,14 @@ MORE = {"group": "structures", "top": None}
 def knight(b, w, d, h):
     """In plate, with a closed helmet, his hands on the pommel of the sword that stands before him"""
     z = pedestal(b, w, d, 0.2 * h)
-    H = h - z
+    in_plate(b, h - z, (0, 0.02 * w, z))
+
+
+def in_plate(b, H, at, cape=True):
+    """The knight alone, H high"""
     m = lambda *p: tuple(v * H for v in p)
     r = lambda path: [(m(*p), t * H) for p, t in path]
-    with b.put((0, 0.02 * w, z)):
+    with b.put(at):
         for s in (-1, 1):
             limb(b, r([((s * 0.058, 0.005, 0.5), 0.062), ((s * 0.072, -0.004, 0.29), 0.043)]), sides=14)
             limb(b, r([((s * 0.072, -0.002, 0.27), 0.04), ((s * 0.077, 0.012, 0.2), 0.045), ((s * 0.08, 0.012, 0.06), 0.028)]), sides=14)
@@ -325,7 +330,8 @@ def knight(b, w, d, h):
                     with b.put(m(s * (0.017 + 0.013 * (n % 3)), -0.0865 + 0.0115 * (n % 3), 0.905 - 0.015 * (n // 3)), (0, 0, s * 38)):
                         b.block(0.005 * H, 0.012 * H, 0.006 * H, dark, edge=0)
             b.block(0.012 * H, 0.012 * H, 0.05 * H, b.trim, m(0, -0.071, 0.925), edge=0)
-        cloak(b, H, 0.83 * H, 0.03 * H, 0.17 * H, 0.085)
+        if cape:
+            cloak(b, H, 0.83 * H, 0.03 * H, 0.17 * H, 0.085)
 
 
 def lord(b, w, d, h, wife=False):

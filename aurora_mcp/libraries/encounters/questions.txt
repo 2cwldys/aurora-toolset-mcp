@@ -20,3 +20,4 @@ about make_encounter: zombies rise from the graves; bandits only after midnight;
 about make_encounter: defend the village; the dead come back; more enemies when the alarm rings; goblins sneak up from behind; monsters in every room; something should attack us here
 about make_encounter: it is too quiet, there should be danger; patrol that attacks; hunters in the forest; robbers want my money; three waves and then a boss; monster appears when the chest is opened
 about make_encounter: guards of the treasure
+guide ambushes ~ What wakes: statues come to life; a ghost wakes when somebody takes the crown; the suit of armor moves when the sword is stolen; the thief keeps the crown
