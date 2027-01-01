@@ -159,7 +159,7 @@ def told(row):
     if kind in KINDS:
         return f'{who}{where} {"asks the Dungeon Master" if kind == "asks" else "says to the party" if kind == "party" else kind}: "{words}"'
     return {"comes": f"{who} has come into the game", "leaves": f"{who} has left the game", "goes": f"{who} is in {area} now" + (f", near {near}" if near else ""), "dies": f"{who} has died" + (f", by {near}" if near else "") + (f", in {area}" if area else ""),
-            "falls": f"{who} ({words}) is dead" + (f", in {area}" if area else "")}.get(kind, f"{who}: {kind}")
+            "fights": f"{who} still fights, though you stopped it" + (f", with {near}" if near else ""), "falls": f"{who} ({words}) is dead" + (f", in {area}" if area else "")}.get(kind, f"{who}: {kind}")
 
 
 def news(path, keeps=True):

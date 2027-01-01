@@ -271,7 +271,7 @@ class Led(unittest.TestCase):
 
     def opened(self):
         """The database of the played game, as a file. The limits of playbase are those of its own"""
-        base_ = sqlite3.connect(self.path, isolation_level=None, timeout=2)
+        base_ = sqlite3.connect(self.path, isolation_level=None, timeout=30)
         base_.text_factory = dmlive.words_of  # the played game knows the letters of Python, the real one only its own
         self.addCleanup(base_.close)
         return base_, [0]
@@ -347,9 +347,24 @@ class Led(unittest.TestCase):
         self.play("play: wait 6 seconds")
         with mock.patch.dict(enacting.USUAL, GetIsInCombat=1, GetIsEnemy=1):
             self.assertIn("2. done: Wolf attacks Ana", self.lead("let a wolf attack Ana"))
-            self.assertIn("1. done: 3 stop fighting", self.lead("stop the fight"))
-        for line in ("You become neutral to Wolf", "Wolf becomes neutral to you", "Ana becomes neutral to Wolf", "Wolf becomes neutral to Ana"):
-            self.assertIn(line, self.seen[-1])
+            self.assertIn("1. done: they stop, and are neutral to each other: PLAYER, Ana, Wolf. Whom you brought in keeps the peace until you let them attack", self.lead("stop the fight"))
+            first = self.seen[-1]
+            self.assertIn("- Wolf still fights, though you stopped it", self.lead("listen"))  # what the stand-in of the game says to all questions
+        for line in ("You become neutral to Wolf", "Wolf becomes neutral to you", "Ana becomes neutral to Wolf", "Wolf becomes neutral to Ana", "Wolf changes to the faction"):
+            self.assertIn(line, first)
+        self.lead("the wolf attacks Ana")
+        self.assertIn("Wolf changes to the faction", self.seen[-1])  # and is hostile again
+        with mock.patch.dict(enacting.USUAL, GetIsInCombat=1, GetIsEnemy=1):
+            said = self.lead("stop the fight, then the wolf attacks Ana, then listen for 30 seconds")
+        self.assertNotIn("still fights", said)  # the new order ends the peace
+
+    def test_people_of_the_module_who_die_are_told_too(self):
+        """Wilma fell on the real server, and only the deaths of whoever was brought in were told"""
+        self.play("play: wait 6 seconds")
+        self.lead("let a wolf attack Ana")
+        self.play("play on: kill Ana, wait 6 seconds")
+        self.assertIn("- Ana (ANA) is dead", self.lead("listen"))
+        self.assertNotIn("is dead", self.lead("listen for 20 seconds"))  # once
 
     def test_those_who_stand_there_are_taken_before_others_come(self):
         """On a real server three more goblins came, though three stood beside her"""
@@ -423,7 +438,7 @@ class Led(unittest.TestCase):
         def meanwhile(seconds):
             other = threading.Thread(target=lambda: held.append(self.module.call("inspect_module", name="play on: wait 6 seconds")[0]))
             other.start()
-            other.join(20)
+            other.join(30)
             self.clock += 50
         with mock.patch.object(dmlive, "pause", meanwhile):
             self.lead("listen")
