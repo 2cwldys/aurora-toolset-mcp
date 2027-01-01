@@ -32,3 +32,5 @@ a wish to the local agent. If a call fails for a reason that makes no sense, wri
 - A wrong answer is followed to the function that decides it
 - A small model can give back the part that it read, with its change in it
 - After a wrong answer the model reads one function after the other, and the wiki has a page about it
+- Of a long function a small model names one line by its number
+- A command in a hint of the window is a button, and who mends sees the values at the end of a function
