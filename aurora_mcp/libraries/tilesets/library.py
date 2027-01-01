@@ -50,7 +50,7 @@ Added = TypedDict("Added", {"from": str, "what": NotRequired[list[str]], "ground
 @here.tool(sees=functools.partial(seen, "change_tileset"), in_hak=True, whole=True)
 def change_tileset(base: str, hak: str, add: list[Added] | None = None, hide: list[str] | None = None, code: str | None = None,
                    title: str | None = None, pictures: dict[str, str | list[float]] | None = None):
-    """Make a tileset based on an existing one, or change an existing one, in a hak of your own; read guide('tilesets') and guide('change_tileset') first. add:
+    """A tileset based on an existing one, or changes to an existing one, in a hak of your own; read guide('tilesets') and guide('change_tileset') first. add:
     buildings from other tilesets. hide: buildings to take out of the palette. pictures: a new look for the ground. With code (3 to 8 letters and digits) and title
     it becomes a new tileset, else the base gets the change, in this module only. Then add_haks([hak], on_top=True).
 
@@ -129,13 +129,13 @@ def build_into(base: str, hak: str, name: str, place: str, model: str, wide: int
 
 @here.tool(whole=True)
 def make_tileset(design: dict[str, Any] | str, files: dict[str, str] | None = None, repair: bool = True):
-    """Make a tileset from nothing. It is checked and shown. design="a snowy town with walls of blue ice, a road of dark cobbles, stone cottages with slate roofs, and cliffs": ALL the user's words for it, and ground,
-    walls, roads and buildings are made of them. Or a design of your own, its tileset.json: read guide('tilesets') and guide('make_tileset') first; {"words": "a snowy town ..", "name": ..} is both. files: models and pictures to use, {"art/house.glb": "house.glb"} (.fbx and .obj, too). Then use_tileset.
+    """A new tileset, from a sentence. It is checked and shown. Then use_tileset.
 
-    What you leave out of design comes from a neutral starter, or from the tileset with the same prefix if you change one. Example: {"name": "Red Desert",
-    "description": "Sand and ruins", "interior": false, "floorSurface": "Sand", "features": [{"name": "House", "strref": 63344, "size": [1, 1], "parts":
-    [{"shape": "model", "file": "art/house.glb"}], "doors": [{"part": 0, "side": "S"}]}]}. Faults of the models are repaired, and materials called game:NAME
-    work here, too. So do pictures for the ground and the walls: "textures": {"floor": "cobbles.png", "wall": "game:tcn01_brick03"}, without a seam."""
+    design="a snowy town with walls of blue ice, a road of dark cobbles, stone cottages with slate roofs, and cliffs": ALL the user's words for it, and ground, walls, roads and buildings are made of them.
+    Or a design of your own, its tileset.json, after guide('tilesets') and guide('make_tileset'); {"words": "a snowy town ..", "name": ..} is both. What you leave out comes from a neutral starter, or
+    from the tileset with the same prefix. Example: {"name": "Red Desert", "description": "Sand and ruins", "interior": false, "floorSurface": "Sand", "textures": {"floor": "cobbles.png",
+    "wall": "game:tcn01_brick03"}, "features": [{"name": "House", "size": [1, 1], "parts": [{"shape": "model", "file": "art/house.glb"}], "doors": [{"part": 0, "side": "S"}]}]}.
+    files: models and pictures to use, {"art/house.glb": "house.glb"} (.fbx and .obj, too). Their faults are repaired."""
     told = ""
     if isinstance(design, str) or design.get("words"):
         words, more = (design, {}) if isinstance(design, str) else (design["words"], {key: value for key, value in design.items() if key != "words"})
@@ -149,7 +149,7 @@ def make_tileset(design: dict[str, Any] | str, files: dict[str, str] | None = No
 
 @here.tool(whole=True, doing="Puts the tileset {name} into the module")
 def use_tileset(name: str) -> str:
-    """Put a finished tileset into the open module: copies its .hak to the game's hak folder, adds it to the module, saves and checks. The
+    """Put a finished tileset into the module: copies its .hak to the game's hak folder, adds it to the module, saves and checks. The
     toolset then builds the whole module again, which can take minutes. After that new_area can use it."""
     hak, prefix, new = tilesets.install(name)
     added = bench.jobs().add_haks([hak])
