@@ -323,7 +323,7 @@ class ModuleCheck:
             if name.endswith(".git"):
                 return brief.table(objects_in(data))
             try:
-                return (f"{line}\n" if (line := footprint.found(data)) else "") + json.dumps(plain(load_gff(data)[0]))[:12000]
+                return (f"{line}\n" if (line := footprint.found(data)) else "") + json.dumps(plain(load_gff(data)[0]), ensure_ascii=False)[:12000]
             except Exception:
                 return f"{name}: {len(data)} bytes, not a readable text or GFF resource"
         areas = []

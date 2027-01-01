@@ -549,6 +549,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A test that waits in vain once must not give the second try the same short time.** A browser that never came got three seconds, and so did the one after it that did come: green for weeks, red once
   while four other jobs ran here. Short for what never comes, long for what does: it is quicker and doesn't hang on how busy the computer is
   (`test_an_unseen_browser_that_never_came_is_started_again`).
+- **Two places rounded the same price, each its own way:** `make_shop` said 50, 2 and 5 gold, and Play asked for 49, 1 and 4. What two parts of the project tell about the same thing is reckoned in one
+  function that both call: `reckoning.sold_for`.
+- **The trial run of a script took a locked door for an open one** (`libraries/gamescripts/enacting.py: as_it_stands`): the lever that opens a storeroom was said to do nothing. What nobody can know is
+  taken for granted, but whether a door is locked, open, trapped or can't be destroyed stands in the module. Look there first, and ask only for the rest. The answer can still be turned round by
+  whoever looks.
 - **Two test files look at everything there is, not only at what changed: run them after each new tool and each new shape** (`aurora_mcp/test_held.py`, `aurora_mcp/libraries/things/test_loose.py`):
   the tests of the new things themselves were green, and GitHub was red. The first wants each tool of a library that asks before something goes out to stand in its list. The second finds pieces that
   touch nothing: an open gate has two halves with the way through between them, so it stands in `MEANT`, with a test of its own that each half is one piece from the ground up.
@@ -1385,6 +1390,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **`json.dumps` without `ensure_ascii=False` in an answer makes numbers of letters:** the fields of a ring showed `<c\u00b0\u201d\u00fe>` instead of `<magic>`, for the one place that turns the game's
+  colors into words no longer saw any, and Jörg was `J\u00f6rg`. What a model or a person reads is written with its letters (`module_check.inspect`).
 - **"5/-" fitted several: Resist 5 / - and Resist 50 / -** (`fieldbook.py`: `pick`): the words of what was said had to begin a word of the row, and "5" begins "50" too. An effect of an item could not be given at all
   that way. A word that ends in a digit is no beginning of a larger number now. Test: `test_sheets.Named.test_a_number_is_the_whole_number`.
 - **What was lost was called "silver bell . A quest"** (`libraries/campaigns/questwords.py`: `LEFT`): a title that came after the sentence, '... A quest "The Silver Bell"', was taken out, and "A quest" stayed: on the thing in

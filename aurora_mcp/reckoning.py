@@ -8,6 +8,8 @@ without it (sheets.py) gets the same numbers here.
 
 How dangerous somebody is says ratings.py. The other rules were found out by the makers of Moonglow, https://github.com/jadzziaa/moonglow-toolset (GPLv3), docs/findings.md, "Items and costs" and "Creatures": they
 compared them with the toolset and with the game. The code is our own, and it was tried on people to whom the toolset gave their levels for us, see test_reckoning.py. Engine."""
+import math
+
 import find_game  # noqa: F401  (must come before nwn.environ is used)
 from nwn import gff
 from nwn.gff import Byte, Dword, Float, Short, Word
@@ -177,6 +179,11 @@ class Book(levels.Feats):
             first, second = (part, second) if part > first else (first, max(second, part))
         worth = int(single(cost + single(sum(spells) / 2 + first / 2 + second / 4))) + int(good * good * 1000) - int(bad * bad * 1000)
         return (int(single(max(worth, 0) * amount(base, "ItemMultiplier", 1))) + int(item.get("AddCost", 0))) * max(1, int(item.get("StackSize", 1)))
+
+
+def sold_for(worth, percent):
+    """What a shop asks for something of that worth. The one place where that is rounded, so that who stocks a shop and who plays in it say the same"""
+    return max(1, math.ceil(worth * percent / 100))
 
 
 def priced(item, book):

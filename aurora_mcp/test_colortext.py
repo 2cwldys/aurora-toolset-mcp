@@ -3,6 +3,7 @@ import io
 import re
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import test_harness  # noqa: F401  first: it keeps the tests away from the user's own files
 from nwn import gff
@@ -172,6 +173,14 @@ class Names(unittest.TestCase):
     def test_answers_tell_colors_in_words(self):
         self.assertEqual(aurora_mcp.color_in_words(["Made '<c\xfeHH>Oath</c>'", 7]), ["Made '<red>Oath</red>'", 7])
         self.assertEqual(aurora_mcp.color_in_words(f"it says {colortext.within('Mind the <red>forge</red>.')!r}"), "it says 'Mind the <red>forge</red>.'")
+
+
+    def test_the_fields_of_a_file_are_shown_with_their_letters(self):
+        """Each letter beyond plain English came as a number, so a color was no color any more and Jörg was J\\u00f6rg"""
+        ring = module_check.packed(gff.Struct(0xFFFFFFFF, LocalizedName=gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage(Language.ENGLISH, Gender.MALE): colortext.written("<magic>Jörg's ring</magic>")})), b"UTI ")
+        check = module_check.ModuleCheck.__new__(module_check.ModuleCheck)
+        with mock.patch.object(module_check.ModuleCheck, "files", lambda self: {"ring.uti": ring}):
+            self.assertIn("<magic>Jörg's ring</magic>", aurora_mcp.color_in_words(check.inspect("ring.uti")))
 
 
 class OnPaper(unittest.TestCase):

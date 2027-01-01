@@ -9,12 +9,13 @@ import re
 from typing import NamedTuple
 
 import gamesounds
+import reckoning
 import talkbook
 from comrades import Comrades
-from enacting import SOON, NOBODY, Place, World, key_of
+from enacting import SOON, NOBODY, Place, World, key_of, rows_in
 from fought import HAVE, Fights, Wounded
 from machine import Trouble
-from module_check import LISTS, load_gff, variables_of
+from module_check import load_gff, variables_of
 from palette import spoken
 from reading import quests_in
 from talking import LOST, Scene
@@ -52,13 +53,6 @@ HOSTILE = 1  # the faction of the enemies in each module
 
 
 @functools.lru_cache(256)
-def rows_in(data):
-    """{"creature/0": its fields} of all that stands in an area"""
-    root = load_gff(data)[0]
-    return {f"{kind}/{n}": one for title, kind in LISTS.items() for n, one in enumerate(root.get(title, ()))}
-
-
-@functools.lru_cache(256)
 def fields_in(data):
     return load_gff(data)[0]
 
@@ -70,7 +64,7 @@ def named(row):
 
 def asked_for(fields, more):
     """What a shop asks for a thing, with its MarkUp in percent. Cost has the additional cost in it already"""
-    return max(1, (int(fields.get("Cost", 0) or 0) or int(fields.get("AddCost", 0) or 0)) * more // 100)
+    return reckoning.sold_for(int(fields.get("Cost", 0) or 0) or int(fields.get("AddCost", 0) or 0), more)
 
 
 class Played(Wounded, Comrades, World):

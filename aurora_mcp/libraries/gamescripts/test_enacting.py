@@ -55,6 +55,9 @@ void ApplyEffectToObject(int nDurationType, effect eEffect, object oTarget, floa
 void ExecuteScript(string sScript, object oTarget);
 void SetFootstepType(int nFootstepType, object oCreature=OBJECT_SELF);
 void SetLocked(object oTarget, int bLocked);
+int GetLocked(object oTarget);
+int GetIsOpen(object oObject);
+int GetPlotFlag(object oTarget=OBJECT_SELF);
 """
 
 
@@ -93,6 +96,18 @@ class Played(unittest.TestCase):
         self.assertEqual((gold["now"], gold["kind"], done["wrong"], done["says"]), (100, "number", "", None))
         self.assertRegex(done["short"], r"^Played without the game: The player loses 50 gold.+Taken for granted: The gold of the player 100;")
         self.assertEqual(self.words(self.play(code, {gold["key"]: "20"})), [(0, "Whoever has this script says: You can't pay!")])
+
+    def test_a_door_is_as_the_module_has_it(self):
+        """The lever of a locked storeroom was said to do nothing, for the door was taken for an open one. The module says how it stands, and whoever looks can still say otherwise"""
+        code = """void main() { object oDoor = GetObjectByTag("CELLAR"); if (GetLocked(oDoor) && !GetIsOpen(oDoor) && !GetPlotFlag(oDoor)) AssignCommand(oDoor, ActionOpenDoor(oDoor)); else SpeakString("It is open already."); }"""
+        for locked, says in ((1, 'The door "Cellar door" opens'), (0, "Whoever has this script says: It is open already.")):
+            files = {**hall(), "hall.git": gff_of(b"GIT ", **{"Door List": gff.List([gff.Struct(8, Tag=gff.CExoString("CELLAR"), LocName=in_words("Cellar door"), Locked=gff.Byte(locked), AnimationState=gff.Byte(0), Plot=gff.Byte(0))])})}
+            with mock.patch.object(sys.modules[__name__], "hall", lambda files=files: files):
+                done = self.play(code)
+                self.assertEqual(self.words(done), [(0, says)])
+                asked = next(one for one in done["asked"] if "locked" in one["words"])
+                self.assertEqual((asked["words"], asked["now"], asked["usual"]), ('The door "Cellar door" is locked?', locked, locked))
+                self.assertNotEqual(self.words(self.play(code, {asked["key"]: 1 - locked})), self.words(done))
 
     def test_a_condition_says_when_it_is_true(self):
         code = "int StartingConditional() { return GetAbilityScore(GetPCSpeaker(), ABILITY_CHARISMA) >= 14 && !GetIsNight(); }"
