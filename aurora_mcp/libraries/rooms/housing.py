@@ -26,6 +26,7 @@ import ships
 import statuary
 import walk
 import worlds
+import wrecks
 from arrange import Thing
 from jobs import names_of, spot_of
 from module_check import load_gff, packed
@@ -451,6 +452,8 @@ def fitted_out(plan, area, words, where="", anew=False):
         return [line for n, (what, spot) in enumerate(spots) for line in fitted_out(plan, area, what, spot, anew and not n)]
     if water := flooding.asked(plan, area, words, where):
         return water
+    if not anew and (said := wrecks.wrecked(plan, area, words, where)) is not None:
+        return said
     ground = where if onground.BY.fullmatch(str(where)) or onground.IN.fullmatch(str(where)) else f"in {where}" if where and onground.IN.fullmatch(f"in {where}") else ""  # "in the river" may come as the room "the river"
     if (not where or ground) and not anew and (said := strung(plan, area, f"{words} {ground}".strip())):
         return said

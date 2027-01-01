@@ -104,6 +104,12 @@ For a garden, a pond or a desert: *"a palm tree"*, *"a cactus"*, *"a rose bush w
 
 Under the ceiling: *"smoked hams and strings of garlic hang from the beams"*, *"a stuffed crocodile hangs from the ceiling"*, *"three cages hang from the ceiling"*. Say that it hangs there, and it comes with its beam and its cords, higher than any head: people walk below it, and it may hang over a table. That works with every thing on this page. Hams, sausages, garlic, chains, dried fish and a chandelier always hang.
 
+<div align="center">
+<img src="../../../../docs/images/things_broken.webp" alt="Ten things that are broken or lie on their side: a throne without the upper part of its back, a table in two halves, the legs of a stone knight on a pedestal and the rest of him beside it, a barrel, a bed, an overturned table, a cracked altar with runes, a vase, a fallen stone lion and a cart" width="100%">
+</div>
+
+Everything on this page can break or fall over: *"a broken throne"*, *"a smashed cart"*, *"an overturned table"*, *"a shattered statue of a knight"*. It breaks along a jagged edge, each half falls until it rests, and a few pieces lie around it. No two break alike.
+
 For a farm, a village square or a workshop: *"a sheep pen with a gate"*, *"a covered wagon"*, *"a wheelbarrow with hay"*, *"laundry on a clothesline"*, *"a gallows"*, *"a loom"*. Animals stand in a pen, and people walk under the laundry. The others are in their way.
 
 <div align="center">

@@ -1302,6 +1302,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   library says `needs=("things",)`. A program of your own that opens all of them first doesn't show it, a test in a module does: `test_a_flock_stands_in_the_module`.
 - **The neck of the stone dragon was pinched to a point in two places, and nobody saw it on the small picture** (`libraries/things/statues.py`, `limb`): which way the cross-section looks came from `towards`, which turns half around as soon as a limb leans back instead of ahead. Each height takes it from the one below now. A mask hung in the air before its stand, and a thorn behind the neck. Draw a new shape large and from behind, and run `test_loose.py`, which knows each shape. Test: test_a_limb_past_the_vertical_is_as_thick_as_asked
 - **Flames in the air beside the roof.** A fire put at the middle of a model's box floats or is buried. `ablaze.looking_up` takes the surfaces that face the sky, and `apart` spreads the flames over them. Look at it from above as well.
+- **Halving a triangle until it is small enough never ended.** Long slivers make new long slivers. For a jagged edge cut the triangles exactly along the lines where the teeth bend (`ruined.finer`): between two lines the break is flat, and nothing has to be refined.
+- **The barrel had no bottom.** Nobody sees a thing from below, so many shapes are open there. Whatever tips over goes through `ruined.bottomed` first.
 
 ## Models from Blender
 - **A sheep that turned its head was one of stone until it turned back** (`motionsense.py`, `monsters/farmyard.py`): the head was held for a second and nothing else moved, and of the 42 movements of an
@@ -2533,6 +2535,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"A secret door behind the bookcase leads to a hidden vault" was a bookcase, a door and a cellar.** Three readers each took a piece. A sentence that ties a door, what hides it and a room together is heard whole and first (`doors/hiddenways.py` in `demands.WHOLE`), and the pieces are left to nobody else. "It" in "two guards watch it" is then the room behind, and not the first one.
 - **"The wagons burn" set two on fire.** `demands.NUMBER` reads "the" as 2, which is right for "the guards" and wrong where a count means "so many and no more". Ask for the written number yourself, as `ablaze.py` does.
 - **"A cauldron bubbles in the kitchen" did nothing.** With a room named, `furnish` skips everything that works on the whole area (`housing.strung`). A new kind of call has to be tried with `where` as well: `ablaze.lit` gets it now.
+- **"Table - Round, Poor" became a ball of stone.** The names of the game say the sort behind a dash, a comma or a number. `ruined.plain_name` gives what it is.
+- **A call was heard as a wish.** The libraries hear the words of `furnish` as well (`without_whole`), so "one throne broken" made a second throne. A pattern for the calls of a library (`ruined.IS_THERE`) keeps its own ears away from them, and must not fit a sentence such as "The tables are overturned".
 
 ## People and their things
 - **"In the shadows" is no monster.** The game has a creature called Shadow, and two of them came to the bandits who lurk there. A word that is a creature and a place as well needs a look at what
@@ -3899,6 +3903,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"A tavern, a hidden room behind it" was the hidden room alone.** The word for a whole house counted as its name only. Where another room lies behind "it", the house gets its first room (`rooms.py`, TYPICAL). And a ready room of one tile has one door, so a room with another one behind it is built from open ground.
 - **A secret door at the far end of a corridor hides nothing.** The tileset puts a doorway at both ends, and the door "to the vault" was the far one: in the library itself was a door like any other. `doorways.from_before` takes the one in the wall of the room before.
 - **A room that nobody describes may not be an entrance hall.** "A secret room" got twelve statues, since the first room without a purpose is furnished as the entrance. Look at the furniture of rooms with new names, and not only at their walls.
+- **Two men sat in the air over overturned chairs.** What was knocked over was still a seat. `furniture.Store.standing` gives no role to what leans 50 degrees or more, or is broken.
+- **The broken throne was there, and then it wasn't.** `bench.then` inside of `furnish` writes into the module, and then the plan of `furnish` is saved over it. Say "Not understood: a broken throne at 15, 14.5 facing north" instead: then the library that makes things gets these words afterwards.
+- **What can't be replaced must not be taken away.** Two tables vanished from a game without a broken table. Look for the new blueprint first (`wrecks.ready`).
 
 ## Local models and other clients
 - **A 9B that reads a part of a long function gives the whole part back,** though it is told to give only the lines that change (`local_agent/mending.py: compared`): what it changed is found by

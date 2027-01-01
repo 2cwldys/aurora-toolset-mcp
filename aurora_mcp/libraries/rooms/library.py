@@ -16,6 +16,7 @@ import ships
 import signs
 import sites
 import wherein
+import wrecks
 from shelf import PLANNERS, Library, Planner
 
 here = Library(__file__, "1.0", "rooms planned from words, what lies behind doors and stairs, and furniture where it makes sense",
@@ -27,8 +28,8 @@ here = Library(__file__, "1.0", "rooms planned from words, what lies behind door
 PLANNERS.append(Planner(rooms.plan, lambda words, tileset: rooms.Wish(words, tileset, 144).side(), housing.begun, housing.behind, insides.door, insides.front, housing.furnished, housing.fitted_out,
                         interiors.kind_of, interiors.recipe_of, housing.stands, insides.whole))
 jobs.MORE.append(ships.launched)
-demands.WHOLE += [signs.hears, chimneys.hears, ablaze.hears, fittings.gazing]
+demands.WHOLE += [signs.hears, chimneys.hears, ablaze.hears, wrecks.hears, fittings.gazing]
 demands.HEARS += [fittings.hears, sites.hears, sites.aside, measures.hears, emptied.hears]
-demands.PLACED[:0] = [sites.settles, flooding.settles, wherein.settles, fittings.settles]  # before all who want to know in which place somebody is
+demands.PLACED[:0] = [sites.settles, flooding.settles, wherein.settles, fittings.settles, wrecks.settles]  # before all who want to know in which place somebody is
 demands.MEANT += [fittings.meant_by, ships.meant_by]
-demands.CHECKS += [ablaze.checks, fittings.gaze, sites.at_the_oasis, flooding.checks, wherein.checks, measures.checks, emptied.checks, fittings.checks, ships.checks, sites.checks, signs.checks, chimneys.checks]
+demands.CHECKS += [ablaze.checks, wrecks.checks, fittings.gaze, sites.at_the_oasis, flooding.checks, wherein.checks, measures.checks, emptied.checks, fittings.checks, ships.checks, sites.checks, signs.checks, chimneys.checks]

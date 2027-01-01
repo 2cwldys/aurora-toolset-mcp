@@ -80,6 +80,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `pieces.py` | One thing in an area taken away, or put there once more: what led to it, the notes about it and the spawn points of an encounter go along |
 | `moods.py` | Light, fog, weather, sky, music and sounds of an area from words, and which tiles are lit |
 | `furniture.py` | Which blueprint is the chair, the throne, the bar of which style, and the words for them |
+| `ruined.py` | How a thing breaks in two along a jagged edge, how it falls until it rests, and the words for both |
 | `viewpoint.py` | From where a finished area is best looked at: what a player sees who comes in, and the heart of the scene |
 | `placed.py`, `roomsense.py` | What stands in a room, read from an area, written into it and told in words, which rooms an area has, and which one "the last chamber" or "each cell" is |
 | `arrange.py` | Puts each piece where there is room for it: at walls, in rows, at tables, away from doorways |

@@ -213,6 +213,23 @@ Houses, towers, ships, tents, carts, trees, bookcases, tables and much more can 
 
 And a cauldron bubbles: *"a cauldron bubbles over the fire"* has small flames all around under the pot and bubbles in it.
 
+### After the brawl
+
+*"A tavern after a brawl."* *"A throne room in ruins. The throne lies broken."* *"A ransacked library."* *"An abandoned tavern. The tables are overturned."* The room is furnished as always, and then it happens to it:
+
+<div align="center">
+<img src="../../../../docs/images/rooms_wrecked.webp" alt="Two pictures: a tavern in which a table is broken in two, stools lie around and a barrel rolls at the wall, while two men drink at the one table that still stands, and a throne room where the back of the throne lies on the carpet and the statues beside it have fallen" width="100%">
+</div>
+
+| You say | What happens |
+|---|---|
+| "after a brawl", "ransacked", "looted" | Chairs, tables and barrels of the main room lie around, some are broken. One table stays with its chairs, so somebody can still sit there |
+| "in ruins", "ruined" | The same in all rooms, with fallen statues and rubble |
+| "abandoned", "deserted" | A few things have fallen over |
+| "the tables are overturned", "the throne lies broken" | Just these |
+
+Each thing falls as it would in truth, over its edge, until it rests. The jugs of a table that falls lie on the floor. Nobody takes the chair away from somebody who sits on it, and a chest with something in it stays as it is.
+
 ### A fair on the green
 
 *"A village fair on the green. A juggler performs for a crowd, children ride ponies, and a thief picks pockets"*: the fair is the village green, with market stalls and a stage. The crowd stands in a ring around the juggler, and the ponies go their round:

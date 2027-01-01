@@ -98,6 +98,9 @@ tilebook.forget += [shape_of, face_of]
 UNSEEN = (-0.5, -0.5, 0.0, 0.5, 0.5, 1.0), ()  # the size of what is asked for by name and has no faces, only threads or clouds: a web, smoke
 
 
+FALLEN = 50  # degrees: what leans so far has fallen over
+
+
 class Store:
     """The pieces of a module and its haks. files: {name: bytes} of its own blueprints"""
     def __init__(self, haks=(), files=None):
@@ -142,6 +145,8 @@ class Store:
                 code = self.models.get(model, code)
             role = goes_for or ROLE_OF.get(code) or next((ask.role for ask in asked(" ".join(names_of(entry)))), "")
             piece = self.of_model(code, model, scale)
+            if max(abs(v) for v in adjusted(entry).get("tilt", (0, 0, 0))[1:]) >= FALLEN or code.startswith(("x0_broken", "tm_pl_brok", "x2_plc_bbook")):
+                return piece, ""  # a chair that was knocked over or is broken: nobody sits on it
             role = role or ("stage" if walk.stage(model, tuple(self.haks)) else "")
             if not role and piece.box[5] - piece.box[2] < 0.005 and piece.box[2] >= FLAT:  # a sheet of water that hangs over the floor: chairs and people stand in it
                 return None

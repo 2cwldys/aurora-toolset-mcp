@@ -19,6 +19,7 @@ import modelbox
 import naming
 import onground
 import palette
+import ruined
 from mender import across
 from module_check import load_gff
 from naming import each_of
@@ -141,7 +142,7 @@ def built(what, name="", hak="my_things", haks=(), tables=None, folder=None, siz
             many, one = (1, sentence) if parts else naming.how_many(sentence, maker.spread)
             first = maker.first_of(one, parts, **given)
             title = each_of(title, many)
-            code, title_ = naming.named(title or (maker.title_of(first) if parts or any(given.values()) else maker.title_upon(one, first)), sentence, bool(title), there, names)
+            code, title_ = naming.named(title or (maker.title_of(first) if parts or any(given.values()) else ruined.titled(one, maker.title_upon(one, first))), sentence, bool(title), there, names)
             if first.shape == "platform" and not parts and not size:  # one that stands somewhere already stays above the grass there, whatever is changed of it
                 stands = {name[:-4] for name, data in dict(own).items() if name.endswith(".git") and code.encode() in data} if code in there else set()
                 one = above_grass(one, first, onground.blades(dict(own), {*areas, *stands}, haks))
@@ -192,6 +193,8 @@ def ready_made(made, own, haks):
 
 # ---- for the shelf -------------------------------------------------------------------------------------------
 def claims(name, sentence, own):
+    if ruined.IS_THERE.fullmatch(sentence.strip(" .!")):
+        return False
     try:
         return bool(maker.first_of(naming.how_many(sentence, maker.spread)[1]))
     except ValueError:
@@ -211,7 +214,7 @@ def all_made(rows, tools):
 def lines(words):
     """What a plan or a furnished room left over, "a star chart in room 2", if there is a shape for all that it says. The answer said that nobody knows such words, and make_thing did"""
     words = " ".join(str(words).split())
-    text = re.sub(r"\s+(?:in (?:room \d+|the [\w'’ -]+)|at \d+, \d+ facing \w+)$", "", words, flags=re.I)
+    text = re.sub(r"\s+(?:in (?:room \d+|the [\w'’ -]+)|at \d+(?:\.\d+)?, \d+(?:\.\d+)? facing \w+)$", "", words, flags=re.I)
     one = naming.how_many(text, maker.spread)[1]
     try:
         some = maker.spread(one) or [one]  # "a pearl on a pedestal" is two shapes

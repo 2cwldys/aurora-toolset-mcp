@@ -26,4 +26,5 @@ guide things ~ a workshop, a study: a loom for the weaver; a spinning wheel; a b
 guide things ~ a magician's house: floating books; candles that float in the air; a magical study
 guide things ~ mine cart, ore cart, rails: a mine with a cart full of ore; rails for a mine; weapons on the wall of a smithy
 guide things ~ under the ceiling: hams hang from the beams; a chandelier; a cage hanging from the ceiling; strings of garlic; chains with hooks
+guide things ~ broken or knocked over: a broken throne; an overturned table; a smashed cart; a shattered statue
 guide things ~ worth stealing, and who watches over it: a golden mask; a dragon egg in its nest; a royal scepter; an amulet; a sword on a pedestal; a suit of armor

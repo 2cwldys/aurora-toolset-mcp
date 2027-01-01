@@ -5,6 +5,7 @@ import ceiling
 import hovering
 import mined
 import statues
+import toppled
 import wished
 import workshop
 from shelf import MAKERS, Library
@@ -15,7 +16,7 @@ here = Library(__file__, "1.0", "new placeables from a plain sentence, without B
                        "inside": lambda old, new: any(map(new.inside, new.areas))})])
 MAKERS.append(workshop.MAKER)
 demands.HEARS.append(wished.hears)
-demands.WHOLE += [ceiling.hears, hovering.hears, mined.hears, mined.on_rails, wished.grows, wished.closes, wished.measured, wished.burning, wished.carved, wished.raised, wished.lined_up, wished.in_vessels, wished.by_name, wished.stands]
+demands.WHOLE += [ceiling.hears, toppled.hears, hovering.hears, mined.hears, mined.on_rails, wished.grows, wished.closes, wished.measured, wished.burning, wished.carved, wished.raised, wished.lined_up, wished.in_vessels, wished.by_name, wished.stands]
 demands.CHECKS += [wished.as_large, wished.burns_so, wished.checks]
 demands.STATUES.append(statues.named)
-demands.CHECKS[:0] = [ceiling.checks, hovering.checks, mined.checks, wished.roasts, wished.closed_in, wished.opened, wished.floats, wished.in_line]  # before those that take the inn for the fence around it, or count two pillars in "two rows of pillars"
+demands.CHECKS[:0] = [ceiling.checks, toppled.checks, hovering.checks, mined.checks, wished.roasts, wished.closed_in, wished.opened, wished.floats, wished.in_line]  # before those that take the inn for the fence around it, or count two pillars in "two rows of pillars"

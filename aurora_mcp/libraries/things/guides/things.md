@@ -35,6 +35,7 @@ own hak and its place in the palette come by themselves. No Blender. Give it the
     Several of them, and suits of armor, stand along the walls of a room if nobody says where.
     "A bronze statue of the old king Harald" gets that name. Anybody else, such as a wizard, is for sculpt
   - under the ceiling: hams, sausages, strings of garlic, dried fish, drying herbs in bundles, chains with hooks, chandelier, hanging banner. Every other thing hangs too if you say so: "a stuffed crocodile hanging from the ceiling", "an iron cage hanging from the ceiling". It comes with its beam and cords, above all heads, blocks nobody and may be over a table.
+  - broken or knocked over: say it before any of these things. "a broken throne", "a smashed cart", "2 overturned tables", "a shattered statue of a knight". For chairs, tables, barrels, crates and bookcases the game has broken ones: furnish takes them.
   - worth stealing, and who watches over it: sword (upright, on its point), dagger, skull, mask (on a stand), dragon egg (in a nest), scepter and amulet (each on a cushion), shield (leaning on a stand), suit of armor (a knight's, with nobody in it). "A golden mask on a pedestal" is both in one.
     "A ghost wakes when somebody takes the mask" is for `make_encounter`, see `guide("ambushes")`: the thief has it then, and the pedestal is empty
   - for a story: star chart, roasted chestnuts, bag of chestnuts, mittens, pearl, roasting spit (a boar on a spit over a fire)

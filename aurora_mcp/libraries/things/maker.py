@@ -12,6 +12,7 @@ import glb
 import nearest
 import paintbox
 import recipes
+import ruined
 import shapebox
 import shelf
 import statues
@@ -164,7 +165,7 @@ ON_THE_GROUND = re.compile(r"\s+(?:(?:standing|lying|half) )?(?:in|into|by|besid
 
 def understood(text, material="", pattern="", trim="", says=""):
     """What somebody wants, from their words. What is given beside them counts more"""
-    text = recipes.ceiling.bare(text)
+    text = ruined.bare(recipes.ceiling.bare(text))
     text = re.sub(r"\bsuit(s?) of (?P<how>(?:[a-z]+ ){0,2})(?:armou?r|plate)\b", r"\g<how>armor suit\1", str(text), flags=re.I)  # "of" cuts a sentence
     text, called = statues.plain(re.sub(r"\b(?:chart|map)(s?) of the (?:night )?(?:stars|sky|heavens)\b", r"star chart\1", in_meters(text), flags=re.I))
     text = ON_THE_GROUND.sub(" ", STANDS.sub(" ", text))
@@ -628,18 +629,24 @@ def first_of(what, parts=None, size=None, material="", pattern="", trim=""):
     return Wish("thing", material, trim, "", (), "", (), 1.0, None, None, None, "")
 
 
+HOLLOW = ("barrel", "crate", "chest", "vase", "urn", "bucket", "pot", "jug", "basket", "keg", "cauldron", "amphora", "wardrobe")  # one looks into it when it is broken
+
+
 def made(what, parts=None, size=None, material="", pattern="", trim="", code="thing", seed=None, says=""):
     """-> ([glb.Part], movements or None, sounds, [(Wish, Shape, size, how many)], solid)"""
     seed = sum(ord(c) * (n + 1) for n, c in enumerate(code)) % 97 if seed is None else seed
     if parts and what and not re.search(r"\w", what):
         what = ""
-    hung, what = recipes.ceiling.is_hung(what or ""), recipes.ceiling.bare(what or "")
+    hung, (state, what) = recipes.ceiling.is_hung(what or ""), ruined.parsed(recipes.ceiling.bare(what or ""))
     if not parts:
         parts = spread(what) if not (material or pattern or trim or size or says) else None
     if not parts:
         one = {"what": what, "material": material, "pattern": pattern, "trim": trim, "says": says}
         parts = [{**one, "size": size} if size else one]
     b, moves, hinges, sounds, told = composed(parts, seed)
+    if state:  # a broken chest opens no more
+        moves = None
+        ruined.broken(b, seed, hollow=any(wish.shape in HOLLOW for wish, *_ in told)) if state == "broken" else ruined.overturned(b, seed)
     fields = list(dict.fromkeys(field for _, field, _ in b.faces))
     large = sum((f.wide + 0.05) * (f.high + 0.05) for f in fields) > 24  # m² of its own: a picture twice as large
     movements = {**moves, **({"hinges": hinges} if hinges else {})} if moves else None
