@@ -2526,6 +2526,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"A tower towers over a small town" never came to an end.** `sites.titled` shortened "of the town" to "of the town", again and again. A loop that shortens words until they fit has to stop when nothing changes: try it with "the" right behind "of".
 - **"A boar roasts on a spit over the fire" was there, said the count, wherever a campfire burned.** The words end with "fire", and a check that looks at the last noun found one. A check that says THERE ends the search, so the wrong one has to keep silent: a second check that says MISSING is not asked any more.
 - **"Two knights fight a duel" made a system for duels between players.** A word that names a system counts as one only where players, stakes or a pit are spoken of; who "fights", "watches" or "loses" it is somebody in a scene.
+- **"A bronze dragon sleeps in the cave" was a statue** (`libraries/things/wished.py`, `carved_as`): with a shape for a dragon statue, its name joined the list of whom a statue shows, and bronze was the one metal that always meant a statue. Dragons of bronze live, so they are left out there. Whoever adds a name to such a shared list runs the tests of all libraries that read it: four files were red, and only one of them lies beside the list. Test: test_drowned.py
 
 ## People and their things
 - **"In the shadows" is no monster.** The game has a creature called Shadow, and two of them came to the bandits who lurk there. A word that is a creature and a place as well needs a look at what

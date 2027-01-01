@@ -327,7 +327,7 @@ ITS_OWN = re.compile(rf"\s+(?:(?:that|which)\s+)?(?:{AT_REST}\s+)?(?P<at>(?:up)?
 
 def carved_as(what):
     """What to ask for if these words name a figure of stone or metal: "two statues of a lion, of stone" for "two stone lions". None if they name somebody"""
-    if not (hit := CARVED.fullmatch(what.strip())) or METAL_FOLK.match(hit["of"]) and hit["of"].lower() != "bronze":
+    if not (hit := CARVED.fullmatch(what.strip())) or METAL_FOLK.match(hit["of"]) and (hit["of"].lower() != "bronze" or re.fullmatch("dragons?|wyverns?|drakes?", hit["whom"] or hit["beast"], re.I)):  # a bronze king is a statue, and a bronze dragon lives
         return None
     noun = furniture.one_of((hit["whom"] or hit["beast"]).lower())
     many = demands.number(what, (hit["whom"] or hit["beast"]).lower())
