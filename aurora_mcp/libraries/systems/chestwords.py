@@ -21,7 +21,7 @@ class Order(NamedTuple):
 
 MOST = 100
 TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
-BOX = r"(?:chests?|coffers?|strongbox(?:es)?|lockers?|trunks?|wardrobes?|cupboards?|box(?:es)?|safes?)"
+BOX = r"(?<!\bwar[ -])(?:chests?|coffers?|strongbox(?:es)?|lockers?|trunks?|wardrobes?|cupboards?|box(?:es)?|safes?)"
 ADJ = r"(?:(?!(?:and|or|the|an?|one|with|of|in|at|on|to|by|for|is|are|has|have|there|stands?|beside|near|who|that|which)\b)\w+(?:-\w+)?\s+){0,3}?"
 OWN = r"(?:personal|private|bank|storage|persistent|player'?s?'?|shared|common|guild)"
 EACH = r"(?:(?:each|every)\s+(?:single\s+)?(?:player|character|hero|adventurer|one\s+of\s+the\s+players|of\s+them)|everybody|everyone|all\s+(?:the\s+)?(?:players|characters)|(?:the\s+)?players|(?:the\s+)?adventurers|they|one|you|a\s+player)"

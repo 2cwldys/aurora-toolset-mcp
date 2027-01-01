@@ -7,15 +7,24 @@
 //   AU_WAR_GOLD    so much gold each of those gets who stood there
 //   AU_WAR_XP      and so much experience
 //   AU_WAR_PRIZE   so much gold each on the side gets that has won the war
+//   AU_WAR_TRUCE   so many minutes the weapons rest when both sides agree to it at the herald. 0: only whoever leads the game can let them rest
+//   AU_WAR_CHEST   1: each side has a war chest. Its fighters put gold into it at the herald, and those who win the war share out their own
+//   AU_WAR_PAYS    so much gold each territory brings into the chest of its side
+//   AU_WAR_EVERY   in so many minutes
+//   AU_WAR_DRAW    so much gold each of them may take out once a day. 0: nobody takes any out
 //   AU_WAR_LANDS   how many territories there are
 //   AU_WAR_LAND1, AU_WAR_NAME1 and so on   the file name of each area, and what players read. The area itself has its number in AU_WAR_LAND
 //
-// Who holds what, who fights for whom and whether the weapons rest stays in the campaign database au_war, so it is still so after a restart.
+// Who holds what, who fights for whom, what lies in the chests and whether whoever leads the game lets the weapons rest stays in the campaign database au_war, so it is still so after a restart. A cease-fire of the two sides ends with one.
 
 const int TOKEN = 47130;  // <CUSTOM47130> who holds what
 const string KEPT = "au_war";
 const float REACH = 10.0;  // meters around a flag
 const int BEAT = 6;  // seconds between two looks
+const int TRUCE = 2;  // what PEACE is while the two sides have a cease-fire. 1: whoever leads the game lets the weapons rest
+const int OFFERED = 50;  // so many looks an offer lasts: five minutes
+const int DAY = 86400;
+const int HIGHEST = 1000000000;
 
 int Rule(string sWhat)
 {
@@ -122,6 +131,47 @@ int MayJoin(object oPC, int nSide)
     return !SideOf(oPC) && Others(oPC, nSide) <= Others(oPC, 3 - nSide);
 }
 
+// ---- the war chests
+int Chest(int nSide)
+{
+    return GetCampaignInt(KEPT, "CHEST" + IntToString(nSide));
+}
+
+void Fills(int nSide, int nGold)
+{
+    int n = Chest(nSide) + nGold;
+    SetCampaignInt(KEPT, "CHEST" + IntToString(nSide), n < 0 ? 0 : n > HIGHEST ? HIGHEST : n);
+}
+
+// The real time in seconds, for the time in the game begins anew with each start
+int Clock()
+{
+    sqlquery q = SqlPrepareQueryCampaign(KEPT, "SELECT CAST(strftime('%s','now') AS INTEGER)");
+    return SqlStep(q) ? SqlGetInt(q, 0) : 0;
+}
+
+int MayDraw(object oPC)
+{
+    return SideOf(oPC) && Rule("CHEST") && Rule("DRAW") > 0 && Chest(SideOf(oPC)) > 0 && Clock() - GetCampaignInt(KEPT, "DRAWN", oPC) >= DAY;
+}
+
+// ---- a cease-fire: one side offers it, and the other agrees
+int MayOffer(object oPC)
+{
+    return SideOf(oPC) && Rule("TRUCE") > 0 && !Peace() && !Now("OFFER") && Others(oPC, 3 - SideOf(oPC)) > 0;
+}
+
+int MayAgree(object oPC)
+{
+    return SideOf(oPC) && !Peace() && Now("OFFER") == 3 - SideOf(oPC);
+}
+
+string Minutes(int nBeats)
+{
+    int n = (nBeats * BEAT + 59) / 60;
+    return IntToString(n) + (n == 1 ? " minute" : " minutes");
+}
+
 // ---- what is said
 string Lands(int nSide)
 {
@@ -138,5 +188,7 @@ string GoesOn()
     string s = Cap(SideName(1)) + ": " + Lands(1) + ". " + Cap(SideName(2)) + ": " + Lands(2) + ".";
     if (Held(0))
         s += " Nobody holds " + Lands(0) + ".";
+    if (Peace() == TRUCE)
+        return s + " There is a cease-fire for " + Minutes(Now("TRUCE")) + " more.";
     return Peace() ? s + " The weapons rest right now." : s;
 }

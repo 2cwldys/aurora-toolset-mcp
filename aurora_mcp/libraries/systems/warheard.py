@@ -10,7 +10,7 @@ from pitheard import SENTENCE, Files
 
 STORY = re.compile(r"\b(?:after|before|since|during|lost|died|fell|old|ancient|past|last|long|veterans?|ruined|destroyed|story|history|legend|tells?|remembers?)\b", re.I)
 SAYS = re.compile(rf"\b(?:(?:territor(?:y|ial)|faction|clan|guild|realm|turf)\s+wars?|(?:war|fight|battle)\b[^.;]*\bover\b|players?\b[^.;]*\b(?:sides?|{warwords.LAND})|(?:two|both)\s+(?:sides|teams|factions|armies))\b", re.I)
-ONWARD = re.compile(rf"\s*(?:the\s+(?:sides?|herald|winners?|flags?|war|side\s+that)|{warwords.LAND}|who(?:ever)?\s+(?:takes|holds|wins)|taking|each\s+(?:side|territory)|an?\s+(?:territory|flag|herald)|[A-Z][\w']+\s+is\s+the\s+{warwords.HERALD})\b", re.I)
+ONWARD = re.compile(rf"\s*(?:(?:either|both|each)\s+sides?|(?:an?|the)\s+(?:{warwords.TRUCE}|{warwords.CHEST})|the\s+(?:sides?|herald|winners?|flags?|war|side\s+that)|{warwords.LAND}|who(?:ever)?\s+(?:takes|holds|wins)|taking|each\s+(?:side|territory)|an?\s+(?:territory|flag|herald)|[A-Z][\w']+\s+is\s+the\s+{warwords.HERALD})\b", re.I)
 
 
 def hears(wish, so_far=()):

@@ -2,7 +2,8 @@
 // au_war_inc.nss says what can be set, and where. It stands in three places:
 //   - at OnHeartbeat of each flag: it sees who stands there
 //   - at OnClientEnter of the module: whoever comes back fights for the same side as before
-//   - in the talk of the herald, under "Actions Taken", with the parameter "does": joins (n: the side), leaves, and for whoever leads the game: rest, war
+//   - in the talk of the herald, under "Actions Taken", with the parameter "does": joins (n: the side), leaves, offers, agrees, gives (n: how much gold), draws,
+//     and for whoever leads the game: rest, war
 // What stood at OnClientEnter before runs first. Its name is kept in AU_NEXT_WAR.
 #include "au_war_inc"
 
@@ -127,15 +128,16 @@ int Beside(object oPC)
     return !GetIsDead(oPC) && GetDistanceBetween(OBJECT_SELF, oPC) <= REACH;
 }
 
-// Whether the weapons rest, for all
-void Rests(object oDM, int bRest)
+// Whether the weapons rest, for all. Only what whoever leads the game has said outlives a restart
+void Weapons(int nPeace)
 {
     int n, m, nMany;
     object oPC;
-    if (!IsDM(oDM) || bRest == Peace())
-        return;
-    Set("PEACE", bRest);
-    SetCampaignInt(KEPT, "PEACE", bRest);
+    Reads();
+    Set("PEACE", nPeace);
+    SetCampaignInt(KEPT, "PEACE", nPeace == 1);
+    Set("OFFER", 0);
+    Set("TRUCE", nPeace == TRUCE ? Rule("TRUCE") * 60 / BEAT : 0);
     oPC = GetFirstPC();
     while (GetIsObjectValid(oPC))
     {
@@ -148,10 +150,106 @@ void Rests(object oDM, int bRest)
         {
             if (Against(Seen(n), Seen(m)))
                 Foes(Seen(n), Seen(m));
-            else if (bRest && SideOf(Seen(n)) && SideOf(Seen(m)) && SideOf(Seen(n)) != SideOf(Seen(m)))
+            else if (nPeace && SideOf(Seen(n)) && SideOf(Seen(m)) && SideOf(Seen(n)) != SideOf(Seen(m)))
                 SetPCLike(Seen(n), Seen(m));
         }
+}
+
+void Rests(object oDM, int bRest)
+{
+    if (!IsDM(oDM) || bRest == Peace())
+        return;
+    Weapons(bRest);
     TellsAll(bRest ? "The weapons rest: no territory can be taken until the war goes on." : "The war goes on!");
+}
+
+// ---- a cease-fire of the two sides
+void Offers(object oPC)
+{
+    int nSide = SideOf(oPC);
+    if (!MayOffer(oPC))
+        return;
+    Set("OFFER", nSide);
+    Set("OFFERED", OFFERED);
+    TellsSide(nSide, GetName(oPC) + " offers " + SideName(3 - nSide) + " a cease-fire.");
+    TellsSide(3 - nSide, "A cease-fire of " + Minutes(Rule("TRUCE") * 60 / BEAT) + " is offered by " + SideName(nSide) + ". Whoever agrees tells the herald within " + Minutes(OFFERED) + ".");
+}
+
+void Agrees(object oPC)
+{
+    if (!MayAgree(oPC))
+        return;
+    Weapons(TRUCE);
+    TellsAll("A cease-fire between " + SideName(1) + " and " + SideName(2) + ": the weapons rest for " + Minutes(Now("TRUCE")) + ", and no territory can be taken.");
+}
+
+// ---- the war chests
+void Gives(object oPC, int nGold)
+{
+    int nSide = SideOf(oPC);
+    if (!nSide || !Rule("CHEST") || nGold < 1 || GetGold(oPC) < nGold)
+        return;
+    TakeGoldFromCreature(nGold, oPC, TRUE);
+    Fills(nSide, nGold);
+    TellsSide(nSide, GetName(oPC) + " puts " + IntToString(nGold) + " gold into the war chest. In it: " + IntToString(Chest(nSide)) + ".");
+}
+
+void Draws(object oPC)
+{
+    int nSide = SideOf(oPC), nGold = Rule("DRAW");
+    if (!MayDraw(oPC))
+        return;
+    if (nGold > Chest(nSide))
+        nGold = Chest(nSide);
+    SetCampaignInt(KEPT, "DRAWN", Clock(), oPC);
+    Fills(nSide, -nGold);
+    GiveGoldToCreature(oPC, nGold);
+    TellsSide(nSide, GetName(oPC) + " takes " + IntToString(nGold) + " gold out of the war chest. In it: " + IntToString(Chest(nSide)) + ".");
+}
+
+// A side with nobody in the game gets nothing, or a night without players would fill its chest
+void Brings(int nSide)
+{
+    int nGold = Held(nSide) * Rule("PAYS");
+    if (nGold < 1 || !Others(OBJECT_INVALID, nSide))
+        return;
+    Fills(nSide, nGold);
+    TellsSide(nSide, "What you hold brings " + IntToString(nGold) + " gold into the war chest. In it: " + IntToString(Chest(nSide)) + ".");
+}
+
+// What is the same for the whole war is counted by one flag alone, that of the first territory
+void Counts()
+{
+    if (Now("OFFER"))
+    {
+        Set("OFFERED", Now("OFFERED") - 1);
+        if (Now("OFFERED") <= 0)
+        {
+            TellsSide(Now("OFFER"), Cap(SideName(3 - Now("OFFER"))) + " didn't agree to a cease-fire.");
+            Set("OFFER", 0);
+        }
+    }
+    if (Peace() == TRUCE)
+    {
+        Set("TRUCE", Now("TRUCE") - 1);
+        if (Now("TRUCE") <= 0)
+        {
+            Weapons(0);
+            TellsAll("The cease-fire is over. The war goes on!");
+        }
+        else if (Now("TRUCE") == 60 / BEAT)
+            TellsAll("The cease-fire ends in a minute.");
+    }
+    if (Rule("CHEST") && Rule("EVERY") > 0)
+    {
+        Set("PAID", Now("PAID") + 1);
+        if (Now("PAID") >= Rule("EVERY") * 60 / BEAT)
+        {
+            Set("PAID", 0);
+            Brings(1);
+            Brings(2);
+        }
+    }
 }
 
 // ---- a flag
@@ -173,7 +271,7 @@ void Shows(int nLand)
 // All of it belongs to one side: it is won, and begins anew
 void Won(int nSide)
 {
-    int n, nPrize = Rule("PRIZE"), nWins = GetCampaignInt(KEPT, "WINS" + IntToString(nSide)) + 1;
+    int n, nPrize = Rule("PRIZE"), nWins = GetCampaignInt(KEPT, "WINS" + IntToString(nSide)) + 1, nMany = Others(OBJECT_INVALID, nSide), nPart;
     object oPC;
     SetCampaignInt(KEPT, "WINS" + IntToString(nSide), nWins);
     TellsAll("The war is won by " + SideName(nSide) + "! Wars won so far: " + IntToString(nWins) + ". Nobody holds any territory now, and it begins anew.");
@@ -184,9 +282,19 @@ void Won(int nSide)
         Set("DONE" + IntToString(n), 0);
         Set("REST" + IntToString(n), Rule("REST") * 60 / BEAT);
     }
+    if (Rule("CHEST") && nMany > 0)
+    {
+        nPart = Chest(nSide) / nMany;
+        Fills(nSide, -nPart * nMany);
+    }
     oPC = GetFirstPC();
     while (GetIsObjectValid(oPC))
     {
+        if (nPart > 0 && SideOf(oPC) == nSide)
+        {
+            GiveGoldToCreature(oPC, nPart);
+            SendMessageToPC(oPC, "Your part of the war chest: " + IntToString(nPart) + " gold.");
+        }
         if (nPrize > 0 && SideOf(oPC) == nSide)
         {
             GiveGoldToCreature(oPC, nPrize);
@@ -232,6 +340,8 @@ void Watches()
     string sLand = IntToString(nLand);
     if (!nLand)
         return;
+    if (nLand == 1)
+        Counts();
     nOwner = Owner(nLand);
     Set("BEAT" + sLand, Now("BEAT" + sLand) + 1);
     nSeen = Sees();
@@ -302,6 +412,14 @@ void main()
             Joins(oPC, StringToInt(GetScriptParam("n")));
         else if (sDoes == "leaves")
             Leaves(oPC);
+        else if (sDoes == "offers")
+            Offers(oPC);
+        else if (sDoes == "agrees")
+            Agrees(oPC);
+        else if (sDoes == "gives")
+            Gives(oPC, StringToInt(GetScriptParam("n")));
+        else if (sDoes == "draws")
+            Draws(oPC);
         else if (sDoes == "rest")
             Rests(oPC, TRUE);
         else if (sDoes == "war")

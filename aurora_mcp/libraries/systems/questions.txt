@@ -36,7 +36,8 @@ guide war ~ The herald: join a faction; choose a side; who signs players up
 guide war ~ How one takes a territory: stand at a flag to own the land; hold the hill; how long to capture a flag; capture timer; cooldown after a capture
 guide war ~ What it brings: reward for a capture; gold for taking a flag; experience for the attackers
 guide war ~ The end: prize for the winning faction; victory of a side
-guide war ~ How it goes: contested capture point; balance of the teams; too many players join one team; warning that a territory is attacked; cease-fire
+guide war ~ How it goes: contested capture point; balance of the teams; too many players join one team; warning that a territory is attacked
+guide war ~ How it goes: cease-fire between two factions; truce in the war; shared war chest of a side; donate gold to my faction; faction treasury; tax from conquered land
 guide war ~ What it is made of: conquered land after a server restart; who holds a castle after the server restarts; variables of the war; reset the war; who owns which territory in the database
 lesson war: territories; factions at war; capture points; king of the hill
 

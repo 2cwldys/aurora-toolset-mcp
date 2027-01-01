@@ -15,6 +15,11 @@ class Rule(NamedTuple):
     gold: int = 100  # for each of those who stood there
     xp: int = 0
     prize: int = 0   # gold for each on the side that has won
+    truce: int = 10  # minutes of a cease-fire that one side offers and the other agrees to. 0: only whoever leads the game can let the weapons rest
+    chest: int = 0   # 1: each side has a war chest
+    pays: int = 50   # gold that each territory brings into it
+    every: int = 60  # in so many minutes
+    draw: int = 0    # gold that each may take out of it once a day
 
 
 class Order(NamedTuple):
@@ -34,6 +39,7 @@ WAR = r"(?:(?:territor(?:y|ial)|faction|clan|guild|realm|turf)\s+wars?|wars?)"
 LAND = r"(?:territor(?:y|ies)|capture\s+points?|control\s+points?|strongholds?)"
 HERALD = r"(?:herald(?:\s+of\s+(?:the\s+)?war)?|war\s*(?:herald|master)|recruiter)"
 SIDES = r"(?:two\s+|both\s+|the\s+)?(?:sides?|teams?|factions?|armies)"
+TRUCE, CHEST = r"(?:cease[\s-]?fires?|truces?|armistices?)", r"(?:(?:shared|common|own)\s+)*(?:war[\s-]*(?:chests?|funds?|coffers?)|treasur(?:y|ies))"
 ABOUT = re.compile(rf"\b(?:{WAR}|{LAND}|fight\s+over\s+(?:the\s+)?(?:land|area|{LAND}|\w+\s+(?:areas?|{LAND}))|{SIDES}\s+(?:fight|battle)\s+(?:over|for))\b", re.I)
 SURE = re.compile(rf"\b(?:{LAND}|players?|(?:territor(?:y|ial)|faction|clan|guild|realm|turf)\s+wars?|(?:two|both)\s+(?:sides|teams|factions|armies)|(?:every|each|all)\s+(?:the\s+)?areas?|{HERALD})\b", re.I)
 AWAY = re.compile(rf"\b(?:remove|delete|take|turn|switch|get\s+rid\s+of|undo|end|stop)\s+(?:the\s+|this\s+)?(?:whole\s+)?(?:{WAR}|{LAND}s?)\b(?:\s+(?:away|off|out|again|system))*\s*[.!]?\s*$|\bno\s+more\s+(?:{WAR}|territories)\b", re.I)
@@ -50,6 +56,11 @@ REST_ = r"\b(?:safe|again|after\s+it\s+was\s+taken|protected|rests?|cooldown|coo
 PRIZE = r"\b(?:w[io]ns?\s+the\s+war|won\s+the\s+war|winners?|victory|winning\s+side|(?:has|have|holds?)\s+(?:them\s+)?all|prize)\b"
 XP = r"(?P<xp>\d+)\s*(?:xp|experience(?:\s+points?)?|ep)\b"
 NOTHING, NO_GOLD, NO_XP = r"\b(?:for\s+nothing|(?:no|without\s+an?)\s+reward|brings?\s+nothing|for\s+(?:honou?r|glory))\b", r"\b(?:no|without)\s+gold\b", r"\b(?:no|without)\s+(?:xp|experience)\b"
+NONE = r"\b(?:no|without(?:\s+an?)?|not\s+an?|never|nobody|no\s*one)\b|\b(?:take|remove)\b(?=.*\baway\b|\s+the\b)"
+DRAWS = r"\b(?:takes?|draws?|gets?)\b.*\b(?:out\s+of|from)\b"
+EVERY = r"\b(?:an|per|every|each|a)\s+(?:hour|minute)\b|\bevery\s+(?P<n>\d+|two|three|four|five|ten|fifteen|twenty|thirty)\s+(?P<unit>hours?|minutes?)\b"
+OF_IT = re.compile(rf"\b(?:{TRUCE}|{CHEST}|{pitwords.TIME}|(?:an?|per|each|every|once\s+a|one)\s+days?|daily|either|both|each|every|everybody|everyone|anybody|nobody|any|one|them|offers?|agrees?|asks?|call(?:s|ed)?|up|have|own|into|out|shared?|common|away|remove|no|not|without"
+                   r"|never|territor(?:y|ies)|members?|fighters?|most|least|sides?|draws?|pays?|puts?|goes|go|gold|when|while|war)\b", re.I)
 PART = re.compile(r"\s*;\s*|[.!]\s+|[.!]$|\s*,(?!\d)\s*(?:(?:and|but|then)\s+)*|\s+where\s+|\s+(?:and|but)\s+", re.I)
 FILLER = re.compile(rf"\b(?:{WAR}|{LAND}|{SIDES}|{HERALD}|please|make|build|add|create|set\s+up|put|start|begin|i\s+want|we\s+need|there\s+(?:is|are)|an?|the|with|where|in\s+which|who|whoever|which|and|for|of|is|are|it|its|that|this|now|new|also|too|can|may|must|has|have|had|to|be|become|becomes|in|at|on|over|about"
                     r"|players?|they|each|one|them|other|fights?|fighting|battle|between|against|only|instead|here|flags?|taking|takes?|taken|hold|holds|holding|held|stands?|beside|near|gets?|gives?|brings?|costs?|needs?|lasts?|long|time|some|all|areas?|places?|lands?|called|named|if|or|by|from|belongs?|control)\b|[^\w]", re.I)
@@ -85,6 +96,29 @@ def sides_of(a, b):
     a, b = (re.sub(r"^The\b", "the", one.strip()) for one in (a, b))
     a, b = (one if one[:1].isupper() or one.startswith("the ") else one.capitalize() if one.lower() in ("red", "blue") else one for one in (a, b))
     return (b, a) if re.search(r"\bblue\b", a, re.I) or re.search(r"\bred\b", b, re.I) else (a, b)
+
+
+def rests_and_chests(part, rule):
+    """What a part says about a cease-fire or the war chests goes into rule -> what is left of it, or None if it is about something else"""
+    if re.search(rf"\b{TRUCE}\b", part, re.I):
+        part = re.sub(r"\b(?P<n>half\s+an|an|one|two|three|\d+)\s+hours?\b", lambda hit: f"{30 if hit['n'].startswith('half') else 60 * (COUNTS.get(hit['n'].lower()) or (int(hit['n']) if hit['n'].isdigit() else 1))} minutes", part, flags=re.I)
+        time = seconds(part)
+        rule["truce"] = 0 if re.search(NONE, part, re.I) else max(1, round(time / 60)) if time else rule["truce"] or Rule().truce
+    elif re.search(rf"\b{CHEST}\b", part, re.I) or rule["chest"] and re.search(rf"{DRAWS}|\binto\s+(?:it|them)\b", part, re.I):  # "it" is the chest of the part before
+        gold, every = re.search(GOLD, part, re.I), re.search(EVERY, part, re.I)
+        draws = re.search(rf"{DRAWS}|\b(?:takes?|draws?)\b(?=.*\bgold\b)", part, re.I)
+        if re.search(NONE, part, re.I) and not gold:
+            rule |= {"draw": 0} if draws and not re.search(r"\baway\b", part, re.I) else {"chest": 0}
+        else:
+            rule["chest"] = 1
+        if gold:
+            rule["draw" if draws else "pays"], part = number(gold["gold"]), re.sub(GOLD, "", part, flags=re.I)
+        if every and not draws:
+            many = (COUNTS.get(every["n"].lower()) or pitwords.deathwords.how_many(every["n"]) if not every["n"].isdigit() else int(every["n"])) if every["n"] else 1
+            rule["every"], part = max(1, many * (1 if "minute" in every[0].lower() else 60)), re.sub(EVERY, "", part, flags=re.I)
+    else:
+        return None
+    return OF_IT.sub("", part)
 
 
 def read(words, old=None, areas=()):
@@ -124,6 +158,10 @@ def read(words, old=None, areas=()):
         said = f"{said[:hit.start()]} {said[hit.end():]}"
     prize = False
     for part in filter(None, PART.split(said)):
+        if (left := rests_and_chests(part, rule)) is not None:
+            if len(FILLER.sub("", left)) > 2:
+                lost.append(part.strip())
+            continue
         left = part
         prize = bool(re.search(PRIZE, part, re.I)) or prize and not re.search(r"\b(?:takes?|taken|taking|flag|stands?)\b", part, re.I)
         if gold := re.search(GOLD, part, re.I):

@@ -518,6 +518,21 @@ class Compiled(unittest.TestCase):
         for name in (file.stem for file in doing.SCRIPTS.glob("*.nss")):
             self.assertEqual(Compiler(find, debug_info=False).compile(f"{name}.nss")[0], (doing.SCRIPTS / f"{name}.ncs").read_bytes(), name)
 
+    def test_every_script_of_ours_calls_the_functions_of_the_game(self):
+        """A compiled script calls a function by its number in nwscript.nss. The short list for tests has other numbers, and whatever is compiled with it does something else in the game"""
+        try:
+            nwscript = terrain.found_file("nwscript.nss")[0]
+        except (ValueError, OSError):  # GitHub has no game
+            self.skipTest("needs the installed game")
+        engine = Path(terrain.__file__).resolve().parent
+        own = {file.name: file for file in engine.rglob("au_*.nss")}
+        find = lambda name: nwscript if name == "nwscript.nss" else own[name].read_bytes().replace(b"\r\n", b"\n") if name in own else terrain.found_file(name)[0]
+        those = [file for file in engine.rglob("au_*.ncs") if f"{file.stem}.nss" in own]
+        self.assertGreater(len(those), 30)
+        for file in those:
+            with self.subTest(file.stem):
+                self.assertIn(file.read_bytes(), [Compiler(find, debug_info=more).compile(f"{file.stem}.nss")[0] for more in (True, False)])
+
 
 if __name__ == "__main__":
     unittest.main()

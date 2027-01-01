@@ -6,6 +6,7 @@ call: make_system(what="a war between the Legion and the Horde over the Old Mill
 call: make_system(what="Castle Hale is no territory any more")
 accepted: after update 506, 2026-12-28, 9d2d646d: the first one
 accepted: after update 655, 2026-12-30, 60acd522: what a room brings by itself leaves a way of 1 m to every corner, so some of it stands elsewhere
+accepted: after update 719, 2026-12-31, 53e95b34: a cease-fire that both sides agree on is at the herald, and the rules for it and for war chests are variables of the module
 ---
 said 1
   - Made and saved: oldmill (Old Mill), Keep, 12 x 12 tiles
@@ -39,6 +40,7 @@ said 3
   - - Who stands within ten meters of a flag for 1 minute, with nobody of the other side there, takes it. Each who stood there gets 200 gold. After that it is safe for 5 minutes.
   - - The side that holds both has won, and it begins anew: no flag belongs to anybody then.
   - - Who holds what, and who fights for whom, is kept over a restart. Whoever leads the game can let the weapons rest at the herald.
+  - - A cease-fire: somebody of one side offers it at the herald, and somebody of the other agrees within five minutes. Then the weapons rest for 10 minutes, and no territory can be taken.
   - - Players can hurt each other everywhere in these areas from now on. Elsewhere it is as the area has it, but both sides are enemies there, too.
 said 4
   - A war: the Legion (red flags) against the Horde (blue flags). They fight over 1 territory: Old Mill at 37, 45 m.
@@ -46,6 +48,7 @@ said 4
   - - Who stands within ten meters of a flag for 1 minute, with nobody of the other side there, takes it. Each who stood there gets 200 gold. After that it is safe for 5 minutes.
   - - With one territory nobody ever wins the war: they hold it as long as they can.
   - - Who holds what, and who fights for whom, is kept over a restart. Whoever leads the game can let the weapons rest at the herald.
+  - - A cease-fire: somebody of one side offers it at the herald, and somebody of the other agrees within five minutes. Then the weapons rest for 10 minutes, and no territory can be taken.
   - - Players can hurt each other everywhere in this area from now on. Elsewhere it is as the area has it, but both sides are enemies there, too.
 module
   au_barred.nss: as in libraries/life/scripts
@@ -138,6 +141,18 @@ module
     |       you: I want to fight for the Horde. (if au_war_if is=full n=2)
     |         They have more fighters than the others already. Come back later, or fight for the Legion.
     |           you: I will think about it.
+    |       you: We offer the Horde a cease-fire. (if au_war_if is=offer n=1)
+    |         I tell them. If one of them agrees, the weapons rest for 10 minutes. (do au_war does=offers)
+    |           you: I hope they do.
+    |       you: We offer the Legion a cease-fire. (if au_war_if is=offer n=2)
+    |         I tell them. If one of them agrees, the weapons rest for 10 minutes. (do au_war does=offers)
+    |           you: I hope they do.
+    |       you: We agree to the cease-fire with the Horde. (if au_war_if is=agree n=1)
+    |         Then it is so. The weapons rest for 10 minutes. (do au_war does=agrees)
+    |           you: Good.
+    |       you: We agree to the cease-fire with the Legion. (if au_war_if is=agree n=2)
+    |         Then it is so. The weapons rest for 10 minutes. (do au_war does=agrees)
+    |           you: Good.
     |       you: I don't want to fight for them any more. (if au_war_if is=in)
     |         As you wish. Nobody is your enemy from now on. (do au_war does=leaves)
     |           you: Good.
@@ -157,7 +172,7 @@ module
     FeatList: 0
     SkillList
   module.ifo: Mod_Entry_Area oldmill, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 5.00, Mod_Entry_Y 75.00, Mod_OnClientEntr au_war
-    VarTable: AU_NEXT_WAR x3_mod_def_enter, AU_WAR_GOLD 200, AU_WAR_LAND1 oldmill, AU_WAR_LANDS 1, AU_WAR_NAME1 "Old Mill", AU_WAR_PRIZE 0, AU_WAR_REST 5, AU_WAR_SIDE1 "the Legion", AU_WAR_SIDE2 "the Horde", AU_WAR_TAKE 60, AU_WAR_XP 0
+    VarTable: AU_NEXT_WAR x3_mod_def_enter, AU_WAR_CHEST 0, AU_WAR_DRAW 0, AU_WAR_EVERY 60, AU_WAR_GOLD 200, AU_WAR_LAND1 oldmill, AU_WAR_LANDS 1, AU_WAR_NAME1 "Old Mill", AU_WAR_PAYS 50, AU_WAR_PRIZE 0, AU_WAR_REST 5, AU_WAR_SIDE1 "the Legion", AU_WAR_SIDE2 "the Horde", AU_WAR_TAKE 60, AU_WAR_TRUCE 10, AU_WAR_XP 0
   oldmill.are: "Old Mill", tileset tkeep, 12 x 12 tiles, Flags 1, MoonDiffuseColor xc86464, PlayerVsPlayer 2, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
     buildings
       Exit 1: at 0 7, turned 2

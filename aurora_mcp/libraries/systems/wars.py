@@ -23,7 +23,8 @@ KEEPS, TALK = "AU_NEXT_WAR", "AU_WAR_TALK"  # the variables with the script and 
 FLAGS = {"au_flag0": ("nobody", 126), "au_flag1": ("the first side", 125), "au_flag2": ("the second side", 127)}  # rows of placeables.2da: black and white, red, blue. All three stand on the same stone
 ROOMS = (6, 4, 3, 2)  # meters of open floor around a flag, the best first: ten meters around it count
 ASKS, NOW, NEW = "How does the war go?", "<CUSTOM47130>", "a herald in a dark red tunic"
-OWN = re.compile(r"AU_WAR_(?:SIDE|LAND|NAME)\d+|AU_WAR_(?:TAKE|REST|GOLD|XP|PRIZE|LANDS)")
+GIFTS = (100, 1000, 10000)  # what one can put into the war chest at once
+OWN = re.compile(r"AU_WAR_(?:SIDE|LAND|NAME)\d+|AU_WAR_(?:TAKE|REST|GOLD|XP|PRIZE|TRUCE|CHEST|PAYS|EVERY|DRAW|LANDS)")
 STANDS = "Nothing was changed."
 
 
@@ -108,7 +109,11 @@ def talk(rule):
     names = {1: rule.side1, 2: rule.side2}
     joins = [says(f"I fight for {name}.", says("Then take their flags wherever they fly. Stand beside one long enough, with nobody of the others near.", says("I will."), **does("joins", n)), **when("join", n)) for n, name in names.items()]
     full = [says(f"I want to fight for {name}.", says(f"They have more fighters than the others already. Come back later, or fight for {names[3 - n]}.", says("I will think about it.")), **when("full", n)) for n, name in names.items()]
-    return says(ASKS, says(NOW, *joins, *full,
+    truce = [says(f"We offer {names[3 - n]} a cease-fire.", says(f"I tell them. If one of them agrees, the weapons rest for {in_time(60 * rule.truce)}.", says("I hope they do."), **does("offers")), **when("offer", n)) for n in names]
+    truce += [says(f"We agree to the cease-fire with {names[3 - n]}.", says(f"Then it is so. The weapons rest for {in_time(60 * rule.truce)}.", says("Good."), **does("agrees")), **when("agree", n)) for n in names]
+    chest = [says(f"I put {gold:,} gold into our war chest.", says("Your side will thank you for it.", says("It is for all of us."), **does("gives", gold)), **when("gives", gold)) for gold in GIFTS]
+    draws = [says("I take my part out of our war chest.", says(f"Here it is. Come again tomorrow: {rule.draw:,} gold a day is the most for each.", says("Thank you."), **does("draws")), **when("draws"))]
+    return says(ASKS, says(NOW, *joins, *full, *(truce if rule.truce else ()), *(chest if rule.chest else ()), *(draws if rule.chest and rule.draw else ()),
                            says("I don't want to fight for them any more.", says("As you wish. Nobody is your enemy from now on.", says("Good."), **does("leaves")), **when("in")),
                            says("[The weapons shall rest.]", says("I tell everybody.", says("Good."), **does("rest")), **when("war")),
                            says("[The war goes on.]", says("I tell everybody.", says("Good."), **does("war")), **when("peace")),
@@ -214,7 +219,10 @@ def told(module):
             f"- Players tell {questing.name_of(module.those(at[0])[at[1]])} in {module.titles[at[0]]} for whom they fight: \"{ASKS}\". The side with more players takes nobody until both are alike." if at else "- MISSING: nobody is the herald, so no player can join a side.",
             f"- Who stands within ten meters of a flag for {in_time(rule.take)}, with nobody of the other side there, takes it. {f'Each who stood there gets {gets}' if gets else 'It brings them nothing but the place'}. After that it is safe for {in_time(60 * rule.rest)}.",
             f"- {end}",
-            "- Who holds what, and who fights for whom, is kept over a restart. Whoever leads the game can let the weapons rest at the herald.",
+            *([f"- Each side has a war chest. Its fighters put gold into it at the herald, {f'and each territory brings {rule.pays} gold into it every {in_time(60 * rule.every)}, as long as one of that side is in the game' if rule.pays else 'and nothing else comes into it'}. "
+               f"{f'Each may take {rule.draw} gold out of it once a day' if rule.draw else 'Nobody takes anything out'}{', and' if len(areas) > 1 else '.'}{' those of the side that wins the war share out their own among all who are in the game.' if len(areas) > 1 else ''}"] if rule.chest else []),
+            f"- Who holds what, {'what lies in the chests, ' if rule.chest else ''}and who fights for whom, is kept over a restart. Whoever leads the game can let the weapons rest at the herald.",
+            *([f"- A cease-fire: somebody of one side offers it at the herald, and somebody of the other agrees within five minutes. Then the weapons rest for {in_time(60 * rule.truce)}, and no territory can be taken."] if rule.truce else []),
             f"- Players can hurt each other everywhere in {'these areas' if len(areas) > 1 else 'this area'} from now on. Elsewhere it is as the area has it, but both sides are enemies there, too."]
 
 

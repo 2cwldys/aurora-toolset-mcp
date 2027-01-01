@@ -19,6 +19,9 @@ A persistent world lives from what players do to each other's plans. A war gives
 | "taking a territory needs two minutes" | Only this changes |
 | "whoever takes one gets 200 gold and 50 xp" | For each who stood there |
 | "the side that wins the war gets 1,000 gold each" | For each of them who is in the game then |
+| "either side can offer a cease-fire of 20 minutes" | One side offers it at the herald, the other agrees, and the weapons rest |
+| "each side has a shared war chest" | Its fighters put gold into it, its territories bring some, and the winners share it out |
+| "everybody may take 200 gold a day out of the war chest" | Another line at the herald, once a day for each |
 | "Forest Road is a territory, too" | One more flag |
 | "how is the war?" | The rules as they are now |
 | "take the war away" | All is as it was before |
@@ -37,6 +40,22 @@ A persistent world lives from what players do to each other's plans. A war gives
 - **Taken.** The flag changes its color. Those who stood there get their reward, and for five minutes nobody can take it back.
 - **The end.** Whoever holds all of them has won. All flags are black and white again, and the next war begins.
 
+## A cease-fire and a war chest
+
+**A cease-fire** needs both sides. Somebody of the Legion tells the herald: "We offer the Horde a cease-fire." The Horde reads it wherever they are, and one of them has five minutes to agree at the herald. For ten minutes, or as long as you say, nobody is an enemy and no flag can be taken. Everybody reads when one minute is left, so nobody is surprised in the middle of a talk.
+
+**A war chest** belongs to a whole side. What lies in it outlives a restart. Three things fill it, or empty it:
+
+| | |
+|---|---|
+| Its fighters | put 100, 1,000 or 10,000 gold into it at the herald, and all of their side read who it was |
+| Its territories | bring gold into it each hour, as long as one of that side is in the game. A night without players fills nothing |
+| A victory | shares it out among all of that side who are in the game. The chest of the others stays as it is |
+
+If you allow it, each of them may take some gold out of it once a day, by the real clock. Everybody on their side reads that, too.
+
+## An evening with three territories
+
 An example with three territories: the Legion holds the Old Mill and the Bridge. Two of the Horde walk to the Bridge, the Legion reads it, and three of them ride there. If they come in time the Horde has to fight for the last forty percent. If they don't, it is one against two again, and the Old Mill stands empty.
 
 ## What has been thought of
@@ -48,6 +67,7 @@ An example with three territories: the Legion holds the Old Mill and the Bridge.
 - **Somebody steps in and out again** to annoy the others: one alarm a minute, not twenty.
 - **Two sides that swap a flag for the gold:** each territory brings a reward once in five minutes at most. Raise that, or take the gold away, if it is too much for your world.
 - **A pit, or rules for death,** in the same module: all of them work beside each other.
+- **Somebody offers a cease-fire again and again:** each side can have one offer open, and it lasts five minutes.
 - **You need a quiet evening:** whoever leads the game tells the herald that the weapons shall rest, and nobody is an enemy until the war goes on.
 
 ## Ideas for your world

@@ -257,7 +257,7 @@ def about_a_war(module, what):
     """Whether these words mean a war over territories. Where one is there already, "whoever takes one gets 200 gold" is enough"""
     if deathwords.IS_ABOUT.search(what) or deathwords.AWAY.search(what) or pitwords.ABOUT.search(what) and not re.search(warwords.LAND, what, re.I):
         return False
-    return bool(warwords.ABOUT.search(what) or wars.rule_of(module) and re.search(rf"\b(?:{warwords.HERALD}|{warwords.SIDES}|flags?|winners?|whoever\s+takes)\b", what, re.I) and not re.search(r"\b(?:pits?|stakes?|bets?)\b", what, re.I))
+    return bool(warwords.ABOUT.search(what) or wars.rule_of(module) and re.search(rf"\b(?:{warwords.HERALD}|{warwords.SIDES}|{warwords.TRUCE}|{warwords.CHEST}|flags?|winners?|whoever\s+takes)\b", what, re.I) and not re.search(r"\b(?:pits?|stakes?|bets?)\b", what, re.I))
 
 
 def war(work, haks, module, what):

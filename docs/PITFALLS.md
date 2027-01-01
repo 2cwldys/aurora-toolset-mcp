@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A script does something else in the game than in its tests** (`au_*.ncs`): it was compiled with the short list of functions that the tests use (`test_smallgame.functions`), and a compiled script
+  calls each function by its number in `nwscript.nss`. Compile with `terrain.found_file("nwscript.nss")` of the installed game. `test_every_script_of_ours_calls_the_functions_of_the_game` compares all
+  of them.
 - **A script whose `main()` stands in its include was taken for an include** (`byfiles.py: through`, `wholescript.py`): the compiler that comes along said NO FUNCTION MAIN, so what had been compiled
   was taken out of the module, and the event did nothing. The same compiler refuses a function that is announced with a value and written as void, as in two includes of the game itself, so 31 of its
   scripts could not be compiled. Both are made ready in memory before they are compiled, and the user hears about the second one. *An error of a compiler is no proof of what a script is: compare with
@@ -1390,6 +1393,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Into it" is heard as the reward for a flag** (`warwords.py: rests_and_chests`): "each side has a war chest, and each territory brings 30 gold into it" gave 30 gold to whoever takes a flag. After
+  a chest was named, "into it" and "out of it" mean the chest.
+- **A shared war chest becomes a chest that stands in the room** (`chestwords.py: BOX`): "each side has a shared war chest" went to the part for storage chests, and the whole war with it. A chest with
+  "war" in front of it is none of those.
 - **"Old Borin" and "where old Quint sells" are heard by nobody** (`asked.py: ALONE`, `trading.py: DEFINITE`): a name was only looked for at the beginning, and never behind old, young, blind or poor.
 - **A band, an audience or a crowd stands beside its own people** (`demands.py: BAND_OF_SOME`): "an audience of twenty villagers" asked for a thing called audience, and for no villagers. If a number
   follows, the word for the group is left out.

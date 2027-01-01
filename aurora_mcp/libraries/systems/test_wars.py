@@ -55,6 +55,17 @@ class Words(unittest.TestCase):
 
     def test_only_what_is_said_changes(self):
         old = Rule("the Legion", "the Horde", 90, 5, 50, 10, 0)
+        for words, changes in (("a cease-fire lasts 15 minutes", {"truce": 15}), ("the sides can agree on a cease-fire of half an hour", {"truce": 30}), ("there are no cease-fires", {"truce": 0}), ("both sides have a war chest", {"chest": 1}),
+                               ("each side has a war chest, and everybody may take 200 gold a day out of it", {"chest": 1, "draw": 200}), ("each territory brings 20 gold into the war chest every 30 minutes", {"chest": 1, "pays": 20, "every": 30}),
+                               ("every two hours each territory pays 100 gold into the treasury", {"chest": 1, "pays": 100, "every": 120})):
+            with self.subTest(words):
+                self.assertEqual(warwords.read(words, old, AREAS), (old._replace(**changes), warwords.Order()))
+        rich = old._replace(chest=1, draw=200)
+        for words, changes in (("nobody may take gold out of the war chest", {"draw": 0}), ("take the war chest away", {"chest": 0}), ("without a war chest", {"chest": 0}), ("everybody may take 50 gold a day from it", {"draw": 50}),
+                               ("whoever takes one gets 200 gold", {"gold": 200})):  # not out of the chest
+            with self.subTest(words):
+                self.assertEqual(warwords.read(words, rich, AREAS), (rich._replace(**changes), warwords.Order()))
+                self.assertIsNone(warwords.AWAY.search(words))
         for words, changes, more in (("whoever takes one gets 200 gold", {"gold": 200}, {}), ("taking a territory needs two minutes", {"take": 120}, {}), ("a territory is safe for 10 minutes after it was taken", {"rest": 10}, {}),
                                      ("the side that wins the war gets 1,000 gold each", {"prize": 1000}, {}), ("who takes a flag gets 30 xp and no gold", {"xp": 30, "gold": 0}, {}), ("the sides are called the Sun and the Moon", {"side1": "the Sun", "side2": "the Moon"}, {}),
                                      ("they fight for nothing", {"gold": 0, "xp": 0}, {}), ("the Bridge is no territory any more", {}, {"without": ("The Bridge",)}), ("take the mill out of the war", {}, {"without": ("Old Mill",)}),
@@ -64,7 +75,8 @@ class Words(unittest.TestCase):
                 self.assertEqual((rule, {name: value for name, value in order._asdict().items() if value}), (old._replace(**changes), more))
 
     def test_it_is_heard_in_a_whole_wish(self):
-        for wish, words in (("A meadow with a ruined mill. Two sides fight over this territory. Whoever takes it gets 50 gold. A well in the middle.", ["Two sides fight over this territory. Whoever takes it gets 50 gold"]),
+        whole = "two sides fight over the territories. Each side has a shared war chest. Either side can offer a cease-fire of 20 minutes"
+        for wish, words in ((f"A meadow where {whole}. A well.", [whole]), ("A meadow with a ruined mill. Two sides fight over this territory. Whoever takes it gets 50 gold. A well in the middle.", ["Two sides fight over this territory. Whoever takes it gets 50 gold"]),
                             ("a territory war between the Legion and the Horde over every area", ["a territory war between the Legion and the Horde over every area"[2:]]),
                             ("a village after the war between two kingdoms", []), ("a veteran who tells of the war over the Bridge", []), ("two knights who fight each other", []), ("an orc camp that is at war with the village", []),
                             ("wolves defend their territory", [])):
@@ -75,12 +87,12 @@ class Words(unittest.TestCase):
         guide = (HERE / "guides" / "war.md").read_text(encoding="utf-8")
         said = [words for line in guide.split("## What can be said")[1].split("\n## ")[0].splitlines() if line.startswith("- **") for words in re.findall(r'"([^"]+)"', line)]
         self.assertGreater(len(said), 12)
-        other = Rule("x", "y", 7, 7, 7, 7, 7)
+        other = Rule("x", "y", 7, 7, 7, 7, 7, 7, 1, 7, 7, 7)
         for words in said:
             with self.subTest(words):
                 rule, order = warwords.read(words, other, (*AREAS, "Millbrook"))
                 self.assertEqual(order.lost, ())
-                self.assertTrue(rule != other or order != warwords.Order())
+                self.assertTrue(rule != other or order != warwords.Order() or warwords.read(words, other._replace(chest=0))[0].chest)
 
 
 class Server(test_pits.Server):
@@ -90,7 +102,7 @@ class Server(test_pits.Server):
             test_scripts.built.setdefault(name, Compiler(source, debug_info=True).compile(f"{name}.nss")[:2])
         test_dying.Server.__init__(self, files)
         self.kept, self.enemies, self.party, self.params, self.speaker = {} if kept is None else kept, set(), {}, {}, NOBODY
-        self.lands = {}
+        self.lands, self.clock = {}, 1_800_000_000
         for name in sorted(files):
             if name.endswith(".git"):
                 root, code = load_gff(files[name])[0], name[:-4]
@@ -162,6 +174,9 @@ class Server(test_pits.Server):
     GetIsEnemy = lambda self, a, b: int((a, b) in self.enemies)
     SetPCLike = lambda self, a, b: self.enemies.difference_update({(a, b), (b, a)})
     GetIsDMPossessed = lambda self, who: 0
+    SqlPrepareQueryCampaign = lambda self, name, sql: sql
+    SqlStep = lambda self, q: 1
+    SqlGetInt = lambda self, q, n: self.clock
     GetStringUpperCase = lambda self, text: text.upper()
     GetIsDM = lambda self, who: int(bool(self.beings[who].get("dm")))
     GetIsPC = lambda self, who: int(bool(self.beings[who].get("pc")))
@@ -402,6 +417,88 @@ class Played(unittest.TestCase):
         server.beats(10)
         self.assertEqual(server.holds()["oldmill"], 1)
 
+    def test_one_side_offers_a_cease_fire_and_the_other_agrees(self):
+        server = self.server(f"{ONE}. Captain Rolf is the herald. Either side can offer a cease-fire of 2 minutes")
+        self.assertIn("the weapons rest for 2 minutes", self.said)
+        server.says(server.ANNA, "joins", 1)
+        self.assertFalse(server.asks(server.ANNA, "offer", 1))  # nobody is there who could agree
+        server.says(server.BERT, "joins", 2)
+        self.assertTrue(server.asks(server.ANNA, "offer", 1) and server.asks(server.BERT, "offer", 2))
+        self.assertFalse(server.asks(server.ANNA, "offer", 2) or server.asks(server.CARA, "offer", 1) or server.asks(server.BERT, "agree", 2))
+        server.says(server.BERT, "agrees")
+        server.says(server.ANNA, "offers")
+        self.assertIn("A cease-fire of 2 minutes is offered by the Legion. Whoever agrees tells the herald within 5 minutes.", server.told(server.BERT))
+        self.assertFalse(server.asks(server.ANNA, "agree", 1) or server.asks(server.BERT, "offer", 2))
+        server.says(server.ANNA, "agrees")  # nobody agrees with themselves
+        self.assertIn((server.ANNA, server.BERT), server.enemies)
+        server.says(server.BERT, "agrees")
+        self.assertEqual(server.enemies, set())
+        server.goes(server.ANNA, "thebridge", 1)
+        server.beats(10)
+        self.assertIn("The cease-fire ends in a minute.", server.told(server.CARA))
+        server.asks(server.BERT, "says")
+        self.assertIn("There is a cease-fire for 1 minute more.", server.did[-1][2])
+        server.beats(9)
+        self.assertEqual((server.holds()["thebridge"], server.enemies), (0, set()))
+        server.beats(1)
+        self.assertIn("The cease-fire is over. The war goes on!", server.told(server.DAVE))
+        self.assertIn((server.ANNA, server.BERT), server.enemies)
+        server.beats(10)
+        self.assertEqual(server.holds()["thebridge"], 1)
+
+    def test_an_offer_ends_and_a_cease_fire_does_not_outlive_a_restart(self):
+        kept = {}
+        server = self.server(kept=kept)
+        server.sides([server.ANNA], [server.BERT])
+        server.says(server.ANNA, "offers")
+        server.beats(50)
+        self.assertIn("The Horde didn't agree to a cease-fire.", server.told(server.ANNA))
+        self.assertFalse(server.asks(server.BERT, "agree", 2))
+        server.says(server.BERT, "offers")
+        server.says(server.ANNA, "agrees")
+        self.assertEqual(server.enemies, set())
+        server = Server(self.module.files(), kept)
+        server.comes(server.ANNA, server.BERT)
+        self.assertIn((server.ANNA, server.BERT), server.enemies)
+        self.says("there are no cease-fires")
+        server = Server(self.module.files(), kept)
+        server.comes(server.ANNA, server.BERT)
+        self.assertFalse(server.asks(server.ANNA, "offer", 1))
+
+    def test_a_war_chest_is_filled_and_shared(self):
+        server = self.server(f"{ONE}. Captain Rolf is the herald. Each side has a shared war chest, each territory brings 30 gold into it every 2 minutes, and everybody may take 200 gold a day out of it")
+        for part in ("Each side has a war chest", "each territory brings 30 gold into it every 2 minutes", "Each may take 200 gold out of it once a day"):
+            self.assertIn(part, self.said)
+        self.assertNotIn("NOT DONE", self.said)
+        server.sides([server.ANNA, server.CARA], [server.BERT])
+        self.assertTrue(server.asks(server.ANNA, "gives", 100) and not server.asks(server.ANNA, "gives", 10000) and not server.asks(server.DAVE, "gives", 100) and not server.asks(server.ANNA, "draws"))
+        server.says(server.ANNA, "gives", 100)
+        server.says(server.ANNA, "gives", 10000)  # she hasn't so much
+        server.says(server.DAVE, "gives", 100)
+        self.assertEqual(server.gold(), [900, 1000, 1000, 1000])
+        self.assertIn("Anna puts 100 gold into the war chest. In it: 100.", server.told(server.CARA))
+        self.assertEqual(server.told(server.BERT)[-1:], ["Bert fights for the Horde from now on."])
+        self.assertTrue(server.asks(server.CARA, "draws") and not server.asks(server.BERT, "draws"))
+        server.says(server.CARA, "draws")  # as much as there is
+        server.says(server.ANNA, "gives", 100)
+        server.says(server.CARA, "draws")  # not twice a day
+        self.assertEqual(server.gold(), [800, 1000, 1100, 1000])
+        server.clock += 86400
+        self.assertTrue(server.asks(server.CARA, "draws"))
+        server.goes(server.ANNA, "oldmill", 1)
+        server.beats(10)
+        self.assertEqual(server.gold()[0], 900)
+        server.beats(10)
+        self.assertIn("What you hold brings 30 gold into the war chest. In it: 130.", server.told(server.CARA))
+        server.asks(server.ANNA, "says")
+        self.assertIn("In your war chest: 130 gold.", server.did[-1][2])
+        server.says(server.BERT, "gives", 100)
+        server.goes(server.ANNA, "thebridge", 1)
+        server.beats(10)  # won: two of them share 130 gold, and the chest of the others stays
+        self.assertEqual(server.gold(), [1065, 900, 1165, 1000])
+        self.assertIn("Your part of the war chest: 65 gold.", server.told(server.CARA))
+        self.assertEqual([server.kept[f"CHEST{side}", NOBODY.id] for side in (1, 2)], [0, 100])
+
 
 class Script(unittest.TestCase):
     def test_the_compiled_scripts_belong_to_these_sources(self):
@@ -411,8 +508,8 @@ class Script(unittest.TestCase):
 
     def test_the_line_in_a_talk_is_one_that_the_scripts_know(self):
         known = "\n".join(source(name).decode() for name in ("au_war.nss", "au_war_if.nss"))
-        asked = re.findall(r"'(?:is|does)': '(\w+)'", str(wars.talk(Rule())))
-        self.assertGreater(len(asked), 8)
+        asked = re.findall(r"'(?:is|does)': '(\w+)'", str(wars.talk(Rule(chest=1, draw=5))))
+        self.assertGreater(len(asked), 20)
         for one in asked:
             self.assertRegex(known, rf'== "{one}"')
 
