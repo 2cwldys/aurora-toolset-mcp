@@ -13,7 +13,7 @@ from shelf import bench
 
 SHADE = demands.SHADES
 HOW = r"(?:heavy|light|soft|gentle|strong|thick|dense|thin|faint|dim|bright|warm|cold|pale|deep|wild|raging|cool|low)"
-LAND = r"(?:night|day|morning|evening|weather|sky|sea|village|town|city|harbou?r|forest|woods?|swamp|hills?|valley|castle|hall|room|cave|cavern|tunnels?|mine|crypt|dungeon|tower|street|alley|place|area|interior|light|corner|ruins?)"
+LAND = r"(?:night|day|morning|evening|weather|sky|sea|village|town|city|harbou?r|forest|woods?|swamp|hills?|mountains?|peaks?|highlands?|moor|mountain pass|valley|castle|hall|room|cave|cavern|tunnels?|mine|crypt|dungeon|tower|street|alley|place|area|interior|light|corner|ruins?)"
 OFTEN = r"(?<!every )(?<!each )(?<!last )(?<!one )(?<!first )(?<!next )(?<!that )(?<!all )(?<!days and )"
 TIMES = {"night": rf"at night|by night|(?:in the )?dead of night|(?:in the )?moonlight|moonlit|midnight|{OFTEN}night(?!\s+(?:elf|elves|hag|watch\w*|guards?|table|stand|mare))", "sunset": rf"(?:it\s+(?:is|gets)\s+)?(?:slowly\s+)?(?:getting|growing|becoming|gets)\s+dark(?!er)|nightfall|sundown|sunset|sunrise|dawn|dusk|daybreak|twilight|{OFTEN}(?:evening|morning)", "sunny": r"sunny|sunshine|sunlit|broad daylight|clear sky",
          "noon": r"(?:it is |it's |at |high |around )*(?:noon|midday)", "hot": r"(?:it is |it's )?(?:(?:very|quite|terribly|awfully|so|burning|scorching|blazing) )*(?:hot(?=\s*(?:[,.;:!?]|$|and\b|there\b|air\b|day\b|sun\b|weather\b)|\s+in\b)|heat)(?: (?:air|day|sun|weather))?"}

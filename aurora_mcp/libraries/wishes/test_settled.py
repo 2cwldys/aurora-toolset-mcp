@@ -965,6 +965,14 @@ class Settled(unittest.TestCase):
         for wish, call in (("A farm with a barn. A dog sleeps behind it.", "sleeps behind the barn"), ("A well in a village. Three women talk beside it.", "talk beside the well")):
             self.assertIn(call, "\n".join(one.how for one in demands.heard(wish) if one.kind == "person"), wish)
 
+    def test_a_story_is_told_somewhere_and_upstairs_is_where_the_stairs_lead(self):
+        """ "At the bar" and "Upstairs" were words that nobody heard, so a local agent looked for a way to do them"""
+        some = demands.heard("An inn in the forest. A hunter tells the innkeeper a story at the bar. Upstairs there are three bedrooms.")
+        self.assertIn("tells the innkeeper a story at the bar", [one.words for one in some if one.kind == "doing"])
+        self.assertIn('who="the hunter tells the innkeeper a story at the bar"', "\n".join(one.how for one in some))
+        self.assertEqual([one.words for one in some if not one.kind], [])
+        self.assertIn("Upstairs", [one.words for one in demands.heard("A tavern. A maid sleeps. Upstairs.") if not one.kind])  # where nothing leads up it stays open
+
     def test_what_stands_in_a_room_is_made_there(self):
         cage = next(one for one in demands.heard("In the cellar a prisoner sits in a cage.") if one.kind == "thing")
         self.assertIn("a cage in the cellar", cage.how)

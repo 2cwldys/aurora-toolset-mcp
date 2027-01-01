@@ -2324,6 +2324,27 @@ class Alone(unittest.TestCase):
             self.alone.built("a cook", str)
         self.assertEqual(sent.count("make_person"), self.alone.AGAIN)
 
+    def test_somebody_is_sent_again_when_there_is_more_to_be_at(self):
+        """An abbot was to read at his desk. The desk came after him, and the same words were never sent a second time"""
+        sent, held = [], {}
+        one = demands.Demand("an abbot", "person", start=0, place="hall", how='make_person(area="hall", who="an abbot at his desk")')
+        desk = demands.Demand("a desk", "thing", start=9, place="hall", how='furnish(area="hall", what="a desk")')
+
+        class Game:
+            module = "on_paper.mod"
+            files, areas = staticmethod(lambda: dict(held)), staticmethod(lambda: ["hall"])
+
+            @staticmethod
+            def call(tool, **given):
+                sent.append(tool)
+                held["hall.git"] = held.get("hall.git", 0) + (tool == "furnish" and sent.count(tool) == 1)
+                return ["There already"]
+
+        with mock.patch.object(self.alone.paper, "opened", lambda *_: contextlib.nullcontext(Game)), mock.patch.object(self.alone.demands, "heard", lambda wish: [one, desk]), \
+                mock.patch.object(self.alone.demands, "checked", lambda *_: [one._replace(state=demands.WRONG), desk._replace(state=demands.MISSING)]), mock.patch.object(self.alone.demands, "next_ones", lambda some, *_, **__: some):
+            self.alone.built("an abbot at his desk", str)
+        self.assertEqual([tool for tool in sent if tool != "new_area"], ["make_person", "furnish", "make_person", "furnish"])
+
     def test_a_door_is_tried_again_when_its_house_was_just_put_there(self):
         """The same call may be right the second time: what it needed was only missing"""
         sent, there = [], []

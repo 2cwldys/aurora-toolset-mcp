@@ -89,6 +89,8 @@ def built(wish, look, note=lambda line: None):
                 answer = f"ERR {type(err).__name__} {err}"
             if answer.startswith("ERR") or game.files() == before:
                 vain.append((tool, given))
+            elif tool != "make_person":  # now there is a desk, and who was to sit at it finds it
+                vain.clear()
             log.append((tool, given, answer))
             note(f"## {tool}({', '.join(f'{key}={str(value)[:150]!r}' for key, value in given.items())}) {time.time() - began:.1f} s")
             for line in filter(TROUBLE.search, answer.splitlines()):

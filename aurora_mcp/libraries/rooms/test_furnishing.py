@@ -260,6 +260,13 @@ class Furnishing(unittest.TestCase):
         with mock.patch.object(tilesense, "faces_of", lambda model, haks=(): faces):
             self.assertEqual([(x, y, way) for x, y, _, way in space.seats("made up, with boards")], [(-0.6, -1.0, 0), (0.6, -1.0, 0)])
 
+    def test_in_a_booth_they_lean_back(self):
+        """The table of a tavern's booth begins over its benches, and who sat there had it in their lap"""
+        flat = lambda x1, y1, x2, y2, z: [("wood", [(x1, y1, z), (x2, y1, z), (x2, y2, z)]), ("wood", [(x1, y1, z), (x2, y2, z), (x1, y2, z)])]
+        faces = flat(-5, -5, 5, 5, 0) + flat(-1.2, -0.5, 1.2, 0.5, 0.71) + flat(-1.2, -0.8, 1.2, -0.4, 0.44)
+        with mock.patch.object(tilesense, "faces_of", lambda model, haks=(): faces):
+            self.assertEqual([(x, y, way) for x, y, _, way in space.seats("made up, a booth")], [(-0.6, -0.7, 0), (0.6, -0.7, 0)])
+
     # ---- what belongs where ---------------------------------------------------------------------------------------
     def test_on_the_left_and_on_the_right(self):
         """As whoever comes in sees it, in a room that is wide and in one that is deep. A banner hangs on the wall of its side"""

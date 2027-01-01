@@ -4,6 +4,7 @@ import copy
 import io
 import itertools
 import math
+import re
 import sys
 import types
 import unittest
@@ -1053,6 +1054,32 @@ class Places(World):
         text, does = doing.understood("a fat uncle sleeps on a bench")
         self.assertEqual((does.day.do, does.day.what, does.says), ("sit", "bench", ("*snores*",)))
         self.assertEqual(doing.understood("a fat uncle sleeps in the bed")[1].day.do, "sleep")
+
+    def test_alone_in_the_corner(self):
+        """"Alone" and "corner" were not used, and the stranger sat at the bar beside the innkeeper"""
+        for said, how in (("a stranger sits alone in the corner", doing.APART), ("a stranger sits alone in a dark corner", doing.APART), ("a knight stands by himself", doing.APART), ("a monk sits alone at the fire", "at")):
+            text, does = doing.understood(said)
+            self.assertEqual((does.day.how, re.sub(r"[^a-z ]", "", text).strip()), (how, " ".join(said.split()[:2])), said)
+        seat = lambda x, y, thing=None: company.Seat(x, y, 0, thing, None, False, "chair")
+        bar, its = SimpleNamespace(role="bar"), SimpleNamespace(role="stool")
+        room = company.Company.__new__(company.Company)
+        room.seats, room.used, room.people, room.placed, room.rulers, room.mates = [seat(1, 0, its), seat(6, 0), seat(9, 9), seat(0, 9, its)], [], [(0.0, 0.0)], [], [], {}
+        room.frame, room.table_of = SimpleNamespace(of=lambda x, y: (x, y), at=lambda u: (0, 0), long=10, broad=10, middle=(4, 4)), lambda one: bar if one.x == 1 else None
+        one = company.Someone("", doing.Act("sit", doing.APART), 1, "Stranger", False, False, None)
+        self.assertEqual(room.seat_for(one, None)[:2], (9, 9))  # not at the bar, and on no stool without a table
+
+    def test_who_sits_in_a_booth_has_their_feet_on_the_floor(self):
+        """The walk map has the tabletop over the bench, and the stranger sat 70 cm too high, with both feet on the table"""
+        writer, root = living.Writer.__new__(living.Writer), {"Placeable List": []}
+        writer.plan, writer.seats, writer.marks = SimpleNamespace(haks=lambda: ()), {}, set()
+        bench = company.Seat(3.1, 0.9, 180, None, None, False, "chair")
+        with mock.patch.object(writer, "git", lambda _: root), mock.patch.object(writer, "ground", lambda _: SimpleNamespace(up=lambda x, y: 0.71 if y < 1.2 else 0.0)), \
+                mock.patch.object(living, "unseen_seat", lambda tag, seat, z, haks: {"Tag": tag, "Z": z}):
+            writer.seat("inn", company.Place(3.1, 1.6, 180, bench, "on the chair"))
+        self.assertEqual([one["Z"] for one in root["Placeable List"]], [0.0])
+
+    def test_a_dog_that_plays_makes_no_music(self):
+        self.assertEqual([doing.understood(said)[1].day.do for said in ("a dog plays", "two cats play", "a bard plays")], ["patrol", "patrol", "play"])
 
     def test_a_place_that_was_planned_is_found_by_its_name(self):
         """"At the bridge", "at the camp": nothing in the area is called so, for they are places of the plan"""

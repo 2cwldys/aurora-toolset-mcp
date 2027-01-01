@@ -378,7 +378,7 @@ def told_places(wish, some):
         return out
     if len(out := under_another(wish, main)) > 1:
         return further(wish, out, out[-1])
-    out = on_a_hill(wish, around(wish, main))
+    out = in_its_land(wish, on_a_hill(wish, around(wish, main)))
     return further(wish, out, out[-1])
 
 
@@ -474,6 +474,26 @@ def on_a_hill(wish, those):
 def outside_of(main):
     """ "Outside the Temple", and not "Outside the God" for the temple of the drowned god"""
     return f"Outside the {titled(re.split(r'\s+(?:of|on|in|at|by|from|with)\s', main.words)[0]).split()[-1]}"
+
+
+# The open country in which a building lies. A city is none: who wants "a tavern in the city" wants the tavern
+ITS_LAND = re.compile(r"(?:\s+(?:that|which))?(?:\s+(?:stands?|lies|sits?|is))?\s+(?:(?:high|deep|far|somewhere|hidden|alone|lonely)\s+(?:up\s+)?)?(?:at\s+the\s+(?:edge|foot|heart)\s+of|in|at|by|near|beside)\s+"
+                      r"(?P<land>(?P<first>the|an?)\s+(?:(?!(?:of|and|with)\b)[\w-]+\s+){0,2}?(?P<noun>forest|woods|mountains|hills|cross ?roads|desert|jungle|swamp|lake|countryside|wilderness|moors))\b(?!\s*['’-]|\s+(?:of|inn|road|people|folk|tribe)\b)", re.I)
+DOOR_OF = ((r"monastery|abbey|priory|convent|cloister|nunnery|church|cathedral|chapel|temple|shrine", "church"), (r"inn|tavern|hut|cottage|cabin|lodge|barn|farmhouse|house", ""), (r"manor|mansion|villa|orphanage|hospital|school|academy", "house"))  # as what it stands there
+
+
+def in_its_land(wish, those):
+    """"An inn in the forest. A hunter tells a story at the bar": the forest was told as something that nobody heard, and there was only the inside. those: what on_a_hill() says -> the land with the building on it, and what lies behind its door"""
+    main = those[-1]
+    noun = re.sub(r"\W+$", "", main.words).split()[-1].lower() if re.search(r"\w", main.words) else ""
+    door = next((word or noun for said, word in DOOR_OF if re.fullmatch(said, noun)), "")
+    if not door or main.outside or main.level or main.of and len(those) < 2 or re.search(r"\b(?:inside|interior)\b", wish[:main.end], re.I) or not (land := ITS_LAND.match(wish, main.end)):
+        return those
+    words = land["land"] if re.match(r"an?\b", land["land"], re.I) else re.sub(r"^the\s+", "" if re.search(r"(?:s|wilderness|countryside)$", land["noun"], re.I) else "a ", land["land"], flags=re.I)
+    if len(those) > 1:  # what lies outside lies in it
+        return those if re.search(rf"\b{land['noun']}\b", those[0].words, re.I) else [those[0]._replace(words=f"{those[0].words}, {words}"), *those[1:]]
+    there = Site(titled(land["land"]), land.start("land"), land.end("land"), words, "", True)
+    return [there, main._replace(of=f"{there.name} > {door}")]
 
 
 def around(wish, main):
@@ -849,6 +869,9 @@ def side_of(wish, one):
     return hit and (hit["side"], at + hit.start("all"), at + hit.end("all"))
 
 
+OF_THE_LAND = re.compile(r"\s+(?:mountains?|peaks?|highlands?|hills?|forests?|woods?|swamps?|moors?|valley|village|town|city|fields?|coast|shore|sea)\b", re.I)  # "in the snowy mountains" says nothing of the library inside
+
+
 def is_mood(one, outside):
     """Whether new_area can make this mood. A sound that it doesn't know, "gulls cry", is one of make_sound's, and with nothing else among the mood the whole place was refused"""
     if not one.how.startswith("make_sound"):
@@ -923,6 +946,12 @@ def call(wish, site, mine, doors=(), ground=()):
         parts = [site.words, *parts]
     if site.outside and not site.of and re.search(r"\bhill$", site.words, re.I) and not re.search(r"\bhill\b", ", ".join(parts), re.I):
         parts = [site.words[:1].lower() + site.words[1:], *parts]  # the house is no longer all that it has
+    if site.outside and not site.of and doors and (land := ITS_LAND.match(f" in {site.words if re.match(r'an?[ ]', site.words, re.I) else f'the {site.words}'}")) and not re.search(rf"\b{land['noun']}\b", ", ".join(parts), re.I):
+        parts = [site.words[:1].lower() + site.words[1:], *parts]  # "a forest" with the inn in it
+    if site.outside and not site.of and re.search(r"\b(?:village|hamlet)$", site.words, re.I) and ITS_LAND.match(wish, site.end) and not re.search(r"\b(?:village|hamlet|houses|cottages)\b", ", ".join(parts), re.I):
+        parts = [site.words[:1].lower() + site.words[1:], *parts]  # "a village in the forest" was a forest without a house
+    if site.of.endswith("> church") and not re.search(r"\b(?:church|cathedral|chapel|temple|shrine)$", site.words, re.I):  # a monastery has more than the church that stands for it outside
+        parts = [site.words[:1].lower() + site.words[1:], *(part for part in parts if part.lower() != site.words.lower())]
     if site.outside and not site.of and doors and any(hit["foot"] for hit in ON_A_HILL.finditer(wish)):
         parts = [", ".join(f"{part} at its foot" if part in [f"{'an' if door[:1] in 'aeiou' else 'a'} {door}" for door in doors] else part for part in ", ".join(parts).split(", "))]
     if hill := site.outside and next((hit for at in (site.end, *site.lone[1:], *([past_all(wish, site.end)] if A_CAMP.search(site.words) else ())) if (hit := ON_A_HILL.match(wish, at))), None):  # "a village at the foot of a hill" was the hill alone
@@ -935,11 +964,13 @@ def call(wish, site, mine, doors=(), ground=()):
         parts = [f"{'an' if (bare := re.sub(r'^(?:the|an?)[ ]', '', site.words.lower()))[:1] in 'aeiou' else 'a'} {bare}", *parts]
     parts += [f"a {word}" for word in ground if not any(re.search(kind, word) and re.search(kind, ", ".join(parts), re.I) for kind in OF_ONE_KIND)]
     side = 0
-    light = ", ".join(dict.fromkeys(re.sub(r"^(?:to\s+)?(?:hear|listen to)\s+", "", one.words, flags=re.I) for one in mine if one.kind == "mood" and is_mood(one, site.outside) and "darker" not in one.words and not re.fullmatch(r"(?:laugh|clap|cheer|applaud|giggle)s?|(?:bubbl|hammer|sing|chant)ing", one.words, re.I)))
+    light = ", ".join(dict.fromkeys(re.sub(r"^(?:to\s+)?(?:hear|listen to)\s+", "", one.words, flags=re.I) for one in mine if one.kind == "mood" and is_mood(one, site.outside) and not (site.of and not site.outside and OF_THE_LAND.match(wish, one.start + len(one.words))) and "darker" not in one.words and not re.fullmatch(r"(?:laugh|clap|cheer|applaud|giggle)s?|(?:bubbl|hammer|sing|chant)ing", one.words, re.I)))
     roof = insides.under_roof(site.name, site.name, "") if "> stairs" in site.of.lower() and not site.level and insides.ROOF.search(site.name) else ""  # up from a cave one comes into a barn, and into no other cave
     if site.of and not site.outside and not roof and site.of.split(" > ")[1].lower() in ("house", "cave") and insides.said_last(site.words) and (own := insides.fitting(site.name, site.words, "")) and insides.roofed(own[0]):
         door = insides.choices(site.of.split(" > ")[1])
         roof = "" if own[0] in {one[0] for one in door} else own[0]  # a chapel behind the door of a house is no living room
+    if site.of.endswith("> church") and not roof and (own := insides.fitting(site.name, site.words, "")) and insides.roofed(own[0]):
+        roof = own[0]
     wild = land_of(wish, site) if site.outside and not site.of else ""
     if site.lone and not wild and (not (there := insides.fitting(site.name, ", ".join(parts), "")) or insides.roofed(there[0])):  # "an inn at a crossroads" was made as the inside of one
         wild = insides.fitting(site.name, site.words, "")[0]
@@ -965,6 +996,8 @@ def land_of(wish, site):
     land = lies and re.match(r"(?:the|an?|some)\s+(?:[\w'’-]+\s+){0,2}?" + insides.SKY.pattern, wish[lies.end():], re.I)
     if not land or not (there := insides.fitting(titled(land[0]), "", "")) or insides.roofed(there[0]):
         return ""
+    if there[0] == "ttf01" and insides.NOT_IN_WOODS.search(site.words):
+        return "tts01" if re.search(r"\b(?:snow\w*|winter\w*|icy|frozen)\b", wish, re.I) else ""
     if there[0] == "ttf01" and re.search(r"\b(?:lakes?|ponds?|sea|pools?|rivers?|streams?|brooks?)$", site.words, re.I):
         return ""  # the Forest has a pit instead of water and no stream, and the open country has trees as well
     if there[0] == "ttf01" and re.search(r"\b(?:snow\w*|winter\w*|icy|frozen)\b", wish, re.I):

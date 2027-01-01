@@ -23,6 +23,7 @@ import terrain
 shelf.load()
 import asked  # noqa: E402
 import fittings  # noqa: E402
+import insides  # noqa: E402
 import sites  # noqa: E402  the shelf knows where it stands
 
 
@@ -439,6 +440,25 @@ class Sites(unittest.TestCase):
     def test_where_one_comes_from_is_a_place_as_well(self):
         made = self.calls("The hideout of a thieves' guild in the old sewers, with a treasury. A manhole with a ladder leads down from an alley.")
         self.assertEqual({name: (one["rooms"], one.get("inside_of")) for name, one in made.items()}, {"Alley": ("a manhole", None), "Hideout": ("a hideout in the sewers, a treasury", "Alley > manhole")})
+
+    def test_a_building_in_the_wild_has_an_outside_and_an_inside(self):
+        """"An inn in the forest" was only the inside of one, and the forest was told as something that nobody heard. "A village in the forest" was a forest without a house"""
+        for wish, outer, inner in (("An inn in the forest. A hunter sits at the bar.", ("Forest", "a forest, an inn"), ("Inn", "Forest > inn", None)),
+                                   ("A monastery high in the snowy mountains. Three monks pray in the chapel, and a novice sweeps the library.", ("Snowy Mountains", "snowy mountains, a church"), ("Monastery", "Snowy Mountains > church", "tic01")),
+                                   ("A tavern at a crossroads. Outside a horse waits.", ("Crossroads", "a crossroads, a tavern"), ("Tavern", "Crossroads > tavern", None)),
+                                   ("A village in the forest. A baker works there.", ("Village", "a village, a forest"), None)):
+            with self.subTest(wish):
+                made = self.calls(wish)
+                self.assertEqual((made[outer[0]]["rooms"], made[outer[0]].get("inside_of")), (outer[1], None))
+                if inner:
+                    self.assertEqual((made[inner[0]]["inside_of"], made[inner[0]].get("tileset")), inner[1:])
+                self.assertEqual([one.words for one in demands.heard(wish) if not one.kind], [])
+        made = self.calls("A monastery high in the snowy mountains. A novice sweeps the library.")
+        self.assertEqual((made["Snowy Mountains"]["mood"], made["Monastery"].get("mood")), ("snowy", None))  # it doesn't snow in the library
+
+    def test_what_the_forest_of_the_game_lacks_stands_in_the_open_country(self):
+        for name, words, file in (("Forest", "a forest, an inn", "ttr01"), ("Forest", "a forest, a hut", "ttf01"), ("Woods", "woods, a mill", "ttr01"), ("Village", "a village, a forest", "ttr01")):
+            self.assertEqual(insides.fitting(name, words)[0], file, words)
 
     def test_what_flows_in_a_hall_is_said_in_its_call(self):
         for wish in ("A hall where rivers of lava flow, with an island in the middle. Kobolds pray there.", "A lair of a dragon: a hall where rivers of lava flow, with an island in the middle"):

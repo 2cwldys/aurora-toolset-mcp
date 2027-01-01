@@ -156,6 +156,22 @@ What stands in the middle comes along if you say **a** and it isn't there yet. *
 
 A building that is only named also gets the room that makes it one: *"a monastery, a library, a cellar"* has its chapel, and *"a castle, a library"* its great hall.
 
+### A building in the wild, outside and inside
+
+<div align="center">
+<img src="../../../../docs/images/rooms_wild.webp" alt="Three pictures: a half-timbered inn with a brick chimney in a clearing among dense trees, a hooded stranger who sits alone at the table of a corner booth in a tavern, and a stone temple with a tiled roof in the snow between brown cliffs" width="100%">
+</div>
+
+*"An inn in the forest. A hooded stranger sits alone in the corner"* is two places: the forest with the inn in it, and the taproom behind its door. *"A monastery high in the snowy mountains"* is a church between snowy cliffs, and behind its door lie the chapel and all rooms that you named. Whoever you put *"outside"* stands in the land, everybody else is indoors, and the snow falls only outside.
+
+| You say | What stands outside | Behind its door |
+| --- | --- | --- |
+| an inn, a tavern, a hut, a house | the same | its rooms |
+| a monastery, an abbey, a temple | a church | its rooms, with the chapel |
+| a manor, a school, a hospital | a house | its rooms |
+
+*"Inside an inn in the forest"* is only the inside. *"A village in the forest"* is one place, with its houses among the trees.
+
 ### A gorge with one bridge
 
 <div align="center">

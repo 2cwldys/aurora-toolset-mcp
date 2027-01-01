@@ -182,6 +182,10 @@ def hit_or_room(head):
     return bool(HOUSES.search(head) or SKY.search(head) or KINDS.search(head) or INDOORS.search(head))
 
 
+# the Forest of the game has a shack, a lodge, a temple, a tower and a ruin, and none of these. The open country has trees as well
+NOT_IN_WOODS = re.compile(r"\b(?:inns?|taverns?|pubs?|villages?|hamlets?|(?:wind|water)?mills?|barns?|farm(?:houses?|s)?|smith(?:y|ies)|churches|church|monaster(?:y|ies)|manors?|(?:two|three|four|five|six|some|several)\s+(?:\w+\s+)?(?:houses|cottages|huts))\b", re.I)
+
+
 def fitting(name, rooms="", mood=""):
     """(tileset, width, height, rooms, mood) for a new place that is only described, or None. 0 and "" are left open.
     What a thing is stands last in its name: a "Forest Cave" is a cave, the "Village of the Old Mine" a village"""
@@ -211,6 +215,8 @@ def fitting(name, rooms="", mood=""):
             file = next((cold for words, cold in OPEN[1:4] if said(words, text)), file)
         if file == "ttr01" and said(r"forests?|woods|woodlands?", text) and not said(r"village|hamlet|farms?|farmland|fields?|meadows?|graveyard|cemetery", name):
             file = "ttf01"
+        if file == "ttf01" and NOT_IN_WOODS.search(f"{name}, {rooms}"):
+            file = "ttr01"
         if file == "ttr01" and re.search(r"\bbridges?\b", text) and re.search(r"\b(?:chasms?|abyss|gorges?|ravines?|canyons?)\b", text):  # the country has only water for it, and no troll waits at a bridge over a pond
             file = "trm02"
         return "ttr01" if file == "ttf01" and re.search(r"\b(?:lakes?|ponds?|sea|islands?|river\w*)\b", text) else file, 0, 0, "", ""  # the woods have no open water, the country has both
@@ -301,6 +307,12 @@ def with_its_own(rooms, usual):
         return rooms
     its = lambda words: {re.sub(r"s$", "", hit[0].lower()) for hit in KINDS.finditer(words)}
     return rooms if not its(main) or any(its(main) & its(part) for part in others) else f"{first}, {main}, {rooms[rooms.index(others[0], len(first)):]}"
+
+
+def whole(name, file, rooms):
+    """The same for what lies behind a door, where the tileset is known already"""
+    found = fitting(name, rooms, "")
+    return with_its_own(rooms, found[3]) if found and found[0] == file.lower() else rooms
 
 
 def roofed(file):

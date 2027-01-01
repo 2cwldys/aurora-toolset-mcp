@@ -222,10 +222,13 @@ GROWLS = re.compile(r"\b(?:dogs?|hounds?|wol(?:f|ves)|cats?|rats?|bears?|lions?|
 BEAST = re.compile(r"\b(?:camels?|dromedar(?:y|ies)|mules?|donkeys?|scorpions?|dogs?|hounds?|mastiffs?|pupp(?:y|ies)|wol(?:f|ves)|cats?|tomcats?|kittens?|rats?|bears?|lions?|tigers?|panthers?|boars?|fox(?:es)?|badgers?|ferrets?|horses?|pon(?:y|ies)|ox(?:en)?|cows?|deer|sheep|lambs?|rams?|ewes?|goats?|pigs?|piglets?|sows?|"
                    r"(?:bull)?frogs?|toads?|octopus(?:es)?|krakens?|spiders?|snakes?|crabs?|turtles?|lizards?|beetles?|bats?|squirrels?|rabbits?|hares?|mouse|mice|monkeys?|swans?|(?:sea)?gulls?|"
                    r"hens?|chickens?|roosters?|ravens?|crows?|owls?|hawks?|falcons?|eagles?|parrots?|pigeons?|doves?|geese|goose|ducks?|penguins?)(?![\w'’-])", re.I)  # no chair is for them
-AWAY = re.compile(r"\b(?:stand|wait|sit|watch|keep|linger|lurk)(?:e?s|ing)?\s+(?P<how>(?:a little |far |well )?(?:apart|aside|off to (?:the|one) side|at a distance|away)(?: from (?:the |all (?:the )?)?(?:others?|rest|crowd|guests|party))?)(?=\s*(?:$|[,.;:]|\b(?:and|with|in|who)\b))", re.I)
+AWAY = re.compile(r"\b(?:stand|wait|sit|watch|keep|linger|lurk)(?:e?s|ing)?\s+(?P<how>(?:a little |far |well )?(?:apart|aside|off to (?:the|one) side|at a distance|away)(?: from (?:the |all (?:the )?)?(?:others?|rest|crowd|guests|party))?|(?:all )?(?:alone|by (?:himself|herself|itself|themselves)) in (?:a|the) (?:(?:dark|far|quiet|shady|darkest|farthest) )?corner|(?:all )?(?:alone|by (?:himself|herself|itself|themselves)))(?=\s*(?:$|[,.;:]|\b(?:and|with|in|who|at|by|beside|near|on|behind|under)\b))", re.I)
 SEAT = r"(?:bench|chair|armchair|stool|pew|couch|throne)(?:e?s)?"
 
 TIED = re.compile(r"\b(?P<one>(?:is|are|stands?|sits?|lies?|waits?)\s+(?:(?:there|firmly|tightly|loosely)\s+)?)(?:tied|tethered|hitched|roped|bound|chained|shackled)(?:\s+up)?(?P<to>\s+(?:to|onto)(?=\s+(?:the|an?|his|her|their|its|one)\b))?(?![\w'’-]|\s+(?:to|by|for|in)\b)", re.I)
+
+
+PLAYS = re.compile(r"\bplay(?P<ends>s?)\b(?!\s+(?:dead|with|cards?|dice|chess|hide|tag|catch|ball|leapfrog|(?:the|an?|some|on|his|her)\b))", re.I)  # a dog that plays makes no music
 
 
 def tied(text, beast):
@@ -233,7 +236,7 @@ def tied(text, beast):
     def said(hit):
         many = re.match(r"(?:are|stand|sit|lie|wait)\s", hit["one"], re.I)
         return ((re.match(r"(?:stands?|sits?|lies?|waits?)\b", hit["one"], re.I) or [f"stand{'' if many else 's'}"])[0] if beast else f"{'are' if many else 'is'} tied up") + (" beside" if hit["to"] else "")
-    return TIED.sub(said, text)
+    return TIED.sub(said, PLAYS.sub(lambda hit: f"run{hit['ends']} around", text) if beast else text)
 
 
 def shaded(text):
@@ -531,7 +534,7 @@ TRADES = {
 def is_beast(sentence):
     """Whether it is an animal: "a stray cat sits next to the innkeeper", "Rag: a dog". "Odo Fox: a guard" is none, nor is "a man with a dog\""""
     said = re.sub(r"^[^:\"“]{0,40}:\s*", "", str(sentence))
-    head = re.split(rf"[.;,]|\b(?:with|in|on|at|by|near|next|who|that|from|around|behind|beside|before|sits?|sitting|sleeps?|sleeping|lies|lying|stands?|and|of)\b", said, flags=re.I)[0].split()
+    head = re.split(rf"[.;,]|\b(?:with|in|on|at|by|near|next|who|that|from|around|behind|beside|before|sits?|sitting|plays?|playing|runs?|running|barks?|sleeps?|sleeping|lies|lying|stands?|and|of)\b", said, flags=re.I)[0].split()
     return bool(head and BEAST.fullmatch(head[-1]))
 
 

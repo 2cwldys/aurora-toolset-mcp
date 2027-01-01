@@ -23,7 +23,7 @@ here = Library(__file__, "1.0", "rooms planned from words, what lies behind door
                        "something to cook with": lambda old, new: bool(new.what(".*(?:oven|stove|hearth|fireplace|cauldron|cook|kettle|pot)")),
                        "stores": lambda old, new: bool(new.what(".*(?:crate|barrel|sack|box|chest|shel)"))})])
 PLANNERS.append(Planner(rooms.plan, lambda words, tileset: rooms.Wish(words, tileset, 144).side(), housing.begun, housing.behind, insides.door, insides.front, housing.furnished, housing.fitted_out,
-                        interiors.kind_of, interiors.recipe_of, housing.stands))
+                        interiors.kind_of, interiors.recipe_of, housing.stands, insides.whole))
 jobs.MORE.append(ships.launched)
 demands.WHOLE.append(signs.hears)
 demands.HEARS += [fittings.hears, sites.hears, sites.aside, measures.hears, emptied.hears]

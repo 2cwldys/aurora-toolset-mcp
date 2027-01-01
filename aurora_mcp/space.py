@@ -16,6 +16,7 @@ HEIGHTS = (0.4, 1.2, 2.0, 2.8, 4.2)  # meters above the floor, at which the wall
 FAR = 3.0  # as far as a wall may be behind the end of the floor
 SEAT, TOP = (0.3, 0.62), (0.63, 1.25)  # how high seats and tabletops are
 KNEES = 0.2  # no seat has a tabletop this close above it
+LEAN = 0.2  # meters from the edge of a table to the middle of who sits at it on a bench
 WAYS = {"north": (0, 1), "west": (-1, 0), "south": (0, -1), "east": (1, 0)}  # counterclockwise from north
 
 
@@ -146,7 +147,11 @@ def seats(model, haks=()):
         for n in range(many):
             along = (n + 0.5) / many - 0.5
             spot = (x + along * (x2 - x1), y) if x2 - x1 >= y2 - y1 else (x, y + along * (y2 - y1))
-            out.append((*(round(v, 2) for v in (spot if many > 1 else (x, y))), high, degrees(way)))
+            spot = spot if many > 1 else (x, y)
+            if many > 1 and table and (far := (max(0.0, LEAN - outside(spot, table[2])))):  # the table of a booth begins over the bench: then they sit against its back
+                room = max(0.0, deep / 2 - 0.06)
+                spot = spot[0] - way[0] * min(far, room), spot[1] - way[1] * min(far, room)
+            out.append((*(round(v, 2) for v in spot), high, degrees(way)))
     return out
 
 

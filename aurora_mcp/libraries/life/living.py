@@ -675,7 +675,7 @@ class Writer:
                 self.seats[key] = tag
                 return tag
         tag, thing = self.mark(SEAT), seat.thing
-        ground = self.ground(area).up(seat.x, seat.y)
+        ground = self.ground(area).up(*place[:2])  # the floor beside it: at a booth of a tavern the walk map has the tabletop over the bench, and who sat there had their feet on the table
         root["Placeable List"].append(unseen_seat(tag, seat, thing.floor if thing is not None else ground or 0.0, self.plan.haks()))
         self.seats[key] = tag
         return tag

@@ -415,6 +415,11 @@ class Keepers(unittest.TestCase):
         self.sells(there, "the smith sells swords and ale")
         self.assertEqual((state("who sells swords"), state("who sells rings")), ((demands.THERE, ""), (demands.WRONG, "this shop sells ale, swords, and no rings")))
         self.assertIsNone(forsale.checks(demands.Demand("a table", "thing"), {}, []))
+        known = keeping.Kept(1, None, [goods.Good("fish", "", lost="fish")], [])  # fish is no kind of goods, but one thing of the game is called so: "sells , and no fish"
+        with mock.patch.object(keeping, "known", lambda entry: known):
+            self.assertEqual(state("who sells fish"), (demands.WRONG, "this shop sells other things, and no fish"))
+            with mock.patch.object(forsale.creatures, "called", lambda fields: "Smoked Fish"):
+                self.assertEqual(state("who sells fish"), (demands.THERE, ""))
         self.assertEqual(keeping.tells(there.root["Creature List"][0]), [("Sells", "swords, ale, for level 1")])
         self.assertEqual(keeping.tells(somebody("King")), [])
         self.sells(there, "the smith also sells soap")

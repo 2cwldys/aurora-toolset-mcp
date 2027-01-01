@@ -72,6 +72,14 @@ class Mountains(unittest.TestCase):
         self.assertEqual(insides.with_its_own("a castle and a library", castle), "a castle, a large grand hall, a library")
         for words in ("a monastery", "a monastery, a chapel, a cellar", "a library, a cellar", "a monastery with a library"):
             self.assertEqual(insides.with_its_own(words, cloister), words)
+        self.assertEqual(insides.whole("Monastery", "tic01", "a monastery, a library, a cellar"), "a monastery, a chapel, a library, a cellar")  # behind the door of a church, too
+        self.assertEqual(insides.whole("Monastery", "tin01", "a monastery, a library"), "a monastery, a library")  # another kind of house has rooms of its own
+
+    def test_mountains_may_have_snow_on_them(self):
+        """"Snowy mountains" were a forest with one ledge in it"""
+        for words in ("snowy mountains", "the misty hills", "high mountains", "mountains all around it"):
+            self.assertTrue(rooms.MOUNTAINS.fullmatch(words), words)
+        self.assertFalse(rooms.MOUNTAINS.fullmatch("a mountain of gold"))
 
 
 if __name__ == "__main__":

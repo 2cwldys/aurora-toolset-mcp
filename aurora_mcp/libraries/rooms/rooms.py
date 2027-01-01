@@ -110,7 +110,7 @@ JUST_SIZE = re.compile(r"\b(of|them|which|is|are|being|be|the|a|an|very|and|othe
 MOST = 30  # rooms, if no number is said: a larger area has larger ones
 LAKE = 45  # corners, about 70 x 70 m
 TRIES, KEPT = 70, 14  # how many plans are begun, and how many finished ones are compared
-MOUNTAINS = re.compile(r"(?:(?:the|some|high|steep|rocky|green|wooded|surrounded by|among|between)\s+)*(?P<what>mountains|hills)(?:\s+(?:all\s+)?around(?:\s+it)?)?", re.I)  # all the land is like that, and no two humps in it
+MOUNTAINS = re.compile(r"(?:(?:the|some|high|tall|steep|rugged|rocky|bare|green|wooded|wild|lonely|misty|dark|snowy|snow-covered|snow-capped|icy|frozen|wintry|surrounded by|among|between)\s+)*(?P<what>mountains|hills)(?:\s+(?:all\s+)?around(?:\s+it)?)?", re.I)  # all the land is like that, and no two humps in it
 LEDGE = re.compile(r"\b(ledges?|plateaus?|terraces?|cliffs?|heights?|hills?|mountains|(?:high|higher|raised) (?:ground|parts?|floors?|places?)|ramps?)\b")
 
 

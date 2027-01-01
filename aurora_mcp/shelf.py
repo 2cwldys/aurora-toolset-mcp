@@ -307,6 +307,7 @@ class Planner(NamedTuple):
     kind: Callable       # kind(roles) -> "kitchen": what a room is in which these things stand, or ""
     like: Callable       # like(words) -> the same thing for all words that mean one kind of room, or None
     stands: Callable | None = None  # stands(plan, area, its .git, room, blueprint, how many, "wall", "corner", ... or "") -> ([(x, y, degrees from north)] where they stand well, the .git with them in it)
+    whole: Callable = lambda name, tileset, rooms: rooms  # whole(name, tileset, rooms) -> these rooms with the one that makes such a building what it is: "a monastery, a library" has a chapel
 
 
 def planner():

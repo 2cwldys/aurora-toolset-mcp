@@ -1,6 +1,8 @@
 """Shops in a wish, and whether somebody keeps one: for demands.WHOLE, demands.CHECKS and shelf.Tool.takes. What the words mean trading.py reads, here as in make_shop. Library "shops"."""
 import re
 
+import creatures
+import furniture
 import keeping
 import trading
 from demands import MISSING, THERE, WRONG, Demand, opened
@@ -79,14 +81,15 @@ def checks(demand, files, areas):
     asked = trading.read(sentence(demand.words, "somebody")).goods
     best = MISSING, "nobody there keeps a shop yet"
     for root in (opened(files[f"{area}.git"]) for area in areas if f"{area}.git" in files):
-        stores = {str(one.get("Tag", "")): sum(len(page.get("ItemList") or ()) for page in one.get("StoreList") or ()) for one in root.get("StoreList") or ()}
+        stores = {str(one.get("Tag", "")): [item for page in one.get("StoreList") or () for item in page.get("ItemList") or ()] for one in root.get("StoreList") or ()}
         for entry in root.get("Creature List") or ():
             if (tag := keeping.store_of(entry)) not in stores:
                 continue
             had = keeping.known(entry)
             titles = {name for one in had.goods if one.title for name in (one.title, one.said)} if had else set()  # one without a title was asked for, and the game has none of it
-            missing = [one.said for one in asked if not {one.title or one.said, one.said} & titles] if had else []  # what a shop made by hand has the user knows best
+            there = {furniture.one_of(word) for item in stores[tag] for word in re.findall(r"[a-z]+", creatures.called(item).lower())} if had and any(not one.title for one in had.goods) else set()  # fish is no kind of goods, but one thing of the game is called so
+            missing = [one.said for one in asked if not {one.title or one.said, one.said} & titles and furniture.one_of(one.said.lower().split()[-1]) not in there] if had else []  # what a shop made by hand has the user knows best
             if stores[tag] and not missing:
                 return THERE, ""
-            best = WRONG, f"this shop sells {', '.join(sorted(titles)[:4])}, and no {' and no '.join(missing)}" if stores[tag] else "the shop is empty"
+            best = WRONG, f"this shop sells {', '.join(sorted(titles)[:4]) or 'other things'}, and no {' and no '.join(missing)}" if stores[tag] else "the shop is empty"
     return best

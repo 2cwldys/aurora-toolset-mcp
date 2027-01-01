@@ -278,6 +278,10 @@ class Company:
                 return ("throne", "armchair").index(seat.role) if seat.role in ("throne", "armchair") else 2 + (not has_table[id(seat)]), -round(u, 1), abs(v)
             if rules:
                 return 0 if far < 2.6 else 1, seat.role not in ("throne", "armchair"), far
+            if one.act and one.act.how == doing.APART and not goal:  # "sits alone in the corner": nobody near, and far from the middle
+                near = min((math.dist((seat.x, seat.y), other[:2]) for other in (*self.placed, *self.people, *self.used)), default=9)
+                table = self.table_of(seat)  # the seats of a tile have their table in the tile, and at the bar nobody is alone
+                return bool(table and table.role == "bar") or not table and seat.thing is not None, -min(round(near / 2), 3), -round(math.dist((seat.x, seat.y), self.frame.middle), 1), abs(v)
             if goal and not goal.thing:
                 far = math.dist((seat.x, seat.y), (goal.x, goal.y))
             if mates := self.mates.get(one.title) if one.talks or one.huddle else None:  # they talk, so they sit together, and rather across the table than in one row

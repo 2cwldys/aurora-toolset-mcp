@@ -85,6 +85,8 @@ def left_open(work, name, tileset, width, height, rooms, mood):
     if not tileset and not found:
         found, became = insides.nearest(name, rooms, mood, getattr(work, "heard", "") or "")
         unknown = [f"Nobody here knows what kind of place {name!r} is, so it became the nearest one that is known: {became}. If that is wrong, make it anew and say in rooms or mood what it is, such as \"a castle hall\", \"a cave with three chambers\" or \"a forest\", or give tileset"]
+    if found and tileset and tileset.lower() != found[0] and (plain := insides.fitting(known, rooms, "")) and plain[0] == tileset.lower():
+        found = plain  # "snowy" took a monastery for a land, and it lost the chapel that makes it one
     same = found and tileset.lower() in ("", found[0])
     kind = tileset or found[0]
     wide, deep, usual, light = found[1:] if same else (0, 0, "", "")

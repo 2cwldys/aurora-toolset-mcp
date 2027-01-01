@@ -1432,6 +1432,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **An inn in the forest is two places.** The forest was told as something that nobody heard, and only the inside was made. `sites.in_its_land` makes the land with the building on it first, and the
+  rest lies behind its door. What the land has of its own, such as snow, is no mood of the rooms inside.
 - **"It" is not always a thing.** "A camp beside a watchtower. Guards patrol around it" sent them around a thing called it. Where no thing was named before, "it" is the camp, and that has no middle
   but its campfire, or else the last building (`props.what_it_is`).
 - **A building lost the room that makes it one.** "A castle, a library" became a library and nothing else, because castle, monastery, house and school are no rooms by themselves.
@@ -3027,6 +3029,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **The Forest of the game has no inn, no mill and no village.** What it lacks was left out, with the building the wish was about. `insides.NOT_IN_WOODS` takes the open country for them, which has
+  woods, too.
+- **The walk map is not the floor under a seat.** At a booth of a tavern it has the tabletop over the bench, and whoever sat there had both feet on the table. The height of a seat is that of the floor
+  beside it, where its sitter stands up.
 - **Cliffs right at the clearings cut them off from each other.** The land rises close to the clearings first, and if somebody can't get from one to the other any more, it is dealt out again with
   cliffs that keep away from every gap in the trees (`rooms.rise_between`). Trees of most tilesets grow only on low ground, so what rises becomes grass.
 - **Each guard of a patrol had a round of their own.** The round was worked out anew for each of them, and those who stood there already blocked its corners, so the fourth guard walked along the edge

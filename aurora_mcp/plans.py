@@ -200,6 +200,7 @@ class Plan(Jobs):
         if rooms_in.startswith("= ") and not whole:
             wide, deep, rooms_in = 5, 4, ""
         usual = "" if light.startswith("like ") else light  # like the level where the stairs begin
+        plan = plan and shelf.planner().whole(name, file, plan)
         if plan:
             try:
                 self.tried(name, file, width or wide, height or deep, [{"do": "rooms", "what": plan}])

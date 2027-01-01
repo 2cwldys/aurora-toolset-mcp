@@ -229,7 +229,8 @@ def hears(wish, so_far=()):
             add(hit.start(), hit.end(), "talk", one.words, 1, WRITE.format(who=who, more=f", where they say that they {re.sub(r'^who ', '', hit[0], flags=re.I)}"))
         for hit in whereto.TOLD_TO.finditer(wish, one.end):  # "tells the children a story": the children are the next to be spoken of, and still a part of what this one does
             if hit.start() < till and not re.match(r"\s+(?:of|about|how|why|when|where|who|that)\b", wish[hit.end():], re.I):  # "a story of the sea" is one that a player can hear, too
-                add(begin(hit.start()), hit.end(), "doing", about, getattr(one, "many", 1), f'make_person(area="AREA", who="{who} {hit[0]}")', sure=True)
+                place = PLACE.match(wish, hit.end())  # ".. a story at the bar"
+                add(begin(hit.start()), place.end() if place else hit.end(), "doing", about, getattr(one, "many", 1), with_place(f'make_person(area="AREA", who="{who} {hit[0]}{place[0] if place else ""}")', place[0] if place else ""), sure=True)
         for hit in doing.given_to(wish, one.end):
             if hit.start() < till:
                 add(begin(hit.start()), hit.end(), "doing", about, getattr(one, "many", 1), f'make_person(area="AREA", who="{who} {hit[0]}")', sure=True)
