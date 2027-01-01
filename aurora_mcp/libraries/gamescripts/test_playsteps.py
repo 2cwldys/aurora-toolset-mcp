@@ -85,11 +85,12 @@ class Told(unittest.TestCase):
     def test_a_shop_asks_what_a_thing_is_worth_and_not_more(self):
         """Cost has the additional cost in it already, and Play asked for both"""
         potion = lambda **costs: test_playthrough.gff_of(b"UTI ", LocalizedName=text("Healing draught"), Tag=gff.CExoString("DRAUGHT"), **{name: gff.Dword(many) for name, many in costs.items()})
-        for costs, asks in (({"Cost": 30, "AddCost": 20}, 60), ({"Cost": 0, "AddCost": 20}, 40), ({"Cost": 30}, 60)):
+        for costs, asks in (({"Cost": 30, "AddCost": 20}, 60), ({"Cost": 0, "AddCost": 20}, 40), ({"Cost": 30}, 60), ({"Cost": 33}, 66)):
             self.now["zz_potion.uti"] = potion(**costs)
             world = test_playthrough.playthrough
             fields = world.fields_in(self.now["zz_potion.uti"])
             self.assertEqual(world.asked_for(fields, 200), asks)
+        self.assertEqual([world.asked_for({"Cost": worth}, 150) for worth in (33, 1, 3, 0)], [50, 2, 5, 1])  # as make_shop says it: Play asked for 49, 1 and 4
 
     def test_something_is_put_into_a_chest(self):
         self.now |= test_smallgame.functions()

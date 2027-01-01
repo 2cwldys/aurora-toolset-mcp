@@ -1,7 +1,6 @@
 """Makes and changes a shop: finds who keeps it, chooses what stands on its shelves for the level of the place, and lets it open: with a click on somebody who says nothing or one line, or with a line of a whole
 conversation. What was put into a store by hand stays there. trading.py reads the sentence, goods.py chooses, counter.py writes the files, keeping.py remembers. Library "shops"."""
 import collections
-import math
 import re
 import statistics
 from pathlib import Path
@@ -20,6 +19,7 @@ import keeping
 import living
 import meant
 import naming
+import reckoning
 import responding
 import trading
 import wiring
@@ -317,7 +317,7 @@ def things(many):
 
 def stocked(site, out, extra, by, asks):
     """What lies there, a line for each thing that was asked for"""
-    lines, cost = [], lambda ware: number(max(1, math.ceil(ware.price * asks / 100)))
+    lines, cost = [], lambda ware: number(reckoning.sold_for(ware.price, asks))
     for one, codes in by.items():
         if some := sorted((out[code] for code in codes if code in out), key=lambda row: row[0].price):
             few = ", ".join(f"{f'{many} x ' * (many > 1)}{ware.name} for {cost(ware)}" for ware, many in some[:4])
