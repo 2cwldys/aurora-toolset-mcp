@@ -124,9 +124,22 @@ def limb(b, path, look=None, sides=10, steps=2, ends=(0.6, 1.0)):
         over = z - inside
         return [v + over * w for v, w in zip((x, y, h), way)], way, math.sqrt(max(0.0, r * r - over * over)) if over else r
 
+    sides_of = {}  # where its x points at each height. Past the vertical "towards" turns it half around, and the neck of the dragon was pinched there as a sausage is
+    for z, before in zip(heights, [None, *heights]):
+        side, two, way = b.towards(at(z)[1])
+        if before is not None:
+            last = sides_of[before]
+            over = sum(p * q for p, q in zip(last, way))
+            kept = [p - over * q for p, q in zip(last, way)]
+            size = math.hypot(*kept)
+            if size > 0.05 and sum(p * q for p, q in zip(side, kept)) < 0.95 * size:
+                side = tuple(v / size for v in kept)
+        sides_of[z] = side
+
     def to(x, y, z):
         spot, way, r = at(z)
-        one, two, _ = b.towards(way)
+        one, (wx, wy, wz) = sides_of[z if z in sides_of else min(sides_of, key=lambda known: abs(known - z))], way
+        two = wy * one[2] - wz * one[1], wz * one[0] - wx * one[2], wx * one[1] - wy * one[0]
         far = math.hypot(x, y)
         c, s = (x / far, y / far) if far > 1e-7 else (0.0, 0.0)
         return tuple(v + r * (c * one[k] + s * two[k]) for k, v in enumerate(spot))
