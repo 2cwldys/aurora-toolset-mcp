@@ -117,6 +117,32 @@ class Mends(Project):
             self.assertEqual(mending.main(), 0)
         self.assertIn("borga-alone is mended", said.getvalue())
 
+    def test_a_wrong_answer_without_an_error_is_followed_to_the_one_who_decides(self):
+        many = "".join(f"def step{n}(who):\n    return who\n\n\n" for n in range(6))
+        path = self.root / "aurora_mcp" / "tools.py"
+        path.write_text(TOOLS + "\n\n" + many + "def sex_of(who):\n" + "".join(f"    n{n} = {n}\n" for n in range(900)) + "    woman = 'old man' in who\n    return 'woman' if woman else 'man'\n\n\n"
+                        "def person(who):\n    for one in (step0, step1, step2, step3, step4, step5):\n        one(who)\n    return 'Human ' + sex_of(who)\n", "utf-8", newline="\n")
+        subprocess.run(["git", "commit", "-q", "-a", "-m", "two"], cwd=self.root, check=True, capture_output=True)
+        right = "The word is another.\n```python\nwoman = 'old man' in who\n```\n```python\nwoman = 'woman' in who\n```"
+        # first it names them by number, then it changes one line of a function that is too long to be read at once
+        self.assertTrue(self.one.mend(mending.Fault("person", {"who": "an old woman"}, "Human woman"), self.model("1, 99", right)), self.said)
+        self.assertRegex(self.read[0], r"1\. sex_of: def sex_of\(who\):\n   got who='an old woman'; gave 'man'\n")
+        self.assertIn("(In this call it got who='an old woman'; gave 'man')", self.read[1])
+        self.assertNotRegex(self.read[0], r"such as:? *\d")  # the 9B gave the numbers of the example back
+        self.assertIn("PART OF THE FUNCTION sex_of", self.read[1])
+        self.assertNotIn("n300 = 300", self.read[1])
+        self.assertLess(len(self.read[1]), mending.LONG)
+        self.assertIn("    n899 = 899\n    woman = 'woman' in who\n", self.text(self.one.copy))
+
+    def test_if_a_change_changes_nothing_it_looks_elsewhere(self):
+        others = "".join(f"def step{n}(who):\n    return who\n\n\n" for n in range(5))
+        (self.root / "aurora_mcp" / "tools.py").write_text(TOOLS + "\n\n" + others + "def ends(who):\n    return who + '?'\n\n\ndef cry(who):\n    for one in (step0, step1, step2, step3, step4):\n        one(who)\n    return ends(who)\n", "utf-8", newline="\n")
+        subprocess.run(["git", "commit", "-q", "-a", "-m", "two"], cwd=self.root, check=True, capture_output=True)
+        idle = "It is that one.\n```python\ndef step0(who):\n    return str(who)\n```"
+        ends = "The sign is wrong.\n```python\ndef ends(who):\n    return who + '!'\n```"
+        self.assertTrue(self.one.mend(mending.Fault("cry", {"who": "Borga"}, "Borga!"), self.model("2", idle, "6", ends)), self.said)
+        self.assertNotIn("step0:", self.read[2])
+
     def test_what_works_is_left_alone(self):
         self.assertFalse(self.one.mend(mending.Fault("greet", {"who": "old Borga"}), self.model()))
         self.assertIn("nothing to mend", self.said[-1])
@@ -131,7 +157,7 @@ class Mends(Project):
 
 class InTheChat(Project):
     """What somebody sees who writes /mend, or "fix that in the MCP" """
-    def chat(self, yes, *answers, slip=("greet", {"who": "Borga"}, "list index out of range"), made=()):
+    def chat(self, yes, *answers, slip=("greet", {"who": "Borga"}, "list index out of range"), made=(), wanted=""):
         seen, asked, left = [], [], list(answers)
 
         class Screen:
@@ -151,7 +177,7 @@ class InTheChat(Project):
         async def confirm(question):
             asked.append(question)
             return yes
-        asyncio.run(mending.in_chat(SimpleNamespace(slip=slip, steps_before=made, confirm=confirm), Screen, Model, self.root))
+        asyncio.run(mending.in_chat(SimpleNamespace(slip=slip, steps_before=made, confirm=confirm), Screen, Model, self.root, wanted))
         return "\n".join(seen), asked
 
     def test_yes_commits_and_no_does_not(self):
@@ -176,6 +202,15 @@ class InTheChat(Project):
         seen, _ = self.chat(True, slip=("guard", {"into": "Old Hall"}, "?"), made=[("shout", {"who": "x"}), ("hall", {"name": "Old Hall"})])
         self.assertIn("After the same steps in an empty module this call works", seen)
 
+    def test_what_the_last_answer_should_have_said(self):
+        loud = 'It was not loud.\n```python\ndef greet(who):\n    return f"Hello {first(who)}!"\n```'
+        made = [("shout", {"who": "old Ute"}), ("greet", {"who": "old Borga"})]
+        seen, asked = self.chat(False, loud, slip=None, made=made, wanted="Hello  Borga!")
+        self.assertIn("It was not loud", seen + str(asked))
+        for words, more, why in (("Borga", [], "Nothing was built"), ("UTE", [("shout", {"who": "old Ute"})], 'does say "UTE"')):
+            with mock.patch.object(mending.time, "strftime", lambda form, words=words: f"at-{words.lower()}"):
+                self.assertIn(why, self.chat(True, slip=None, made=more, wanted=words)[0])
+
     def test_which_words_mean_the_tools(self):
         for words in ("Fix that in the MCP", "please mend this fault in your own tools!", "can you repair it in the MCP itself"):
             self.assertTrue(mending.WISHED.search(words), words)
@@ -197,6 +232,15 @@ class Answers(unittest.TestCase):
         self.assertIn("have to stay", self.refused("def first(self, who, more):\n    return 1"))
         self.assertIn("as it was", self.refused("def first(self, who):\n    return who"))
         self.assertIn("can't be read", self.refused("def first(self, who:\n    return 1"))
+
+    def test_changed_lines_have_to_stand_there_once(self):
+        long = mending.Piece("tools.py", "two", "def two(a):\n    b = a\n    if b:\n        b = a\n    return b", "def two(a):\n    b = a")
+        says = lambda old, new: f"Why.\n```python\n{old}\n```\n```python\n{new}\n```"
+        self.assertEqual(mending.answered(says("if b:\n    b = a", "if b:\n    b = -a"), [long])[1], "def two(a):\n    b = a\n    if b:\n        b = -a\n    return b")
+        for old, new, why in (("b = a", "b = 1", "more than once"), ("c = a", "c = 1", "no such lines"), ("return b", "return open(b)", "may not begin to use open"), ("return b", "return b", "as it was"),
+                              ("return b", "return (b", "can't be read")):
+            with self.assertRaisesRegex(mending.Problem, why):
+                mending.answered(says(old, new), [long])
 
     def test_nothing_that_deletes_starts_or_goes_out(self):
         for line, word in (("os.remove(who)", "remove"), ("subprocess.run(who)", "subprocess"), ("open(who, 'w')", "open"), ("import urllib.request", "urllib"), ("__import__('os')", "__import__")):

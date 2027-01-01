@@ -128,6 +128,7 @@ It sends nothing anywhere. Did you set tags on the page for the phone? Press "Co
 | `/fast` | Your next request runs in fast mode |
 | `/think` | Lets it think before each step: slower, but better for hard tasks. Again turns it off |
 | `/mend` | Looks for the fault in the tools behind the last call that failed, see [below](#it-mends-its-own-tools) |
+| `/mend Human woman` | The last call went through, but its answer is wrong: it should have said these words |
 | `/model`, `/help`, `/quit` | |
 
 After a stop, just type how to go on.
@@ -221,10 +222,12 @@ If your local agent is open at the same time, both use one model, so your graphi
 ## It mends its own tools
 A call failed, and the fault is in the tools and not in your wish? Write `/mend`, or *"fix that in the MCP"*. The program leads through it, and the model only ever writes one function anew:
 1. **Played again:** the call that failed is played on paper, in a copy of the project on a branch of its own. If it works there, nothing is changed.
-2. **Looked for:** the model reads the message, the line where it broke off with the values there, and the few functions that the fault went through, and gives back one of them, mended.
+2. **Looked for:** the model reads the message, the line where it broke off with the values there, and the few functions that the fault went through, and gives back one of them, mended. Of a long function it only changes a few lines.
 3. **Checked:** the call is played once more. Then come the tests of those who use that function, five files at most: the rest is named to you. Is one red that was green before, all is taken back and it tries again, three times at most.
 4. **Shown to you:** you see the lines that changed, and are asked whether they shall become a commit. Nothing is ever pushed, and your server stays as it is until you merge the branch.
 
+- **No error, but the answer is wrong?** You asked for an old woman, and it says *Human man*. Then write what it should have said: `/mend Human woman`. Hundreds of functions take part in such an answer. The program puts those first that
+  speak of these words, and the model picks three of them to read. If its change changes nothing, it looks at others.
 - **The call becomes a test,** so the same fault can't come back unseen. Its words stand in there, and whoever gets the commit can read them.
 - **What guards you stays out of reach:** what it may touch, what needs your yes, and the stop key are never shown to the model. A function that suddenly deletes files, starts programs or goes to the internet is refused before it ran.
 - **Not mended?** Then a report lies in `local_agent\agent_data\mending`, with all that was tried, for a larger model or for a person.

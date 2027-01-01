@@ -1609,8 +1609,8 @@ async def talk(model, screen=None, kind=None):
                                     "It answers at once again." if model.can_think else f"{model.name} has no such mode.")
                     elif wish.split()[0] == "/speak":
                         await about_speaking(screen, wish)
-                    elif wish == "/mend" or mending.WISHED.search(wish):
-                        await mending.in_chat(agent, screen, model)
+                    elif wish.split(" ")[0] == "/mend" or mending.WISHED.search(wish):
+                        await mending.in_chat(agent, screen, model, wanted=wish[6:].strip() if wish.startswith("/mend ") else "")
                     elif wish.startswith("/"):
                         screen.note("/new starts a new talk\n/resume goes on with the last one\n/forget deletes all saved talks\n/model says which model this is\n/fast does your next request in fast mode\n/mend looks for the fault in the tools behind the last call that failed\n/think lets it think before each step, or not\n/speak says how you speak instead of typing\n/quit leaves")
                     else:

@@ -30,6 +30,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 SERVER = "aurora_mcp"
 KEPT = "local_agent/kept/mended.json"
+AROUND = 12  # lines before and after the one that matters, in a part of a long function
+NAMED = 40  # functions whose names it may choose from, if nothing tells where the fault lies
 ROUNDS, PIECES, LONG, TESTS, MOST = 3, 3, 9000, 5, 12  # how often it may try, functions that it sees at once, characters of them, files of tests that it runs, steps that are made again before the call
 # who says what may be touched, who waits for a yes, who stops, and who plays on paper: a model that could change these could call anything mended
 FENCED = re.compile(r"(?:^|/)(?:allowed|held|hold|turns|paper|rehearsal|byfiles|slips|kept|trials?|update_original|online|test_\w+|conftest)\.py$|/kept/")
@@ -59,25 +61,59 @@ class Piece(NamedTuple):
     file: str
     name: str  # with its class: Work.link
     text: str
+    part: str = ""  # of a long one, the lines that it reads: it changes some of them and doesn't write the whole anew
+
+    @property
+    def read(self):
+        return self.part or self.text
 
 
 class Played(NamedTuple):
     fine: bool
     said: str
     places: list  # [[file, function]], where it was raised at the end
+    ran: list = []  # [[file, function]] of ours that the call went through, if it gave no error and only the answer is wrong
+    did: dict = {}  # {"file function": what it got, gave back and changed in itself}, of those that are watched
     where: str = ""  # the kind of error, its line and the values there: "StopIteration" has no message of its own, and the 9B guessed at another line
 
 
 PLAYS = r'''
-import json, re, sys
+import json, pathlib, re, reprlib, sys
 sys.path[:0] = [sys.argv[1]]
 given = json.loads(sys.argv[2])
 import paper, slips
-fine, said, places, where = True, "", [], ""
+fine, said, places, where, ran = True, "", [], "", {}
+
+watch, did, open_ones = {tuple(one) for one in given["watch"]}, {}, {}
+short = reprlib.Repr(maxlevel=2, maxtuple=5, maxlist=5, maxdict=6, maxset=5, maxstring=90, maxother=60)
+own = lambda frame: {name: short.repr(value) for name, value in list(getattr(frame.f_locals.get("self"), "__dict__", {}).items())[:80]}
+
+def seen(frame, event, back):
+    """Who of ours takes part. A wrong answer has no error that names the place"""
+    code = frame.f_code
+    if event == "call" and not watch:
+        ran.setdefault((code.co_filename, re.sub(r"\.<locals>|\.<\w+>", "", code.co_qualname)))
+    elif event in ("call", "return") and watch and (key := name_of(code)) in watch:
+        try:
+            if event == "call" and key not in did:  # the first time tells enough
+                did[key], open_ones[frame] = "", ({name: short.repr(frame.f_locals[name]) for name in code.co_varnames[:code.co_argcount] if name != "self" and name in frame.f_locals}, own(frame))
+            elif event == "return" and frame in open_ones:
+                got, was = open_ones.pop(frame)
+                now = {name: value for name, value in own(frame).items() if was.get(name) != value}
+                did[key] = f"got {', '.join(f'{name}={value}' for name, value in got.items()) or 'nothing'}"[:200] + (f"; gave {short.repr(back)}" if back is not None else "") + (f"; set {', '.join(f'{name}={value}' for name, value in now.items())}"[:300] if now else "")
+        except Exception:
+            pass
+
+names = {}
+def name_of(code):
+    if code not in names:
+        path = pathlib.Path(code.co_filename)
+        names[code] = (path.relative_to(slips.HERE).as_posix(), code.co_qualname.replace(".<locals>", "")) if path.is_relative_to(slips.HERE) else None
+    return names[code]
 
 def line_of(err):
     """The innermost line of ours, and what its names stood for"""
-    import linecache, pathlib
+    import linecache
     trace, out = err.__traceback__, ""
     while trace:
         code = trace.tb_frame.f_code
@@ -93,6 +129,7 @@ with paper.opened(None, given["module"] or None) as module:
             module.call(tool, **values)
         except Exception:
             pass
+    sys.setprofile(seen if given["wanted"] else None)
     try:
         said = "\n".join(one for one in module.call(given["tool"], **given["given"]) if isinstance(one, str))
     except Exception as err:
@@ -101,14 +138,15 @@ with paper.opened(None, given["module"] or None) as module:
             places, where = slips.places(err) or places, line_of(err) or where
             err = err.__cause__
         places = [one for one in places if not re.search(r"(?:^|[.])(?:run|do)$", one[1])]  # what every call goes through
+    finally:
+        sys.setprofile(None)
 if fine and given["wanted"] and not re.search(given["wanted"], said, re.S):
     fine = False
-if not fine and not places:
-    import inspect, pathlib
-    from aurora_mcp import mcp
-    one = inspect.unwrap(mcp._tool_manager.get_tool(given["tool"]).fn)
-    places = [[pathlib.Path(inspect.getsourcefile(one)).resolve().relative_to(slips.HERE).as_posix(), one.__qualname__]]
-print("\nPLAYED" + json.dumps({"fine": fine, "said": said, "places": places, "where": where}))
+if fine or places:
+    ran = {}
+ours = {name: pathlib.Path(name).resolve() for name, _ in ran if not name.startswith("<")}
+ran = [[ours[name].relative_to(slips.HERE).as_posix(), one] for name, one in ran if name in ours and ours[name].is_relative_to(slips.HERE) and not one.startswith("<")]
+print("\nPLAYED" + json.dumps({"fine": fine, "said": said, "places": places, "where": where, "ran": ran, "did": {" ".join(key): value for key, value in did.items() if value}}))
 '''
 
 
@@ -124,8 +162,9 @@ def turned(words, folder, timeout=900):
     return not done.returncode, f"{done.stdout}\n{done.stderr}"
 
 
-def played(folder, fault):
-    _, said = turned(["-c", PLAYS, Path(folder) / SERVER, json.dumps(fault._asdict())], folder)
+def played(folder, fault, watch=()):
+    """watch: [(file, function)], of whom is told what they got and gave"""
+    _, said = turned(["-c", PLAYS, Path(folder) / SERVER, json.dumps({**fault._asdict(), "watch": [*watch]})], folder)
     if not (found := re.search(r"^PLAYED(\{.*\})$", said, re.M)):
         raise Problem(f"The call couldn't be played on paper at all:\n{said.strip()[-1500:]}")
     return Played(**json.loads(found[1]))
@@ -169,17 +208,90 @@ def pieces(folder, places):
     return out
 
 
-def asked(fault, was, some, tried):
+def likely(folder, fault, was):
+    """The functions that took part in a wrong answer, those first that speak of what is missing in it: for "woman" the one that knows WOMAN.
+    If only a number is wrong, the words beside it lead to the one who writes that line"""
+    said = {word.lower() for word in re.findall(r"[^\W\d_]{3,}", was.said)}
+    wanted = {word.lower() for word in re.findall(r"[^\W\d_]{3,}", re.sub(r"\\\w", " ", fault.wanted))}
+    trees, out = {}, []
+    for file, name in was.ran:
+        if FENCED.search(f"{SERVER}/{file}"):
+            continue
+        if file not in trees:
+            text = (Path(folder) / SERVER / file).read_text("utf-8")
+            trees[file] = functions(text), text.split("\n")
+        if node := trees[file][0].get(name):
+            begin, end = lines_of(node)
+            text = textwrap.dedent("\n".join(trees[file][1][begin:end]))
+            code = text.replace(ast.get_docstring(node, clean=False) or "\0", "").lower()
+            has = {word for word in wanted if re.search(rf"(?<![a-z]){re.escape(word)}(?![a-z])", code)}
+            if len(text) <= LONG // 2:
+                out.append((Piece(file, name, text), has))
+            elif has:
+                out.append((Piece(file, name, text, part_of(text, has)), has))
+            elif len(text) <= LONG:
+                out.append((Piece(file, name, text), has))
+    often = {word: sum(word in has for _, has in out) * (4 if word in said else 1) for word in wanted}
+    return [piece for piece, _ in sorted(out, key=lambda one: -sum(1 / often[word] for word in one[1]))]
+
+
+def part_of(text, words):
+    """The lines of a long function that speak of these words, with those around them"""
+    lines, keep = text.split("\n"), {0}
+    about = re.compile(rf"(?<![a-z])(?:{'|'.join(map(re.escape, sorted(words)))})(?![a-z])", re.I)
+    spots = [n for n, line in enumerate(lines) if about.search(line)]
+    for around in range(AROUND + 1):  # as far around all of them as it can read
+        more = keep | {n for spot in spots for n in range(spot - around, spot + around + 1) if 0 <= n < len(lines)}
+        if sum(len(lines[n]) + 1 for n in more) > LONG // 2:
+            break
+        keep = more
+    out, last = [], -1
+    for n in sorted(keep):
+        out += ["    # ... more lines stand here ..."] * (n != last + 1) + [lines[n]]
+        last = n
+    return "\n".join(out)
+
+
+def chosen(fault, was, some, model, did):
+    """Which of them it wants to read: a wrong answer comes out of hundreds of functions, and the outermost one is hardly ever the one"""
+    if len(some) <= PIECES:
+        return fitting(some)
+    shown = some[:NAMED]
+    about = lambda one: (ast.get_docstring(ast.parse(one.text).body[0]) or one.text.split("\n")[0]).split("\n")[0][:150]
+    said = model("\n\n".join([
+        "You look for a fault in a Python program. A call gives a wrong answer. Which of the functions below decides what is wrong in it?",
+        f"THE CALL: {told(fault)}\nWHAT CAME OF IT: {was.said.strip()[:900]}\nWHAT IS WANTED: The answer has to match this pattern: {fault.wanted}",
+        "THE FUNCTIONS THAT RAN, AND WHAT THEY DID:\n" + "\n".join(f"{n}. {one.name}: {about(one)}{f'{chr(10)}   {it}' if (it := did.get(f'{one.file} {one.name}')) else ''}" for n, one in enumerate(shown, 1)),
+        f"ANSWER with the numbers of the {PIECES} likeliest, the likeliest first, with commas between. Nothing else."]))
+    numbers = [int(one) - 1 for one in re.findall(r"\d+", said) if 0 < int(one) <= len(shown)]
+    return fitting([*(shown[n] for n in dict.fromkeys(numbers[:PIECES])), *some])
+
+
+def fitting(some):
+    """As many of them as it can read at once"""
+    out = []
+    for one in some:
+        if one not in out and len(out) < PIECES and sum(len(old.read) for old in out) + len(one.read) <= LONG:
+            out.append(one)
+    return out
+
+
+def told(fault):
+    return f"{fault.tool}({', '.join(f'{key}={value!r}' for key, value in fault.given.items())})"
+
+
+def asked(fault, was, some, tried, did={}):
     """What the model reads: one page, and one answer that it can give"""
     wish = f"The answer has to match this pattern: {fault.wanted}" if fault.wanted else "The call has to go through, and do what its words ask for."
     first = "".join(f"  {tool}({', '.join(f'{key}={value!r}' for key, value in values.items())})\n"[:200] for tool, values in fault.before[-4:])
     return "\n\n".join([
         "You mend a fault in a Python program. A call of one of its tools fails. Write ONE of the functions below anew, so that the call works and everything else goes on as before.",
-        f"{f'BEFORE IT CAME:{chr(10)}{first}' if first else ''}THE CALL: {fault.tool}({', '.join(f'{key}={value!r}' for key, value in fault.given.items())})\nWHAT CAME OF IT: {was.said.strip()[:1500]}{f'{chr(10)}THE ERROR: {was.where}' if was.where else ''}\nWHAT IS WANTED: {wish}",
-        *[f"FILE {one.file}, FUNCTION {one.name}:\n```python\n{one.text}\n```" for one in some],
+        f"{f'BEFORE IT CAME:{chr(10)}{first}' if first else ''}THE CALL: {told(fault)}\nWHAT CAME OF IT: {was.said.strip()[:1500]}{f'{chr(10)}THE ERROR: {was.where}' if was.where else ''}\nWHAT IS WANTED: {wish}",
+        *[f"FILE {one.file}, {'PART OF THE ' if one.part else ''}FUNCTION {one.name}:\n{f'(In this call it {it}){chr(10)}' if (it := did.get(f'{one.file} {one.name}')) else ''}```python\n{one.read}\n```" for one in some],
         *[f"YOU TRIED THIS ALREADY, AND IT WAS NOT RIGHT:\n{one[:1800]}" for one in tried[-1:]],
         "RULES: change as little as you can. Keep the name of the function and its arguments. Mend the kind of fault and not only these very words. Delete no files, start no programs, read nothing from the internet.\n"
-        "ANSWER with one line that says what was wrong, and then the whole function in one ```python block. Nothing else."])
+        "ANSWER with one line that says what was wrong, and then the whole function in one ```python block. Nothing else."
+        + ("\nBut of a PART OF THE FUNCTION give two ```python blocks: first the one line, or the few, that you change, exactly as they stand there, and then the same lines as they have to be." if any(one.part for one in some) else "")])
 
 
 def answered(text, some):
@@ -188,6 +300,8 @@ def answered(text, some):
     if not blocks:
         raise Problem("There was no ```python block with the whole function in your answer.")
     new = textwrap.dedent(blocks[-1]).strip("\n")
+    if len(blocks) == 2 and any(one.part for one in some):
+        new = exchanged(*blocks, [one for one in some if one.part])
     try:
         written = [one for one in ast.parse(new).body if isinstance(one, (ast.FunctionDef, ast.AsyncFunctionDef))]
     except SyntaxError as err:
@@ -205,6 +319,20 @@ def answered(text, some):
         raise Problem(f"This function may not begin to use {', '.join(dared)}.")
     why = next((line.strip() for line in re.sub(r"<think>.*?</think>", "", text, flags=re.S).split("```")[0].splitlines() if line.strip()), "")
     return piece, new, why[:300]
+
+
+def exchanged(old, new, some):
+    """The long function in which these lines are others now"""
+    flat = lambda text: [line.strip() for line in text.strip("\n").split("\n")]
+    was, spots = flat(old), []
+    for one in some:
+        lines = one.text.split("\n")
+        spots += [(lines, n) for n in range(len(lines) - len(was) + 1) if [line.strip() for line in lines[n:n + len(was)]] == was]
+    if len(spots) != 1 or not any(was):
+        raise Problem("Your first block has to hold lines exactly as they stand in the function, and " + ("those stand there more than once: take one more line with them." if spots else "no such lines are there."))
+    (lines, n), new = spots[0], textwrap.dedent(new).strip("\n").split("\n")
+    right = lines[n][:len(lines[n]) - len(lines[n].lstrip())]
+    return "\n".join([*lines[:n], *(right + line if line.strip() else "" for line in new), *lines[n + len(was):]])
 
 
 def named(node):
@@ -300,14 +428,17 @@ class Mending:
             self.note(state="works")
             self.say("This call works in the newest state of the project, so there is nothing to mend. If it fails for you, start the server anew.")
             return False
-        some, tried = pieces(self.copy, was.places), []
+        rest, tried = likely(self.copy, fault, was), []  # nothing in it if an error told the place
+        did = played(self.copy, fault, [(one.file, one.name) for one in rest[:NAMED]]).did if rest else {}
+        some = chosen(fault, was, rest, model, did) if rest else pieces(self.copy, was.places)
         if not some:
             self.note(state="left")
             return self.left(fault, was, some, ["It fails in a place that a model may not change."])
-        for n in range(ROUNDS):
-            self.say(f"Try {n + 1} of {ROUNDS}: {', '.join(one.name for one in some)}")
+        rounds = ROUNDS + 2 * bool(rest)  # where it lies has to be found, too
+        for n in range(rounds):
+            self.say(f"Try {n + 1} of {rounds}: {', '.join(one.name for one in some)}")
             try:
-                piece, new, why = answered(model(asked(fault, was, some, tried)), some)
+                piece, new, why = answered(model(asked(fault, was, some, tried, did)), some)
                 put_in(self.copy, piece, new)
             except Problem as err:
                 tried.append(str(err))
@@ -320,6 +451,9 @@ class Mending:
                 return True
             tried.append(f"{new}\n\nWHAT CAME OF IT: {trouble[0]}")
             git(self.copy, "checkout", "-q", "--", f"{SERVER}/{piece.file}")
+            if not now.fine and now.said == was.said and len(rest) > PIECES and n < rounds - 1:  # it changed nothing at all, so the fault lies elsewhere
+                rest.remove(piece)
+                some = chosen(fault, was, rest, model, did)
         self.note(state="left")
         return self.left(fault, was, some, tried)
 
@@ -381,19 +515,22 @@ class Mending:
         return f"{self.name} is gone{', and its commit stays on ' + self.branch if taken else ''}."
 
 
-async def in_chat(agent, screen, model, root=ROOT):
-    """/mend: the last call that failed is looked at. Each step that the user should decide is asked: nothing of it happens by itself"""
-    if not agent.slip:
-        screen.note("No call has failed in this talk, so there is nothing to mend.")
+async def in_chat(agent, screen, model, root=ROOT, wanted=""):
+    """/mend: the last call that failed is looked at. /mend Human woman: the last one that built something, and its answer has to say these words. Each step that the user should decide is asked: nothing of it happens by itself"""
+    steps = [list(one) for one in agent.steps_before]
+    if not (steps if wanted else agent.slip):
+        screen.note("Nothing was built in this talk yet, so there is no answer to look at." if wanted else
+                    "No call has failed in this talk, so there is nothing to mend. Did one go through and say something wrong? Then write what it should have said: /mend Human woman")
         return
-    tool, given, _ = agent.slip
+    tool, given = steps.pop() if wanted else agent.slip[:2]
     one = Mending(f"{re.sub('[^a-z0-9]+', '-', tool.lower())[:24]}-{time.strftime('%m%d-%H%M%S')}", root, screen.note)
     screen.note(f"I play {tool} again in a copy of the project, and look for the fault there. That takes some minutes. Your module isn't touched, and the server goes on as it is.")
     try:
-        mended = await asyncio.to_thread(one.mend, Fault(tool, given, before=[list(one) for one in agent.steps_before[-MOST:]]), asks_of(model))
+        mended = await asyncio.to_thread(one.mend, Fault(tool, given, r"\s+".join(map(re.escape, wanted.split())), steps[-MOST:]), asks_of(model))
         if not mended:
             if one.state()["state"] == "works":
-                screen.note("After the same steps in an empty module this call works. So it has to do with what is in yours, or the server is older than the project: start me anew, and try once more.")
+                screen.note(f"Played again in an empty module, {tool} does say \"{wanted}\". Take more of the line, with the words before it, or start me anew if the server is older than the project." if wanted else
+                            "After the same steps in an empty module this call works. So it has to do with what is in yours, or the server is older than the project: start me anew, and try once more.")
                 one.drop()
             return
         now = one.state()
