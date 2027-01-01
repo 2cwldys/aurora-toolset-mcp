@@ -235,7 +235,8 @@ def mounted(wish, some, rides):
     for start, end, horse in rides:
         if riding.OF_STONE.search(wish[:start]):
             of = wish[:start].split()[-1]
-            longer = lambda how: re.sub(rf"\b{re.escape(of)}\b(?! {re.escape(horse)})", lambda hit: f"{hit[0]} {horse}", how)
+            longer = lambda how: "\n".join(sorted((re.sub(rf"\b{re.escape(of)}\b(?! {re.escape(horse)})", lambda hit: f"{hit[0]} {horse}", way) for way in how.split("\n")),
+                                                  key=lambda way: way.startswith("make_thing(")))  # a shape of a knight stands on his own feet, and the game has a statue of its own
             near = max((one.end for one in some if one.end <= start and one.kind == "thing"), default=None)
             some = [one._replace(words=wish[one.start:end] if one.end == near else one.words, how=longer(one.how)) if one.kind == "thing" and one.start < start else one for one in some]
             continue
