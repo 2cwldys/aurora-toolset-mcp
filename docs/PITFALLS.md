@@ -1298,6 +1298,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   moments, not only at how it stands. Test: `test_it_eats_from_the_ground_and_lies_when_it_is_dead`.
 - **A library is left out: "No module named 'shapebox'"** (`monsters/library.py`): libraries open in the order of the alphabet, and that file lies in one that comes later. Whoever uses the files of another
   library says `needs=("things",)`. A program of your own that opens all of them first doesn't show it, a test in a module does: `test_a_flock_stands_in_the_module`.
+- **The neck of the stone dragon was pinched to a point in two places, and nobody saw it on the small picture** (`libraries/things/statues.py`, `limb`): which way the cross-section looks came from `towards`, which turns half around as soon as a limb leans back instead of ahead. Each height takes it from the one below now. A mask hung in the air before its stand, and a thorn behind the neck. Draw a new shape large and from behind, and run `test_loose.py`, which knows each shape. Test: test_a_limb_past_the_vertical_is_as_thick_as_asked
 
 ## Models from Blender
 - **A sheep that turned its head was one of stone until it turned back** (`motionsense.py`, `monsters/farmyard.py`): the head was held for a second and nothing else moved, and of the 42 movements of an
