@@ -254,6 +254,9 @@ class Shelf(unittest.TestCase):
         lamps, wicks = shelf.load(self.dir).values()
         sheet = lamps.sheet(lamps.tools[0])["aurora"]
         self.assertEqual((bool(re.search(sheet["words"], "how long does it burn?")), sheet["guides"], sheet["library"]), (True, ["wax"], "lamps"), "whoever asks for it gets that tool in front, and its guide")
+        wicks.lends = {"make_lantern": r"\bburns? out\b"}
+        said = lamps.sheet(lamps.tools[0])["aurora"]["words"]
+        self.assertEqual([bool(re.search(said, one)) for one in ("how long does it burn?", "when does it burn out?")], [False, True], "a library for servers hangs one thing into make_system, and not each server needs that")
         self.assertEqual(shelf.near_call(wicks, "how long does it burn?"), "make_lantern(the user's words)")
         self.assertIn("- wicks: how long they burn: ask make_lantern. Works by itself within make_lantern.", shelf.who([]))
 

@@ -833,7 +833,7 @@ class Small(unittest.TestCase):
         """Whoever writes a script that calls something new adds the function above, or no kept result with that script can be made on GitHub"""
         every = [*Path(paper.__file__).parent.glob("libraries/**/*.nss")]
         shared = {path.name: path.read_bytes() for path in every if path.stem.endswith("_inc")}  # what several scripts of a library have in common: it does nothing by itself, and those that name it are compiled with it
-        ours = [path for path in every if path.name not in shared]
+        ours = [path for path in every if path.name not in shared and path.stem not in ("au_dm", "au_dm_sql")]  # those two are parts of one script, and test_dmlive compiles it with what lies between them
         self.assertGreater(len(ours), 3)
         self.assertFalse([name for name in shared if not any(f'#include "{name[:-4]}"' in path.read_text("cp1252") for path in ours)])
         with paper.opened(world().with_files(shared)) as module:

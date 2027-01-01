@@ -388,7 +388,7 @@ class Place(NamedTuple):
 
 
 class Library:
-    def __init__(self, file, version, what, words="(?!)", parts=(), alive=(), online=None, places=None, settings=None, start="", rule="", needs=(), tries=(), traps=None, ahead_of=()):
+    def __init__(self, file, version, what, words="(?!)", parts=(), alive=(), online=None, places=None, settings=None, start="", rule="", needs=(), tries=(), traps=None, ahead_of=(), lends=None):
         self.folder = Path(file).resolve().parent
         self.name, self.version, self.what, self.words, self.parts, self.alive = self.folder.name, version, what, words, [list(part) for part in parts], [*alive]
         self.online, self.places, self.settings, self.tools = online or {}, places or {}, settings or {}, []  # settings: as settings.KNOWN
@@ -396,12 +396,13 @@ class Library:
         self.traps = traps or {}  # {"make_lantern": "where one goes wrong with this tool, and the way around"}: told with that tool only
         self.needs = tuple(needs)  # other libraries that it uses, by name. They are opened before it
         self.ahead_of = tuple(ahead_of)  # others that are opened only after it, if they are there: of words that both could hear in a sentence it gets the first look. Without it the alphabet decides
+        self.lends = lends or {}  # {"make_system": a pattern}: which of its words need that tool of another library, in which it hangs something. Without it all of its words do
         self.hung = {}  # {"wardrobe.FINE": [what it put there]}, filled in by load: a plain word or pattern can't say itself whose it is, as a function can
         self.start, self.rule = start, rule  # its strongest tools: in a line of guide start, or a function that gives it or "", and in one that a local model hears in each talk
         self.guides = {path.stem: path for path in sorted((self.folder / "guides").glob("*.md"))}
         if not re.fullmatch(r"[a-z]\w{0,29}", self.name) or not re.fullmatch(r"\d+(\.\d+){1,2}", version):
             raise ValueError(f"A library has a simple name and a version such as 1.0, not {self.name!r} {version!r}")
-        for pattern in (words, *(said for _, said, *_ in self.parts)):
+        for pattern in (words, *self.lends.values(), *(said for _, said, *_ in self.parts)):
             re.compile(pattern)
 
     def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without="", takes=None, adds=False, instead=False, onward=None, goes_by=None, places=None, ahead=None):
@@ -417,7 +418,7 @@ class Library:
     def sheet(self, tool):
         """What a client learns about the library with each of its tools"""
         also = [one for one in SHELF.values() if any(HOOKS[hook].within == tool.do.__name__ for hook in one.hung)]
-        words = "|".join(one.words for one in (self, *also) if one.words != "(?!)") or self.words
+        words = "|".join(said for said in (self.words, *(one.lends.get(tool.do.__name__, one.words) for one in also)) if said != "(?!)") or self.words
         return {"aurora": {"library": self.name, "version": self.version, "what": self.what, "words": words, "guides": [guide for one in (self, *also) for guide in one.guides], "always": tool.always, "parts": self.parts, "alive": self.alive,
                            **{key: value for key, value in (("whole", tool.whole), ("doing", tool.doing), ("less", [*tool.less]), ("rule", self.rule), ("without", tool.without)) if value}}}
 

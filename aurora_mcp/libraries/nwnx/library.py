@@ -8,9 +8,9 @@ import projects
 from shelf import Library, Net, Place, bench
 
 here = Library(
-    __file__, "1.1", "a Linux server with NWNX: find its functions and events, get its include files, prepare, start and stop a server, read its log; and an agent as the Dungeon Master of a module that runs",
+    __file__, "1.1", "a Linux server with NWNX: find its functions and events, get its include files, prepare, start and stop a server, read its log; lead a game as Dungeon Master",
     words=r"\b(?:nwnx\w*|(?:dedicated |linux |game |my |a )servers?|docker|(?:dungeon|game)\s+masters?)\b",
-    needs=("systems", "campaigns"),
+    needs=("systems", "campaigns"), lends={"make_system": r"\b(?:dungeon|game)\s+masters?\b"},
     online={"server": Net("start game server", "start a server for your module on Linux, which downloads that server and opens a port for players",
                           "The Aurora agent wants to start a server for your module on this computer. The first time that downloads the game's server and NWNX with Docker (about 300 MB), and it "
                           "opens a port for players. Is that all right?"),
