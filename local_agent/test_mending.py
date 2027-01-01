@@ -1,5 +1,7 @@
 """The repair path of a local model (mending.py), in a small project of its own with a made-up model. And all calls that were mended that way are played again"""
 import asyncio
+import contextlib
+import io
 import json
 import shutil
 import subprocess
@@ -105,6 +107,15 @@ class Mends(Project):
         self.assertRaises(mending.Problem, self.one.take)
         self.one.drop()
         self.assertNotIn("fix/", mending.git(self.root, "branch"))
+
+    def test_from_the_command_line_with_the_model_of_this_computer(self):
+        import agent
+        seen = []
+        with mock.patch.object(agent, "ready", lambda name: contextlib.nullcontext(SimpleNamespace(name=name, ask=lambda path, data: {"message": {"content": RIGHT}}))), \
+                mock.patch.object(mending.Mending.__init__, "__defaults__", (self.root, seen.append)), mock.patch.object(sys, "argv", ["mending.py", "mend", "greet", "{'who': 'Borga'}", "--name", "borga-alone"]), \
+                contextlib.redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(mending.main(), 0)
+        self.assertIn("borga-alone is mended", said.getvalue())
 
     def test_what_works_is_left_alone(self):
         self.assertFalse(self.one.mend(mending.Fault("greet", {"who": "old Borga"}), self.model()))

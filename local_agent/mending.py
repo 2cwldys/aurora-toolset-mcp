@@ -16,6 +16,7 @@ goes to the internet is refused before it ran once."""
 import argparse
 import ast
 import asyncio
+import contextlib
 import json
 import re
 import subprocess
@@ -388,11 +389,13 @@ def asks_of(model):
     return asks
 
 
+@contextlib.contextmanager
 def local_model(name=None):
-    """The one of this computer"""
+    """The one of this computer, for as long as it is needed"""
     sys.path[:0] = [] if str(HERE) in sys.path else [str(HERE)]
     import agent
-    return asks_of(agent.ready(name))
+    with agent.ready(name) as model:
+        yield asks_of(model)
 
 
 def main():
@@ -413,7 +416,8 @@ def main():
                 print("It works:" if now.fine else "It fails:", now.said, *[f"  {file}, {name}" for file, name in now.places], sep="\n")
                 return 0
             one = Mending(on.name or re.sub(r"[^a-z0-9]+", "-", on.what.lower()).strip("-"))
-            mended = one.mend(fault, local_model(on.model))
+            with local_model(on.model) as model:
+                mended = one.mend(fault, model)
             print(one.shown() if mended else "")
             return 0 if mended else 1
         print(getattr(Mending(on.what), {"show": "shown"}.get(on.do, on.do))())
