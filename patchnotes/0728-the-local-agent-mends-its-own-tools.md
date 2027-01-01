@@ -20,7 +20,7 @@ a wish to the local agent. If a call fails for a reason that makes no sense, wri
 - A small model mends small things: a case that nobody thought of, a wrong number, a sign turned round. What needs an idea stays with a larger model or a person.
 - **Local agents** `/mend`, `/mend WORDS`, or "fix that in the MCP". Without the chat: `runtime\python.exe local_agent\mending.py --help`
 - **Pitfalls** [Out of forty functions a small model picked by their names, and wrong](../docs/PITFALLS.md)
-- **Wiki** [Your own AI, on your computer](../docs/LOCAL_AGENT.md#it-mends-its-own-tools)
+- **Wiki** system: [A local agent that mends its own tools](../aurora_mcp/study/mending.md)
 
 ## Commits in it
 

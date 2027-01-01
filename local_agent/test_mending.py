@@ -139,9 +139,11 @@ class Mends(Project):
         (self.root / "aurora_mcp" / "tools.py").write_text(TOOLS + "\n\n" + others + "def ends(who):\n    return who + '?'\n\n\ndef cry(who):\n    for one in (step0, step1, step2, step3, step4):\n        one(who)\n    return ends(who)\n", "utf-8", newline="\n")
         mending.git(self.root, "commit", "-qam", "two")
         idle = "It is that one.\n```python\ndef step0(who):\n    return str(who)\n```"
+        same = "That one.\n```python\ndef step1(who):\n    return who\n```"
         ends = "The sign is wrong.\n```python\ndef ends(who):\n    return who + '!'\n```"
-        self.assertTrue(self.one.mend(mending.Fault("cry", {"who": "Borga"}, "Borga!"), self.model("2", idle, "6", ends)), self.said)
-        self.assertNotIn("step0:", self.read[2])
+        self.assertTrue(self.one.mend(mending.Fault("cry", {"who": "Borga"}, "Borga!"), self.model("2, 3, 4", idle, same, "ELSEWHERE", "4", ends)), self.said)
+        self.assertNotIn("FUNCTION step0", self.read[2])  # it chose three, and the two others come next
+        self.assertNotIn("step0:", self.read[4])
 
     def test_what_works_is_left_alone(self):
         self.assertFalse(self.one.mend(mending.Fault("greet", {"who": "old Borga"}), self.model()))

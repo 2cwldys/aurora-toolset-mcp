@@ -48,6 +48,13 @@ class Problem(Exception):
     """For the user, in plain words"""
 
 
+class Idle(Problem):
+    """It gave a function back as it was: nothing is wrong with that one"""
+    def __init__(self, piece):
+        super().__init__(f"You gave back {piece.name} as it was. Something has to change.")
+        self.piece = piece
+
+
 class Fault(NamedTuple):
     """A call and what has to come of it. wanted: a pattern for the answer, or "" if it only has to go through"""
     tool: str
@@ -296,11 +303,14 @@ def asked(fault, was, some, tried, did={}):
         *[f"YOU TRIED THIS ALREADY, AND IT WAS NOT RIGHT:\n{one[:1800]}" for one in tried[-1:]],
         "RULES: change as little as you can. Keep the name of the function and its arguments. Mend the kind of fault and not only these very words. Delete no files, start no programs, read nothing from the internet.\n"
         "ANSWER with one line that says what was wrong, and then the whole function in one ```python block. Nothing else."
+        + (f"\nIs nothing wrong in {some[0].name}, for it only passes on what others decided? Then ANSWER with the one word: ELSEWHERE" if did else "")
         + ("\nBut of a PART OF THE FUNCTION give two ```python blocks: first the one line, or the few, that you change, exactly as they stand there, and then the same lines as they have to be." if any(one.part for one in some) else "")])
 
 
 def answered(text, some):
     """-> (the function that it wrote anew, its new text, what it says was wrong), or Problem with what the model shall do better"""
+    if re.fullmatch(r"\W*(?:ANSWER\W+)?ELSEWHERE\W*", text.strip()):
+        raise Idle(some[0])
     blocks = re.findall(r"```(?:python|py)?[ \t]*\n(.*?)```", text, re.S)
     if not blocks:
         raise Problem("There was no ```python block with the whole function in your answer.")
@@ -321,7 +331,7 @@ def answered(text, some):
     if ast.dump(old.args) != ast.dump(node.args) or [*map(ast.dump, old.decorator_list)] != [*map(ast.dump, node.decorator_list)] or type(old) is not type(node):
         raise Problem(f"The arguments of {piece.name} have to stay as they are, for others call it: {ast.unparse(old).split(chr(10))[0]}")
     if ast.dump(old) == ast.dump(node):
-        raise Problem(f"You gave back {piece.name} as it was. Something in it has to change.")
+        raise Idle(piece)
     if dared := sorted(named(node) & RISKY - named(old)):
         raise Problem(f"This function may not begin to use {', '.join(dared)}.")
     why = next((line.strip() for line in re.sub(r"<think>.*?</think>", "", text, flags=re.S).split("```")[0].splitlines() if line.strip()), "")
@@ -467,14 +477,26 @@ class Mending:
         if not some:
             self.note(state="left")
             return self.left(fault, was, some, ["It fails in a place that a model may not change."])
-        rounds = ROUNDS + 2 * bool(rest)  # where it lies has to be found, too
+        rounds = ROUNDS * (1 + bool(rest))  # where it lies has to be found, too
+
+        def without(piece):
+            """It isn't that one: the others that it chose come first, and then it chooses anew"""
+            nonlocal some
+            rest[:] = [one for one in rest if one != piece]
+            if others := [one for one in some if one != piece]:
+                some = others
+            elif rest:
+                some = chosen(fault, was, rest, model, did)
         for n in range(rounds):
-            self.say(f"Try {n + 1} of {rounds}: {', '.join(one.name for one in some)}")
+            read = some[:1] if rest else some  # of three the 9B took the one that writes the words, and not the one that decides
+            self.say(f"Try {n + 1} of {rounds}: {', '.join(one.name for one in read)}")
             try:
-                piece, new, why = answered(model(asked(fault, was, some, tried, did)), some)
+                piece, new, why = answered(model(asked(fault, was, read, tried, did)), read)
                 put_in(self.copy, piece, new)
             except Problem as err:
                 tried.append(str(err))
+                if isinstance(err, Idle):
+                    without(err.piece)
                 continue
             now = played(self.copy, fault)
             trouble = [f"The call still fails:\n{now.said.strip()[:900]}\n{now.where}".rstrip()] if not now.fine else self.red(piece.file)
@@ -484,9 +506,8 @@ class Mending:
                 return True
             tried.append(f"{new}\n\nWHAT CAME OF IT: {trouble[0]}")
             git(self.copy, "checkout", "-q", "--", f"{SERVER}/{piece.file}")
-            if not now.fine and now.said == was.said and len(rest) > PIECES and n < rounds - 1:  # it changed nothing at all, so the fault lies elsewhere
-                rest.remove(piece)
-                some = chosen(fault, was, rest, model, did)
+            if rest and not now.fine and now.said == was.said and n < rounds - 1:  # it changed nothing at all, so the fault lies elsewhere
+                without(piece)
         self.note(state="left")
         return self.left(fault, was, some, tried)
 

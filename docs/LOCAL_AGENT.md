@@ -231,7 +231,7 @@ A call failed, and the fault is in the tools and not in your wish? Write `/mend`
 - **The call becomes a test,** so the same fault can't come back unseen. Its words stand in there, and whoever gets the commit can read them.
 - **What guards you stays out of reach:** what it may touch, what needs your yes, and the stop key are never shown to the model. A function that suddenly deletes files, starts programs or goes to the internet is refused before it ran.
 - **Not mended?** Then a report lies in `local_agent\agent_data\mending`, with all that was tried, for a larger model or for a person.
-- **Needs Git,** and the project as it came from `git clone`. Without the chat: `runtime\python.exe local_agent\mending.py --help`.
+- **Needs Git,** and the project as it came from `git clone`. Without the chat: `runtime\python.exe local_agent\mending.py --help`. More in [A local agent that mends its own tools](../aurora_mcp/study/mending.md).
 
 ## What it remembers
 - **Its talks** are saved in `aurora_mcp\agent_data\talks`, without pictures.
