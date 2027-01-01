@@ -948,6 +948,20 @@ class Tests(WithToolset):
         out, done, _ = mender.mended([open_, eye])
         self.assertFalse(any("hole" in d for d in done), done)
 
+    def test_what_is_far_from_a_hole_is_left_out_and_the_answer_is_the_same(self):
+        ball, eye = self.ball(rings=12), self.ball(0.3, (0, -0.7, 0), 8, self.stuff("eye"), "eye")
+        open_ = ball.like(ball.spots, ball.normals, ball.laid, [f for n, f in enumerate(ball.faces) if n % 7])
+        near, whole = mender.Body([open_, eye]), mender.Body([open_, eye])
+        whole.reach_of = [(middle, math.inf) for middle, _ in whole.reach()]  # so it looks at every triangle
+        said = []
+        for a, b, c in ball.faces[::7]:
+            ring = [ball.spots[n] for n in (a, b, c)]
+            way = glb.unit(tuple(sum(p[i] for p in ring) for i in range(3)))
+            said.append(mender.filled(near, ring, way))
+            self.assertEqual(said[-1], mender.filled(whole, ring, way))
+        self.assertEqual(set(said), {True, False})
+        self.assertLess(max(far for _, far in near.reach()), 0.5)
+
     def test_missing_halves_are_closed_and_openings_stay(self):
         box = self.solid(material=self.stuff("wood"))
         around = [n for n, f in enumerate(box.faces) if {(0.5, -0.5, 1), (0.5, 0.5, 1)} <= {box.spots[c] for c in f}]  # both at the edge between the top and the right side

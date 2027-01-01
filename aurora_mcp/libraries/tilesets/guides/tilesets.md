@@ -71,7 +71,14 @@ Only one spot, and nothing has to be open or walked on, such as a lean-to before
 The tile maker in `nwntilemaker` turns a design into a complete tileset: ground, walls, doors, cliffs, roads, and buildings from Blender.
 
 1. Only if the person wants that, or something no installed tileset has.
-2. `make_tileset(design, files)` saves, builds and checks it in seconds, and shows pictures. Look at them critically, and call it again with
+2. **In one sentence:** `make_tileset(design="a snowy dwarven town with walls of blue ice, a road of dark cobbles, cottages of gray stone with slate roofs, a watchtower, and cliffs")`. Give ALL of their words, and none of your own.
+   The answer says what each part is made of, and LEFT OUT names what a new tileset can't have, such as water: tell them. What they don't say follows from the kind of land: a desert gets sand, clay houses with flat roofs and red rock.
+   - Buildings, nothing to model for them: house, inn, barn, hut, tower, wizard's tower, chapel, temple, pyramid, tent, well, obelisk, columns, ruin. Each of its own material, `"huts of wood with thatched roofs"`.
+   - Trees, rocks, mushrooms, crystals, statues and whatever else `make_thing` has a shape for, three on a tile if they say several.
+   - Up to 3 roads and 2 more grounds (`"a plaza of green marble"`), `"walls 5 m high"`, `"glowing blue runes"` along them, a name with `called "Frostheim"`. A picture of theirs goes as its file name: `"a floor of cobbles.png"`.
+   - A change: the same sentence with the other words. The same name changes the same tileset.
+   - Only a part by hand: `design={"words": "a snowy town ..", "geometry": {"wallHeight": 6}}`.
+   Or with a design of your own: `make_tileset(design, files)` saves, builds and checks it in seconds, and shows pictures. Look at them critically, and call it again with
    the same `prefix` and only what changes, until it looks right.
 3. `use_tileset(name)` copies the .hak to the game, adds it to the open module and saves. The toolset builds the module again: a minute or more.
 4. `new_area` with the tileset's prefix, then `shape_terrain`, `where_fits` and `place` as with any tileset.

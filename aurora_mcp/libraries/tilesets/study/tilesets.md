@@ -16,7 +16,7 @@ Ask *"show me the barn and the tower of Rural"* first. What is there already cos
 | *"Give the barns of Rural another roof, and leave the towers out of the palette"* | A few new buildings, fewer in the palette, or another look of the ground: it changes a tileset |
 | *"Rural once more, with an orange meadow like in autumn, as a tileset of its own called Autumn Meadow"* | One of your own that is mostly like an existing one: it bases a new one on it |
 | *"A house with a round door that is built into the cliff"* | A building in a cliff, against a castle wall, at the water, over a road: `study_places`, Blender, `build_into` |
-| *"A tileset of huge mushrooms with paths between them"* | Something no tileset has: `make_tileset` |
+| *"A tileset for a snowy dwarven town with a road of dark cobbles, cottages of gray stone with slate roofs, and a watchtower"* | A world that no tileset has, in one sentence: `make_tileset` |
 
 ## Step by step
 
@@ -52,7 +52,43 @@ study_places("ttr01", "cliff")
 The answer measures the place, names the materials, and writes a model of it for Blender. You model around it, and `build_into` makes the tile. Its picture paints green where people walk and red where they cannot.
 
 ### 4. A world from nothing
-`make_tileset` turns a design of ground, walls and buildings into a whole tileset. This small one has a desert floor, brick walls and a tower made of two simple shapes:
+One sentence makes a whole tileset: its ground, walls, roads, buildings, and what grows there. It takes about twenty seconds, and nobody has to model anything: the tile maker uses Blender by itself, unseen.
+
+> *A snowy dwarven town with walls of blue ice, a road of dark cobbles, cottages of gray stone with slate roofs, a watchtower, a chapel, and cliffs*
+
+<div align="center">
+<img src="../../../../docs/images/tiles_frost.webp" alt="A village in the snow. A road of dark cobbles leads past firs, a chapel with a slate roof, gray cottages and a round stone tower with battlements" width="80%">
+</div>
+
+> *A red desert: adobe houses, a stepped pyramid of sandstone, a path of cracked mud, white tents and a well*
+
+<div align="center">
+<img src="../../../../docs/images/tiles_reddesert.webp" alt="Red sand with a stepped pyramid, houses with flat roofs, tents, a well, bare trees with their shadows, and boulders" width="80%">
+</div>
+
+**What you don't say follows from the kind of land.** A desert gets sand, red rock, bare trees and houses of clay with flat roofs. In the snow there are firs. Say what you want to be otherwise, and only that.
+
+**These buildings are there,** each of whatever you name, such as *"huts of wood with thatched roofs"*:
+
+<div align="center">
+<img src="../../../../docs/images/tiles_forms.webp" alt="Fourteen buildings: wizard's tower, tower, inn, barn, hut, chapel, temple, pyramid, tent, well, obelisk, columns, ruin and house" width="100%">
+</div>
+
+| You can say | For example |
+|---|---|
+| The ground, and two more of them | *"grass, and a plaza of green marble"* |
+| Up to three roads | *"a road of dark cobbles and a path of planks"* |
+| The walls, and how high | *"walls of black marble, 5 m high"* |
+| Something that shines on them | *"glowing blue runes"* |
+| What grows or lies there | *"mushrooms, blue crystals and gravestones"* |
+| Your own picture | *"a floor of cobbles.png"* |
+| Its name | *"called Frostheim"* |
+
+The answer says what each part is made of. **Left out** names what it couldn't make, such as water. To change something, say the sentence again with the other words: under the same name it changes the same tileset.
+
+#### With a design, if you want each number yourself
+
+`make_tileset` also takes a design of ground, walls and buildings. This small one has a desert floor, brick walls and a tower made of two simple shapes:
 
 ```python
 make_tileset(design={"name": "Red Desert", "description": "Sand and ruins", "interior": False, "floorSurface": "Sand",

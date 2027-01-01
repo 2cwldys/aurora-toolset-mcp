@@ -61,7 +61,17 @@ class Body:
         wide = [across(*(self.spots[s] for s in face)) for _, _, face in self.faces]
         self.normals, self.areas = [glb.unit(v) for v in wide], [math.sqrt(dot(v, v)) / 2 for v in wide]
         self.size = math.dist(*glb.box(parts)) if self.spots else 0.0
-        self.sheet_of = None
+        self.sheet_of = self.reach_of = None
+
+    def reach(self):
+        """[(the middle of a triangle, how far its corners are from there)]"""
+        if self.reach_of is None:
+            self.reach_of = []
+            for _, _, face in self.faces:
+                row = [self.spots[s] for s in face]
+                middle = tuple(sum(p[i] for p in row) / 3 for i in range(3))
+                self.reach_of.append((middle, max(math.dist(middle, p) for p in row)))
+        return self.reach_of
 
     def sheets(self):
         """[[(face, whether it runs the other way round than the first)]]: what hangs together along edges of two triangles"""
@@ -358,10 +368,16 @@ def filled(body, ring, way):
     starts = [middle, *(tuple((m + p) / 2 for m, p in zip(middle, corner)) for corner in ring[::max(1, len(ring) // 4)])]
     side = max(range(3), key=lambda i: abs(way[i]))
     u, v = [i for i in range(3) if i != side]
+    (mx, my, mz), (wx, wy, wz), wide, near = middle, way, max(math.dist(middle, start) for start in starts) + 1e-6, []
+    for n, ((x, y, z), far) in enumerate(body.reach()):  # a tree has thousands of leaves, and none of them is near the line to the outside
+        x, y, z = x - mx, y - my, z - mz
+        along = x * wx + y * wy + z * wz
+        if x * x + y * y + z * z - along * along <= (far + wide) ** 2:
+            near.append(n)
     for start in starts:
         best = front = None
-        for n, (_, _, spots) in enumerate(body.faces):
-            a, b, c = (body.spots[s] for s in spots)
+        for n in near:
+            a, b, c = (body.spots[s] for s in body.faces[n][2])
             slope = dot(body.normals[n], way)
             if abs(slope) < 1e-6:
                 continue

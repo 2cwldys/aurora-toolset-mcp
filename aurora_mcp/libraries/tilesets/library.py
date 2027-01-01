@@ -6,6 +6,7 @@ from mcp.server.mcpserver import Image
 
 import hakbox
 import hardplaces
+import landwords
 import ownlooks
 import tilebook
 import tilemix
@@ -15,7 +16,12 @@ import tryout
 from shelf import Library, bench
 
 here = Library(__file__, "1.0", "a new tileset from nothing, one based on an existing one, or changes to one; buildings set into cliffs, castles, walls and shores",
-               words=r"\b(?:tilesets?|in(?:to)? (?:a|the) (?:cliff|castle wall|city wall|mountain|hillside|water)|blend\w*)\b")
+               words=r"\b(?:tile ?sets?|in(?:to)? (?:a|the) (?:cliff|castle wall|city wall|mountain|hillside|water)|blend\w*)\b",
+               parts=[["a tileset of its own", landwords.ASKED, "make_tileset(design=\"ALL the user's words for it\"), use_tileset(name as it says), then new_area(tileset = the code it says)", "make_tileset change_tileset"]],
+               traps={"make_tileset": "design = ALL the user's words for the land, its ground, walls, roads and buildings, as one text, and nothing of your own. LEFT OUT = a new tileset can't have that: say so, go on. Then use_tileset, then new_area with its code."},
+               needs=("things",),
+               tries=[("make a new tileset of a snowy town with walls of blue ice, a road of dark cobbles and stone cottages with slate roofs, and an area with it where a cottage stands", {
+                   "a tileset of its own": lambda old, new: landwords.in_use(new), "an area with it": lambda old, new: bool(new.areas)})])
 tilebook.ABOUT.append(tilemix.grounds_named)
 
 
@@ -122,16 +128,22 @@ def build_into(base: str, hak: str, name: str, place: str, model: str, wide: int
 
 
 @here.tool(whole=True)
-def make_tileset(design: dict[str, Any], files: dict[str, str] | None = None, repair: bool = True):
-    """Make a tileset from nothing. It is checked and shown. Read guide('tilesets') and guide('make_tileset') first. design is its
-    tileset.json; files: models and pictures to use, {"art/house.glb": "house.glb"} (.fbx and .obj, too). Then use_tileset.
+def make_tileset(design: dict[str, Any] | str, files: dict[str, str] | None = None, repair: bool = True):
+    """Make a tileset from nothing. It is checked and shown. design="a snowy town with walls of blue ice, a road of dark cobbles, stone cottages with slate roofs, and cliffs": ALL the user's words for it, and ground,
+    walls, roads and buildings are made of them. Or a design of your own, its tileset.json: read guide('tilesets') and guide('make_tileset') first; {"words": "a snowy town ..", "name": ..} is both. files: models and pictures to use, {"art/house.glb": "house.glb"} (.fbx and .obj, too). Then use_tileset.
 
     What you leave out of design comes from a neutral starter, or from the tileset with the same prefix if you change one. Example: {"name": "Red Desert",
     "description": "Sand and ruins", "interior": false, "floorSurface": "Sand", "features": [{"name": "House", "strref": 63344, "size": [1, 1], "parts":
     [{"shape": "model", "file": "art/house.glb"}], "doors": [{"part": 0, "side": "S"}]}]}. Faults of the models are repaired, and materials called game:NAME
     work here, too. So do pictures for the ground and the walls: "textures": {"floor": "cobbles.png", "wall": "game:tcn01_brick03"}, without a seam."""
+    told = ""
+    if isinstance(design, str) or design.get("words"):
+        words, more = (design, {}) if isinstance(design, str) else (design["words"], {key: value for key, value in design.items() if key != "words"})
+        design, its, heard, left = landwords.design_of(words, landwords.room(), tilesets.HOME / "tilesets", bench.module_haks())
+        design, files = {**design, **more}, {**its, **(files or {})}
+        told = "\n".join([*heard, *(f"LEFT OUT: {line}" for line in left), ""])
     folder, hak, checks, own = tilesets.make(design, files, repair)
-    return [f"Made {hak.stem} (tileset {folder.name[:5]}), {hak}\n{checks}\n{'Then' if bench.hurried() else 'Look at the pictures, then'} use_tileset({hak.stem!r}).",
+    return [f"Made {hak.stem} (tileset {folder.name[:5]}), {hak}\n{told}{checks}\n{'Then' if bench.hurried() else 'Look at the pictures, then'} use_tileset({hak.stem!r}).",
             *(() if bench.hurried() else [*([bench.picture(ownlooks.sheet(own))] if own else []), *(Image(data=path.read_bytes(), format="jpeg") for path in tilesets.pictures(folder))])]
 
 

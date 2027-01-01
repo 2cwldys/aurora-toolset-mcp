@@ -908,6 +908,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **Ten seconds to look for holes in three bare trees** (`mender.py: filled`): each small hole was held against every triangle of the model, five times over, and a tree has hundreds of leaves and
+  thousands of triangles. What is far from the line through the hole is left out now, by the middle of each triangle and how far its corners are from there. Test:
+  `test_what_is_far_from_a_hole_is_left_out_and_the_answer_is_the_same`.
+- **Blue ice came out as blue paint, red sand as brick, and green marble as a lawn** (`tilesets/landwords.py: dyed`, `TAKES`): the named color was laid over the picture with its full strength. What
+  nature made takes only a tint of it, cloth and plaster take all, and a stone has its own table of what its colors really are (`STONES`). Look at a sheet of all of them side by side, one alone always
+  seems fine.
+- **The eaves and the wall of a hut that was built from numbers went right through its own doorway, and the sign of an inn stuck out of its tiles** (`tilesets/masonry.py: FORMS`): each looked right
+  from the side that the picture showed. Nothing may stand in the box in front of a door, and nothing may leave the tiles of its building. A test walks around every building now, whatever it is made
+  of. Tests: `test_landwords`.
 - **The ropes of the palisade hung in the air behind it, and palm leaves hovered over the roof.** The pictures had been taken from the front and from afar, and nobody had run the test that measures
   it. Whoever adds a shape or changes one runs `libraries/things/test_loose.py` before the commit; a bench before a piano stands apart on purpose and is named there in `MEANT`
   (test_loose.Loose.test_no_shape_has_a_piece_that_touches_nothing).
