@@ -115,7 +115,7 @@ def carried(wish, some):
             some[there] = asked
 
 
-STANDS_OUT = re.compile(r"\b(?:camp|campsite|encampment|watch ?tower|tower|barn|mill|windmill|house|hut|cottage|cabin|farmhouse|castle|shrine|temple|chapel|lighthouse|stable|gatehouse)$", re.I)  # one can walk around these
+STANDS_OUT = re.compile(r"\b(?:camp|campsite|encampment|watch ?tower|tower|barn|mill|windmill|house|hut|cottage|cabin|farmhouse|manor|inn|tavern|smithy|forge|castle|shrine|temple|chapel|church|lighthouse|stable|gatehouse)$", re.I)  # one can walk around these
 
 
 def what_it_is(some):
