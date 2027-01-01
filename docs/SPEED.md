@@ -79,9 +79,10 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | people/ghost | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 101 / 101 / 101 | 358 / 333 / 302 |
 | people/guard_of_level_6 | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 201 / 201 / 201 | 304 / 269 / 270 |
 | people/king_and_his_servants | new_area, make_person x 4 |  | 1 / 1 / 1 | 1 / 4 / 1 | 1 / 3 / 1 |  |  | 628 / 654 / 628 | 2107 / 2001 / 1794 |
+| persistent/founded | new_area x 3, use_ready_part x 2 |  | 1 / 1 / 1 | 2 / 4 / 2 |  |  |  | 13 / 7 / 7 | 1931 / 1074 / 1476 |
 | persistent/harbor | new_area x 3, use_ready_part x 8, review_area |  | 1 / 1 / 1 | 1 / 3 / 1 |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 2638 / 1374 / 1051 |
-| persistent/no_way_out | new_area, use_ready_part, review_area |  | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 217 / 107 / 215 | 1169 / 646 / 1039 |
-| persistent/village | new_area x 2, use_ready_part x 2 |  | 1 / 1 / 1 | 3 / 4 / 3 | 1 / 1 / 1 |  |  | 222 / 110 / 218 | 1735 / 961 / 1408 |
+| persistent/no_way_out | new_area, use_ready_part, review_area |  | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 217 / 107 / 215 | 1173 / 648 / 1043 |
+| persistent/village | new_area x 2, use_ready_part x 2 |  | 1 / 1 / 1 | 3 / 4 / 3 | 1 / 1 / 1 |  |  | 222 / 110 / 218 | 1741 / 965 / 1414 |
 | pictures/hammer | imagine x 2 |  |  |  |  |  | 2 / 1 / 1 |  | 1 / 0 / 0 |
 | pictures/sword_after_its_picture | imagine x 3, make_thing | 1 / 1 / 1 | 2 / 2 / 2 |  |  | 1 / 1 / 1 | 3 / 1 / 1 | 2 / 2 / 2 | 38 / 33 / 33 |
 | portraits/king_and_cook | new_area, make_person x 2, portrait | 1 / 3 / 1 | 2 / 4 / 2 | 1 / 3 / 1 | 1 / 1 / 1 | 6 / 6 / 6 | 1 / 1 / 1 | 136 / 139 / 136 | 594 / 637 / 472 |
@@ -133,7 +134,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | villages/cottages | new_area |  | 1 / 1 / 1 |  |  |  |  | 2 / 2 / 2 | 379 / 373 / 373 |
 | villages/wedding_outside | new_area, furnish x 2, make_person, preview |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 379 / 379 / 379 | 1097 / 1072 / 995 |
 | villages/what_is_missing | new_area, place, review_area |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 289 / 224 / 202 |
-| waypoints/rounds | new_area, make_person, make_thing, preview x 2, review_area |  | 1 / 1 / 1 | 1 / 3 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 118 / 119 / 118 | 1141 / 1145 / 1032 |
+| waypoints/rounds | new_area, make_person, make_thing, preview x 2, review_area |  | 1 / 1 / 1 | 1 / 3 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 118 / 119 / 118 | 1140 / 1144 / 1031 |
 | weapons/soulbiting | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 171 / 91 / 91 | 93 / 67 / 67 |
 | writs/captain_rolf | new_area x 2, make_person, make_writs x 3, write_conversation |  | 1 / 1 / 1 | 4 / 5 / 4 | 1 / 1 / 1 |  |  | 229 / 147 / 175 | 3405 / 1884 / 2541 |
 
@@ -155,7 +156,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | use_nasher | nasher |  |  |  |  |  |  |  | 5 | nasher/a_project |
 | lead_server | nwnx |  |  |  |  |  |  |  | 5 | nwnx/dungeon_master |
 | nwnx_server | nwnx |  | 1 |  |  |  |  |  | 3 | nwnx/old_harbor |
-| use_ready_part | persistent |  |  | 2 | 1 |  |  | 105 | 566 | persistent/village |
+| use_ready_part | persistent |  |  | 2 | 1 |  |  | 105 | 568 | persistent/village |
 | imagine | pictures |  |  |  |  |  | 1 |  |  | pictures/hammer |
 | portrait | portraits | 1 | 1 | 1 |  | 2 | 1 | 3 | 88 | portraits/king_and_cook |
 | make_finds | rarities |  |  | 1 |  |  |  | 367 | 85 | rarities/fort_elm |

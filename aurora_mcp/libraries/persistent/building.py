@@ -161,7 +161,7 @@ def placed(module, area, key, many, near, size, price, upkeep):
             break
     if not best:
         raise ValueError(f"{module.titles[area]} has no flat, free ground for a house, {2 * WIDE[size or 1]:.0f} m across. A larger area, or one with fewer trees, has. {towns.STANDS}")
-    taken = {number_of(one) for _, one in plots_of(module)}
+    taken = {number_of(one) for _, one in plots_of(module)} | {str(one.get("Tag", ""))[8:] for where in module.titles for one in module.git(where).get("WaypointList") or () if str(one.get("Tag", "")).startswith("AU_PLOT_")}
     for x, y in best:
         number = next(one for n in range(1, 999) if (one := f"{key or 'LAND'}_P{n}") not in taken)
         taken.add(number)
@@ -233,11 +233,17 @@ def gone(module, key=None, most=0):
         its = module.git(area, changes=True)
         its["Placeable List"] = gff.List([other for other in its["Placeable List"] if other is not one])
         its["WaypointList"] = gff.List([other for other in its.get("WaypointList") or () if str(other.get("Tag", "")) != f"AU_PLOT_{number_of(one)}"])
-    if those and not plots_of(module):
-        module.changed.add(towns.FILE)
-        with_variables(module.root(towns.FILE), {f"AU_GOODS_{kind}": None for kind in WARES} | ({} if towns.keys(module) else {f"AU_GOODS_{kind}": None for kind in towns.WARES}), lambda name: name.startswith("AU_BUILD_"))
-        towns.unwired(module)
+    if those:
+        done_with(module)
     return len(those)
+
+
+def done_with(module):
+    """When the last plot is gone, its rules go, too. A plot of a town that nobody has founded yet has no sign, only its waypoint, and counts"""
+    if "AU_BUILD_COST" in towns.info(module) and not any(str(one.get("Tag", "")).startswith("AU_PLOT_") for area in module.titles for one in module.git(area).get("WaypointList") or ()):
+        module.changed.add(towns.FILE)
+        with_variables(module.root(towns.FILE), {f"AU_GOODS_{kind}": None for kind in WARES} | ({} if towns.keys(module) or towns.info(module).get("AU_SITES") else {f"AU_GOODS_{kind}": None for kind in towns.WARES}), lambda name: name.startswith("AU_BUILD_"))
+        towns.unwired(module)
 
 
 # ---- what is told ----------------------------------------------------------------------------------------------------------------

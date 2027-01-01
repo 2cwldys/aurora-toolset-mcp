@@ -28,6 +28,7 @@ A tavern, a smithy and forty houses are a village on the map. A **settlement** i
 | *"The door of the mill is a home for rent for 100 gold a week"* | A door that opens only for whoever lives there, and for their guests |
 | *"How is it?"* | What the town has now |
 | *"Take the settlement off"* | A place like any other again |
+| *"Players can found their own towns here: a charter for 5000 gold, at least four founders, three places for a town"* | Three founding stones in the open country. The rest is done by your players |
 
 What you didn't say, such as how long a vote lasts, your agent tells you. A sentence changes it.
 
@@ -45,6 +46,29 @@ The scripts were played in tests, with several players, votes, sales, war and a 
 | **The market** | Sell food, wood, cloth, metal and stone to the town, or buy them |
 
 Days and weeks here are **real** ones. Who doesn't pay the rent loses the store front or home, and what lay there waits in the storage. All of it is kept in the database of the game itself, so nothing else has to be installed.
+
+## Towns that your players found
+
+You build the first town, and the second one comes from the people who quarreled in it. For that your agent puts **founding stones** into areas that are still empty.
+
+1. Somebody clicks on a stone and says the name of the town in the chat. Nobody else hears it.
+2. The others sign the charter at the stone. Each player counts once, and whoever belongs to another town has to leave it first.
+3. Together they pay the price. If a week goes by without a town, everybody gets their gold back.
+4. The last click founds it. The stone is now the office, a storage, a notice board and the store fronts stand around it, and everybody on the server reads the name.
+
+From then on it is a settlement like the one that you built: citizens, votes, taxes, goods, trade and war with the others. Whoever began it leads it until the first vote. It is there after a restart.
+
+**And it can fall.** A town pays an upkeep each week and has to keep some of its citizens. If it can't, its people are warned, and after two weeks it is gone. What they had in storage, store fronts and houses is kept for them. The stone tells who stood here before, and waits for the next ones.
+
+| Say | If you want |
+|---|---|
+| *"At least two founders, and the charter is free"* | Many small towns on a small server |
+| *"Two small plots where players can build houses in towns that players found"* | Streets that grow by themselves |
+| *"It falls with fewer than five citizens, after 30 days"* | Only towns that are lived in |
+| *"Towns never fall"* | No fear of the holidays |
+| *"One place more, in Green Valley"* | Room for the next quarrel |
+
+Each place takes an area of its own. Make a few valleys more than you need: a place that nobody wants is part of the choice, too.
 
 ## How it goes
 
@@ -130,11 +154,11 @@ Who took how much out of the treasury, who was banished by whom. This is what yo
 | Costs | Goods once a year of the game | Money once a week |
 | What it needs | NWNX, MySQL | NWNX, C#, Redis |
 
-**What yours has from each:** the goods, the council that signs and the disguise from the first. From the second the switches for rights, and that the mayor stays if nobody votes.
+**What yours has from each:** the goods, the council that signs and the disguise from the first. From the second the switches for rights, that the mayor stays if nobody votes, and that players found towns which can fall.
 
 ## Houses that players build, and a trade for it
 
-**A sentence makes these, too:** *"six plots by the river where players can build houses, 500 gold each"*. Players buy a plot, bring material, work on it, and the house is still there after a restart. A trade for builders needs all other crafts, so everybody in town has something to bring. The town sells the plots, and you decide whether it can have a house torn down, or enemies can raid it. Only a town of their own no player can found.
+**A sentence makes these, too:** *"six plots by the river where players can build houses, 500 gold each"*. Players buy a plot, bring material, work on it, and the house is still there after a restart. A trade for builders needs all other crafts, so everybody in town has something to bring. The town sells the plots, and you decide whether it can have a house torn down, or enemies can raid it.
 
 **[Houses that players build](building.md)** tells all of it, with the houses that the game brings along and what a cottage costs.
 
@@ -155,12 +179,14 @@ Who took how much out of the treasury, who was banished by whom. This is what yo
 ```python
 use_ready_part(what="Millbrook becomes a settlement: a mayor, 10 % tax, two store fronts")
 use_ready_part(what="the tax is 15 % and a council of three leads it")
+use_ready_part(what="players can found their own towns here: a charter for 5000 gold, at least four founders, three places for a town")
 use_ready_part(what="how is it?")
 ```
 
 - **The village comes first,** then `use_ready_part` in the user's own words. It wants an area outside for the banished, and empty houses for homes.
 - **Tell the user what is NOT DONE or STILL OPEN,** and the numbers that nobody said.
 - **Ask how many players there are** before you suggest votes.
+- **Places for towns want empty areas under the open sky,** one each. Make them first. Put nothing around the stone that players need: what belongs to the town rises there.
 - What it sets are variables of the module that begin with `AU_TOWN`. They stand at the top of `au_town_inc.nss`. What stood at the events before still runs first.
 - Shops of players that the user's module brings along: `use_ready_part`.
 - City of Winds and Gigaschatten both write `GS_CLASS` and `GS_INSTANCE` on shops and homes. `MI_NATION`, the name of the town, is only read by City of Winds.

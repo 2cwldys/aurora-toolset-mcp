@@ -3,6 +3,7 @@ run it, or that it is where they start, or that it has citizens, votes, taxes or
 import re
 
 import buildwords
+import foundwords
 import townwords
 from demands import MISSING, THERE, Demand
 from module_check import load_gff, variables_of
@@ -70,7 +71,7 @@ def takes(pieces, where):
 
 def checks(demand, files, areas):
     """demands.CHECKS"""
-    if not (demand.how.startswith("use_ready_part(") and demand.kind == "rule"):
+    if not (demand.how.startswith("use_ready_part(") and demand.kind == "rule") or foundwords.FOUNDS.search(demand.words) and not townwords.founded(demand.words)[0]:
         return None
     there = "module.ifo" in files and variables_of(load_gff(files["module.ifo"])[0]).get("AU_TOWNS")
     return (THERE, "") if there else (MISSING, "no settlement that players run")

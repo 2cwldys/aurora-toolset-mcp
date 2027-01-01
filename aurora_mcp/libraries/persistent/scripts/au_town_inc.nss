@@ -14,6 +14,9 @@
 //   AU_TOWN_KEY_NEED     goods worth so much gold are used up each real week, of each of the five kinds. 0: none
 //   AU_TOWN_KEY_BUYS     hundredths of its worth that the town pays for goods, and _SELLS: what it takes for them
 //   AU_TOWN_KEY_OWN      1: only citizens can rent
+//   AU_SITES             the keys of places on which players can found a town of their own, with commas. Each has the same variables as a settlement, but no name: the name comes from the founders, and from then on it counts among AU_TOWNS
+//   AU_TOWN_KEY_SITE     1: it is such a place. _PRICE: what the charter costs. _FOUNDERS: so many have to sign it. _LEAST: with fewer citizens it falls, and _UPKEEP: what it pays from its treasury each real week, or else it falls
+//   AU_TOWN_KEY_GRACE    so many real days a town has to mend that before it falls
 //   AU_TOWN_KEEPS        1: where players stand, their wounds and the time of day are kept over a restart
 //   AU_GOODS_FOOD ...    words in the names of things that count as food, with spaces. Also _WOOD, _CLOTH, _METAL and _STONE
 // A leader can change the tax later. It counts until another one is written into the module.
@@ -139,6 +142,49 @@ void Write(string sTown, string sSays)
     Put("DELETE FROM book WHERE town=@a AND n<=(SELECT MAX(n) FROM book WHERE town=@a)-1000", sTown);
 }
 
+// ---- towns that players found ----------------------------------------------------------------------------------------------------
+// From now on it counts among the settlements
+void Opens(string sTown, string sName)
+{
+    object oModule = GetModule();
+    string sAll = GetLocalString(oModule, "AU_TOWNS");
+    SetLocalString(oModule, "AU_TOWN_" + sTown, sName);
+    if (FindSubString("," + sAll + ",", "," + sTown + ",") < 0)
+        SetLocalString(oModule, "AU_TOWNS", sAll == "" ? sTown : sAll + "," + sTown);
+}
+
+// It is only a place again
+void Closes(string sTown)
+{
+    object oModule = GetModule();
+    string sAll = "," + GetLocalString(oModule, "AU_TOWNS") + ",";
+    int nAt = FindSubString(sAll, "," + sTown + ",");
+    DeleteLocalString(oModule, "AU_TOWN_" + sTown);
+    if (nAt < 0)
+        return;
+    sAll = GetStringLeft(sAll, nAt) + GetSubString(sAll, nAt + GetStringLength(sTown) + 1, GetStringLength(sAll));
+    SetLocalString(oModule, "AU_TOWNS", GetStringLength(sAll) < 3 ? "" : GetSubString(sAll, 1, GetStringLength(sAll) - 2));
+}
+
+// What only such towns have, and the names that the founders gave
+void ReadySites()
+{
+    string sLeft = GetLocalString(GetModule(), "AU_SITES");
+    if (sLeft == "")
+        return;
+    Put("CREATE TABLE IF NOT EXISTS site(key TEXT PRIMARY KEY, name TEXT DEFAULT '', at INTEGER DEFAULT 0, owes INTEGER DEFAULT 0, low INTEGER DEFAULT 0, was TEXT DEFAULT '')");
+    Put("CREATE TABLE IF NOT EXISTS charter(place TEXT PRIMARY KEY, name TEXT, at INTEGER)");
+    Put("CREATE TABLE IF NOT EXISTS signer(n INTEGER PRIMARY KEY AUTOINCREMENT, place TEXT, who TEXT, key TEXT, name TEXT, paid INTEGER DEFAULT 0)");
+    while (sLeft != "")
+    {
+        int nAt = FindSubString(sLeft, ",");
+        string sTown = nAt < 0 ? sLeft : GetStringLeft(sLeft, nAt), sName = Text("SELECT name FROM site WHERE key=@a", sTown);
+        sLeft = nAt < 0 ? "" : GetSubString(sLeft, nAt + 1, GetStringLength(sLeft));
+        if (sName != "")
+            Opens(sTown, sName);
+    }
+}
+
 // The tables, and each settlement as the module has it
 void Ready()
 {
@@ -161,6 +207,7 @@ void Ready()
     Put("CREATE TABLE IF NOT EXISTS part(house TEXT, kind TEXT, has INTEGER, PRIMARY KEY(house,kind))");
     Put("CREATE TABLE IF NOT EXISTS builder(who TEXT PRIMARY KEY, name TEXT, points INTEGER DEFAULT 0, day INTEGER DEFAULT 0)");
     Put("CREATE TABLE IF NOT EXISTS raid(town TEXT PRIMARY KEY, by TEXT, until INTEGER DEFAULT 0, last INTEGER DEFAULT 0)");
+    ReadySites();
     string sLeft = GetLocalString(oModule, "AU_TOWNS");
     while (sLeft != "")
     {
@@ -390,6 +437,39 @@ void Week(string sTown)
         Write(sTown, "A week went by, and there was too little " + sLacks + ". Of all that comes in " + S(nDecay) + " % is lost.");
 }
 
+// What is wrong with a town that players founded, or ""
+string Danger(string sTown)
+{
+    int nOwes = Many("SELECT owes FROM site WHERE key=@a", sTown), nFew = Citizens(sTown), nLeast = Rule(sTown, "LEAST");
+    string sAll = nFew < nLeast ? "It has " + S(nFew) + " of the " + S(nLeast) + " citizens that it needs." : "";
+    return sAll + (nOwes > 0 ? (sAll == "" ? "" : " ") + "It owes " + S(nOwes) + " gold of upkeep, and there isn't so much in the treasury." : "");
+}
+
+// So many seconds are left until it falls. Only if it is in danger
+int LeftUntilItFalls(string sTown)
+{
+    return Many("SELECT low FROM site WHERE key=@a", sTown) + Rule(sTown, "GRACE") * DAY - Now();
+}
+
+// What it owes is paid as soon as there is gold for it. While something is wrong the days are counted
+void Fate(string sTown)
+{
+    int nOwes = Many("SELECT owes FROM site WHERE key=@a", sTown);
+    if (nOwes > 0 && Many("SELECT gold FROM town WHERE key=@a", sTown) >= nOwes)
+    {
+        Put("UPDATE town SET gold=gold-" + S(nOwes) + " WHERE key=@a", sTown);
+        Put("UPDATE site SET owes=0 WHERE key=@a", sTown);
+    }
+    string sWhy = Danger(sTown);
+    if (sWhy == "")
+        Put("UPDATE site SET low=0 WHERE key=@a", sTown);
+    else if (Many("SELECT low FROM site WHERE key=@a", sTown) == 0)
+    {
+        Put("UPDATE site SET low=strftime('%s','now') WHERE key=@a", sTown);
+        Write(sTown, sWhy + " If that stays so, the town falls in " + InDays(LeftUntilItFalls(sTown)) + ".");
+    }
+}
+
 void Due(string sTown)
 {
     int nNow = Now(), n, nEnd = Many("SELECT vote_end FROM town WHERE key=@a", sTown);
@@ -405,7 +485,11 @@ void Due(string sTown)
             Week(sTown);
         else
             Put("UPDATE town SET week=week+" + S(WEEK) + ", decay=0 WHERE key=@a", sTown);
+        if (Rule(sTown, "UPKEEP") > 0)
+            Put("UPDATE site SET owes=owes+" + S(Rule(sTown, "UPKEEP")) + " WHERE key=@a", sTown);
     }
+    if (Rule(sTown, "SITE"))
+        Fate(sTown);
     string sFront = Text("SELECT id FROM front WHERE town=@a AND kind<>'plot' AND owner<>'' AND until<" + S(nNow) + " LIMIT 1", sTown);
     while (sFront != "")
     {
@@ -414,6 +498,36 @@ void Due(string sTown)
         sFront = Text("SELECT id FROM front WHERE town=@a AND kind<>'plot' AND owner<>'' AND until<" + S(nNow) + " LIMIT 1", sTown);
     }
     Put("DELETE FROM motion WHERE town=@a AND at<" + S(nNow - WEEK), sTown);
+}
+
+// ---- the charter of a town that isn't there yet ----------------------------------------------------------------------------------
+// It is torn up: everybody's gold lies with what the town's bank keeps for them, and any founding stone gives it back, too
+void TornUp(string sPlace)
+{
+    Put("UPDATE folk SET purse=purse+(SELECT COALESCE(SUM(s.paid),0) FROM signer s WHERE s.place=@a AND s.who=folk.who) WHERE who IN (SELECT who FROM signer WHERE place=@a)", sPlace);
+    Put("DELETE FROM signer WHERE place=@a", sPlace);
+    Put("DELETE FROM charter WHERE place=@a", sPlace);
+}
+
+void Unsigned(string sPlace, string sWho)
+{
+    Put("UPDATE folk SET purse=purse+(SELECT COALESCE(SUM(s.paid),0) FROM signer s WHERE s.place=@a AND s.who=@b) WHERE who=@b", sPlace, sWho);
+    Put("DELETE FROM signer WHERE place=@a AND who=@b", sPlace, sWho);
+    if (Many("SELECT COUNT(*) FROM signer WHERE place=@a", sPlace) == 0)
+        Put("DELETE FROM charter WHERE place=@a", sPlace);
+}
+
+// After a week without a town it is forgotten. Whoever became a citizen elsewhere meanwhile counts no more
+void DueCharter(string sPlace)
+{
+    string sWho = Text("SELECT s.who FROM signer s JOIN folk f ON f.who=s.who WHERE s.place=@a AND f.town<>'' LIMIT 1", sPlace);
+    while (sWho != "")
+    {
+        Unsigned(sPlace, sWho);
+        sWho = Text("SELECT s.who FROM signer s JOIN folk f ON f.who=s.who WHERE s.place=@a AND f.town<>'' LIMIT 1", sPlace);
+    }
+    if (Many("SELECT COUNT(*) FROM charter WHERE place=@a AND at<strftime('%s','now')-" + S(WEEK), sPlace))
+        TornUp(sPlace);
 }
 
 // Those who work for the town get what they are owed: for the last week, not for all in which they were away

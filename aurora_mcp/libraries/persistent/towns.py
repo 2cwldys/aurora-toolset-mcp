@@ -24,11 +24,13 @@ from townwords import Rules
 FILE, SCRIPT, IF, TALK = "module.ifo", "au_town", "au_town_if", "au_town"
 SCRIPTS = Path(__file__).with_name("scripts")
 EVENTS = {"Mod_OnModLoad": "AU_NEXT_TOWN_LOAD", "Mod_OnClientEntr": "AU_NEXT_TOWN_IN", "Mod_OnClientLeav": "AU_NEXT_TOWN_OUT", "Mod_OnPlrTarget": "AU_NEXT_TOWN_AIMS"}
-NEXT = EVENTS | {"OnEnter": "AU_NEXT_TOWN", "OnFailToOpen": "AU_NEXT_TOWN", "OnUsed": "AU_NEXT_TOWN"}
+CHAT = {"Mod_OnPlrChat": "AU_NEXT_TOWN_CHAT"}  # only where players can found towns: they say the name there
+NEXT = EVENTS | CHAT | {"OnEnter": "AU_NEXT_TOWN", "OnFailToOpen": "AU_NEXT_TOWN", "OnUsed": "AU_NEXT_TOWN"}
 SLOTS, TOKEN = 12, 47200  # as in au_town_inc.nss
 RENT = {"stall": 50, "home": 100}
 LOOKS = {"stall": ("au_t_stall", "Store Front", 525, "Click on it to see what is sold here, or to rent it."), "home": ("au_t_home", "Home for Rent", 142, "Click on it to rent this home."),
          "vault": ("au_t_vault", "Storage", 8, "What you put in here is kept for you alone."), "board": ("au_t_board", "Notice Board", 88, "Who leads the town, and what is new."),
+         "site": ("au_t_site", "Founding Stone", 238, "Here players can found a town of their own. Click on it to begin a charter, or to sign one."),
          "market": ("au_t_market", "Market for Goods", 525, "The town buys food, wood, cloth, metal and stone here, and sells what it has.")}
 FOLDER = 9  # Miscellaneous, placeablepalstd.itp
 WARES = {"FOOD": "food bread meat fish cheese apple berry berries grain flour corn egg milk honey vegetable fruit mushroom ale wine", "WOOD": "wood timber lumber plank log beam branch board",
@@ -53,7 +55,8 @@ def rules_of(module, key):
 
 
 def name_of(module, key):
-    return str(info(module).get(f"AU_TOWN_{key}", key))
+    """Of a settlement. A place on which players can found one has no name yet: there it is that of its area"""
+    return str(info(module).get(f"AU_TOWN_{key}") or next((module.titles[area] for area in sorted(areas_of(module, key), key=lambda one: is_inside(module, one))), key))
 
 
 def areas_of(module, key):
@@ -111,7 +114,8 @@ def outside_of(module, those):
 
 # ---- what is written -------------------------------------------------------------------------------------------------------------
 def script_files():
-    return {name: (SCRIPTS / name).read_bytes().replace(b"\r\n", b"\n") if name.endswith(".nss") else (SCRIPTS / name).read_bytes() for name in ("au_town.nss", "au_town.ncs", "au_town_if.nss", "au_town_if.ncs", "au_town_inc.nss", "au_build_inc.nss", "au_build_do_inc.nss", "au_build_if_inc.nss")}
+    return {name: (SCRIPTS / name).read_bytes().replace(b"\r\n", b"\n") if name.endswith(".nss") else (SCRIPTS / name).read_bytes() for name in ("au_town.nss", "au_town.ncs", "au_town_if.nss", "au_town_if.ncs", "au_town_inc.nss", "au_build_inc.nss", "au_build_do_inc.nss", "au_build_if_inc.nss",
+                                                                                                                                                                         "au_found_do_inc.nss", "au_found_if_inc.nss")}
 
 
 def talk_file():
@@ -135,8 +139,9 @@ def blueprint(kind):
     return fields
 
 
-def blueprints():
-    return {f"{LOOKS[kind][0]}.utp": packed(blueprint(kind), FileMagic(b"UTP ")) for kind in LOOKS}
+def blueprints(sites=False):
+    """sites: also the founding stone, which only a module needs in which players can found towns"""
+    return {f"{LOOKS[kind][0]}.utp": packed(blueprint(kind), FileMagic(b"UTP ")) for kind in LOOKS if sites or kind != "site"}
 
 
 def key_for(name, taken):
@@ -145,15 +150,15 @@ def key_for(name, taken):
 
 
 def next_id(module, key, letter):
-    taken = {str(variables_of(one).get("AU_FRONT_KEY", "")) for area in module.titles for rows in ("Placeable List", "Door List") for one in module.git(area).get(rows) or ()}
+    taken = {str(variables_of(one).get("AU_FRONT_KEY", "")) for area in module.titles for rows in ("Placeable List", "Door List", "WaypointList") for one in module.git(area).get(rows) or ()}
     return next(one for n in range(1, 999) if (one := f"{key}_{letter}{n}") not in taken)
 
 
-def wired(module):
+def wired(module, chat=False):
     """The scripts at the events of the module -> its file"""
     root = module.root(FILE)
     module.changed.add(FILE)
-    for event in EVENTS:
+    for event in EVENTS | (CHAT if chat else {}):
         root.setdefault(event, gff.ResRef(""))
         module_check.in_front(root, event, SCRIPT)
     return root
@@ -161,10 +166,12 @@ def wired(module):
 
 def used(module):
     """Whether anything here still needs the scripts: a settlement, places that are kept, or plots on which players build"""
-    return bool(keys(module) or info(module).get("AU_TOWN_KEEPS") or "AU_BUILD_COST" in info(module))
+    return bool(keys(module) or info(module).get("AU_SITES") or info(module).get("AU_TOWN_KEEPS") or "AU_BUILD_COST" in info(module))
 
 
 def unwired(module):
+    if not info(module).get("AU_SITES"):
+        module_check.taken_out(module.root(FILE), *CHAT, SCRIPT)
     if not used(module):
         module.changed.add(FILE)
         for event in EVENTS:
@@ -352,7 +359,8 @@ def off(module, key):
             module.git(area, changes=True)["WaypointList"] = gff.List([one for one in git["WaypointList"] if str(one.get("Tag", "")) != f"AU_OUT_{key}"])
     root, left = module.root(FILE), [one for one in keys(module) if one != key]
     module.changed.add(FILE)
-    with_variables(root, {"AU_TOWNS": ",".join(left) or None}, lambda name: name == f"AU_TOWN_{key}" or name.startswith(f"AU_TOWN_{key}_") or not left and "AU_BUILD_COST" not in info(module) and name.startswith("AU_GOODS_"))
+    goods = not left and not info(module).get("AU_SITES") and "AU_BUILD_COST" not in info(module)
+    with_variables(root, {"AU_TOWNS": ",".join(left) or None}, lambda name: name == f"AU_TOWN_{key}" or name.startswith(f"AU_TOWN_{key}_") or goods and name.startswith("AU_GOODS_"))
     unwired(module)
 
 

@@ -26,7 +26,26 @@ Give it the user's own words. The area has to be there: make the village first, 
 - What the leaders have decided in the game stays when the server starts again. A new sentence about the tax counts once more.
 - A line NOT DONE or STILL OPEN goes to the user. So does what nobody said, such as how long a vote lasts.
 - Trade, war and protection between towns come by themselves in the game as soon as there are two.
-- **Houses that players build** are in it: see below. **Not in it:** towns that players found themselves. Say so.
+- **Towns that players found themselves, and houses that they build,** are in it, too: see below.
+
+## Towns that players found themselves
+**`use_ready_part` makes the places for them, in the user's own words:** "players can found their own towns here: a charter for 5000 gold, at least four founders, three places for a town". A place is a founding stone in an area of its own under the open sky. In the game a party founds a town there, and from then on it is a settlement with the rules of this page.
+
+| Words | What comes of it |
+|---|---|
+| "three places for a town", "places for a town in Green Valley and Far Hill" | Free areas are taken, one for each place. Name them, or leave it to the tool. Nine places are the most |
+| "a charter for 5000 gold", "the charter is free" | 5,000 otherwise. The founders put it together |
+| "at least four founders", "one player alone can found one" | Four otherwise. Each player counts once, however many characters they have |
+| "it falls with fewer than three citizens", "an upkeep of 200 gold a week", "a town has 10 days to mend it", "towns never fall" | Half of the founders, 100 gold and 14 days otherwise |
+| "5 % tax, three store fronts, a council of three" | How each of these towns begins: all words of a settlement |
+| "two small plots where players can build houses in towns that players found" | The plots rise and fall with the town |
+| "one place more", "a charter costs 3000 gold", "players can't found towns any more" | Changes |
+
+- **In the game:** whoever begins clicks on the stone and says the name in the chat. The others sign at the stone, all of them pay, and one says "So be it". Then the stone is the office, and a storage, a notice board and the store fronts stand beside it. The first who signed leads the town until the first vote.
+- **A charter without a town** is forgotten after a week, and everybody gets their gold back.
+- **A town falls** if it has too few citizens or can't pay its upkeep for all of the days that it was given. Its people read it at the stone and hear it when they come into the game. What they had in the storage, the store fronts and the houses is kept for them: each storage of a town and each founding stone gives it back. The place is free again. A dungeon master can end a town at the stone.
+- **Each place needs an area of its own** in which no settlement is. Too few areas: the tool says so and makes as many places as it can. Make more with `new_area`, then say it again.
+- **Say to the user** which numbers nobody said, and that a place taken away on a running server hides the town that stands there.
 
 ## What belongs to it in City of Winds
 | Part | In City of Winds | Leave it out at first? |
@@ -81,6 +100,8 @@ With the settlements of `use_ready_part`:
 - **"STILL OPEN: no more house is left":** no door there leads into an empty house. Name the door, or make a house.
 - **A changed script does nothing:** `au_town` and `au_town_if` both have to be compiled after a change of `au_town_inc` or one of the `au_build_` scripts.
 - **The database is read only by the game.** To begin anew, delete `au_town.sqlite3` in the folder `database` of the server, and only after the user agrees: all citizens and all goods are gone then.
+
+- **The chat is silent for somebody at a founding stone:** they were asked for a name. It ends when a name is said that can be taken, or when they go away from the stone.
 
 With one of your own, or that of City of Winds:
 - **A new town is bankrupt at once:** 0 gold counts as bankrupt in City of Winds, and its leader is out of office. Put gold in first.
