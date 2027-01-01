@@ -666,8 +666,8 @@ class Jobs:
                 else:
                     if people and x is None and ground.people and not self.tileset(area).interior:  # of whom no place is told: not alone at the other end of a desert, where nobody meets them
                         x, y = max(ground.people, key=lambda one: sum(math.dist(one, other) < 15 for other in ground.people))[:2]
-                        spots = ground.row(many, x, y, room, False) or ground.somewhere(many, room)
-                        x = y = None
+                        spots = [spot for spot in ground.row(many, x, y, room, False) if ground.free(*spot, room)]  # it fills up with taken ones
+                        spots, x, y = spots if len(spots) == many else ground.somewhere(many, room), None, None
                     else:
                         spots = ground.somewhere(many, room) if x is None or y is None else ground.row(many, x, y, room, told)
                     if x is None and code and self.tileset(area).interior and self.in_a_passage(area, spots) and (halls := self.halls(area, ())):  # the middle of a temple may be a dead end between its rooms: nobody finds the pearl there
