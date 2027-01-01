@@ -546,6 +546,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A test that taps "Make it" must be ready to be asked once more:** whoever taps while the preview is just changing hears "It has just become more. Look once more", so that nobody agrees to what
+  they haven't seen. On a slow computer at GitHub that was the first tap, `make_it` rightly said that the user had not said yes, the test passed over that answer and waited two minutes for somebody
+  who was never made. It taps again now, as a person does, and no answer of a tool goes unread (`toolset/with_onphone.mjs`). `AURORA_SLOW_BROWSER=14` shows such faults here.
 - **Two places rounded the same price, each its own way:** `make_shop` said 50, 2 and 5 gold, and Play asked for 49, 1 and 4. What two parts of the project tell about the same thing is reckoned in one
   function that both call: `reckoning.sold_for`.
 - **The trial run of a script took a locked door for an open one** (`libraries/gamescripts/enacting.py: as_it_stands`): the lever that opens a storeroom was said to do nothing. What nobody can know is
