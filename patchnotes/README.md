@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 730 | 2027-01-01 | [Sieges with a gate, battering rams and catapults](0730-sieges-with-a-gate-battering-rams-and-catapults.md) |
+| 729 | 2027-01-01 | [Players found their own towns](0729-players-found-their-own-towns.md) |
 | 728 | 2027-01-01 | [The local agent mends its own tools](0728-the-local-agent-mends-its-own-tools.md) |
 | 727 | 2026-12-31 | [After an unpack, every changed file is named](0727-after-an-unpack-every-changed-file-is-named.md) |
 | 726 | 2026-12-31 | [Never is not often, and a fox is no furniture](0726-never-is-not-often-and-a-fox-is-no-furniture.md) |
