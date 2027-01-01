@@ -77,7 +77,7 @@ class Shapes(Drawn):
         self.enterContext(mock.patch.object(maker.shapebox.gamepictures, "opened", lambda name, haks=(): leaves))  # with a page of leaves that is made up
         for name, size in (("shipwreck", (5.6, 12.5, 6.0)), ("garden bed", (1.3, 2.6, 0.62)), ("ivy pillar", (1.1, 1.1, 3.6))):
             low, high = glb.box(maker.made(f"a {name}")[0])
-            self.assertTrue(-0.35 <= low[2] <= 0.08, (name, low))
+            self.assertTrue((-0.95 if name == "shipwreck" else -0.35) <= low[2] <= 0.08, (name, low))  # the bow of the wreck lies deep
             for axis, much in enumerate(size):
                 self.assertTrue(0.7 * much < high[axis] - low[axis] < 1.35 * much, (name, axis, low, high))
 

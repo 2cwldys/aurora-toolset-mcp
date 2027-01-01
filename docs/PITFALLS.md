@@ -923,6 +923,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## Models and pictures
 - **The game's smoke plume alone is nearly invisible.** `tm_pl_smoke_plum` lets three pale clouds a second rise, and from the street nobody sees them. Four of them above each other, within two meters,
   are a column. Look from as far away as a player stands.
+- **A shape with many boards, ribs or rags: run `aurora_mcp/libraries/things/test_loose.py` the same hour.** The shipwreck looked right from afar, and 26 of its pieces touched nothing, the hull itself
+  hung 40 cm over the sand. A picture from the side, close to the ground, shows the second fault; the test shows the first.
 - **Ten of 21 new shapes had loose pieces,** and no picture showed it: a shelter 7 cm under its roof, a noose whose rope ended above it. `test_loose.py` finds them in seconds. Run it before looking at
   pictures. Only what shall lie by itself goes into its `MEANT`.
 - **A covered wagon was a plain cart.** "Covered" ends the name of a thing in "a chest covered with moss", so `maker.CUT` cut the wagon off. A new shape whose name has such a word in it needs an
