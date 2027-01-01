@@ -114,7 +114,7 @@ INDOORS = re.compile(r"\b(?:(?:the|a|its)\s+(?:bar|counter|hearth|fireplace)|at\
 UNDER = re.compile(r"\b(?:tunnels?|passage|sewers?|mines?|dungeons?|tombs?|catacombs?|lairs?|dens?|hideouts?|pits?|caverns?|vaults?|cellars?)\b", re.I)
 LIVES_IN = re.compile(r"\b(?:lair|den|nest|cave|hideout|home|house|hut|cabin|tower)\s+of\s+$", re.I)  # "the lair of an ancient red dragon": he is asked for, too
 BELOW = re.compile(r"(?:\s+of\s+(?:(?:an?|the)\s+)?(?:[\w'’-]+\s+){1,3}?)?\s*\b(?:in|inside|within|below|beneath|under)\s+(?:(?:the|an?|some)\s+)?(?:(?:old|ancient|dark|flooded|abandoned|forgotten|former)\s+){0,2}"
-                   r"(?P<what>sewers?|catacombs?|crypts?|caves?|caverns?|mines?|dungeons?|ice ?caves?|mountains?|hills?|cliffs?)\b(?!\s+(?:of|under|below|beneath)\s+(?:his|her|their|its)\b)", re.I)  # what a hideout or a guild is made of: "the hideout of a thieves' guild in the sewers"
+                   r"(?P<what>sewers?|catacombs?|crypts?|caves?|caverns?|mines?|dungeons?|ice ?caves?|mountains?|hills?|cliffs?|(?:(?<=under the )|(?<=below the )|(?<=beneath the ))(?:city|town|village|streets?))\b(?!\s+(?:of|under|below|beneath)\s+(?:his|her|their|its)\b)", re.I)  # what a hideout or a guild is made of: "the hideout of a thieves' guild in the sewers"
 OF_ANY_KIND = re.compile(r"\b(?:hideouts?|hide-outs?|bases?|headquarters|camps?|dens?|lairs?|guilds?|guild ?halls?|houses?|homes?|temples?|shrines?|markets?|quarters|refuges?|shelters?|laborator(?:y|ies)|prisons?|brewer(?:y|ies)|smith(?:y|ies)|forges?|workshops?|tombs?|librar(?:y|ies)|vaults?)$", re.I)
 FROM = re.compile(r"(?:^|(?<=[.;,!?\n]))\s*(?:and\s+)?(?P<by>(?:an?|the|one)\s+[^,.;!?\n]{2,60}?)\s+(?:leads?|goes|comes?|climbs?)\s+(?:(?:down|up|in|inside|there|here|into it|to it)\s+){0,2}from\s+", re.I)  # "a manhole with a ladder leads down from an alley"
 WEATHER = re.compile(r"\b(?:wind|winds|storms?|rain|thunder|waves?|sea|surf|gulls?|seagulls|birds?|owls?|crows?|ravens?|wol(?:f|ves)|crickets?|frogs?|river|stream|waterfall|night|dark|dawn|dusk|sun|sunny|moon|moonlight|snow|fog|foggy|mist|misty|cloud\w*|evening|morning|noon|day|autumn|winter|summer|spring)\b", re.I)  # what is around a house and not in it
@@ -348,7 +348,7 @@ def told_places(wish, some):
     if event:
         name, words = titled(event["what"]), f"the {event['there']}"
     if low:  # "a camp in a cave" is no camp under the open sky, and a hideout in the sewers is made of what sewers are made of
-        first, words = (first[0], low.end()), f"{words} in the {'mines' if re.match('mountain|hill|cliff', low['what'], re.I) else low['what']}"
+        first, words = (first[0], low.end()), f"{words} in the {'mines' if re.match('mountain|hill|cliff', low['what'], re.I) else 'sewers' if re.match('city|town|village|street', low['what'], re.I) else low['what']}"
     if (flows := flowing(wish, first[1]))[0]:
         first, words = (first[0], flows[1]), words + flows[0]
     main = Site(name, *first, words, outside=bool(event) or (is_open(name) or bool(in_the_land(wish, words, first[1])) or first[0] == first_of(MADE_THERE, wish) and not insides.fitting(name, words, "")) and not low)

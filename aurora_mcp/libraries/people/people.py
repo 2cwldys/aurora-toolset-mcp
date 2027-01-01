@@ -1780,7 +1780,7 @@ def is_family(words):
 
 
 ONE_MORE = rf"(?=(?:an?|one|another|{'|'.join(sorted(NUMBERS, key=len, reverse=True))}|\d+)\s)"
-INTRODUCED = re.compile(r"(?:^|\s*,?\s+and\s+|\s*,\s+)((?:his|her|their|my|our)\s+[a-z]+\s+)?((?:[A-ZÀ-Þ][\w'’-]*\s+){0,2}[A-ZÀ-Þ][\w'’-]+(?:\s+(?:the|of|von|van|de)\s+[\w'’-]+)?)\s*,\s+(?=(?:an?|the|our|my|his|her|their)\s)")
+INTRODUCED = re.compile(r"(?:^|\s*,?\s+and\s+|\s*,\s+)((?:his|her|their|my|our)\s+[a-z]+\s+)?((?:[A-ZÀ-Þ][\w'’-]*\s+){0,2}[A-ZÀ-Þ][\w'’-]+(?:\s+(?:the|of|von|van|de)\s+[\w'’-]+)?)\s*,\s+(?=(?:an?|the|our|my|his|her|their)\s)(?!(?:our|my|his|her|their)\s+(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|many|other)\s)")  # "Borga, her two apprentices": nobody is two of them
 ANYBODY = "|".join((*RACES.values(), r"(?:wo)?m[ae]n|person|figure|fellow|noble|lady|lord|ruler"))  # what may be said of somebody with a title
 
 

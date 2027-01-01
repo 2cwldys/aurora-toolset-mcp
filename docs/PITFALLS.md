@@ -1399,6 +1399,16 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **One word takes the whole wish** (`libraries/seafaring/seaheard.py: SURE`): "a ferry landing" and a rope that runs "across the water" were a wish for a ferry between two ports. Where nobody is
+  taken anywhere, there is only a landing.
+- **A prison cart makes a prison, a forge makes no place, a market under the city makes a city** (`demands.py: NAMES_A_THING`, `rooms.py: KINDS`, `sites.py: BELOW`): the word for a place counts only
+  where it is the place.
+- **A fox is furniture** (`libraries/wishes/asked.py: ALSO`): animals that the game lacks were no somebody, so make_thing was asked for them, and nobody read which animal is the nearest. All of
+  `nearest.ANIMALS` count as somebody now, but not for dinner ("plucks a goose") and not in a story.
+- **The first of two does what only the second does** (`libraries/wishes/cast.py: ONE_DOES`): in "a guard milks a cow and a maid sweeps the floor" the cow swept, too. "Sweeps" is one of them, "sweep"
+  would be both.
+- **Somebody who never sleeps lies in bed** (`libraries/life/deeds.py`, `wanted.py: NOT`): "never" was heard like "often", and after it nobody was heard any more until the next comma. What is never
+  done is no deed, and "and a guard" behind it is somebody who is wanted.
 - **"Into it" is heard as the reward for a flag** (`warwords.py: rests_and_chests`): "each side has a war chest, and each territory brings 30 gold into it" gave 30 gold to whoever takes a flag. After
   a chest was named, "into it" and "out of it" mean the chest.
 - **A shared war chest becomes a chest that stands in the room** (`chestwords.py: BOX`): "each side has a shared war chest" went to the part for storage chests, and the whole war with it. A chest with

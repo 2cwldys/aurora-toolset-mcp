@@ -8,7 +8,8 @@ from demands import MISSING, THERE, WRONG, Demand
 from module_check import load_gff, variables_of
 from pitheard import SENTENCE, WHERE, Files
 
-SURE = re.compile(r"\b(?:players?|passengers?|travell?ers|adventurers|you|people|everybody|ferry|ferries|ferrym[ae]n\b[^.;!?\n]*\b(?:takes?|brings?|carr(?:y|ies)|rows?|ferr(?:y|ies)|sails?|across)|for\s+\d[\d,. ]*\s*gold|(?:port|city|town|harbou?r)\s+to\s+(?:port|city|town|harbou?r)|ships?\s+(?:is|are)\s+for\s+sale)\b", re.I)
+SURE = re.compile(r"\b(?:players?|passengers?|travell?ers|adventurers|you|people|everybody|ferry(?!\s+(?:landing|house|station|docks?|piers?|bells?|signs?|stage)\b)|ferries|ferrym[ae]n\b[^.,;:!?\n]*\b(?:takes?|brings?|carr(?:y|ies)|rows?|ferr(?:y|ies)|sails?|across)|for\s+\d[\d,. ]*\s*gold|(?:port|city|town|harbou?r)\s+to\s+(?:port|city|town|harbou?r)|ships?\s+(?:is|are)\s+for\s+sale)\b", re.I)
+WAITS_FOR = re.compile(r"\b(?:waits?|waiting|looks?|calls?)\s+for\s+(?:the\s+|his\s+|some\s+|more\s+)?(?:passengers|travell?ers|players?|people|customers)\b", re.I)  # "the ferryman waits for travelers": he stands there, and nobody has said where he would take them
 STORY = re.compile(r"\b(?:once|used\s+to|long\s+ago|years\s+ago|tells?|stor(?:y|ies)|legends?|dreams?|remembers?|sank|sunk|drowned|wrecks?|wrecked)\b", re.I)
 ONWARD = re.compile(rf"\s*(?:(?:sometimes|now\s+and\s+then)\s+)?(?:(?:the|a|an|each|every|one)\s+)?(?:{seawords.VOYAGE}|passengers?|pirates?|storms?|players?\s+(?:(?:can|may)\s+)?(?:{seawords.BUYS}|board|sail|travel)|(?:the|their)\s+ships?|it\s+(?:costs|takes|sails)|there\s+are\s+(?:pirates|storms))\b", re.I)
 APART = re.compile(r"(?:[,;:]\s*(?:(?:and|but|where|with)\s+)?|\s(?:and|with|where|but)\s+)", re.I)
@@ -22,7 +23,7 @@ def hears(wish, so_far=()):
         end = next((one.start() for one in SENTENCE.finditer(wish, hit.end())), len(wish))
         first = max((one.end() for one in SENTENCE.finditer(wish, at, hit.start() + 1)), default=at)
         at = hit.end()
-        if not SURE.search(wish[first:end]) or STORY.search(wish[first:end]):
+        if not SURE.search(WAITS_FOR.sub(" ", wish[first:end])) or STORY.search(wish[first:end]):
             continue
         ahead = [*APART.finditer(wish, first, hit.start() + 1)]
         begin = ahead[-1].end() if ahead and not IN_FRONT.fullmatch(wish[first:ahead[-1].end()]) else first

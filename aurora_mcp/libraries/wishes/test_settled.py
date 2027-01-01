@@ -265,6 +265,46 @@ class Settled(unittest.TestCase):
         wish = "A graveyard with a gravedigger who tells you about his lost shovel, an open coffin and two beggars on a fence."
         self.assertEqual((talks(wish), folk(wish)), (["tells you about his lost shovel"], ["a gravedigger", "two beggars"]))
 
+    def test_what_somebody_never_does_is_not_done_and_ends_where_the_list_goes_on(self):
+        """A keeper who never sleeps lay in bed and had the staircase and the chest in his words, and "no longer drinks and a maid" asked for no maid"""
+        doings = lambda wish: [one.words for one in demands.heard(wish) if one.kind == "doing"]
+        for wish, lines, does in (("A tower with an old keeper who never sleeps, a statue and a chest.", ["Keeper: an old keeper who never sleeps"], []),
+                                  ("An inn with a cook who never sits and a guard who sleeps.", ["a cook who never sits", "a guard who sleeps"], ["sleeps"]),
+                                  ("An inn with a guard who no longer drinks and a maid who often sings.", ["a guard who no longer drinks", "a maid who often sings"], ["sings"])):
+            with self.subTest(wish):
+                self.assertEqual((self.lines(wish), doings(wish)), (lines, does))
+
+    def test_an_apprentice_is_nobody_with_the_name_of_the_master(self):
+        """Her two apprentices were both called Borga, and she had no name"""
+        self.assertEqual(self.lines("A smithy with a smith called Borga, her two apprentices and a guard."), ["Borga: a smith", "two apprentices", "a guard"])
+
+    def test_a_prison_cart_is_no_prison_and_a_forge_is_a_place(self):
+        where = lambda wish: [(one.kind, one.words) for one in demands.heard(wish) if one.kind in ("room", "area", "thing")]
+        self.assertEqual(where("A road with a prison cart."), [("area", "A road"), ("thing", "a prison cart")])
+        self.assertEqual(where("A dwarven forge with three anvils.")[:1], [("room", "A dwarven forge")])
+        self.assertEqual(where("A smithy with a forge and an anvil."), [("room", "A smithy"), ("thing", "a forge"), ("thing", "an anvil")])
+
+    def test_what_the_last_one_does_alone_is_done_by_nobody_else(self):
+        """A cow swept the floor, and a goblin who sells rings waited like the troll beside him"""
+        for wish, lines in (("A guard milks a cow and a maid sweeps the floor.", ["A guard milks a cow", "a maid sweeps the floor"]), ("A thief sells rings and a beggar waits.", ["A thief", "a beggar waits"]),
+                            ("A guard and a maid sweep the floor.", ["A guard sweeps the floor", "a maid sweeps the floor"]), ("A cook and a maid sleep.", ["A cook sleeps", "a maid sleeps"])):
+            with self.subTest(wish):
+                self.assertEqual(self.lines(wish), lines)
+
+    def test_an_animal_that_the_game_lacks_is_an_animal(self):
+        """A fox was furniture, and whoever asked never read that the nearest is a dog"""
+        folk = lambda wish: [one.words for one in demands.heard(wish) if one.kind == "person"]
+        for wish, those in (("A farm with a duck pond, two ducks and an owl.", ["two ducks", "an owl"]), ("A fox hides behind a barn.", ["A fox"]), ("A sign warns of crocodiles.", []), ("A woman waits for her son at a gate.", ["A woman"]), ("A guard waits for travelers, and two beggars sleep.", ["A guard", "two beggars"]), ("A bath with two guards and a masseur.", ["two guards", "a masseur"])):
+            with self.subTest(wish):
+                self.assertEqual(folk(wish), those)
+
+    def test_a_market_under_the_city_is_no_city(self):
+        place = next(one for one in demands.heard("A goblin market under the city with two guards.") if one.kind == "area")
+        self.assertIn('rooms="a goblin market in the sewers"', place.how)
+
+    def test_they_guard_the_bridge_and_not_the_river_under_it(self):
+        self.assertEqual(self.lines("A bridge over a river guarded by two trolls."), ["two trolls guard the bridge"])
+
     def test_what_comes_next_in_a_list_is_nothing_of_whoever_stands_before_it(self):
         """A cook was made "with a cellar and a locked chest", his rats stood beside him instead of in the cellar, and a wizard stood on the counter where the cat belongs"""
         for wish, lines in (("An inn with a cook who sells bread, a cellar with two beggars and a statue.", ["a cook", "two beggars stand in the cellar"]),

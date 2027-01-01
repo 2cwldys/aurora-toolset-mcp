@@ -92,12 +92,15 @@ NEXT_SUBJECT = re.compile(r"(?:,|;|\band\b)\s+(?:(?:and|but|while)\s+)?(?P<at>(?
 
 STANDS_THERE = re.compile(r"(?:,\s+(?:and|but|while)|;(?:\s+(?:and|but|while))?|\bwhile)\s+(?:an?|\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|some|several|many)\s+(?!(?:few|couple|pair|first|second|third|fourth|fifth|sixth|last|of)\b)"
                           rf"(?:(?!(?:and|or|who|that|which|them|these|those)\b)[\w'’-]+\s+){{1,4}}?(?:is|are|burns?|(?:(?:that|which)\s+)?{STANDS})\b"
-                          r"|(?:,\s+(?:and|but|while)|;(?:\s+(?:and|but|while))?|\bwhile)\s+(?:the|his|her|their|its)\s+(?!(?:first|second|third|fourth|fifth|sixth|last|next|other)\b)(?:(?!(?:and|or|who|that|which|with|of|one|ones)\b)[\w'’-]+\s+){1,3}?(?:lies?|lie|hangs?|leans?|rests?|(?:is|are)\s+(?:hidden|locked|buried|kept|empty|full|open|broken|closed))\b", re.I)  # "a cat sleeps in the kitchen, and a chest stands in the bedroom": the cat stood there
+                          r"|(?:,\s+(?:and|but|while)|;(?:\s+(?:and|but|while))?|\bwhile)\s+(?:the|his|her|their|its)\s+(?!(?:first|second|third|fourth|fifth|sixth|last|next|other)\b)(?:(?!(?:and|or|who|that|which|with|of|one|ones)\b)[\w'’-]+\s+){1,3}?(?:lies?|lie|hangs?|leans?|rests?|(?:is|are)\s+(?:hidden|locked|buried|kept|empty|full|open|broken|closed))\b"
+                          r"|,\s+(?:and\s+)?an?\s+(?:(?!(?:and|or|who|that|which|with|of)\b)[\w'’-]+\s+){1,2}?(?:runs|leads|warns|points|rises|stretches|winds|flickers|creaks|floats|drifts|reads)\b", re.I)  # "a cat sleeps in the kitchen, and a chest stands in the bedroom": the cat stood there
 
 
 SOME = r"(?:an?|\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|some|several|many)\s+(?!(?:few|couple|pair|of)\b)"
 TELLS_OF = r"\b(?:about|of|for)\s+(?:his|her|their|its|the|\d+)\s+[^,.;:!?\n]*"
-ONE_MORE = (re.compile(rf"{TELLS_OF}(?P<at>,)\s+(?:{SOME}[^,.;:!?\n]*\band\s+|and\s+){SOME}", re.I),  # "tells you about his lost shovel, an open grave and two crows on a fence": the grave is there, and nothing that is told of
+DOES_NOTHING_TO = r"(?:who|that|which)\s+(?:(?:never|always|often|only)\s+)?[a-z]+s"
+ONE_MORE = (re.compile(rf"{DOES_NOTHING_TO}(?P<at>,)\s+{SOME}[^,.;:!?\n]*(?:,\s+{SOME}[^,.;:!?\n]*)*,?\s+and\s+{SOME}", re.I),  # "a keeper who never sleeps, a staircase and a chest": nobody sleeps a staircase
+            re.compile(rf"{TELLS_OF}(?P<at>,)\s+(?:{SOME}[^,.;:!?\n]*\band\s+|and\s+){SOME}", re.I),  # "tells you about his lost shovel, an open grave and two crows on a fence": the grave is there, and nothing that is told of
             re.compile(r"\b(?:his|her|their)\s+(?:(?!and\b)[\w'’-]+\s+){1,3}?(?P<at>and)\s+(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|some|several|many)\s+(?!of\b)[a-z]", re.I))  # "mending his net and three gulls on a pier"
 A_BAND_OF = r"(?:band|audience|group|pack|gang|troupe|choir|company|squad|party|team|family|circle|crowd)"  # "a band of three musicians" are three, and the band is nothing beside them
 ANOTHER_DOES = re.compile(rf"(?:an?|the|his|her|their|its)\s+(?:(?!(?:and|or|who|that|which|with|of|for|at)\b)[\w'’-]+\s+){{1,4}}?(?:{ACTS}(?:e?s)|carries|(?:sit|stand|sleep|wait|work|sing|play|lean|kneel)s)\s+(?!(?:for|at|and|or)\b)[a-z]", re.I)  # "her son Pip carries flour sacks"
@@ -349,7 +352,7 @@ def is_named(words, end, some):
         one.kind == "person" and one.many == 1 and set(said) <= set(re.findall(r"[^\W_][\w'’-]*", one.words)) for one in some)
 
 
-NAMES_A_THING = re.compile(r"\s+(?:lamps?|lights?|lanterns?|signs?|troughs?|barrels?|jugs?|buckets?|pumps?|tanks?|wheels?|mills?|lil(?:y|ies)|bottles?|skins?|jars?|butts?|urchins?|musicians?|vendors?|sellers?|traders?|preachers?|performers?|artists?|cleaners?|sweepers?|dogs?|cats?|kids?|children)\b", re.I)  # "a street lamp" and "a tavern sign" ask for no street and no tavern
+NAMES_A_THING = re.compile(r"\s+(?:lamps?|lights?|lanterns?|signs?|troughs?|barrels?|jugs?|buckets?|pumps?|tanks?|wheels?|mills?|carts?|wagons?|wardens?|guards?|lil(?:y|ies)|bottles?|skins?|jars?|butts?|urchins?|musicians?|vendors?|sellers?|traders?|preachers?|performers?|artists?|cleaners?|sweepers?|dogs?|cats?|kids?|children)\b", re.I)  # "a street lamp" and "a tavern sign" ask for no street and no tavern
 WHERE_NOW = re.compile(r"(?:outside|inside|front of (?:the|his|her|their|its|it)(?: [\w'’-]+)?)", re.I)  # "Outside, in the market square, a crier ..", "In front of the courthouse lies the market square"
 
 

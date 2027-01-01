@@ -261,6 +261,8 @@ def hears(wish, so_far=()):
         for hit in verbs_until(wish, one.end, till):
             if any(other.start <= hit.start() < other.end for other in so_far if other.kind == "quest"):
                 continue  # "begs the player to find her son" is the quest, and nothing that she does besides
+            if re.search(r"\b(?:never|no\s+longer|cannot|can't|doesn't|don't|won't)\s+$", wish[:hit.start()], re.I):
+                continue  # "an old keeper who never sleeps" lay in his bed
             if of_others(one, hit.start()):
                 continue  # "the teacher speaks to six pupils who sit at desks": it is they who sit
             if re.search(r"\b(?:on|in|at|under|behind|beside|before)\s+which\s+(?:an?|the|two|three|his|her|their)\s[^,.;:!?\n]*$", wish[one.end:hit.start()], re.I):
@@ -311,7 +313,7 @@ def hears(wish, so_far=()):
                 continue
             if of_others(one, at):  # "villagers listen to a bard who plays the lute"
                 continue
-            if (hit.start() > one.end or wish[one.end:at].strip()) and not re.search(r"(?:[,;:]|\b(?:and|who|that|then|while|he|she|\w+ly|also|always|often|never))\s*$", wish[:at]) or any(it.start <= at < it.end for it in out) or any(other.start <= at < other.end for other in so_far if other.kind not in ("thing", "looks", "doing", "talk")):
+            if (hit.start() > one.end or wish[one.end:at].strip()) and not re.search(r"(?:[,;:]|\b(?:and|who|that|then|while|he|she|\w+ly|also|always|often))\s*$", wish[:at]) or any(it.start <= at < it.end for it in out) or any(other.start <= at < other.end for other in so_far if other.kind not in ("thing", "looks", "doing", "talk")):
                 continue
             stop = re.search(r"[.;:!?\n]|,|\s+(?:and|but|while|who|when|until)\b|$", dialogs.quiet(wish)[at:till]).start() + at
             if as_made(wish[at:stop]):
