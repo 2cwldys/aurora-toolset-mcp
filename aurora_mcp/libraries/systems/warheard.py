@@ -25,9 +25,10 @@ def hears(wish, so_far=()):
             continue
         while (more := SENTENCE.match(wish, end + len(re.match(r"[.!?;]*", wish[end:])[0]))) and ONWARD.match(wish, more.end()):
             end = next((one.start() for one in SENTENCE.finditer(wish, more.end())), len(wish))
-        words = wish[hit.start():end].rstrip(" ,.;!\n")
+        begin = next((one.start() for one in warwords.BEFORE.finditer(wish, begin, end) if one.start() <= hit.start() < one.end()), hit.start())  # with the names of the two before it, or a lion and a wolf came into the fort
+        words = wish[begin:end].rstrip(" ,.;!\n")
         said = " ".join(words.replace('"', "'").split())
-        out.append(Demand(words, "rule", 1, "", hit.start(), how=f'make_system(what="{said}")'))
+        out.append(Demand(words, "rule", 1, "", begin, how=f'make_system(what="{said}")'))
         at = max(at, end)
     return out
 

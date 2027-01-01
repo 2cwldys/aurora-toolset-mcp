@@ -73,6 +73,17 @@ EVERY = r"\b(?:an|per|every|each|a)\s+(?:hour|minute)\b|\bevery\s+(?P<n>\d+|two|
 OF_IT = re.compile(rf"\b(?:{TRUCE}|{CHEST}|{pitwords.TIME}|(?:an?|per|each|every|once\s+a|one)\s+days?|daily|either|both|each|every|everybody|everyone|anybody|nobody|any|one|them|offers?|agrees?|asks?|call(?:s|ed)?|up|have|own|into|out|shared?|common|away|remove|no|not|without"
                    r"|never|territor(?:y|ies)|members?|fighters?|most|least|sides?|draws?|pays?|puts?|goes|go|gold|when|while|war)\b", re.I)
 PART = re.compile(r"\s*;\s*|[.!]\s+|[.!]$|\s*,(?!\d)\s*(?:(?:and|but|then)\s+)*|\s+where\s+|\s+(?:and|but)\s+", re.I)
+# "the Lions and the Wolves fight a war over the fort", "the Lions wage war against the Wolves": the two stand before the war
+_ONE = r"(?<![\w'’-])(?:the\s+)?(?!(?:the|two|both|players?|sides?|in|on|at|by|here|there|where|now|and|for|over|of)\b)[\w'’-]+(?:\s+(?!(?:the|and|over|for|in|on|with|who|where|now|both|against|fights?|fighting|wages?|waging|leads?|are|is|battle)\b)[\w'’-]+){0,3}"
+BEFORE = re.compile(rf"(?P<a>{_ONE})\s+and\s+(?P<b>{_ONE})\s+(?:(?:now|both)\s+)?(?:fight|are\s+(?:fighting|at|in)|wage|are\s+waging|lead|battle\s+in)\s+(?:an?\s+)?{WAR}\b(?:\s+(?:with|against)\s+each\s+other)?"
+                    rf"|(?P<c>{_ONE})\s+(?:fights?|(?:are|is)\s+(?:fighting|at|in)|wages?|(?:are|is)\s+waging|leads?)\s+(?:an?\s+)?{WAR}\s+(?:with|against|on)\s+(?!each\b)(?P<d>{SIDE})", re.I)
+
+
+def between(words):
+    """The same with the two behind the word: "a war between the Lions and the Wolves over the fort\""""
+    return BEFORE.sub(lambda hit: f"a war between {hit['a'] or hit['c']} and {hit['b'] or hit['d']}", words)
+
+
 FILLER = re.compile(rf"\b(?:{WAR}|{LAND}|{SIDES}|{HERALD}|please|make|build|add|create|set\s+up|put|start|begin|i\s+want|we\s+need|there\s+(?:is|are)|an?|the|with|where|in\s+which|who|whoever|which|and|for|of|is|are|it|its|that|this|now|new|also|too|can|may|must|has|have|had|to|be|become|becomes|in|at|on|over|about"
                     r"|players?|they|each|one|them|other|fights?|fighting|battle|between|against|only|instead|here|flags?|taking|takes?|taken|hold|holds|holding|held|stands?|beside|near|gets?|gives?|brings?|costs?|needs?|lasts?|long|time|some|all|areas?|places?|lands?|called|named|if|or|by|from|belongs?|control)\b|[^\w]", re.I)
 
@@ -135,7 +146,7 @@ def rests_and_chests(part, rule):
 def read(words, old=None, areas=()):
     """-> (Rule, Order). old: the war that is there, and only what is said about it changes. areas: the titles of all"""
     areas = [*areas]
-    rule, said = (old or Rule())._asdict(), " ".join(words.split())
+    rule, said = (old or Rule())._asdict(), between(" ".join(words.split()))
     lands, without, lost, herald, stands, many = [], [], [], "", "", 0
     if hit := re.match(r"\s*In\s+([^:]{1,60}):\s*", said):
         if there := titles_in(hit[1], areas):

@@ -1404,6 +1404,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"The Lions and the Wolves fight a war over the fort" put a lion and a wolf into the fort** (`systems/warwords.py: BEFORE`): the names of two sides were only read behind "between". They can stand
+  before the war now, and `hears` takes them with it.
 - **A wish with a war whose second sentence is "Captain Rolf is the herald" left that sentence over** (`systems/warheard.py`): the sentences that go on about a war were known by one word before "is
   the herald", so "Rolf is the herald" belonged to it and a name of two words did not. Up to three words count now.
 - **One word takes the whole wish** (`libraries/seafaring/seaheard.py: SURE`): "a ferry landing" and a rope that runs "across the water" were a wish for a ferry between two ports. Where nobody is

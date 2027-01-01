@@ -74,12 +74,22 @@ class Words(unittest.TestCase):
                 rule, order = warwords.read(words, old, AREAS)
                 self.assertEqual((rule, {name: value for name, value in order._asdict().items() if value}), (old._replace(**changes), more))
 
+    def test_the_two_sides_can_stand_before_the_war(self):
+        """A lion and a wolf were put into the fort for them"""
+        for words in ("The Lions and the Wolves fight a war over the Old Mill", "here the Lions and the Wolves are at war over the Old Mill", "the Lions wage war against the Wolves over the Old Mill",
+                      "the Lions and the Wolves are fighting a war with each other over the Old Mill"):
+            with self.subTest(words):
+                rule, order = warwords.read(words, None, AREAS)
+                self.assertEqual((rule.side1, rule.side2, order.lands, order.lost), ("the Lions", "the Wolves", ("Old Mill",), ()))
+
     def test_it_is_heard_in_a_whole_wish(self):
         whole = "two sides fight over the territories. Each side has a shared war chest. Either side can offer a cease-fire of 20 minutes"
         for wish, words in ((f"A meadow where {whole}. A well.", [whole]), ("A meadow with a ruined mill. Two sides fight over this territory. Whoever takes it gets 50 gold. A well in the middle.", ["Two sides fight over this territory. Whoever takes it gets 50 gold"]),
                             ("a territory war between the Legion and the Horde over every area", ["a territory war between the Legion and the Horde over every area"[2:]]),
                             ("a village after the war between two kingdoms", []), ("a veteran who tells of the war over the Bridge", []), ("two knights who fight each other", []), ("an orc camp that is at war with the village", []),
-                            ("wolves defend their territory", [])):
+                            ("wolves defend their territory", []), ("the king and the duke fight a war over the crown", []),
+                            ("A fort. In the valley the Lions and the Wolves fight a war over the fort, with a gate that has to be broken. A well.", ["the Lions and the Wolves fight a war over the fort, with a gate that has to be broken"]),
+                            ("the Red Hand wage a war against the Blue Moon over the mill, players take the flags", ["the Red Hand wage a war against the Blue Moon over the mill, players take the flags"])):
             with self.subTest(wish):
                 self.assertEqual([one.words for one in warheard.hears(wish)], words)
 
