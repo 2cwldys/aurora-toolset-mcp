@@ -221,8 +221,8 @@ If your local agent is open at the same time, both use one model, so your graphi
 ## It mends its own tools
 A call failed, and the fault is in the tools and not in your wish? Write `/mend`, or *"fix that in the MCP"*. The program leads through it, and the model only ever writes one function anew:
 1. **Played again:** the call that failed is played on paper, in a copy of the project on a branch of its own. If it works there, nothing is changed.
-2. **Looked for:** the model reads the message and the few functions that the fault went through, and gives back one of them, mended.
-3. **Checked:** the call is played once more. Then come the tests of everybody who uses that function. Is one red that was green before, all is taken back and it tries again, three times at most.
+2. **Looked for:** the model reads the message, the line where it broke off with the values there, and the few functions that the fault went through, and gives back one of them, mended.
+3. **Checked:** the call is played once more. Then come the tests of those who use that function, five files at most: the rest is named to you. Is one red that was green before, all is taken back and it tries again, three times at most.
 4. **Shown to you:** you see the lines that changed, and are asked whether they shall become a commit. Nothing is ever pushed, and your server stays as it is until you merge the branch.
 
 - **The call becomes a test,** so the same fault can't come back unseen. Its words stand in there, and whoever gets the commit can read them.

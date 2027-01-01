@@ -79,7 +79,7 @@ class Project(unittest.TestCase):
 class Mends(Project):
     def test_it_mends_shows_and_commits_only_after_the_yes(self):
         self.assertTrue(self.one.mend(FAULT, self.model(RIGHT)))
-        self.assertRegex(self.read[0], r"(?s)greet\(who='Borga'\).*list index out of range.*FUNCTION first:.*FUNCTION greet:")
+        self.assertRegex(self.read[0], r"(?s)greet\(who='Borga'\).*THE ERROR: IndexError: list index out of range\nin first, at the line: return who\.split\(.{3}\)\[1\]\n  who was 'Borga'.*FUNCTION first:.*FUNCTION greet:")
         self.assertEqual(self.text(self.root), TOOLS)  # what runs at the moment stays as it is
         shown = self.one.shown()
         for words in ("+    words = who.split", "A single word has no second one", '+  "tool": "greet"', "Nothing is pushed"):
@@ -111,7 +111,7 @@ class Mends(Project):
     def test_from_the_command_line_with_the_model_of_this_computer(self):
         import agent
         seen = []
-        with mock.patch.object(agent, "ready", lambda name: contextlib.nullcontext(SimpleNamespace(name=name, ask=lambda path, data: {"message": {"content": RIGHT}}))), \
+        with mock.patch.object(agent, "ready", lambda name: contextlib.nullcontext(SimpleNamespace(can_think=False, question=lambda *_, **__: {}, ask=lambda *_: {"message": {"content": RIGHT}}))), \
                 mock.patch.object(mending.Mending.__init__, "__defaults__", (self.root, seen.append)), mock.patch.object(sys, "argv", ["mending.py", "mend", "greet", "{'who': 'Borga'}", "--name", "borga-alone"]), \
                 contextlib.redirect_stdout(io.StringIO()) as said:
             self.assertEqual(mending.main(), 0)
@@ -140,7 +140,13 @@ class InTheChat(Project):
 
         class Model:
             name = "made-up"
-            ask = staticmethod(lambda path, data: {"message": {"content": left.pop(0)}})
+            can_think = True
+            question = staticmethod(lambda messages, tools, **options: {"messages": messages, "think": True, **options})
+
+            @staticmethod
+            def ask(path, data, timeout):
+                self.assertEqual((data["think"], data["stream"]), (False, False))
+                return {"message": {"content": left.pop(0)}}
 
         async def confirm(question):
             asked.append(question)

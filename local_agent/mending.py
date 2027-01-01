@@ -30,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 SERVER = "aurora_mcp"
 KEPT = "local_agent/kept/mended.json"
-ROUNDS, PIECES, LONG = 3, 3, 9000  # how often it may try, functions that it sees at once, characters of them
+ROUNDS, PIECES, LONG, TESTS = 3, 3, 9000, 5  # how often it may try, functions that it sees at once, characters of them, files of tests that it runs
 # who says what may be touched, who waits for a yes, who stops, and who plays on paper: a model that could change these could call anything mended
 FENCED = re.compile(r"(?:^|/)(?:allowed|held|hold|turns|paper|rehearsal|byfiles|slips|kept|trials?|update_original|online|test_\w+|conftest)\.py$|/kept/")
 RISKY = {"remove", "unlink", "rmtree", "rmdir", "rename", "replace_file", "system", "popen", "Popen", "subprocess", "socket", "urllib", "requests", "urlopen", "eval", "exec", "compile", "__import__", "importlib", "ctypes",
@@ -64,6 +64,7 @@ class Played(NamedTuple):
     fine: bool
     said: str
     places: list  # [[file, function]], where it was raised at the end
+    where: str = ""  # the kind of error, its line and the values there: "StopIteration" has no message of its own, and the 9B guessed at another line
 
 
 PLAYS = r'''
@@ -71,16 +72,29 @@ import json, re, sys
 sys.path[:0] = [sys.argv[1]]
 given = json.loads(sys.argv[2])
 import paper, slips
-fine, said, places = True, "", []
+fine, said, places, where = True, "", [], ""
+
+def line_of(err):
+    """The innermost line of ours, and what its names stood for"""
+    import linecache, pathlib
+    trace, out = err.__traceback__, ""
+    while trace:
+        code = trace.tb_frame.f_code
+        if pathlib.Path(code.co_filename).is_relative_to(slips.HERE):
+            line = linecache.getline(code.co_filename, trace.tb_lineno).strip()
+            its = {name: repr(value)[:120] for name, value in trace.tb_frame.f_locals.items() if re.search(rf"\b{re.escape(name)}\b", line) and not callable(value) and name != "self"}
+            out = f"{type(err).__name__}{f': {err}' if str(err) else ''}\nin {code.co_name}, at the line: {line[:600]}\n" + "\n".join(f"  {name} was {value}" for name, value in its.items())
+        trace = trace.tb_next
+    return out.strip()
 with paper.opened(None, given["module"] or None) as module:
     try:
         said = "\n".join(one for one in module.call(given["tool"], **given["given"]) if isinstance(one, str))
     except Exception as err:
         fine, said = False, str(err)
         while err:
-            places = slips.places(err) or places
+            places, where = slips.places(err) or places, line_of(err) or where
             err = err.__cause__
-        places = [one for one in places if one[1] not in ("tool.<locals>.run", "tool.run", "run", "do")]
+        places = [one for one in places if not re.search(r"(?:^|[.])(?:run|do)$", one[1])]  # what every call goes through
 if fine and given["wanted"] and not re.search(given["wanted"], said, re.S):
     fine = False
 if not fine and not places:
@@ -88,7 +102,7 @@ if not fine and not places:
     from aurora_mcp import mcp
     one = inspect.unwrap(mcp._tool_manager.get_tool(given["tool"]).fn)
     places = [[pathlib.Path(inspect.getsourcefile(one)).resolve().relative_to(slips.HERE).as_posix(), one.__qualname__]]
-print("\nPLAYED" + json.dumps({"fine": fine, "said": said, "places": places}))
+print("\nPLAYED" + json.dumps({"fine": fine, "said": said, "places": places, "where": where}))
 '''
 
 
@@ -154,7 +168,7 @@ def asked(fault, was, some, tried):
     wish = f"The answer has to match this pattern: {fault.wanted}" if fault.wanted else "The call has to go through, and do what its words ask for."
     return "\n\n".join([
         "You mend a fault in a Python program. A call of one of its tools fails. Write ONE of the functions below anew, so that the call works and everything else goes on as before.",
-        f"THE CALL: {fault.tool}({', '.join(f'{key}={value!r}' for key, value in fault.given.items())})\nWHAT CAME OF IT: {was.said.strip()[:1500]}\nWHAT IS WANTED: {wish}",
+        f"THE CALL: {fault.tool}({', '.join(f'{key}={value!r}' for key, value in fault.given.items())})\nWHAT CAME OF IT: {was.said.strip()[:1500]}{f'{chr(10)}THE ERROR: {was.where}' if was.where else ''}\nWHAT IS WANTED: {wish}",
         *[f"FILE {one.file}, FUNCTION {one.name}:\n```python\n{one.text}\n```" for one in some],
         *[f"YOU TRIED THIS ALREADY, AND IT WAS NOT RIGHT:\n{one[:1800]}" for one in tried[-1:]],
         "RULES: change as little as you can. Keep the name of the function and its arguments. Mend the kind of fault and not only these very words. Delete no files, start no programs, read nothing from the internet.\n"
@@ -254,7 +268,7 @@ class Mending:
     def red(self, file):
         """What went wrong in the tests of who knows this file, and was right before"""
         out = []
-        for path in tests_of(self.copy, file):
+        for path in tests_of(self.copy, file)[:TESTS]:
             self.say(f"  tests: {path.name}")
             fine, said = turned([path], self.copy)
             if fine:
@@ -292,7 +306,7 @@ class Mending:
                 tried.append(str(err))
                 continue
             now = played(self.copy, fault)
-            trouble = [f"The call still fails:\n{now.said.strip()[:900]}"] if not now.fine else self.red(piece.file)
+            trouble = [f"The call still fails:\n{now.said.strip()[:900]}\n{now.where}".rstrip()] if not now.fine else self.red(piece.file)
             if not trouble:
                 self.keep(fault, was.said.strip().split("\n")[0][:200])
                 self.note(state="mended", why=why, file=piece.file, function=piece.name, now=now.said[:1500])
@@ -324,13 +338,18 @@ class Mending:
         """The lines that are others now, without the test"""
         return git(self.copy, "diff", "-U1", "--", f"{SERVER}/{self.state()['file']}").split("\n@@", 1)[-1].partition("\n")[2].rstrip()
 
+    def unasked(self, file):
+        """The harness runs all tests, and takes its time for it"""
+        more = len(tests_of(self.copy, file)) - TESTS
+        return f" {more} more files know it: runtime\\python.exe workflow_harness\\harness.py check, there, runs all." if more > 0 else ""
+
     def shown(self):
         """What changed, and the commit that is offered"""
         now = self.state()
         if now["state"] != "mended":
             return f"{self.name}: {dict(works='the call works already', left='not mended, see report.md', open='not finished').get(now['state'], now['state'])}"
         git(self.copy, "add", "--intent-to-add", "--", KEPT) if not now["fault"]["module"] else None
-        return (f"{self.name} is mended: {now['why']}\n\n{git(self.copy, 'diff')}\nAll tests of it are green. The words of the call stand in the test and can be read by whoever gets the commit.\n"
+        return (f"{self.name} is mended: {now['why']}\n\n{git(self.copy, 'diff')}\nThe call works, and the tests are green: {', '.join(path.name for path in tests_of(self.copy, now['file'])[:TESTS])}.{self.unasked(now['file'])} The words of the call stand in the test and can be read by whoever gets the commit.\n"
                 f"Offered: a commit on the branch {self.branch}, with this text:\n\n{self.message()}\nAfter the user's yes: mending.py take {self.name}. Nothing is pushed, and your server stays as it is until you merge the branch.")
 
     def take(self):
@@ -371,7 +390,7 @@ async def in_chat(agent, screen, model, root=ROOT):
                 one.drop()
             return
         now = one.state()
-        screen.answer(f"{now['why']}\n\nI changed {now['function']} in {now['file']}. The call works there now, and the tests of all who use that are green:\n\n{one.changes()}")
+        screen.answer(f"{now['why']}\n\nI changed {now['function']} in {now['file']}. The call works there now, and the tests of those who use it are green:\n\n{one.changes()}")
         if await agent.confirm(f"Shall I make a commit of it, on the branch {one.branch}? The words of the call stand in its test. Nothing is pushed."):
             screen.note(one.take() + " Your server has it after you merged that branch and started it anew.")
         else:
@@ -385,7 +404,8 @@ async def in_chat(agent, screen, model, root=ROOT):
 def asks_of(model):
     """A model as a function: what it is asked -> what it says"""
     def asks(text):
-        return model.ask("/api/chat", {"model": model.name, "messages": [{"role": "user", "content": text}], "stream": False, "options": {"temperature": 0.2, "num_ctx": 16384}})["message"]["content"]
+        # as the chat asks it, or it would be loaded anew. Without thinking: the 9B thought for minutes about three lines, and a function is never longer than so many tokens
+        return model.ask("/api/chat", {**model.question([{"role": "user", "content": text}], [], temperature=0.2, num_predict=3000), "stream": False, **({"think": False} if model.can_think else {})}, 600)["message"]["content"]
     return asks
 
 
