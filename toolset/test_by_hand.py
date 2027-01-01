@@ -2219,8 +2219,9 @@ class ByHand(unittest.TestCase):
         self.assertGreater(saw["+"][2], 1.03, saw)  # how far one comes depends on how many pictures a computer draws while the key is down
         self.assertLess(saw["-"][2], 0.97, saw)
         self.assertGreater(abs(saw["e"][0]) + abs(saw["e"][1]), 5, saw)
-        self.assertNotEqual(saw["PageUp"][1], 0)
-        self.assertEqual((saw["ctrl"], saw["typed"]), ([0, 0, 1], [0, 0, 1]))  # a letter in the search is a letter
+        self.assertGreater(saw["PageUp"][3], 1.02, saw)  # from higher up the ground takes more of the picture. The middle of all signs hardly moves, for those in front go down and those behind go up
+        self.assertLess(saw["PageDown"][3], 0.98, saw)
+        self.assertEqual((saw["ctrl"], saw["typed"]), ([0, 0, 1, 1], [0, 0, 1, 1]))  # a letter in the search is a letter
         with self.subTest("only the picture, and all around it comes back as it was"):
             self.assertEqual((saw["all"][:5], saw["all"][6]), ([True] * 5, "search"))
             self.assertEqual((saw["roomy"][:5], saw["roomy"][5:]), ([False] * 5, [1280, "view"]))  # the list with the caret is gone, so the keys are at the picture
