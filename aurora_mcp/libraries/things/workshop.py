@@ -219,7 +219,7 @@ def lines(words):
     except ValueError:
         return []
     its = those[-1]
-    noun, bare = text.split()[-1].lower(), not re.match(rf"(?:{demands.FIRST}|{demands.NUMBER.pattern})\s", text, re.I)
+    noun, bare = text.split()[-1].lower(), ":" not in text and not re.match(rf"(?:{demands.FIRST}|{demands.NUMBER.pattern})\s", text, re.I)  # "Red Swords: two red swords" begins with a name
     several = "2 " if bare and furniture.one_of(noun) != noun and its.shape not in ("water lilies", "drying nets", *maker.recipes.hovering.WORDS) else ""  # who says "amphoras" sees more than one
     return [] if any(part.unused.strip() for part in those) else [f"{several}{words}"]
 
