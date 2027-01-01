@@ -13,8 +13,10 @@ import gamepictures  # noqa: E402
 import glb  # noqa: E402
 import greens  # noqa: E402
 import maker  # noqa: E402
+import paintbox  # noqa: E402
 import paper  # noqa: E402
 import test_smallgame  # noqa: E402
+from PIL import Image  # noqa: E402
 from test_guests import hall  # noqa: E402
 
 
@@ -41,6 +43,7 @@ class Grown(base.WithToolset):
                 maker.understood(words)
 
     def test_words_become_plants_of_their_kind(self):
+        self.enterContext(mock.patch.object(paintbox, "opened", return_value=Image.new("RGBA", (8, 8), (120, 110, 90, 255))))  # GitHub has none of the game's
         for words, shape in (("a palm tree", "palm tree"), ("two palms", "palm tree"), ("a date palm 6 m high", "palm tree"), ("a cactus", "cactus"), ("cacti", "cactus"), ("a rose bush with red flowers", "bush"), ("berry bushes", "bush"),
                              ("a fern", "fern"), ("reeds", "reeds"), ("cattails", "reeds"), ("tall dry grass", "tall grass"), ("grass tufts", "tall grass"), ("ripe wheat", "wheat"), ("blue flowers", "flowers"), ("a flower bed", "flowers"), ("bamboo", "bamboo"),
                              ("a reed basket", "basket"), ("a hedge with white flowers", "hedge"), ("a rose arch", "flower arch"), ("a bamboo chair", "chair")):
