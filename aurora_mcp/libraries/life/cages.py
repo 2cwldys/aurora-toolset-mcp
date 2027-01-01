@@ -2,6 +2,7 @@
 whoever is caught, all of them pieces that every player has. So the closed one makes way for these as soon as somebody shall be inside."""
 import itertools
 import math
+import re
 
 from nwn import gff
 
@@ -62,6 +63,27 @@ def place_in(goals, things, people, floor, doorways):
                     return round(p, 2), round(q, 2), (thing.turn + 180) % 360, cage(x, y)
             break
     return None
+
+
+FOLD = re.compile(r"(?:\b|(?<=pig)|(?<=sheep))(?:pens?|st(?:y|ies)|folds?|paddocks?|corrals?|enclosures?)$", re.I)  # rails around a piece of ground: who is "in" it stands on that ground
+HOLDS = re.compile(rf"{FOLD.pattern}|\bcages?$", re.I)  # a goat in one of these is there, whether it stands or not
+OFF_THE_RAILS = 0.55
+
+
+def in_fold(thing, people, floor, n, beast):
+    """-> (x, y, turn) within the rails of a pen, or None if none has room. Each keeps away from the others and as near as that allows to the middle. Four sheep "in the pen" stood around it"""
+    a_far, b_far = (side / 2 - (0.9 if beast and side > 3 else OFF_THE_RAILS) for side in (thing.piece.wide, thing.piece.deep))  # a sheep is long, and its head was outside
+    if min(a_far, b_far) < 0.2:
+        return None
+    spots = []
+    for a in range(-int(a_far / 0.2), int(a_far / 0.2) + 1):
+        for b in range(-int(b_far / 0.2), int(b_far / 0.2) + 1):
+            x, y = (v + w for v, w in zip((thing.x, thing.y), turned(a * 0.2, b * 0.2, thing.turn)))
+            if (math.floor(x / STEP), math.floor(y / STEP)) in floor:
+                spots.append((min([1.5, *(math.dist((x, y), one[:2]) for one in people)]), -math.hypot(a, b), round(x, 2), round(y, 2)))
+    if not spots or (best := max(spots))[0] < APART:
+        return None
+    return best[2], best[3], (thing.turn + 180 + (137 * n if beast else 0)) % 360
 
 
 def piece(code, x, y, z, turn, haks, name):

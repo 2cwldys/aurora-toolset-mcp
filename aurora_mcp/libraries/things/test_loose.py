@@ -26,6 +26,7 @@ MEANT = {"reeds": "each stalk comes out of the ground", "bamboo": "each stalk co
          "apple tree": "apples among the leaves, which are no bodies",
          "piano": "a bench before its keys", "grand piano": "a bench before its keys", "organ": "a bench before its keys",
          "bag of chestnuts": "some fell out", "mittens": "a pair", "roasting spit": "a fire with stones around it",
+         "chicken coop": "straw on the ground", "pen": "straw on the ground", "loom": "a bench before it",
          "open gate": "two halves, and the way through between them"}
 
 

@@ -38,7 +38,7 @@ FILL = r"\b(hey|hi|please|can|could|would|you|we|us|me|my|i|i'd|i'll|want|wants|
        r"color(ed)?|colou?red|painted|carved|engraved|etched|embossed|inlaid|decorated|decorations?|covered|trimmed|around|about|by|one|pair|set|x|m|meters?|metres?|high|tall|wide|long|deep|" \
        r"thick|height|width|size|sized|standing|lying|sitting|ground|wall|room|module|area|game|neverwinter|nights|nwn|placed?|where|people|player|players|someone|something|not|no|without|" \
        r"simple|plain|hollow|empty|closed|normal|regular|standard|usual|medieval|fantasy|old|look|both|two|three|four|five|six|only|does|do|when|if|into|onto|up|down|off|but|too|more|less|than|bit|little)\b"
-CUT = re.compile(r"\s*(?:[,;:!?]|\.(?!\d)|\b(?:with|having|has|have|whose|made (?:of|from|out of)|out of|of|in|covered|decorated|trimmed|inlaid|studded with|bound in|plus|but|and|"
+CUT = re.compile(r"\s*(?:[,;:!?]|\.(?!\d)|\b(?:with|having|has|have|whose|made (?:of|from|out of)|out of|of|in|covered(?! (?:wagon|cart)s?\b)|decorated|trimmed|inlaid|studded with|bound in|plus|but|and|"
                  r"is|are|it'?s|its|gonna be|going to be|will be|should be|on (?:the|its|it|all|every|each|top)|from|for)\b)\s*")
 # what follows says where it is, and names another thing: "a net hanging from a post" became a post, "a crate near the dock" a platform
 PLACED = re.compile(r"\b(?:near|before(?= (?:an?|the) )|at (?:the|an?)|next to|beside|besides|close to|in front of|behind|hung from|(?:hanging|dangling) (?:from|over|on)|(?:tied|moored|nailed) to|leaning (?:on|against)|(?:under|beneath|below|in the shade of)(?= (?:an?|the|some|two|three) (?:[a-z]+ ){0,2}(?:trees?|oaks?|willows?|birch(?:es)?|firs?|pines?|spruces?|elms?|hedges?)\b))\b")
@@ -183,7 +183,7 @@ def understood(text, material="", pattern="", trim="", says=""):
 ITS_GOODS = re.compile(r"\b(?P<goods>flour|grain|corn|wheat|barley|potato|onion|coal|salt|sugar|spice|sand)\s+(?P<bag>sacks?|bags?)\b|\b(?P<drink>beer|ale|wine|mead|cider|rum|brandy|water|oil|apple|fish|herring|tar|gunpowder)\s+(?P<cask>barrels?|casks?|kegs?)\b", re.I)  # "flour sacks" are sacks of flour
 HOLDS = re.compile(r"\b(?P<it>barrels?|kegs?|casks?|sacks?|crates?) (?P<what>(?:full )?of (?:(?:dark|pale|strong|old|cheap|good|fine|sweet|red|white|spiced|fresh|salted) )?(?:beer|ale|mead|wine|cider|rum|whisk(?:e)?y|brandy|grog|milk|honey|oil|vinegar|water|flour|grain|wheat|"
                    r"barley|oats|corn|salt|sugar|potatoes|turnips|carrots|onions|cabbages|apples|pears|fish|herrings?|gunpowder|powder|pitch|tar|nails))\b", re.I)  # of what is in it, and not of what it is made
-HAY = re.compile(r"\b(?:(?:hay|straw) ?(?P<one>carts?|wagons?)|(?P<two>carts?|wagons?) (?:(?:full |loaded |laden )?(?:of|with)|(?:that )?carr(?:ies|ying)) (?:some )?(?:hay|straw))\b", re.I)
+HAY = re.compile(r"\b(?:(?:hay|straw) ?(?P<one>carts?|wagons?)|(?P<two>carts?|wagons?|(?:wheel)?barrows?) (?:(?:full |loaded |laden )?(?:of|with)|(?:that )?carr(?:ies|ying)) (?:some )?(?:hay|straw))\b", re.I)
 
 KRAKEN = r"(?:octopus|octopod|squid|kraken|cuttlefish)"
 DROWNED = [(re.compile(rf"\b(?:{said})(?![\w'’-])", re.I), name) for said, name in (  # the longer ways to say it. None of them has the name itself in it
@@ -229,7 +229,7 @@ def heard(text, material="", pattern="", trim="", says=""):
     if hit := HAY.search(str(text)):  # it was made of hay, wheels and all
         its = hit["one"] or hit["two"]
         wish = heard(f"{text[:hit.start()]}{its}{text[hit.end():]}", material, pattern, trim, says)
-        return wish._replace(goods="hay", called=f"hay {furniture.one_of(its.lower())}") if wish.shape == "cart" else wish
+        return wish._replace(goods="hay", called=f"hay {furniture.one_of(its.lower())}") if wish.shape in ("cart", "wheelbarrow") else wish
     text = NETS.sub(r"\g<first>fishing nets", text)
     for said, name in DROWNED:  # "with the head of an octopus" was a trimming, and "on poles" what counts
         if (hit := said.search(str(text))) and is_first(str(text)[:hit.start()]):

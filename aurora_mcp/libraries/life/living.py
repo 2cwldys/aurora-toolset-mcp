@@ -938,7 +938,7 @@ def heard(lines, name, files, home, others, together=None):
         rest, does, reacts = read(line, [*known_in(files, home), *before, *(word for k, other in enumerate(split) if k != n and not for_players(other) for word in spoken_of(other))], [title for its, title in titles(files).items() if its != home])
         before += together.names_of(line) if together else []  # "a jester dances before the king", of whom the same text tells
         usual = doing.usual(doing.trade_of(rest) or doing.trade_of(name))
-        if does.day and (does.day.do or usual or does.day.what and (does.day.how in ("behind", "in front of", "before") or doing.is_ground(does.day.what))) or does.night or does.also or does.says or reacts:
+        if does.day and (does.day.do or usual or does.day.what and (does.day.how in ("behind", "in front of", "before") or doing.is_ground(does.day.what) or does.day.how in cages.INTO and cages.HOLDS.search(does.day.what))) or does.night or does.also or does.says or reacts:
             lives[len(out)], line = Wish(line), free_hands(rest, does)
         elif usual or any(re.search(rf"\b(?:{doing.WHERE})\s+(?:the\s+)?{re.escape(word)}\b", other, re.I) for word in spoken_of(line) for other in split if other is not line):  # what they do was not said. If no place is said either, they get the one that belongs to them
             lives[len(out)] = Wish(line, title=USUAL)

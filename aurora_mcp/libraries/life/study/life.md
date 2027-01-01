@@ -53,6 +53,7 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"The king is dead"*, *"a dead man lies in the street"* | He lies on his back, day and night, and says nothing. For the game he is alive, so a player can still attack him |
 | *"Two nobles quarrel over the crown"*, *"two dogs fight over a bone"* | They stand close together. People argue about it in words of their own |
 | *"Three prisoners sit in a cage and beg for water"* | They sit behind the bars, and say what they beg for. A closed cage of the game is one block, so it makes way for four sides of bars and a lid. Up to nine have room in it |
+| *"Four sheep in the pen"*, *"two pigs in the pigsty"* | They stand within its rails, each turned its own way |
 | *"A sailor tells of the storm that sank his ship"*, *"an old soldier tells how he lost his leg"* | A talk about it. What is only told is not there: no storm in the tavern, and no ship |
 | *"The sheep bleat"*, *"the cows moo"*, *"a horse neighs"* | One reads it above them now and then, and hears it where the game has such a sound |
 | *"At his feet sits a jester, and at his side stands a queen"* | Beside the one you spoke of last, and close to him |

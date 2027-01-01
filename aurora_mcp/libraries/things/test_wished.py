@@ -250,7 +250,7 @@ class Wished(unittest.TestCase):
     def test_what_a_list_names_and_nobody_knows_is_made(self):
         wish = "a loft with looms, a dye vat and two spindles: ropes and a pulley"
         self.assertEqual([(one.words, one.many) for one in self.with_a_place(wish) if one.kind == "thing"], [("looms", 2), ("a dye vat", 1), ("two spindles", 2), ("ropes", 2), ("a pulley", 1)])
-        self.assertEqual(next(one.how for one in self.with_a_place(wish) if one.kind == "thing"), 'make_thing(what="2 looms", area="AREA")')
+        self.assertEqual(next(one.how for one in self.with_a_place(wish) if one.kind == "thing"), 'furnish(area="AREA", what="2 looms")\nmake_thing(what="2 looms", area="AREA")')  # the game has a loom
         some = demands.checked(self.with_a_place("a loft with a loom and two spindles"), area(("Oak Loom", 0), ("Spindle", 0)), ("mine",))
         self.assertEqual([(one.words, one.state) for one in some if one.kind == "thing"], [("a loom", THERE), ("two spindles", MISSING)])
 

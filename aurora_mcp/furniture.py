@@ -269,7 +269,7 @@ CALLED = {
     "firewood": "fire ?wood|wood ?piles?|piles? of wood", "pots": "pots?|jars?|jugs?", "crate": "crates?|box(?:es)?", "chest": "(?:treasure )?chests?|trunks?|strong ?box(?:es)?", "weapon rack": "(?:weapons?|swords?|axes?) ?racks?|(?:wooden |iron |long |old )?racks? (?:with|of|full of|for) (?:[\\w-]+ ){0,2}?(?:swords?|spears?|axes|weapons?|blades?|bows|halberds?|maces?|pikes?|daggers?|lances?|arms)(?:(?:,| and|, and) (?:[\\w-]+ ){0,1}?(?:swords?|spears?|axes|weapons?|blades?|bows|halberds?|maces?|pikes?|daggers?|lances?|shields?))*",
     "shield rack": "(?:shields?|armou?r) ?(?:racks?|stands?)", "lances": "lances?|spears?|pole ?arms?|halberds?", "dummy": "(?:training |combat )?dumm(?:y|ies)", "target": "(?:archery )?targets?", "trough": "(?:water ?)?troughs?", "sawhorse": "saw ?horses?",
     "lectern": "lecterns?|pulpits?|podiums?", "pedestal": "pedestals?|plinths?", "coffin": "coffins?|caskets?", "tomb": "sarcophag\\w+", "alchemy": "alchem\\w+(?: tables?| stations?| benches)?|apparatus", "glass": "flasks?|vials?|test ?tubes?|beakers?",
-    "lute": "lutes?|mandolins?", "loom": "looms?|spinning wheels?", "birdcage": "bird ?cages?", "wall map": "(?:wall |war )?maps?", "maps": "maps? on the tables?", "dartboard": "dart ?boards?", "cloth": "cloths?|fabrics?|textiles?", "hay": "hay|straw",
+    "lute": "lutes?|mandolins?", "loom": r"(?:looms?|spinning wheels?)(?!s| (?:over|above|large|ahead|behind|up|out of|in the (?:distance|dark|mist|fog))\b)", "birdcage": "bird ?cages?", "wall map": "(?:wall |war )?maps?", "maps": "maps? on the tables?", "dartboard": "dart ?boards?", "cloth": "cloths?|fabrics?|textiles?", "hay": "hay|straw",
     "wheelbarrow": "wheel ?barrows?", "footstool": "foot ?stools?", "bar": "bars?(?: counters?)?", "torture": "torture (?:racks?|devices?|tables?|wheels?)|iron maidens?|stocks|pillor(?:y|ies)", "treasure": "treasures?|(?:(?:piles?|heaps?|mounds?|mountains?) of )?(?:gold|coins)|(?:dragon )?hoards?|riches|jewels?",
     "corpse": "corpses?|dead bod(?:y|ies)", "forge": "forges?|furnaces?|smelters?|kilns?", "nest with eggs": "nests? (?:with|full of) (?:\\w+ )?eggs", "pyre": "(?:funeral )?pyres?", "smoke": "(?:plumes? of )?smoke",
     "bear skin": "(?:bear|wolf|deer|animal|fox|fur) ?(?:skins?|hides?|pelts?)(?: rugs?)?|fur rugs?|(?<!the )skins(?= on the floor)",
@@ -455,7 +455,7 @@ def asked(words, more=None):
             other = called(beside[2]) or called(beside[2].partition(" ")[2])  # "around a big campfire"
             where = f"{ {'before': 'before', 'in front of': 'before', 'behind': 'behind', 'above': 'above', 'over': 'above', **({'around': 'around'} if other == SOMEBODY or other and not (role in SEATS and other in AT_IT) else {})}.get(beside[1], 'beside')} {other}" if other else where
         before, rows = rows_said(text[kept[n - 1][1] if n else 0:start])
-        out.append(Ask(role, before, bool(re.search(r"(?<!s)s$|benches|boxes|leaves|shelves|ies$", text[start:end])) and role not in ("drawers", "sacks", "pots", "bones", "skulls"), f"rows {rows}" if rows and where != "wall" else where))
+        out.append(Ask(role, before, bool(re.search(r"(?<!s)(?<!stock)s$|benches|boxes|leaves|shelves|ies$", text[start:end])) and role not in ("drawers", "sacks", "pots", "bones", "skulls"), f"rows {rows}" if rows and where != "wall" else where))
     return out
 
 
@@ -478,6 +478,8 @@ VAGUE = """box bar flame sign ground floor arrow light shadow store balcony door
 def one_of(word):
     """guards -> guard, fishermen -> fisherman, thieves -> thief, zombies -> zombie"""
     word = word.lower()
+    if word.endswith(("gallows", "bellows", "stocks", "barracks", "crossroads", "headquarters")):  # one of them is called like several
+        return word
     if word in ("zombies", "genies", "pixies", "brownies", "cookies", "pies", "ties", "magpies", "aunties"):
         return word[:-1]
     for end, one in (("men", "man"), ("lves", "lf"), ("rves", "rf"), ("ieves", "ief"), ("ies", "y"), ("sses", "ss"), ("ches", "ch"), ("shes", "sh"), ("xes", "x")):

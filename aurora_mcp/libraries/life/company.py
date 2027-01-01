@@ -384,10 +384,10 @@ class Company:
         thing_at = {(round(float(thing.x), 1), round(float(thing.y), 1)): thing for _, thing in self.things}
         inside = [(name, x, y) for name, x, y in self.named if whereto.fits(said, name) and self.near_floor(x, y)]
         out = [Target(x, y, None, *((thing.piece.wide, thing.piece.deep) if (thing := thing_at.get((round(x, 1), round(y, 1)))) else (self.wide.get((round(x, 1), round(y, 1)), 0.9),) * 2), f"the {said}") for name, x, y in inside]
-        if not doing.IS_KEYED.search(said):
+        if not doing.IS_KEYED.search(said) and not cages.FOLD.search(said):
             return out
         near = lambda goal: min((thing for _, thing in self.things if math.dist(goal[:2], (thing.x, thing.y)) < 0.3), key=lambda thing: math.dist(goal[:2], (thing.x, thing.y)), default=None)
-        return [Target(thing.x, thing.y, thing.turn, thing.piece.wide, thing.piece.deep, goal.name, thing=thing) if (thing := near(goal)) else goal for goal in out]  # one plays before its keys, and not at its side
+        return [Target(thing.x, thing.y, thing.turn, thing.piece.wide, thing.piece.deep, goal.name, thing=thing) if (thing := near(goal)) else goal for goal in out]  # one plays before its keys, and not at its side. And a pen has an inside
 
     def farther_off(self, words):
         """-> [Target] of the buildings with such a name in other parts of a village, each at a free spot before it. Nobody else is sent so far, but a patrol goes there as it goes to another room"""
@@ -859,6 +859,12 @@ class Company:
                 return self.settled(one, Place(*caught[:3], at="in the cage", low=act.do in ("sit", "rest") and not one.beast, cage=caught[3]))
             self.note(f"no room is left in {goal.name} for {title}: {'they stand' if one.many > 1 else 'stands'} beside it. furnish(area, 'a cage') brings one more", True)
             act, low = act._replace(how="beside", do="rest" if act.do == "sit" else act.do), act.do == "sit"
+        if goal and goal.thing is not None and act.how in cages.INTO and cages.FOLD.search(act.what or act.to or ""):
+            for other in goals:
+                if other.thing is not None and (spot := cages.in_fold(other.thing, [*self.people, *self.placed], self.room.high.keys(), n, one.beast)):
+                    return self.settled(one, Place(*spot, at=f"in {other.name}", low=act.do in ("sit", "rest") and not one.beast))
+            self.note(f"no room is left in {goal.name} for {title}: {'they stand' if one.many > 1 else 'stands'} beside it", True)
+            act = act._replace(how="beside", do="rest" if act.do == "sit" else act.do)
         if act.do == "play" and goal and not one.beast and (seat := self.at_the_keys(goal)):
             self.used.append(seat)
             return Place(*self.beside(seat), seat.turn, seat, f"at {goal.name}")

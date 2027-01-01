@@ -137,6 +137,8 @@ def hears(wish, so_far=()):
             continue
         if (does := re.search(r"\s+(?:stands?|lies?|hangs?)$", wish[start:end], re.I)) and does.start():  # "eight chairs stand in the middle"
             end = start + does.start()
+        if wish[start:end].lower() == "looms" and re.match(r"\s+(?:over|above|large|ahead|behind|up|out of|in the (?:distance|dark|mist|fog))\b", wish[end:], re.I):
+            continue  # "a storm looms over the village"
         if EVENT.match(wish, end) or re.search(r"\bstands?$", wish[start:end], re.I) and re.match(rf"\s+(?:an?|the|his|her|their|its|{demands.NUMBER.pattern})\s", wish[end:], re.I):  # "at his side stands a queen" sells nothing
             continue
         begin, one = demands.whole(wish, start), furniture.one_of(wish[start:end].lower())

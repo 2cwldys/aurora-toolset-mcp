@@ -52,6 +52,8 @@ A good sentence says what it is, what it is made of, and what is special about i
 | Graves and temples | altar, pedestal, obelisk, pillar, cracked pillar, broken pillar, octopus idol, amphora, crown, skull on a pole, sarcophagus, coffin, gravestone, grave cross, painted cross |
 | A feast, a farm, a stage | maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery, rose arch, winch, wig, herbs, sledge, hammock |
 | A yard, a harbor, a house | barrier, boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock, mantel clock, pool, bathtub, cradle, trapdoor, parcel, pillow |
+| A farm, a square, a camp | gallows, pillory, watchtower, dovecote, chicken coop, pen, pigsty, outhouse, covered wagon, wheelbarrow, raft, hitching post, clothesline |
+| A workshop, a study | loom, spinning wheel, butter churn, bellows, sundial, stuffed crocodile, towels, sealed letter |
 | A hall, a temple, a market | piano, grand piano, organ, idol, grindstone, market cross |
 | Statues on a pedestal | knight statue, king statue, queen statue, woman statue, jug bearer, angel statue, lion statue, horse statue, unicorn statue, dolphin statue |
 | For a story | star chart, roasted chestnuts, bag of chestnuts, mittens, pearl, roasting spit |
@@ -90,6 +92,20 @@ For a village green: *"a market cross"*, *"a hedge with white flowers"*, *"an ap
 </div>
 
 For a garden, a pond or a desert: *"a palm tree"*, *"a cactus"*, *"a rose bush with red flowers"*, *"reeds at the pond"*, *"ripe wheat"*, *"blue flowers"*, *"bamboo"*. Reeds, grass, wheat, ferns and flowers are in nobody's way: people walk through them.
+
+<div align="center">
+<img src="../../../../docs/images/things_homestead.webp" alt="Twenty-one things in three rows: a watchtower with a straw roof, a gallows, a pillory, a covered wagon, a wheelbarrow with hay, a raft, a hitching post, a chicken coop with a ramp, a dovecote, a pen, a pigsty, an outhouse, laundry on a line, a sundial, a loom, a spinning wheel, a butter churn, bellows, a sealed letter, towels and a stuffed crocodile" width="100%">
+</div>
+
+For a farm, a village square or a workshop: *"a sheep pen with a gate"*, *"a covered wagon"*, *"a wheelbarrow with hay"*, *"laundry on a clothesline"*, *"a gallows"*, *"a loom"*. Animals stand in a pen, and people walk under the laundry. The others are in their way.
+
+<div align="center">
+<img src="../../../../docs/images/things_farm.webp" alt="A farm on a meadow: a watchtower with a straw roof on a rock, a covered wagon, four sheep within the rails of a pen, two pink pigs in the mud of a sty, a chicken coop and a hen, a dovecote, a wheelbarrow with hay, a farmer and laundry on a line" width="100%">
+</div>
+
+Say who is in the pen: *"four sheep in the pen"*, *"two pigs in the pigsty"*. They stand within its rails, each turned its own way.
+
+The game has a loom, a gallows, stocks, a wheelbarrow, a raft, a hitching post and a sundial of its own. A plain *"a loom"* is that one. *"A blue loom"* or *"a wheelbarrow with hay"* is made for you.
 
 <div align="center">
 <img src="../../../../docs/images/things_hall.webp" alt="A hall with a plank floor: a man with white hair in black stands at the keys of a large organ with silver pipes, before him a dark blue chart of the stars on a stand, a golden idol with green eyes, and three people at a grand piano" width="100%">

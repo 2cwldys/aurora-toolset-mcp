@@ -4,6 +4,7 @@ import copy
 import io
 import math
 import sys
+import types
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -857,6 +858,24 @@ class Places(World):
         lid = spot_of(self.bars()["x0_cagetop"][0])
         self.assertIn(sum(math.dist(spot_of(one), lid) < 0.7 for one, _ in self.people()), range(3, 10))
         self.assertFalse([one for one, _ in self.people() if 0.7 < math.dist(spot_of(one), lid) < 1.1])  # and nobody stands in the bars
+
+    def test_who_is_in_a_pen_stands_within_its_rails(self):
+        """Four sheep "in the sheep pen" stood around it, and "three goats in the pen", without a word of standing, were anywhere on the meadow"""
+        pen = types.SimpleNamespace(x=12.0, y=15.5, turn=90, piece=types.SimpleNamespace(wide=6.0, deep=4.0))  # turned, so it is 4 m wide and 6 m deep there
+        floor, flock = {(a, b) for a in range(400) for b in range(400)}, []
+        for n in range(5):
+            x, y, turn = cages.in_fold(pen, flock, floor, n, True)
+            self.assertTrue(abs(x - 12) <= 1.15 and abs(y - 15.5) <= 2.15, (x, y))
+            flock.append((x, y, turn))
+        self.assertTrue(all(math.dist(one[:2], other[:2]) > 1 for n, one in enumerate(flock) for other in flock[:n]), flock)
+        self.assertGreater(len({turn for *_, turn in flock}), 3)  # no flock looks one way
+        self.assertIsNone(cages.in_fold(pen, [], set(), 0, True))  # where no floor is, nobody stands
+        self.assertIsNone(cages.in_fold(pen, [(x / 2, y / 2) for x in range(60) for y in range(60)], floor, 0, True))  # it is full
+        for words, how, what in (("three goats in the pen", "in", "pen"), ("two pigs in the pigsty", "in", "pigsty"), ("a cat in the cage", "in", "cage")):
+            with self.subTest(words):
+                day = doing.understood(words)[1].day
+                self.assertEqual((day.how, day.what, bool(cages.HOLDS.search(day.what))), (how, what, True))
+        self.assertFalse(any(cages.HOLDS.search(word) for word in ("kitchen", "tavern", "pigeon", "fold-out bed")))
 
     def test_who_is_on_the_stage_stands_on_its_boards(self):
         """They stood before it, for nobody walks onto a thing. Now its walk map is only the edge, and they are drawn as high as it is"""

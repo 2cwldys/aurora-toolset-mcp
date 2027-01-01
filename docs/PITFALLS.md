@@ -343,6 +343,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **A new shape pushed out the game's own thing.** With a loom among our shapes, `furnish("a loom")` made one and needed a hak. What the game has comes first when nothing is said of its look:
+  `wished.GAMES_OWN`, and `without_whole` leaves to the engine what begins with `furnish(`.
 - **A rule of the module was missing in its own preview** (`demands.py: Ledger.now`): what was asked for is only looked at again when a file has changed, and module.ifo was none of these files. Systems such as an agent as Dungeon Master
   are written in there alone, so the answer said "0 of 1 are there" beside the very thing. Whoever remembers a result until something changes names all that it is made of. The kept result of a wish with the words of the user (`--user`)
   shows it. Test: `test_demands.test_a_rule_of_the_module_is_there_as_soon_as_the_module_has_it`.
@@ -917,6 +919,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **Ten of 21 new shapes had loose pieces,** and no picture showed it: a shelter 7 cm under its roof, a noose whose rope ended above it. `test_loose.py` finds them in seconds. Run it before looking at
+  pictures. Only what shall lie by itself goes into its `MEANT`.
+- **A covered wagon was a plain cart.** "Covered" ends the name of a thing in "a chest covered with moss", so `maker.CUT` cut the wagon off. A new shape whose name has such a word in it needs an
+  exception there. And "a wheelbarrow with hay" was made of hay, wheel and all: `maker.HAY` names whatever can carry a load.
 - **Ten seconds to look for holes in three bare trees** (`mender.py: filled`): each small hole was held against every triangle of the model, five times over, and a tree has hundreds of leaves and
   thousands of triangles. What is far from the line through the hole is left out now, by the middle of each triangle and how far its corners are from there. Test:
   `test_what_is_far_from_a_hole_is_left_out_and_the_answer_is_the_same`.
@@ -1426,6 +1432,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A chicken coop" was a chicken that stands.** An animal before the name of its house is no animal: `asked.AFTER` has coops, pens, folds and sties. "A gallows" were two, for its name ends like that
+  of several (`furniture.one_of`).
 - **Of "a baker who hands out bread" the hands were left over.** Of 94 everyday doings 59 were lost or heard as something else: nobody knew verbs of two words, and "waits for a customer" was only
   "waits". `mimes.PHRASES` has them, and a phrase wins over a single verb. A new doing goes there, and `demands.heard` has to keep nothing back of it.
 - **"A cactus beside the well" was heard by nobody.** Whatever has no shape isn't a thing for whoever reads a wish, so palms, cacti, tall grass and wheat fell out of it without a word. They have
@@ -2458,6 +2466,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **Four sheep "in the sheep pen" stood around it,** and the answer said "in". A thing that people can walk into has an inside (`cages.FOLD`, `cages.in_fold`); everything else has only edges. And
+  "three goats in the pen", with no word of standing, were anywhere on the meadow: `cages.HOLDS` names what keeps them there.
 - **"A choir of four" was one singer called Choir.** And once there were four, nobody found a choir, for none of them is called so. `groups.GATHERED` says who they are, and `proof.together` looks for
   those. "A patrol of four guards" must stay four guards: "guards" is a doing, too.
 - **Whoever walked away was taken along all the same** (`au_mark.nss`): in `DelayCommand(6.0, Leads(oPC, GetLocation(oPC)))` the game asks for the location when the six seconds are over, not when the

@@ -24,6 +24,7 @@ They keep a natural distance, unless you say "crowded together". The answer name
   aside. Nobody is hurt, and no player is attacked. "Fights with the captain" lets the captain fight, too. A real fight is an encounter: `guide("encounters")`.
 - **With each other:** "a sailor argues with a cook", "two girls dance with two boys" are both of them. "Talks with the captain" is the one who is there already or was named before; only if there is none, one is made.
 - **In a cage:** "three prisoners sit in the cage": a closed cage becomes four sides of bars (`x0_cagewall`) and a lid (`x0_cagetop`) around them, where the floor has room for 2 x 2 m. Nine fit in. Who finds no room stands beside it, and the answer says so.
+- **In a pen:** "four sheep in the pen", "two pigs in the pigsty": within its rails, each turned its own way. The pen has to stand there first: `make_thing(what="a sheep pen")`. Who finds no room stands beside it, and the answer says so.
 - **Begging:** "begs for water", "begs for her life": they say it in words. Coins, food and alms are the held out hand alone.
 - **What is only told:** "tells of the storm that sank his ship", "warns of the troll under the bridge": a talk (`write_conversation`). A storm in a tale changes no weather, and what was long ago is not built. The troll that still waits there is.
 - **The dead:** "the king is dead", "a dead man lies in the street": on their back by day and night, without a word. The game counts them as alive: they can be attacked.

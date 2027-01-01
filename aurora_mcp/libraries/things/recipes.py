@@ -406,7 +406,7 @@ def grave_cross(b, w, d, h):
 
 
 # ---- things that divide places ----
-@shape("fence", "fences?|fencing|railings?", (3.0, 0.16, 1.2), "old wood", "", "", "structures", top=None, free=True)
+@shape("fence", "(?:picket |rail |garden )?(?:fences?|fencing)|railings?", (3.0, 0.16, 1.2), "old wood", "", "", "structures", top=None, free=True)
 def fence(b, w, d, h):
     posts = max(2, round(w / 1.5) + 1)
     metal = b.main.stuff.kind == "metal"
@@ -867,7 +867,7 @@ def wheel(b, w, d, h, at=(0, 0, 0), turn=(0, 0, 0)):
             b.beam((math.cos(a) * 0.08 * h, math.sin(a) * 0.08 * h, 0), (math.cos(a) * (r - rim * 0.8), math.sin(a) * (r - rim * 0.8), 0), 0.05 * h, 0.05 * h, b.plain)
 
 
-@shape("cart", "carts?|wagons?|handcarts?|wheelbarrows?", (1.5, 3.0, 1.35), "old oak", "iron", "planks", "tools", top=None)
+@shape("cart", "carts?|wagons?|handcarts?", (1.5, 3.0, 1.35), "old oak", "iron", "planks", "tools", top=None)
 def cart(b, w, d, h):
     axle, bed, deep = 0.45 * h, 0.52 * h, d * 0.62
     with b.put((0, d * 0.17, bed)):
@@ -1449,3 +1449,4 @@ import stately  # noqa: E402,F401  a piano, an organ, an idol, a grindstone, a m
 import statues  # noqa: E402,F401  a knight, a king, a queen, women, an angel and a lion on pedestals
 import drowned  # noqa: E402,F401  a cracked pillar, an amphora, nets that dry, a skull on a pole, an octopus idol, a boardwalk, water lilies
 import tales  # noqa: E402,F401  a star chart, chestnuts, mittens, a pearl, a roast on a spit
+import homestead  # noqa: E402,F401  gallows, a watchtower, a chicken coop, a covered wagon, a loom

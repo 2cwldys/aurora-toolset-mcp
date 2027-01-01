@@ -20,3 +20,5 @@ lesson own_things: own objects; altar; statue; model from blender; sign
 guide things ~ on a table: playing cards on a table; dice and coins for gamblers
 guide things ~ a yard, a harbor, a house: a rowing boat on the beach; a barrier across the road; a cannon; a clock; a snowman; a saw; a pool of water; a kennel for the dog
 guide things ~ a feast, a farm, a stage: a maypole for the festival; a pumpkin; a scarecrow; a wedding cake; scenery for a theater; an arch of roses; a hammock
+guide things ~ a farm, a square, a camp: a gallows; a pen for the sheep; a chicken coop; a watchtower; a covered wagon; laundry on a line; a wheelbarrow
+guide things ~ a workshop, a study: a loom for the weaver; a spinning wheel; a butter churn; bellows for the forge; a sundial; a stuffed crocodile
