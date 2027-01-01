@@ -136,13 +136,15 @@ def make_tileset(design: dict[str, Any] | str, files: dict[str, str] | None = No
     from the tileset with the same prefix. Example: {"name": "Red Desert", "description": "Sand and ruins", "interior": false, "floorSurface": "Sand", "textures": {"floor": "cobbles.png",
     "wall": "game:tcn01_brick03"}, "features": [{"name": "House", "size": [1, 1], "parts": [{"shape": "model", "file": "art/house.glb"}], "doors": [{"part": 0, "side": "S"}]}]}.
     files: models and pictures to use, {"art/house.glb": "house.glb"} (.fbx and .obj, too). Their faults are repaired."""
-    told = ""
+    told, ours = "", set()
     if isinstance(design, str) or design.get("words"):
         words, more = (design, {}) if isinstance(design, str) else (design["words"], {key: value for key, value in design.items() if key != "words"})
         design, its, heard, left = landwords.design_of(words, landwords.room(), tilesets.HOME / "tilesets", bench.module_haks())
+        ours = its.keys() - (files or {}).keys()
         design, files = {**design, **more}, {**its, **(files or {})}
         told = "\n".join([*heard, *(f"LEFT OUT: {line}" for line in left), ""])
     folder, hak, checks, own = tilesets.make(design, files, repair)
+    checks = "\n".join(line for line in checks.splitlines() if not ("Repaired:" in line and line.split(":")[0] in ours))  # of their own pieces they want to know it, not of ours
     return [f"Made {hak.stem} (tileset {folder.name[:5]}), {hak}\n{told}{checks}\n{'Then' if bench.hurried() else 'Look at the pictures, then'} use_tileset({hak.stem!r}).",
             *(() if bench.hurried() else [*([bench.picture(ownlooks.sheet(own))] if own else []), *(Image(data=path.read_bytes(), format="jpeg") for path in tilesets.pictures(folder))])]
 

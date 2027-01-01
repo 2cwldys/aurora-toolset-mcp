@@ -48,6 +48,7 @@ Roads and terrains are data too, and their tiles are generated. `crossers` entri
 `roadTiles` gives 9 flat tiles per crosser, plus 3 on a straight cliff with heights on (ends and a
 ramp). `terrains` entries add a walkable ground. `terrainTiles` makes every corner layout: 18 extra
 tiles for one terrain, 64 for two. Where terrains meet, the later one in the list takes the edge cell.
+A feature with `strewn` is in no group, so the toolset takes it for plain floor and deals it at random: patches, tufts, pebbles.
 A terrain with a `liquid` is a river, a lake or lava (`LIQUIDS` in `tiles.js`: surfacemat 17 and 15). Like Wall it needs all
 corners of a cell, so it blocks the same cells and its tiles take the path nodes of walls. `bed_of` gives the depth of its bed: round
 corners (`ROUND`), a waterline that wanders (`WAVES`), and the same depth on both sides of a tile's edge. The surface is a mesh of its

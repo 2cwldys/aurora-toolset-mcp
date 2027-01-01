@@ -20,6 +20,7 @@ import glb  # noqa: E402
 import landwords  # noqa: E402
 import maker  # noqa: E402
 import masonry  # noqa: E402
+import strewn  # noqa: E402
 from PIL import Image, ImageStat  # noqa: E402
 
 MAKER = Path(__file__).resolve().parents[3] / "nwntilemaker" / "tools" / "blender"
@@ -195,7 +196,7 @@ class Plants(unittest.TestCase):
         low, high = glb.box(glb.read(self.folder / "wheat.glb"))
         self.assertEqual((blocks, many), ([], 16))
         for a, b in zip(low[:2], high[:2]):
-            self.assertTrue(-5.0 <= a < -4.0 and 4.0 < b <= 5.0, (low, high))
+            self.assertTrue(-5.0 <= a < -4.7 and 4.7 < b <= 5.0, (low, high))
 
     def test_each_land_has_its_own(self):
         """And all of it has a shape"""
@@ -205,6 +206,41 @@ class Plants(unittest.TestCase):
         life = lambda text: next(land.life for land in landwords.LANDS if re.search(rf"\b(?:{land.words})\b", text))
         self.assertEqual([life(text)[0] for text in ("an oasis in the desert", "a red desert", "a jungle")], ["palm trees", "cacti", "palm trees"])
         self.assertIn("reeds", life("a swamp"))
+
+
+class Ground(unittest.TestCase):
+    """Patches, tufts and pebbles, so that no floor tile looks like the next one"""
+    def setUp(self):
+        self.enterContext(mock.patch.object(gamepictures, "opened", drawn))
+
+    def looks(self, step):
+        return strewn.looks(step, lambda words: landwords.surface(landwords.GROUNDS, words, "dirt"))
+
+    def test_each_look_is_another_one_and_stays_on_its_tile(self):
+        for step in strewn.ON:
+            looks = self.looks(step)
+            self.assertEqual(len(looks), strewn.LOOKS)
+            seen = set()
+            for parts in looks:
+                low, high = glb.box(parts)
+                self.assertTrue(-5.0 <= min(low[:2]) and max(high[:2]) <= 5.0, (step, low, high))
+                self.assertLess(high[2], 1.0)  # nobody has to walk around it
+                self.assertLess(sum(len(part.faces) for part in parts), 2500)
+                seen.add(tuple(round(v, 2) for v in (*low, *high)))
+            self.assertEqual(len(seen), strewn.LOOKS)
+
+    def test_a_patch_has_gaps_and_ends_before_its_picture_does(self):
+        page = strewn.blot(Image.new("RGB", (64, 64), "#806040"), 5.0, 5.0, 3)
+        clear = page.getchannel("A")
+        self.assertEqual(clear.getextrema(), (0, 255))
+        self.assertEqual({clear.getpixel((x, y)) for n in range(strewn.DOTS) for x, y in ((n, 0), (0, n), (n, strewn.DOTS - 1), (strewn.DOTS - 1, n))}, {0})
+        self.assertTrue(0.15 < ImageStat.Stat(clear).mean[0] / 255 < 0.75)
+
+    def test_a_stone_floor_and_a_clean_one_stay_as_they_are(self):
+        self.assertEqual(self.looks("Stone"), [])
+        for text in ("a meadow without patches", "a desert of plain sand"):
+            self.assertTrue(strewn.PLAIN.search(text), text)
+        self.assertFalse(strewn.PLAIN.search("a meadow with a road of stone"))
 
 
 class Bed(unittest.TestCase):
@@ -290,7 +326,7 @@ class Design(unittest.TestCase):
     def test_a_full_tileset_says_so(self):
         design, _, _, left = self.design("a meadow with an inn, a barn, a house, a hut, a tower, a chapel, a temple, a well, a tent, an obelisk, an altar, oak trees, mushrooms, crystals, boulders and gravestones")
         missing = [line for line in left if "it is full" in line]
-        self.assertEqual((len(design["features"]), bool(missing)), (landwords.MOST["features"], True), left)
+        self.assertEqual((sum(not one.get("strewn") for one in design["features"]), bool(missing)), (landwords.MOST["features"], True), left)
 
     def test_two_roads_of_one_name(self):
         names = [one["name"] for one in self.design("a town, a road of cobbles, a road of sand")[0]["crossers"]]
@@ -307,7 +343,7 @@ class Design(unittest.TestCase):
 
 
     def test_what_grows_there_comes_by_itself_and_what_is_said_first(self):
-        named = lambda text: [one["name"] for one in self.design(text)[0].get("features", ())]
+        named = lambda text: [one["name"] for one in self.design(text)[0].get("features", ()) if not one.get("strewn")]
         self.assertEqual(named("a dark forest"), ["Trees", "Ferns", "Tree Stumps", "Boulders"])
         self.assertEqual(named("a snowy pass with giant mushrooms"), ["Giant Mushrooms", "Fir Trees", "Boulders"])
         self.assertEqual(named("an old crypt"), [])

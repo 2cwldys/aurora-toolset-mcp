@@ -67,6 +67,7 @@ node tools/tileforge.js verify ztf11
 | `textures` | `floor`, `wall`, `trim`, `cap`: a pattern with colors, or your own picture as `"file": "art/floor.png"`. Roads and other grounds take one, too, as their `texture` |
 | `heights` | `{"step": 5}` adds the Raise/Lower brush, cliffs, stairs and a lift |
 | `features` | Buildings, plants and props, 1 to 4 tiles wide |
+| `strewn` of a feature | `true`: one more look of the plain floor, which the toolset paints at random, and nothing for the palette. One tile large, and nothing of it is `solid` |
 | `crossers` | Roads, each with its own brush |
 | `terrains` | Up to two more kinds of ground. Not together with `heights` yet |
 | `liquid` of a terrain | `{"kind": "water", "file": "art/water.png"}` makes a river or lake of it, `"lava"` one that burns. The terrain's `texture` is its banks and bed. `depth` and `level` in meters, `deck` the floor of its bridges. One per tileset |

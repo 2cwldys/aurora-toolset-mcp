@@ -11,6 +11,7 @@ guide tilesets ~ In one sentence: a whole tileset from words; alien world; tiles
 guide tilesets ~ One liquid: river in my own tileset; lake of lava; own tileset with water; bridge over my river; swamp of slime; moat around a castle in a new tileset
 guide tilesets ~ textures`: floor, wall: walls and floor of my tileset; colors of a tileset
 guide tilesets ~ A picture instead of a pattern: my photo as the floor; own floor texture; own picture for a road; picture as the ground; cobbles from a picture
+guide tilesets ~ In one sentence: the ground of my tileset looks the same everywhere; patches in the grass; pebbles on the sand
 guide tilesets ~ Large shapes: one sees the same stone again and again; the floor repeats too much; lava floor
 guide tilesets ~ Where a road or another ground ends: soft edge of a road; the road looks cut off; road blends into the grass
 guide tilesets ~ heights: cliffs and stairs in my own tileset

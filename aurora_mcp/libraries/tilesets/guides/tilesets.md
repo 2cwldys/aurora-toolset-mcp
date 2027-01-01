@@ -78,6 +78,7 @@ The tile maker in `nwntilemaker` turns a design into a complete tileset: ground,
    - One liquid: a river, lake, pond, moat, canal, swamp, harbor or oasis, of water, lava, blood, slime or what they say (`"canals of green slime"`), `"with banks of sand"`. It counts as one of the two more grounds, nobody can walk in it,
      and it moves. Where a road goes over it there is a bridge: `"a bridge of planks"`. In the area: `shape_terrain` paints `Water` or `Lava` like any ground, on corners in a row for a river (5 m wide), and `path` leads the road over it, straight across.
      Not together with cliffs. A frozen lake is ice to walk on. A building or a tree that is placed on it dries the ground below.
+   - Grass, sand, snow, mud and the like get three more looks of the floor by themselves, with patches of earth, tufts and pebbles. The toolset deals them at random. `"without patches"` leaves them out.
    - Up to 3 roads and 2 more grounds (`"a plaza of green marble"`), `"walls 5 m high"`, `"glowing blue runes"` along them, a name with `called "Frostheim"`. A picture of theirs goes as its file name: `"a floor of cobbles.png"`.
    - A change: the same sentence with the other words. The same name changes the same tileset.
    - Only a part by hand: `design={"words": "a snowy town ..", "geometry": {"wallHeight": 6}}`.

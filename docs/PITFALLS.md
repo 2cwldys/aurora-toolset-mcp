@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **An answer listed repairs to pieces nobody had handed in.** Whoever says one sentence gets told what was made. Repairs are told only for the user's own files.
+- **Patches of gravel in the sand looked like spilled paint.** Each picture of the game has its own tone. What lies on another ground takes half of that ground's color (`landwords.akin`), and its edge
+  goes along its own stones.
 - **At the head of a bridge the soft edge of the bank was cut off.** Two edges meet there, that of the road and that of the bank, and only one strip was laid. Both are laid now: the bank goes on as if
   there was no road, and the road as if there was no water.
 - **The corners of a lake stayed square, although their bed was round.** The line of the water wanders, and in a corner that ate the curve up again. It is calm there now, and the curve is fuller than

@@ -623,7 +623,7 @@ def laid(command):
             if one:
                 low, high = glb.box(glb.read(folder / one["parts"][0]["file"]))
                 walls, stands = box(high[0] - low[0], high[1] - low[1], high[2]), {(x, y) for x in range(10) for y in range(10) if low[0] <= x - 4.5 <= high[0] and low[1] <= y - 4.5 <= high[1]}
-                every.append((*every[0][:2], ((0, low[1]),), one["name"]))
+                every.append((*every[0][:2], *(((), "") if one.get("strewn") else (((0, low[1]),), one["name"]))))
             files[f"{name}.mdl"] = b"# Made by nwntilemaker\n" + model(name, *(mesh(f"{name}_{part}", faces, f"ztf01_{part}", name) for part, faces in (("floor", squares({(x, y) for x in range(10) for y in range(10)}, 0)), ("wall", walls)) if faces), root=name)
             files[f"{name}.wok"] = walked(name, {(x, y) for x in range(10) for y in range(10)} - stands, stands)
         (program.parents[1] / "export").mkdir(exist_ok=True)

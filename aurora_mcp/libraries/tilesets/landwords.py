@@ -18,6 +18,7 @@ import glb
 import maker
 import masonry
 import ownlooks
+import strewn
 import surfaces
 import tilesets
 
@@ -257,6 +258,11 @@ def surface(table, words, usual, haks=()):
 
 def darker(made_of, much):
     return made_of._replace(picture=made_of.picture.point(lambda v: round(much * v)), said=made_of.said)
+
+
+def akin(made_of, other, much=0.55):
+    """In a color that is near to that of another ground, and a little darker: earth under sand is no gray spot"""
+    return made_of._replace(picture=dyed(made_of.picture, [0.85 * v for v in ImageStat.Stat(other.picture).mean[:3]], 0.8 if other.step == "Snow" else much))
 
 
 def laid(page, meters, over=surfaces.METERS):
@@ -554,6 +560,13 @@ def design_of(text, folder, home, haks=()):
         files[file] = str(folder / Path(file).name)
         its.append({"name": name, "size": [1, 1], "parts": [{"shape": "model", "file": file, "solid": False}, *blocks]})
         told.append(f"{name}, {many} on a tile" if many > 1 else name)
+    if not strewn.PLAIN.search(text) and (more := strewn.looks("cave" if wish.inside and land.ground in ("gravel", "dirt") else "" if wish.inside else "ash" if land.ground == "ash" else ground.step, lambda words: akin(surface(GROUNDS, words, "dirt", haks), ground))):
+        for n, parts in enumerate(more):
+            file = f"art/strewn{n}.glb"
+            glb.write(folder / Path(file).name, parts)
+            files[file] = str(folder / Path(file).name)
+            design.setdefault("features", []).append({"name": f"Strewn {n + 1}", "strewn": True, "size": [1, 1], "parts": [{"shape": "model", "file": file, "solid": False}]})
+        told.append(f"The ground has {len(more)} more looks, with patches and what lies about there. They come by themselves where somebody paints it")
     if not design.get("features"):
         design.pop("features", None)
     if old := known(wish.name, home):
@@ -582,6 +595,8 @@ def planted(words, path):
     row, most = 0, max(1, FULL // sum(len(part.faces) for part in shapes))
     if low and shape.name == "wheat":  # a whole field
         row = min(round(8.8 / (high[0] - least[0])), math.isqrt(most))
+        fill = [9.7 / row / (high[way] - least[way]) for way in (0, 1)]  # the fields beside it go on with it
+        shapes = [part.moved(lambda p: (fill[0] * (p[0] - (least[0] + high[0]) / 2), fill[1] * (p[1] - (least[1] + high[1]) / 2), p[2])) for part in shapes]
     if low:
         many = row * row or min(9, most)
     for n in range(many):
@@ -589,7 +604,7 @@ def planted(words, path):
         x, y = (min(far, 2.9) * math.cos(angle), min(far, 2.9) * math.sin(angle)) if many > 1 else (0.0, 0.0)
         c, s = math.cos(2.4 * n), math.sin(2.4 * n)
         if row:
-            x, y, size, (c, s) = (n % row + 0.5) * 8.8 / row - 4.4, (n // row + 0.5) * 8.8 / row - 4.4, 1.0, ((1, 0), (0, 1), (-1, 0), (0, -1))[n * 7 // 3 % 4]
+            x, y, size, (c, s) = (n % row + 0.5) * 9.7 / row - 4.85, (n // row + 0.5) * 9.7 / row - 4.85, 1.0, ((1, 0), (0, 1), (-1, 0), (0, -1))[n * 7 // 3 % 4]
         elif low and many > 1:
             x, y = 3.8 * math.sqrt((n + 0.3) / many) * math.cos(2.39996 * n), 3.8 * math.sqrt((n + 0.3) / many) * math.sin(2.39996 * n)
         turn = lambda p, c=c, s=s: (c * p[0] - s * p[1], s * p[0] + c * p[1], p[2])

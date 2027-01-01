@@ -134,6 +134,7 @@ const Feature = z.strictObject({
   strref: z.number().int().min(0).default(63344).describe("Stock text shown in the palette without paletteLabels, such as 63344 for House"),
   size: z.tuple([z.number().int().min(1).max(4), z.number().int().min(1).max(4)]).default([1, 1]).describe("Columns and rows of tiles"),
   parts: z.array(Part).min(1).max(40),
+  strewn: z.boolean().optional().describe("One more look of the plain floor, which the toolset paints at random, and nothing for the palette. Only for what people walk over"),
   doors: z.array(z.strictObject({
     part: z.number().int().min(0).describe("Index of the box the door is cut into"),
     side: z.enum(["N", "E", "S", "W"]),
@@ -215,6 +216,9 @@ function featureProblems(spec) {
     const label = `features.${feature.name}`;
     if (names.has(feature.name)) problems.push(`${label}: two features share this name.`);
     names.add(feature.name);
+    if (feature.strewn && (feature.size[0] * feature.size[1] !== 1 || feature.doors?.length || feature.parts.some((part) => part.solid && solidRect(part) !== null))) {
+      problems.push(`${label}: what is strewn over the floor is one tile large and has no door, and people walk over all of it.`);
+    }
     const halfX = (feature.size[0] * TILE_SIZE) / 2;
     const halfY = (feature.size[1] * TILE_SIZE) / 2;
     feature.parts.forEach((part, i) => {

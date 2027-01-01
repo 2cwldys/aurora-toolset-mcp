@@ -12,7 +12,7 @@ from shapebox import Leaves
 paintbox.MORE.append(paintbox.Paints((paintbox.Material(r"palm bark", "ttf02_bark21", "wood", (128, 108, 84), 1.1, "", 1.2, True), paintbox.Material(r"cactus skin", "tcm02_wood03", "earth", (86, 122, 70), 1.0, "", 1.0, True),
                                       paintbox.Material(r"bamboo stalks?", "tcm02_wood03", "wood", (132, 146, 72), 1.15, "", 1.0, True), paintbox.Material(r"reed stalks?", "tcm02_wood03", "wood", (110, 116, 62), 1.0, "", 1.0, True))))
 FROND, FERN = Leaves("tcm02_fern01", 1.1, None, (0.08, 0.03, 0.38, 0.99)), Leaves("tcm02_fern01", 1.0, (66, 92, 38), (0.08, 0.03, 0.38, 0.99))
-REEDS, GRASS, WHEAT = Leaves("tcm02_reeds01", 1.25, (104, 116, 58)), Leaves("tno01_bush03", 1.2, (112, 124, 60), (0.2, 0.0, 0.8, 0.47)), Leaves("tts02_bushes01", 1.15, None, (0.0, 0.0, 0.24, 1.0))
+REEDS, GRASS, WHEAT = Leaves("tcm02_reeds01", 1.25, (104, 116, 58)), Leaves("tno01_bush03", 1.05, (94, 108, 50), (0.2, 0.0, 0.8, 0.47)), Leaves("tts02_bushes01", 1.15, None, (0.0, 0.0, 0.24, 1.0))
 # Flowers in their own colors: (words, their picture)
 FLOWERS = ((r"white|silver|pale|snow\w*", Leaves("tcn01_flower02", 1.1, None, (0.03, 0.52, 0.47, 1.0))), (r"pink|purple|violet|lilac|magenta|ros[ey]", Leaves("tcn01_flower02", 1.15, None, (0.53, 0.51, 1.0, 1.0))),
            (r"yellow|gold(?:en)?|sun\w*", Leaves("tcn01_flower02", 1.25, None, (0.52, 0.02, 0.98, 0.5))), (r"blue|azure|indigo", Leaves("tcm02_flowers01", 1.0, None, (0.05, 0.0, 0.88, 0.46))),

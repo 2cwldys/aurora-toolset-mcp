@@ -219,6 +219,17 @@ test("liquids that can't work are refused", () => {
   assert.equal(parseTileset({ ...starter(), terrains: [lake()] }).terrains[0].liquid.depth, 1.2);
 });
 
+test("what is strewn over the floor is one more look of it, and nothing for the palette", () => {
+  const tuft = (more = {}) => ({ name: "Tuft", strewn: true, parts: [{ shape: "box", x: 0, y: 0, width: 1, depth: 1, height: 0.1, material: "trim", solid: false }], ...more });
+  const spec = parseTileset({ ...starter(), features: [tuft(), { ...tuft(), name: "Stone", strewn: false }] });
+  assert.deepEqual(groupsOf(spec).filter((group) => ["Tuft", "Stone"].includes(group.name)).map((group) => [group.name, group.keys]), [["Stone", ["g02"]]]);
+  assert.equal(tilesFor(spec).g01.corners, "FFFF");
+  assert.equal(tilesFor(spec).g01.pathNode, BASE_TILES.a05.pathNode);
+  assert.throws(() => parseTileset({ ...starter(), features: [tuft({ size: [2, 1] })] }), /one tile large/);
+  const wall = tuft(); delete wall.parts[0].solid;
+  assert.throws(() => parseTileset({ ...starter(), features: [wall] }), /walk over all of it/);
+});
+
 test("exterior flag reaches the .set", () => {
   assert.match(setFile({ ...starter(), interior: false }).toString("ascii"), /Interior=0/);
 });

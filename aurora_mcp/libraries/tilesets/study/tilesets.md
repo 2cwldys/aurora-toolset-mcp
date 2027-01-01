@@ -68,6 +68,14 @@ One sentence makes a whole tileset: its ground, walls, roads, buildings, and wha
 
 **What you don't say follows from the kind of land.** A desert gets sand, red rock, bare trees and houses of clay with flat roofs. In the snow there are firs. Say what you want to be otherwise, and only that.
 
+**No floor tile looks like the next one.** Grass has patches of earth, tufts and pebbles, sand has gravel and stones, a forest has ferns. Three more looks of the ground come along, and the toolset deals them at random where you paint. Whoever wants a clean lawn says *"without patches"*.
+
+> *A farm with fields of wheat, a stream, a path of dirt, bushes, flowers and a wooden bridge, called Meadowford*
+
+<div align="center">
+<img src="../../../../docs/images/tiles_farm.webp" alt="A farm with a house, a barn and a well, a field of wheat, a dirt road over a stream, and grass with patches of earth, tufts and pebbles" width="80%">
+</div>
+
 **A river, a lake or a pool of lava** comes along as soon as you name it, and where a road goes over it stands a bridge:
 
 > *A meadow village by a river: cottages with thatched roofs, an inn, a road of cobbles, a wooden bridge and oak trees, called Riverford*

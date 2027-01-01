@@ -250,7 +250,7 @@ export function groupsOf(spec) {
     rows: feature.size[1],
     cols: feature.size[0],
     keys: tiles.filter(([, t]) => t.featureIndex === index).map(([key]) => key),
-  }));
+  })).filter((_, index) => !spec.features[index].strewn); // in no group, so the toolset takes it for plain floor
   return [...builtIn, ...custom];
 }
 
