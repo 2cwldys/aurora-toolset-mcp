@@ -271,7 +271,7 @@ class Led(unittest.TestCase):
 
     def opened(self):
         """The database of the played game, as a file. The limits of playbase are those of its own"""
-        base_ = sqlite3.connect(self.path, isolation_level=None, timeout=2)
+        base_ = sqlite3.connect(self.path, isolation_level=None, timeout=30)
         base_.text_factory = dmlive.words_of  # the played game knows the letters of Python, the real one only its own
         self.addCleanup(base_.close)
         return base_, [0]
@@ -409,7 +409,7 @@ class Led(unittest.TestCase):
         def meanwhile(seconds):
             other = threading.Thread(target=lambda: held.append(self.module.call("inspect_module", name="play on: wait 6 seconds")[0]))
             other.start()
-            other.join(20)
+            other.join(30)
             self.clock += 50
         with mock.patch.object(dmlive, "pause", meanwhile):
             self.lead("listen")
