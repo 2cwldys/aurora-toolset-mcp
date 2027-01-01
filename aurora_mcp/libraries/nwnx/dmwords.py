@@ -11,9 +11,9 @@ EVERYBODY = r"(?:everyone|everybody|all(?:\s+(?:of\s+them|(?:the\s+)?players))?|
 SAY = re.compile(rf"{PLEASE}(?:say|announce|shout|tell (?:everyone|everybody|all|the players|them))(?:\s+to (?:everyone|everybody|all|the players))?\s*[:,]?\s+(?:that\s+)?(?P<text>.+)$", re.I | re.S)
 GREET = re.compile(rf"{PLEASE}(?:greet|welcome)\s+(?:everyone|everybody|all|them|the players|the group)\b", re.I)
 CHAT = re.compile(r"\b(?:read|show|check)\b.*\bchat\b|\bwhat (?:did|do|have) (?:they|the players|people|everyone|somebody) (?:say|said|write|written)|\bwhat was said\b", re.I)
-WHO = re.compile(r"\bwho(?:'s| is| are)? (?:there|here|online|on the server|playing)\b|\b(?:list|show) (?:the )?players\b|\bwhere (?:are|is) (?:the players|everyone|everybody|they)\b", re.I)
+WHO = re.compile(r"\bwho(?:'s| is| are)? (?:there|here|online|on the server|playing)\b|\bis (?:anybody|anyone|somebody|someone) (?:there|here|online|playing)\b|\b(?:list|show) (?:the )?players\b|\bwhere (?:are|is) (?:the players|everyone|everybody|they)\b", re.I)
 LISTEN = re.compile(rf"{PLEASE}(?:listen|wait|watch)(?:\s+(?:until|till)\s+.+|\s+(?:for\s+)?(?:up\s+to\s+)?(?P<long>\w+)\s+(?P<unit>second|minute)s?|\s+(?:to|for)\s+(?:the\s+)?(?:players|them|what.+))?$|^what(?:'s|\s+is|\s+has)?\s+(?:new|happen(?:s|ed|ing))\b.*$", re.I)
-SPAWN = re.compile(rf"{PLEASE}(?:spawn|summon|create|make|bring in|let)\s+(?P<what>.+?)(?:\s+(?:appear|come))?(?:\s+(?:at|by|near|beside|next to|before|in front of|around|to)\s+(?P<where>.+))?$", re.I)
+SPAWN = re.compile(rf"{PLEASE}(?:spawn|summon|create|make|bring in|let|have|put|place|add)\s+(?P<what>.+?)(?:\s+(?:appear|come))?(?:\s+(?:at|by|near|beside|next to|close to|before|in front of|around|to|on|in)\s+(?P<where>.+))?$", re.I)
 GIVE = re.compile(rf"{PLEASE}(?:give|hand)\s+(?:(?P<what2>.+?)\s+to\s+(?P<to2>.+)|(?P<to>.+?)\s+(?P<what>(?:an?|some|the|[\d,]+|two|three|four|five|ten)\s+.+))$", re.I)
 REWARD = re.compile(rf"{PLEASE}reward\s+(?P<to>.+?)\s+with\s+(?P<what>.+)$", re.I)
 COINS = re.compile(r"^(?P<many>\d[\d,]*)\s+(?:(?P<gold>(?:pieces\s+of\s+)?gold(?:\s+(?:pieces|coins))?|gp)|(?:points\s+of\s+)?(?:experience(?:\s+points)?|xp))$", re.I)
@@ -21,27 +21,38 @@ GO = re.compile(rf"{PLEASE}(?:go|jump|teleport|move|walk)\s+(?:over\s+)?(?:to|be
 BRING = re.compile(rf"{PLEASE}(?P<how>bring|teleport|jump|take|send|move|walk)\s+(?P<who>.+?)\s+(?:over\s+|back\s+)?(?:to|into|beside|near|next to)\s+(?P<to>.+)$", re.I)
 FREEZE = re.compile(rf"{PLEASE}(?:freeze|hold|stop)\s+(?P<to>.+?)(?:\s+for\s+(?P<long>.+?)\s+(?P<unit>second|minute)s?)?$", re.I)
 RELEASE = re.compile(rf"{PLEASE}(?:unfreeze|release)\s+(?P<to>.+)$", re.I)
-HEAL = re.compile(rf"{PLEASE}(?:heal|raise|revive|resurrect)\s+(?P<to>.+)$", re.I)
+HEAL = re.compile(rf"{PLEASE}(?:heal|raise|revive|resurrect)\s+(?P<to>.+?)(?:\s+(?:completely|fully|up))?$", re.I)
+PLACE = r"(?:\s+(?P<all>everywhere|outside)|\s+(?:in|at|on|by|around|over|near|to)\s+(?P<where>.+))?$"
+WEATHER = [re.compile(PLEASE + one + PLACE, re.I) for one in (
+    r"(?:(?:let|make|have)\s+)?(?:it\s+|there\s+be\s+)?(?:(?:starts?|begins?)\s+(?:to\s+|the\s+)?|bring\s+(?:the\s+)?)?(?P<kind>rain|snow)(?:s|ing)?",
+    r"(?:(?:let|make|have|turn)\s+)?(?:the\s+)?(?:weather|sky)\s+(?:be\s+|becomes?\s+|is\s+|turns?\s+)?(?P<kind>clear|usual|normal|rainy?|snowy?)(?:\s+up)?",
+    r"(?P<stop>(?:stop|end|clear)\s+(?:up\s+)?(?:the\s+)?(?:rain|snow|weather|sky)|(?:(?:let|make|have)\s+)?(?:the\s+)?(?:rain|snow|it)\s+(?:stop|end)s?(?:\s+(?:raining|snowing))?)")]
+WEATHER.append(re.compile(rf"{PLEASE}(?:change|set|turn|switch)\s+(?:the\s+)?weather(?:\s+(?:in|at|on|over)\s+(?P<where>.+?))?\s+(?:to|into)\s+(?P<kind>clear|usual|normal|rainy?|snowy?)$", re.I))
+PEACE = re.compile(rf"{PLEASE}(?:(?:stop|end|halt|break\s+up)\s+(?:the\s+|all\s+|this\s+)?(?:fight(?:s|ing)?|battle|combat)|(?:(?:let|make|have)\s+)?(?:(?:the\s+)?(?:fight(?:ing)?|battle|combat)\s+(?:stop|end)s?|(?:{EVERYBODY}|them|they)\s+stops?\s+fighting)){PLACE}", re.I)
+TAKE = re.compile(rf"{PLEASE}(?:take|remove)\s+(?P<what>.+?)\s+(?:away\s+)?from\s+(?P<to>.+)$", re.I)
+NEW = re.compile(r"(?:an?|some|another|\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty)\s", re.I)  # "the wolves" are those who are there
 AWAY = re.compile(rf"{PLEASE}(?:(?:remove|unsummon|dismiss|take\s+away|send\s+away)\s+(?P<to>.+)|(?:take|send)\s+(?P<to2>.+?)\s+away(?:\s+again)?)$", re.I)
 DOOR = re.compile(rf"{PLEASE}(?P<do>open|close|shut|lock|unlock)\s+(?P<to>.+)$", re.I)
 SIDE = re.compile(rf"{PLEASE}(?:(?:make|turn|let)\s+(?P<to>.+?)\s+(?:be\s+|become\s+)?|(?P<to2>.+?)\s+(?:becomes?|turns?|is|are)\s+)(?P<side>hostile|friendly|neutral|peaceful|enem(?:y|ies)|friends?)$", re.I)
 LETS = r"(?:(?:let|have|make)\s+)?"
 SPEAK = re.compile(rf"{PLEASE}(?:(?:let|have|make)\s+(?P<who>[^\"“:]+?)\s+(?:say|shout|answer|reply|whisper)|(?P<who2>[^\"“:]+?)\s+(?:says|shouts|answers|replies|whispers))\s*[:,]?\s+(?:that\s+)?(?P<text>.+)$", re.I | re.S)
 TELL = re.compile(rf"{PLEASE}(?:tell|whisper\s+to)\s+(?P<rest>.+)$", re.I | re.S)
-ATTACK = re.compile(rf"{PLEASE}{LETS}(?P<who>.+?)\s+attacks?\s+(?P<to>.+)$", re.I)
+ATTACK = re.compile(rf"{PLEASE}{LETS}(?P<who>.+?)\s+(?:attack|kill|fight)s?\s+(?P<to>.+)$", re.I)
 FOLLOW = re.compile(rf"{PLEASE}{LETS}(?P<who>.+?)\s+follows?\s+(?P<to>.+)$", re.I)
 WALK = re.compile(rf"{PLEASE}{LETS}(?P<who>.+?)\s+(?:goes|go|walks?|runs?|moves?|comes?)\s+(?:over\s+)?to\s+(?P<to>.+)$", re.I)
-LOOK = re.compile(rf"{PLEASE}(?:look at|inspect|examine|how is)\s+(?P<to>.+)$", re.I)
-AROUND = re.compile(rf"{PLEASE}(?:(?:what|who) (?:is|are|stands|lies) (?:around|near|beside|by|in the area of|in)|look around(?:\s+(?:at|near))?)\s+(?P<to>.+)$", re.I)
+LOOK = re.compile(rf"{PLEASE}(?:look at|inspect|examine|(?:how|where) (?:is|are))\s+(?P<to>.+)$", re.I)
+AROUND = re.compile(rf"{PLEASE}(?:(?:what|who) (?:is|are|stands|lies) (?:around|near|beside|by|in the area of|in|on|at)|look around(?:\s+(?:at|near))?)\s+(?P<to>.+)$", re.I)
+NAMED = re.compile(r'(?P<who>[^\s"“:][^"“:]{0,40}?)\s*:\s*(?P<text>["“].+["”])$', re.S)  # Marta: "Welcome!"
+TO_ALL = re.compile(rf'^(["“][^"“”]*["”])\s+to\s+{EVERYBODY}[.!]?$', re.I)  # say "Night falls" to everyone
 QUOTED = re.compile(r'"[^"]*"|“[^”]*”')
 VERBS = r"(?:say|announce|shout|tell|greet|welcome|spawn|summon|create|bring|give|hand|reward|go|jump|teleport|move|walk|send|freeze|unfreeze|release|hold|heal|raise|revive|remove|unsummon|dismiss|unlock|lock|close|open|look|inspect|read|show|check|listen|wait|let|have|make|take|turn)"
 DOES = r"[^\0.;:!?]{1,40}?\s+(?:attacks?|follows?|says|goes|walks|runs|becomes)\b"  # "Marta follows Anna"
 NEXT = re.compile(rf"(\s*(?:[;\n]+|(?<=[.!?])\s+(?=\w)|,?\s*\b(?:and then|then)\b|,?\s*\band\b(?=\s+{VERBS}\b)|,(?=\s*{VERBS}\b)|,?\s*\band\b(?=\s+{DOES}))\s*,?\s*)", re.I)
-VERB = re.compile(rf"^(?:please\s+)?(?:{VERBS}|stop|examine|what|who|where|list|how)\b|^[^\0]{{2,40}}?\s+(?:says|shouts|answers|replies|whispers)\s*[:,]?\s*\0", re.I)
+VERB = re.compile(rf"^(?:please\s+)?(?:{VERBS}|stop|examine|what|who|where|list|how)\b|^(?:please\s+)?(?:clear\s+(?:up\s+)?the|it\s+(?:rain|snow)s)\b|^[^\0]{{2,40}}?\s+(?:says|shouts|answers|replies|whispers)\s*[:,]?\s*\0", re.I)
 SHE = r"he|she|him|her|it|them|they"
 MOST, STACK = 20, 100  # so many are spawned with one sentence, and so many of one item are given at once: nwn-dm-mcp takes no more
 SIDES = {"peaceful": "neutral", "enemy": "hostile", "enemies": "hostile", "friend": "friendly", "friends": "friendly"}
-CAN = "say, tell somebody, let somebody say, listen, read the chat, who is there, spawn, give, bring somebody to, let somebody go to, follow or attack, make somebody hostile or friendly, freeze, release, heal, take away, open, close, lock, look at, what is around"
+CAN = "say, tell somebody, let somebody say, listen, read the chat, who is there, spawn, give, take something from somebody, bring somebody to, let somebody go to, follow or attack, stop the fight, make somebody hostile or friendly, freeze, release, heal, take away, open, close, lock, look at, what is around, let it rain or snow, clear the sky"
 
 
 class Player(str):
@@ -51,6 +62,11 @@ class Player(str):
 class Fresh(str):
     """Somebody whom an order of the same words brings in. Which tag they get is known as soon as that order is written down. order: its place among all orders"""
     order = 0
+
+
+def only_names(words):
+    """"let two goblins" and "let Marta": what they shall do comes later"""
+    return re.match(rf"{PLEASE}(?:let|have|make)\s", words, re.I) and not re.search(r"\s(?:appear|come)$", words, re.I) and not any(one.match(words) for one in (SPEAK, ATTACK, FOLLOW, WALK, SIDE, PEACE, *WEATHER))
 
 
 def parts(words):
@@ -64,7 +80,7 @@ def parts(words):
         elif one.strip():
             if out and (SAY.match(out[-1]) or SPEAK.match(out[-1]) or TELL.match(out[-1])) and not out[-1].endswith("\0") and (not VERB.match(one.strip()) or between.strip() == ","):
                 out[-1] += between + one
-            elif out and between.strip().lower() == "and" and not VERB.match(out[-1]) and not re.match(DOES, out[-1], re.I):  # "Marta and the guard attack Anna"
+            elif out and between.strip().lower() == "and" and (only_names(out[-1]) or not VERB.match(out[-1]) and not re.match(DOES, out[-1], re.I)):  # "Marta and the guard attack Anna"
                 out[-1] += between + one
             else:
                 out.append(one.strip())
@@ -163,6 +179,28 @@ def heard(words, tags, creatures, items, areas=None, live=False):
                 return at
         return the(name, "person, thing or area")
 
+    def area_of(name):
+        """An area itself, or somebody or something: then the area around them is meant"""
+        return fitting(name, areas or {}) or the(name, "person, thing or area")
+
+    def brought(kinds, where):
+        """Spawns them -> [those who are new]. where: None if that place is unknown, and that was told"""
+        if (all_of := sum(many for many, _ in kinds)) > MOST:
+            left.append(f"{all_of} at once are too many: at most {MOST}")
+            return []
+        new = []
+        for many, what in kinds:
+            if (code := blueprint(what, creatures, "creature")) and where is not None:
+                for _ in range(many):
+                    new.append(Fresh(code))
+                    new[-1].order = len(out)
+                    out.append(("dm_spawn", {"resref": code, **({"actor_tag": where} if where else {})}))
+                if live:
+                    tags[next((name for name, its in creatures.items() if its == code), code)] = new[-many:]
+        if live and new:
+            last["new"] = new
+        return new
+
     def spoken(rest):
         """"Anna that the gate is closed" -> (whom, what is told)"""
         for hit in (re.match(r"(.+?)\s*[:,]\s*(.+)$", rest, re.S), re.match(r'(.+?)\s+(["“].+)$', rest, re.S), re.match(r"(.+?)\s+(?:that|of|about)\s+(.+)$", rest, re.S | re.I)):
@@ -172,9 +210,9 @@ def heard(words, tags, creatures, items, areas=None, live=False):
         n = next((n for n in range(min(4, len(cut) - 1), 0, -1) if fitting(" ".join(cut[:n]), tags) is not None), 1)
         return " ".join(cut[:n]), unquoted(re.sub(r"^that\s+", "", " ".join(cut[n:]), flags=re.I))
     for one in parts(words):
-        clean = one.strip().rstrip(".")
+        clean = re.sub(r"\s+again$", "", one.strip().rstrip("."), flags=re.I)
         if hit := SAY.match(one.strip()):
-            out.append(("dm_say", {"text": unquoted(hit["text"])}))
+            out.append(("dm_say", {"text": unquoted(TO_ALL.sub(r"\1", hit["text"].strip()))}))
         elif GREET.match(clean):
             out.append(("dm_say", {"text": "Welcome, everyone!"}))
         elif CHAT.search(clean):
@@ -183,8 +221,13 @@ def heard(words, tags, creatures, items, areas=None, live=False):
             out.append(("dm_roster", {}))
         elif hit := LISTEN.match(clean.rstrip("?")):
             out.append(("au_listen", {"seconds": seconds(hit["long"], hit["unit"]) or 40} if hit["long"] else {}))
-        elif hit := SPEAK.match(one.strip()):
-            for who in those(hit["who"] or hit["who2"], "person"):
+        elif hit := next(filter(None, (sky.match(clean) for sky in WEATHER)), None):  # before all that begins with "let"
+            kind = hit.groupdict().get("kind", "clear").lower().removesuffix("y")
+            to = area_of(hit["where"]) if hit["where"] else ""
+            if to is not None:
+                out.append(("au_weather", {"target_tag": to, "param": {"normal": "usual"}.get(kind, kind)}))
+        elif hit := SPEAK.match(one.strip()) or not TELL.match(one.strip()) and NAMED.match(one.strip()):
+            for who in those(hit["who"] or hit.groupdict().get("who2"), "person"):
                 if isinstance(who, Player):
                     left.append(f"{who} is a player, and nobody else speaks for them")
                 else:
@@ -226,6 +269,17 @@ def heard(words, tags, creatures, items, areas=None, live=False):
         elif hit := GO.match(clean):
             if tag := the(hit["to"], "person or thing"):
                 out.append(("dm_jump", {"target_tag": tag}))
+        elif live and (hit := PEACE.match(clean)):  # before "stop Anna"
+            if (to := area_of(hit["where"]) if hit["where"] else "") is not None:
+                out.append(("au_peace", {"target_tag": to}))
+        elif live and (hit := TAKE.match(clean)):
+            to, coins = those(hit["to"], "person or chest"), COINS.match(bare(hit["what"]))
+            if coins and not coins["gold"]:
+                left.append("experience can't be taken away")
+                continue
+            for many, what in [(int(coins["many"].replace(",", "")), "")] if coins else several(hit["what"], items):
+                if code := "gold" if coins else blueprint(what, items, "item"):
+                    out += [("au_take", {"target_tag": who, "param": code, "message": str(many)}) for who in to]
         elif hit := FREEZE.match(clean):
             long = seconds(hit["long"], hit["unit"]) if hit["long"] else 0
             if long is None:
@@ -252,6 +306,10 @@ def heard(words, tags, creatures, items, areas=None, live=False):
         elif (hit := ATTACK.match(clean)) or FOLLOW.match(clean) or WALK.match(clean):
             how = "attack" if hit else "follow" if (hit := FOLLOW.match(clean)) else "move"
             hit = hit or WALK.match(clean)
+            if live and how == "attack" and NEW.match(hit["who"]) and all(fitting(what, creatures) for _, what in several(hit["who"], creatures)):  # they are not there yet
+                if to := the(hit["to"], "person"):
+                    out += [("au_go", {"actor_tag": one, "target_tag": to, "param": how}) for one in brought(several(hit["who"], creatures), to)]
+                continue
             who = those(hit["who"], "person")
             to = place(hit["to"]) if how == "move" else the(hit["to"], "person")
             for tag in who if to else ():
@@ -263,21 +321,8 @@ def heard(words, tags, creatures, items, areas=None, live=False):
             if tag := the(hit["to"], "person or thing"):
                 out.append(("dm_inspect", {"target_tag": tag}))
         elif hit := SPAWN.match(clean):
-            where, kinds = the(hit["where"], "person or thing") if hit["where"] else "", several(hit["what"], creatures)
-            if (all_of := sum(many for many, _ in kinds)) > MOST:
-                left.append(f"{all_of} at once are too many: at most {MOST}")
-                continue
-            new = []
-            for many, what in kinds:
-                if (code := blueprint(what, creatures, "creature")) and where is not None:
-                    for _ in range(many):
-                        new.append(Fresh(code))
-                        new[-1].order = len(out)
-                        out.append(("dm_spawn", {"resref": code, **({"actor_tag": where} if where else {})}))
-                    if live:
-                        tags[next((name for name, its in creatures.items() if its == code), code)] = new[-many:]
-            if live and new:
-                last["new"] = new
+            where, kinds = place(hit["where"]) if hit["where"] else "", several(hit["what"], creatures)
+            brought(kinds, where)
         else:
             left.append(f"{one!r}: {CAN}")
     return out, left

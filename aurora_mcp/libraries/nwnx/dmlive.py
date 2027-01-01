@@ -76,6 +76,14 @@ def words_of(data):
         return data.decode("cp1252", "replace")
 
 
+def in_its_letters(base):
+    """What is ordered over this connection is written down as the game writes, in the same moment: it takes each byte for a letter, and "Café" in UTF-8 would be said as "CafÃ©" """
+    base.create_function("as_the_game", 1, lambda text: text.encode("cp1252", "replace") if isinstance(text, str) else text, deterministic=True)
+    texts = ("actor_tag", "target_tag", "location", "message", "param")
+    base.execute("CREATE TEMP TRIGGER letters AFTER INSERT ON main.bridge_action_queue BEGIN UPDATE bridge_action_queue SET "
+                 + ", ".join(f"{one} = CASE WHEN NEW.{one} IS NULL THEN NULL ELSE CAST(as_the_game(NEW.{one}) AS TEXT) END" for one in texts) + " WHERE id = NEW.id; END")
+
+
 def asks(path, sql, *given):
     with opened(path) as base:
         return base.execute(sql, given).fetchall()
@@ -295,6 +303,7 @@ def orders(path, steps):
     try:
         line = theirs.BridgeQueue(str(path))
         try:
+            in_its_letters(line._conn)
             for n, (verb, columns) in enumerate(rows):
                 columns = {key: f"{SPAWNED}{numbers[value.order]}" if isinstance(value, Fresh) else value if value is None else str(value) for key, value in columns.items()}
                 numbers[n] = line.enqueue(verb, **columns)

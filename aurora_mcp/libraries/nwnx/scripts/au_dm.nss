@@ -342,6 +342,16 @@ string Goes(string sActor, string sTo, string sHow)
     if (o == oTo)
         return "that is the same one";
     AssignCommand(o, ClearAllActions(TRUE));
+    if (sHow == "attack")
+    {
+        ClearPersonalReputation(oTo, o);  // a fight may have been stopped before
+        ClearPersonalReputation(o, oTo);
+        if (!GetIsPC(oTo) && !GetIsEnemy(oTo, o))
+        {
+            SetIsTemporaryEnemy(oTo, o);
+            SetIsTemporaryEnemy(o, oTo);
+        }
+    }
     if (sHow == "move")
         AssignCommand(o, ActionMoveToObject(oTo, TRUE, 2.0));
     else if (sHow == "follow")
@@ -358,6 +368,53 @@ string Goes(string sActor, string sTo, string sHow)
     return "";
 }
 
+// Whoever fights in this area, and those who would begin again -> how many fought
+int Calmed(object oArea)
+{
+    int n, i;
+    object o = GetFirstObjectInArea(oArea, OBJECT_TYPE_CREATURE), oFights;
+    while (GetIsObjectValid(o))
+    {
+        if (GetIsInCombat(o) && !GetIsDead(o) && n < 30)
+            SetLocalObject(GetModule(), "AU_DM_FIGHTS_" + IntToString(n++), o);
+        o = GetNextObjectInArea(oArea, OBJECT_TYPE_CREATURE);
+    }
+    for (i = 0; i < n; i++)
+    {
+        oFights = GetLocalObject(GetModule(), "AU_DM_FIGHTS_" + IntToString(i));
+        DeleteLocalObject(GetModule(), "AU_DM_FIGHTS_" + IntToString(i));
+        o = GetFirstObjectInArea(oArea, OBJECT_TYPE_CREATURE);
+        while (GetIsObjectValid(o))
+        {
+            if (o != oFights && (GetIsEnemy(o, oFights) || GetIsEnemy(oFights, o)))
+            {
+                SetIsTemporaryNeutral(o, oFights);
+                SetIsTemporaryNeutral(oFights, o);
+            }
+            o = GetNextObjectInArea(oArea, OBJECT_TYPE_CREATURE);
+        }
+        AssignCommand(oFights, ClearAllActions(TRUE));
+    }
+    return n;
+}
+
+string Calms(string sWhere)
+{
+    int n;
+    object oArea = sWhere == "" ? GetFirstArea() : GetArea(Meant(sWhere));
+    if (!GetIsObjectValid(oArea))
+        return "no such place: " + sWhere;
+    while (GetIsObjectValid(oArea))
+    {
+        n += Calmed(oArea);
+        oArea = sWhere == "" ? GetNextArea() : OBJECT_INVALID;
+    }
+    if (n == 0)
+        return "nobody fights now";
+    SetBridgeDetail(IntToString(n) + " stop fighting");
+    return "";
+}
+
 string Sides(string sTag, string sSide)
 {
     object o = GetObjectByTag(sTag);
@@ -369,6 +426,55 @@ string Sides(string sTag, string sSide)
     ChangeToStandardFaction(o, nSide);
     AssignCommand(o, ClearAllActions(TRUE));
     SetBridgeDetail(GetName(o) + " is " + sSide + " now");
+    return "";
+}
+
+// So many of one blueprint, out of the bags first and then from the body
+string Strips(string sWho, string sWhat, string sMany)
+{
+    object o = Meant(sWho), oItem;
+    int nMany = StringToInt(sMany), nLeft, nSize, nSlot;
+    string sName;
+    if (!GetIsObjectValid(o))
+        return "no such target: " + sWho;
+    if (!IsIntegerString(sMany) || nMany < 1)
+        return "how many: " + sMany;
+    if (sWhat == "gold")
+    {
+        if (GetGold(o) < nMany)
+            return GetName(o) + " has only " + IntToString(GetGold(o)) + " gold";
+        TakeGoldFromCreature(nMany, o, TRUE);
+        SetBridgeDetail(GetName(o) + " loses " + IntToString(nMany) + " gold");
+        return "";
+    }
+    nLeft = nMany;
+    oItem = GetFirstItemInInventory(o);
+    while (nSlot <= 14 && nLeft > 0)
+    {
+        if (GetIsObjectValid(oItem) && GetResRef(oItem) == sWhat)
+        {
+            sName = GetName(oItem);
+            nSize = GetItemStackSize(oItem);
+            if (nSize > nLeft)
+            {
+                SetItemStackSize(oItem, nSize - nLeft);
+                nLeft = 0;
+            }
+            else
+            {
+                SetPlotFlag(oItem, FALSE);
+                DestroyObject(oItem);
+                nLeft -= nSize;
+            }
+        }
+        if (nSlot == 0 && GetIsObjectValid(oItem))
+            oItem = GetNextItemInInventory(o);
+        if (nSlot > 0 || !GetIsObjectValid(oItem))
+            oItem = GetItemInSlot(nSlot++, o);
+    }
+    if (nLeft == nMany)
+        return GetName(o) + " has no such thing: " + sWhat;
+    SetBridgeDetail(GetName(o) + " loses " + IntToString(nMany - nLeft) + " " + sName);
     return "";
 }
 
@@ -413,6 +519,22 @@ string Doors(string sTag, string sWhat)
     else
         return "open, close, lock or unlock, not " + sWhat;
     SetBridgeDetail(GetName(o) + ": " + sWhat);
+    return "";
+}
+
+// In one area, or around somebody, or in all of them that lie under the open sky
+string Weathers(string sWhere, string sKind)
+{
+    object o = sWhere == "" ? GetModule() : GetArea(Meant(sWhere));
+    int nKind = sKind == "rain" ? WEATHER_RAIN : sKind == "snow" ? WEATHER_SNOW : sKind == "clear" ? WEATHER_CLEAR : sKind == "usual" ? WEATHER_USE_AREA_SETTINGS : -9;
+    if (!GetIsObjectValid(o))
+        return "no such place: " + sWhere;
+    if (nKind == -9)
+        return "rain, snow, clear or usual, not " + sKind;
+    if (sWhere != "" && GetIsAreaInterior(o))
+        return "there is a roof over " + GetName(o) + ", so no weather is seen there";
+    SetWeather(o, nKind);
+    SetBridgeDetail("the weather " + (sWhere == "" ? "everywhere outside" : "of " + GetName(o)) + ": " + sKind);
     return "";
 }
 
@@ -468,6 +590,9 @@ string Ours(string sAction, string sActor, string sTarget, string sLocation, str
     if (sAction == "au_side") return Sides(sTarget, sParam);
     if (sAction == "au_heal") return Heals(sTarget);
     if (sAction == "au_door") return Doors(sTarget, sParam);
+    if (sAction == "au_take") return Strips(sTarget, sParam, sMessage);
+    if (sAction == "au_peace") return Calms(sTarget);
+    if (sAction == "au_weather") return Weathers(sTarget, sParam);
     if (sAction == "au_look") return Around(sTarget, sParam);
     return "unknown action: " + sAction;
 }

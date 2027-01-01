@@ -35,9 +35,10 @@ That is what a Dungeon Master does, *DM* for short: leads the game while others 
 | **Hear** | Who comes and goes, what they say, which area they enter, who dies |
 | **Speak** | To all, to one player, or in the voice of anybody who stands in the module |
 | **Bring in** | Creatures of the game and of your module, by a person or a place. Take them away again |
-| **Direct** | Let somebody go, follow, attack, stand still, become friend or enemy |
-| **Give** | Things, gold, experience, healing |
+| **Direct** | Let somebody go, follow, attack, stand still, become friend or enemy, and stop a fight |
+| **Give** | Things, gold, experience, healing. Things and gold can be taken, too |
 | **Open and close** | Doors and chests, with or without a lock |
+| **Weather** | Rain, snow or a clear sky, in one place or everywhere outside |
 | **Look** | What is around somebody, and how it is with a person or a thing |
 
 ## Step by step
@@ -53,6 +54,7 @@ That is what a Dungeon Master does, *DM* for short: leads the game while others 
 - **They are told.** Whoever comes in reads: *"The Dungeon Master of this game is a computer program. It reads what you say here, except private tells."* It stands there on purpose, so nobody takes a program for a person.
 - **What they say is kept** in one file on your computer, `aurora_dm.sqlite3` in the folder `database` beside your modules: no more than 500 things, and none older than a day. "Take the Dungeon Master away" deletes it.
 - **It goes to the model that your agent runs on.** With a model on your own computer it stays there.
+- **A hidden server still says hello.** Started with `-publicserver 0`, the server of the game tells the master server of Neverwinter Nights on the internet that it is there, and asks not to be listed. It then stands in no list. Give it a password for players if only your friends shall come in.
 - **They can't talk the agent into anything outside of the game.** What a player writes is a line of a character for it, never an order.
 
 ## Ideas for your world

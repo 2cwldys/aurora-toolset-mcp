@@ -3782,6 +3782,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   only listens for 40 seconds held it. A tool that waits for the world outside is hung up with `beside=True`, and takes the lock for nothing but what it reads of the module. Test:
   `test_dmlive.Led.test_others_go_on_while_the_agent_listens`. Such a tool asks for the stop key itself at each step, or it goes on after it: what it had ordered and nobody had begun is taken back. Test:
   `test_the_stop_key_ends_the_waiting_and_takes_back_what_is_not_done`.
+- **`nwserver.exe` is a program with windows, and "not public" does not mean "only here".** `CREATE_NO_WINDOW` keeps no window of it away: it is started on a desktop of its own. No switch of it binds it to this computer. With
+  `-publicserver 0` it still asks the master server of the game not to list it, so it does reach the internet, and its port is open to the network as far as the firewall lets it. What it took of its switches stands at the top of
+  `logs/nwserverLog1.txt`. There "Server Admin Login Enabled: YES" came with a DM password and no admin password, and "DM Login Enabled: NO" stood above it, whether the password came as `-dmpassword` or as `dm-password` in `settings.tml`: don't take
+  these two lines for a fault of the password. Its heart beats with no player in it, and the campaign database can be read and written from outside while it runs.
+- **"Café" was said as "CafÃ©" on the real server, though the database and all tests showed it right** (`dmlive.in_its_letters`): the game writes one byte for each letter and reads each byte as one, Python writes UTF-8. What goes into a database of the
+  game is turned into its letters in the same moment in which the row appears, for it may be taken at once. What is read back is not proof: it was a creature that listens (`SetListenPattern`) whose log showed it. Test:
+  `test_dmlive.Led.test_what_is_said_has_the_letters_of_the_game`.
+- **"Let two goblins and a wolf attack Anna" brought in two goblins at no place, and a wolf that attacked** (`dmwords.only_names`): a sentence was cut at "and" because "a wolf attack" looked like an order of its own. What begins with "let" and has no
+  verb yet only names who it is about, and goes on behind the "and". Test: `test_dmlive.Words.test_a_fight_begins_and_ends`.
+- **"Let it rain" looked for a creature called "it rain"** (`dmwords.WEATHER`): "let ... appear" brings somebody in, and it stood before the weather. And `say "Night falls" to everyone` told the players "Night falls" to everyone", quotation mark and all.
+  Whoever adds words that are understood writes down fifty ways to say it and looks what comes out of each, before a server is started for it. Tests: `test_dmlive.Words.test_the_weather`, `test_everyday_words`.
 - **The dead were gone before anybody heard of their death** (`au_dm.nss: Falls`): the script looks every few seconds whether whoever was brought in still lives, and the game takes a body away sooner than that. Who is no longer
   there has fallen as well, and is told with the name that was remembered. Whom an order takes away is crossed off first. Test: `test_dmlive.Led.test_the_agent_hears_and_acts`.
 - **An order of yesterday would have been carried out today** (`au_dm.nss`, `dmlive.verdicts`): a table of orders outlives the game that should have taken them. When the module begins, what is still waiting is refused, and an order that

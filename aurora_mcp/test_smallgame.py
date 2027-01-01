@@ -405,7 +405,7 @@ NUMBERS = ("VFX_DUR_GLOW_LIGHT_BLUE=408 EVENT_SCRIPT_PLACEABLE_ON_CLOSED=9000 EV
            "ACTION_FOLLOW=35 ALIGNMENT_CHAOTIC=3 ALIGNMENT_EVIL=5 ALIGNMENT_GOOD=4 ALIGNMENT_LAWFUL=2 BASE_ITEM_TORCH=15 CLASS_TYPE_INVALID=255 CREATURE_TYPE_IS_ALIVE=4 "
            "EVENT_SCRIPT_CREATURE_ON_DAMAGED=5004 EVENT_SCRIPT_CREATURE_ON_DEATH=5010 EVENT_SCRIPT_CREATURE_ON_DIALOGUE=5007 EVENT_SCRIPT_CREATURE_ON_DISTURBED=5005 "
            "EVENT_SCRIPT_PLACEABLE_ON_OPEN=9008 EVENT_SCRIPT_CREATURE_ON_END_COMBATROUND=5006 EVENT_SCRIPT_CREATURE_ON_HEARTBEAT=5000 EVENT_SCRIPT_CREATURE_ON_MELEE_ATTACKED=5003 EVENT_SCRIPT_CREATURE_ON_NOTICE=5001 "
-           "EVENT_SCRIPT_CREATURE_ON_SPELLCASTAT=5002 GENDER_MALE=0 INVENTORY_DISTURB_TYPE_ADDED=0 INVENTORY_SLOT_RIGHTHAND=4 OBJECT_TYPE_ITEM=2 TALKVOLUME_SILENT_TALK=3 WEATHER_RAIN=1 "
+           "EVENT_SCRIPT_CREATURE_ON_SPELLCASTAT=5002 GENDER_MALE=0 INVENTORY_DISTURB_TYPE_ADDED=0 INVENTORY_SLOT_RIGHTHAND=4 OBJECT_TYPE_ITEM=2 TALKVOLUME_SILENT_TALK=3 WEATHER_RAIN=1 WEATHER_CLEAR=0 "
            "WEATHER_SNOW=2 OBJECT_TYPE_ALL=32767 "
            "BASE_ITEM_GREATAXE=18 BASE_ITEM_GREATSWORD=13 BASE_ITEM_HALBERD=10 BASE_ITEM_HEAVYFLAIL=35 BASE_ITEM_QUARTERSTAFF=50 BASE_ITEM_SCYTHE=55 BASE_ITEM_SHORTSPEAR=58 BASE_ITEM_TRIDENT=95 VOICE_CHAT_GATTACK1=11 "
            "ACTION_INVALID=65535 CREATURE_TYPE_REPUTATION=3 EVENT_SCRIPT_TRIGGER_ON_HEARTBEAT=7000 EVENT_SCRIPT_TRIGGER_ON_OBJECT_ENTER=7001 OBJECT_TYPE_ENCOUNTER=256 OBJECT_TYPE_TRIGGER=4 REPUTATION_TYPE_ENEMY=1 "
@@ -440,7 +440,7 @@ LATER = [("void", "SetTransitionTarget(object,object) SetWeather(object,int)"), 
          ("void", "SetIsDestroyable(int,int=TRUE,int=FALSE,object=OBJECT_SELF)"), ("int", "GetDamageDealtByType(int) GetAppearanceType(object)"), ("location", "GetItemActivatedTargetLocation()"),
          ("void", "ActionGiveItem(object,object) SetLockKeyRequired(object,int=TRUE)"), ("int", "GetIsPossessedFamiliar(object) GetLockKeyRequired(object)"),
          ("void", "SetLocalFloat(object,string,float)"), ("void", "ActionWait(float) PrintString(string) SqlResetQuery(sqlquery,int=FALSE)"), ("object", "GetLastHostileActor(object=OBJECT_SELF)"),
-         ("int", "GetIsOpen(object) GetIsResting(object=OBJECT_SELF) GetIsTrapped(object) GetLocked(object) GetPCChatVolume() GetTrapBaseType(object) GetUseableFlag(object=OBJECT_SELF)")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
+         ("int", "GetIsOpen(object) GetIsResting(object=OBJECT_SELF) GetIsTrapped(object) GetLocked(object) GetPCChatVolume() GetTrapBaseType(object) GetUseableFlag(object=OBJECT_SELF) GetIsAreaInterior(object=OBJECT_INVALID)"), ("void", "ClearPersonalReputation(object,object=OBJECT_SELF) SetIsTemporaryNeutral(object,object=OBJECT_SELF,int=FALSE,float=180.0)")]  # what came afterwards stands behind all others, for the place is the number: in a script that is there already each number would be another function
 
 
 def functions():
