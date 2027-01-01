@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 726 | 2026-12-31 | [Never is not often, and a fox is no furniture](0726-never-is-not-often-and-a-fox-is-no-furniture.md) |
+| 725 | 2026-12-31 | [Your agent as Dungeon Master, while you play](0725-your-agent-as-dungeon-master-while-you-play.md) |
 | 724 | 2026-12-31 | [A cease-fire and war chests for a war over territories](0724-a-cease-fire-and-war-chests-for-a-war-over-territo.md) |
 | 723 | 2026-12-31 | [Each word of a sentence goes to whom it belongs](0723-each-word-of-a-sentence-goes-to-whom-it-belongs.md) |
 | 722 | 2026-12-31 | [Dependabot's updates of GitHub's building blocks pass by themselves](0722-dependabot-s-updates-of-github-s-building-blocks-p.md) |
