@@ -292,6 +292,7 @@ class Design(unittest.TestCase):
 class Growth(unittest.TestCase):
     def setUp(self):
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory(dir=HOME)))
+        self.enterContext(mock.patch.object(gamepictures, "opened", drawn))
 
     def test_trees_leave_room_to_walk(self):
         """Only the trunk is in the way, and a group stays on its tile"""
