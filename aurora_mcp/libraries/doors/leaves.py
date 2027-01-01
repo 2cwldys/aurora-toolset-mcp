@@ -9,6 +9,7 @@ from typing import Callable, NamedTuple
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
+import disguises
 import glb
 import paintbox
 import recipes
@@ -533,7 +534,7 @@ def web_picture(color, seed=3):
 
 def hidden(b, w, h, top, plan):
     """A thing of the library things on both sides of a panel, as large as the doorway: whoever doesn't know it sees a bookcase, from wherever they come"""
-    shape = recipes.SHAPES[plan.thing]
+    shape = disguises.OWN.get(plan.thing) or recipes.SHAPES[plan.thing]
     deep = min(0.32, max(0.12, shape.size[1] * h / max(shape.size[2], 0.3)))
     b.plate(outline(-w / 2, w / 2, top), 0.05, b.look("dark oak", "planks"))
     for side in (-1, 1):
@@ -610,8 +611,9 @@ def shaped(plan, size, code, seed):
     b.size, b.light = h, plan.light
     if plan.kind == "hidden":
         import maker
-        shape = recipes.SHAPES[plan.thing]
-        b.main, b.trim = maker.looks(maker.understood(" ".join(filter(None, (plan.main, plan.thing)))), shape, 0.25 * shape.unit * min(1.6, w))
+        thing = "bookcase" if plan.thing in disguises.OWN else plan.thing  # those say themselves what they are of
+        shape = recipes.SHAPES[thing]
+        b.main, b.trim = maker.looks(maker.understood(" ".join(filter(None, (plan.main, thing)))), shape, 0.25 * shape.unit * min(1.6, w))
         b.plain = b.main.with_()
     moving, r, wide = [], None, w / leaves
     for n in range(leaves):

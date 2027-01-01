@@ -95,6 +95,7 @@ CELLS = {"livingroom": SLEEP, "bedroom": SLEEP, "resting pod": f"{SLEEP}|pods?",
 FLOOR_NAMES, CELL_NAMES = (re.compile(rf"\b(?:{'|'.join(those.values())})\b(?: (?:rooms?|halls?|chambers?))?") for those in (FLOORS, CELLS))
 # a house that is only called by its name has what such a house has, as far as there is space
 TYPICAL = {"tavern|inn|pub": "a large taproom, a kitchen, three guest rooms, a storage room", "smithy": "a smithy, a storage room, a bedroom", "shop|store": "a shop, a workshop, a bedroom", "temple": "a chapel, a library, two bedrooms", "jail|prison": "a guard room, five cells",
+           "manor|mansion|villa": "a large grand hall, a library, three bedrooms, a kitchen, a storage room",
            "castle|keep|palace": "a large grand hall, a library, barracks, three bedrooms, a kitchen, a jail", "house|home|cottage|farm(?:house)?|hut": "a living room, a kitchen, two bedrooms"}
 # buildings whose name is a room, too: (their names, what else such a room is called). A crypt is none of them: its tombs are the crypt
 OWN = (("tavern|inn|pub", "tap ?rooms?|bar ?rooms?|common ?rooms?|bars?|taverns?|inns?|pubs?"), ("shop|store", "shops?|stores?(?! ?rooms?)|store ?fronts?"), ("smithy", "smith(?:y|ies)|forges?"),
@@ -316,6 +317,8 @@ class Wish:
             among = bool(re.fullmatch(phrases.AMONG, one.joint) and self.spare() or among and one.joint not in (".", ";"))
             if not one.place and not (self.crossing and gorges.place(self, one.text, beyond[number])):
                 before = len(self.rooms), len(self.yards), len(self.landmarks)
+                if number == 1 and not self.rooms and self.set.interior and self.floors and not self.whole and (hit := BEHIND.search(one.text)) and not hit["what"] and names_room(one.text[:hit.start()]) and WHOLE.search(said[0].text):  # "a tavern, a hidden room behind it": then the taproom is there, too
+                    self.hear(next((rooms.partition(", ")[0] for name, rooms in TYPICAL.items() if re.search(rf"\b({name})\b", said[0].text)), "a hall"))
                 self.hear(one.text, whole=not number and not self.crossing, among=among)
                 if self.crossing:
                     self.landmarks[before[2]:] = [(entry, gorges.Spot(None, bool(beyond[number]))) for entry, _ in self.landmarks[before[2]:]]
@@ -384,8 +387,8 @@ class Wish:
         self.each = [ask for asks, place, _ in self.later if place.which == "each" for ask in asks]
         self.later = [one for one in self.later if one[1].which != "each"]
         self.hints = [(place, hint) for _, place, _ in self.later if (hint := interiors.hinted(place.what, self.natural)) and hint not in ("den", "lair")]  # an ogre may live in a treasury, but a king has no throne in a guard room
-        for n, room in enumerate(self.rooms):  # what gets furniture of its own, or is all there is, needs open ground
-            if "cell" in room and room["said"] and self.floors and not self.whole and KINDS.search(room["said"]) and (len(self.rooms) == 1 and tiles > 8 or n in self.asks):
+        for n, room in enumerate(self.rooms):  # what gets furniture of its own, is all there is, or has another room behind it, needs open ground: a ready one has one door
+            if "cell" in room and room["said"] and self.floors and not self.whole and KINDS.search(room["said"]) and (len(self.rooms) == 1 and tiles > 8 or n in self.asks or any(other.get("after") == room["said"] for other in self.rooms)):
                 self.rooms[n] = {"size": None, "ground": self.floor(room["said"]), "called": room["called"], "said": room["said"], "kind": KINDS.search(room["said"])[0]}
         self.rooms += self.yards
         self.unmet = measures.unmet(measures.given(self.rooms if self.floors and not self.whole else [], measured, self.floor))

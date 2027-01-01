@@ -69,7 +69,7 @@ class Deeds(unittest.TestCase):
 
     def test_several_prowl_and_lurk_as_one_does(self):
         """"A wolf prowls there" was heard, and of three wolves who prowl or lurk there nobody heard what they do"""
-        for wish, does in (("Three guards prowl there.", "prowl"), ("Three guards prowl the forest.", "prowl the forest"), ("Three guards lurk there.", "lurk"), ("Two bandits lurk behind the rocks.", "lurk behind the rocks")):
+        for wish, does in (("Three guards prowl there.", "prowl"), ("Three guards prowl the forest.", "prowl the forest"), ("Three guards lurk there.", "lurk"), ("Two bandits lurk behind the rocks.", "lurk behind the rocks"), ("Three guards haunt it.", "haunt it")):
             self.assertIn((does, "doing", wish[:wish.index(" ", 6)]), [(words, kind, about) for words, kind, about in self.heard(wish)], wish)
 
     def test_guarded_by_is_a_deed_that_can_be_checked(self):

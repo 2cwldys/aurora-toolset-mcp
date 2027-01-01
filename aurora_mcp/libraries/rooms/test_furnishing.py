@@ -1039,6 +1039,16 @@ class Furnishing(unittest.TestCase):
         self.assertTrue(roles["mirror"] and roles["wardrobe"] and roles["stool"], roles)
         self.assertFalse(roles["bed"])
 
+    def test_a_house_with_a_room_behind_it_has_its_own_rooms_first(self):
+        """"A tavern, a hidden room behind it" was the hidden room alone: the tavern counted as the name of the house. And a ready room has one door, so nothing can lie behind it"""
+        for words, first in (("a tavern, a hidden room behind it", "taproom"), ("a manor, a hidden vault behind it", "grand hall"), ("a library, a hidden vault behind it", "library")):
+            plan, area, said = self.planned(words, 16, 14)
+            shown = re.findall(r"^(\d+)(?: \(way in\))?: ([^,]+), ", "\n".join(said), re.M)
+            at = {name.lower(): int(n) for n, name in shown}
+            self.assertEqual([name for name in sorted(at, key=at.get) if "exit" not in name], [first, next(name for name in at if "hidden" in name)], said)
+            self.assertNotIn("furnished as an entrance", "\n".join(said))
+            self.assertNotIn("NOT where", "\n".join(said))
+
     def test_a_room_keeps_the_name_of_the_wish(self):
         """The hall of the chief was called "Floor", and lay before the guard room that it should lie behind"""
         for words in ("a guard room and the hall of the chief behind it", "a guard room, two cells, the hall of the chief behind the guard room"):

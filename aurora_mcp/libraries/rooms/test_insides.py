@@ -885,8 +885,8 @@ class Insides(unittest.TestCase):
 
     def test_another_word_for_a_place_is_that_place(self):
         """A gym, a hallway and a prison cell were twelve by twelve tiles of open country"""
-        self.assertEqual([insides.plainer(words) for words in ("a gym", "Old Gym", "a small gym with a bench", "a wood", "a wood carving", "a cellar with a secret passage", "a hut", "a cell phone", "a hotel", "an igloo")],
-                         [("a training hall", "gym"), ("Old training hall", "Gym"), ("a small training hall with a bench", "gym"), ("a forest", "wood"), ("a wood carving", ""), ("a cellar with a secret passage", ""), ("a hut", ""), ("a cell phone", ""), ("an inn", "hotel"), ("a hut", "igloo")])
+        self.assertEqual([insides.plainer(words) for words in ("a gym", "Old Gym", "a small gym with a bench", "a wood", "a wood carving", "a cellar with a secret passage", "a hut", "a cell phone", "a hotel", "an igloo", "a mansion", "an old villa")],
+                         [("a training hall", "gym"), ("Old training hall", "Gym"), ("a small training hall with a bench", "gym"), ("a forest", "wood"), ("a wood carving", ""), ("a cellar with a secret passage", ""), ("a hut", ""), ("a cell phone", ""), ("an inn", "hotel"), ("a hut", "igloo"), ("a manor", "mansion"), ("an old manor", "villa")])
         kinds = {known: insides.fitting(known) for known, *_ in insides.SAME_AS}
         self.assertFalse([known for known, found in kinds.items() if not found])  # each of them is known, or it would be no help
         self.assertFalse([known for known in kinds if insides.plainer(f"a {known}")[1]])  # and is no other word for a third one

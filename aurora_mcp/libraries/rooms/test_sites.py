@@ -147,6 +147,10 @@ class Sites(unittest.TestCase):
         self.assertEqual(sites.titled("A tower towers over the houses of a small town"), "Over the Houses of the Town")
         self.assertNotIn("the the", sites.titled("Lair of an Ancient Green Dragon of the Northern Mountains").lower())
 
+    def test_the_article_of_what_was_named_with_the(self):
+        for words, said in (("The old library", "an old library"), ("the cave", "a cave"), ("Two halls", "two halls"), ("An inn", "an inn"), ("tavern", "a tavern"), ("The two halls", "two halls"), ("A house", "a house")):
+            self.assertEqual(sites.with_article(words), said)
+
     def test_what_a_way_leads_through_is_its_land(self):
         """"A path winds through a swamp" was a path in a meadow with a wind in the air, and the hut beside it was a stand"""
         for wish, name, rooms in (("A path winds through a swamp. A hut stands beside the path.", "Swamp Path", "a path, a hut, a swamp"), ("A trail leads through the mountains. Three bandits wait there.", "Mountain Trail", "a trail, mountains"),

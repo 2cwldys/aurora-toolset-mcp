@@ -205,6 +205,19 @@ def by_words(work, area, how, words, those):
     return None
 
 
+def from_before(work, area, found):
+    """The doors by which one leaves the room before, for those that hang at the far end of a corridor. A bookcase there hid nothing: in the library itself was a door like any other"""
+    rooms = work.rooms_in(area) if work.tileset(area).interior else {}
+    within = lambda tile: next((number for number, (tiles, _) in rooms.items() if tile in tiles), None)
+    out, every = [], spots(work, area) if rooms else []
+    for one in found:
+        own = {within(tile) for tile in sides(one)}
+        others = [other for other in every if other.door and len(ends := {within(tile) for tile in sides(other)} - {None}) == 1 and not ends & own and not other.leads and not int(other.door.get("Locked") or 0)]
+        corridor = len(own) == 2 and None in own and not one.leads
+        out.append(min(others, key=lambda other: math.dist((one.x, one.y), (other.x, other.y))) if corridor and others else one)
+    return out
+
+
 def by_side(work, area, side, those):
     if side in ("front", "main", "outer", "outside", "street", "entrance", "entry"):
         return front(work, area, those)

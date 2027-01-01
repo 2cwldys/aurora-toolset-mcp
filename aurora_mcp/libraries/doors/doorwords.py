@@ -302,9 +302,10 @@ def plan_in(text, now="", quoted=()):
             more.append(name)
             trim_words = trim_words or named_material(hit["look"] or "") or ("gold" if color == "golden" else f"{color} metal" if color else "")
     if kind == "hidden":
+        import disguises
         import recipes
-        behind = next((n for n in ("bookcase", "cabinet", "shelf", "barrel", "mirror", "statue") if n in recipes.SHAPES and re.search(rf"\b{n}\b", text.replace("bookshelf", "bookcase").replace("wardrobe", "cabinet"), re.I)), "bookcase")
-        text = re.sub(r"\b(?:book ?shel(?:f|ves)|book ?cases?|cabinets?|wardrobes?|shel(?:f|ves)|barrels?|mirrors?|looks? like|behind|disguised as|made to look like)\b", " ", text, flags=re.I)
+        behind = next((n for n in ("bookcase", "cabinet", "shelf", "barrel", "mirror", "statue", *disguises.OWN) if (n in recipes.SHAPES or n in disguises.OWN) and re.search(rf"\b{n}\b", re.sub(r"portrait|picture", "painting", re.sub(r"hearth|chimney", "fireplace", text.replace("bookshelf", "bookcase").replace("wardrobe", "cabinet"), flags=re.I), flags=re.I), re.I)), "bookcase")
+        text = re.sub(r"\b(?:book ?shel(?:f|ves)|book ?cases?|cabinets?|wardrobes?|shel(?:f|ves)|barrels?|mirrors?|fireplaces?|hearths?|chimneys?|paintings?|portraits?|pictures?|looks? like|behind|disguised as|made to look like)\b", " ", text, flags=re.I)
     bare = text
     for _, pattern in KINDS:
         bare = pattern.sub(lambda hit: f" {' '.join(word for word in hit[0].split() if (named_material(word) or paintbox.only_color(word)) and not re.search(r'^(?:stones?|rocks?|glass|light)$', word))} ", bare)

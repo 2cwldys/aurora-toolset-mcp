@@ -26,6 +26,7 @@ MOST = 12  # doors in one call that get a look of their own
 KIND = {"planks": "door", "panels": "door", "bars": "barred door", "portcullis": "portcullis", "iron": "door", "slab": "door", "round": "round door", "rolling": "rolling stone", "curtain": "curtain", "roots": "roots", "veil": "barrier",
         "web": "web", "hidden": ""}
 OPENS = {"turn": "swings open to both sides", "aside": "slides aside", "down": "sinks into the ground", "up": "rises", "falls": "falls open like a drawbridge", "roll": "rolls aside", "part": "is drawn aside", "fade": "fades away"}
+SECRET = re.compile(r"\b(?:secret|hidden|concealed)\s+(?:[\w-]+\s+){0,2}?(?:doors?|slab|curtain|passages?|entrances?|ways?|panels?)\b", re.I)
 
 
 class Made(NamedTuple):
@@ -135,6 +136,7 @@ def planned(what, area, hak):
             raise ValueError(f"In which area? {sentence!r} is about a door that hangs somewhere: say it in area. Nothing was changed.")
         spots, more = doorways.which(work, code, wish) if code else ([], [])
         said += more
+        spots = doorways.from_before(work, code, spots) if code and wish.plan and SECRET.search(sentence) and any(how == "to" for how, _ in wish.which) else spots
         fits = [(size := doorbox.fits(one.kind, haks), doorways.wall_beside(work, code, one, size.wide, haks) if wish.plan and bare(wish.plan) else "") for one in spots] or [(doorbox.Fit(), "")]
         made = dict.fromkeys(fits)
         if wish.plan:

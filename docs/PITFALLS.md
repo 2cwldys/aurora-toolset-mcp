@@ -2529,6 +2529,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Two knights fight a duel" made a system for duels between players.** A word that names a system counts as one only where players, stakes or a pit are spoken of; who "fights", "watches" or "loses" it is somebody in a scene.
 - **"A bronze dragon sleeps in the cave" was a statue** (`libraries/things/wished.py`, `carved_as`): with a shape for a dragon statue, its name joined the list of whom a statue shows, and bronze was the one metal that always meant a statue. Dragons of bronze live, so they are left out there. Whoever adds a name to such a shared list runs the tests of all libraries that read it: four files were red, and only one of them lies beside the list. Test: test_drowned.py
 - **"Red Longswords: two red longswords" were called "2 Red Longsword"** (`libraries/things/workshop.py`, `lines`): who says "amphoras" means at least two, so a 2 goes before the words, but here it went before a name. What begins with a name keeps it. Test: test_wished.py
+- **"A secret door behind the bookcase leads to a hidden vault" was a bookcase, a door and a cellar.** Three readers each took a piece. A sentence that ties a door, what hides it and a room together is heard whole and first (`doors/hiddenways.py` in `demands.WHOLE`), and the pieces are left to nobody else. "It" in "two guards watch it" is then the room behind, and not the first one.
 
 ## People and their things
 - **"In the shadows" is no monster.** The game has a creature called Shadow, and two of them came to the bandits who lurk there. A word that is a creature and a place as well needs a look at what
@@ -3891,6 +3892,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_who_is_on_the_stage_stands_on_its_boards`, `test_nobody_is_locked_in_on_a_stage`, `test_who_follows_somebody_comes_down_from_the_stage`, `test_the_walk_map_of_a_stage_is_only_its_edge`.
   Whoever moves or deletes the stage by hand leaves them up in the air: `living.in_the_air` names them in the review of the area. Test: `test_who_stands_in_the_air_is_named_once_the_stage_is_gone`.
 - **"A town, a tower" got no tower.** The first one of the city tileset stands on a slope only, and the city is level. `hamlet.kin` takes those last. Ask `tilebook.needs` before a building is chosen by its name.
+- **"A tavern, a hidden room behind it" was the hidden room alone.** The word for a whole house counted as its name only. Where another room lies behind "it", the house gets its first room (`rooms.py`, TYPICAL). And a ready room of one tile has one door, so a room with another one behind it is built from open ground.
+- **A secret door at the far end of a corridor hides nothing.** The tileset puts a doorway at both ends, and the door "to the vault" was the far one: in the library itself was a door like any other. `doorways.from_before` takes the one in the wall of the room before.
+- **A room that nobody describes may not be an entrance hall.** "A secret room" got twelve statues, since the first room without a purpose is furnished as the entrance. Look at the furniture of rooms with new names, and not only at their walls.
 
 ## Local models and other clients
 - **A 9B that reads a part of a long function gives the whole part back,** though it is told to give only the lines that change (`local_agent/mending.py: compared`): what it changed is found by

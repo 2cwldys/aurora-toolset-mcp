@@ -1047,6 +1047,12 @@ def at_the_oasis(demand, files, areas):
 OF_HOUSES = re.compile(r"\b(?:village|hamlet|settlement|town)\b", re.I)
 
 
+def with_article(words):
+    """"The old library" is an old library, and "two halls" are no "a two halls\""""
+    bare = re.sub(r"^(?:the|an?)\s+", "", words, flags=re.I)
+    return bare[:1].lower() + bare[1:] if re.match(rf"(?:{demands.NUMBER.pattern})\s", bare, re.I) else re.match(r"(?:an?\s+)?", words, re.I)[0].lower() + bare if re.match(r"an?\s", words, re.I) else f"{'an' if bare[:1].lower() in 'aeiou' else 'a'} {bare}"
+
+
 def call(wish, site, mine, doors=(), ground=()):
     """The whole call for a place. doors: what in it leads to the other ones. ground: see in_passing"""
     has = told(wish, site, mine)
@@ -1056,7 +1062,7 @@ def call(wish, site, mine, doors=(), ground=()):
         has = ", ".join(filter(None, (many, has, "an exit" if stairs and site.of and site.level < 2 else "", *stairs)))
     else:
         has = ", ".join(filter(None, (has, *(f"{'an' if door[:1] in 'aeiou' else 'a'} {door}" for door in doors if door not in has.lower()))))  # the way into what lies behind it
-    what = "" if not site.outside and is_its_rooms(site.words, has) else "" if site.outside and has and site.words.lower().split()[-1] not in ("sea", "lake", "river", "ocean", "water") and not site.lone and not DRAWN.search(site.words) else re.sub(rf"^(?:(?:the|an?)\s+)?", lambda hit: hit[0].lower().replace("the", "a") or ("an " if site.words[0].lower() in "aeiou" else "a "), site.words, flags=re.I)
+    what = "" if not site.outside and is_its_rooms(site.words, has) else "" if site.outside and has and site.words.lower().split()[-1] not in ("sea", "lake", "river", "ocean", "water") and not site.lone and not DRAWN.search(site.words) else with_article(site.words)
     if site.of and not site.level and not has:
         what = "a storage room" if re.search(r"\bcellar$", site.words, re.I) else "a courtroom" if re.search(r"\bcourt ?room$", site.words, re.I) else site.words if re.search(r"(?:rooms|chambers|cells|dormitories)$", site.words, re.I) and re.match(r"(?:two|three|four|five|six|seven|eight|nine|ten|twelve|\d+)\s", site.words, re.I) else ""  # "upstairs are four small bedrooms". What usually lies behind such a door is more than its name says, but a cellar became an infirmary and a laboratory
     if what:  # "a hall 20 m long"

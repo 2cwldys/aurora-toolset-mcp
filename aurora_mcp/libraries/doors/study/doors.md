@@ -49,6 +49,27 @@ It works inside a longer wish, too: *"a tavern with a kitchen and a cellar. The 
 <img src="../../../../docs/images/doors_twelve.webp" alt="Twelve doors: oak with iron bands, walnut with stained glass, a cell door, a portcullis, a vault door with a wheel, marble with runes, a round green door in white plaster, a rolling stone, a red curtain, thorns, a spider web and a veil of violet light" width="100%">
 </div>
 
+## A secret door, and the room behind it
+
+Say what hides the way and where it leads, and you get both: the door, and the room that lies behind it. From both sides it looks like what it pretends to be, until somebody opens it.
+
+<div align="center">
+<img src="../../../../docs/images/doors_secret.webp" alt="Three secret doors in a plastered wall, each closed, half open and open: a bookcase full of books, a fireplace of gray bricks with a mantelpiece and embers, and an old landscape in a golden frame on dark panels. Each swings out of its frame, and the dark way behind it is free" width="100%">
+</div>
+
+| You say | What you get |
+|---|---|
+| *"A library. A secret door behind the bookcase leads to a hidden vault."* | The library, a vault behind it with chests and torches, and a bookcase between them that swings open |
+| *"A tavern with a hidden door behind the fireplace that leads to a smugglers' den."* | The taproom, the den, and a hearth of bricks that turns with its whole chimney |
+| *"An old manor. Behind the fireplace is a secret room with a chest."* | The chest stands in that room. Nobody said what else is in it, so it is a small study |
+| *"A temple. The tapestry hides a passage to a secret chapel, where a priest prays."* | A red curtain, and the priest behind it |
+| *"A painting hides a secret door to a treasury, and a ghost haunts it."* | A landscape on dark panels, and the ghost wanders around in the treasury |
+| *"A secret passage leads to a hidden vault. Two guards watch it."* | Nobody said what hides it, so it is a bookcase. The guards keep watch in the vault |
+
+What hides a way: a **bookcase**, a **cabinet**, a **mirror**, a **fireplace**, a **painting**, a **barrel**, or a **tapestry**. Behind a throne, a statue or a bare wall it is a slab of stone that slides aside.
+
+If a corridor lies between the two rooms, the secret door hangs in the wall of the room before it. That is where players look at it. Caves have no doorways: there a secret passage is a way down to another place.
+
 ## Which door
 
 | Say | It is |
@@ -100,7 +121,7 @@ You needn't say it, for each kind has a way of its own: a portcullis rises, a cu
 | thorns, roots, with leaves | They draw back |
 | spider web | For caves. It is weak, and one blow is enough |
 | veil of light, magic barrier | In any color. It is locked only if you say so |
-| secret door that looks like a bookcase, a cabinet or a mirror | From both sides |
+| secret door that looks like a bookcase, a cabinet, a mirror, a fireplace or a painting | From both sides |
 
 *"Double"* gives it two leaves, *"arched"* a round top, *"with a stone frame"* a frame. A wide gateway has two leaves by itself.
 
@@ -201,5 +222,6 @@ list_door_slots(area="Old Keep")
 - Words without a look change only the rest. *"The front door is locked"* needs no `hak` and leaves its look alone.
 - Read the first line of the answer: does it name the door that was meant? If it says `Several doors could be meant`, tell the user which one you took.
 - What is behind a door is a step of its own. The answer writes out the call, with the name of the door: use it as it stands.
+- **A secret door and its room are two calls:** `new_area(name="Library", rooms="a library, a hidden vault behind it")`, then `make_door(what="the door to the hidden vault is a secret door that looks like a bookcase", area="Library")`. Whoever belongs into that room gets it as their place: `make_person(area="Library", who="a priest prays in the hidden vault")`.
 - A free-standing gate, an arch or a fence is no door: `make_thing`.
 - After the yes: `list_door_slots` shows what hangs where, and `verify_transitions` whether each one leads somewhere.

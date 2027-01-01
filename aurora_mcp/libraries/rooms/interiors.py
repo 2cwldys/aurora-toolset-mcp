@@ -696,6 +696,8 @@ def recipes(goal, name):
         return {n: recipe for n, recipe in out.items() if recipe in (den, lair, market, shop, smithy, storage, stable)}
     if natural or whole in (crypt, temple, prison, den, lair):
         out = {n: None if recipe is entrance else recipe for n, recipe in out.items()}
+    else:  # a secret room behind the bookcase was an entrance hall with twelve statues
+        out |= {n: study for n, recipe in out.items() if not recipe and re.search(r"\b(?:secret|hidden|concealed) (?:[\w-]+ )?(?:rooms?|chambers?)\b", goal.kinds[n].said, re.I)}
     roomy = lambda n: len(goal.rooms[n]) + 3 * bool(re.search(r"\bhalls?\b", goal.kinds[n].said, re.I)) - 3 * bool(re.search(r"\b(?:chambers?|niches?|side ?rooms?|closets?)\b", goal.kinds[n].said, re.I))
     left = sorted((n for n in out if not out[n]), key=lambda n: (-roomy(n), n))  # of "a temple with a hall and a chamber" the altar stands in the hall
     if natural and left and SOLD_THERE.search(f"{name}, {for_all(goal)}"):  # "a goblin market in a cave" was a cave with mushrooms

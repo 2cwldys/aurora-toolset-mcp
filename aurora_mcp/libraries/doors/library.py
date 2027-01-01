@@ -2,6 +2,7 @@
 builds what a door looks like, and doorheard.py hears of doors in a wish. The engine's doorbox.py makes a door of it that the game opens"""
 import demands
 import doorheard
+import hiddenways
 import making
 from shelf import MAKERS, Library, Maker
 
@@ -31,5 +32,6 @@ def make_door(what: str, area: str = "", hak: str = "my_things"):
 
 
 MAKERS.append(Maker(making.claims, making.elsewhere))
-demands.WHOLE.append(doorheard.hears)
+demands.WHOLE += [hiddenways.hears, doorheard.hears]
+demands.PLACED.append(hiddenways.settles)
 demands.CHECKS.append(doorheard.checks)

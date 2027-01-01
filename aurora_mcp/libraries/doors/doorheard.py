@@ -87,9 +87,12 @@ def with_all(words, wish, start, end):
     return call + (f', then grade(area="AREA", what="{"a" if more == 1 else more} {traps["kind"]}trap{"s" * (more > 1)} {at}, for level {level}")' if more > 0 else "")
 
 
+OF_A_ROOM = re.compile(r'make_door\(what="(the door to the [^"]* is a secret [^"]*)"')  # as hiddenways.py says it
+
+
 def hears(wish, so_far=()):
     """The guard whom one hears of in "and the guard has the key" is none to be made here, and iron bands are no thing that stands in a room"""
-    taken = [(one.start, one.end) for one in so_far if one.kind in ("person", "looks", "doing", "talk")]
+    taken = [(one.start, one.end) for one in so_far if one.kind in ("person", "looks", "doing", "talk") or OF_A_ROOM.match(one.how)]  # not every door: in a second round this one itself is among them
     out = []
     for start, end in spans(wish):
         if re.search(r"\bbehind\s+$", wish[:start], re.I) and (lies := next((hit for hit in HIDDEN.finditer(wish, start, len(wish)) if start < hit.start() < end), None)):
@@ -115,7 +118,8 @@ def checks(demand, files, areas):
     """A door that looks as they said is one of our own, and one of them alone has to be all that they said"""
     if demand.kind != "thing" or not demand.how.startswith("make_door"):
         return None
-    wish, doors = doorwords.read(demand.words), doors_in(files, areas)
+    secret = OF_A_ROOM.match(demand.how)  # "behind the bookcase is" says nothing of a door, see hiddenways.py
+    wish, doors = doorwords.read(secret[1] if secret else demand.words), doors_in(files, areas)
     if not doors:
         return MISSING, "no door hangs there"
     said = [(wish.plan, is_new, "no door there has a look of its own"),

@@ -14,6 +14,7 @@ import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away
 
 import aurora_mcp  # noqa: E402
 import demands  # noqa: E402
+import disguises  # noqa: E402
 import doorbox  # noqa: E402
 import doorheard  # noqa: E402
 import doorways  # noqa: E402
@@ -207,6 +208,17 @@ class Leaves(unittest.TestCase):
         far = [y for part in parts for _, y, _ in part.spots if abs(y) > 0.1]
         self.assertAlmostEqual(max(far), -min(far), 2)
         self.assertAlmostEqual(sum(y > 0 for y in far) / len(far), 0.5, 1)
+
+    def test_what_hides_a_door_is_as_large_as_its_doorway(self):
+        """A fireplace and a painting are no things of their own, and both sides of the door show them"""
+        for words, thing in (("a secret door that looks like a fireplace", "fireplace"), ("a hidden door behind the chimney", "fireplace"), ("a secret door behind a portrait", "painting"), ("a secret door that looks like a bookshelf", "bookcase"), ("a secret door", "bookcase")):
+            self.assertEqual(doorwords.read(f"the front door is {words}").plan.thing, thing, words)
+        for thing in disguises.OWN:
+            size = doorbox.Fit()
+            spots = [spot for part in leaves.built(leaves.Plan("hidden", "turn", thing=thing), size, "secret")[0] for spot in part.spots]
+            for axis, most in ((0, size.wide), (2, size.high)):
+                self.assertAlmostEqual(max(p[axis] for p in spots) - min(p[axis] for p in spots), most, delta=0.12 * most, msg=(thing, axis))
+            self.assertLess(min(p[1] for p in spots) * max(p[1] for p in spots), -0.004, thing)
 
     def test_what_a_wall_is_of_says_how_it_is_laid(self):
         look = shapebox.Look(paintbox.stuff("oak"))
@@ -414,6 +426,19 @@ class Whole(unittest.TestCase):
         those = [doorways.Spot(*middle(tiles), 0.0, 0.0, 0, None) for _, (tiles, _) in sorted(rooms.items()) if len(tiles) > 1]
         self.assertNotEqual(doorways.deepest(work, "oldkeep", those), doorways.front(work, "oldkeep", those))
 
+    def test_a_secret_door_hangs_in_the_wall_of_the_room_before_it(self):
+        """A bookcase at the far end of a corridor hid nothing: in the library itself was a door like any other. Here: a library, a corridor of two tiles, and a vault"""
+        rooms = {1: ({(0, 0), (1, 0)}, "floor"), 2: ({(4, 0), (5, 0)}, "floor")}
+        work = mock.Mock(rooms_in=lambda area: rooms, tileset=lambda area: mock.Mock(interior=True))
+        spot = lambda x, **more: doorways.Spot(x, 5.0, 0.0, 90.0, 0, {"Locked": 0}, **more)
+        near, far, out = spot(20.0), spot(40.0), spot(0.0, leads="Village")
+        with mock.patch.object(doorways, "spots", lambda *given: [out, near, far]), mock.patch.object(doorways, "sides", lambda one: {(int(one.x // 10) - 1, 0), (int(one.x // 10), 0)}):
+            self.assertEqual(doorways.from_before(work, "keep", [far]), [near])
+            self.assertEqual(doorways.from_before(work, "keep", [near]), [far])  # from the other side it is the same
+            self.assertEqual(doorways.from_before(work, "keep", [out]), [out])
+            near.door["Locked"] = 1
+            self.assertEqual(doorways.from_before(work, "keep", [far]), [far])  # that one is a door of its own already
+
     def test_a_door_is_no_thing_that_stands_somewhere(self):
         with self.assertRaisesRegex(aurora_mcp.ToolError, r'make_door\(what="an oak door with iron bands"'):
             self.ask("make_thing", what="an oak door with iron bands")
@@ -445,6 +470,30 @@ class Heard(unittest.TestCase):
             self.assertIn(other, ways)
         self.assertEqual({one.words: one.how for one in demands.heard("A palace gate with two guards.")}["A palace gate"], 'new_area(name="Palace Gate", rooms="a palace gate")')  # it has a wall on both sides
         self.assertIn("An iron door with two bolts", [one.words for one in demands.heard("An iron door with two bolts.")])
+
+    def test_a_secret_door_has_its_room_behind_it(self):
+        """"A secret door behind the bookcase leads to a hidden vault" was a bookcase, a door like any other and a cellar"""
+        secret = "is a secret door that looks like a"
+        for wish, rooms, door in (
+                ("A library. A secret door behind the bookcase leads to a hidden vault.", "a library, a hidden vault behind it", f"the door to the hidden vault {secret} bookcase"),
+                ("A tavern with a hidden door behind the fireplace that leads to a smugglers' den.", "a tavern, a hidden smugglers' den behind it", f"the door to the hidden smugglers' den {secret} fireplace"),
+                ("The old library. A hidden room behind the bookcase.", "an old library, a hidden room behind it", f"the door to the hidden room {secret} bookcase"),
+                ("Two halls. A secret passage leads to a hidden vault.", "two halls, a hidden vault behind it", f"the door to the hidden vault {secret} bookcase"),
+                ("A temple. The tapestry hides a passage to a secret chapel.", "a temple, a secret chapel behind it", "the door to the secret chapel is a secret red curtain"),
+                ("A mansion with a study. A painting hides a secret door to a treasury.", "a mansion, a study, a hidden treasury behind it", f"the door to the hidden treasury {secret} painting")):
+            hows = [one.how for one in demands.heard(wish)]
+            self.assertIn(f'rooms="{rooms}"', hows[0], wish)
+            self.assertIn(f'make_door(what="{door}", area="AREA")', hows, wish)
+            self.assertFalse([how for how in hows if "stairs down" in how], wish)
+        self.assertNotIn("behind it", " ".join(one.how for one in demands.heard("A cave. A secret passage leads to a hidden vault.")))  # it has no doorways
+
+    def test_what_is_said_of_the_secret_room_is_in_it(self):
+        for wish, words, how in (("An old manor. Behind the fireplace is a secret room with a chest.", "a chest", 'where="the secret room"'), ("A temple. The tapestry hides a passage to a secret chapel, where a priest prays.", "a priest", 'who="a priest prays in the secret chapel"'),
+                                 ("A house. A secret passage leads to a hidden vault. Two guards watch it.", "Two guards", 'who="Two guards keep watch in the hidden vault"'),
+                                 ("A house. A secret passage leads to a hidden vault. An old knight guards it. In the kitchen a cook stirs a pot.", "An old knight", 'who="An old knight keeps watch in the hidden vault"'),
+                                 ("A house. A secret passage leads to a hidden vault. Two guards watch it. In the kitchen a cook stirs a pot.", "a cook", "in the kitchen"),
+                                 ("A house. A hidden door leads to a treasury, and a ghost haunts it.", "a ghost", "in the hidden treasury")):
+            self.assertIn(how, {one.words: one.how for one in demands.heard(wish)}[words], wish)
 
     def test_whether_it_hangs_there(self):
         with paper.opened(world()) as module:

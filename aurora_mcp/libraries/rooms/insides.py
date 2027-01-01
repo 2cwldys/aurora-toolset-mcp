@@ -242,7 +242,7 @@ SAME_AS = (("corridor", r"hall ?ways?", r"passage ?ways?|passages?"), ("prison c
            ("training hall", r"gym(?:s|nasiums?)?|dojos?|fencing schools?", ""), ("temple", r"mosques?|synagogues?|pagodas?|ziggurats?|basilicas?|minsters?", ""), ("tomb", r"pyramids?", ""), ("crypt", r"morgues?|mortuar(?:y|ies)|ossuar(?:y|ies)|necropolis(?:es)?", ""),
            ("hut", r"igloos?|tree ?houses?|yurts?|tepees?|wigwams?|hermitages?", ""), ("beach", r"ship ?wrecks?|lagoons?|atolls?", "reefs?"), ("forest", r"thickets?|copses?|rain ?forests?", r"wood(?= (?:with|where|in|at|near|by|of)\b|[,.;]|$)"), ("desert", r"waste ?lands?|bad ?lands?", ""),
            ("guardhouse", r"gate ?houses?|watch ?towers?", ""), ("farm", r"farm ?yards?|barn ?yards?", ""), ("garden", r"(?:back|front|side) ?yards?|yards?|patios?|hill ?tops?", r"terraces?"), ("mine", "", r"shafts?"), ("attic", r"lofts?|garrets?", ""),
-           ("convent", r"nunner(?:y|ies)", ""), ("tavern", r"ale ?houses?|saloons?|canteens?|mess ?halls?|restaurants?|diners?|eater(?:y|ies)", ""), ("inn", r"hotels?|hostels?|guest ?houses?", ""), ("manor", r"chateaux?|chateaus?", "estates?"), ("dormitory", r"bunk ?houses?", ""))
+           ("convent", r"nunner(?:y|ies)", ""), ("tavern", r"ale ?houses?|saloons?|canteens?|mess ?halls?|restaurants?|diners?|eater(?:y|ies)", ""), ("inn", r"hotels?|hostels?|guest ?houses?", ""), ("manor", r"chateaux?|chateaus?|mansions?|villas?", "estates?"), ("dormitory", r"bunk ?houses?", ""))
 OTHER_WORDS = "|".join(words for _, words, _ in SAME_AS if words)
 
 
