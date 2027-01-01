@@ -103,7 +103,7 @@ An **orange frame** around the toolset shows that the agent is in control.
 <!-- cards: docs/make_cards.py writes them -->
 <a href="#-an-area-that-got-too-small"><img src="docs/images/card_areas.webp" alt="Areas: hills, water, roads, houses, light" width="264"></a>
 <a href="#-caves-castles-and-houses"><img src="docs/images/card_caves.webp" alt="Caves and castles: rooms, light and fog from a sentence" width="264"></a>
-<a href="#rooms-furnish-themselves"><img src="docs/images/card_rooms.webp" alt="Furnished rooms: 31 kinds, from crypt to tavern" width="264"></a>
+<a href="#rooms-furnish-themselves"><img src="docs/images/card_rooms.webp" alt="Furnished rooms: 32 kinds, from crypt to tavern" width="264"></a>
 <a href="#it-links-areas"><img src="docs/images/card_ways.webp" alt="Ways between them: doors and zones, linked both ways" width="264"></a>
 <a href="#-tilesets"><img src="docs/images/card_tilesets.webp" alt="Tilesets: use, change, or make your own" width="264"></a>
 <a href="#-sounds"><img src="docs/images/card_sounds.webp" alt="Sounds: crows at dawn, a mill that creaks" width="264"></a>
@@ -133,7 +133,7 @@ An **orange frame** around the toolset shows that the agent is in control.
 |---|---|
 | 🌲&nbsp;**Areas** | Hills, water, roads, buildings, light, weather, and [more room for a finished one](#-an-area-that-got-too-small) |
 | 🦇&nbsp;**Caves&nbsp;and&nbsp;castles** | Say what is behind a door, and [rooms, light, fog and sounds](#-caves-castles-and-houses) follow |
-| 🪑&nbsp;**Furnished&nbsp;rooms** | [31 kinds in ten styles](#rooms-furnish-themselves), with each piece where it makes sense |
+| 🪑&nbsp;**Furnished&nbsp;rooms** | [32 kinds in ten styles](#rooms-furnish-themselves), with each piece where it makes sense |
 | 🚪&nbsp;**Ways&nbsp;between&nbsp;them** | Doors and transitions, [linked in both directions](#it-links-areas) |
 | 🏰&nbsp;**Doors** | [From one sentence](docs/USING.md#doors-of-your-own): round and green, a portcullis, a bookcase with a passage behind it, with lock, key and trap |
 | 🧱&nbsp;**Tilesets** | Knows every tileset you have, [changes them, and makes new ones](#-tilesets) |
@@ -483,7 +483,7 @@ It is still there next week, for Claude and for the local agent.
 > *An old chest in the last chamber, a guard at each door, and harder from room to room.*
 
 - **Each piece where it makes sense:** chairs at their table, beds with their heads to the wall.
-- **31 kinds of rooms:** dining hall, throne room, tavern, kitchen, library, smithy, temple, crypt and more.
+- **32 kinds of rooms:** dining hall, throne room, tavern, kitchen, library, smithy, temple, crypt and more.
 - **In ten styles:** royal, rich, plain, poor, holy, dark, dwarven, elven, drow and goblin.
 - **Doorways and the ways between them stay free.**
 - **Rooms you have already, too.** What has a script or something in it stays.
