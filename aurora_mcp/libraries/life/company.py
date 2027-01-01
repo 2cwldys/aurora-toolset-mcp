@@ -560,6 +560,8 @@ class Company:
         gap, group = CLOSE if one.huddle else TALK if one.talks else 1.6, one.title if one.huddle or one.talks else None
         if goal.kind == "stage" and goal.turn is None and how in ("before", "in front of") and (stage := self.stage_of(goal)):
             goal = goal._replace(turn=stage[0].turn)  # it was found by its name, and that tells no front: people stood behind it
+        if goal.kind == "thing" and goal.turn is None and how in ("before", "in front of"):
+            goal = goal._replace(turn=self.open_side(goal))  # a prisoner stood on one side of the gallows, and all who watched on the other
         if goal.kind == "between":
             spot = self.near(goal.x, goal.y, 5, gap, group=group)
             return spot and (*spot, (goal.turn + 180) % 360)
@@ -702,14 +704,17 @@ class Company:
             self.note(f"only {len(best)} of {one.many} {one.title} have room in one row")
         return best[0] if best else None
 
+    def open_side(self, goal):
+        """The front of something of which nobody knows one: where the floor is"""
+        return (toward(goal.x, goal.y, *self.open_spot()) + 180) % 360
+
     def in_circle(self, one, n, goal):
         """The spot of the n-th of those who kneel in a half circle before an altar, or stand in a circle around a fire: all as far from it, and each looks at it. None: there is no room for that"""
         if n and one.title in self.lines:
             line = self.lines[one.title]
             return line[n] if n < len(line) else None
         whole = one.circle == "whole" and (goal.turn is None or goal.thing is not None and goal.thing.role in AROUND)
-        middle = self.open_spot()
-        front = goal.turn if goal.turn is not None and not whole else (toward(goal.x, goal.y, *middle) + 180) % 360  # an altar has a front, and before anything else they are where the floor is
+        front = goal.turn if goal.turn is not None and not whole else self.open_side(goal)  # an altar has a front, and before anything else they are where the floor is
         span, best = 2 * math.pi if whole else math.radians(170), []
         for more in range(9):
             far = max(max(goal.wide, goal.deep) / 2 + 1.0, 1.05 * (one.many - (not whole)) / span) + more / 2

@@ -1432,6 +1432,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"In silence" after people is theirs.** "A crowd watches in silence" took the music from the whole square, and the crowd did nothing. "A chapel in silence" still does.
+- **"Them" in a call has to be a name.** "The priest prays beside them" was sent three times and changed nothing. Whoever writes a call puts in who is meant, and the check reads it from there
+  (`deeds.AT_THEM`).
+- **A state before the name is no name.** "A drunk dwarf" sang on the table, and the check said that nobody is called so: "drunk" alone is somebody, before another word it only tells how they are
+  (`proof.meant`).
+- **A word that is a noun and a verb fools a test for "does anything".** "A merchant argues with a guard": the search for a verb found "guard" in "a guard", so that one was sent nowhere and stood four
+  meters away. Look for the verb behind the words that name somebody (`cast.py`). "Crosses" ends like a plural does, too: count those before the verb (`doing.over_it`).
 - **Another way to say it goes INSIDE the group of a pattern.** "In a circle" was added behind the last bracket of furniture.LIES, so the look ahead at its end held only for the circle, and "on the
   right side of the room" lost its room. Test: test_on_which_side_of_the_room_it_stands
 - **What a letter tells is read and not built.** "A letter under the bed tells of a sunken treasure" gave a treasure and no letter. written.py takes the whole sentence: the thing, its place, and a
@@ -3039,6 +3046,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **Something without a front has one where the floor is, and for everybody the same.** The prisoner stood on one side of the gallows, and all who watched on the other, as each part chose a side for
+  itself (`company.open_side`).
 - **A building in the wild has people outside, too.** All who were named after the windmill stood inside it, and the count said 100 %, for they were there. sites.in_or_out cuts a sentence into its
   clauses: a cart, a cow or a boat is outside. Read WHERE somebody stands before you believe a count. Test: test_who_loads_a_cart_does_it_outside
 - **A coast is a whole side of water, and not a lake.** "A lighthouse on a rocky coast" stood in a wood at a pond of its own. The sea runs along one side, never steeper than one corner a tile, for no

@@ -30,6 +30,9 @@ They keep a natural distance, unless you say "crowded together". The answer name
 - **The dead:** "the king is dead", "a dead man lies in the street": on their back by day and night, without a word. The game counts them as alive: they can be attacked.
 - **Animals:** "bleat", "moo", "neigh", "cluck", "meow", "purr" are shown now and then, with a sound where the game has one.
 - **Walk:** "patrols the hall", "walks from the gate to the well and the inn", "patrols from the first chamber to the last", "patrols the whole keep". Outside from house to house, however far: "walks from the inn to the chapel", "patrols the village" passes them all. It makes waypoints WP_TAG_01, WP_TAG_02 ... Move them in the toolset to change the way. All stations are in one area.
+- **Across:** "crosses the bridge" goes over it and back. "crosses the dunes", "roams the forest" is a walk around in open land, and whoever "leads them" goes along. Arms, swords and a line are not crossed this way.
+- **Watch:** "ten villagers watch the hanging", "a boy watches the river" stand before it and look at it, several of them in a half circle. "Watches the gate", "watches over the child" guard it. "In silence" and "quietly" change nothing else.
+- **Led by others:** "a prisoner is led to the gallows by two guards" stands before the gallows, with the guards at both sides. "Looks over the wall" stands at the wall.
 - **A group of different people:** "a caravan waits at the gate" is two merchants, two guards and three pack camels, "a circus troupe" a juggler, an acrobat and a jester, "an adventuring party" a fighter, a cleric, a wizard and a rogue. All of them do it.
 - **In a theater:** "sits behind the last row", "stands before the first row" mean the rows of benches as they look at the stage. "fight with wooden swords on the stage" names the swords and the place.
 - **In the shade** is at a wall, **"in the shade of the tree"** under it.

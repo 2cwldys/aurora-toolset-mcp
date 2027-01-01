@@ -44,7 +44,7 @@ PLAINER = ((r"\b(?:who\s+|that\s+)?lie(?P<s>s?)\s+(?:(?:dead|wounded|sick|injure
            (r"\b(?:carry|carries|haul(?P<s>s)?|drag(?P<t>s)?|bring(?P<u>s)?)\s+[\w-]+(?:\s+[\w-]+)?\s+(?=from\s+the\b)", "walks "),
            (r"\bplay(?P<s>s?)\s+for\s+(?=the\b)", r"play\g<s> beside "),
            (r"\b(?:who\s+|that\s+)?lie(?P<s>s?)\s+(?:wounded\s+)?on the (?:ground|floor)\b", r"sleep\g<s> on the ground"), (r"\bin\s+furs?\b(?!\s+(?:coat|cloak|robe|armou?r))", "in a fur coat"), (r"\bplay(?P<s>s?)\s+(?:cards|dice|chess|games?)\s+(?=at\b)", r"sit\g<s> "), (r"\bplay(?P<s>s?)\s+(?:cards|dice|chess)\b", r"sit\g<s> together"), (r"\bkeep(?P<s>s?)\s+the\s+(?P<bar>bar|counter|inn)\b", r"stand\g<s> behind the bar"),
-           (r"\bhaunt(?P<s>s?)\s+the\b", r"wander\g<s> around in the"), (r"\b(?:look|care)(?P<s>s?)\s+(?:after|for)\b|\btend(?P<t>s?)(?:\s+to)?\b(?=\s+(?:the|an?|two|three)\b)", r"stand\g<s> beside"), (r"\bwatch(?P<s>(?:es)?)\s+(?=the\b)", r"guard "),
+           (r"\bhaunt(?P<s>s?)\s+the\b", r"wander\g<s> around in the"), (r"\b(?:look|care)(?P<s>s?)\s+(?:after|for)\b|\btend(?P<t>s?)(?:\s+to)?\b(?=\s+(?:the|an?|two|three)\b)", r"stand\g<s> beside"), (r"\bwatch(?P<s>(?:es)?)\s+(?=the\b)(?!the\s+(?:gallows|scaffold|stage|hanging|execution|fire|flames|campfire|bonfire|river|sea|waves|fountain|arena)\b)", r"guard "),
            (r"\bsell(?P<s>s?)\s+[^,.;]*?\b(?:at|from|behind)\s+(?:an?|the|his|her)\s+(?=(?:[\w-]+\s+)?(?:stall|stand|booth|counter)\b)", r"stand\g<s> behind the "), (r"\bsell(?P<s>s?)\s+(?:his|her|their|fresh|some)?\s*[\w-]+", r"stand\g<s>"),
            (r"\s+(?:at|on|near)\s+the\s+(?:edge|border|end|rim|outskirts)\s+of\s+the\s+[\w-]+(?=\s+(?:next to|beside|near|at|by|behind)\s)", ""),
            (r"\bnext to\s+(?:two|three|four|five|six|seven|eight|nine|ten|twelve|some|several|many)\s+(?:[\w-]+\s+)?(?=[\w-]+(?:\s*(?:$|[,.;])))", "beside the "),
@@ -61,7 +61,7 @@ PLAINER = ((r"\b(?:who\s+|that\s+)?lie(?P<s>s?)\s+(?:(?:dead|wounded|sick|injure
 BEHIND = re.compile(r"^(?P<who>(?:(?!\b(?:stand|sit|work|wait|sleep|drink|lean|walk|talk|pray|sing|play|dance|look|eat|haggle|shout)s?\b|(?<=[a-z] )(?<!\ban )(?<!\bthe )(?<!\btwo )(?<!\bthree )(?<!\bsome )(?:cook|guard)s\b)[^,.;])*?)\s+at\s+(?:an?|the(?:\s+(?:other|next))?|another|his|her|their)\s+(?=(?:[\w-]+\s+)?(?:stall|booth|counter)\b)", re.I)
 FROM = re.compile(r"\s*\bfrom\s+the\s+(?P<where>(?:(?:far|high|deep)\s+)?(?:desert|north|south|east|west|mountains|islands|jungle|forest|sea|coast|steppe|swamp|city|capital))\b", re.I)
 LEVEL_OF = r"\blevel (\d+)"
-DROPPED = (r"\s*\bgreets?\s+the\s+players?\b", r"\s*\bleads?\s+(?:them|the \w+)\b", r"\s*\bin\s+(?:chains|shackles|irons|fetters)\b", LIVES.pattern, r"\s+(?:who|which|that)\s+(?:live|lives)\b[^,.;]*")
+DROPPED = (r"\s*\bgreets?\s+the\s+players?\b", r"\s*\bin\s+(?:chains|shackles|irons|fetters)\b", LIVES.pattern, r"\s+(?:who|which|that)\s+(?:live|lives)\b[^,.;]*")
 
 
 TRADE = re.compile(r"(?:officer|overseer|\w*master|\w*mistress|foreman|foremen|headman|warden|keeper)$", re.I)  # trades that people.py has no clothes for, so that it takes only the other word as their name
@@ -429,7 +429,7 @@ def figures(wish, folk, talks=(), things=(), played=(), rooms=()):
                 deed = deed.replace(wish[a:b], f"the {noun}", 1)
             crowd[start] = deed
         text = re.sub(r"\s*,?\s+for\s+\d+\s+(?:gold|gp|coins?)\b.*$", "", text, flags=re.I | re.S)  # what the player gets
-        if start in crowd and not AT_HIS_FEET.search(text) and not re.search(rf"\b{DOES}\b", text, re.I):
+        if start in crowd and not AT_HIS_FEET.search(text) and not re.search(rf"\b{DOES}\b", text.replace(wish[start:end], "", 1), re.I):  # "a guard" says who, and not what they do
             text = f"{trimmed(text)} {re.sub(r'^([a-z]+)', lambda hit: hit[0] + 's' * (many == 1), crowd[start])}"
         if many > 1 and not re.match(rf"{NUMBER.pattern}\b|(?:some|many|several|a few|all|both|the|his|her|their|an?)\b", text.strip(), re.I):  # "chickens": two at least
             text = f"{spelled(many)} {text.strip()}"
@@ -470,7 +470,8 @@ def figures(wish, folk, talks=(), things=(), played=(), rooms=()):
             lines = [f"{title}: {lines[0]}"]
         if re.search(LEADS, wish[start:stop]) and (group := next((one for one in reversed(out) if one.many > 1), None)):
             name = f"{single(group.what).capitalize()} Leader"
-            lines, title = [f"{name}: {one}" for one in lines], name
+            goes = " wanders and" if re.search(r"\b(?:cross|wander|walk|march|roam|patrol|stroll)(?:e?s|ing)?\b", group.line, re.I) else ""  # they are on their way, and so is who leads them
+            lines, title = [f"{name}: " + re.sub(r"\s+leads?\b", f"{goes} leads", one, count=1) for one in lines], name
         if re.search(CAUGHT, f"{said} {wish[end:min([other[0] for other in spots[n + 1:]] + [stop])]}", re.I):  # nobody leaves a captive a dagger
             lines = [f"{trimmed(one)}, without weapons" for one in lines]
         if re.search(r"\b(?:camp ?fire|bonfire)\b", wish, re.I):  # there are no chairs around it, and nobody minds

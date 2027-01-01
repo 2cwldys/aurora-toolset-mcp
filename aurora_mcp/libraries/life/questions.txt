@@ -25,3 +25,5 @@ guide life ~ hands out bread: somebody sets the table; a smith's apprentice pump
 lesson life ~ share one round: mounted guards on patrol; a captain gives orders to a messenger; a camp with a watchtower; two people who talk to each other
 guide life ~ two merchants, two guards and three pack camels: a caravan at the gate; a circus troupe in the village; an adventuring party at the table
 guide life ~ sits behind the last row: an audience in a theater; somebody in the back row; actors fight on the stage
+guide life ~ stand before it and look at it, several of them in a half circle: a crowd at an execution; people who watch the show; somebody looks at the sea
+guide life ~ walk around in open land: a herd crosses the desert; somebody leads the animals; soldiers march over the bridge

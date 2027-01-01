@@ -6,6 +6,7 @@ from typing import NamedTuple
 
 import cast
 import demands
+import doing
 import groups
 import roomsense
 import whereto
@@ -208,11 +209,15 @@ def by_them(out, hit, somebody, beast):
         said = out.text[a:b]
         many = demands.number(said, "x") if re.match(demands.NUMBER.pattern, said, re.I) else 1 if re.match(r"(?:an?|the|one|his|her)\s", said, re.I) and not re.search(r"[^s]s$", re.split(r" (?:with|in|who) ", said)[0]) else 2
         who += [", ", (a, b), f" {whereto.done_by(hit['all'], many)} the {noun}"]
+    if (to := re.search(r"\s+to(?P<goal>\s+.*?)(?=\s+by$)", hit["all"], re.I)) and somebody(noun.split()[-1].lower()):  # "a prisoner is led to the gallows by two guards": they are nearly there, and the guards beside them
+        several, far = bool(re.search(r"[^s]s$", noun)), re.fullmatch(rf".*?\b(?:{doing.FAR})", to["goal"], re.I)
+        does = " walk" + "s" * (not several) if far else f" stand{'s' * (not several)} before"
+        return out.put(hit.start(), end, does, (hit.start("all") + (to.start() if far else to.start("goal")), hit.start("all") + to.end()), *who)
     if way := re.compile(r"\s+to\s+[^.,;:!?\n]*[\w'’-]").match(out.text, end):  # "a prisoner escorted by two guards to the gallows"
         return out.put(hit.start(), way.end(), " walk" if re.search(r"[^s]s$", noun) else " walks", way.span(), *who) if somebody(noun.split()[-1].lower()) else out.put(hit.start(), way.end(), way.span(), *who)
     if hit["is"] and re.fullmatch(r"is\s+|are\s+", hit["is"], re.I) and "," not in hit["joint"] and not re.search(r"that|which|who", hit["joint"], re.I):
         if those and somebody(noun.split()[-1].lower()):
-            return out.put(hit.start(), end, *who)
+            return out.put(hit.start(), end, " wait" if re.search(r"[^s]s$", noun) else " waits", *who)  # else "a king, two guards stand beside the king" would say it of all three
         return out.put(begins, end, *who[1:])
     rest = THE_REST.match(out.text, end)
     alone = those and not hit["is"] and re.match(r"\s*,?\s*(?:[.;:!?\n]|$)", out.text[end:]) and not re.search(rf"[\w'’]\s+{re.escape(its[0])}$", out.text[begins:begins + its.end()]) and somebody(noun.split()[-1].lower())

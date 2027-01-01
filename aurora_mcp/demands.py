@@ -29,7 +29,7 @@ ASKED = "What was asked for:"  # so begins the count in the answer of a preview
 TASTE = re.compile(r"\b(?:(?:very|really|quite|so|as) )?(?:nice(?:ly)?|pretty|beautiful(?:ly)?|scary|creepy|spooky|eerie|cool|awesome|amazing|epic|lovely|cozy|cosy|interesting|exciting|impressive|gorgeous|stunning"
                    r"|realistic|believable|lively|fun|funny|atmospheric|magnificent|majestic)\b", re.I)
 # Words that ask for nothing by themselves: how somebody speaks to an agent, and what holds a sentence together
-SMALL = set("""stand stands standing lie lies lying hang hangs hanging lean leans leaning a about above all also am an and any are as at be been below but by can could did do does each every for from get give gives go had has have having he her here hers him his how i i'd i'll i'm in into is it
+SMALL = set("""quietly silently calmly peacefully happily merrily cheerfully lazily idly proudly patiently gently slowly softly stand stands standing lie lies lying hang hangs hanging lean leans leaning a about above all also am an and any are as at be been below but by can could did do does each every for from get give gives go had has have having he her here hers him his how i i'd i'll i'm in into is it
     its just let like make makes me my need now of on one or our out please put set she should so some than that the their them then there these they this those to too up us want wants was we were what when where which while who
     around filled full live lives will with wear wears wearing hold holds holding carry carries carrying dressed clad armed would you your add build create place bring called named""".split())
 LEAVE_OUT = re.compile(r'\bleave out:\s*"([^"]+)"[.\s]*', re.I)  # how the page says that the user crossed one out, and how they may type it
@@ -103,7 +103,7 @@ DOES_NOTHING_TO = r"(?:who|that|which)\s+(?:(?:never|always|often|only)\s+)?[a-z
 ONE_MORE = (re.compile(rf"{DOES_NOTHING_TO}(?P<at>,)\s+{SOME}[^,.;:!?\n]*(?:,\s+{SOME}[^,.;:!?\n]*)*,?\s+and\s+{SOME}", re.I),  # "a keeper who never sleeps, a staircase and a chest": nobody sleeps a staircase
             re.compile(rf"{TELLS_OF}(?P<at>,)\s+(?:{SOME}[^,.;:!?\n]*\band\s+|and\s+){SOME}", re.I),  # "tells you about his lost shovel, an open grave and two crows on a fence": the grave is there, and nothing that is told of
             re.compile(r"\b(?:his|her|their)\s+(?:(?!and\b)[\w'’-]+\s+){1,3}?(?P<at>and)\s+(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|some|several|many)\s+(?!of\b)[a-z]", re.I))  # "mending his net and three gulls on a pier"
-A_BAND_OF = r"(?:band|council|patrol|crew|gang|congregation|garrison|audience|group|pack|gang|troupe|choir|company|squad|party|team|family|circle|crowd)"  # "a band of three musicians" are three, and the band is nothing beside them
+A_BAND_OF = r"(?:band|council|patrol|crew|gang|congregation|garrison|audience|group|pack|gang|troupe|choir|company|squad|party|team|family|circle|crowd|herd|flock|swarm|column|line|row|caravan|convoy|procession|horde|host|mob|gathering|cluster)"  # "a band of three musicians" are three, and the band is nothing beside them
 ANOTHER_DOES = re.compile(rf"(?:an?|the|his|her|their|its)\s+(?:(?!(?:and|or|who|that|which|with|of|for|at)\b)[\w'’-]+\s+){{1,4}}?(?:{ACTS}(?:e?s)|carries|(?:sit|stand|sleep|wait|work|sing|play|lean|kneel)s)\s+(?!(?:for|at|and|or)\b)[a-z]", re.I)  # "her son Pip carries flour sacks"
 
 

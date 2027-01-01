@@ -51,6 +51,8 @@ class WhosWho(unittest.TestCase):
                             ("A king followed by a page, a jester and two dogs walks through the hall.", "A king walks through the hall, a page stands beside the king, a jester stands beside the king, two dogs stand beside the king."),
                             ("The bridge is guarded by a troll, and a merchant waits before it.", "a troll guards the bridge, and a merchant waits before it."),
                             ("Follow the path. It is guarded by wolves.", "Follow the path. wolves guard the path."),
+                            ("A king is flanked by two guards.", "A king waits, two guards stand beside the king."),
+                            ("A prisoner is led to the gallows by two guards, a priest prays.", "A prisoner stands before the gallows, two guards stand beside the prisoner, a priest prays."),
                             ("The prisoner is escorted by two guards to the gallows.", "The prisoner walks to the gallows, two guards stand beside the prisoner."),
                             ("Two merchants, escorted by their guards.", "Two merchants wait, their guards stand beside the merchants.")):
             self.assertEqual(whoswho.told(wish, asked.somebody, beast)[0].text, plain, wish)

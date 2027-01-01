@@ -30,13 +30,16 @@ SHOWN = [said for line, said in doing.GESTURES.items() if line in ("*weeps*", "*
 DEED = re.compile(r"\b(?:is|are)\s+(?:(?:badly|very|gravely|so|quite|only)\s+)?(?:sick|ill|wounded|hurt|injured)\b|\b(?:hold|giv|mak|deliver)(?:e?s|ing)\s+(?:(?:an?|the|his|her|their|long|short|solemn|fiery)\s+)*(?:speech(?:es)?|sermons?|lectures?|eulogy)\b|\barm[- ]?wrestl(?:es?|ing)\b|\b(?:quarrel|bicker|squabbl)(?:e?s|ing|e)?\b(?!\s+over\b)|"
                   rf"{doing.LIES_DEAD.pattern.replace('?P<one>', '?:')}|{doing.TIED.pattern.replace('?P<one>', '?:').replace('?P<to>', '?:')}|" + r"\bkeep(?:s|ing)?\s+(?:watch|guard)\b|\b(?:sit|sleep|guard|patrol|dance|work|sweep|pray|kneel|read|play|sing|beg|rest|talk|speak(?=s?\s+(?:to|with)\b)|chat|gossip|haggle|bargain|flirt|listen|drink|eat|feast|serve|cook|walk|mend|repair|sell|watch|stand|wait|juggle|hammer|bake|tend|cheer|laugh|sway|pace"
                   r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|wash|rins|scrub|stir|argu|whisper|stagger|lean|squat|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies?|lying)\b"
-                  rf"|\b(?:{doing.forms(doing.HANDS)}|{doing.HANDS.replace(' ', '|')})(?=(?: up| down)? {doing.ITS}{doing.OBJECT}\b)|\b(?:hides?|hiding|lurks?|lurking|(?:sneak|creep|slink|prowl)(?:s|ing)?(?=\s+(?:in|at|by|behind|beside|near|among|around|between)\b)|linger(?:s|ing)?|loiter(?:s|ing)?|gather(?:s|ing)?(?=\s+(?:at|around|round|near|in|on|before|beside|by|behind)\b)|crouch(?:es|ing)?|flutter(?:s|ing)?|scurr(?:y|ies|ying)|fish(?:es|ing)|runs?|running|chas(?:es?|ing) (?:each other|one another))(?=\s+(?:{doing.WHERE}|among)\b)|\b(?:runs?|running|hurr(?:y|ies|ying)|limp(?:s|ing)?)(?=\s+to\s+(?:the|an?|his|her|their)\s+{doing.places()})|\b(?:{'|'.join(SHOWN)})(?![\w'-])|\bgraz(?:es?|ing)\b|\b(?:hides|lurks|crouches)(?=\s*(?:[,.;:!?\n]|$)|\s+(?:with|while|when|and|there|alone)\b)|(?<!\ba )(?<!\bthe )(?<!\bto )\b(?:{doing.VERBS['spar']})(?![\w'-])|(?<!\ba )(?<!\bthe )(?<!\bto )\b(?:knit|sew|weave|dig|spin|paint)s?(?=\s*(?:[,.;:!?\n]|$)|\s+(?:(?:{doing.WHERE}|and|while|outside|together|there)\b))|\bwarm(?:s|ing)? (?:his|her|their) (?:cold )?(?:hands|feet|fingers)\b|\b(?:writ(?:es?|ing) (?:[\w']+ ){{1,3}}down|tak(?:es?|ing) (?:the )?(?:minutes|notes))\b", re.I)
+                  rf"|\b(?:{doing.forms(doing.HANDS)}|{doing.HANDS.replace(' ', '|')})(?=(?: up| down)? {doing.ITS}{doing.OBJECT}\b)|{doing.CROSSES.pattern.replace('?P<one>', '').replace('(?P<ing>ing)', 'ing')}|{doing.WATCHED.pattern.replace('?P<ends>', '?:')}|\b(?:hides?|hiding|lurks?|lurking|(?:sneak|creep|slink|prowl)(?:s|ing)?(?=\s+(?:in|at|by|behind|beside|near|among|around|between)\b)|linger(?:s|ing)?|loiter(?:s|ing)?|gather(?:s|ing)?(?=\s+(?:at|around|round|near|in|on|before|beside|by|behind)\b)|crouch(?:es|ing)?|flutter(?:s|ing)?|scurr(?:y|ies|ying)|fish(?:es|ing)|runs?|running|chas(?:es?|ing) (?:each other|one another))(?=\s+(?:{doing.WHERE}|among)\b)|\b(?:runs?|running|hurr(?:y|ies|ying)|limp(?:s|ing)?)(?=\s+to\s+(?:the|an?|his|her|their)\s+{doing.places()})|\b(?:{'|'.join(SHOWN)})(?![\w'-])|\bgraz(?:es?|ing)\b|\b(?:hides|lurks|crouches)(?=\s*(?:[,.;:!?\n]|$)|\s+(?:with|while|when|and|there|alone)\b)|(?<!\ba )(?<!\bthe )(?<!\bto )\b(?:{doing.VERBS['spar']})(?![\w'-])|(?<!\ba )(?<!\bthe )(?<!\bto )\b(?:knit|sew|weave|dig|spin|paint)s?(?=\s*(?:[,.;:!?\n]|$)|\s+(?:(?:{doing.WHERE}|and|while|outside|together|there)\b))|\bwarm(?:s|ing)? (?:his|her|their) (?:cold )?(?:hands|feet|fingers)\b|\b(?:writ(?:es?|ing) (?:[\w']+ ){{1,3}}down|tak(?:es?|ing) (?:the )?(?:minutes|notes))\b", re.I)
+CROSSED = re.compile(rf"{doing.CROSSES.pattern}\s+(?:the|an?|their|his|her|its)\s+(?:(?!(?:and|who|that|while|with|in|on|at)\b)[\w'’-]+\s+)??(?!(?:and|who|that|while|with|in|on|at)\b)[\w'’-]+(?:\s+of\s+the\s+[\w'’-]+)?(?=\s*(?:$|[,.;:!?\n]|(?:and|who|that|while|with|in|on|at)\b))", re.I)
+WATCHES_IT = re.compile(rf"{doing.WATCHED.pattern}\s+the\s+[a-z]+(?:\s+(?:in (?:complete |total )?silence|silently|quietly))?(?![\w'’-])", re.I)
 FAR_FROM = re.compile(r"\s+from\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+[\w'-]+)?\s+to\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+and back)?|\s+(?:between)\s+(?:the )?[\w'-]+\s+and\s+(?:the )?[\w'-]+", re.I)
 PLACE = re.compile(rf"(?:\s+in\s+(?:an?|the|their)\s+(?:row|line|circle|ring|queue|group))?\s+(?P<how>in\s+the\s+(?:shade|shadow)s?\s+of|{doing.WHERE}|among|{furniture.TO_A_SIDE})\s+(?!(?:an?|the)\s+(?:row|line|circle)\b)(?P<what>{doing.EDGE.pattern.replace('?P<of>', '?:')}|(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:(?:two|three|four|five|six|seven|eight|nine|ten|twelve|several|\d+)\s+(?=[\w'’-]+\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are|because|since|so|as|until|when|if|but|where|whose)\b)[\w'’-]))?(?:(?:small|little|large|big|huge|low|high|tall|old|new|broken|rough|simple|round|long|narrow|wide)\s+(?=[\w'’-]+\s+[\w'’-]))?(?:(?!(?:and|or|who|that|with|in|on|at|by|near|from|to|while|for)\b)[\w'’-]+)(?:\s+(?!(?:and|or|who|that|which|with|in|on|at|by|near|from|to|of|while|for|is|are|because|since|so|as|until|when|if|but|where|whose)\b)[\w'’-]+)?)(?![\w'’-])", re.I)
-CLOSE = re.compile(rf"\s+{doing.TOGETHER}", re.I)  # "stand in a circle"
+AT_THEM = re.compile(r"\b(beside|behind|before|near|around|in front of|next to|one of|between) them(?=[\"\s,])", re.I)
+CLOSE = re.compile(rf"\s+(?:{doing.TOGETHER}|in (?:complete |total )?silence(?![\w'’-]))", re.I)  # "stand in a circle"
 BESIDE = re.compile(r"\s+(?:in front of|beside|next to|behind|near|around|before|opposite|with|to|at)\s*(?=\s(?:an?|the|his|her|their|two|three|four|five|six|seven|eight|nine|ten|twelve|some|\d+)\s|\s*[A-Z]|\s*$)")
 FULL_OF = re.compile(r"\s+(?:full\s+)?of\s+(?!(?:the|his|her|its|their|them|an?|all|it)\b)(?:(?:fresh|hot|cold|dry|old|red|white|golden|dirty|clean)\s+)?[\w'’-]+", re.I)
-OVER_WHAT = re.compile(r"\s+(?:about|over)\s+(?:(?:an?|the|his|her|their|its|some)\s+)?(?:[\w'’-]+\s+){0,2}?[\w'’-]+(?=\s*(?:$|[,.;:!?\n]|(?:and|while|at|in|on|by|beside|near|who|that)\b))", re.I)  # "haggles with a farmer over a pig"
+OVER_WHAT = re.compile(r"\s+(?:about|over)\s+(?:(?:an?|the|his|her|their|its|some)\s+)?(?:[\w'’-]+\s+){0,2}?[\w'’-]+(?:\s+of\s+(?:(?:an?|the|his|her|their|its|some)\s+)?(?:[\w'’-]+\s+)??[\w'’-]+)?(?=\s*(?:$|[,.;:!?\n]|(?:and|while|at|in|on|by|beside|near|who|that|of)\b))", re.I)  # "haggles with a farmer over a pig", "over the price of a cow"
 OBJECT = re.compile(r"\s+hide[- ]and[- ]seek\b|\s+(?:(?:the|an?|his|her|its|their|some)\s+)?(?:(?:hot|cold|warm|fresh|sweet|spiced|dark|white|red|green|old|new|big|small|long|short|heavy|golden|silver|wooden|hitching|good|fine|clean|dirty|thick|thin)\s+(?=[\w'’-]+)(?!(?:and|or|in|on|at)\b))*(?!(?:and|or|who|that|which|with|to|for|from|while|then|quietly|together|there|here)\b)(?!(?:" + doing.WHERE + r")\b)[\w'’-]+", re.I)
 SOME = re.compile(rf"(?P<many>{demands.NUMBER.pattern})(?:\s+of\s+them)?(?=\s+(?:{doing.WHERE})\s)", re.I)
 PART = re.compile(rf"(?<![\w'’-])(?P<many>one|{demands.NUMBER.pattern})\s+", re.I)
@@ -210,6 +213,8 @@ def hears(wish, so_far=()):
             end = start + name.start()
         if end > start and (free(start, end) or sure and all(a >= start or b <= start for a, b in taken)):
             taken.append((start, end))
+            if kind == "doing" and AT_THEM.search(how) and (they := who_is("they", wish, [one for one, _ in folk if one.words != about], start)):  # "a priest prays beside them": nobody is called "them"
+                how = AT_THEM.sub(rf"\1 {demands.the_one(they.words)}", how)
             out.append(Demand(wish[start:end], kind, many, about, start, how=how))
 
     of_others = lambda one, at: any(one.start < other.start and wish[other.end:at].strip().lower() in ("who", "that") for other in so_far if other.kind == "person" and other.end <= at)
@@ -279,6 +284,8 @@ def hears(wish, so_far=()):
                 end = said.end()
             elif (near := BESIDE.match(wish, end, till)) and (mate := next((other for other in so_far if other.kind == "person" and near.end() <= other.start <= near.end() + 1), None)):  # "stand in front of a priest": he is somebody himself
                 before = f" {near[0].strip()} {demands.the_one(mate.words)}"
+            elif over := CROSSED.match(wish, hit.start(), till) or WATCHES_IT.match(wish, hit.start(), till):  # "crosses the dunes": what comes behind is where they are
+                end = over.end()
             elif way := FAR_FROM.match(wish, end, till):
                 end = way.end()
             elif act_of(hit[0]) == "talk" and (over := OVER_WHAT.match(wish, end, till)):  # "argue about water": what it is about
@@ -538,7 +545,7 @@ def in_full(demand):
 
 def deed(demand, files, areas):
     demand = in_full(demand)
-    told, words = [], in_order(doing.sided(doing.FIGHTS.sub(r"\g<does>", whereto.arrives(demand.words))))
+    told, words = [], in_order(doing.sided(doing.FIGHTS.sub(r"\g<does>", doing.over_it(whereto.arrives(demand.words)))))
     if AT_HIS_FEET.search(f" {words}") and (whom := re.search(r"( beside [^\"]+)\"", demand.how)):  # the call says who "he" is
         words = AT_HIS_FEET.sub(whom[1], f" {words}")
     if whereto.DONE_BY.fullmatch(f" {words} ") and (whom := re.search(r"\b((?:guards?|stands? (?:beside|around)) the [^\",.]+)", demand.how)):  # "guarded by": the call says what they guard
@@ -547,6 +554,8 @@ def deed(demand, files, areas):
         words = f"stand {room[0]}"
     if re.fullmatch(r"\w+", words) and (place := re.search(rf'\b{words}( (?:on|in|at|under|behind|beside|before) the [\w-]+)"', demand.how)):  # of "on which a sailor lies" only the call says on what
         words += place[1]
+    if (them := AT_THEM.search(f"{words} ")) and (whom := re.search(rf"{re.escape(them[1])} (the [^\",.]+?)(?=\"|\\n|,)", demand.how)):  # the call says who they are
+        words = f"{words[:them.start()]}{them[1]} {whom[1]}{words[them.end():]}"
     words = doing.tied(doing.shaded(words), doing.is_beast(demand.about))
     row = doing.IN_A_ROW.search(words)
     words = f"{words[:row.start()]}{words[row.end():]}" if row else words
@@ -556,6 +565,8 @@ def deed(demand, files, areas):
     those = demands.meant(demand.about, files, areas)
     if not those:
         return MISSING, "nobody is there who could do it"
+    if re.match(r"leads?\s+(?:them|the)\b", words) and any("patrol" in does(entry, {str(one.get("Tag", "")) for one in demands.opened(files[f"{area}.git"]).get("WaypointList", ())})[0] for area, entry in those):
+        return THERE, ""  # on the way with those who follow
     if hit := SO_MANY_GROUPS.fullmatch(words.strip()):
         apart = {(tuple(sorted(does(entry, set())[0])), area, *(round(one / 8) for one in demands.spot(entry)[:2])) for area, entry in those}
         many = demands.number(hit["many"], "x")

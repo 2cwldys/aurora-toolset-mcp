@@ -21,6 +21,7 @@ What a line begins with is the sound: `14` found on the internet, `14.2` the sec
 ## In an area
 `make_sound("crows now and then by day, everywhere", area="Millbrook")`, `make_sound("a waterfall, heard 30 m far", sounds=["14"], area=..., next_to="Mill")`.
 - **How it goes:** on and on (one sound without a gap) · now and then · every 20 to 40 seconds · often · rarely · once, for scripts.
+- **What is only heard:** bees, flies and crickets are no creatures of the game. "A swarm of bees hums around the beehive" is their sound at the hive, 15 m far.
 - **When:** by day · at night · at dawn, in the morning, in the evening, at midnight · from 20 to 5 o'clock.
 - **Where:** everywhere · heard 30 m far · around the tomb (each time from another side). Not said: 15 m from its spot, or the whole area if there is no spot. From a spot comes only a sound with one channel: whichever has two gets a copy with one, and the answer says so.
 - **How loud:** loud · quietly, muffled · very quietly.

@@ -3,7 +3,7 @@ of a preview, never what somebody says about them. Where the files can't tell, s
 import collections
 import re
 
-import asked, colors, creatures, demands, faces, footprint, furniture, groups, growths, hakbox, nearest, people, riding, wardrobe
+import asked, colors, creatures, demands, doing, faces, footprint, furniture, groups, growths, hakbox, nearest, people, riding, wardrobe
 from demands import MISSING, THERE, WRONG
 from shelf import bench
 
@@ -65,7 +65,8 @@ def meant(words):
     spots = asked.somebodies(words, asked.rows())
     noun = " ".join(what for _, what in spots) or words
     names, race, sex = [], None, None
-    for word in noun.lower().split():
+    states = re.match(r"(?:(?:drunk|wounded|injured|sick)\s+)+(?=\w)", noun, re.I)  # a drunk is somebody, but a drunk dwarf is called Dwarf
+    for word in noun[states.end() if states else 0:].lower().split():
         one = "child" if word == "children" else furniture.one_of(word)
         if its := next((name for name, pattern in people.RACES.items() if re.fullmatch(pattern, word, re.I)), None):
             race = its
@@ -74,7 +75,7 @@ def meant(words):
         elif not ANYBODY.match(one) and not ANYBODY.match(word):
             names.append(MEANS.get(one, re.escape(one)))
         sex = 1 if WOMAN.match(word) else 0 if MAN.match(word) else sex
-    before = words[:spots[0][0]] if spots else ""
+    before = words[:spots[0][0]] + (states[0] if states else "") if spots else ""
     left = [word for word in re.findall(r"[a-z'’-]+", demands.NUMBER.sub(" ", before.lower())) if not re.fullmatch(demands.FIRST + r"|fat|stout|mounted|groups?|bands?|gangs?|of", word)]
     return names, race, sex, bool(re.search(r"\b(?:fat|stout)\b", before, re.I)), left
 
@@ -126,6 +127,8 @@ def meant_by(words, files, areas):
     found = [(one[3], one[1]) for one in those(words, files, areas)[0]]
     if (named := noun[-1][1].split()[-1].lower()) and re.fullmatch(r"\w*(?:people|folk|men|women|guests)", named):  # "townspeople" may be anybody, but not where some are called so
         found = [one for one in found if creatures.called(one[1]).lower() in (named, furniture.one_of(named))] or found
+    if doing.is_beast(named) and not all(own := [creatures.called(one[1]).lower().split()[-1:] == [furniture.one_of(named)] for one in found]):  # the camel merchant and the camel driver are no camels
+        found = [one for one, is_one in zip(found, own) if is_one] or found
     return found or [(one[3], one[1]) for one in folk(files, areas) if (name := creatures.called(one[1]))[:1].isupper() and re.search(rf"(?<![\w'’-]){re.escape(name)}(?![\w'’-])", words)]  # "Berta, a baker" stands there as Berta
 
 

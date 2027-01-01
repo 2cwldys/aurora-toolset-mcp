@@ -120,6 +120,12 @@ A caravan, a circus troupe or an adventuring party is several people with trades
 <img src="../../../../docs/images/life_caravan_theater.webp" alt="Two pictures: merchants in green, guards in mail and camels with packs on both sides of a gate of stone in a desert valley, with two carts in front, and a theater hall in candlelight where two actors stand on a small stage and eighteen people sit on the benches before it" width="100%">
 </div>
 
+Who watches something stands before it, and several do so in a half circle. *"A prisoner is led to the gallows by two guards, a priest prays beside them, and ten villagers watch the hanging in silence"* is the left picture. On the right, *"a herd of six camels crosses the dunes, and a nomad leads them. A merchant argues with a guard about the price of a camel"*: the herd walks a round through the desert with its leader, and no seventh camel stands there for its price:
+
+<div align="center">
+<img src="../../../../docs/images/life_gallows_desert.webp" alt="Two pictures: on a town square a prisoner in green stands before a wooden gallows between two guards in mail, with a priest beside them and villagers in a half circle before it, and in a red desert six camels walk with a man in a red vest while a merchant talks to a guard with a sword" width="100%">
+</div>
+
 *"Eleven hooded cultists kneel in a half circle before the altar, on which a bound sailor lies"* is enough for this:
 
 <div align="center">
