@@ -1,6 +1,6 @@
-# Update 718: A server can run with Anvil, for plugins in C#
+# Update 719: A server can run with Anvil, for plugins in C#
 
-2026-12-31 · follows [update 717](0717-a-lever-that-opens-a-door-is-tried-on-the-door-as.md)
+2026-12-31 · follows [update 718](0718-the-rats-are-in-the-cellar-and-not-beside-the-cook.md)
 
 ## What changed
 

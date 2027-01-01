@@ -549,6 +549,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A test that waits in vain once must not give the second try the same short time.** A browser that never came got three seconds, and so did the one after it that did come: green for weeks, red once
   while four other jobs ran here. Short for what never comes, long for what does: it is quicker and doesn't hang on how busy the computer is
   (`test_an_unseen_browser_that_never_came_is_started_again`).
+- **A test that taps "Make it" must be ready to be asked once more:** whoever taps while the preview is just changing hears "It has just become more. Look once more", so that nobody agrees to what
+  they haven't seen. On a slow computer at GitHub that was the first tap, `make_it` rightly said that the user had not said yes, the test passed over that answer and waited two minutes for somebody
+  who was never made. It taps again now, as a person does, and no answer of a tool goes unread (`toolset/with_onphone.mjs`). `AURORA_SLOW_BROWSER=14` shows such faults here.
 - **Two places rounded the same price, each its own way:** `make_shop` said 50, 2 and 5 gold, and Play asked for 49, 1 and 4. What two parts of the project tell about the same thing is reckoned in one
   function that both call: `reckoning.sold_for`.
 - **The trial run of a script took a locked door for an open one** (`libraries/gamescripts/enacting.py: as_it_stands`): the lever that opens a storeroom was said to do nothing. What nobody can know is
@@ -1390,6 +1393,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **What came next in a list stuck to whoever stood before it** (`libraries/wishes/cast.py: figures, in_between`): "an inn with a cook, a cellar with rats and a locked chest" made a cook "with a
+  cellar and a locked chest", and the rats stood beside the cook. Only things were known there as items of a list, and no rooms. "With" belongs to what stands right before it, and a place behind the
+  last of several belongs to all only if "and" joins them: "a smith and a cook at the well", but "a wizard, a cat on the counter".
 - **`json.dumps` without `ensure_ascii=False` in an answer makes numbers of letters:** the fields of a ring showed `<c\u00b0\u201d\u00fe>` instead of `<magic>`, for the one place that turns the game's
   colors into words no longer saw any, and Jörg was `J\u00f6rg`. What a model or a person reads is written with its letters (`module_check.inspect`).
 - **"5/-" fitted several: Resist 5 / - and Resist 50 / -** (`fieldbook.py`: `pick`): the words of what was said had to begin a word of the row, and "5" begins "50" too. An effect of an item could not be given at all

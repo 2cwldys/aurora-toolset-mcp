@@ -243,7 +243,7 @@ def heard(wish, so_far=()):
         folk.append((begins if not folk or begins >= folk[-1][1] else start, start + len(what), what))
     folk = cast.introduced(wish, folk)
     sites = [(one.start, one.end, one.words) for one in so_far if one.kind == "room"]
-    those = {one.start: one for one in cast.on_their_side(wish, cast.figures(wish, folk, [(one.start, one.end) for one in so_far if one.kind in ("talk", "quest")], [one.words for one in so_far if one.kind == "thing" and not one.about], [(one.start, one.words) for one in so_far if one.kind == "thing"]), sites)}
+    those = {one.start: one for one in cast.on_their_side(wish, cast.figures(wish, folk, [(one.start, one.end) for one in so_far if one.kind in ("talk", "quest")], [one.words for one in so_far if one.kind == "thing" and not one.about], [(one.start, one.words) for one in so_far if one.kind == "thing"], [one.words for one in so_far if one.kind in ("room", "area")]), sites)}
     for n, (start, end, what) in enumerate(folk):
         crowd = [old for old in out if old.kind == "person" and old.many > 1]
         same = max(crowd, key=lambda old: old.many).words.split()[-1] if what.lower() in ("more", "others") and crowd else ""  # the most of those before: ten more villagers, and no third fiddler
