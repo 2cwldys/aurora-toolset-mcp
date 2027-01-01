@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 724 | 2026-12-31 | [A cease-fire and war chests for a war over territories](0724-a-cease-fire-and-war-chests-for-a-war-over-territo.md) |
+| 723 | 2026-12-31 | [Each word of a sentence goes to whom it belongs](0723-each-word-of-a-sentence-goes-to-whom-it-belongs.md) |
 | 722 | 2026-12-31 | [Dependabot's updates of GitHub's building blocks pass by themselves](0722-dependabot-s-updates-of-github-s-building-blocks-p.md) |
 | 721 | 2026-12-31 | [A module as a nasher project, and the programs of neverwinter.nim](0721-a-module-as-a-nasher-project-and-the-programs-of-n.md) |
 | 720 | 2026-12-31 | [A server can run with Anvil, for plugins in C#](0720-a-server-can-run-with-anvil-for-plugins-in-c.md) |
