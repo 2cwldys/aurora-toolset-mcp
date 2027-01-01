@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 741 | 2027-01-01 | [Herds, hangings and bees](0741-herds-hangings-and-bees.md) |
 | 740 | 2027-01-01 | [Coasts, caravans and a theater](0740-coasts-caravans-and-a-theater.md) |
 | 739 | 2027-01-01 | [An inn in the forest, outside and inside](0739-an-inn-in-the-forest-outside-and-inside.md) |
 | 738 | 2027-01-01 | [A whole camp, and villages between mountains](0738-a-whole-camp-and-villages-between-mountains.md) |
