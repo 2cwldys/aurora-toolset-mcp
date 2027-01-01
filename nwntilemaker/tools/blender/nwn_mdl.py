@@ -36,9 +36,10 @@ def light(name, parent, location, radius, color):
             "  color " + " ".join(f"{c:.2f}" for c in color), "endnode"]
 
 
-def mesh(name, parent, bitmap, verts, faces, uvs, fade=False, glow=False, smooth=None, seen_through=False):
+def mesh(name, parent, bitmap, verts, faces, uvs, fade=False, glow=False, smooth=None, seen_through=False, turns=False):
     """faces index verts, and uvs has one entry per vert. smooth: per face, whether it is shaded round. seen_through: its picture
-    has holes, and it lies over something else, as a road of the game lies over the grass."""
+    has holes, and it lies over something else, as a road of the game lies over the grass.
+    turns: its picture stays as it is where the tile is turned, as that of the game's water does"""
     if smooth and any(smooth):  # round shading needs corners that are shared
         spot, whole = {}, {}
         for number, face in enumerate(faces):
@@ -68,7 +69,7 @@ def mesh(name, parent, bitmap, verts, faces, uvs, fade=False, glow=False, smooth
         *_node("trimesh", name, parent), "  wirecolor 1.00 1.00 1.00", f"  bitmap {bitmap}", "  shininess 26",
         "  ambient 1.00 1.00 1.00", "  diffuse 1.00 1.00 1.00", "  specular 0.05 0.05 0.05",
         "  selfillumcolor " + ("1.00 1.00 1.00" if glow else "0.00 0.00 0.00"),
-        "  render 1", *(["  transparencyhint 1"] if seen_through else []), f"  shadow {0 if glow or seen_through else 1}", f"  tilefade {1 if fade else 0}", "  rotatetexture 0",
+        "  render 1", *(["  transparencyhint 1"] if seen_through else []), f"  shadow {0 if glow or seen_through else 1}", f"  tilefade {1 if fade else 0}", f"  rotatetexture {1 if turns else 0}",
         f"  verts {len(shared)}", *(f"    {_vector(v)}" for v in shared),
         f"  tverts {len(points)}", *(f"    {_vector(p, 4)}  0" for p in points),
         f"  faces {len(triangles)}",

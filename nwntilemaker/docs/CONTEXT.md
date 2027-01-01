@@ -48,6 +48,10 @@ Roads and terrains are data too, and their tiles are generated. `crossers` entri
 `roadTiles` gives 9 flat tiles per crosser, plus 3 on a straight cliff with heights on (ends and a
 ramp). `terrains` entries add a walkable ground. `terrainTiles` makes every corner layout: 18 extra
 tiles for one terrain, 64 for two. Where terrains meet, the later one in the list takes the edge cell.
+A terrain with a `liquid` is a river, a lake or lava (`LIQUIDS` in `tiles.js`: surfacemat 17 and 15). Like Wall it needs all
+corners of a cell, so it blocks the same cells and its tiles take the path nodes of walls. `bed_of` gives the depth of its bed: round
+corners (`ROUND`), a waterline that wanders (`WAVES`), and the same depth on both sides of a tile's edge. The surface is a mesh of its
+own, `kitl..`, `level` below the land. `roadTiles` adds two tiles for bridges: across, and from the land onto it. One liquid per tileset.
 Flat repainted tiles use `build_painted_geometry`, so walls keep their pillars and trim.
 
 Not supported yet: extra terrains with heights (refused by `parseTileset`), roads on an extra terrain,

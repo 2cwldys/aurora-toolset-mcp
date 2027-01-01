@@ -7,13 +7,13 @@ import path from "node:path";
 import { hakFile, minimapFile, paletteFile, setFile } from "./aurora.js";
 import { BLENDER_SCRIPT, EXPORT, MODEL_SCRIPT, blenderPath, hakName, loadTileset } from "./project.js";
 import { isSoft, texturesOf } from "./spec.js";
-import { DEMO_DOORS, DEMO_MAP, DOOR_HOOKS, HEIGHT_DEMO, STREET_DEMO, SURFACES, tilesFor } from "./tiles.js";
+import { DEMO_DOORS, DEMO_MAP, DOOR_HOOKS, HEIGHT_DEMO, LIQUIDS, STREET_DEMO, SURFACES, tilesFor } from "./tiles.js";
 
 const modelParts = (spec) => (spec.features ?? []).flatMap((f) => f.parts).filter((p) => p.shape === "model");
 
 function artworkPaths(tileset) {
-  return [...texturesOf(tileset.spec).map((t) => t.texture), ...modelParts(tileset.spec)]
-    .filter((t) => t.file)
+  return [...texturesOf(tileset.spec).map((t) => t.texture), ...modelParts(tileset.spec), ...(tileset.spec.terrains ?? []).flatMap((t) => [t.liquid, t.liquid?.deck])]
+    .filter((t) => t?.file)
     .map((t) => path.resolve(tileset.dir, t.file));
 }
 
@@ -32,7 +32,9 @@ function blenderJob(tileset) {
   const placed = (t) => (t.file ? { ...t, file: path.resolve(dir, t.file) } : t);
   const textures = Object.fromEntries(Object.entries(spec.textures).map(([key, t]) => [key, placed(t)]));
   const grounds = Object.fromEntries(["crossers", "terrains"].filter((kind) => spec[kind])
-    .map((kind) => [kind, spec[kind].map((item) => ({ ...item, texture: placed(item.texture), edge: isSoft(item) ? "soft" : "straight" }))]));
+    .map((kind) => [kind, spec[kind].map((item) => ({
+      ...item, texture: placed(item.texture), edge: isSoft(item) ? "soft" : "straight", ...(item.liquid ? { liquid: { ...placed(item.liquid), ...(item.liquid.deck ? { deck: placed(item.liquid.deck) } : {}) } } : {}),
+    }))]));
   const features = (spec.features ?? []).map((feature) => ({
     ...feature, parts: feature.parts.map((part) => (part.shape === "model" ? { ...part, file: path.resolve(dir, part.file) } : part)),
   }));
@@ -54,7 +56,8 @@ function blenderJob(tileset) {
     heightDemo: HEIGHT_DEMO,
     streetDemo: STREET_DEMO,
     crosserSurfaceIds: (spec.crossers ?? []).map((c) => SURFACES[c.surface]),
-    terrainSurfaceIds: (spec.terrains ?? []).map((t) => SURFACES[t.surface]),
+    deckSurfaceIds: (spec.terrains ?? []).map((t) => SURFACES[t.liquid?.deck?.surface] ?? null),
+    terrainSurfaceIds: (spec.terrains ?? []).map((t) => (t.liquid ? LIQUIDS[t.liquid.kind] : SURFACES[t.surface])),
   };
 }
 

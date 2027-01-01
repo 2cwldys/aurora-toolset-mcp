@@ -172,14 +172,15 @@ export function terrainLayouts(spec) {
 }
 
 /**
- * Tiles for layouts that use an extra terrain. Only Wall blocks walking, so each one borrows the
- * path node of the base tile with the same wall shape, turned to line up with it.
+ * Tiles for layouts that use an extra terrain. Only Wall and liquids block walking, and both fill
+ * the same cells, so each one borrows the path node of the base tile with the same shape of walls, turned to line up with it.
  */
 function terrainTiles(spec) {
   if (!spec.terrains?.length) return {};
   const tiles = {};
   const base = Object.values(BASE_TILES);
-  const walls = (corners) => corners.replace(/[^W]/g, "F");
+  const wet = liquidLetters(spec);
+  const walls = (corners) => [...corners].map((c) => (c === "W" || wet.includes(c) ? "W" : "F")).join("");
   terrainLayouts(spec).filter((layout) => /[a-z]/.test(layout)).forEach((layout, i) => {
     const corners = rotations(layout).find((r) => base.some((t) => t.corners === walls(r)));
     const shape = base.find((t) => t.corners === walls(corners));
@@ -217,6 +218,15 @@ function roadTiles(spec) {
     };
     for (const [key, shapes] of ROAD_LAYOUTS) {
       for (const shape of shapes) add(key, BASE_TILES[key], shape, { painted: true });
+    }
+    // a bridge: from the land into the liquid, and over it. Its path nodes are those of a door in a wall of that shape
+    for (const [key, tile] of Object.entries(terrainTiles(spec))) {
+      const wet = [0, 1, 2, 3].map((i) => tile.corners[i] === tile.corners[(i + 1) % 4] && liquidLetters(spec).includes(tile.corners[i]));
+      const land = [0, 1, 2, 3].map((i) => tile.corners[i] === "F" && tile.corners[(i + 1) % 4] === "F");
+      if (wet.every(Boolean)) add(key, tile, "TB", { pathNode: DOOR_TILES.d07.pathNode, orientation: DOOR_TILES.d07.orientation });
+      else if (wet.some((over, i) => over && land[(i + 2) % 4])) {
+        add(key, tile, wet[0] || wet[2] ? "TB" : "RL", { pathNode: DOOR_TILES.d01.pathNode, orientation: DOOR_TILES.d01.orientation });
+      }
     }
     if (spec.heights) {
       for (const shape of ROAD_CLIFF_LAYOUTS) {
@@ -318,6 +328,12 @@ export const SURFACES = {
   Dirt: 1, Grass: 3, Stone: 4, Wood: 5, Carpet: 9, Metal: 10, Puddles: 11,
   Swamp: 12, Mud: 13, Leaves: 14, Snow: 19, Sand: 20,
 };
+
+// And rows that nobody walks on. Stock water and lava use them.
+export const LIQUIDS = { water: 17, lava: 15 };
+
+/** The corner letters of the grounds that are a liquid. */
+export const liquidLetters = (spec) => (spec.terrains ?? []).flatMap((t, i) => (t.liquid ? [TERRAIN_LETTERS[i]] : []));
 
 export const STOCK_PREFIXES = new Set([
   "dag01", "tbw01", "tcm02", "tcn01", "tdc01", "tde01", "tdm01", "tdr01", "tdt01", "tib01", "tic01",

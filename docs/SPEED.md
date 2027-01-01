@@ -133,6 +133,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | tilesets/blue_keep | describe_tileset, study_places x 2, change_tileset, build_into, add_haks, new_area, where_fits, place | 1 / 2 / 1 | 2 / 3 / 2 |  |  | 34 / 26 / 26 | 2 / 2 / 2 |  | 239 / 245 / 184 |
 | tilesets/desert_words | make_tileset, use_tileset, new_area, place, preview |  | 2 / 2 / 2 |  |  |  | 1 / 0 / 0 | 1 / 1 / 1 | 157 / 153 / 131 |
 | tilesets/red_desert | make_tileset, use_tileset, new_area, place, change_tileset, preview | 1 / 1 / 1 | 3 / 3 / 3 |  |  |  |  | 1 / 1 / 1 | 211 / 220 / 177 |
+| tilesets/river_words | make_tileset |  |  |  |  |  | 1 / 0 / 0 |  | 1 / 1 / 1 |
 | villages/cottages | new_area |  | 1 / 1 / 1 |  |  |  |  | 2 / 2 / 2 | 379 / 373 / 373 |
 | villages/wedding_outside | new_area, furnish x 2, make_person, preview |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 379 / 379 / 379 | 1097 / 1072 / 995 |
 | villages/what_is_missing | new_area, place, review_area |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 289 / 224 / 202 |

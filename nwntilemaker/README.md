@@ -69,6 +69,7 @@ node tools/tileforge.js verify ztf11
 | `features` | Buildings, plants and props, 1 to 4 tiles wide |
 | `crossers` | Roads, each with its own brush |
 | `terrains` | Up to two more kinds of ground. Not together with `heights` yet |
+| `liquid` of a terrain | `{"kind": "water", "file": "art/water.png"}` makes a river or lake of it, `"lava"` one that burns. The terrain's `texture` is its banks and bed. `depth` and `level` in meters, `deck` the floor of its bridges. One per tileset |
 | `meters` of a texture | How much one picture covers from side to side: 5, or 10 for a whole tile. A picture with large shapes, such as the cracks of lava, shows every repeat at 5 |
 | `edge` of a road or ground | `soft`: single stones stick out, earth lies between them and the grass creeps in. `straight`: cut as with a ruler, for a deck or a carpet. Left out: soft for pictures, `blocks` and `rough` |
 
@@ -110,7 +111,7 @@ Without Blender models, features can be put together from `box`, `cylinder` and 
 ## Limits
 
 - Walls and ground follow one layout. Character comes from materials, proportions and features.
-- Roads can't cross an extra terrain, share a tile with a door, or turn next to a cliff.
+- Roads can't cross an extra terrain unless it is a liquid, where they become a bridge. They can't share a tile with a door, or turn next to a cliff.
 - `verify` checks files, shapes, doors and walkable ground. Only the toolset and the game show light, fading walls and how it plays.
 
 ## Tests

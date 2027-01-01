@@ -1,7 +1,7 @@
 // Writers and readers for the Aurora file formats a tileset needs.
 import { HEIGHT_RULES, cellIsWall, groupsOf, hooksOf, terrainNames, tilesFor } from "./tiles.js";
 
-const RESTYPE = { tga: 3, mdl: 2002, set: 2013, wok: 2016, itp: 2030 };
+const RESTYPE = { tga: 3, mdl: 2002, set: 2013, wok: 2016, txi: 2022, itp: 2030 };
 const EXTENSION = Object.fromEntries(Object.entries(RESTYPE).map(([k, v]) => [v, k]));
 
 const STRREF = {

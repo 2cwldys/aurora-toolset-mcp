@@ -46,7 +46,16 @@ JOB = {}
 FEATURE_MESHES = {}
 MODELS = {}                     # file -> {material key: [(points with uv, smooth), ...]}
 GLOWING = {"glow"}              # materials that light themselves
+DECK_Z = 0.02                   # a bridge lies over its bank
+DECK = 0.35                     # metres: how thick it is
+PARAPET_W, PARAPET_H = 0.25, 0.55
+LIQUID = {}                     # letter of a ground that is a liquid -> (its number, its design)
+SHORE = 0.1, 2.0                # a bed goes down between so many metres from its shore. The corner cells are 2.5 m wide, so tiles agree at their edges
+WAVES = 0.35                    # metres: how far the line of the water strays. It has to stay above the strip of the bank's soft edge, or one sees where that ends
+ROUND = 2.5                     # the radius of a corner of the water. No more than a corner cell, or tiles wouldn't agree at their edges
+FINE = 0.625                    # metres between the points of a bed: half a strip of a soft edge
 SOFT = set()                    # grounds whose edge is no straight line
+FLUID = set()                   # materials of liquids
 COVERS = {}                     # pictures that cover more than TEX_REPEAT, in metres
 QUICK = False                   # quick previews: seconds in place of minutes
 
@@ -200,6 +209,28 @@ def import_artwork(source, target):
     bpy.data.images.remove(image)
 
 
+# how the game moves the picture of its own water
+MOVES = """proceduretype arturo
+channelscale 4
+0
+0
+0
+0
+channeltranslate 4
+0
+0
+1
+0.5
+distort 1
+arturowidth 32
+arturoheight 32
+distortionamplitude 6
+speed 20
+defaultheight 64
+defaultwidth 64
+"""
+
+
 def all_textures():
     yield from JOB["textures"].items()
     for prefix, items in (("x", JOB.get("crossers") or []), ("t", JOB.get("terrains") or [])):
@@ -237,6 +268,19 @@ def make_textures(folder):
                 for letter, picture in (("e", border.strips()), ("c", border.corners())):
                     paths[key + letter] = paths[key].replace(".tga", f"{letter}.tga")
                     write_tga(paths[key + letter], picture[::-1])
+    for number, item in enumerate(JOB.get("terrains") or []):
+        if liquid := item.get("liquid"):
+            key = f"l{number}"
+            paths[key] = os.path.join(folder if not liquid.get("game") else os.path.dirname(folder), f"{JOB['prefix']}_{key}.tga")
+            import_artwork(liquid["file"], paths[key])
+            if liquid.get("deck"):
+                paths[f"d{number}"] = os.path.join(folder, f"{JOB['prefix']}_d{number}.tga")
+                import_artwork(liquid["deck"]["file"], paths[f"d{number}"])
+            if liquid["kind"] == "lava":
+                GLOWING.add(key)
+            elif not liquid.get("game"):
+                with open(paths[key].replace(".tga", ".txi"), "w", newline="\r\n") as f:
+                    f.write(MOVES)
     glow = JOB["geometry"]["glowStrip"]
     if glow:
         paths["glow"] = os.path.join(folder, f"{JOB['prefix']}_glow.tga")
@@ -367,15 +411,17 @@ def cell_is_wall(corners, col, row):
 
 
 def cell_ground(corners, col, row):
-    """Which walkable terrain a cell shows. Like Wall, it depends only on the corners a cell
-    touches, so neighbours agree. Where terrains meet, the later one in the list wins."""
+    """Which terrain a cell shows. Like Wall, it depends only on the corners a cell touches, so
+    neighbours agree. Where terrains meet, the later one in the list wins. A liquid is like Wall:
+    it needs all corners, so both block the same cells and there's always a way around."""
     tl, tr, br, bl = corners
     touching = {
         (0, 2): tl, (2, 2): tr, (2, 0): br, (0, 0): bl,
         (1, 2): tl + tr, (2, 1): tr + br, (1, 0): bl + br, (0, 1): tl + bl,
         (1, 1): tl + tr + br + bl,
     }[(col, row)]
-    return max(touching.replace("W", "") or "F")
+    around = touching.replace("W", "")
+    return max([c for c in around if c not in LIQUID] or around or "F")
 
 
 def cell_rects(tile):
@@ -745,8 +791,93 @@ def soft_pair(one, other):
     """The part whose edge lies over the other where two floors meet at one level. None: they are one, or cut off as with a ruler."""
     if any(c["wall"] or c["solid"] or c["stair"] or c["lift"] for c in (one, other)) or one["level"] != other["level"]:
         return None
-    upper = max(floor_part(one), floor_part(other), key=lambda part: (part != "floor", part))
-    return upper if floor_part(one) != floor_part(other) and upper in SOFT else None
+    if one["road"] and other["road"]:
+        return None             # a road goes on over its bridge
+    upper = max(lies_as(one), lies_as(other), key=lambda part: (part != "floor", part))
+    return upper if lies_as(one) != lies_as(other) and upper in SOFT else None
+
+
+def is_liquid(cell):
+    return cell["ground"] in LIQUID and not (cell["wall"] or cell["solid"])
+
+
+def is_bridge(cell):
+    return cell["road"] and is_liquid(cell)
+
+
+def lies_as(cell):
+    """Which ground a cell shows. Under a bridge that is the bank"""
+    return floor_part({**cell, "road": False}) if is_bridge(cell) else floor_part(cell)
+
+
+def lay_bridge(parts, whole):
+    """The deck where a road goes over a liquid, in the picture of the road, with a parapet at each side"""
+    cells = [cell for cell in whole[2].values() if is_bridge(cell)]
+    for cell in cells:
+        number, liquid = LIQUID[cell["ground"]]
+        parts.setdefault(f"kitd{number}_lo" if liquid.get("deck") else floor_part(cell), MeshBuilder()).flat(*cell["rect"], DECK_Z)
+    for one, other, a, b in neighbours(*whole):
+        if is_bridge(one) == is_bridge(other):
+            continue
+        deck, beside = (one, other) if is_bridge(one) else (other, one)
+        if beside["road"]:
+            continue            # there it goes on as a road
+        n = toward(deck, beside)
+        a, b = facing_floor(a, b, n)
+        inner = (-n[0] * PARAPET_W, -n[1] * PARAPET_W)
+        stone = parts.setdefault("trim_lo", MeshBuilder())
+        stone.upright(a, b, DECK_Z - DECK, DECK_Z + PARAPET_H)
+        stone.upright(b, a, DECK_Z, DECK_Z + PARAPET_H, inner)
+        stone.ledge(*((x + inner[0], y + inner[1]) for x, y in (a, b)), n, PARAPET_W, DECK_Z + PARAPET_H)
+
+
+def bed_of(whole):
+    """How deep the ground lies at a place in a liquid: a function of x and y, or None if there is none in the tile.
+
+    It goes down from the shore, and where two pieces of it meet in a corner they make a round one. All is settled before the
+    next shore across the edge of the tile could matter, so neighbours agree. whole: see height_grid"""
+    wet = [cell for cell in whole[2].values() if is_liquid(cell)]
+    if not wet:
+        return None
+    depth = LIQUID[wet[0]["ground"]][1]["depth"]
+    shores = [(a, b) for one, other, a, b in neighbours(*whole) if is_liquid(one) != is_liquid(other)]
+
+    def smooth(low, high, x):
+        t = min(1.0, max(0.0, (x - low) / (high - low)))
+        return t * t * (3 - 2 * t)
+
+    def bed(x, y):
+        calm = smooth(0.0, 1.6, 5.0 - max(abs(x), abs(y)))     # the tile beside it may be turned
+        stray = WAVES * calm * (math.sin(1.7 * x + 0.6 * y + 0.4) + math.sin(2.3 * y - 0.9 * x + 1.9)) / 2
+        far, beside = math.inf, [ROUND, ROUND]      # from the next shore, and from the next one straight to the side and straight ahead
+        for (ax, ay), (bx, by) in shores:
+            off = max(min(ax, bx) - x, 0.0, x - max(ax, bx)), max(min(ay, by) - y, 0.0, y - max(ay, by))
+            far = min(far, math.hypot(*off))
+            for way, along in ((0, off[1]), (1, off[0])):
+                if along == 0.0 and (ax == bx) == (way == 0):
+                    beside[way] = min(beside[way], off[way])
+        far = min(far, ROUND - sum((ROUND - one) ** 1.5 for one in beside) ** (1 / 1.5))    # a fuller curve than a circle's: that one still looks like a corner
+        return -depth * smooth(*SHORE, far + stray * smooth(0.0, 0.9, far) * smooth(0.0, ROUND, max(beside)))
+    return bed
+
+
+def lay_bed(builder, rect, z, bed, uvs=None):
+    """A piece of ground that follows the bed. uvs: for its four corners, if they aren't those of the ground"""
+    x0, y0, x1, y1 = rect
+    many, rows = (max(1, math.ceil((high - low) / FINE - 0.01)) for low, high in ((x0, x1), (y0, y1)))
+    xs, ys = [x0 + (x1 - x0) * i / many for i in range(many + 1)], [y0 + (y1 - y0) * i / rows for i in range(rows + 1)]
+    if len({bed(x, y) for x in xs for y in ys}) == 1:
+        xs, ys = [x0, x1], [y0, y1]
+
+    def spot(x, y):
+        if uvs is None:
+            return x / TEX_REPEAT, y / TEX_REPEAT
+        s, t = (x - x0) / (x1 - x0), (y - y0) / (y1 - y0)
+        return tuple((a * (1 - s) + b * s) * (1 - t) + (d * (1 - s) + c * s) * t for a, b, c, d in zip(*uvs))
+    for left, right in zip(xs, xs[1:]):
+        for low, high in zip(ys, ys[1:]):
+            four = [(left, low), (right, low), (right, high), (left, high)]
+            builder.quad([(x, y, z + bed(x, y)) for x, y in four], [spot(x, y) for x, y in four], smooth=True)
 
 
 def lay_floor(tile, parts, ground):
@@ -754,7 +885,9 @@ def lay_floor(tile, parts, ground):
 
     Where a road or a plaza with a soft edge ends, the ground beside it goes on below, and strips that one can partly see
     through lie over both. They are cut from the picture of the road itself, see edges.py."""
-    whole = height_grid(tile)[2]
+    grid = height_grid(tile)
+    whole, bed = grid[2], bed_of(grid)
+    lay_bridge(parts, grid)
     lines = [{}, {}]            # where such edges run: metres across, and metres along, and there from where to where
     for one, other, a, b in neighbours(*height_grid(tile)):
         if soft_pair(one, other):
@@ -767,38 +900,59 @@ def lay_floor(tile, parts, ground):
         if cell["wall"] or cell["stair"]:
             continue
         x0, y0, x1, y1 = cell["rect"]
-        own, z, at = floor_part(cell), ground(cell), centre(cell)
+        own, z, at = lies_as(cell), ground(cell), centre(cell)
+        sunk = bed if is_liquid(cell) else None
+        if sunk:
+            number, design = LIQUID[cell["ground"]]
+            parts.setdefault(f"kitl{number}_lo", MeshBuilder()).flat(*cell["rect"], z - design["level"])
+
+        def lay(part):
+            builder = parts.setdefault(part, MeshBuilder())
+            lay_bed(builder, cell["rect"], z, sunk) if sunk else builder.flat(*cell["rect"], z)
         near = [min((line for line, runs in lines[way].items() if abs(line - at[way]) < half and any(low - half < at[1 - way] < high + half for low, high in runs)),
                     key=lambda line: abs(line - at[way]), default=None) for way in (0, 1)]
         spots = [[at[way]] * 2 if near[way] is None else [near[way] - 0.001, near[way] + 0.001] for way in (0, 1)]
         meet = [[next(c for c in whole.values() if c["rect"][0] < x < c["rect"][2] and c["rect"][1] < y < c["rect"][3]) for x in spots[0]] for y in spots[1]]
         # who lies in the four quarters around: what isn't floor at this height counts as more of the same
-        kinds = [[own if c["wall"] or c["solid"] or c["stair"] or c["level"] != cell["level"] else floor_part(c) for c in row] for row in meet]
-        upper = max(sum(kinds, []), key=lambda part: (part in SOFT, part))
-        over = [[kind == upper for kind in row] for row in kinds]
-        count = sum(map(sum, over))
-        if count == 4 or upper not in SOFT:
-            parts.setdefault(own, MeshBuilder()).flat(*cell["rect"], z)
-            continue
-        row, col = at[1] > spots[1][1] - 0.001, at[0] > spots[0][1] - 0.001
-        beside = (kinds[row][not col], kinds[not row][col], kinds[not row][not col])
-        parts.setdefault(own if own != upper else next(k for k in beside if k != upper), MeshBuilder()).flat(*cell["rect"], z)
-        u, v = (lambda x: (x - near[0] + half) / (2 * half)), (lambda y: (y - near[1] + half) / (2 * half))
-        corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-        if count == 2 and over[0] == over[1]:       # it runs up, with the road at its right or left
-            piece, uvs = "e", [(y / edges.TILE + 0.5, (2 + over[0][0] + u(x)) / 4) for x, y in corners]
-        elif count == 2 and over[0][0] == over[0][1]:
-            piece, uvs = "e", [(x / edges.TILE + 0.5, (over[0][0] + v(y)) / 4) for x, y in corners]
-        else:
-            alone = count != 3
-            row, col = next((r, c) for r in (0, 1) for c in (0, 1) if over[r][c] == alone)
-            piece, uvs = "c", [((1 - col + (0 if alone else 2) + u(x)) / 4, ((1 - row if alone else row) + v(y)) / 2) for x, y in corners]
-        parts.setdefault(f"{upper[:-3]}{piece}_lo", MeshBuilder()).quad([(x, y, z + EDGE_Z) for x, y in corners], uvs)
+        kinds = [[own if c["wall"] or c["solid"] or c["stair"] or c["level"] != cell["level"] or (c["road"] and cell["road"]) else lies_as(c) for c in row] for row in meet]
+        ways = [kinds]
+        if not cell["road"] and any(c["road"] and not is_bridge(c) for c in sum(meet, [])) and any(map(is_liquid, sum(meet, []))):
+            # at the head of a bridge two edges meet: that of the bank goes on as if there was no road, and on land that of the road as if there was no liquid
+            dry = [[lies_as({**c, "road": False}) if c["road"] else kind for c, kind in zip(*row)] for row in zip(meet, kinds)]
+            ways = [dry] if sunk else [[[own if is_liquid(c) else kind for c, kind in zip(*row)] for row in zip(meet, kinds)], dry]
+        laid = False
+        for number, kinds in enumerate(ways):
+            upper = max(sum(kinds, []), key=lambda part: (part in SOFT, part))
+            over = [[kind == upper for kind in row] for row in kinds]
+            count = sum(map(sum, over))
+            if count == 4 or upper not in SOFT:
+                laid = laid or lay(own) or True
+                continue
+            row, col = at[1] > spots[1][1] - 0.001, at[0] > spots[0][1] - 0.001
+            beside = (kinds[row][not col], kinds[not row][col], kinds[not row][not col])
+            laid = laid or lay(own if own != upper else next(k for k in beside if k != upper)) or True
+            u, v = (lambda x: (x - near[0] + half) / (2 * half)), (lambda y: (y - near[1] + half) / (2 * half))
+            corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+            if count == 2 and over[0] == over[1]:       # it runs up, with the road at its right or left
+                piece, uvs = "e", [(y / edges.TILE + 0.5, (2 + over[0][0] + u(x)) / 4) for x, y in corners]
+            elif count == 2 and over[0][0] == over[0][1]:
+                piece, uvs = "e", [(x / edges.TILE + 0.5, (over[0][0] + v(y)) / 4) for x, y in corners]
+            else:
+                alone = count != 3
+                row, col = next((r, c) for r in (0, 1) for c in (0, 1) if over[r][c] == alone)
+                piece, uvs = "c", [((1 - col + (0 if alone else 2) + u(x)) / 4, ((1 - row if alone else row) + v(y)) / 2) for x, y in corners]
+            strip, high = parts.setdefault(f"{upper[:-3]}{piece}_lo", MeshBuilder()), z + EDGE_Z * (1 + number / 2)
+            if sunk:
+                lay_bed(strip, cell["rect"], high, sunk, uvs)
+            else:
+                strip.quad([(x, y, high) for x, y in corners], uvs)
 
 
 def surface_of(cell):
     if cell["wall"] or cell["solid"]:
         return 7
+    if is_bridge(cell) and (deck := JOB["deckSurfaceIds"][LIQUID[cell["ground"]][0]]):
+        return deck
     if cell["road"]:
         return JOB["crosserSurfaceIds"][cell["crosser"]]
     if cell["ground"] != "F":
@@ -1345,9 +1499,10 @@ def build_tile(key, tile, materials, column):
                 less = TEX_REPEAT / COVERS[material]
                 builder.uvs = [(u * less + less, v * less + less) for u, v in builder.uvs]
             add_mesh(f"{name}_{part}", builder, materials[material], root, collection)
-            nodes.append(nwn_mdl.mesh(f"{name}_{part}", name, f"{JOB['prefix']}_{material}", builder.verts, builder.faces, builder.uvs,
+            game = JOB["terrains"][int(material[1:])]["liquid"].get("game") if material in FLUID else None
+            nodes.append(nwn_mdl.mesh(f"{name}_{part}", name, game or f"{JOB['prefix']}_{material}", builder.verts, builder.faces, builder.uvs,
                                       part.endswith("_hi") or part == "cap", material in GLOWING, builder.smooth,
-                                      seen_through=f"kit{material[:-1]}_lo" in SOFT))
+                                      seen_through=f"kit{material[:-1]}_lo" in SOFT, turns=material in FLUID))
     return collection, [add_walkmesh(f"{name}_wg", tile, root, collection), *nodes]
 
 
@@ -1613,6 +1768,9 @@ def main():
     for stale in os.listdir(models):
         os.remove(os.path.join(models, stale))
 
+    LIQUID.update({"abc"[n]: (n, item["liquid"]) for n, item in enumerate(JOB.get("terrains") or []) if item.get("liquid")})
+    FLUID.update(f"l{n}" for n, _ in LIQUID.values())
+
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
     paths = make_textures(os.path.join(out_dir, "textures"))
@@ -1647,4 +1805,5 @@ def main():
     print("BUILD_OK")
 
 
-main()
+if __name__ == "__main__":
+    main()

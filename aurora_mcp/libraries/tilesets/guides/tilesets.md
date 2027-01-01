@@ -72,9 +72,12 @@ The tile maker in `nwntilemaker` turns a design into a complete tileset: ground,
 
 1. Only if the person wants that, or something no installed tileset has.
 2. **In one sentence:** `make_tileset(design="a snowy dwarven town with walls of blue ice, a road of dark cobbles, cottages of gray stone with slate roofs, a watchtower, and cliffs")`. Give ALL of their words, and none of your own.
-   The answer says what each part is made of, and LEFT OUT names what a new tileset can't have, such as water: tell them. What they don't say follows from the kind of land: a desert gets sand, clay houses with flat roofs and red rock.
+   The answer says what each part is made of, and LEFT OUT names what a new tileset can't have, such as a waterfall: tell them. What they don't say follows from the kind of land: a desert gets sand, clay houses with flat roofs and red rock.
    - Buildings, nothing to model for them: house, inn, barn, hut, tower, wizard's tower, chapel, temple, pyramid, tent, well, obelisk, columns, ruin. Each of its own material, `"huts of wood with thatched roofs"`.
    - Trees, rocks, mushrooms, crystals, statues and whatever else `make_thing` has a shape for, three on a tile if they say several.
+   - One liquid: a river, lake, pond, moat, canal, swamp, harbor or oasis, of water, lava, blood, slime or what they say (`"canals of green slime"`), `"with banks of sand"`. It counts as one of the two more grounds, nobody can walk in it,
+     and it moves. Where a road goes over it there is a bridge: `"a bridge of planks"`. In the area: `shape_terrain` paints `Water` or `Lava` like any ground, on corners in a row for a river (5 m wide), and `path` leads the road over it, straight across.
+     Not together with cliffs. A frozen lake is ice to walk on. A building or a tree that is placed on it dries the ground below.
    - Up to 3 roads and 2 more grounds (`"a plaza of green marble"`), `"walls 5 m high"`, `"glowing blue runes"` along them, a name with `called "Frostheim"`. A picture of theirs goes as its file name: `"a floor of cobbles.png"`.
    - A change: the same sentence with the other words. The same name changes the same tileset.
    - Only a part by hand: `design={"words": "a snowy town ..", "geometry": {"wallHeight": 6}}`.
@@ -108,7 +111,7 @@ What you leave out comes from a neutral starter. `prefix` is five characters suc
   for a carpet, a deck or a hall of marble. Left out, pictures, `blocks` and `rough` end soft and the others straight.
 - `floorSurface` and `surface`: Dirt, Grass, Stone, Wood, Carpet, Metal, Puddles, Swamp, Mud, Leaves, Snow, Sand.
 - `geometry`: wallHeight (3.5 or more with doors), plinthHeight, plinthDepth, corniceHeight, corniceDepth, pillarRadius, pilasters, glowStrip or null.
-- `heights`: `{"step": 5}` adds raise/lower, cliffs, stairs and a lift. `terrains`: up to two more grounds, not together with heights.
+- `heights`: `{"step": 5}` adds raise/lower, cliffs, stairs and a lift. `terrains`: up to two more grounds, not together with heights. One of them can be a liquid: `"liquid": {"kind": "water", "file": "art/water.png", "depth": 1.2, "level": 0.2, "deck": {"file": "art/planks.png", "surface": "Wood"}}`. Its `texture` is then the bank and the bed, `level` how far the liquid lies below the land, and `deck` the floor of its bridges, else that of the road.
 - `features` have a `size` in tiles of 10 m, up to 4 x 4. Parts without Blender: `box`, `cylinder`, `roof` with x, y, z, sizes and a `material`
   (floor, wall, trim, cap). `nwntilemaker/README.md` has all fields, `tilesets/ztf06_market_square` and `ztf10_village_green` are examples.
 

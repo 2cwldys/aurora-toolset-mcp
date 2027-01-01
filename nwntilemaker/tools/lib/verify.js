@@ -4,7 +4,7 @@ import { readHak } from "./aurora.js";
 import { hakPath } from "./build.js";
 import { faults, readTga } from "./pictures.js";
 import { isSoft, texturesOf } from "./spec.js";
-import { DOOR_HOOKS, HEIGHT_TILES, SURFACES, groupsOf, hooksOf, terrainLayouts, terrainNames, tilesFor } from "./tiles.js";
+import { DOOR_HOOKS, HEIGHT_TILES, LIQUIDS, SURFACES, groupsOf, hooksOf, terrainLayouts, terrainNames, tilesFor } from "./tiles.js";
 
 const MAX_SLOPE = 45; // the steepest walkable slope on stock stairs (tcm02)
 
@@ -224,7 +224,7 @@ export function verifyHak(buffer, spec) {
   };
 
   const hak = readHak(buffer);
-  const walkable = new Set([spec.floorSurface, ...[...(spec.crossers ?? []), ...(spec.terrains ?? [])].map((c) => c.surface)]
+  const walkable = new Set([spec.floorSurface, ...[...(spec.crossers ?? []), ...(spec.terrains ?? [])].flatMap((c) => [c.surface, ...(c.liquid?.deck ? [c.liquid.deck.surface] : [])])]
     .map((name) => SURFACES[name]));
   const set = hak.get(`${spec.prefix}.set`);
   check(!!set, ".set file present");
@@ -237,6 +237,15 @@ export function verifyHak(buffer, spec) {
     const picture = hak.get(`${spec.prefix}_${key}.tga`);
     check(!!picture, `${label}: its picture isn't in the hak`);
     if (picture) notes.push(...faults(readTga(picture), ground).map((what) => `${label}, ${texture.file}: ${what}`));
+  }
+
+  const stock = new Set((spec.terrains ?? []).map((t) => t.liquid?.game));
+  for (const [i, { name, liquid }] of (spec.terrains ?? []).entries()) {
+    if (!liquid) continue;
+    const own = `${spec.prefix}_l${i}`;
+    check(liquid.game ? !hak.has(`${own}.tga`) : hak.has(`${own}.tga`), `${name}: its picture is ${liquid.game ? "the game's, and it is in the hak all the same" : "not in the hak"}`);
+    check(!liquid.deck || hak.has(`${spec.prefix}_d${i}.tga`), `${name}: the picture of its bridges isn't in the hak`);
+    check(liquid.game || liquid.kind !== "water" || hak.has(`${own}.txi`), `${name}: nothing says how it moves`);
   }
 
   // the strips of a soft edge: there at the side of the road, and gone at the side of the grass
@@ -356,7 +365,7 @@ export function verifyHak(buffer, spec) {
 
     const body = ascii(mdl);
     for (const [, texture] of body.matchAll(/bitmap (\S+)/g)) {
-      check(hak.has(`${texture}.tga`), `${model} uses missing texture ${texture}`);
+      check(hak.has(`${texture}.tga`) || stock.has(texture), `${model} uses missing texture ${texture}`);
     }
     check(!body.includes("renderhint"), `${model} has a renderhint but no normal maps`);
     check(/node aabb/.test(body), `${model} has no aabb node`);
@@ -370,6 +379,7 @@ export function verifyHak(buffer, spec) {
     let bad = 0;
     let steepest = 0;
     const floorTriangles = [];
+    const wetTriangles = [];
     const floorFaces = [];
     const surfaces = [];
     for (const face of walk.faces) {
@@ -380,6 +390,7 @@ export function verifyHak(buffer, spec) {
         area += Math.abs(nz) / 2;
         if (nz < 0) bad++;
         surfaces.push(points);
+        if (Object.values(LIQUIDS).includes(face.material)) wetTriangles.push(points);
       }
       if (walkable.has(face.material)) {
         const level = points.every((p) => p[2] === points[0][2]);
@@ -506,7 +517,7 @@ export function verifyHak(buffer, spec) {
         const length = Math.hypot(nx, ny);
         const x = (points[0][0] + points[1][0] + points[2][0]) / 3 + (nx / length) * 0.5;
         const y = (points[0][1] + points[1][1] + points[2][1]) / 3 + (ny / length) * 0.5;
-        if (!floorTriangles.some((t) => insideTriangle([x, y], t))) backwards++;
+        if (![...floorTriangles, ...wetTriangles].some((t) => insideTriangle([x, y], t))) backwards++;
       }
     }
     check(backwards === 0, `${model} has ${backwards} wall faces pointing away from the floor`);

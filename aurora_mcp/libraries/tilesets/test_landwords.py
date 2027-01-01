@@ -1,4 +1,5 @@
 """Tests of landwords.py and masonry.py: a whole tileset from one sentence. The pictures of the game are drawn here, and the tile maker isn't started"""
+import itertools
 import json
 import re
 import sys
@@ -20,6 +21,7 @@ import landwords  # noqa: E402
 import masonry  # noqa: E402
 from PIL import Image, ImageStat  # noqa: E402
 
+MAKER = Path(__file__).resolve().parents[3] / "nwntilemaker" / "tools" / "blender"
 TOWN = "a snowy dwarven town with walls of blue ice, a road of dark cobbles, cottages of gray stone with slate roofs, and cliffs"
 
 
@@ -34,7 +36,8 @@ def world():
     """The small game with a little picture under each name that a sentence can lead to, in the color that the list has for it"""
     import test_smallgame
     tables = (value for value in vars(landwords).values() if isinstance(value, tuple) and value and isinstance(value[0], landwords.Made))
-    names = {name for table in tables for one in table for name in one.pictures} & gamepictures.swatches().keys()
+    wet = {looks for _, _, looks in landwords.LIQUIDS} | {picture for _, picture in landwords.WATERS} | {*landwords.BEAMS.values()}
+    names = ({name for table in tables for one in table for name in one.pictures} | wet) & gamepictures.swatches().keys()
     return test_smallgame.world().with_files({f"{name}.tga": test_smallgame.picture(gamepictures.swatches()[name].color, 32, number) for number, name in enumerate(sorted(names))})
 
 
@@ -78,7 +81,29 @@ class Words(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=HOME) as folder, mock.patch.object(gamepictures, "opened", drawn), mock.patch.object(landwords, "planted", quickly):
             left = landwords.design_of("a tileset with pink grass and floating whales", Path(folder) / "room", Path(folder) / "sets")[3]
         self.assertEqual([line.partition(":")[0] for line in left], ["floating whales"])
-        self.assertIn("no water", landwords.words_of("a meadow, a river").left[0])
+        self.assertIn("one liquid", landwords.words_of("a hell with a lake of blood and a river of lava").left[0])
+        self.assertIn("can't have one", landwords.words_of("a cave with a waterfall").left[0])
+
+    def test_water_and_what_belongs_to_it(self):
+        for text, liquid in (("a forest with a river and a wooden bridge", ("river", "wooden", None)), ("a village by a clear lake", ("clear lake", None, None)), ("a field, a stream and banks of sand", ("stream", None, "of sand")),
+                             ("a desert with an oasis", ("oasis water", None, None)), ("a harbor town", ("harbor water", None, None)), ("a castle with a moat", ("moat", None, None)), ("a dry desert", None),
+                             ("a snowy town with a frozen lake", None), ("a plaza with a fountain", None)):
+            wish = landwords.words_of(text)
+            self.assertEqual(wish.liquid and tuple(part and re.sub(r"^(?:an? )", "", " ".join(part.split())) for part in wish.liquid), liquid, text)
+        self.assertEqual([name for name, _ in landwords.words_of("a snowy town with a frozen lake").grounds], ["Ice"])  # one walks on it
+        wish = landwords.words_of("a forest with a tower by the lake, cottages at a river and a fishing hut")
+        self.assertEqual(([form.name for form, _ in wish.buildings], wish.things), (["Tower", "House", "Hut"], []))
+
+    def test_reeds_grow_or_are_a_roof(self):
+        for text, things in (("a meadow by a river, an inn, oak trees and reeds", ["oak trees", "reeds"]), ("a meadow with an inn, reeds and oak trees", ["reeds", "oak trees"]), ("a swamp with huts of mud and reeds", [])):
+            self.assertEqual(landwords.words_of(text).things, things, text)
+
+    def test_which_liquid_it_is(self):
+        for words, land, name, looks in (("river of lava", "", "Lava", "tdm01_lava01"), ("canals of green slime", "a sewer", "Slime", "#"), ("canals", "a sewer", "Water", "tcm02_water01"), ("lake", "a snowy town", "Water", "tts01_water01"),
+                                         ("lake", "a meadow", "Water", "ttr01_water01"), ("red lake", "a meadow", "Water", "#"), ("lake of blood", "", "Blood", "#")):
+            kind = landwords.kind_of(words, land)
+            self.assertEqual(kind[0], name, words)
+            self.assertTrue(kind[1].startswith(looks), (words, kind))
 
     def test_a_place_where_people_live_has_houses(self):
         names = lambda text: [form.name for form, _ in landwords.words_of(text).buildings]
@@ -109,6 +134,8 @@ class Tables(unittest.TestCase):
                     self.assertIn(name, gamepictures.swatches())
                     self.assertLessEqual(gamepictures.swatches()[name].clear, 0.03, name)
         self.assertLessEqual({*landwords.BEAMS.values()}, {*gamepictures.swatches()})
+        liquids = {looks for _, _, looks in landwords.LIQUIDS if not looks.startswith("#")} | {picture for _, picture in landwords.WATERS} | {*landwords.BEAMS.values()}
+        self.assertLessEqual(liquids, {*gamepictures.swatches()})
 
     def test_every_land_finds_what_it_is_made_of(self):
         for land in landwords.LANDS:
@@ -147,6 +174,42 @@ class Colors(unittest.TestCase):
         self.assertEqual(landwords.laid(Image.new("RGB", (512, 512)), 5).size, (512, 512))
 
 
+class Bed(unittest.TestCase):
+    """How deep the ground of a lake lies, by the tile maker's own sums. They need no Blender, and nothing of what it brings along"""
+    def setUp(self):
+        sys.path.insert(0, str(MAKER))
+        self.addCleanup(sys.path.remove, str(MAKER))
+        with mock.patch.dict(sys.modules, {name: mock.MagicMock() for name in ("bpy", "numpy")}):
+            import build_tileset
+        self.maker = build_tileset
+        self.enterContext(mock.patch.dict(build_tileset.LIQUID, {"a": (0, {"depth": 1.2, "level": 0.2})}))
+
+    def bed(self, corners):
+        return self.maker.bed_of(self.maker.height_grid({"corners": corners, "doors": "", "heights": "0000", "roads": "", "roadEdges": ""}))
+
+    def test_tiles_agree_at_their_edges(self):
+        """Whatever lies beside it, and however it is turned: an edge looks only at its own two corners"""
+        seen = {}
+        for corners in map("".join, itertools.product("aF", repeat=4)):
+            bed = self.bed(corners) or (lambda x, y: 0.0)
+            tl, tr, br, bl = corners
+            steps = [n * 0.625 - 5 for n in range(17)]
+            for ends, at in ((tl + tr, lambda s: (s, 5.0)), (tr + br, lambda s: (5.0, -s)), (br + bl, lambda s: (-s, -5.0)), (bl + tl, lambda s: (-5.0, s))):  # all around it, the way a clock goes
+                wet = lambda s: {ends[0] if s < 2.5 else "", ends[1] if s > -2.5 else ""} <= {"a", ""}
+                line = [bed(*at(s)) if wet(s) else 0.0 for s in steps]
+                for whose, its in ((ends, line), (ends[::-1], line[::-1])):  # the neighbor sees it from the other side
+                    for a, b in zip(seen.setdefault(whose, its), its):
+                        self.assertAlmostEqual(a, b, 6, (corners, ends))
+        self.assertEqual(len(seen), 4)
+
+    def test_corners_of_the_water_are_round(self):
+        bed = self.bed("aFFF")
+        level = lambda x, y: bed(x, y) < -0.2
+        self.assertTrue(level(-5.0, 3.5) and level(-3.5, 5.0))  # beside the shore it reaches this far
+        self.assertFalse(level(-3.6, 3.6))  # and not in the corner
+        self.assertTrue(level(-4.5, 4.5))
+
+
 class Design(unittest.TestCase):
     def setUp(self):
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory(dir=HOME)))
@@ -174,6 +237,27 @@ class Design(unittest.TestCase):
         design, _, _, left = self.design("a town with cliffs, a plaza of marble")
         self.assertNotIn("terrains", design)
         self.assertIn("don't go together", left[0])
+
+    def test_a_river_has_banks_and_a_bridge(self):
+        design, files, told, left = self.design("a forest with a river, a path of dirt and a wooden bridge")
+        water, = design["terrains"]
+        self.assertEqual((water["name"], water["liquid"]["kind"], water["liquid"]["game"], water["liquid"]["deck"]["surface"], left), ("Water", "water", "ttr01_water01", "Wood", []))
+        for its in (water["texture"], water["liquid"], water["liquid"]["deck"]):
+            self.assertTrue(Path(files[its["file"]]).is_file())
+        self.assertTrue(any("a bridge: wooden" in line for line in told), told)
+        slime, = self.design("a sewer with canals of green slime")[0]["terrains"]
+        self.assertNotIn("game", slime["liquid"])  # its picture is its own
+        self.assertEqual(self.design("a hell with a lake of lava")[0]["terrains"][0]["liquid"]["kind"], "lava")
+
+    def test_cliffs_and_a_river_are_too_much(self):
+        design, _, _, left = self.design("a mountain with a river, and cliffs")
+        self.assertNotIn("terrains", design)
+        self.assertIn("don't go together", left[0])
+
+    def test_a_full_tileset_says_so(self):
+        design, _, _, left = self.design("a meadow with an inn, a barn, a house, a hut, a tower, a chapel, a temple, a well, a tent, an obelisk, an altar, oak trees, mushrooms, crystals, boulders and gravestones")
+        missing = [line for line in left if "it is full" in line]
+        self.assertEqual((len(design["features"]), bool(missing)), (landwords.MOST["features"], True), left)
 
     def test_two_roads_of_one_name(self):
         names = [one["name"] for one in self.design("a town, a road of cobbles, a road of sand")[0]["crossers"]]

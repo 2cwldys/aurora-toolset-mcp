@@ -68,6 +68,22 @@ One sentence makes a whole tileset: its ground, walls, roads, buildings, and wha
 
 **What you don't say follows from the kind of land.** A desert gets sand, red rock, bare trees and houses of clay with flat roofs. In the snow there are firs. Say what you want to be otherwise, and only that.
 
+**A river, a lake or a pool of lava** comes along as soon as you name it, and where a road goes over it stands a bridge:
+
+> *A meadow village by a river: cottages with thatched roofs, an inn, a road of cobbles, a wooden bridge and oak trees, called Riverford*
+
+<div align="center">
+<img src="../../../../docs/images/tiles_river.webp" alt="A river with muddy banks winds through a meadow. A cobbled road crosses it on a bridge of planks with low stone walls, and leads past cottages with thatched roofs and an inn" width="80%">
+</div>
+
+> *A volcanic wasteland with a lake of lava, a road of cobbles, a bridge of iron and a tower*
+
+<div align="center">
+<img src="../../../../docs/images/tiles_lava.webp" alt="A glowing lake of lava in dark rock. A road crosses it on an iron bridge, and a round tower stands behind it" width="80%">
+</div>
+
+Then paint it into an area like any other ground: *"a river from the west to the east, and the road over it"*. People and monsters walk around it, and over the bridge.
+
 **These buildings are there,** each of whatever you name, such as *"huts of wood with thatched roofs"*:
 
 <div align="center">
@@ -78,13 +94,15 @@ One sentence makes a whole tileset: its ground, walls, roads, buildings, and wha
 |---|---|
 | The ground, and two more of them | *"grass, and a plaza of green marble"* |
 | Up to three roads | *"a road of dark cobbles and a path of planks"* |
+| A river, lake, pond, moat, canal, swamp or oasis | *"a moat of green slime with banks of moss"* |
+| The bridge over it | *"a bridge of planks"* |
 | The walls, and how high | *"walls of black marble, 5 m high"* |
 | Something that shines on them | *"glowing blue runes"* |
 | What grows or lies there | *"mushrooms, blue crystals and gravestones"* |
 | Your own picture | *"a floor of cobbles.png"* |
 | Its name | *"called Frostheim"* |
 
-The answer says what each part is made of. **Left out** names what it couldn't make, such as water. To change something, say the sentence again with the other words: under the same name it changes the same tileset.
+The answer says what each part is made of. **Left out** names what it couldn't make, such as a waterfall. One tileset has one liquid, and it has either that or cliffs. To change something, say the sentence again with the other words: under the same name it changes the same tileset.
 
 #### With a design, if you want each number yourself
 

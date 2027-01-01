@@ -1,0 +1,54 @@
+# A village by a river, from one sentence: what was heard of the water, its banks and its bridge
+world: test_landwords.world
+call: make_tileset(design="a meadow village by a river, a road of cobbles, banks of sand and a wooden bridge, called Riverford")
+shows: tilesets make_tileset
+accepted: after update 731, 2027-01-01, 67ff0081: the first one
+---
+said 1
+  - Made riverford (tileset ztf01), HOME/nwntilemaker/export/riverford.hak
+  - Ground: meadow village (ttr01_grass02)
+  - Walls: stone (tcm02_wall03)
+  - Road, 4 m wide: cobbles (tcn01_cobb03)
+  - Water (ttr01_water01), with banks of sand (tcn01_sand). Where a road goes over it there is a bridge: wooden (tni01_dirt)
+  - Well, 1 x 1 tiles: stone (tcm02_wall03), roof shingles (tcm02_roof04)
+  - Barn, 2 x 1 tiles: plaster (tcm02_wall02), roof shingles (tcm02_roof04)
+  - House, 1 x 1 tiles: plaster (tcm02_wall02), roof shingles (tcm02_roof04)
+  - Trees
+  - Boulders, 3 on a tile
+  - textures.floor, from HOME/data/temp/from_words/floor.png: its edges were joined, LOOK: it has only 32 x 32 dots, so it will look blurred
+  - textures.wall, from HOME/data/temp/from_words/wall.png: made 256 x 256, for it goes on already, LOOK: it has only 64 x 64 dots, so it will look blurred
+  - textures.trim, from HOME/data/temp/from_words/trim.png: made 256 x 256, for it goes on already, LOOK: it has only 64 x 64 dots, so it will look blurred
+  - textures.cap, from HOME/data/temp/from_words/cap.png: its edges were joined, LOOK: it has only 32 x 32 dots, so it will look blurred
+  - crossers.Road, from HOME/data/temp/from_words/road0.png: its edges were joined, LOOK: it has only 32 x 32 dots, so it will look blurred
+  - terrains.Water, from HOME/data/temp/from_words/bank.png: its edges were joined, LOOK: it has only 32 x 32 dots, so it will look blurred
+  - art/well.glb: LOOK: base: only 13 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
+  - art/well.glb: LOOK: beam: only 12 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
+  - art/well.glb: LOOK: roof: only 8 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
+  - art/barn.glb: Repaired: 46 triangles of 226 showed the back, which the game doesn't draw: turned around. 18 triangles seen from both sides got a back, for one looks in at (0.0, -3.6, 1.7), (-2.7, -4.0, 0.8), (2.7, -4.0, 0.8). 30 surfaces that lay in another one and would flicker moved out a little. beam: its top and bottom edges didn't fit together where it repeats, and do now. roof: its left and right edges didn't fit together where it repeats, and do now.
+  - art/barn.glb: LOOK: wall: only 12 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
+  - art/barn.glb: LOOK: base: only 12 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
+  - art/barn.glb: LOOK: beam: only 12 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
+  - art/barn.glb: LOOK: roof: only 8 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
+  - art/house.glb: Repaired: 46 triangles of 744 showed the back, which the game doesn't draw: turned around. 19 triangles seen from both sides got a back, for one looks in at (0.0, -2.9, 1.6), (-2.0, -3.2, 0.8), (2.0, -3.2, 0.8). 54 surfaces that lay in another one and would flicker moved out a little. beam: its top and bottom edges didn't fit together where it repeats, and do now. roof: its left and right edges didn't fit together where it repeats, and do now.
+  - art/house.glb: LOOK: wall: only 12 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
+  - art/house.glb: LOOK: base: only 13 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
+  - art/house.glb: LOOK: beam: only 12 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
+  - art/house.glb: LOOK: roof: only 8 dots for a meter, so it looks blurred. The game's own have about 100. sharpen_textures or a smaller scale helps.
+  - art/life3.glb: Repaired: 29 small holes closed. 952 corners without a direction for the light, or with a wrong one, got a new one.
+  - ok ztf01_riverford (1 checks)
+  - Look at the pictures, then use_tileset('riverford').
+  picture: 1232 x 660
+    | #4c4a24 #58524c #403b37 #4c4a24
+    | #444325 #4e4a46 #3a3735 #444326
+    | #76706a #b79465 #1c1f28 #1c1f28
+    | #67625f #9c805a #1c1f28 #1c1f28
+  picture: 320 x 200
+    | #97826f #97826f #97826f #97826f
+    | #97826f #97826f #97826f #97826f
+    | #97826f #97826f #97826f #97826f
+    | #97826f #97826f #97826f #97826f
+  picture: 320 x 200
+    | #cda069 #cda069 #cda069 #cda069
+    | #cda069 #cda069 #cda069 #cda069
+    | #cda069 #cda069 #cda069 #cda069
+    | #cda069 #cda069 #cda069 #cda069

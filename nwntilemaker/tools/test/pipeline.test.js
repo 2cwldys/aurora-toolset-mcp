@@ -188,6 +188,37 @@ test("grounds that can't work are refused", () => {
   assert.throws(() => parseTileset({ ...starter(), terrains: [plaza()], heights: { step: 5 } }), /don't work with heights/);
 });
 
+const lake = (more = {}) => ({ ...plaza(), name: "Water", strref: 5631, surface: "Mud", liquid: { kind: "water", file: "art/water.png", game: "ttr01_water01", ...more } });
+
+test("a liquid blocks the same cells as a wall, so its tiles take the path nodes of that shape", () => {
+  const spec = parseTileset({ ...starter(), terrains: [lake(), plaza()] });
+  const tiles = Object.values(tilesFor(spec)).filter((t) => t.painted);
+  for (const tile of tiles) {
+    const shape = Object.values(BASE_TILES).find((t) => t.corners === tile.corners.replace(/[^Wa]/g, "F").replaceAll("a", "W"));
+    assert.equal(tile.pathNode, shape?.pathNode, tile.corners);
+  }
+  assert.ok(tiles.some((t) => t.corners === "aaaa" && t.pathNode === BASE_TILES.a06.pathNode), "nobody swims through a lake");
+});
+
+test("a road goes over a liquid on a bridge, from the land and back to it", () => {
+  const bridges = (spec) => Object.values(tilesFor(spec)).filter((t) => t.roadEdges && /a/.test(t.corners));
+  const found = bridges(parseTileset({ ...starter(), interior: false, crossers: [road()], terrains: [lake()] }));
+  assert.equal(found.length, 2);
+  assert.ok(found.some((t) => t.corners === "aaaa" && t.roadEdges === "TB"));
+  const head = found.find((t) => t.corners !== "aaaa");
+  const ends = { T: [0, 1], R: [1, 2], B: [2, 3], L: [3, 0] };
+  assert.deepEqual([...head.roadEdges].map((edge) => ends[edge].map((i) => head.corners[i]).join("")).sort(), ["FF", "aa"]);
+  assert.ok(found.every((t) => t.pathNode !== BASE_TILES.a06.pathNode), "one can walk over it");
+  assert.equal(bridges(parseTileset({ ...starter(), interior: false, crossers: [road()], terrains: [plaza()] })).length, 0);
+});
+
+test("liquids that can't work are refused", () => {
+  assert.throws(() => parseTileset({ ...starter(), terrains: [lake(), { ...lake({ kind: "lava" }), name: "Lava" }] }), /one liquid/);
+  assert.throws(() => parseTileset({ ...starter(), terrains: [lake({ depth: 1, level: 0.9 })] }), /over its bed/);
+  assert.throws(() => parseTileset({ ...starter(), terrains: [lake({ kind: "beer" })] }), /kind/);
+  assert.equal(parseTileset({ ...starter(), terrains: [lake()] }).terrains[0].liquid.depth, 1.2);
+});
+
 test("exterior flag reaches the .set", () => {
   assert.match(setFile({ ...starter(), interior: false }).toString("ascii"), /Interior=0/);
 });

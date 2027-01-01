@@ -8,7 +8,7 @@ import textwrap
 from pathlib import Path
 from typing import NamedTuple
 
-from PIL import Image, ImageStat
+from PIL import Image, ImageColor, ImageStat
 
 import allowed
 import colors
@@ -145,6 +145,17 @@ LIVED = ((r"villages?|hamlets?|settlements?|farm ?lands?", ("House", "Barn", "We
          (r"ruins|ruined (?:cit(?:y|ies)|towns?|temples?)|lost cit(?:y|ies)", ("Ruin", "Columns")), (r"camps?|encampments?", ("Tent",)))
 
 ROADS = re.compile(r"\b(?:(?P<wide>wide|broad|narrow|small) )?(?P<made>(?:[\w-]+ ){0,3}?)(?P<what>roads?|streets?|paths?|trails?|tracks?|lanes?|walkways?|footpaths?)\b", re.I)
+# The game's own pictures of them move by themselves. What has another color gets a picture of its own, and the tile maker says how it moves
+LIQUIDS = ((r"lava|magma|molten (?:rock|stone|metal)|fire", "Lava", "tdm01_lava01"), (r"blood", "Blood", "#5a0c0c"), (r"slime|ooze|goo", "Slime", "#4c8a22"), (r"acid|poison", "Acid", "#7ea01c"),
+           (r"oil|tar|pitch|ink", "Oil", "#15130f"), (r"mercury|quicksilver", "Mercury", "#a8aeb4"), (r"sewage|swamp water|dirty water|murky water|muddy water|bog water", "Water", "tcm02_water01"))
+# What water looks like where nobody says it: (the land, its picture)
+WATERS = ((r"sewers?|cisterns?|swamps?|swampy|bogs?|marsh\w*|fens?|mires?|moors?", "tcm02_water01"), (r"oas[ie]s|jungles?|tropic\w*|islands?|beach\w*|coral|lagoons?|seas?|oceans?|coast\w*", "ttz01_water01"),
+          (r"snow\w*|winter\w*|wintry|arctic|polar|ic[ey]|frost\w*|tundra", "tts01_water01"), (r"undead|cursed|haunted|shadow\w*|caves?|caverns?|mines?|underdark|drow|dungeons?|crypts?", "ttf01_water01"), (r"", "ttr01_water01"))
+# Places that have water although nobody names it
+SHORES = re.compile(r"\b(?:harbou?rs?|ports?|docks?|oas[ie]s|coasts?|coastal|beach(?:es)?|islands?|lagoons?|swamps?|marsh(?:es|lands?)?|sewers?|river ?sides?|lake ?sides?|fishing villages?)\b", re.I)
+FROZEN = re.compile(r"\b(?:frozen|ice-covered|iced|icy)\b", re.I)  # one walks on it
+BANK = re.compile(r"\b(?:river ?)?(?:banks?|shores?|shorelines?)\b(?! of (?:the|a)\b)", re.I)
+BRIDGE = re.compile(r"\b(?:foot)?bridges?\b", re.I)
 GREENS = re.compile(r"\b(?P<what>plazas?|squares?|market ?places?|courtyards?|patch(?:es)?|fields?|clearings?|lawns?|terraces?)\b", re.I)
 HEIGHTS = re.compile(r"\b(?:cliffs?|heights|hills?|hilly|stairs|steep|plateaus?|raised ground|different levels|several levels|ledges?)\b", re.I)
 WALL = re.compile(r"\b(?:walls?|walled|cliffs?|rock faces?)\b", re.I)
@@ -152,7 +163,13 @@ FLOOR = re.compile(r"\b(?:floors?|ground|soil|covered (?:in|with)|floored)\b", r
 ROOF = re.compile(r"\b(?:roofs?|roofed|roofing)\b", re.I)
 BEAM = re.compile(r"\b(?:beams?|timber frames?|framing|window frames?|posts)\b", re.I)
 GLOW = re.compile(r"\b(?:glow\w*|shining|luminous|neon)\b[\w ]{0,30}\b(?:strips?|lines?|seams?|runes?|veins?|bands?|glyphs?)\b|\b(?:strips?|lines?|seams?|runes?|veins?|bands?|glyphs?)\b[\w ]{0,20}\bglow\w*", re.I)
-WATER = re.compile(r"\b(?:rivers?|lakes?|ponds?|streams?|waterfalls?|water|seas?|oceans?|moats?|canals?|lava (?:lakes?|rivers?|falls?))\b", re.I)
+ITS = r"(?:lava|magma|molten (?:rock|stone|metal)|fire|blood|slime|ooze|goo|acid|poison|oil|tar|pitch|ink|mercury|quicksilver|sewage)"
+POOL = r"(?:rivers?|lakes?|ponds?|pools?|streams?|brooks?|creeks?|seas?|oceans?|moats?|canals?|channels?)"
+WATER = re.compile(rf"\b(?:(?:{POOL}|water) of (?:[\w-]+ )?{ITS}|{ITS}[- ]{POOL}|{POOL}|water)\b", re.I)
+FALLS = re.compile(r"\b(?:water|lava)[- ]?falls?\b|\bfountains?\b", re.I)
+# "a village by a clear lake": where it stands goes with it
+BESIDE = re.compile(rf"\s*\b(?:(?:at|by|on|along|near|beside|around|next to|in front of|in the middle of|surrounded by|full of|across)\s+)?(?:the (?:bank|shore|edge|side)s? of\s+)?(?:(?:an?|the|some|two|three|many|several)\s+)?"
+                    rf"(?P<made>(?:(?!(?:at|by|on|of|along|near|in|an?|the|and|with)\b)[\w-]+\s+){{0,3}}?)(?P<what>{WATER.pattern})", re.I)
 HIGH = re.compile(r"\b(\d+(?:[.,]\d+)?) ?(?:m|meters?|metres?)[- ](?:high|tall)\b|\b(?:very )?(?P<word>high|tall|low)(?= (?:[\w-]+ ){0,2}walls?\b)", re.I)
 FILE = re.compile(r"[\w ()-]*[\w()-]\.(?:png|jpe?g|webp|bmp|tga)\b", re.I)
 NAMED = re.compile(r"""\b(?:called|named)\s+(?:"([^"]{1,40})"|'([^']{1,40})'|((?:[A-Z][\w'-]*)(?: (?:of|the|and|[A-Z][\w'-]*))*))""")
@@ -266,6 +283,7 @@ class Wish(NamedTuple):
     inside: bool
     high: float | None
     glow: tuple | None
+    liquid: tuple | None  # (what is said of the liquid, of its bridges, of its banks: None where nothing is said)
     left: list      # what nobody here can make, in words for the user
     things: list    # words that are no ground and no building: trees, rocks, statues, or nothing at all
 
@@ -285,20 +303,49 @@ def words_of(text):
     pieces = PARTS.split(text)
     first = pieces[0]
     said, roads, grounds, buildings, left, things, heights, glow, context, before = {}, [], [], [], [], [], False, None, None, None
-    things += [hit[0] for hit in PLANTS.finditer(first)]
+    wet = bridge = bank = None
+    if FALLS.search(first):
+        pieces[0] = FALLS.sub(" ", first)
+    if hit := BESIDE.search(pieces[0]):
+        wet, pieces[0] = hit["made"] + hit["what"], f"{pieces[0][:hit.start()]} {pieces[0][hit.end():]}"
+    dry = pieces[0]
+    if wet and FROZEN.search(wet):
+        wet = None
+        grounds.append(("Ice", {"own": "ice"}))
+    things += [hit[0] for hit in PLANTS.finditer(dry)]
     high = None
     for n, piece in enumerate(pieces[::2]):
         gap = pieces[2 * n - 1] if n else ""
         if not gap.strip().lower().startswith(("with", "and")):  # a comma ends what was said of a building, "with" and "and" go on with it
             context = None
+            if re.fullmatch(r"\W*reeds\W*", piece, re.I):
+                before = None
         if size := HIGH.search(piece):
             high = float(size[1].replace(",", ".")) if size[1] else {"low": 3.5}.get(size["word"].lower(), 5.5)
+        if n and (hit := BESIDE.search(piece)) and not BRIDGE.search(piece) and not BANK.search(piece):
+            its, rest = hit["made"] + hit["what"], f"{piece[:hit.start()]} {piece[hit.end():]}"
+            if FROZEN.search(its):
+                grounds.append(("Ice", {"own": "ice"}))
+            elif wet and kind_of(its, "")[0] != kind_of(wet, "")[0]:
+                left.append(f"{hit['what']}: a tileset has one liquid, and that is the first one that was said")
+            else:
+                wet = wet or its
+            if not FILLS.sub(" ", re.sub(r"\bhouses?\b", "x", rest)).strip():
+                continue
+            piece = rest  # "a tower by the lake"
         form = next(((f, hit) for f in masonry.FORMS if (hit := re.search(rf"\b(?:{f.words})\b", piece, re.I)) and not (f.name == "Tent" and "camp" in hit[0].lower())), None)
         place = any(re.search(rf"\b(?:{words})\b", piece, re.I) for words, _ in LIVED) if n == 0 else False
         if GLOW.search(piece):
             glow = color_of(piece) or colors.meant("bright blue")
-        elif WATER.search(piece) and not (n == 0 and (form or place)):
-            left.append(f"{WATER.search(piece)[0]}: a new tileset has no water or other liquid yet, take one of the game's tilesets with water for that, or place it as a thing")
+        elif BRIDGE.search(piece):
+            bridge = BRIDGE.sub(" ", piece)
+            if hit := BESIDE.search(bridge):
+                wet = wet or hit["made"] + hit["what"]
+                bridge = f"{bridge[:hit.start()]} {bridge[hit.end():]}"
+        elif FALLS.search(piece):
+            left.append(f"{FALLS.search(piece)[0]}: a tileset can't have one yet, but make_it finds such a thing to place")
+        elif n and BANK.search(piece):
+            bank = BANK.sub(" ", piece)
         elif ROOF.search(piece) and not (form and n == 0):
             words = ROOF.sub(" ", piece)
             (context or said).__setitem__("roof", words)
@@ -328,6 +375,7 @@ def words_of(text):
             before = context if context is not None else said, "base"
         elif n and PLANTS.search(piece):
             things.append(piece)
+            before = None  # "oak trees and reeds": those reeds are no roof
         elif HEIGHTS.search(piece):
             heights = True
         elif FLOOR.search(piece):
@@ -339,6 +387,7 @@ def words_of(text):
             said.setdefault("floor", piece)
         elif n and (rest := " ".join(FILLS.sub(" ", piece).split())) and not any(row.words and re.search(rf"\b(?:{row.words})\b", piece, re.I) for row in LANDS) and not INSIDE.search(piece):
             things.append(rest)
+            before = None
     heights |= bool(HEIGHTS.search(first))
     whole = f"{first} {text}"
     land = next(row for row in LANDS if re.search(rf"\b(?:{row.words})\b", first, re.I) or not row.words)
@@ -348,12 +397,24 @@ def words_of(text):
             if re.search(rf"\b(?:{words})\b", first, re.I):
                 buildings = [(next(f for f in masonry.FORMS if f.name == one), {}) for one in names]
                 break
-    stuff = re.search(r"\b(?:of|from) (.+)", first, re.I) if land.words else None
+    stuff = re.search(r"\b(?:of|from) (.+)", dry, re.I) if land.words else None
     if stuff and found(WALLS, stuff[1]) and not found(WALLS, said.get("wall", "")):
         said["wall"] = f"{said.get('wall', '')} {stuff[1]}"
     if "floor" not in said:  # "a red desert", "pink grass": what the land is called tells its ground, too
-        said["floor"] = first.replace(stuff[0], " ") if stuff and not inside else first
-    return Wish(name or titled(first), land, first, said, roads, grounds, buildings, heights, inside, high, glow, left, things)
+        said["floor"] = dry.replace(stuff[0], " ") if stuff and not inside else dry
+    if not wet and not any(name == "Ice" for name, _ in grounds) and (shore := SHORES.search(text)):
+        wet = f"{shore[0]} water"
+    return Wish(name or titled(first), land, first, said, roads, grounds, buildings, heights, inside, high, glow, (wet, bridge, bank) if wet else None, left, things)
+
+
+def kind_of(words, land):
+    """What a liquid is -> (the name of its brush, the game's picture or the color that it is dyed with). land: what is said of the land, for the color of its water"""
+    for its, name, looks in LIQUIDS:
+        if re.search(rf"\b(?:{its})\b", words, re.I):
+            return name, looks
+    if color := color_of(re.sub(r"\b(?:clear|blue[- ]green)\b", " ", words, flags=re.I)):
+        return "Water", "#{:02x}{:02x}{:02x}".format(*(round(0.55 * v) for v in colors.rgb(color)))  # water is darker than what is painted in its color
+    return "Water", next(picture for where, picture in WATERS if re.search(rf"\b(?:{where})\b", f"{words} {land}", re.I) or not where)
 
 
 def titled(words):
@@ -408,7 +469,7 @@ def design_of(text, folder, home, haks=()):
     wall = surface(WALLS, wish.said.get("wall", ""), land.wall, haks)
     told += [f"Ground: {ground.said}", f"Walls{' and cliffs' if wish.heights else ''}: {wall.said}"]
     dark, top = darker(wall, 0.72), darker(wall, 0.12) if wish.inside else ground
-    design = {"name": wish.name, "description": textwrap.shorten(text, 120, placeholder=""), "interior": wish.inside, "floorSurface": ground.step, "doors": True, "paletteLabels": True,
+    design = {"name": wish.name, "description": re.sub(r"(?:[\s,:;-]|\b(?:and|with|of|an?|the|by|in)\b)+$", "", textwrap.shorten(text, 120, placeholder="")), "interior": wish.inside, "floorSurface": ground.step, "doors": True, "paletteLabels": True,
               "textures": {"floor": picture("floor", ground), "wall": picture("wall", wall), "trim": picture("trim", dark), "cap": picture("cap", top)}}
     design["geometry"] = {"wallHeight": min(10, max(3.5, wish.high or (4.0 if wish.inside else 3.5)))}
     if wish.glow:
@@ -423,14 +484,31 @@ def design_of(text, folder, home, haks=()):
     if wish.heights:
         design["heights"] = {"step": 5}
         told.append("Heights: raise and lower the ground, with cliffs, stairs and a lift, 5 m each")
-    for n, (name, words) in enumerate(wish.grounds[:MOST["terrains"]]):
+    if wish.liquid and wish.heights:
+        left.append(f"{kind_of(wish.liquid[0], wish.first)[0].lower()}: a liquid and cliffs don't go together in one tileset yet")
+    elif wish.liquid:
+        (name, looks), (_, bridge, said) = kind_of(wish.liquid[0], f"{wish.first} {land.ground}"), wish.liquid
+        bank = (surface(GROUNDS, said, "mud", haks) if said and (found(GROUNDS, said) or color_of(said)) else darker(ground, 0.55) if wish.inside or ground.step == "Sand" else surface(GROUNDS, "ash" if name == "Lava" or land.ground == "ash" else "gravel" if ground.step in ("Snow", "Stone") else "mud", "mud", haks))
+        its = {"kind": "lava" if name == "Lava" else "water", "file": "art/liquid.png"}
+        if looks.startswith("#"):
+            page = dyed(gamepictures.opened("ttr01_water01", haks).convert("RGB"), ImageColor.getrgb(looks), 0.95)
+        else:
+            page, its["game"] = gamepictures.opened(looks, haks).convert("RGB"), looks
+        page.save(folder / "liquid.png")
+        files["art/liquid.png"] = str(folder / "liquid.png")
+        if bridge and (found(GROUNDS, bridge) or found(WALLS, bridge)):
+            deck = surface(GROUNDS, bridge, "planks", haks) if found(GROUNDS, bridge) else surface(WALLS, bridge, "stone", haks)
+            its["deck"] = {"file": picture("deck", deck)["file"], "surface": deck.step or ("Wood" if re.search(r"wood|plank|log|timber", bridge, re.I) else "Stone")}
+        design["terrains"] = [{"name": unused(name, design.get("crossers", ())), "strref": 63493 if name == "Lava" else 5631, "surface": bank.step or "Mud", "texture": picture("bank", bank), "liquid": its}]
+        told.append(f"{name}{'' if looks.startswith('#') else f' ({looks})'}, with banks of {bank.said}." + (f" Where a road goes over it there is a bridge{f': {deck.said}' if 'deck' in its else ''}" if design.get("crossers") else ""))
+    for n, (name, words) in enumerate(wish.grounds[:MOST["terrains"] - len(design.get("terrains", ()))]):
         if wish.heights:
             left.append(f"{name.lower()}: another ground and cliffs don't go together in one tileset yet")
             continue
         made_of = surface(GROUNDS, words.get("own", ""), land.road, haks)
         design.setdefault("terrains", []).append({"name": unused(name, [*design.get("crossers", ()), *design.get("terrains", ())]), "strref": 9312, "surface": made_of.step, "texture": picture(f"ground{n}", made_of)})
         told.append(f"{name}: {made_of.said}")
-    left += [f"{one[0].lower()}: a tileset has at most {most} of these" for many, most in ((roads, MOST["crossers"]), (wish.grounds, MOST["terrains"])) for one in many[most:]]
+    left += [f"{one[0].lower()}: a tileset has at most {most} of these" for many, most in ((roads, MOST["crossers"]), (wish.grounds, MOST["terrains"] - bool(wish.liquid and not wish.heights))) for one in many[most:]]
     general = {part: wish.said[part] for part in ("roof", "beam") if part in wish.said}
     for form, words in dict((form.name, (form, words)) for form, words in reversed(wish.buildings)).values():
         words = {**general, **words}
@@ -457,7 +535,9 @@ def design_of(text, folder, home, haks=()):
     for words in list(dict.fromkeys([*wish.things, *land.life])):
         its = design.setdefault("features", [])
         if len(its) >= MOST["features"]:
-            break
+            if words in wish.things:
+                left.append(f"{words}: a tileset holds {MOST['features']} buildings and things, and it is full")
+            continue
         file = f"art/life{len(its)}.glb"
         try:
             name, blocks, many = planted(words, folder / Path(file).name)

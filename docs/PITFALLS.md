@@ -7,6 +7,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **At the head of a bridge the soft edge of the bank was cut off.** Two edges meet there, that of the road and that of the bank, and only one strip was laid. Both are laid now: the bank goes on as if
+  there was no road, and the road as if there was no water.
+- **The corners of a lake stayed square, although their bed was round.** The line of the water wanders, and in a corner that ate the curve up again. It is calm there now, and the curve is fuller than
+  a circle's. A radius over 2.5 m isn't possible: that is how wide a corner cell is, and tiles wouldn't agree at their edges any more.
+- **Along the waterline of a new tileset ran a thin dark slit.** The bank and the bed were two meshes, each shaded for itself, and their seam lay just where the eye looks. The seam lies under the
+  surface now: the line of the water has to stay beside it, see `WAVES` in `build_tileset.py`.
 - **Whether a file was changed is told by its time AND its content,** never by the time alone: the clock of Windows stands still for up to 16 ms, so a file that is written twice within one tick has
   the same time, and a fast computer reports "nothing is different".
 - **A script does something else in the game than in its tests** (`au_*.ncs`): it was compiled with the short list of functions that the tests use (`test_smallgame.functions`), and a compiled script
@@ -1417,6 +1423,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"oak trees and reeds" lost the reeds, and nobody heard of it.** Reeds are a roof, too, so they went to the inn that was said before. What comes after something that grows is no material any more,
+  and a tileset that is full says what didn't fit in.
 - **"The Lions and the Wolves fight a war over the fort" put a lion and a wolf into the fort** (`systems/warwords.py: BEFORE`): the names of two sides were only read behind "between". They can stand
   before the war now, and `hears` takes them with it.
 - **A wish with a war whose second sentence is "Captain Rolf is the herald" left that sentence over** (`systems/warheard.py`): the sentences that go on about a war were known by one word before "is

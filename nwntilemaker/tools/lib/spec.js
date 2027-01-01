@@ -3,7 +3,7 @@
 import path from "node:path";
 import { z } from "zod";
 import { glbTriangles, measureModel } from "./glb.js";
-import { SURFACES, STOCK_PREFIXES, TILE_SIZE, partRect, solidRect } from "./tiles.js";
+import { LIQUIDS, SURFACES, STOCK_PREFIXES, TILE_SIZE, partRect, solidRect } from "./tiles.js";
 
 const MIN_DOOR_WALL = 3.5;
 const MAX_TRIANGLES = 20000;
@@ -159,13 +159,27 @@ const Crosser = z.strictObject({
   edge: Edge,
 });
 
-/** Another walkable ground, such as a plaza or grass. */
+/** Water, lava or the like in a bed. The ground around it goes down to the bed, and nobody walks in. */
+const Liquid = z.strictObject({
+  kind: z.enum(Object.keys(LIQUIDS)).describe("lava shines by itself"),
+  file: z.string().describe("Its picture, relative to the tileset folder"),
+  game: z.string().regex(/^[a-z0-9_]{1,16}$/).optional().describe("The game's own picture that the models name, such as ttr01_water01, which moves by itself. file is only for the previews then"),
+  depth: z.number().min(0.4).max(5).default(1.2).describe("Metres from the ground to the bed"),
+  level: z.number().min(0.05).max(2).default(0.2).describe("Metres from the ground down to the liquid"),
+  deck: z.strictObject({
+    file: z.string().describe("Its picture, relative to the tileset folder"),
+    surface: z.enum(Object.keys(SURFACES)).describe("Footstep sound and walkmesh surface"),
+  }).optional().describe("What the bridges are made of where roads go over the liquid. Left out: they look like the road"),
+});
+
+/** Another ground, such as a plaza or grass, or a liquid. */
 const Terrain = z.strictObject({
   name: brushName,
   strref: z.number().int().min(0).describe("Stock text shown in the palette, such as 9312 for Plaza"),
   surface: z.enum(Object.keys(SURFACES)).describe("Footstep sound and walkmesh surface"),
-  texture: UserTexture,
+  texture: UserTexture.describe("With a liquid: its bed and its banks"),
   edge: Edge,
+  liquid: Liquid.optional(),
 });
 
 /** Rules for roads and terrains that a schema can't express. */
@@ -178,6 +192,10 @@ function groundProblems(spec) {
     if (reserved.has(name) || seen.has(name)) problems.push(`${label}: this name is already in use.`);
     seen.add(name);
     if (!item.texture.file) problems.push(...floorTextureProblems(item.texture, `${label}.texture`));
+  }
+  for (const { name, liquid } of spec.terrains ?? []) {
+    if (liquid && name !== spec.terrains.find((t) => t.liquid).name) problems.push(`terrains.${name}: one liquid for each tileset, for two of them would meet without a shore.`);
+    if (liquid && liquid.level > liquid.depth - 0.2) problems.push(`terrains.${name}: the liquid must stand at least 0.2m over its bed.`);
   }
   if (spec.terrains?.length && spec.heights) {
     problems.push("terrains: extra terrains don't work with heights yet, because there are no cliff tiles for them.");

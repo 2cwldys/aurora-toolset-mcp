@@ -112,7 +112,7 @@ test("models are compared by what they mean", { skip }, () => {
   const model = fs.readFileSync(PROVEN, "latin1");
   assert.deepEqual(modelDifferences(model, model), []);
   assert.match(modelDifferences(model, model.replace(/tilefade 1/, "tilefade 0"))[0], /tilefade was 1, is 0/);
-  assert.match(modelDifferences(model, model.replace(/2\.50000 -5\.00000 {2}5\.00000/, "2.60000 -5.00000  5.00000"))[0], /triangles missing/);
+  assert.match(modelDifferences(model, model.replace(/2\.50000 +-5\.00000 +5\.00000/, "2.60000 -5.00000  5.00000"))[0], /triangles missing/);
   assert.deepEqual(modelDifferences(model, model.replace("position  0.00000", "position -0.00000")), []);
 });
 
