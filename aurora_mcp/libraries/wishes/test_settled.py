@@ -962,7 +962,7 @@ class Settled(unittest.TestCase):
         self.assertTrue([one for one in some if one.kind == "quest"])
 
     def test_it_may_be_a_building(self):
-        for wish, call in (("A farm with a barn. A dog sleeps behind it.", "sleeps behind the barn"), ("A well in a village. Three women talk beside it.", "talk beside the well")):
+        for wish, call in (("A farm with a barn. A guard sleeps behind it.", "sleeps behind the barn"), ("A village with a smithy. Three women talk beside it.", "talk beside the smithy")):
             self.assertIn(call, "\n".join(one.how for one in demands.heard(wish) if one.kind == "person"), wish)
 
     def test_what_stands_in_a_room_is_made_there(self):
