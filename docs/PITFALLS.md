@@ -2509,6 +2509,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   (`whereto.in_front`).
 - **"In the water" may be the pool of the room.** The bathers went to look for a river, and sat in the changing room (`cages.its_water`). Whoever chooses the room, whoever places them and whoever
   checks it have to know this, all three.
+- **`walk.row` always gives as many spots as were asked for, also taken ones.** It fills up with them, for whoever told a place wants it there. Where nobody told a place, keep only those that
+  `ground.free` allows, or people stand in walls and no note says that there was no room.
 - **The theater of a theater is where people sit.** The audience took two benches in the entrance hall, for it is the largest room with a name of its own. The room that is called like the area counts
   more, by the name it was told with, and not by what the plan takes it for. Test: test_who_comes_to_a_theater_sits_in_its_theater
 - **"It" is never an audience.** "Two actors fight on the stage, a bard plays the lute beside it" put the bard among the listeners: a person that was named before counted more than the thing. Only an

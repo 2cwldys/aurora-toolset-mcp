@@ -83,6 +83,7 @@ drive(async ({ call, run, shot, go, says }) => {
     fell ||= String(more?.body ?? '').includes('open_module');
     return got; };`);
   await does('make_it', {}); // without a word of theirs in the chat: the click is their yes
+  for (let n = 0; n < 20 && /has not said yes/.test(answers.at(-1)); n += 1) { await sleep(500); await does('make_it', {}); } // on a busy computer the click came a moment after the question. The answer tells of it, and an agent asks again
   await until(async () => (await rows('creature')).length > out.begins.people.length);
   await calm();
   await sleep(1500); // the camera is on its way
