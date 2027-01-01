@@ -2521,6 +2521,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   is a city, and the port in the name was taken for the place. A village stays in the country whatever it has, and a place is called as the user calls it, also in `inside_of` of what lies behind
   its doors. Its kind goes into `rooms` then, for the name no longer says it. Tests: `test_a_place_has_the_name_that_the_user_gives_it`,
   `test_one_building_is_its_inside_and_several_stand_outside`.
+- **"A bronze dragon sleeps in the cave" was a statue** (`libraries/things/wished.py`, `carved_as`): with a shape for a dragon statue, its name joined the list of whom a statue shows, and bronze was the one metal that always meant a statue. Dragons of bronze live, so they are left out there. Whoever adds a name to such a shared list runs the tests of all libraries that read it: four files were red, and only one of them lies beside the list. Test: test_drowned.py
 
 ## People and their things
 - **"In the shadows" is no monster.** The game has a creature called Shadow, and two of them came to the bandits who lurk there. A word that is a creature and a place as well needs a look at what
