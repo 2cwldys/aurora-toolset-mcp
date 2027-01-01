@@ -90,6 +90,8 @@ def held_by(words):
 def made(words, wish, end):
     """The call that makes what these words name, with their number and with its trimmings, which stand behind them. end: where the words end in the wish"""
     trimmed, noun, said = TRIMMED.match(wish, end), held_by(words), words
+    if on := re.search(ON_A_SPIT, words, re.I):  # so that who sits "around the spit" finds it, and it is no Boar Roasts on a Spit Over the Fire
+        return f'make_thing(what="{words}", name="{naming.singular(on[0].split()[0]).capitalize()} on a Spit", area="AREA")'
     if not re.match(rf"{demands.FIRST}\s", words, re.I) and furniture.one_of(noun.lower()) != noun.lower():
         words = f"{demands.number(words, noun.lower())} {words}"  # "scarecrows" are two at least
     at = on_top(wish, end - len(said), end)
@@ -218,8 +220,11 @@ ANYWHERE = ("grand piano", "piano", "organ", "market cross", "palisade", "gallow
 ON_POSTS = r"\s+(?:on|with|between)\s+(?:[\w'’-]+\s+){0,2}(?:posts|poles)\b"
 A_SHADE = rf"\b(?:(?:palm(?:[- ](?:roofed|leaf|thatched))?|thatched|straw|reed)\s+)?(?:sun ?(?:shades?|sails?)|awnings?|(?<=roofed\s)shades?|(?<=thatched\s)shades?|shades?(?={ON_POSTS}))\b(?:{ON_POSTS})?"  # no "canopy": that one is of leaves or of stars
 FULL_OF = r"(?:(?:half\s+)?(?:full|filled|loaded|laden|heaped|piled(?:\s+high)?)\s+)?(?:of|with)"
+ON_A_SPIT = r"\b(?:boars?|pigs?|hogs?|piglets?|lambs?|sheep|ox(?:en)?|deer|goats?|chickens?|meat)(?:\s+(?:(?:is\s+|are\s+)?(?:roasting|turning)|roasts?|turns?|sizzles?|cooks?))?\s+on\s+(?:an?|the)\s+(?:roasting\s+)?spit(?:\s+(?:over|above)\s+(?:an?|the)\s+(?:[a-z]+\s+)?(?:camp\s?)?fire)?\b"
 LADEN = (rf"\b(?:carts?|wagons?|wheelbarrows?)\s+{FULL_OF}\s+(?:fresh\s+|dry\s+|yellow\s+)?(?:hay|straw)\b|\b(?:barrels?|casks?|kegs?)\s+{FULL_OF}\s+(?:(?!(?:the|an?|his|her|their)\b)[\w-]+\s+)?(?:beer|ale|wine|mead|cider|rum|brandy|water|oil|apples|fish|herrings?|salt|tar|gunpowder)\b"
          rf"|\b(?:sacks?|crates?)\s+{FULL_OF}\s+(?:(?!(?:the|an?|his|her|their)\b)[\w-]+\s+)?(?:grain|flour|corn|wheat|potatoes|onions|apples|fish|coal|salt|sugar|spices|vegetables|bottles)\b"
+         rf"|{ON_A_SPIT}"
+         r"|\b(?:rose|flower|floral|wedding|ivy|vine|blossom)\s(?:arch(?:es)?|arbou?rs?|bowers?)\b|\barch(?:es)?\s+(?:of|with|covered in|full of)\s+(?:\w+\s+)?(?:roses|flowers|vines|ivy|blossoms|leaves)\b"
          rf"|{maker.ITS_GOODS.pattern}")  # "a cart with hay" was a cart and a heap of hay, and of "a barrel of beer" the beer was left over
 NAMED = re.compile("|".join((LADEN, *(recipes.SHAPES[name].words.pattern for name in ANYWHERE), A_SHADE)), re.I)  # the load first, or "a wheelbarrow with hay" ends before it
 BEHIND_IT = re.compile(rf"\s+(?:(?:that|which)\s+)?(?:(?:{AT_REST}|is|are)\s+)?(?P<at>(?:(?:{furniture.NEXT_TO}|beside|next to|close to|by|near|behind|before|in front of|at)\s+(?:the|an?)\s+(?:[\w-]+\s+){{0,2}}?[\w-]+|in\s+(?:the|an?)\s+(?:[\w-]+\s+)?(?:corner|middle|cent(?:er|re))))(?=\s*(?:$|[.,;:!?\n]|(?:and|while|but)\b))", re.I)
@@ -660,6 +665,13 @@ def lit(entry, haks):
     rows = walk.column("placeables", "LightColor", haks)
     row = int(entry.get("Appearance", -1))
     return 0 <= row < len(rows) and rows[row] not in (None, "", "****") or bool(GLOWING.search(creatures.called(entry)))
+
+
+def roasts(demand, files, areas):
+    """demands.CHECKS, before those that look for what these words end with: any campfire was a boar on a spit over the fire"""
+    if demand.kind != "thing" or demand.about or not re.fullmatch(rf"(?:{demands.FIRST}\s+)?(?:[\w-]+\s+)?{ON_A_SPIT}", demand.words, re.I):
+        return None
+    return (THERE, "") if "roasting spit" in {*shapes_made(files, areas)} else (MISSING, "no spit there")
 
 
 def checks(demand, files, areas):

@@ -771,8 +771,17 @@ class Settled(unittest.TestCase):
         for wish, line in (("A square. A juggler performs for a crowd", "six townsfolk stand in a circle around the juggler and cheer"), ("A square. A large crowd watches a juggler", "eight townsfolk stand in a circle around the juggler and cheer"),
                            ("A square. A crowd of sailors listens to a bard", "six sailors listen to the bard"), ("A square. An angry crowd has gathered before the gate", "six angry townsfolk stand before the gate")):
             self.assertIn(line, self.lines(wish), wish)
+        for does, line in (("stands in the market", "six villagers stand in the market"), ("pushes through the gate", "six villagers push through the gate"), ("watches a duel", "six villagers watch a duel")):  # "standarket", "pus"
+            self.assertIn(line, self.lines(f"A square. A crowd of villagers {does}"), does)
         self.assertEqual([one.words for one in self.of("A square. A juggler performs for a crowd", "person")], ["A juggler", "a crowd"])  # in the words of the user
         self.assertFalse([one for one in self.of("A square. The crowd cheers") if "crow" in one.words.lower().split()])  # a crow was heard in it
+
+    def test_who_fights_a_duel_makes_no_rule(self):
+        """"Two knights fight a duel" was a system for duels between players, and the knights fought nobody"""
+        for wish, line in (("Two knights fight a duel", "Two knights fight a duel"), ("Two nobles fight a deadly duel", "Two nobles fight a deadly duel"), ("A crowd of villagers watches a duel", "six villagers watch a duel")):
+            self.assertIn(line, self.lines(f"A square. {wish}"), wish)
+            self.assertEqual([one.words for one in self.of(f"A square. {wish}.") if one.kind in ("rule", "")], [], wish)
+        self.assertTrue([one for one in self.of("An arena where players fight duels for gold.") if one.kind == "rule"])
 
     def test_things_that_act_by_themselves_are_nobodys_deed(self):
         """A ghost who plays the organ had "portraits stare from the walls" among what he does"""

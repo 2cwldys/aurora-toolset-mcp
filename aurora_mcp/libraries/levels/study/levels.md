@@ -73,7 +73,21 @@ It lists the containers with their items, scripts, locks and traps, and says whe
 
 ## Chests with your own things
 
-*"The chest behind the altar holds the king's ring"* is work in the toolset window: the agent opens the chest's Inventory and puts the item in, and every player finds the same things. From a wish it needs no window: *"The blade lies in a chest behind the barrels"*, *"in the chest lies a letter"* and *"a locked chest holds 200 gold, and Pell has the key"* fill it with just that. A chest needs *Has Inventory* and *Usable*, and must not be *Static*, or nobody can open it. A lock takes a key tag, and a key item with that tag has to lie where players can reach it.
+*"The chest behind the altar holds the king's ring"* is work in the toolset window: the agent opens the chest's Inventory and puts the item in, and every player finds the same things. From a wish it needs no window: *"The blade lies in a chest behind the barrels"*, *"in the chest lies a letter"* and *"a locked chest holds 200 gold, and Pell has the key"* fill it with just that.
+
+**Small things go in by their plain names.** *"A chest holds three wolf hides and a knife"* is enough, and so is any of these:
+
+| You say | What lies in there |
+|:--|:--|
+| *"a barrel holds five apples and a ham"* | Five apples with the picture of a berry, and a ham with that of meat. The barrel can be opened from then on |
+| *"a crate beside the fire holds twenty arrows, four pelts and a vial of poison"* | A bundle of 20 arrows, four pelts, a vial. It is the crate at the fire, and none of the others |
+| *"the sarcophagus holds the sword of the old king, two rings and a skull"* | The sword bears that name |
+| *"two potions"*, *"two healing potions"*, *"a potion of speed"* | Potions of the game: any two for the level, two that heal, and the one that was named |
+| *"the desk holds a letter that says that the mill burns tonight, and a quill"* | A letter with these words, and a quill |
+
+What the game has is taken as it is. All else gets the name from your words and the picture of what comes closest, and the answer says which one. An old boot that looks like the Boots of the Winterlands has none of their magic.
+
+A chest needs *Has Inventory* and *Usable*, and must not be *Static*, or nobody can open it. A lock takes a key tag, and a key item with that tag has to lie where players can reach it.
 
 **What somebody has on them** is said like this: *"Whoever kills Gorbag finds the key of the cage and a cursed axe on him"*, or *"the dead king drops 300 gold when he dies"*. It stays behind when they fall. A key locks what it is for: a door, a chest, or a cage with prisoners in it, whose front bars go away when somebody opens them with it. A cursed thing does harm, and whoever has taken it can't lay it down again.
 

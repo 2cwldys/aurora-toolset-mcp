@@ -921,7 +921,7 @@ class Company:
                 return Place(*spot, seat.turn, seat, f"{'on' if name in ('throne', 'bench', 'couch', 'stool', 'pew') else 'at' if name == 'table' else 'on'} the {name}")
             elif self.inside or act != doing.usual(one.trade):  # villagers in the snow stand, and nobody said that they sit
                 said = act != doing.usual(one.trade)
-                at_it = act.how in ("at", "on", "around", "") and goal and goal.thing is not None and goal.thing.role in furniture.AT_IT
+                at_it = act.how in ("at", "on", "around", "") and goal and goal.thing is not None and goal.thing.role in furniture.AT_IT and not re.search(r"\bspit\b", goal.name, re.I)  # around a roast on its spit they sit as around a fire
                 low = said and one.low and not at_it  # nobody sits on the ground at a table, and a beggar does near a stall
                 low or self.note(f"no free seat for {title}: {'they stand' if one.many > 1 else 'stands'}{' instead' if said else ''}. furnish(area, 'chairs') brings some", said)
             act = act._replace(how="next to") if act.how in ("on", "in", "upon") else act  # "Queen: stand on the throne", while the king sits there

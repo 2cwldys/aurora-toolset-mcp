@@ -17,4 +17,4 @@ demands.HEARS.append(wished.hears)
 demands.WHOLE += [hovering.hears, mined.hears, mined.on_rails, wished.grows, wished.closes, wished.measured, wished.burning, wished.carved, wished.raised, wished.lined_up, wished.in_vessels, wished.by_name, wished.stands]
 demands.CHECKS += [wished.as_large, wished.burns_so, wished.checks]
 demands.STATUES.append(statues.named)
-demands.CHECKS[:0] = [hovering.checks, mined.checks, wished.closed_in, wished.opened, wished.floats, wished.in_line]  # before those that take the inn for the fence around it, or count two pillars in "two rows of pillars"
+demands.CHECKS[:0] = [hovering.checks, mined.checks, wished.roasts, wished.closed_in, wished.opened, wished.floats, wished.in_line]  # before those that take the inn for the fence around it, or count two pillars in "two rows of pillars"

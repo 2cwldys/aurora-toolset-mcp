@@ -216,6 +216,7 @@ class Sentences(unittest.TestCase):
         for said in ("make the loot fit for a level 5 party, and the chest at the back is the best one", "three traps in the passages and one on a chest, for level 5, but no gas", "is this too hard for us?"):
             self.assertTrue(words.search(said), said)
             self.assertEqual(grading.understood(said).asks, said.endswith("?"))
+        self.assertFalse(grading.understood("a box holds a doll").asks)  # without the word chest it was taken for a question
         self.assertFalse(words.search("a red cloak for the king"))
 
     def test_an_area_by_its_name(self):

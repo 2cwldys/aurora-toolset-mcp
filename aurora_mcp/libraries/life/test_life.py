@@ -100,6 +100,11 @@ class Words(unittest.TestCase):
         rest, does, *_ = living.read("two riders sit around the campfire", ["Campfire"], [])
         self.assertEqual((rest.strip(), does.day.what, living.riding.taken(rest)[1]), ("two riders on foot", "campfire", None))
 
+    def test_around_the_spit(self):
+        """It is called Boar on a Spit, so "the spit" was nothing there, and the hunters stood somewhere in the open"""
+        rest, does, *_ = living.read("three hunters sit around the spit", ["Boar on a Spit"], [])
+        self.assertEqual((rest.strip(), does.day.how, does.day.what), ("three hunters", "around", "spit"))
+
     def test_who_fights_for_practice(self):
         """ "Two squires train with swords" worked, and the swords were gone. Who "fights the dragon" is no such one, and two dogs growl over a bone"""
         for sentence, rest, to in (("Two squires train with wooden swords", "Two squires with wooden swords", ""), ("three orcs fight each other", "three orcs", ""), ("a squire spars with the captain", "a squire", "captain"),

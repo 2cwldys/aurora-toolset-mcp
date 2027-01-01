@@ -43,6 +43,17 @@ class Wished(unittest.TestCase):
     def states(self, wish, files):
         return [(one.words, one.state) for one in demands.checked(demands.heard(wish), files, ("mine",)) if one.kind]
 
+    def test_a_roast_on_its_spit_is_one_thing(self):
+        """"A boar roasts on a spit over the fire" was a boar, a roast and a place, and any campfire counted as it"""
+        for wish, name in (("A boar roasts on a spit over the fire.", "Boar on a Spit"), ("Two lambs on a spit.", "Lamb on a Spit")):
+            (one,) = [one for one in demands.heard(wish) if one.kind == "thing"]
+            self.assertEqual((one.words, f'name="{name}"' in one.how), (wish[:-1], True))
+            with mock.patch.object(wished, "shapes_made", lambda *_: iter(["campfire"])):
+                self.assertEqual(wished.roasts(one, {}, ())[0], MISSING)
+            with mock.patch.object(wished, "shapes_made", lambda *_: iter(["roasting spit"])):
+                self.assertEqual(wished.roasts(one, {}, ())[0], THERE)
+        self.assertEqual([one.words for one in demands.heard("A garden with a flower arch.") if one.kind == "thing"], ["a flower arch"])
+
     def test_what_a_thing_is_made_of_is_no_thing(self):
         """"A black stone obelisk" was a black stone, and the obelisk was heard by nobody. "A hay cart" was hay"""
         for wish, words, many in (("A stone quern stands in a mill.", "A stone quern", 1), ("A hay cart stands in a meadow.", "A hay cart", 1), ("Two stone arches stand in a park.", "Two stone arches", 2), ("a cave with a rock pool", "a rock pool", 1),

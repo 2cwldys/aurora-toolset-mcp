@@ -139,6 +139,14 @@ class Sites(unittest.TestCase):
         made = self.calls("A castle with a courtyard. In the courtyard stands a well.")
         self.assertEqual((list(made), made["Castle Courtyard"]["rooms"]), (["Castle Courtyard", "Castle"], "a well, a house"))
 
+    def test_a_tower_over_a_town(self):
+        """It became an area called "Tower Towers", and the check of its name never came to an end"""
+        for wish, name, rooms in (("A tower towers over the houses of a small town.", "Small Town", "a small town, a tower"), ("An old church rises high above a village.", "Village", "a village, a old church"),
+                                  ("A lighthouse stands over a fishing village.", "Fishing Village", "a fishing village, a lighthouse")):
+            self.assertEqual({at: one["rooms"].replace("an old", "a old") for at, one in self.calls(wish).items()}, {name: rooms}, wish)
+        self.assertEqual(sites.titled("A tower towers over the houses of a small town"), "Over the Houses of the Town")
+        self.assertNotIn("the the", sites.titled("Lair of an Ancient Green Dragon of the Northern Mountains").lower())
+
     def test_what_a_way_leads_through_is_its_land(self):
         """"A path winds through a swamp" was a path in a meadow with a wind in the air, and the hut beside it was a stand"""
         for wish, name, rooms in (("A path winds through a swamp. A hut stands beside the path.", "Swamp Path", "a path, a hut, a swamp"), ("A trail leads through the mountains. Three bandits wait there.", "Mountain Trail", "a trail, mountains"),

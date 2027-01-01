@@ -886,6 +886,12 @@ class Crowds(unittest.TestCase):
         for number in kidwear.numbers_of(kidwear.finder(haks))[0].values():
             self.assertEqual([column for column in hidden if table.rows[number][table.column(column)] != "1"], [])
 
+    def test_who_mourns_in_black_has_no_golden_sleeves(self):
+        """"Six mourners in black" stood at the coffin in blue and gold"""
+        self.assertEqual(crowds.tinted("burgundy doublet with gold sleeves and blue trousers", "black"), "black doublet with dark gray sleeves and black trousers")
+        self.assertEqual(crowds.tinted("brown vest over a cream shirt and dark brown trousers", "black"), "black vest over a dark gray shirt and black trousers")
+        self.assertEqual(crowds.tinted("burgundy doublet with gold sleeves and blue trousers", "red"), "red doublet with gold sleeves and blue trousers")
+
     def test_the_girls_of_a_group_of_children_wear_closed_clothes(self):
         """The first of "four children in brown clothes" is a boy, and his sisters got the low cut dress that a woman wears for a man's shirt"""
         robe = paper.prints("item", {"nw_cloth007": "Priest's Robe"}, BaseItem=gff.Int(16), ArmorPart_Torso=gff.Byte(50), ArmorPart_Robe=gff.Byte(3), **{f"{layer}Color": gff.Byte(9) for layer in ("Leather1", "Leather2", "Cloth1", "Cloth2")})

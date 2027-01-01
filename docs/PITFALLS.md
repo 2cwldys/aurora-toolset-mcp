@@ -2521,6 +2521,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   is a city, and the port in the name was taken for the place. A village stays in the country whatever it has, and a place is called as the user calls it, also in `inside_of` of what lies behind
   its doors. Its kind goes into `rooms` then, for the name no longer says it. Tests: `test_a_place_has_the_name_that_the_user_gives_it`,
   `test_one_building_is_its_inside_and_several_stand_outside`.
+- **"Three wolf hides" in a chest were three wolves beside it, and a knife, bread or two potions were heard by nobody.** Only gold, gems, papers and a few weapons had words. `levels/inchests.py` knows some two hundred plain things and which picture of the game each gets. What `furnish` puts there for a word has another name often: a trunk is a Chest, a box a Crate, a cupboard a Chest of Drawers (`stash.ALIKE`).
+- **"A wedding on the village green" was an empty meadow with the name Wedding.** The place and the feast share the first words, and only one of them stayed. Whatever drops a demand because another one covers its words has to look whether that other one makes it, too. The word for the feast went to `new_area` as a mood besides, which refused the whole place.
+- **"A tower towers over a small town" never came to an end.** `sites.titled` shortened "of the town" to "of the town", again and again. A loop that shortens words until they fit has to stop when nothing changes: try it with "the" right behind "of".
+- **"A boar roasts on a spit over the fire" was there, said the count, wherever a campfire burned.** The words end with "fire", and a check that looks at the last noun found one. A check that says THERE ends the search, so the wrong one has to keep silent: a second check that says MISSING is not asked any more.
+- **"Two knights fight a duel" made a system for duels between players.** A word that names a system counts as one only where players, stakes or a pit are spoken of; who "fights", "watches" or "loses" it is somebody in a scene.
 
 ## People and their things
 - **"In the shadows" is no monster.** The game has a creature called Shadow, and two of them came to the bandits who lurk there. A word that is a creature and a place as well needs a look at what
@@ -3096,6 +3101,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   comes behind it: "Four guards" made a man called Four. Test: `test_the_second_of_a_pair_does_the_same_somewhere_else`.
 - **"One of them wears a red cloak" took that guard away from the gate** (`cast.there_too`): who only looks different does what all do. The check wants it of one, not of all three. Tests: `test_one_of_them_in_red_stands_where_all_stand`,
   `test_one_of_them_is_enough_where_one_is_asked_for`.
+- **"Six mourners in black" wore gold and blue.** The color that is said went to what one sees most of, and the sleeves and trousers kept theirs. Black clothes are black all over (`crowds.tinted`); a red doublet may have golden sleeves.
 
 ## A place, and who and what is in it
 - **The plan puts words of its own before those of the user.** *"A large clearing"* stood before the list, and whoever looked for the village in the first parts of it found none. Take away what the
@@ -3881,6 +3887,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   place at night, walks rounds or follows somebody is not put on it, and comes down if that is said later. Every script that sets the height of somebody back takes `AU_HIGH`, not 0. Tests:
   `test_who_is_on_the_stage_stands_on_its_boards`, `test_nobody_is_locked_in_on_a_stage`, `test_who_follows_somebody_comes_down_from_the_stage`, `test_the_walk_map_of_a_stage_is_only_its_edge`.
   Whoever moves or deletes the stage by hand leaves them up in the air: `living.in_the_air` names them in the review of the area. Test: `test_who_stands_in_the_air_is_named_once_the_stage_is_gone`.
+- **"A town, a tower" got no tower.** The first one of the city tileset stands on a slope only, and the city is level. `hamlet.kin` takes those last. Ask `tilebook.needs` before a building is chosen by its name.
 
 ## Local models and other clients
 - **A 9B that reads a part of a long function gives the whole part back,** though it is told to give only the lines that change (`local_agent/mending.py: compared`): what it changed is found by

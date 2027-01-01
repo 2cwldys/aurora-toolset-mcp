@@ -40,6 +40,8 @@ def of_kind(job):
 
 def tinted(phrase, color):
     """The outfit with what one sees most of in this color: "red vest over a cream shirt" """
+    if color == "black":  # "six mourners in black" had golden sleeves and blue trousers
+        phrase = re.sub(r"\bover an? (?:[a-z]+ )+?(?=shirt\b)", "over a dark gray ", re.sub(r"\b(with|and) (?:[a-z]+ )+?(sleeves|trousers)\b", lambda hit: f"{hit[1]} {'dark gray' if hit[2] == 'sleeves' else 'black'} {hit[2]}", phrase))
     return re.sub(r" with [\w ]+ lining$", "", re.sub(r"^.*?(?=\b(?:vest|shirt|coat|apron|doublet|rags|regalia)\b)", f"{color} ", phrase, count=1)) if color else phrase
 
 

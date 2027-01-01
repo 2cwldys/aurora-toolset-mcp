@@ -49,6 +49,21 @@ class Occasions(Heard):
         self.assertNotIn("altar", str(self.lines("A wedding in a tavern.")))
         self.assertIn("coffin in the middle", next(one.how for one in self.heard("A funeral in a hall.", "thing")))
 
+    def test_a_wedding_on_the_green_brings_its_people_too(self):
+        """It was an empty meadow with the name Wedding. A funeral in a graveyard was none, and its word for the mood had the whole place refused"""
+        for wish, there, lines in (("A wedding on the village green.", "an arch of flowers", ("a bride and a groom stand in front of the arch", "six wedding guests stand around the bride and watch")),
+                                   ("A funeral in the graveyard.", 'an oak coffin", area="AREA", next_to="the graveyard', ("six mourners in black stand around the coffin",))):
+            (feast,) = self.heard(wish, "mood")
+            self.assertTrue(feast.how.startswith(f'make_thing(what="{there}"'), feast.how)
+            self.assertIn('"), then make_person(', feast.how)
+            for line in lines:
+                self.assertIn(line, self.lines(wish)[0])
+            self.assertNotIn("the room", feast.how)
+            place = next(one.how for one in self.heard(wish, "area"))
+            self.assertRegex(place, r'rooms="a (?:village green|graveyard)"')
+            self.assertNotIn("mood=", place)
+            self.assertEqual(self.lost(wish), [])
+
     def test_whoever_is_told_of_comes_only_once(self):
         wish = "A royal wedding in a cathedral. The bride and the groom stand before the altar, and a bishop marries them."
         self.assertEqual(self.lines(wish), [["eight wedding guests sit in the pews"]])
@@ -156,6 +171,14 @@ class Baths(Heard):
         """A pool stood in the changing room, for nothing told that the other one is for bathing"""
         self.assertEqual(interiors.kind_of(["statue"] * 2 + ["bench"] * 4 + ["wardrobe", "side table", "plant"]), "bathhouse")
         self.assertNotEqual(interiors.kind_of(["side table", "wardrobe", "wardrobe", "stool", "mirror"]), "bathhouse")
+
+    def test_mourning_and_advice(self):
+        """A widow prayed "the death of her husband", and the son whom a mother mourns stood beside her"""
+        for does, line in (("mourns the death of her husband", "weeps"), ("mourns at a grave", "weeps at the grave"), ("mourns her son", "weeps"), ("gives advice to adventurers", "talks")):
+            wish = f"A hall. A widow {does}."
+            self.assertEqual([one.words for one in self.heard(wish, "doing")], [does])
+            self.assertEqual([(one.words, one.how) for one in self.heard(wish, "person")], [("A widow", f'make_person(area="AREA", who="A widow {line}")')])
+            self.assertEqual(self.lost(wish), [], does)
 
     def test_what_is_brought(self):
         for does in ("brings towels", "brings soap and towels", "fetches bandages", "drifts between the graves", "mops up a puddle"):

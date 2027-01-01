@@ -9,6 +9,7 @@ import demands
 import furniture
 import people
 import shelf
+import tilebook
 import tilesense
 from land import turned
 
@@ -53,7 +54,8 @@ def kin(land, what):
     those = [one for one in land.set.entries if kind and kind.search(one["path"][-1]) and all(word in said for word in UNLIKE.findall(one["path"][-1].lower()))]
     those = [one for one in those if FOLK.findall(one["path"][-1].lower()) == FOLK.findall(said)] or those  # a mound with a round door was the church of a village
     own = [one for one in those if furniture.one_of(said.split()[-1]) in one["path"][-1].lower()] if said.split() else []
-    return sorted(own or those, key=lambda entry: (any(poor in entry["path"][-1].lower() and poor not in said for poor in ("slum", "shrine")), size(entry)))
+    level = [one for one in own or those if not hasattr(land.set, "group_tiles") or "a slope" not in tilebook.needs(land.set, one["group"])]  # "a tower" of a city was one that only stands on a slope, and the city is level
+    return sorted(level or own or those, key=lambda entry: (any(poor in entry["path"][-1].lower() and poor not in said for poor in ("slum", "shrine")), size(entry)))
 
 
 def alike(land, what, standing=()):

@@ -137,10 +137,10 @@ def many_come(out, somebody):
             out = out.put(before.start("to"), hit.end(), ". ", (those, hit.start(), hit.end()), f" stand in a circle around the {whose} and cheer")
         elif not before:
             verb = ITS_VERB.match(out.text, hit.end())
-            said = {"is": "are", "has": "have"}.get(verb["verb"].lower()) or re.sub(r"(?<=ch)es$|(?<=s)hes$|(?<=ss)es$|s$", "", verb["verb"]) if verb else ""
+            said = {"is": "are", "has": "have"}.get(verb["verb"].lower()) or re.sub(r"(?<=[cs]h)es$|(?<=ss)es$|s$", "", verb["verb"]) if verb else ""
             watch = verb and not hit_the and re.match(r"\s+(?:watch|surround)", verb[0], re.I) and re.match(r"\s+(?:an?|the)\s+(?:[\w-]+\s+)?([\w'’-]+)", out.text[verb.end():])
-            said = "stand" if verb and re.match(r"\s+gathered(?=\s+(?:in|at|on|before|beside|around|near|outside|by)\b)", out.text[verb.end():], re.I) else said  # "has gathered before the gate"
-            verb_end = verb.end() + len(" gathered") * (said == "stand") if verb else 0
+            gathered = verb and re.match(r"\s+gathered(?=\s+(?:in|at|on|before|beside|around|near|outside|by)\b)", out.text[verb.end():], re.I)  # "has gathered before the gate"
+            said, verb_end = "stand" if gathered else said, verb.end() + (gathered.end() if gathered else 0) if verb else 0
             said, ring = ("stand in a circle around", " and cheer") if watch and somebody(watch[1].lower()) else (said, "")
             out = out.put(at := verb.end() + watch.end(), at, ring) if ring else out
             out = out.put(hit.start(), verb_end or hit.end(), (those, hit.start(), hit.end()), *([" ", (said, verb.start("verb"), verb_end)] if verb else []))

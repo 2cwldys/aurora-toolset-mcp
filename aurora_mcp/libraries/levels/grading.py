@@ -147,7 +147,7 @@ def understood(what):
     traps = snares.read(what) if PARTS["traps"].search(what) else None
     apart = traps.rest if traps else what  # "one on the chest" is about a trap then
     named = frozenset(PARTS) if WHOLE.search(apart) else frozenset(part for part, words in PARTS.items() if words.search(what if part == "traps" else apart))
-    asks = bool(ASKS.search(what)) or not (named or CHANGES.search(what) or stash.ON_THEM.search(what))  # "Gorbag has the key of the cage on him" is told, and meant as an order
+    asks = bool(ASKS.search(what)) or not (named or CHANGES.search(what) or stash.ON_THEM.search(what) or stash.HOLDS.search(what))  # "Gorbag has the key of the cage on him" is told, and meant as an order
     again = 0 if re.search(r"\b(?:only once|never again|no refill\w*|not again)\b", what, re.I) else seconds(found) if (found := AGAIN.search(what)) else 1200 if re.search(r"\brefill|\brespawn", what, re.I) else None
     rich = 1 if re.search(r"\b(?:richer|rich|more(?! (?:dangerous|difficult|challenging))|plenty|lots)\b(?! than)", what, re.I) else -1 if re.search(r"\b(?:poorer|poor|less(?! (?:dangerous|difficult|challenging))|little|meager)\b", what, re.I) else 0
     rooms = roomsense.parted(hoard.BEST.sub(" ", apart))[1]  # which chest is the best one says nothing about the others

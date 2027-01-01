@@ -102,7 +102,7 @@ BY_NAME = re.compile(r"(?i:(?:the|an?)\s+(?:[\w-]+\s+)?(?:village|town|city|haml
 TOWN_OF = re.compile(r"(?i:the\s+(?:[\w-]+\s+)?(?:village|town|city|hamlet|settlement|port)\s+of)(?P<name>\s+[A-Z][\w'’-]*(?:\s+(?:(?:of|the)\s+)?[A-Z][\w'’-]*){0,3})$")  # "the small town of Hollenfels"
 IN_TOWN = re.compile(r"(?i:\s+(?:in|at|of)\s+the\s+(?:[\w-]+\s+)?(?:village|town|city|hamlet|settlement|port)(?:\s+of)?)(?P<name>\s+[A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*){0,2})")  # "a winter market in the small town of Hollenfels"
 EVENT = re.compile(r"^\W*(?P<what>(?:(?:an?|the)\s+)?(?:(?!(?:and|with|on|in|at|who|that|which)\b)[\w'’-]+\s+){0,3}?(?:festivals?|festivit(?:y|ies)|fairs?|carnivals?|feasts?|celebrations?|weddings?|funerals?|markets?|bazaars?))\s+(?:on|in|at)\s+(?:the|an?)\s+"
-                   r"(?P<there>(?:(?:village|town|city|market|castle|small|big|snowy|muddy|old)\s+){0,2}(?:green|square|common|meadow|market ?place|field))\b(?!\s+(?:of|in)\s+[A-Z])", re.I)  # "Winter festival on the village green": the name is that of the feast, and the land is the green
+                   r"(?P<there>(?:(?:village|town|city|market|castle|small|big|snowy|muddy|old)\s+){0,2}(?:green|square|common|meadow|market ?place|field|graveyard|cemetery|churchyard|beach|orchard|garden))\b(?!\s+(?:of|in)\s+[A-Z])", re.I)  # "Winter festival on the village green": the name is that of the feast, and the land is the green
 A_FAIR = re.compile(r"\b(?:fairs?|festivals?|festivit(?:y|ies)|carnivals?|markets?|bazaars?)$", re.I)
 ALL_FAIR = re.compile(r"^\W*(?P<what>(?:an?|the)\s+(?:(?:[a-z'’-]+)\s+){0,2}?(?:fairs?|festivals?|carnivals?))(?=\s*(?:[.,;:!\n]|$)|\s+with\b)", re.I)  # "A village fair. A juggler performs": it is on the green
 SHOWN_THERE = re.compile(r"\b(?:juggl|perform|musician|bards?\b|minstrel|sing|danc|acrobat|puppet|actors?\b|theat|plays? the\b|fire ?eat)", re.I)  # who wants a stage
@@ -163,9 +163,11 @@ THROUGH = re.compile(r"(?:\s+(?:that|which))?(?:\s+(?:leads?|leading|winds?|wind
                      r"(?:forests?|woods|woodlands?|jungles?|swamps?|marsh(?:es)?|bogs?|moors?|deserts?|dunes|tundra|mountains|hills|meadows?|fields|plains?|snow|canyon|gorge|valley)(?![\w'’-])", re.I)  # "a road leads through the forest to an old mill": that was a road, and no forest
 _VILLAGE, _CASTLE, _HILL = r"(?:an?|the)\s+(?:(?!(?:and|with|of)\b)[\w'’-]+\s+){0,2}?(?:village|hamlet|town|settlement)", r"(?:an?|the)\s+(?:(?!(?:and|with|of)\b)[\w'’-]+\s+){0,2}?(?:castle|fortress)", r"(?:\s+(?:up)?on\s+(?:top\s+of\s+)?(?:an?|the)\s+(?:[\w-]+\s+)?(?:hill|rock|cliff))"
 # a village with a castle over it is one land, and the castle has no village in its halls
-CASTLE_OVER = (re.compile(rf"(?P<castle>{_CASTLE}){_HILL}?(?:\s+(?:that|which))?(?:\s+(?:looms?|towers?|rises?|stands?|sits?|lies|watches|looks|keeps\s+watch|is)(?:\s+(?:high|tall|dark|proudly|down|out))*{_HILL}?)?\s+(?:over|above|overlooks|overlooking|guards|dominates)\s+(?P<village>{_VILLAGE})\b", re.I),
+CASTLE_OVER = (re.compile(rf"(?P<castle>{_CASTLE}){_HILL}?(?:\s+(?:that|which))?(?:\s+(?:looms?|towers?|rises?|stands?|sits?|lies|watches|looks|keeps\s+watch|is)(?:\s+(?:high|tall|dark|proudly|down|out))*{_HILL}?)?\s+(?:over|above|overlooks|overlooking|guards|dominates)\s+(?:the\s+(?:houses|roofs|huts|cottages)\s+of\s+)?(?P<village>{_VILLAGE})\b", re.I),
                re.compile(rf"(?P<village>{_VILLAGE})(?:\s+(?:that|which))?(?:\s+(?:lies|stands|nestles|huddles|sits|is))?(?:\s+(?:with|below|beneath|under|by|near|beside|at\s+the\s+foot\s+of|in\s+the\s+shadow\s+of))\s+(?P<castle>{_CASTLE})\b{_HILL}?(?:\s+(?:over|above|behind|beside|near)\s+(?:it|them|the\s+(?:village|houses|roofs)))?", re.I),
                re.compile(rf"(?P<castle>{_CASTLE}){_HILL}(?:\s+in\s+(?:the\s+)?(?:[a-z]+\s+)?(?:winter|snow|mountains))?(?:\s*,\s*(?:and\s+|with\s+)?|\s+(?:and|with)\s+)(?P<village>{_VILLAGE})(?:\s+(?:below|beneath|under)(?:\s+(?:it|the\s+(?:castle|hill)))?)?\b", re.I))  # "a castle on a hill, a village, a smithy" had them all in its halls
+TOWER_OVER = re.compile(rf"(?P<tower>(?:an?|the)\s+(?:(?!(?:and|with|of)\b)[\w'’-]+\s+){{0,2}}?(?:\w*tower|light ?house|church|temple|cathedral|keep|windmill)){_HILL}?\s+(?:(?:looms?|towers?|rises?|stands?|watches)\s+(?:(?:high|tall|dark|proudly|out)\s+)*)(?:over|above)\s+"
+                        rf"(?:the\s+(?:houses|roofs|huts|cottages)\s+of\s+)?(?P<village>{_VILLAGE})\b", re.I)  # it became an area called "Tower Towers"
 A_WAY = re.compile(r"\b(?:roads?|paths?|trails?|tracks?|ways?)$", re.I)
 
 
@@ -195,8 +197,8 @@ def titled(words):
     words = PART_OF.sub(lambda hit: f"{hit['whole']} {hit['part']}", measures.unsized(words))  # no hall is called "M Long Hall"
     words = re.sub(rf"^(?:{demands.FIRST}\s+)+", "", words.strip(), flags=re.I)
     words = re.sub(rf"^(?P<way>.*?(?:{A_WAY.pattern[:-1]}))(?P<through>{THROUGH.pattern})$", lambda hit: f"{re.split(r' (?:the|an?) ', hit['through'], maxsplit=1, flags=re.I)[1]} {hit['way'].split()[-1]}", words, flags=re.I).replace("mountains ", "mountain ").replace("hills ", "hill ")  # "a road leads through the forest" -> "Forest Road"
-    while len(words) > MOST and (of := re.match(r"(.*?\bof\s+)(?:(?:the|an?)\s+)?\S+\s+(\S.*)", words)):  # "Lair of an Ancient Green Dragon" -> "Lair of the Green Dragon", never "of an Ancient .."
-        words = f"{of[1]}the {of[2]}"
+    while len(words) > MOST and (of := re.match(r"(.*?\bof\s+)(?:(?:the|an?)\s+)?(?!(?:the|an?)\s)\S+\s+(\S.*)", words)):  # "Lair of an Ancient Green Dragon" -> "Lair of the Green Dragon", never "of an Ancient .."
+        words = f"{of[1]}the {re.sub(r'^(?:the|an?) ', '', of[2], flags=re.I)}"
     while len(words) > MOST and " " in words:
         words = words.partition(" ")[2]
     return " ".join(word if word in ("of", "the", "a", "an") else word[:1].upper() + word[1:] for word in words.split())
@@ -381,6 +383,9 @@ def told_places(wish, some):
         article = lambda words: words[:1].lower() + words[1:] if re.match(r"an?\s", words, re.I) else f"{'an' if words[:1].lower() in 'aeiou' else 'a'} {words}"
         first, words = both_there.span(), f"{article(castle)} on a hill, {article(village)}"  # with "at its foot" behind it only the hill rose, and no castle
         return others_inside(wish, Site(titled(re.sub(r"^an?\s+", "", village, flags=re.I)), *first, words, outside=True))
+    if over := TOWER_OVER.match(wish, first[0]):
+        village = re.sub(r"^(?:the|an?)\s+", "", over["village"], flags=re.I)
+        return others_inside(wish, Site(titled(village), *over.span(), f"{'an' if village[0].lower() in 'aeiou' else 'a'} {village}, {re.sub(r'^(?:the|an?)(?= )', 'a', over['tower'], flags=re.I)}", outside=True))
     low = BELOW.match(wish, first[1]) if OF_ANY_KIND.search(words) else None
     name = titled(f"{whose} {re.sub(rf'^(?:{demands.FIRST}[ ])+', '', words, flags=re.I)}" if whose and whose.lower() not in words.lower() else words)
     if re.search(r"\bbridge$", words, re.I) and (over := OVER.match(wish, first[1])):
@@ -951,7 +956,7 @@ def side_of(wish, one):
 OF_THE_LAND = re.compile(r"\s+(?:mountains?|peaks?|highlands?|hills?|forests?|woods?|swamps?|moors?|valley|village|town|city|fields?|coast|shore|sea)\b", re.I)  # "in the snowy mountains" says nothing of the library inside
 
 
-OF_PEOPLE = "furnish", "make_person"  # a wedding is no light, and is where its church is, see occasions.py
+OF_PEOPLE = "furnish", "make_person", "make_thing"  # a wedding is no light, and is where its church is, see occasions.py
 
 
 def is_mood(one, outside):
@@ -1259,7 +1264,7 @@ def settles(wish, some):
     some = [one for one in some if not (one.kind in ("area", "room") and WRITTEN.search(wish[:one.start]))]
     some = [one for one in some if not (one.kind == "area" and re.search(r"\b(?:sea|water|ocean|waves)$", one.words, re.I) and (FETCHED.search(wish[:one.start]) or re.match(r"\s+(?:is|are|can be) heard", wish[one.end:], re.I)))]
     if (event := event_of(wish)) and (part := next((one for one in some if one.kind in ("area", "room") and one.start == event.start), None)):  # "a village fair on the green": only the village was heard, and "green" was left over
-        some = [one._replace(words=wish[event.start:event.end], kind="area") if one is part else one for one in some if one is part or not event.start <= one.start < event.end]
+        some = [one._replace(words=wish[event.start:event.end], kind="area") if one is part else one for one in some if one is part or not event.start <= one.start < event.end or one.kind == "mood" and "make_person(" in one.how]  # "A wedding on the village green" was an empty meadow
     painted = furniture.on_pictures(wish)  # "a painting of a ship" put a ship into the castle
     some = [one for one in some if not (one.kind in ("area", "room") and any(start <= one.start < end for start, end in painted))]
     if not (those := sites(wish, some)):

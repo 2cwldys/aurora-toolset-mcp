@@ -124,6 +124,15 @@ class Hamlet(unittest.TestCase):
         self.assertEqual([kin(what, some) for what in ("house", "halfling house", "elven house")], [["Farmhouse 2"], ["Halfling house 3"], ["Elf house 1"]])
         self.assertEqual(kin("house", some[:1]), ["Halfling house 3"])  # where there is nothing else
 
+    def test_a_tower_that_needs_a_slope_is_the_last_one(self):
+        """"A tower" of a city was one that only stands on a slope, and the city is level: none was built"""
+        some = [{"path": ["Groups", name], "group": n, "number": 0} for n, name in enumerate(("Elevation Tower 1", "Guard Tower 1x2"))]
+        land = SimpleNamespace(set=SimpleNamespace(entries=some, groups=[{"columns": 1, "rows": 1}, {"columns": 1, "rows": 2}], group_tiles=()))
+        with mock.patch.object(hamlet.tilebook, "needs", lambda its, group: "" if group else "a slope"):
+            self.assertEqual([one["path"][1] for one in hamlet.kin(land, "tower")], ["Guard Tower 1x2"])
+            land.set.entries = some[:1]
+            self.assertEqual([one["path"][1] for one in hamlet.kin(land, "tower")], ["Elevation Tower 1"])
+
     def test_a_castle_is_no_piece_of_its_wall_and_a_church_no_shrine(self):
         def those(what, *names):
             entries = [{"path": ["Groups", name], "group": n, "number": 0} for n, name in enumerate(names)]

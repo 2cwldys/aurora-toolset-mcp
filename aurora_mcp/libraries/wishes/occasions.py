@@ -9,7 +9,7 @@ from demands import MISSING, THERE, Demand
 
 KINDS = {"wedding": r"weddings?|marriages?|wedding\s+ceremon(?:y|ies)", "funeral": r"funerals?|burials?|wakes?", "coronation": r"coronations?", "trial": r"trials?", "ball": r"(?:masked\s+)?balls?|dances?|masquerades?", "feast": r"feasts?|banquets?", "mass": r"mass|sermons?|church\s+services?"}
 SAID = (rf"(?P<all>(?:an?|the)\s+(?:(?!(?:and|with|on|in|at|who|that|which|of|for)\b)[\w'’-]+\s+){{0,2}}?(?:{'|'.join(f'(?P<{name}>{said})' for name, said in KINDS.items())}))"
-        r"(?=\s+(?:in|at|inside|takes?\s+place|is\s+(?:being\s+)?held|is\s+going\s+on)\b|\s*[,.!\n]|\s*$)")  # and no wedding dress, no trial of strength
+        r"(?=\s+(?:in|at|on|inside|takes?\s+place|is\s+(?:being\s+)?held|is\s+going\s+on)\b|\s*[,.!\n]|\s*$)")  # and no wedding dress, no trial of strength
 HELD = re.compile(rf"(?:^|(?<=[.!?;:\n]))\s*(?:(?:there\s+is|make|build|create|i\s+(?:want|need))\s+)?{SAID}", re.I)
 WITH = re.compile(rf"\b(?:with|during|hosts?|holds?)\s+{SAID}", re.I)  # "a tavern with a feast"
 ONLY = re.compile(rf"(?:(?:an?|the)\s+)?(?:[\w'’-]+\s+){{0,2}}?(?:{'|'.join(f'(?P<{name}>{said})' for name, said in KINDS.items())})", re.I)
@@ -18,6 +18,8 @@ BUILT = re.compile(r"\b(?:build|mak|roll)(?:e?s|ing|e)?\s+(?P<what>(?:an?|the|an
                    r"|\b(?:guard|watch)(?:e?s|ing)?\s+(?P<shut>an?\s+(?:(?:iron|big|large|wooden)\s+)*cage)\b"
                    r"|\b(?:tend|water|weed|plant|dig)(?:s|ing)?\s+(?P<grown>(?:(?:an?|the|some|his|her|their|two|three|four|five|six)\s+)?(?:raised\s+)?(?:herb|vegetable|garden|cabbage|flower|rose)\s+(?:beds?|patch(?:es)?))\b", re.I)  # children build a snowman: he stands there, too
 CHURCH = re.compile(r"\b(?:cathedrals?|temples?|church(?:es)?|chapels?|shrines?|abbeys?|monaster(?:y|ies))\b", re.I)
+OUTSIDE = re.compile(r"\b(?:on|at|in)\s+(?:the|an?)\s+(?:[\w-]+\s+){0,2}?(?:green|square|common|meadow|market ?place|field|graveyard|cemetery|churchyard|beach|orchard|garden|forest|woods)\b", re.I)
+OPEN = (("in the middle of the room", "in the middle"), ("the benches", "benches"), ('furnish(area="AREA", what="vases with flowers")', 'make_thing(what="an arch of flowers", area="AREA")'), ("a bride and a groom stand in the middle", "a bride and a groom stand in front of the arch"))  # under the open sky
 HALL = re.compile(r"\b(?:castles?|palaces?|\w*halls?|keeps?|fortress(?:es)?)\b", re.I)  # a castle has long tables of its own, and of a tavern's no one seats eight
 # who belongs to it: what the wish calls them if it tells of them itself, and the sentence for make_person, in a church and elsewhere
 CAST = {
@@ -77,6 +79,15 @@ def hears(wish, so_far=()):
         if kind in BRINGS and not told(BRINGS[kind], rest):
             out.append(Demand(hit[kind], "thing", start=hit.start(kind), how=brings(kind, rest)))
         lines = [suits(row, rest, kind) for row in CAST[kind] if not told(row, rest)]
+        if lines and OUTSIDE.match(wish[hit.end("all"):].lstrip()):  # the land has the name of the feast, so all of it comes in one call
+            first = f"{out.pop().how}, then " if out and out[-1].start == hit.start(kind) else ""
+            how = f'{first}make_person(area="AREA", who={json.dumps(chr(10).join(lines))})'
+            for inside, open_ in OPEN:
+                how = how.replace(inside, open_)
+            if grave := re.match(r"\W*(?:on|at|in)\s+(?:the|an?)\s+(?:[\w-]+\s+){0,2}?(graveyard|cemetery|churchyard)\b", wish[hit.end("all"):], re.I):  # and not somewhere in the meadow behind the trees
+                how = "\n".join((how.replace('coffin in the middle", area="AREA"', 'coffin", area="AREA", next_to="the graveyard"'), how))
+            out.append(Demand(hit["all"], "mood", start=hit.start("all"), how=how))
+            continue
         out.append(Demand(hit["all"], "mood", start=hit.start("all"), how=f'make_person(area="AREA", who={json.dumps(chr(10).join(lines))})' if lines else brings(kind, rest) if kind in BRINGS else 'furnish(area="AREA", what="candles")'))
     return out
 

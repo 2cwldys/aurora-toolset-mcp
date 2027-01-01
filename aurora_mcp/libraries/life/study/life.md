@@ -172,6 +172,12 @@ The camels and the sunshade are [our own](../../monsters/study/monsters.md), for
 <img src="../../../../docs/images/life_wedding_funeral.webp" alt="Two pictures in the nave of a church with banners and candles: a bride in white and a groom before a priest at the altar with guests in colorful clothes on the benches, and a wooden coffin before the altar with a kneeling widow in black, a praying priest and mourners on the benches" width="100%">
 </div>
 
+Under the open sky it works, too. *"A wedding on the village green"* puts up an arch of roses, and bride and groom stand before it. *"A funeral in the graveyard"* has its coffin beside the graves, and six mourners all in black around it:
+
+<div align="center">
+<img src="../../../../docs/images/life_green_graveyard.webp" alt="Two pictures on green meadows at the edge of a wood: a bride in white and a groom with guests in colorful clothes before an arch full of leaves and roses, with a village house behind them, and a wooden coffin beside gravestones with six people in black around it, a kneeling priest and a kneeling widow in black" width="100%">
+</div>
+
 The same goes for *"a tavern with a feast"*, *"a trial in a courtroom"*, *"a masked ball in a palace"*, *"a coronation in a throne room"* and *"a mass in a temple"*. Whoever you tell of yourself comes only once: after *"a bishop marries them"* no second priest stands there. And a *"wedding dress"* is only a dress.
 
 On the left is *"a tavern with a feast"*, for which a long table with ten chairs was put up. On the right is *"a bathhouse with a steaming pool, two merchants soak in the water"*: whoever bathes sits in the pool up to the chest.

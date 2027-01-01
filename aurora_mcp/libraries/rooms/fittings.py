@@ -568,6 +568,8 @@ def settles(wish, some):
 
 
 def checks(demand, files, areas):
+    if re.search(r"\bon\s+(?:an?|the)\s+(?:roasting\s+)?spit\b", demand.words, re.I):
+        return None  # no campfire is "a boar on a spit over the fire", see wished.roasts
     if demand.kind not in ("area", "room", "thing") or demand.kind == "area" and not AREA.search(demand.words) or demand.kind == "room" and not rooms.KINDS.search(f"{demand.words} {demand.how}".lower()) and not roomsense.name_in(demand.words) and not roomsense.PLAIN.search(demand.words):
         return None
     areas = [area for area in areas if f"{area}.are" in files and f"{area}.git" in files]

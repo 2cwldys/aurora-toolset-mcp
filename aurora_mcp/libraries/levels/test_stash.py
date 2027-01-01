@@ -236,6 +236,52 @@ class Stash(unittest.TestCase):
             self.assertTrue([one for one in demands.heard(wish) if one.kind == "loot" and what in one.how], wish)
         self.assertFalse([one for one in demands.heard("A knight with a sword is in a chest.") if one.kind == "loot"])
 
+    def put_goods(self, what):
+        """In a game that has a hide, a top, a bottle, boots with magic and plain arrows"""
+        more = {"x2_it_cmat_leath": ("Leather Hide",), "nw_it_msmlmisc22": ("Top",), "nw_it_thnmisc001": ("Empty Bottle",), "nw_it_mmidmisc05": ("Meat",), "winter": ("Boots of the Winterlands", 6), "arrow": ("Arrow",), "pot": ("Potion of Cure Light Wounds", 15)}
+        rows = [("winter", "Boots of the Winterlands", "Miscellaneous > Clothing > Boots", 90, True), ("arrow", "Arrow", "Weapons > Ammunition > Arrows", 1, False), ("pot", "Potion of Cure Light Wounds", "Miscellaneous > Potions", 20, True),
+                ("map", "The Sword Coast", "Miscellaneous > Books", 7, False), ("troupe", "The Northern Adventuring Troupe", "Miscellaneous > Books", 7, False)]
+        with mock.patch.dict(GAME, {f"{ref}.uti": item(*its) for ref, its in more.items()}), mock.patch.object(stash.hoard, "of_the_palette", lambda haks: [*PALETTE, *rows]):
+            new, told = self.put(what)
+        return new, "\n".join(told)
+
+    def test_small_things_get_the_name_from_the_wish(self):
+        """"Three wolf hides and a knife" were heard by nobody, and two potions were none"""
+        new, told = self.put_goods("a chest holds three wolf hides, an old boot, a wooden toy horse, a vial of poison, two healing potions and twenty arrows")
+        self.assertIn("holds 3 x Wolf Hide, which looks like: Leather Hide, Old Boot, which looks like: Boots of the Winterlands, Wooden Toy Horse, which looks like: Top, Vial of Poison, which looks like: Empty Bottle, 2 x Potion of Cure Light Wounds, 20 x Arrow", told)
+        self.assertEqual([str(one["InventoryRes"]) for one in self.root["Placeable List"][1]["ItemList"]], ["wolf_hide"] * 3 + ["old_boot", "wooden_toy_horse", "vial_of_poison"] + ["pot"] * 2 + ["arrow_20"])
+        self.assertEqual((int(stash.load_gff(new["arrow_20.uti"])[0]["StackSize"]), len(stash.load_gff(new["old_boot.uti"])[0]["PropertiesList"])), (20, 0))  # it has no magic of theirs
+
+    def test_what_belongs_to_somebody_and_what_follows_a_letter(self):
+        _, told = self.put_goods("a chest holds the sword of the old king, a letter that says that the mill burns tonight, and a ham, for level 3")
+        self.assertIn("Sword of the Old King, like Longsword, letter: This letter says that the mill burns tonight., Ham, which looks like: Meat", told)  # neither a book about the Sword Coast, nor a letter about a ham
+
+    def test_a_barrel_and_a_trunk_hold_things_too(self):
+        """furnish calls a trunk a chest and a box a crate. And what stands beside the fire is that very crate"""
+        self.root["Placeable List"] = gff.List([chest("Crate", 9.0), chest("Crate", 31.0), chest("Campfire", 30.0), gff.Struct(9, LocName=text("Barrel"), Tag=gff.CExoString("B"), Static=gff.Byte(1), X=gff.Float(1.0), Y=gff.Float(0.0)), chest("Chest", 3.0)])
+        for what, n in (("a barrel holds five apples", 3), ("an old crate beside the fire holds a ham", 1), ("a box holds a doll", 0), ("a trunk holds a ham", 4)):
+            self.put_goods(what)
+            self.assertTrue(self.root["Placeable List"][n].get("ItemList"), what)
+            self.assertTrue(stash.yardstick.opened(self.root["Placeable List"][n]), what)
+        with self.assertRaisesRegex(ValueError, "has no desk. furnish"):
+            self.put_goods("a desk holds a ham")
+
+    def test_goods_are_heard_in_a_wish(self):
+        for wish, what in (("A chest in a cave holds three wolf hides and a knife.", "a chest holds three wolf hides and a knife"), ("Two sausages and a cheese lie hidden in the cupboard.", "a cupboard holds Two sausages and a cheese"),
+                           ("A camp with a fire. A crate beside the fire holds twenty arrows and four pelts.", "a crate beside the fire holds twenty arrows and four pelts"), ("An iron-bound chest holds salt and a vial of poison.", "an iron-bound chest holds salt and a vial of poison")):
+            some = demands.heard(wish)
+            self.assertTrue([one for one in some if one.kind == "loot" and what in one.how], wish)
+            self.assertFalse([one for one in some if one.kind in ("person", "") or "holds" in one.words and one.kind == "thing"], wish)  # no wolves, and no place "beside the fire holds"
+        for wish in ("A guard beside the chest holds a spear.", "A barrel with iron hoops.", "A kitchen with a crate full of apples.", "A chest with a rose on its lid."):
+            self.assertFalse([one for one in demands.heard(wish) if one.kind == "loot"], wish)
+
+    def test_goods_are_checked_by_their_own_name(self):
+        one = next(one for one in demands.heard("A chest holds three wolf hides and two potions.") if one.kind == "loot")
+        out = lambda: {"mill.git": stash.written(self.root, b"GIT ")}
+        self.assertEqual(stash.checks(one, out(), ("mill",)), (MISSING, "no chest holds wolf hide, potion"))
+        new, _ = self.put_goods("a chest holds three wolf hides and two healing potions")
+        self.assertEqual(stash.checks(one, out() | new | {"pot.uti": item("Potion of Cure Light Wounds", 15)}, ("mill",))[0], THERE)
+
     def test_a_chest_is_no_chest_of_drawers(self):
         """"The blade lies in a chest" stood in the drawers beside two chests, for they were the last thing in the area that is called a chest"""
         self.root["Placeable List"] = gff.List([chest(x=2.0), chest("Chest of Drawers", 9.0)])

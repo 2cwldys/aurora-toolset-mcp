@@ -7,6 +7,7 @@ guide levels ~ Locks: how hard should a lock be; only thieves can open it; lock 
 guide levels ~ Harder from room to room: gets harder the deeper you go; each room more difficult; last room is the hardest
 guide levels ~ better loot, for level 5: more treasure; better rewards; loot is boring; too much gold; put treasure into all chests; loot that fits the level; magic items as a reward
 guide levels ~ three traps in the corridor: put traps on the floor; trap on the chest; spike trap; poison gas; fire trap; trap in front of the door; more traps; deadly corridor; arrow trap; pit trap
+guide levels ~ Small things go in by their plain names: put bread and apples into the barrel; what can lie in a crate; fill the chest with furs; three pelts in a box; a sarcophagus with the sword of a king; put a knife in the desk
 guide levels ~ stronger monsters, for level 8: monsters are too weak for my players; make the enemies fit; boss should be harder
 guide levels ~ made by hand: does it change what I made myself
 

@@ -132,6 +132,7 @@ def what_it_is(some):
             meant = meant._replace(words="the campfire") if re.search(r"(?:camp|campsite|encampment)$", meant.words, re.I) else meant
         if meant:
             noun = re.split(r"\s+(?:with|of|in|on|at|from|that|which|full)\b", meant.words)[0].split()[-1].lower()
+            noun = "spit" if re.search(r"\bon\s+(?:an?|the)\s+(?:roasting\s+)?spit\b", meant.words, re.I) else noun  # "a boar roasts on a spit, and three hunters sit around it"
             some[n] = one._replace(how=AT_IT.sub(lambda it: f"{it['how']} the {noun}", one.how))
 
 
