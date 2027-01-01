@@ -1432,6 +1432,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **The number at the end of a line is no number of the next thing.** "a well at 20, 20" and below it "a campfire at 30, 20" were twenty campfires. `housing.at_spots` gives each thing its spot first.
+  Test: `test_spots_in_the_words_are_no_numbers_of_things`.
 - **"A chicken coop" was a chicken that stands.** An animal before the name of its house is no animal: `asked.AFTER` has coops, pens, folds and sties. "A gallows" were two, for its name ends like that
   of several (`furniture.one_of`).
 - **Of "a baker who hands out bread" the hands were left over.** Of 94 everyday doings 59 were lost or heard as something else: nobody knew verbs of two words, and "waits for a customer" was only
@@ -2466,6 +2468,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **Riders need more room than people.** 1.6 m apart, four horses stood in each other. `jobs.room_of` answers `riding.ROOM` for who rides, whatever footprint the blueprint has. Test: `test_people.py
+  test_riders_need_room`.
+- **A rider is one person, and the horse is their tail.** phenotype.2da has bodies with legs apart (3 and 5), tailmodel.2da the horses. As a second creature the horse stood beside its rider, and
+  "through the forest" was nobody's. `riding.hidden` takes the horse out of a wish before anybody reads it and keeps every other letter in its place; `demands.mounted` brings it back. Test:
+  `test_riding.py`.
 - **Four sheep "in the sheep pen" stood around it,** and the answer said "in". A thing that people can walk into has an inside (`cages.FOLD`, `cages.in_fold`); everything else has only edges. And
   "three goats in the pen", with no word of standing, were anywhere on the meadow: `cages.HOLDS` names what keeps them there.
 - **"A choir of four" was one singer called Choir.** And once there were four, nobody found a choir, for none of them is called so. `groups.GATHERED` says who they are, and `proof.together` looks for

@@ -16,6 +16,7 @@ import dialogs  # noqa: E402
 import crowds  # noqa: E402
 import groups  # noqa: E402
 import hakbox  # noqa: E402
+import jobs  # noqa: E402
 import levels  # noqa: E402
 import module_check  # noqa: E402
 import palette  # noqa: E402
@@ -42,6 +43,23 @@ class People(base.WithToolset):
         who = self.society()
         self.assertEqual(who("Berta: a baker. Berta").unused, [])
         self.assertEqual(who("Berta: a baker. Berta with a ruby").unused, ["ruby"])
+
+    def test_a_rider_has_a_body_for_it_and_a_horse(self):
+        who = self.society()
+        knight = who("a fat guard on a black horse")
+        self.assertEqual((knight.values["Phenotype"], knight.values["Tail"], knight.told, knight.unused), ("5", "Horse, Black, saddle", ["rides a black horse with a saddle"], []))
+        pair = who("two mounted guards")
+        self.assertEqual((pair.many, pair.values["Phenotype"], "others have horses" in pair.told[0]), (2, "3", True))
+        self.assertNotIn("Tail", who("a guard at the gate").values)
+        goblin = who("a goblin on a horse")
+        self.assertEqual(("Tail" in goblin.values, [line.partition(":")[0] for line in goblin.told if "horse" in line]), (False, ["no horse"]))
+
+    def test_riders_need_room(self):
+        rider, walker = gff.Struct(0, Phenotype=gff.Int(3), Tail_New=gff.Dword(29)), gff.Struct(0, Phenotype=gff.Int(0), Tail_New=gff.Dword(0))
+        for fields, room in ((rider, jobs.riding.ROOM), (walker, 0.4)):
+            work = mock.Mock(blueprints=lambda kind: [{"resref": "guard", "path": ["Guard"]}], files=lambda: {"guard.utc": b"x"}, haks=lambda: [])
+            with mock.patch.object(jobs, "load_gff", lambda data: (fields, "UTC")), mock.patch.object(jobs.walk, "ground_of", lambda *_: (-0.3, -0.3, 0.3, 0.3)):
+                self.assertAlmostEqual(jobs.Jobs.room_of(work, "creature", "guard"), room)
 
     def test_red_eyes_are_no_beholder(self):
         read = people.Reader([], [{"path": ["Monsters", "Aberrations", name], "resref": "x"} for name in ("Gorm, the All-Seeing Eye", "Troll Chieftain")], {})

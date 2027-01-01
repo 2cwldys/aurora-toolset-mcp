@@ -3,7 +3,7 @@ of a preview, never what somebody says about them. Where the files can't tell, s
 import collections
 import re
 
-import asked, colors, creatures, demands, faces, footprint, furniture, groups, growths, nearest, people, wardrobe
+import asked, colors, creatures, demands, faces, footprint, furniture, groups, growths, hakbox, nearest, people, riding, wardrobe
 from demands import MISSING, THERE, WRONG
 from shelf import bench
 
@@ -75,7 +75,7 @@ def meant(words):
             names.append(MEANS.get(one, re.escape(one)))
         sex = 1 if WOMAN.match(word) else 0 if MAN.match(word) else sex
     before = words[:spots[0][0]] if spots else ""
-    left = [word for word in re.findall(r"[a-z'’-]+", demands.NUMBER.sub(" ", before.lower())) if not re.fullmatch(demands.FIRST + r"|fat|stout|groups?|bands?|gangs?|of", word)]
+    left = [word for word in re.findall(r"[a-z'’-]+", demands.NUMBER.sub(" ", before.lower())) if not re.fullmatch(demands.FIRST + r"|fat|stout|mounted|groups?|bands?|gangs?|of", word)]
     return names, race, sex, bool(re.search(r"\b(?:fat|stout)\b", before, re.I)), left
 
 
@@ -86,7 +86,7 @@ def unlike(its, race, sex, fat, called=""):
         why.append(f"no {race.lower()}")
     if sex is not None and int(its.get("Gender", 0)) != sex and int(its.get("Race", 6)) <= 6:
         why.append("a man" if sex else "a woman")
-    if fat and int(its.get("Phenotype", 0)) != 2:
+    if fat and int(its.get("Phenotype", 0)) not in (2, 5, 8):
         why.append("not fat")
     return why
 
@@ -103,7 +103,7 @@ def those(words, files, areas):
     called = [one for one in there if all(re.search(rf"\b(?:{name})(?:s|es)?\b(?!['’]s)", one[0]) for name in names) and (names or int(one[1].get("Race", 6)) <= 6)]
     good, wrong = [], []
     for one in called:
-        its, why = one[1], unlike(one[1], race, sex, fat, one[0])
+        its, why = one[1], unlike(one[1], race, sex, fat, one[0]) + ["on foot"] * bool(riding.MOUNTED.search(words) and not riding.rides(one[1]))
         (wrong if why else good).append(f"{creatures.called(its) or its.get('Tag')} is {' and '.join(why)}" if why else one)
     return called, good, wrong, left
 
@@ -173,6 +173,11 @@ def head_words(fields):
 def looks_so(words, one, haks):
     """Whether somebody looks as it was said: "a white beard", "red robes", "halberds" -> (True, False or None if nobody can tell, what they have instead)"""
     low, fields, wears = re.sub(r"\b(?:wigs?|(?<!of )(?<!in )(?:braids|plaits|pig ?tails|pony ?tails?|curls|locks|dreadlocks|mane|bun|top ?knot)$)", "hair", words.lower().strip()), one[1], one[2]  # the game has no wig: it is their hair. "Gray braids" are gray hair
+    if ride := riding.asked(words):
+        table = hakbox.read_table("tailmodel", haks)[0]
+        row = int(fields.get("Tail_New", 0) or 0)
+        why = riding.unlike(ride, fields, table.rows[row][table.column("LABEL")] if riding.rides(fields) and row < len(table.rows) else "")
+        return not why, why
     if re.search(r"\b(?:one|single|blind|missing) eye\b|\bone-eyed\b|\beye ?patch", low):
         if "eye" in growths.on_a_head(fields, haks):  # a patch of ours
             return True, ""

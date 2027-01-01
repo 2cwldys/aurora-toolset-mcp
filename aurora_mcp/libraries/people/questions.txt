@@ -2,3 +2,4 @@
 
 lesson people: people from a sentence; innkeeper; guard; crowd; change somebody
 guide creatures ~ a choir of four: a family; a choir; a council of five; an audience; a patrol of guards; a group of people at once
+lesson people ~ they sit in the saddle: a rider on a horse; mounted guards; knight on horseback; cavalry; somebody rides; which horses are there; get down from the horse

@@ -826,6 +826,15 @@ class Furnishing(unittest.TestCase):
                 plan.fitted_out(area, "a chest", where)
         self.assertEqual(len(stands()), before)
 
+    def test_spots_in_the_words_are_no_numbers_of_things(self):
+        for words, found in (("a well at 20, 20\na campfire at 30, 20", [("a well", "20, 20"), ("a campfire", "30, 20")]), ("a table at 5.5, 7 and two chairs at (8, 7)", [("a table", "5.5, 7"), ("two chairs", "8, 7")]),
+                             ("a chest", []), ("four stools at the bar", []), ("a well at 20, 20\nsix benches", [])):
+            self.assertEqual(housing.at_spots(words), found, words)
+        plan, area, _ = self.planned("a cave with three empty chambers", 14, 14)
+        row, col = next(iter(next(tiles for tiles in plan.shaped.rooms.values() if len(tiles) > 3)))
+        plan.fitted_out(area, f"a chest at {row * TILE + 5:g}, {col * TILE + 5:g}\na barrel at {row * TILE + 5:g}, {col * TILE + 5:g}")
+        self.assertEqual(sorted(str(one["TemplateResRef"]) for one in plan.drv.check.fields(f"{area}.git", "Placeable List")), ["plc_barrel", "plc_chest1"])
+
     def test_something_new_stands_where_its_kind_belongs(self):
         """An altar at the far end, a chest at the wall. shelf.Planner.stands: for what a tool has just made"""
         plan, area, _ = self.planned("one large chamber, empty")

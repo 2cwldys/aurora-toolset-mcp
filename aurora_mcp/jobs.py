@@ -57,6 +57,7 @@ import popwords
 import progress
 import rawfields
 import reckoning
+import riding
 import roomsense
 import shelf
 import space
@@ -1757,7 +1758,10 @@ class Jobs:
         row = ending and next((r for r in self.blueprints(kind) if what.split(">")[-1].strip().lower() in (r["resref"].lower(), r["path"][-1].lower())), None)
         try:
             file = f"{row['resref'].lower()}.{ending}" if row else ""
-            ground = row and walk.ground_of(kind, load_gff(self.files().get(file) or found_file(file, self.haks())[0])[0], self.haks())
+            fields = row and load_gff(self.files().get(file) or found_file(file, self.haks())[0])[0]
+            if row and kind == "creature" and riding.rides(fields):
+                return riding.ROOM
+            ground = row and walk.ground_of(kind, fields, self.haks())
         except ValueError:
             ground = None
         return max(map(abs, ground)) + 0.1 if ground else walk.ROOM if row else 0.1

@@ -410,9 +410,20 @@ def fire_as(words, house):
     return re.sub(rooms.A_FIRE.pattern, "a fireplace" if house else "a campfire", words, flags=re.I)
 
 
+AT_SPOT = re.compile(r"\s*(?P<what>[^\n;]+?)\s+at\s+\(?(?P<spot>\d+(?:\.\d+)?\s*,\s*\d+(?:\.\d+)?)\)?(?:\s*m(?:eters)?)?\s*(?:[\n;,.]+|\band\b|$)", re.I)
+
+
+def at_spots(words):
+    """[(what, "x, y")] of "a well at 20, 20" and "a campfire at 30, 20" in one call, [] if anything else is in it. The 20 before "a campfire" in the next line made twenty of them"""
+    found = [*AT_SPOT.finditer(words)]
+    return [(hit["what"], hit["spot"]) for hit in found] if "".join(hit[0] for hit in found) == words else []
+
+
 def fitted_out(plan, area, words, where="", anew=False):
     """Furniture into a room that is there already, see interiors.wished. where: a room, see room_called, or several, "each cell", and how it lies there: "along the walls". anew: what stands in it goes
     first, if it has no script, no conversation and nothing in it -> [what is told]"""
+    if not where and (spots := at_spots(words)):
+        return [line for n, (what, spot) in enumerate(spots) for line in fitted_out(plan, area, what, spot, anew and not n)]
     if water := flooding.asked(plan, area, words, where):
         return water
     ground = where if onground.BY.fullmatch(str(where)) or onground.IN.fullmatch(str(where)) else f"in {where}" if where and onground.IN.fullmatch(f"in {where}") else ""  # "in the river" may come as the room "the river"

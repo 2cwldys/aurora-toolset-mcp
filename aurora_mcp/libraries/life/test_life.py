@@ -90,6 +90,13 @@ class World(unittest.TestCase):
 
 
 class Words(unittest.TestCase):
+    def test_riders_keep_their_horse_and_leave_it_at_the_fire(self):
+        """The horse was the place where a guard stood, and two riders sat on theirs around the campfire"""
+        rest, does, *_ = living.read("a guard on a gray horse stands at the gate", ["Gate"], [])
+        self.assertEqual((rest.strip(), does.day.what), ("a guard on a gray horse", "gate"))
+        rest, does, *_ = living.read("two riders sit around the campfire", ["Campfire"], [])
+        self.assertEqual((rest.strip(), does.day.what, living.riding.taken(rest)[1]), ("two riders on foot", "campfire", None))
+
     def test_who_fights_for_practice(self):
         """ "Two squires train with swords" worked, and the swords were gone. Who "fights the dragon" is no such one, and two dogs growl over a bone"""
         for sentence, rest, to in (("Two squires train with wooden swords", "Two squires with wooden swords", ""), ("three orcs fight each other", "three orcs", ""), ("a squire spars with the captain", "a squire", "captain"),

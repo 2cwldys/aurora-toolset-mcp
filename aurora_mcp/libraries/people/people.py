@@ -17,10 +17,11 @@ import hakbox
 import levels
 import nearest
 import paintbox
+import riding
 import shelf
 import wardrobe
 import worlds
-from creatures import called, of_module, text
+from creatures import called, of_module, row_of, text
 from module_check import load_gff
 from terrain import found_file
 from naming import each_of, singular
@@ -825,6 +826,8 @@ class Sentence:
         self.read, self.haks, self.files, self.rules = Reader(items, creatures, files, haks), haks, files, levels.Rules(haks)
         self.there, self.sentence = there or {}, " ".join(str(sentence).split())
         self.meant = meant or (lambda alike: next(iter(alike), ""))  # of those who were made from the same words
+        sentence, self.ride = riding.taken(sentence)
+        self.on_foot, sentence = bool(riding.GETS_DOWN.search(sentence)), riding.GETS_DOWN.sub("", sentence)
         said, pictures = without_pictures(in_years(spoken(sentence)))
         said, wig = WIG.subn(in_hair, ONE_EYE.sub(lambda hit: f"{'and' if hit[1].lower() == 'and' else 'with'} an eye patch", said))
         self.read.unused += pictures
@@ -1032,6 +1035,7 @@ class Sentence:
             read.unused.remove(coat)
             near = list(dict.fromkeys(row["path"][-1] for row in read.creatures if row["path"][:-1] == read.beast["path"][:-1] and row["path"][-1] != read.beast["path"][-1]))
             self.told.append(f"{coat!r}: the game has this one in a single coat, for it is one whole model" + (f". Beside it in the palette: {', '.join(near[:8])}" if near else "") + ". make_monster without a model repaints one")
+        values |= self.on_a_horse(people, title)
         values |= classes
         if side := read.side or (read.job.side or "Commoner" if fresh and not read.beast and read.job else "Commoner" if fresh and not read.beast else ""):
             values["Faction"] = side
@@ -1059,6 +1063,20 @@ class Sentence:
         own = {*str(title).lower().split(), *(("dead",) if read.kind == "Ghost" else ())}  # "Berta: a baker. Berta bows"
         unused = [" ".join(word for word in one.split() if word.lower() not in own) for one in read.unused]
         return Person(code if fresh else self.code, title, base, values, wears, self.many, [*self.told, *dict.fromkeys(read.instead)], [one for one in unused if one])
+
+    def on_a_horse(self, people, title):
+        """The body of a rider and the horse, which is a tail for the game -> {setting: value}"""
+        heavy = self.read.stout or int((self.old or {}).get("Phenotype", 0)) in (2, 5)
+        if self.on_foot and self.old and riding.rides(self.old):
+            return {"Phenotype": "2" if heavy else "0", "Tail": "0"}
+        if not self.ride:
+            return {}
+        if not people:
+            self.told.append(f"no horse: {title} is one whole model, and the game has the bodies of riders only for the peoples that players can be")
+            return {}
+        horse, told = riding.horse(self.ride, self.seed)
+        self.told += [f"rides {riding.told(horse)}{'' if self.many < 2 else ', and the others have horses of their own'}{f': {told}' if told else ''}"]
+        return {"Phenotype": riding.LARGE if heavy else riding.NORMAL, "Tail": horse}
 
     def again(self):
         """-> Person, if it is there already: only its name was said, or a sentence from which somebody was made before. Else None"""
@@ -1617,7 +1635,7 @@ def another(fields, nth, haks=(), files=None):
         return crowds.child(fields, said, nth, haks)
     race, was, mixed = BODIES[look], bool(int(fields.get("Gender", 0))), is_mixed(said, title)
     female, turn = was ^ bool(mixed and nth % 2), nth // 2 if mixed else nth  # turn: which of the men, or of the women
-    body = f"p{'f' if female else 'm'}{LETTER[race]}{int(fields.get('Phenotype', 0))}"
+    body = f"p{'f' if female else 'm'}{LETTER[race]}{riding.ON_FOOT.get(now := int(fields.get('Phenotype', 0)), now)}"
     aged, kid = re.search(r"\b(?:old|gray|grey|elderly|aged)\b", said), race == "Halfling" and bool(childs_word(fields, haks))
     old, out = mixed and not aged and turn % 3 == 2 and not re.search(rf"\b(?:{CHILD}|{YOUNG}|pupils?|students?|apprentices?|school)\b", said), {}  # of twelve four are old
 
@@ -1654,6 +1672,8 @@ def another(fields, nth, haks=(), files=None):
     if not fields.get("Subrace") and not re.search(r"skin", said) and race != "Half-Orc":
         next_of([colors.number("Skin", color, haks) for color in ("normal", "fair", "tan")], "Color_Skin", nth)
     free = re.fullmatch(rf"(?:.* )?(?:{crowds.FREE})", title, re.I)
+    if riding.rides(fields) and (ride := riding.taken(comment)[1]):  # four riders on four horses that are not all alike, unless it was said
+        give("Tail_New", row_of("tailmodel", "LABEL", riding.horse(ride, comment, nth)[0], haks))
     if not mixed and not free:
         return out
     trade = next((job for job in JOBS if re.fullmatch(rf"(?:.* )?(?:{job.words})", title, re.I)), None)
@@ -1968,7 +1988,7 @@ def told_of(person, fields, files, haks=(), first=""):
     side = next((name for name, pair in rules.alignments([]).items() if pair == (int(fields["LawfulChaotic"]), int(fields["GoodEvil"]))), "")
     who = [f"{levels.race_name(int(fields['Race']), rules)}{'' if values.get('Appearance') is None else ' ' + ('woman' if int(fields.get('Gender', 0)) else 'man')}", str(fields.get("Subrace") or ""),
            ", ".join(f"{rules.name(int(c['Class']))} {c['ClassLevel']}" for c in fields["ClassList"]), side]
-    look = [f"{name.lower()} {values[name]}" for name in ("Head", "Skin", "Hair", "Tattoo", "Wings", "Tail", "Faction", "Portrait", "Sound Set") if name in values]
+    look = [f"{name.lower()} {values[name]}" for name in ("Head", "Skin", "Hair", "Tattoo", "Wings", "Tail", "Faction", "Portrait", "Sound Set") if name in values and not (name == "Tail" and str(values.get("Phenotype")) in (riding.NORMAL, riding.LARGE))]
     lines = [f"{first or ('Made' if person.base else 'There already:' if person.ready else 'Changed')} {person.title!r}{'' if first else f', blueprint {person.code}'}: {', '.join(filter(None, who))}."]
     look += [f"{name.lower()} {values[name]}" for name in levels.SCORES.values() if name in values]
     lines += [f"Chosen or said: {'; '.join(look)}."] if look else []

@@ -10,6 +10,7 @@ from typing import NamedTuple
 import colortext
 import furniture
 import naming
+import riding
 import whereto
 from module_check import load_gff
 from shelf import Hook
@@ -205,6 +206,7 @@ def heard(wish):
     """[Demand] of a wish, in the order in which they stand in it. Each library is asked three times, each time with what all of them heard before: only when somebody has heard the guard, another one hears what he tells of, and a third that the ship in it is none to build"""
     for said in (LEAVE_OUT, BAND_OF_SOME):
         wish = said.sub(lambda hit: " " * len(hit[0]), str(wish))  # every other word keeps its place
+    full, (wish, rides) = wish, riding.hidden(wish)
     out = ()
     BROKE.clear()
     for n in range(3):
@@ -222,7 +224,34 @@ def heard(wish):
     out = [one for one in out if one.kind != "thing" or not any(start == one.start and end > one.end and wish[one.end] == " " for start, end in longer)]  # "a stone hut" is no stone
     out = [one for one in out if one.kind != "thing" or one.about or not any(other.kind == "thing" and not other.about and other.start < one.start and other.end == one.end for other in out)]  # "flour sacks" are no sacks besides
     out = [by_its_name(wish, one) for one in out]
-    return sorted([*out, *(one for one in unheard(wish, out) if not lies_there(wish, one, out))], key=lambda one: (one.start, one.end))
+    out = [*out, *(one for one in unheard(wish, out) if not lies_there(wish, one, out))]
+    return sorted(mounted(full, out, rides) if rides else out, key=lambda one: (one.start, one.end))
+
+
+def mounted(wish, some, rides):
+    """The same demands with what riding.hidden() took out of the wish: the call for somebody names their horse, and the horse is a demand about them"""
+    own = lambda one: one._replace(words=wish[one.start:one.end]) if any(one.start < end and start < one.end for start, end, _ in rides) else one
+    some = [own(one) for one in some]
+    for start, end, horse in rides:
+        if riding.OF_STONE.search(wish[:start]):
+            of = wish[:start].split()[-1]
+            longer = lambda how: re.sub(rf"\b{re.escape(of)}\b(?! {re.escape(horse)})", lambda hit: f"{hit[0]} {horse}", how)
+            near = max((one.end for one in some if one.end <= start and one.kind == "thing"), default=None)
+            some = [one._replace(words=wish[one.start:end] if one.end == near else one.words, how=longer(one.how)) if one.kind == "thing" and one.start < start else one for one in some]
+            continue
+        who = max((one for one in some if one.kind == "person" and one.many and one.start < start and not re.search(r"[.;:!?\n]", wish[one.end:start])), key=lambda one: one.start, default=None)
+        if not who:
+            some.append(Demand("", wish[start:end], start=start))
+            continue
+        bare, given = re.escape(who.words), {}
+        for n, one in enumerate(some):
+            if (one is who or one.about == who.words) and "make_person(" in one.how:
+                how, many = re.subn(rf'(who="(?:[^":]{{1,40}}: )?(?:{bare}|the {re.escape(who.words.split(" ", 1)[-1])}))(?![\w\'’-])', lambda hit: f"{hit[1]} {horse}", one.how, flags=re.I)
+                given[n] = one._replace(how=how if many else re.sub(r'(who="[^"]*)"', lambda hit: f'{hit[1]}, {horse}"', one.how))
+        some = [given.get(n, one) for n, one in enumerate(some)]
+        who = next(one for one in some if one.kind == "person" and one.start == who.start)
+        some.append(Demand(wish[start:end], "looks", about=who.words, start=start, place=who.place, how=who.how))
+    return some
 
 
 def by_its_name(wish, one):

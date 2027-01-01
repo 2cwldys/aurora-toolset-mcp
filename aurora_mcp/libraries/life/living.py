@@ -19,6 +19,7 @@ import parcel
 import placed
 import plans
 import reacting
+import riding
 import roomsense
 import scenes
 import speaking
@@ -341,6 +342,13 @@ def titles(files):
 
 def read(line, names, areas, here=()):
     """reacting.read, to which the other areas are known, too: "at night sleeps in the Old Mill". By day it is where somebody stands, which is no business of this: "Rolf works in the Old Mill" """
+    line, horse = riding.apart(line)
+    if horse:  # "a guard on a gray horse stands at the gate": the horse is no place to go to
+        rest, *more = read(line, names, areas, here)
+        return f"{rest} {horse}", *more
+    if riding.left_outside(line):  # what they do is taken out of the sentence here, and make_person would put them on horses at the table
+        rest, *more = reacting.read(line, names, here)
+        return f"{rest} on foot", *more
     others = {doing.shorter(area.lower(), False) for area in areas} - {str(name).lower() for name in names}
     if not any(area in line.lower() for area in others):
         return reacting.read(line, names, here)

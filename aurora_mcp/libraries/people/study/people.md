@@ -57,6 +57,24 @@ A full or long beard follows the jaw of that head, runs into the hair before the
 
 **You want it bright and even?** That is a look of its own, for a ghost or a statue: say *"a flat white beard"*, *"a bright white beard"* or *"a ponytail without shading"*.
 
+### On horseback
+
+Say that somebody rides, and they sit in the saddle: *"a hunter on a black horse"*, *"a queen who rides a white horse"*, *"four mounted guards"*, *"two riders wait at the well"*. Horse and rider are the game's own, so every player has them.
+
+<div align="center">
+<img src="../../../../docs/images/people_riders.webp" alt="Four riders side by side on a meadow: a hunter in green on a black horse, a queen in a white dress on a gray one, a knight in steel plate whose horse wears a blue and gold cloth, and a dwarf with a red beard on a brown horse" width="100%">
+</div>
+
+| You say | The horse |
+|---|---|
+| *"black"*, *"brown"*, *"gray"*, *"spotted"* | One in that color, with a saddle. Without a color each of several riders gets a different one |
+| *"white"* | The game has no white horse. Its palest one is gray, and the answer says so |
+| *"with leather barding"*, *"with chain barding"*, *"with packs"*, *"without a saddle"* | It wears that |
+| *"with a blue and gold cloth"* | The horse of a tournament. There are eleven such cloths |
+| *"on a nightmare"* | Black, with burning hooves |
+
+They ride where others walk: on patrol, along a road, or side by side at a gate, with room for their horses. *"Two riders sit around the campfire"* are on foot, for nobody sits at a fire on a horse. *"On foot"* with the name of a rider lets them get down.
+
 ## Step by step
 
 **1. Say the place and the people.** One person in a sentence, or several, one in each line.
@@ -117,6 +135,7 @@ What somebody does decides it. A smith stands by the forge, a guard at the door,
 | A sash or a belt cannot be seen | A coat, an apron or a dress hangs over it. If you name no clothes, some without a coat are chosen, for a woman too. If you do name them, the answer says what hides it |
 | The straw hat is not of straw | Hats, hoods and tiaras of the game belong to a head. Somebody gets a head with a hat, in the color and shape it has. Dwarves have none, and the answer says so |
 | *"A donkey"* is refused | The game has no donkey. The answer names what comes nearest, such as Horse or Ox. A model of your own can be one. Sheep, goats, pigs, cats, pigeons, camels, scorpions, frogs and octopuses are ready: see [Monsters of your own](../../monsters/study/monsters.md) |
+| `no horse` in the answer | Only humans, elves, dwarves, gnomes, halflings and those related to them have a body that can ride. An ogre or a goblin is one whole model |
 | A word is listed as `Not used` | Nothing in the game or the libraries stands for it. Say it another way, or set it by hand |
 | `NOT MADE, for it is a thing and nobody` | *"a crate that fell open"* is not a person. Ask for it as a thing |
 | Somebody stands where you did not expect | Say the place: *"behind the counter"*, *"next to the well"*. `NOT as said` in the answer means no free spot was found |

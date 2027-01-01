@@ -135,6 +135,14 @@ class Proof(unittest.TestCase):
         self.assertEqual([one[0] for one in proof.meant_by("The accused, a thin boy named Wick", {"hall.git": area(somebody("Wick"), somebody("Tom"))}, ("hall",))], ["hall"])
         self.assertEqual(proof.meant_by("The accused, a thin boy named Wick", {"hall.git": area(somebody("Tom"))}, ("hall",)), [])
 
+    def test_whoever_shall_ride_sits_on_that_horse(self):
+        table = proof.hakbox.Table(b"2DA V2.0\n\n   LABEL\n" + b"".join(b"%d \"%s\"\n" % (n, b"Horse, Black, saddle" if n == 16 else b"Devil") for n in range(17)))
+        rider, walker = ({"Phenotype": gff.Int(kind), "Tail_New": gff.Dword(tail)} for kind, tail in ((3, 16), (0, 0)))
+        with mock.patch.object(proof.hakbox, "read_table", lambda name, haks=(): (table, "")):
+            for words, fields, found in (("rides a black horse", rider, (True, "")), ("on a brown horse", rider, (False, "rides a black horse with a saddle")), ("rides", walker, (False, "on foot"))):
+                self.assertEqual(proof.looks_so(words, ("guard", somebody("Guard", **fields), {}), ()), found, words)
+        self.assertEqual(self.states("two mounted guards", somebody("Guard", **rider), somebody("Guard", **walker))[0][1], "wrong")
+
     def test_what_the_game_has_under_another_name(self):
         """A wig is hair, a crook is a staff, and whoever has one eye wears a patch"""
         table = {50: {"label": "quarterstaff"}, 16: {"label": "armor"}}
