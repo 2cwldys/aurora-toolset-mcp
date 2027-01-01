@@ -242,6 +242,8 @@ def set_pieces(tileset, solid):
 
 
 BURNS = r"(?:burn|roar|crackle|blaze|flicker)s?"
+BOG = re.compile(r"\b(?:(?:an?|the|one|some|old|dark|deep|misty|foggy|murky|gloomy|wet|small|large|big|wide|great|black|foul|stinking) )*(?:swamps?|swampland|marsh(?:es|land)?|bogs?|mires?|fens?)\b(?! (?:hut|house|village|witch|plant|water|gas))")  # what it has where no tileset knows one: ponds between the trees
+CASTLE_UP = re.compile(r"\bcastle (?:up)?on (?:top of )?(?:an?|the) (?:[\w-]+ )?hill\b")
 A_HOUSE = re.compile(r"\b(?:towers?|watchtowers?|house|cottage|hut|cabin|lodge|inn|tavern|temple|church|chapel|shrine|castle|keep|fort|(?:wind)?mill|lighthouse|farm(?:house)?|barn|mausoleum|crypt|tomb|manor|mansion)\b")
 AT_ITS_FOOT = re.compile(r"\b(?:at|by|near) (?:the|its|his) (?:foot|bottom|base)\b|\bbelow (?:it|the hill)\b")  # there the houses stand, and none on the hill
 CAMP_UP = re.compile(r"\bcamp\b[^,.;]*?\b(?:up)?on (?:top of )?(?:an?|the) (?:[\w-]+ ){0,2}?hill\b", re.I)  # there it is put up on top, and else at the foot
@@ -283,6 +285,10 @@ class Wish:
         self.outside, self.over = not tileset.interior and self.solid not in ("black", "wall"), self.solid in self.gaps.values()  # over: islands instead of holes in the rock
         self.share = 0.24 if self.crossing else 0.38 if self.outside else 0.2  # of the ground is open, before the passages
         self.wide = 0.56 if "underdark" in tileset.title.lower() and not self.over else 0  # there it is more: the caverns grow until only walls are left between them
+        if self.outside and self.gaps.get("water") and BOG.search(text) and not re.search("swamp|marsh|bog", tileset.title, re.I):  # it was a dry meadow with a name
+            dry = re.search(rf"\b(?:no|without) (?:water|ponds?|pools?)\b|\b(?:{GAPS['water']})\b", BOG.sub(" ", text))
+            text = BOG.sub("" if dry else "two ponds, a lake", text, count=1)
+            text = re.sub(r"^[\s,]+|(?<=,)\s*,", "", BOG.sub(" ", text)) or "trees"
         built = re.search(r"\b(built|regular|rectangular)\b", text)
         self.natural = not built and bool(NATURAL.search(f"{tileset.title} {text}")) and not any(n in self.floors for n in ("livingroom", "rich"))
         text = A_FIRE.sub(lambda hit: ("with " if hit["where"] else "") + ("a campfire" if self.natural else "a fireplace"), text)
@@ -387,6 +393,8 @@ class Wish:
             gorges.shared(self.rooms, self.crossing.ground)
         if self.outside and (SQUARE.search(text) or settled):  # so many corners a side are one tile less: 4 x 4 tiles at least, 5 x 5 with stalls and a crowd
             next((room for room in self.rooms if SQUARE.search(room["said"])), self.rooms[0])["side"] = next((side for side in (*(range(11, 6, -1) if settled and not SMALL.search(parts[0]) else ()), 6 if CROWD.search(text) or settled else 5, 5, 4, 3) if side * side * (2.4 if side > 6 else 1.6) < tiles), 0)
+        if self.ledges and CASTLE_UP.search(text):  # the well of the village got the hill, and the castle fitted nowhere. What is not here comes after the plan, each where there is room
+            self.landmarks = [one for one in self.landmarks if "castle" in one[0]["path"][-1].lower()]
         self.crowned = self.ledges == 1 and not AT_ITS_FOOT.search(text) and bool(self.landmarks or A_HOUSE.search(text))  # a house stands on the hill, and some come only after the plan
         most = 7 + bool(self.landmarks or self.crowned)  # corners a side, with the slopes and some ground around it
         if self.crowned and self.landmarks:  # a castle needs a larger one

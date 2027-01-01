@@ -102,6 +102,28 @@ class Hamlet(unittest.TestCase):
     def stands(self):
         return sorted(one["name"] for one in self.plan.standing(self.area))
 
+    def test_how_many_houses_come_by_themselves(self):
+        """A village with one hut by the pond was that hut alone, and behind a castle and the clearing of the plan nobody saw the village"""
+        land = self.plan.land(self.area)
+        many = lambda words: hamlet.homes_of(land, words, hamlet.named(land, words))
+        for words, some in (("a village", 4), ("a village, a pond", 4), ("a village, a hut", 3), ("a village, a house", 0), ("a village, three huts", 0), ("a castle on a hill, a village", 4), ("a large clearing, a castle on a hill, a village, a smithy, a pond", 4),
+                            ("a forest near a village", 0), ("a village without houses", 0)):
+            self.assertEqual(many(words), some, words)
+
+    def test_the_castle_takes_the_hill_before_the_houses_stand(self):
+        """It needs the most room, and after the houses it fitted nowhere"""
+        put, note = [], lambda plan, area, thing: put.append(thing["what"]) or [thing["what"]]
+        with mock.patch.object(hamlet, "named", lambda *_: [("inn", 1, True), ("castle", 1, False)]), mock.patch.object(hamlet, "homes_of", lambda *_: 2), mock.patch.object(hamlet, "by_a_hill", note), mock.patch.object(hamlet, "beside_bridges", note):
+            hamlet.built(self.plan, self.area, "a castle on a hill, a village, an inn")
+        self.assertEqual(put, ["castle", "inn", "houses", "houses"])
+
+    def test_a_mound_of_halflings_is_no_church(self):
+        """Where a tileset has no church one of its houses is it, and that was the mound of a halfling"""
+        some = [{"path": ["Groups", name], "group": n, "number": 0} for n, name in enumerate(("Halfling house 3", "Farmhouse 2", "Elf house 1"))]
+        kin = lambda what, some: [one["path"][1] for one in hamlet.kin(SimpleNamespace(set=SimpleNamespace(entries=some, groups=[{"columns": 1, "rows": 1}] * 3)), what)]
+        self.assertEqual([kin(what, some) for what in ("house", "halfling house", "elven house")], [["Farmhouse 2"], ["Halfling house 3"], ["Elf house 1"]])
+        self.assertEqual(kin("house", some[:1]), ["Halfling house 3"])  # where there is nothing else
+
     def test_a_castle_is_no_piece_of_its_wall_and_a_church_no_shrine(self):
         def those(what, *names):
             entries = [{"path": ["Groups", name], "group": n, "number": 0} for n, name in enumerate(names)]

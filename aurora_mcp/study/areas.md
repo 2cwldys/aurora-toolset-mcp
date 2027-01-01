@@ -27,6 +27,8 @@ That sentence made all of it: the mill and the houses in places where they fit, 
 | *"By the well an old man sleeps, and a boy hides behind a haystack"* | [The well and the haystack come, too](#a-square-and-what-people-stand-at) |
 | *"A palisade runs around the village"*, *"a low wall around the farm"* | [It closes all of it in](#a-palisade-around-all-of-it), and leaves every road open |
 | *"The same, another plan"* | A different arrangement of the same words |
+| *"A fishing village by the sea with a lighthouse"*, *"a path winds through a swamp"* | [The sea and the swamp come along](#the-sea-a-swamp-and-the-mountains) |
+| *"A castle looms over a village"*, *"a castle on a hill, a village, a smithy, a church"* | [One land with both](#a-castle-over-its-village): the castle on its rock, the houses below |
 | *"A castle on a hill"*, *"a village at the foot of a hill"* | [The hill comes with it](#a-hill-and-what-stands-on-it), and one can walk up |
 | *"Raise the north corner to a hill and lead a road up to it"* | Exactly that, checked tile by tile |
 | *"Make it larger, four more tiles to the east, for a harbor"* | The old village stays where it is and new land joins it |
@@ -127,6 +129,30 @@ What you name comes to stand where you say: a tower, a hut, a graveyard, a camp 
 *"A hut on a hill. Inside are shelves and a bed"* makes the hill, the hut on it, and the room behind its door. *"A crypt under a hill"* has a mausoleum on the hill, and from there one goes down into the crypt.
 
 A castle needs a tileset that has one for a hill. If you name none, that one is chosen, and *"in the snow"* gives you the castle in winter.
+
+### A castle over its village
+
+<div align="center">
+<img src="../../docs/images/areas_castle_village.webp" alt="On the left a stone castle with a pointed tower on a high gray rock, four timbered houses on the green around its foot and thick wood behind them. On the right one of these houses from near: a sign with the word Smithy hangs before its door, and a forge and the tools of the smith stand beside it" width="100%">
+</div>
+
+> *"A castle on a hill, a village, a smithy, a church."*
+
+Say it in whichever order you like: *"a castle looms over a village"* and *"a village at the foot of a castle"* are the same land. The castle gets the rock in the middle, and the houses take the ground that is left. With *"in winter"* all of it lies in the snow.
+
+A tileset with such a castle has no smithy and no church. There a house with a sign is the church, and a forge, a trough and an anvil stand before the house of the smith.
+
+### The sea, a swamp and the mountains
+
+<div align="center">
+<img src="../../docs/images/areas_sea_swamp.webp" alt="On the left a green with three timbered houses and palms, a broad sandy beach behind it and a lighthouse at the sea. On the right a sandy path winds between patches of dark wood to a footbridge over a lake, with a timbered hut beside it" width="100%">
+</div>
+
+> *"A fishing village by the sea with a lighthouse."* · *"A path winds through a swamp. A hut stands beside the path. Three wolves prowl there."*
+
+What you name in passing is built as well. By the sea all of one side is water with a beach before it. A swamp has a lake, ponds and fog, and where the path meets the water there is a bridge. *"A trail leads through the mountains"* and *"a village with mountains behind it"* raise the ground. The place is called after both, such as *Swamp Path* or *Mountain Trail*.
+
+A village always has houses, whatever else you ask for: *"a village with an inn"* is the inn and three houses around one green.
 
 ### A palisade around all of it
 

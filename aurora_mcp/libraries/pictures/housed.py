@@ -33,6 +33,7 @@ class Seen(NamedTuple):
     teeth: bool = False  # whether that are the teeth of a wall one can stand behind
     whole: object = None  # the mask with what stands on the roof
     shoulder: tuple = ()  # (row, row) where the outline goes out below a tower: here the roof of the nave behind it begins and ends
+    turret: int = 0  # the row where a small tower on the gable ends, and the roof itself begins
 
 
 def rows(mask):
@@ -100,7 +101,7 @@ def standing_out(mask):
 
     def upright(track):
         """Whether it goes straight up, and is high enough to be something"""
-        widths = sorted(b - a + 1 for _, a, b in track)
+        widths = sorted(b - a + 1 for _, a, b in track[len(track) // 3:])  # above it has a cap or a pot, which grows from dot to dot
         return len(track) >= max(3, 0.022 * tall) and widths[-1] < 0.3 * widest and widths[len(widths) * 9 // 10] <= 1.7 * widths[len(widths) // 10] + 1  # it may have a wider cap
     for y in range(top, top + tall // 2):
         runs, x = [], 0
@@ -127,6 +128,7 @@ def standing_out(mask):
     for track in out:
         for y, a, b in track:
             left.paste(0, (a, y, b + 1, y + 1))
+    left = carved.largest(left)  # specks of its upper edge hung in the air, and were the top of the house
     return left, tuple(sorted((middle([a for _, a, _ in track]), middle([b for *_, b in track]), track[0][0], track[-1][0] + 1) for track in out))
 
 
@@ -140,6 +142,33 @@ def shoulder_of(those, eaves, ground):
             end = max(range(y, ground - high // 20), key=wide)
             return y, end
     return ()
+
+
+def turret_on(those, top, ground):
+    """The row above which a small tower stands on the gable, such as that of the bell of a chapel, or 0: it goes up straight, and below it the roof grows wider from row to row"""
+    tall, wide = ground - top, lambda y: those[y][1] - those[y][0] if those[y] else 0
+    walls = middle([wide(y) for y in range(ground - tall // 4, ground - tall // 25)])
+    under = next((y for y in range(top, ground) if wide(y) > 0.42 * walls), ground)
+    if under - top < 0.12 * tall:
+        return 0
+    usual = middle([wide(y) for y in range((top + under) // 2, under - tall // 20)] or [0])
+    end = next((y for y in range((top + under) // 2, under) if wide(y) > 1.12 * usual and all(wide(k) >= wide(y) for k in range(y, under))), 0)
+    if not end or end - top < 0.1 * tall or usual < 0.55 * max(wide(y) for y in range(top, end)) or min(wide(y) for y in range((top + end) // 2, end)) < 0.75 * max(wide(y) for y in range((top + end) // 2, end)):
+        return 0  # a spire grows wider all the way
+    return end if 0.07 * tall < next((y for y in range(end, ground) if wide(y) > 0.97 * walls), ground) - end < 0.6 * tall else 0  # on a flat roof the lantern of a lighthouse stands
+
+
+def without_step(mask):
+    """The mask without the step before the door: it reaches a few dots further down than the walls, and then the foot of the house was as wide as its step"""
+    those = rows(mask)
+    there = [y for y, one in enumerate(those) if one]
+    tall = there[-1] - there[0]
+    walls = middle([b - a for a, b in filter(None, those[there[-1] - tall // 6:there[-1] - tall // 25])] or [0])
+    foot = next((y for y in range(there[-1], there[-1] - tall // 20, -1) if those[y] and those[y][1] - those[y][0] > 0.85 * walls), there[-1])
+    if foot < there[-1]:
+        mask = mask.copy()
+        mask.paste(0, (0, foot + 1, *mask.size))
+    return mask
 
 
 def without_shadow(picture, mask):
@@ -212,7 +241,7 @@ def look(picture):
     """Reads the picture of a front -> Seen"""
     whole = carved.cut_out(picture)
     small = picture.convert("RGB").resize(whole.size, Image.Resampling.BOX) if whole.size != picture.size else picture.convert("RGB")
-    whole = without_shadow(small, whole)
+    whole = without_step(without_shadow(small, whole))
     mask, above = standing_out(whole)
     teeth = len(above) >= 3 and max(one[2] for one in above) - min(one[2] for one in above) < whole.height // 20
     if teeth:  # all of the wall below them is straight, also where broad ones at its corners reach further down
@@ -227,15 +256,18 @@ def look(picture):
     left, right = middle([a for a, _ in feet]), middle([b for _, b in feet])
     if (low := middle([b - a for a, b in filter(None, those[ground - max(2, high // 60):ground + 1])])) < 0.55 * (right - left):
         raise ValueError("this house isn't seen straight from the front: it stands on a corner, or its ground isn't level" if low else "no house stands there")
-    eaves = where_walls_end(those, ground, top)
+    turret = 0 if teeth else turret_on(those, top, ground)
+    eaves = where_walls_end(those, ground, turret or top)
     near = those[min(ground, top + max(2, high // 50))]
     ridge = near
-    if teeth:
-        eaves = None
+    if teeth or turret:
+        eaves = eaves if turret else None
     elif eaves is None and near[1] - near[0] > 0.8 * widest:
         eaves = by_color(small, left, right, top, ground)
     if eaves is None or eaves - top < 0.07 * high:
-        roof, eaves = "flat", top
+        roof, eaves, turret = "flat", top, 0
+    elif turret:
+        roof = "gable"
     elif near[1] - near[0] > 0.33 * widest:
         roof = "long"
     else:
@@ -248,7 +280,7 @@ def look(picture):
         beside = [mean(small, (at - half // 2, y, at + half // 2, eaves - (eaves - top) // 12)) for at in ((near[0] + near[1]) // 2 - x, (near[0] + near[1]) // 2 + x)]  # a window in the middle is no wall
         roof = "gable" if min(apart(one, wall) for one in (inside, *beside)) < 12 or apart(inside, wall) <= apart(inside, covering) else "hip"
     door, found = door_in(small, left, right, eaves, ground)
-    return Seen(mask, small, left, right, top, eaves, ground, roof, door, found, ridge, above, teeth, whole, shoulder_of(those, eaves, ground) if roof == "hip" else ())
+    return Seen(mask, small, left, right, top, eaves, ground, roof, door, found, ridge, above, teeth, whole, shoulder_of(those, eaves, ground) if roof == "hip" else (), turret)
 
 
 def over_door(seen):
@@ -491,6 +523,33 @@ class House:
         if hole:
             self.hole(-y)
 
+    @staticmethod
+    def pointed(some):
+        """The same strips with the two sides of the last one led on until they meet: a tower stands over the ridge there"""
+        z0, a0, b0, z1, a1, b1 = some[-1]
+        lean = max(0.3, (z1 - z0) / max(0.05, (a1 - a0 + b0 - b1) / 2))
+        return [*some, (z1, a1, b1, z1 + (b1 - a1) / 2 * lean, (a1 + b1) / 2 - 0.02, (a1 + b1) / 2 + 0.02)]
+
+    def turret(self, some):
+        """A small tower on the front end of the ridge, as deep as it is wide and with a roof of its own. The picture shows none of its sides, so they look like its front"""
+        deep = max(b - a for _, a, b, *_ in some)
+        y0, y1 = -self.half - 0.06, -self.half + deep
+        low = some[0][0]
+        for z0, a0, b0, z1, a1, b1 in some:
+            self.wall(a0, z0, b0, z0, b1, z1, a1, z1, y0)
+            laid = [self.on(x, z) for x, z in ((b0, z0), (a0, z0), (a1, z1), (b1, z1))]
+            self.made.face([(b0, y1, z0), (a0, y1, z0), (a1, y1, z1), (b1, y1, z1)], laid, "front")
+            for x0, x1, left in ((a0, a1, True), (b0, b1, False)):
+                spots = [(x0, y1, z0), (x0, y0, z0), (x1, y0, z1), (x1, y1, z1)] if left else [(x0, y0, z0), (x0, y1, z0), (x1, y1, z1), (x1, y0, z1)]
+                out = (x0 - x1) if left else (x1 - x0)
+                if -out > 0.35 * (z1 - z0):
+                    self.cover(spots)
+                elif out > 0.35 * (z1 - z0):
+                    self.cover(spots, "under")
+                else:
+                    self.made.face(spots, [self.on(x, z) for x, z in ((a0, z0), (b0, z0), (b1, z1), (a1, z1))], "front")
+        self.cover([(some[0][1], y1, low), (some[0][2], y1, low), (some[0][2], y0, low), (some[0][1], y0, low)], "under")
+
     def nave(self, some, tower, high):
         """The body behind a tower: its roof goes on from the shoulders to a ridge, which stays below the eaves of the tower. some: its strips, the shoulders last. tower: how deep the tower is"""
         y = self.half
@@ -633,6 +692,9 @@ def house(picture, words="", deep=0.0, tall=0.0, most=None, seen=None):
     b.covers, cuts = dots * size, (TALL,)
     if round_:
         b.drum(b.strips(seen.top, seen.ground, (*cuts, TALL + 0.2)))
+    elif seen.turret:
+        b.pushed(b.pointed(b.strips(seen.turret, seen.ground, cuts)))
+        b.turret(b.strips(seen.top, seen.turret))
     elif seen.roof in ("gable", "flat"):
         b.pushed(b.strips(seen.top, seen.ground, cuts))
     elif seen.shoulder:
@@ -648,7 +710,7 @@ def house(picture, words="", deep=0.0, tall=0.0, most=None, seen=None):
     for left, right, top, bottom in seen.above:
         b.block(left, right, top, bottom)
     if seen.roof == "gable":
-        y = seen.eaves - (seen.eaves - seen.top) // 2
+        y = seen.eaves - (seen.eaves - (seen.turret or seen.top)) // 2
         edge = b.those[y]
         color = mean(seen.picture, (edge[0] + 1, y - 2, edge[0] + max(3, (edge[1] - edge[0]) // 16), y + 3))
         if apart(color, mean(seen.picture, (seen.left + 2, seen.eaves + 2, seen.right - 2, seen.eaves + (seen.ground - seen.eaves) // 4))) < 14:  # a gable of bricks up to its edge hides the roof

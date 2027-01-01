@@ -112,13 +112,13 @@ VERBS = {
     "stand": rf"{BLOCKS}|" + r"stand(?:s|ing)?|watch(?:es|ing)?(?=\s*(?:$|[.,;:!?\n]|(?:in silence|silently|quietly|closely|from|and)\b))|lead(?:s|ing)?(?= at\b)|wait(?:s|ing)?|listen(?:s|ing)?|graz(?:es?|ing)|warm(?:s|ing)? (?:his|her|their|its) (?:cold |old )?(?:hands|feet|fingers|toes|back|backs|paws)|(?:look|gaz|star|peer)(?:e?s|ing)(?: silently| sadly| dreamily| quietly)? (?:out|up|down|far)(?: (?:over|across|at|to|into|towards?|from) (?:the|his|her|their) [\w'-]+)?(?! (?:for|on|of)\b)|(?:gaz|star)(?:es|ing)(?= (?:at|into) (?:the|his|her|an?) (?:fire|flames|hearth|fireplace|well|statue|altar|throne|picture|painting|grave)\b)|(?<!sells )(?<!buys )(?<!catches )(?<!guts )(?<!cleans )(?<!dries )(?<!with )(?<!and )(?<!of )(?<!two )(?<!three )(?<!some )(?<!the )fish(?:es|ing)(?=\s*(?:[,.;]|$|and\b|all\b))|(?:cross|fold)(?:es|ing) (?:his|her|their) arms|(?:lean(?:s|ing)|hid(?:es|ing)|(?:lurk|sneak|creep|slink|prowl)(?:s|ing)|fish(?:es|ing)|crouch(?:es|ing))(?= (?:in|on|at|by|behind|beside|next to|near|against|under|among|over|around|between|from|there)\b(?! (?:an?|the|his|her) (?:stick|staff|spear|cane|crutch)))",  # the game has no movement for it, so the place is what counts
 }
 SEVERAL = {  # the same of more than one: "servants bring wine", "two guards who sit there and drink"
-    "patrol": rf"wander|roam|stroll|{CREEPS}",
+    "patrol": rf"wander|roam|stroll|prowl|{CREEPS}",
     "work": rf"(?:{HANDS.replace(' ', '|')})(?: up| down)? {ITS}{OBJECT}(?: and {ITS}{OBJECT})?|" + r"(?:serve|pour|bring|offer|carry|fetch|prepare|cook|bake|stir) " + rf"{ITS}{FOOD}(?: and {ITS}{FOOD})?|(?:bring|fetch) {ITS}{BROUGHT}(?: and {ITS}{BROUGHT})?" + r"(?: (?:to|for|from) (?:(?:the|all|his|her|their) )*[\w'-]+)?|feed (?:(?:the|their|some) )?[\w'-]+|write (?:[\w']+ ){1,3}down|take (?:the )?(?:minutes|notes)|(?:cook|hammer|forge|bake|stir|clean|tend|chop|wash|knit|sew|weave|dig|spin|paint|train)(?= |$)",
     "drink": r"(?:drink|eat) " + rf"{ITS}{FOOD}(?: and {ITS}{FOOD})?" + r"|drink|eat|dine|feast",
     "play": rf"play(?= at the (?:[\w'-]+ ){{0,2}}?(?:{KEYED})\b)|" + r"play (?:(?:the|an?|their|some|sad|old|merry) ?)*(?:music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?)|sing|make music",
     "read": r"study",
     "beg": r"beg",
-    "stand": rf"{BLOCKS}|" + r"(?:lean|hide|lurk|sneak|creep|slink|prowl|fish|crouch)(?= (?:in|on|at|by|behind|beside|next to|near|against|under|among|over|around|between|from|there)\b)",
+    "stand": rf"{BLOCKS}|" + r"(?:lean|hide|lurk|sneak|creep|slink|fish|crouch)(?= (?:in|on|at|by|behind|beside|next to|near|against|under|among|over|around|between|from|there|here)\b)",
 }
 THOSE = r"(?:[^\W\d_]*[^\W\d_s]s|\w*men|women|children|\w*people|\w*folk)"
 ARE_SEVERAL = re.compile(rf"\W*(?:[^:]*:)?\W*(?:[\w'-]+\s+){{0,4}}?{THOSE}(?![\w'’-])", re.I)

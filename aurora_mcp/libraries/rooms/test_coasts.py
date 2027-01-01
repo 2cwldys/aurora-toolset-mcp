@@ -48,6 +48,14 @@ class Coasts(unittest.TestCase):
         corner, size, _ = self.corners("a clearing by a lake")
         self.assertEqual(self.sea_side(corner, size), [])
 
+    def test_a_swamp_has_water(self):
+        """No tileset knows the word, so "a path through a swamp" was a dry meadow with a name"""
+        wet = lambda words: sum(name == "water" for name in self.corners(words)[0].values())
+        self.assertGreater(wet("a path, a swamp"), 3)
+        self.assertGreater(wet("the old marsh"), 3)
+        self.assertEqual(wet("a swamp without water"), 0)
+        self.assertEqual(wet("a clearing, a swamp witch's garden"), 0)
+
     def test_sand_lies_between_the_water_and_the_grass(self):
         corner, size, said = self.corners("a sandy beach", "tbeach")
         self.assertEqual(len(self.sea_side(corner, size)), 1, said)

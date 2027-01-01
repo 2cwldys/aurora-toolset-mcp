@@ -42,6 +42,7 @@ OUTDOORS = re.compile(r"\b(?:houses?|cottages?|huts?|cabins?|farmhouses?|lodges?
 ROCK = re.compile(r"an?\s+(?:[\w-]+\s+){0,2}(?:mountain|volcano|hill|cliff|rock|iceberg|glacier|tree)\b", re.I)  # what lies inside of it has no open sky around it
 ON_A_HILL = re.compile(r"(?:\s+(?:that|which))?(?:\s+(?:stands?|lies|sits?|is|rises))?\s+(?:(?:high\s+)?(?:up)?on(?:\s+(?P<top>top)\s+of)?|atop|at\s+the\s+(?P<foot>foot|bottom|base)\s+of)\s+(?P<hill>an?\s+(?:[\w-]+\s+){0,2}?hill)\b(?!\s+(?:giants?|dwar(?:f|ves)|fort)\b)", re.I)
 A_CASTLE = re.compile(r"\bcastle$", re.I)
+CASTLE_ON_TOP = re.compile(r"\b(?:castle|fortress) on a hill, ", re.I)
 SMALL_LAND = re.compile(r"\b(?:graveyard|cemetery|churchyard|farm|village|hamlet)$", re.I)  # it lies on the hill or below it, and is not all of the land
 WAITS_OUT = re.compile(rf"(?<!you )\b(?:{demands.STANDS}|is|are)\s+(?P<out>outside)\b(?!\s+(?:of|the|his|her|their|its|an?|and)\b)", re.I)  # "his brother waits outside in a rowboat"
 OUT = re.compile(r"(?:^|(?<=[.;!?\n]))\s*(?P<out>outside)\b(?!\s+of\b)", re.I)
@@ -51,6 +52,7 @@ OF_HOUSE = re.compile(r"(?:back ?|court)?yard|gardens?|park|orchard", re.I)  # t
 GARDEN = re.compile(r"(?:(?:^|(?<=[.;!?\n]))\s*|,\s+(?:and|but|while)\s+(?=in\s))(?:(?:in|behind)\s+)?(?:the|its)\s+(?P<out>(?:gardens?|(?:court|back)?yard|orchard|graveyard|churchyard|park))\b(?=\s+(?:behind|of|has|have|is|are|lies?|there|stands?|sits?|holds|with|an?|two|three|four|five|six|some)\b|\s*[:,])", re.I)  # "The garden has a fountain": no room of the house
 IN_ITS_ROOM = re.compile(rf"(?:(?:^|(?<=[.;!?\n]))\s*|(?:,(?:\s+(?:and|but|while))?|\band)\s+)(?P<at>in\s+(?:the|its)\s+(?:[\w'’-]+\s+)??(?P<room>{roomsense.NAMED}|halls?|crypts?|vaults?|cells?))(?![\w'’-])", re.I)  # "In the yard four guards train, and in the kitchen a cook works": there is no kitchen in the yard
 IN_ITS_YARD = re.compile(rf"\bin\s+(?:the|its)\s+(?={OF_HOUSE.pattern})", re.I)
+WITH_A_YARD = re.compile(r"(?:\s+(?:that|which)\s+has|\s+has|\s+with)\s+(?P<at>(?:an?|its\s+own)\s+(?:(?:small|large|big|wide|old|quiet|walled|inner|green|lovely|wild|stone|paved|little)\s+)*(?P<out>(?:back ?|court ?)?yard|garden|orchard))\b(?!\s+(?:gnomes?|gate|wall|door)\b)", re.I)  # "a castle with a courtyard. A well stands in the courtyard"
 OVER = re.compile(r"\s+(?:over|across)\s+an?\s+(?:[\w-]+\s+){0,2}?(?:gorges?|canyons?|ravines?|chasms?|abyss|rivers?|streams?|brooks?|lakes?|moats?|swamps?|valleys?)\b", re.I)  # "a stone bridge over a deep gorge"
 DRAWN = re.compile(r"\b(?:coasts?|shores?|beach(?:es)?|cliffs?|bridges?|gorges?|canyons?|harbou?rs?|docks?|quays?|piers?|waterfalls?|(?:market |town |village )?squares?|market ?places?|plazas?)\b(?!\s+(?:villages?|towns?|city|cities|taverns?|inns?))", re.I)  # these have to be on the map, too, and are not only its name
 HOLDS = re.compile(r"(?:\s+(?:serves?|is used)\s+as\s+(?:an?\s+)?[\w-]+)?\s*:", re.I)  # "A temple serves as a hospital: ten beds, .." tells what is inside
@@ -157,6 +159,16 @@ def sentences(wish):
     return [(a, b) for a, b in zip(marks, marks[1:]) if wish[a:b].strip(" .;!?\n")]
 
 
+THROUGH = re.compile(r"(?:\s+(?:that|which))?(?:\s+(?:leads?|leading|winds?|winding|runs?|running|goes|going|cuts?|cutting|snakes?|twists?))?\s+(?:through|across)\s+(?:the|an?)\s+(?:(?!(?:and|with|who|which|that|where|in|on|at|by|near)\b)[\w'’-]+\s+){0,2}?"
+                     r"(?:forests?|woods|woodlands?|jungles?|swamps?|marsh(?:es)?|bogs?|moors?|deserts?|dunes|tundra|mountains|hills|meadows?|fields|plains?|snow|canyon|gorge|valley)(?![\w'’-])", re.I)  # "a road leads through the forest to an old mill": that was a road, and no forest
+_VILLAGE, _CASTLE, _HILL = r"(?:an?|the)\s+(?:(?!(?:and|with|of)\b)[\w'’-]+\s+){0,2}?(?:village|hamlet|town|settlement)", r"(?:an?|the)\s+(?:(?!(?:and|with|of)\b)[\w'’-]+\s+){0,2}?(?:castle|fortress)", r"(?:\s+(?:up)?on\s+(?:top\s+of\s+)?(?:an?|the)\s+(?:[\w-]+\s+)?(?:hill|rock|cliff))"
+# a village with a castle over it is one land, and the castle has no village in its halls
+CASTLE_OVER = (re.compile(rf"(?P<castle>{_CASTLE}){_HILL}?(?:\s+(?:that|which))?(?:\s+(?:looms?|towers?|rises?|stands?|sits?|lies|watches|looks|keeps\s+watch|is)(?:\s+(?:high|tall|dark|proudly|down|out))*{_HILL}?)?\s+(?:over|above|overlooks|overlooking|guards|dominates)\s+(?P<village>{_VILLAGE})\b", re.I),
+               re.compile(rf"(?P<village>{_VILLAGE})(?:\s+(?:that|which))?(?:\s+(?:lies|stands|nestles|huddles|sits|is))?(?:\s+(?:with|below|beneath|under|by|near|beside|at\s+the\s+foot\s+of|in\s+the\s+shadow\s+of))\s+(?P<castle>{_CASTLE})\b{_HILL}?(?:\s+(?:over|above|behind|beside|near)\s+(?:it|them|the\s+(?:village|houses|roofs)))?", re.I),
+               re.compile(rf"(?P<castle>{_CASTLE}){_HILL}(?:\s+in\s+(?:the\s+)?(?:[a-z]+\s+)?(?:winter|snow|mountains))?(?:\s*,\s*(?:and\s+|with\s+)?|\s+(?:and|with)\s+)(?P<village>{_VILLAGE})(?:\s+(?:below|beneath|under)(?:\s+(?:it|the\s+(?:castle|hill)))?)?\b", re.I))  # "a castle on a hill, a village, a smithy" had them all in its halls
+A_WAY = re.compile(r"\b(?:roads?|paths?|trails?|tracks?|ways?)$", re.I)
+
+
 def phrase(wish, hit):
     """(start, end) of all that belongs to the name of a place: "a small harbor town" and "a school of magic" """
     end = hit.end()
@@ -164,6 +176,8 @@ def phrase(wish, hit):
         end = NOUN.match(wish, end + more.end()).end() if NOUN.match(wish, end + more.end()) else len(wish)
     if (of := OF_A_PLACE.match(wish, end) or OF.match(wish, end)) and re.search(r"(?:school|academy|temple|house|city|town|village|tower|hall|guild|tomb|lair|cave|crypt|land|valley|gates?|walls?|yard|garden|park|roof|grounds)s?$", wish[hit.start():end], re.I):
         end = of.end()
+    if (through := THROUGH.match(wish, end)) and A_WAY.search(wish[hit.start():end]):
+        end = through.end()
     return demands.whole(wish, hit.start()), end
 
 
@@ -180,6 +194,7 @@ def titled(words):
     """How a place is called: "the gate of a castle" -> "Castle Gate" """
     words = PART_OF.sub(lambda hit: f"{hit['whole']} {hit['part']}", measures.unsized(words))  # no hall is called "M Long Hall"
     words = re.sub(rf"^(?:{demands.FIRST}\s+)+", "", words.strip(), flags=re.I)
+    words = re.sub(rf"^(?P<way>.*?(?:{A_WAY.pattern[:-1]}))(?P<through>{THROUGH.pattern})$", lambda hit: f"{re.split(r' (?:the|an?) ', hit['through'], maxsplit=1, flags=re.I)[1]} {hit['way'].split()[-1]}", words, flags=re.I).replace("mountains ", "mountain ").replace("hills ", "hill ")  # "a road leads through the forest" -> "Forest Road"
     while len(words) > MOST and (of := re.match(r"(.*?\bof\s+)(?:(?:the|an?)\s+)?\S+\s+(\S.*)", words)):  # "Lair of an Ancient Green Dragon" -> "Lair of the Green Dragon", never "of an Ancient .."
         words = f"{of[1]}the {of[2]}"
     while len(words) > MOST and " " in words:
@@ -361,6 +376,11 @@ def told_places(wish, some):
     words = wish[slice(*first)]
     kind = next((one.words for one in some if one.kind == "area" and one.start != first[0] and re.search(r"\b(?:interior|inside)\b", one.words, re.I)), "")  # "a dining hall ..., and make it a castle interior"
     whose = re.sub(rf"^(?:{demands.FIRST}\s+)+|(?:'s)?\s+(?:interior|inside)$|^(?:the\s+)?(?:inside|interior)\s+of\s+(?:an?|the)\s+", "", kind, flags=re.I)
+    if both_there := next((hit for said in CASTLE_OVER if (hit := said.match(wish, first[0]))), None):
+        village, castle = (re.sub(r"^the\s+", "", both_there[key], flags=re.I) for key in ("village", "castle"))
+        article = lambda words: words[:1].lower() + words[1:] if re.match(r"an?\s", words, re.I) else f"{'an' if words[:1].lower() in 'aeiou' else 'a'} {words}"
+        first, words = both_there.span(), f"{article(castle)} on a hill, {article(village)}"  # with "at its foot" behind it only the hill rose, and no castle
+        return others_inside(wish, Site(titled(re.sub(r"^an?\s+", "", village, flags=re.I)), *first, words, outside=True))
     low = BELOW.match(wish, first[1]) if OF_ANY_KIND.search(words) else None
     name = titled(f"{whose} {re.sub(rf'^(?:{demands.FIRST}[ ])+', '', words, flags=re.I)}" if whose and whose.lower() not in words.lower() else words)
     if re.search(r"\bbridge$", words, re.I) and (over := OVER.match(wish, first[1])):
@@ -393,17 +413,24 @@ def told_places(wish, some):
         return [main._replace(level=1, of=f"{land.name} > {doorway(main.words)}" if land else ""),
                 *(Site(names[n - 1], *first, words, f"{names[n - 2]} > Stairs {'Up' if up else 'Down'}", main.outside and False, n) for n in range(2, count + 1)), *([land] if land else ())]
     if main.outside:
-        out = further(wish, out + houses(wish, main), main)  # first: "under the tavern there is a cellar" says where the cellar is that "In the cellar is a chest" only speaks of
-        for hit in INTO.finditer(wish):  # what is told of the inside of a building that stands there
-            noun = NOUN.search(hit["what"] or "")
-            if noun and hit.start() > main.end and not is_open(noun[0]) and not any(noun[0].lower() in one.words.lower() for one in out):
-                start = hit.start("what")
-                out.append(Site(titled(hit["what"]), start, hit.end("what"), hit["what"], f"{name} > {noun[0].lower()}"))
-        return out
+        return others_inside(wish, main)
     if len(out := under_another(wish, main)) > 1:
         return further(wish, out, out[-1])
     out = in_its_land(wish, on_a_hill(wish, around(wish, main)))
     return further(wish, out, out[-1])
+
+
+def others_inside(wish, main):
+    """A land under the open sky, and all the houses in it of whose inside something is told -> [Site]"""
+    out = further(wish, [main, *houses(wish, main)], main)  # first: "under the tavern there is a cellar" says where the cellar is that "In the cellar is a chest" only speaks of
+    for hit in INTO.finditer(wish):  # what is told of the inside of a building that stands there
+        noun = NOUN.search(hit["what"] or "")
+        if noun and hit.start() > main.end and not is_open(noun[0]) and not any(noun[0].lower() in one.words.lower() for one in out[CASTLE_ON_TOP.search(main.words) is not None:]):
+            start = hit.start("what")
+            out.append(Site(titled(hit["what"]), start, hit.end("what"), hit["what"], f"{main.name} > {noun[0].lower()}"))
+    if CASTLE_ON_TOP.search(main.words):
+        out = [one._replace(of=f"{main.name} > castle") if one is not main and A_CASTLE.search(one.words) else one for one in out]
+    return out
 
 
 def under_another(wish, main):
@@ -536,7 +563,7 @@ def around(wish, main):
         return [site, main._replace(of=f"{site.name} > {doorway(main.words)}")]
     if not OUT.search(wish, main.end) and (land := land_by(wish, main)):
         return [land, main._replace(of=f"{land.name} > {doorway(main.words)}")]
-    if not (out := OUT.search(wish, main.end) or not UNDER.search(main.words) and GARDEN.search(wish, main.end)):
+    if not (out := OUT.search(wish, main.end) or not UNDER.search(main.words) and (GARDEN.search(wish, main.end) or WITH_A_YARD.match(wish, main.end))):
         if not (out := WAITS_OUT.search(wish, main.end)):
             return [main]
         shore = re.search(r"\b(?:boats?|rowboats?|rafts?|ferry|canoes?|barges?|pier)\b", re.split(r"[.;!?\n]", wish[out.end():])[0], re.I)  # it lies in water
@@ -550,7 +577,7 @@ def around(wish, main):
         words = wish[lies.end():phrase(wish, land)[1]]  # "a snowy forest" is more than snowy
         site = Site(titled(words), lies.end(), lies.end() + len(words), words, "", True)
     elif out["out"].lower() != "outside":
-        site = Site(titled(f"{main.name.split()[-1]} {out['out']}"), out.start("out"), out.end("out"), f"a {out['out'].lower().removesuffix('s')}", "", True)
+        site = Site(titled(f"{main.name.split()[-1]} {out['out']}"), out.start("at" if "at" in out.re.groupindex else "out"), out.end("out"), f"a {out['out'].lower().removesuffix('s')}", "", True)
     elif noun:
         end, words = phrase(wish, noun)[1], wish[there.end():phrase(wish, noun)[1]]
         site = Site(titled(f"{main.name.split()[-1]} {words}" if OF_HOUSE.fullmatch(words) else words), out.start("out"), end, f"{'an' if words[:1].lower() in 'aeiou' else 'a'} {words}", "", True)
@@ -782,6 +809,9 @@ def belongs(wish, those):
         if not (hit and hit["out"]) and not named and not main.level and (site := next((one for one in those if one is not main and not one.outside and re.search(rf"\b(?:in|inside|within|(?<!front )of)\s+(?:the|this|that)\s+(?:[\w'’-]+\s+)?{re.escape(one.words.split()[-1])}\b", wish[begin:end], re.I) and one.end < begin), None)):
             spans.append((begin, end, site.name))  # "In the deeper part of the cave a girl is tied to a post"
             continue
+        if not hit and main.outside and not main.level and here != main.name and re.search(rf"\b(?:in|around|through|across|over|about)\s+the\s+{re.escape(main.name.split()[-1])}\b", wish[begin:end], re.I):
+            spans.append((begin, end, main.name))  # "In the castle a king sits. Four villagers walk about in the village"
+            continue
         if not hit and main.outside and here == main.name and INDOORS.search(wish, begin, end) and len(homes := [one for one in those if one.of.startswith(f"{main.name} > ") and HOUSES.search(one.words)]) == 1:
             spans.append((begin, end, homes[0].name))
             continue
@@ -810,7 +840,7 @@ def belongs(wish, those):
             continue
         if hit and hit["out"]:
             here = next((one.name for one in those if one.outside), main.name)
-        elif hit and (site := next((one for one in those if not one.level and hit["what"].lower().split()[-1] in f"{one.words} {one.name}".lower().split()), None)):
+        elif hit and (site := next((one for one in sorted(those, key=lambda one: CASTLE_ON_TOP.search(one.words) is not None) if not one.level and hit["what"].lower().split()[-1] in f"{one.words} {one.name}".lower().split()), None)):
             here = site.name
         level = LEVEL.search(wish, begin, end)
         stays = "" if "\n" in wish[max(0, begin - 1):begin + 1] else those[0 if level["up"] else 1].name if level and main.level else stays  # what is told after "Below:" lies there, too
@@ -820,7 +850,7 @@ def belongs(wish, those):
 
 # what nobody does in a room: "a windmill on a green hill. A farmer leads his cow to the trough". In a barn or a stable they do
 IN_THE_OPEN = re.compile(r"\b(?:carts?|wagons?|troughs?|chickens?|hens?|geese|ducks?|cows?|cattle|ox(?:en)?|sheep|goats?|pigs?|horses?|mules?|donkeys?|camels?|pon(?:y|ies)|hay ?stacks?|fields?|scarecrows?|(?:row ?|fishing ?)?boats?|rafts?|piers?|jett(?:y|ies)|beach|shore|waves|"
-                         r"(?:sea)?gulls?|fish(?:es|ing)|garden|orchard|fences?|camp ?fires?|trees?|chop(?:s|ping)?\s+(?:fire ?)?wood|plough(?:s|ing)?|shepherds?(?:ess)?|in\s+the\s+(?:sun|rain|snow|grass|sand|water))\b", re.I)
+                         r"(?:sea)?gulls?|fish(?:es|ing)|garden|orchard|(?:court|back)?\s?yard|fences?|camp ?fires?|trees?|chop(?:s|ping)?\s+(?:fire ?)?wood|plough(?:s|ing)?|shepherds?(?:ess)?|in\s+the\s+(?:sun|rain|snow|grass|sand|water))\b", re.I)
 NOT_REALLY = re.compile(r"\b(?:tells?|telling|stor(?:y|ies)|sings?|talks?|speaks?|dreams?|paintings?|pictures?|statues?|eats?|cooks?|roasts?|heads?|hides?|toy|about)\b", re.I)  # "tells of a boat", "roasts a pig"
 ANIMALS_LIVE = re.compile(r"\b(?:barns?|stables?|farm ?houses?|kennels?|boat ?houses?|ships?)$", re.I)
 SAME_ONE = re.compile(r"\s*(?:the|this)\s+(?P<who>(?:[\w-]+\s+)??[\w-]+)(?=\s)", re.I)
@@ -1009,6 +1039,9 @@ def at_the_oasis(demand, files, areas):
     return demands.THERE, ""
 
 
+OF_HOUSES = re.compile(r"\b(?:village|hamlet|settlement|town)\b", re.I)
+
+
 def call(wish, site, mine, doors=(), ground=()):
     """The whole call for a place. doors: what in it leads to the other ones. ground: see in_passing"""
     has = told(wish, site, mine)
@@ -1024,14 +1057,14 @@ def call(wish, site, mine, doors=(), ground=()):
     if what:  # "a hall 20 m long"
         what += measures.behind(wish, site.end)[0]
     parts = [part for part in (what, has) if part]
+    if CASTLE_ON_TOP.search(site.words):  # the door into the castle is the castle's, and no house of the village
+        parts = [site.words, *filter(None, (", ".join(part for part in has.split(", ") if not re.fullmatch(r"an? (?:house|castle|village|hill)", part)),))]
     if site.own and site.outside and site.words.lower() not in ", ".join(parts).lower():  # its own name doesn't say what it is
         parts = [site.words, *parts]
     if site.outside and not site.of and re.search(r"\bhill$", site.words, re.I) and not re.search(r"\bhill\b", ", ".join(parts), re.I):
         parts = [site.words[:1].lower() + site.words[1:], *parts]  # the house is no longer all that it has
     if site.outside and not site.of and doors and (land := ITS_LAND.match(f" in {site.words if re.match(r'an?[ ]', site.words, re.I) else f'the {site.words}'}")) and not re.search(rf"\b{land['noun']}\b", ", ".join(parts), re.I):
         parts = [site.words[:1].lower() + site.words[1:], *parts]  # "a forest" with the inn in it
-    if site.outside and not site.of and re.search(r"\b(?:village|hamlet)$", site.words, re.I) and ITS_LAND.match(wish, site.end) and not re.search(r"\b(?:village|hamlet|houses|cottages)\b", ", ".join(parts), re.I):
-        parts = [site.words[:1].lower() + site.words[1:], *parts]  # "a village in the forest" was a forest without a house
     if site.of.endswith("> church") and not re.search(r"\b(?:church|cathedral|chapel|temple|shrine)$", site.words, re.I):  # a monastery has more than the church that stands for it outside
         parts = [site.words[:1].lower() + site.words[1:], *(part for part in parts if part.lower() != site.words.lower())]
     if site.outside and not site.of and doors and any(hit["foot"] for hit in ON_A_HILL.finditer(wish)):
@@ -1042,6 +1075,8 @@ def call(wish, site, mine, doors=(), ground=()):
             parts = [f"{site.words} {'at the foot of' if hill['foot'] else 'on'} {hill['hill']}", *(part for part in parts if part.lower() != site.words.lower() and not part.lower().startswith(hill["hill"].lower()))]
         parts = [part.replace(its, "").strip(" ,") for part in parts] if its else parts
         parts = [*dict.fromkeys(re.sub(r"(?:,\s*)+", ", ", part) for part in parts if part), *([its + " at its foot" * bool(hill["foot"])] if its else [])]
+    if site.outside and not site.of and OF_HOUSES.search(site.words) and not OF_HOUSES.search(", ".join(parts)):
+        parts = [re.sub(r"^the\s+(?!.*\b(?:green|square))", "a ", site.words[:1].lower() + site.words[1:]), *parts]  # "a village with an inn" was clearings with one inn, and "a village with a pond" had no house
     if site.outside and not hill and A_CAMP.search(site.words) and not any(re.search(r"camp", part, re.I) for part in parts):  # "a forest" alone has no fire and no bedrolls
         parts = [f"{'an' if (bare := re.sub(r'^(?:the|an?)[ ]', '', site.words.lower()))[:1] in 'aeiou' else 'a'} {bare}", *parts]
     parts += [f"a {word}" for word in ground if not any(re.search(kind, word) and re.search(kind, ", ".join(parts), re.I) for kind in OF_ONE_KIND)]
@@ -1059,7 +1094,7 @@ def call(wish, site, mine, doors=(), ground=()):
     wild = land_of(wish, site) if site.outside and not site.of else ""
     if site.lone and not wild and (not (there := insides.fitting(site.name, ", ".join(parts), "")) or insides.roofed(there[0])):  # "an inn at a crossroads" was made as the inside of one
         wild = insides.fitting(site.name, site.words, "")[0]
-    if site.outside and not site.of and re.search(r"\bhill$", site.words, re.I) and (doors and "tower" in doors or any(A_CASTLE.search(part.strip()) for part in ", ".join(parts).split(","))):  # these have a castle on a rock, and a tower that one can enter
+    if site.outside and not site.of and CASTLE_ON_TOP.search(site.words) or site.outside and not site.of and re.search(r"\bhill$", site.words, re.I) and (doors and "tower" in doors or any(A_CASTLE.search(part.strip()) for part in ", ".join(parts).split(","))):  # these have a castle on a rock, and a tower that one can enter
         wild = "trs02" if re.search(r"\b(?:snow\w*|winter\w*|icy|frozen)\b", wish, re.I) else "trm02"
     if site.outside and ships.spoken_of(wish):
         wild, parts = ships.FILE, ["a ship"]
@@ -1069,6 +1104,9 @@ def call(wish, site, mine, doors=(), ground=()):
         roof = "tdr01"  # there is one of the game's own for them
     if site.own and site.outside and re.search(rf"\b(?:{OF_HOUSE.pattern})$", site.words, re.I) and not re.search(r"\b(?:large|big|huge|great|wide|vast)\b", site.words, re.I):  # it was a wilderness of twelve tiles with hills
         side, parts = 5, [f"{site.words} with grass" if re.search(r"yard$", site.words, re.I) else site.words, *(part for part in parts if part.lower() != site.words.lower())]
+    if site.outside and not site.of:
+        parts = with_its_land(wish, site, parts, wild)
+        light = light or "a swamp in the fog" * bool(re.search(rf"\b(?:{LAND_NEEDS[0][0]})\b", ", ".join(parts), re.I))  # by bright sunshine it was a wood with a lake
     given = {"name": site.name, "tileset": roof or wild, "rooms": re.sub(r"(?<=, )(?:An?|The)(?= [a-z])", lambda hit: hit[0].lower(), signs.bare(", ".join(parts), wish)), "mood": light, "width": side, "height": side, "inside_of": behind(site.of)}
     return f"new_area({', '.join(f'{key}={value if key in ("width", "height") else quoted(value)}' for key, value in given.items() if value)})"
 
@@ -1311,6 +1349,7 @@ def settles(wish, some):
     placed += [Demand(wish[start:end], "area", start=start, place=level_of[level], how=every) for start, end, level in (named_floors(wish, those[0].name) if level_of else ()) if not any(one.start < end and start < one.end for one in placed)]
     placed += [Demand(wish[start:end], "land", start=start, place=site.name, how=how) for site, how, _ in out for _, start, end in ground.get(site.name, ()) if not any(one.start < end and start < one.end for one in placed if one.kind)]
     placed += in_which_land(wish, those, placed)
+    placed += said_again(wish, those, placed)
     for site, how, _ in out:  # "under" was a word that nobody checked
         if site.of and not site.outside and not site.level and re.search(rf"\bstairs down$|> (?:{DEEP.pattern})$", site.of, re.I):
             begin, end = next((a, b) for a, b in sentences(wish) if a <= site.start < b)
@@ -1325,16 +1364,62 @@ def settles(wish, some):
     return hung_at_once(fading(placed, those))
 
 
-# "at the edge of the desert": what the tileset or the ground of an area is called then. Of a swamp or a mountain neither says anything
-LIES_IN = {r"deserts?|dunes?|oasis": "desert", r"forests?|woods|woodlands?|groves?|jungle": "forest|tree|wood", r"lakes?|seas?|rivers?|streams?|ponds?|ocean|water": "water|sea|lake|river|stream", r"(?:foot ?)?paths?|trails?|roads?|roadside|wayside": "road|street|path|trail", r"tundra|glaciers?|snow": "snow|ice|winter|frozen"}
-IN_LAND = re.compile(rf"(?:{AROUND.pattern})(?:(?:the|an?)\s+)?(?:(?:deep|dark|old|dense|great|wide|hot|frozen|small|big|large|quiet)\s+)*(?P<land>{'|'.join(LIES_IN)})(?![\w'’-])", re.I)
+# What the ground needs so that it is this land
+LAND_NEEDS = ((r"swamps?|swampland|marsh(?:es|land)?|bogs?|mires?|fens?", "a swamp", r"\b(?:swamp|marsh|bog|mire|fen)\w*\b"), (r"mountains|hills|highlands", "mountains", r"\b(?:mountains|hills?|cliffs?|rocks?)\b"),
+              (r"forests?|woods|woodlands?", "a forest", r"\b(?:trees|forest|woods?)\b"),
+              (r"seas?|oceans?|coasts?|shores?|beach(?:es)?", "a coast", r"\b(?:coasts?|seas?|oceans?|shores?|beach(?:es)?|water|harbou?rs?|ports?|docks?|piers?|quays?|lakes?)\b"))  # "a fishing village by the sea" had none
+
+
+def with_its_land(wish, site, parts, wild=""):
+    """The parts of a land under the open sky, with what its ground needs: "a path through a swamp" was a path in a meadow, and "a village with mountains behind it" had none, or nothing else"""
+    way = THROUGH.search(site.words) if A_WAY.search(THROUGH.sub("", site.words)) else None
+    beside = None if wild else BESIDE_MOUNTAINS.match(wish, site.end)  # a tileset that was chosen for its land has that already
+    lies = None if wild else IN_LAND.match(wish, RESTS.match(wish, site.end).end())
+    land = way[0] if way else beside["land"] if beside else lies["land"] if lies else site.words
+    if way:
+        noun = A_WAY.search(THROUGH.sub("", site.words))[0].lower()
+        parts = [part for part in parts if not THROUGH.search(part)]
+        parts = parts if any(A_WAY.search(part) or LAND_ROAD.search(part) for part in parts) else [f"a {noun}", *parts]
+    if beside:
+        parts = [site.words[:1].lower() + site.words[1:], *(part for part in parts if part.lower() not in ("mountains", "hills", site.words.lower()))]
+    if not way and A_WAY.search(site.words) and not any(LAND_ROAD.search(part) for part in parts):  # "A road. An inn stands by the road" had an inn alone
+        parts = [f"a {A_WAY.search(site.words)[0].lower()}", *parts]
+    for said, needs, there in LAND_NEEDS:
+        if re.search(rf"\b(?:{said})$", land) and not re.search(there, ", ".join(parts), re.I):  # (the village Lower Marsh lies in none)
+            parts = [*parts, needs]
+    return parts
+
+
+LAND_ROAD = re.compile(r"\b(?:roads?|paths?|trails?|tracks?|streets?|cross ?roads)\b", re.I)
+BESIDE_MOUNTAINS = re.compile(r"(?:\s+(?:that|which))?(?:\s+(?:lies|stands|nestles|is|sits))?\s+(?:(?:with|between|among|amid|below|under|near|by|at\s+the\s+(?:foot|feet|edge)\s+of)\s+(?:(?:the|some)\s+)?(?:(?:high|tall|snowy|great|steep|dark|green|rocky|low)\s+)*(?P<land>mountains|hills))\b(?:\s+(?:behind|around|beyond|near|beside|above|over)\s+(?:it|them)|\s+all\s+around)?", re.I)
+# "at the edge of the desert": what the tileset or the ground of an area is called then
+LIES_IN = {r"swamps?|marsh(?:es)?|bogs?": "water|swamp|marsh|bog", r"mountains|hills|highlands": "mountain|alpine", r"deserts?|dunes?|oasis": "desert", r"forests?|woods|woodlands?|groves?|jungle": "forest|tree|wood", r"lakes?|seas?|rivers?|streams?|ponds?|ocean|water|coasts?|shores?|beach": "water|sea|lake|river|stream", r"(?:foot ?)?paths?|trails?|roads?|roadside|wayside": "road|street|path|trail", r"tundra|glaciers?|snow": "snow|ice|winter|frozen"}
+IN_LAND = re.compile(rf"(?:{AROUND.pattern})(?:(?:the|an?)\s+)?(?:(?:deep|dark|old|dense|great|wide|hot|frozen|small|big|large|quiet)\s+)*(?P<land>{'|'.join(LIES_IN)})(?![\w'’-]|\s+(?:village|town|inn|road|path|pass|camp)\b)", re.I)
+
+
+SAID_AGAIN = re.compile(rf"\b(?:(?:leads?|winds?|runs?|goes|cuts?|snakes?)\s+(?:through|across)|beside|by|along|near)\s+the\s+(?:[\w-]+\s+)?(?P<land>{LAND_ROAD.pattern[2:-2]}|forest|woods|swamp|marsh|desert|mountains|hills)\b", re.I)
+
+
+def said_again(wish, those, placed):
+    """Demands for the ground that a later sentence names once more: "A swamp. A path leads through the swamp", "a path. A hut stands beside the path" """
+    out = []
+    for hit in SAID_AGAIN.finditer(wish):
+        site = next((site for site in those if site.outside and site.start < hit.start() and re.search(rf"\b{hit['land']}\b", site.words, re.I)), None)
+        if site and hit.start() >= site.end and not any(one.start < hit.end() and hit.start() < one.end for one in placed if one.kind):
+            out.append(Demand(hit[0], "land", start=hit.start(), place=site.name, how=next((one.how for one in placed if one.place == site.name and one.how.startswith("new_area")), "")))
+    return out
 
 
 def in_which_land(wish, those, placed):
     """The Demand for the land where the first place lies, which nobody else has heard"""
     main = min(those, key=lambda site: (site.start, site.level))
-    hit = IN_LAND.match(wish, RESTS.match(wish, main.end).end()) if main.outside and not main.of else None
-    if not hit or any(one.start < hit.end() and hit.start("land") < one.end for one in placed if one.kind and one.start != main.start):
+    outside = main.outside and not main.of
+    way = next((hit for hit in THROUGH.finditer(wish, main.start, main.end)), None) if outside and THROUGH.search(main.words) else None
+    hit = way or outside and (BESIDE_MOUNTAINS.match(wish, main.end) or IN_LAND.match(wish, RESTS.match(wish, main.end).end())) or None
+    if not hit and outside and CASTLE_ON_TOP.search(main.words) and (castle := re.compile(r"\b(?:at\s+the\s+foot\s+of|in\s+the\s+shadow\s+of)\s.*", re.I).search(wish, main.start, main.end)):
+        how = next((one.how for one in placed if one.place == main.name and one.how.startswith("new_area")), "")
+        return [Demand(castle[0], "land", start=castle.start(), place=main.name, how=how)]
+    if not hit or any(one.start < hit.end() and (hit.start("land") if not way else hit.start()) < one.end for one in placed if one.kind and one.start != main.start and not (hit.re is BESIDE_MOUNTAINS or way) ):
         return []
     begin = hit.start() + len(re.match(r"\s*", hit[0])[0])
     how = next((one.how for one in placed if one.place == main.name and one.how.startswith("new_area")), "")
@@ -1343,7 +1428,11 @@ def in_which_land(wish, those, placed):
 
 def lies_there(words, files, areas):
     """Whether one of these areas lies in that land, by its tileset or by what is painted on its ground"""
-    said = next(names for land, names in LIES_IN.items() if re.search(rf"\b(?:{land})$", words, re.I))
+    if re.search(r"\b(?:castle|fortress)\b", words, re.I):
+        return (demands.THERE, "") if a_hill(files, areas) else (demands.MISSING, "the ground is flat there, and the castle stands on a hill")
+    said = next(names for land, names in LIES_IN.items() if re.search(rf"\b(?:{land})\b", words, re.I))
+    if said.startswith("mountain") and a_hill(files, areas):
+        return demands.THERE, ""
     plan = plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
     for area in (area for area in areas if f"{area}.are" in files):
         tileset, land = plan.tileset(area), plan.land(area)

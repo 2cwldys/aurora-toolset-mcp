@@ -19,8 +19,12 @@ TOWN = r"villages?|towns?|cit(?:y|ies)|hamlets?|settlements?|ports?|harbou?rs?"
 MORE = r"smith(?:y|ies)|warehouses?|shops?|stores?|bakery|lighthouses?|guild ?halls?|boat ?houses?|boats?|ships?|town ?halls?|libraries|library|school|towers?|gatehouses?"
 FEW = r"fields?|gardens?|crops?|camps?|graves?|carts?|wagons?|caravans?|crypts?|tombs?|stalls?|wells?|fountains?|homes?|footbridges?|grottos?|bazaars?|encampments?|garrisons?"  # these can be things or rooms as well, and others hear them
 OF_MARKET = r"halls?|squares?|gates?|tents?|cross(?:es)?|carts?|wagons?|streets?|roads?|days?|towers?"  # "two market halls" are two halls, and were "two market" as well
-HOUSES = re.compile(rf"\b(?!(?:{FEW})\b)(?!(?:(?<=\bto )|(?<=\bcan )|(?<=\bmay )|(?<=\bcould ))store\b)(?!market\s+(?:{OF_MARKET})\b)(?:{'|'.join(same.pattern[5:-5].replace('|', 's?|') + 's?' for same in hamlet.SAME[:-1])}|{MORE})\b(?!['’]|\s+(?:interior|inside|door|gates?|yard|keeper|table|bell|stalls?|stands?|booths?|{TOWN})\b)", re.I)
+# "A hut stands beside the road" was the stand of a hut, and nobody built the hut
+WHERE_IT_STANDS = r"(?:there|here|beside|by|near|next|in|on|at|behind|before|under|above|between|around|close|high|alone|all|empty|open|deep|outside|over|along|across|against|among|amid|opposite|right|left|half|somewhere|where|atop|upon)"
+HOUSES = re.compile(rf"\b(?!(?:{FEW})\b)(?!(?:(?<=\bto )|(?<=\bcan )|(?<=\bmay )|(?<=\bcould ))store\b)(?!market\s+(?:{OF_MARKET})\b)(?:{'|'.join(same.pattern[5:-5].replace('|', 's?|') + 's?' for same in hamlet.SAME[:-1])}|{MORE})\b(?!['’]|\s+(?:interior|inside|door|gates?|yard|keeper|table|bell|stalls?|stands?(?!\s+{WHERE_IT_STANDS}\b)|(?<=\bmarket )stands?|booths?|{TOWN})\b)", re.I)
 SIGNED = r"warehouse|shop|store|bakery|library|school"
+AT_THE_SMITHY = "a forge next to Smithy, an anvil next to the forge, a trough next to the forge, a weapon rack next to the anvil"
+ELSE_SIGNED = r"church|temple|chapel|inn|tavern"  # most tilesets have one, and in the others a house with a sign is it. It was an altar between the trees
 OTHERS = re.compile(r"\b(?:wells?|fountains?|gardens?|fields?|graveyards?|camps?)\b(?!['’])", re.I)  # where nobody knows a thing of that name, it can still be a part of the ground
 # words for the ground: what the terrains and the crossings of a tileset are called then
 GROUND = {r"rivers?|streams?|brooks?|creeks?": "stream|river|water", r"lakes?|ponds?|seas?|oceans?|water|bays?|shores?|coast|beach": "water|sea|lake|sand|beach", r"quays?|piers?|docks?|jett(?:y|ies)|whar(?:f|ves)": "dock|pier|quay|wharf",
@@ -105,12 +109,17 @@ def settles(wish, some):
     for one in some:
         trade = furniture.one_of(one.words.lower().split()[-1]) if one.kind == "room" and one.many == 1 and one.words.split() else ""
         if trade and one.place in towns and re.fullmatch(SIGNED, trade) and "sign" not in one.how:
-            sign = f'make_thing(what="a shop sign", name="{trade.title()}", area="AREA", next_to="house")'
-            one = one._replace(how=", then ".join(['place(area="AREA", things=[{"kind": "building", "what": "house"}])', sign, *([one.how] if one.how.startswith("furnish(") else [])]))
+            one = one._replace(how=", then ".join([with_a_sign(trade), *([one.how] if one.how.startswith("furnish(") else [])]))
+        elif trade == "smithy" and one.place in towns and one.how.startswith("furnish("):  # all over the green its racks stood 80 m from its forge
+            one = one._replace(how=f'{with_a_sign(trade)}, then furnish(area="AREA", what="{AT_THE_SMITHY}")')
         elif trade and one.place in towns and one.how.startswith("furnish(") and trade != "cave" and HOUSES.fullmatch(trade) and not hamlet.NO_HOUSE.search(trade) and any(same.search(trade) for same in hamlet.SAME):  # in a village a barn is a building, and no yard with hay
-            one = one._replace(how=place_one(trade) + f"\n{one.how}")
+            one = one._replace(how=place_one(trade) + f"\n{with_a_sign(trade) if re.fullmatch(ELSE_SIGNED, trade) else one.how}")
         out.append(one)
     return out
+
+
+def with_a_sign(trade):
+    return f'{place_one("house")}, then make_thing(what="a shop sign", name="{trade.title()}", area="AREA", next_to="house")'
 
 
 def place_one(what):
@@ -119,7 +128,7 @@ def place_one(what):
 
 def signs(trade, files, areas):
     """How many signs outside say that this is a warehouse"""
-    return sum(creatures.called(one).lower() == trade for area in areas for one in demands.opened(files[f"{area}.git"]).get("Placeable List", ())) if re.fullmatch(SIGNED, trade) else 0
+    return sum(creatures.called(one).lower() == trade for area in areas for one in demands.opened(files[f"{area}.git"]).get("Placeable List", ())) if re.fullmatch(rf"smithy|{SIGNED}|{ELSE_SIGNED}", trade) else 0
 
 
 def plan_of(files):
@@ -181,6 +190,8 @@ def checks(demand, files, areas):
             have = max(have, sum(any(re.search(r"tent|bed ?roll|log", other) and math.dist(at, there) < 12 for there, other in its) for at, name in its if re.search(r"camp ?fire|campfr|bonfire", name)))
         if furniture.one_of(hit[0].lower()) in ("shop", "store"):  # who sells at a market stall keeps a shop, and no building says so
             have = max(have, sum(len(demands.opened(files[f"{area}.git"]).get("StoreList", ())) for area in areas if f"{area}.git" in files))
+        if furniture.one_of(hit[0].lower()) == "smithy":  # the smith works under the sky, at a forge
+            have = max(have, sum(re.search(r"\bforge\b", f"{creatures.called(one)} {furniture.ROLE_OF.get(str(one.get('TemplateResRef', '')).lower(), '')}", re.I) is not None for area in outside for one in demands.opened(files[f"{area}.git"]).get("Placeable List", ())))
         if demand.many == 0:
             return (WRONG, f"{have} still there") if have else (THERE, "")
         return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many} stand there")

@@ -924,6 +924,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **The doorstep was taken for the foot of the house.** In a painted front it reaches a few dots below the walls, so the whole house became as wide as the step. The foot is the lowest row that is
+  nearly as wide as the walls.
 - **The white between two beams looked like a door.** A door is of one color, darker than most of its wall, and near the middle: all three count, and the difference to the wall beside it alone isn't
   enough.
 - **A painted house casts a shadow, and its walls are upright.** What sticks out beside them near the ground is cut away. Before that the shadow became a floor of the house, and the picture was
@@ -2521,6 +2523,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **"In the shadows" is no monster.** The game has a creature called Shadow, and two of them came to the bandits who lurk there. A word that is a creature and a place as well needs a look at what
+  stands before it.
 - **Somebody took the crown, and it still lay there** (`au_ambush.nss`, `stolen.py`): the thief gets an item of that name now, and the upper half of the thing goes down into its pedestal at a wink,
   for a model of one piece can't lose a part. Read who used it before another script is started: afterwards the game may mean somebody else. `test_the_thief_has_the_crown_and_the_pedestal_is_empty`.
 - **An ambush on an altar or a lever never began** (`waves.a_door`): a placeable has `OnClick` as a door has, so it was taken for one and its script waited for `OnOpen`, which the game never calls for
@@ -3094,6 +3098,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **The plan puts words of its own before those of the user.** *"A large clearing"* stood before the list, and whoever looked for the village in the first parts of it found none. Take away what the
+  plan added before you count parts.
+- **A castle fits nowhere once the houses stand.** It needs the most room of all, so it is placed first, on the hill, and the houses take what is left.
+- **The land that is only named in passing was lost.** *"By the sea"*, *"through a swamp"* and *"with mountains behind it"* were heard, and nothing was built for them. `LAND_NEEDS` in `rooms/sites.py`
+  says which ground each land needs, and a new land gets its row there.
+- **"A village with an inn" was one inn in a meadow.** As soon as a place had something, its own word was left out of the call, and the engine builds houses only for the word *village*. What a place
+  is called stays in `rooms`, whatever else it has.
 - **Four statues stood in a heap in the middle of the temple** (`jobs.spots_for`): several figures go along the walls now if nobody says where, like shelves and torches. The blueprint's name is cut at
   "of" before it is looked at, so "Suit of Armor" is only "Suit" there.
 - **A village has a street only if somebody lays it.** The rural tileset puts houses on grass, and "a street" in the words of `new_area` turns the village into a city. `sites.in_passing` adds `a

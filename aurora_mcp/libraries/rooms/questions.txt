@@ -22,3 +22,5 @@ guide rooms ~ It finds the chimneys of the houses: smoking chimneys; smoke above
 guide rooms ~ The sea lies along one whole side: a beach with palms; a fishing village at the sea; a lighthouse on the coast; an area with the ocean
 lesson rooms ~ The crowd stands in a ring around the juggler: a village fair; a harvest festival with stalls; people who watch a juggler
 guide rooms ~ Its palms and its pool are there already: an oasis in the desert; where a caravan rests; palm trees around a pool
+guide rooms ~ The castle takes the hill: castle above a village; village below a castle; town under a fortress; castle in winter
+guide rooms ~ where the tileset knows no swamp: marsh with ponds; boggy forest; path through a swamp; foggy bog

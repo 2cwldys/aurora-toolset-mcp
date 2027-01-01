@@ -55,7 +55,7 @@ class Sites(unittest.TestCase):
         self.assertEqual([at(wish.index(word)) for word in ("A smith", "an old witch")], ["Smithy", "Hut"])
         for wish in ("A village. In the hut by the pond lives an old witch.", "A village. An old witch lives in the hut by the pond."):  # and the pond is a part of the village
             self.assertEqual(sites.belongs(wish, sites.sites(wish, []))(wish.lower().index("an old witch")), "Hut", wish)
-            self.assertEqual(self.calls(wish)["Village"]["rooms"], "a hut, a pond", wish)
+            self.assertEqual(self.calls(wish)["Village"]["rooms"], "a village, a hut, a pond", wish)
 
     @mock.patch.object(palette, "rows", lambda *_: [])
     def test_the_gate_of_a_town_is_made(self):
@@ -67,9 +67,9 @@ class Sites(unittest.TestCase):
     @mock.patch.object(palette, "rows", lambda *_: [])
     def test_the_ground_that_is_only_named_in_passing_is_made(self):
         """"Two wolves wait by the path" of a village without one: nobody laid it, so they stood anywhere, and nobody could check it. "A village by the river" had no river"""
-        for wish, rooms in (("A village. A hut stands by the pond. Two wolves wait by the path.", "a village, a pond, a path"), ("A village by the river. A boatman sleeps at the river.", "a village, a river"), ("A forest. Two wolves drink at the stream.", "a forest, a stream"),
-                            ("A village with a pond. A heron stands by the pond.", "a pond"), ("A harbor. A cat sits at the water by the lake.", "a harbor"), ("A village. A beggar tells of a ghost by the lake.", "a village"), ("A village. A man sits by the road sign.", "a village"),
-                            ("A village with an inn. A cook works in the inn by the river.", "an inn, a river")):
+        for wish, rooms in (("A village. A hut stands by the pond. Two wolves wait by the path.", "a village, a hut, a pond, a path"), ("A village by the river. A boatman sleeps at the river.", "a village, a river"), ("A forest. Two wolves drink at the stream.", "a forest, a stream"),
+                            ("A village with a pond. A heron stands by the pond.", "a village, a pond"), ("A harbor. A cat sits at the water by the lake.", "a harbor"), ("A village. A beggar tells of a ghost by the lake.", "a village"), ("A village. A man sits by the road sign.", "a village"),
+                            ("A village with an inn. A cook works in the inn by the river.", "a village, an inn, a river")):
             self.assertEqual(self.calls(wish)[sites.sites(wish, [])[0].name]["rooms"], rooms, wish)
         with mock.patch.object(palette, "rows", lambda *_: []):
             some = demands.heard("A village. A hut stands by the pond. Two wolves wait by the path.")
@@ -124,12 +124,35 @@ class Sites(unittest.TestCase):
         self.assertEqual(sides, [("On the left", "a chamber"), ("on the right", "A kitchen")])
         self.assertEqual([one.words for one in demands.heard("A village. On the left is a tavern.") if one.kind == "looks"], [])  # on the left of whom?
 
+    def test_a_village_has_its_houses_whatever_else_is_named(self):
+        """"A village with an inn" was nine clearings with one inn in them, and "a village with a pond" had no house at all"""
+        for wish, name, rooms in (("A village with an inn.", "Village", "a village, an inn"), ("The village of Oakrest with an inn.", "Oakrest", "a village, an inn"), ("A town with a temple.", "Town", "a town, a temple"), ("A small village with two houses.", "Small Village", "a small village, two houses"),
+                                  ("A village at the foot of a hill.", "Village", "a hill, a village at its foot"), ("A fishing village by the sea with a lighthouse.", "Fishing Village", "a fishing village, a lighthouse, a coast"), ("The village Lower Marsh with an inn.", "Lower Marsh", "a village, an inn"),
+                                  ("A forest with a hut.", "Forest", "a hut, a forest")):
+            self.assertEqual({at: one["rooms"] for at, one in self.calls(wish).items()}, {name: rooms}, wish)
+
+    def test_the_castle_over_a_village_is_one_land_with_it(self):
+        """The village was sought in the halls of the castle"""
+        for wish, tiles in (("A castle looms over a village.", "trm02"), ("A village at the foot of a castle.", "trm02"), ("A castle on a hill with a village below it.", "trm02"), ("A castle on a hill in winter with a village below it.", "trs02")):
+            self.assertEqual({at: (one["rooms"], one["tileset"]) for at, one in self.calls(wish).items()}, {"Village": ("a castle on a hill, a village", tiles)}, wish)
+        self.assertEqual(self.calls("A castle on a hill, a village, a smithy.")["Village"]["rooms"], "a castle on a hill, a village, a smithy")
+        made = self.calls("A castle with a courtyard. In the courtyard stands a well.")
+        self.assertEqual((list(made), made["Castle Courtyard"]["rooms"]), (["Castle Courtyard", "Castle"], "a well, a house"))
+
+    def test_what_a_way_leads_through_is_its_land(self):
+        """"A path winds through a swamp" was a path in a meadow with a wind in the air, and the hut beside it was a stand"""
+        for wish, name, rooms in (("A path winds through a swamp. A hut stands beside the path.", "Swamp Path", "a path, a hut, a swamp"), ("A trail leads through the mountains. Three bandits wait there.", "Mountain Trail", "a trail, mountains"),
+                                  ("A road through the forest.", "Forest Road", "a road, a forest"), ("A village with mountains behind it.", "Village", "a village, mountains")):
+            self.assertEqual({at: one["rooms"] for at, one in self.calls(wish).items()}, {name: rooms}, wish)
+        self.assertFalse([one.words for one in demands.heard("A path winds through a swamp.") if one.kind == "mood"])
+
     def test_in_which_land_a_place_lies(self):
         """"At the edge of the desert" chose the tileset, and then it was told as something that nobody can check"""
         lands = lambda wish: [(one.words, one.place) for one in demands.heard(wish) if one.kind == "land"]
         self.assertEqual(lands("A caravan stop at the edge of the desert. A well stands there."), [("at the edge of the desert", "Caravan Stop")])
         self.assertEqual(lands("A camp in the deep forest."), [("in the deep forest", "Camp")])
-        for wish in ("A village at the edge of a swamp.", "A village by a lake.", "A forest with a hut.", "An inn. A guard tells of a camp in the desert."):  # of a swamp no tileset tells anything, and the lake was heard already
+        self.assertEqual(lands("A village at the edge of a swamp."), [("at the edge of a swamp", "Village")])
+        for wish in ("A village by a lake.", "A forest with a hut.", "An inn. A guard tells of a camp in the desert."):  # the lake was heard already
             self.assertEqual(lands(wish), [], wish)
         ground = lambda *names, title="Rural", interior=False: mock.patch.object(plans, "Plan", lambda *_: SimpleNamespace(
             tileset=lambda _: SimpleNamespace(own_title=title, name="X01", interior=interior), land=lambda _: SimpleNamespace(corner={n: (name, 0) for n, name in enumerate(names)}, edge={}, set=None)))
@@ -154,7 +177,7 @@ class Sites(unittest.TestCase):
     def test_outside_in_the_market_square_is_a_place(self):
         """The crier stood in a town that had no square, for only "Outside" was heard. And a square in front of the house became a room in it"""
         rooms = lambda wish: {name: one["rooms"] for name, one in self.calls(wish).items()}
-        self.assertEqual(rooms("A courtroom in a rich town. A judge sits there. Outside, in the market square, a crier calls out the news."), {"Rich Town": "a market square, a house", "Courtroom": "a courtroom"})
+        self.assertEqual(rooms("A courtroom in a rich town. A judge sits there. Outside, in the market square, a crier calls out the news."), {"Rich Town": "a rich town, a market square, a house", "Courtroom": "a courtroom"})
         wish = "A courtroom. A judge sits there. In front of the courthouse lies the market square, where a crier calls out the news."
         self.assertEqual(rooms(wish), {"Market Square": "a market square, a house", "Courtroom": "a courtroom"})
         self.assertEqual(self.places(wish) | {}, {"A judge": "Courtroom", "a crier": "Market Square"})
@@ -200,7 +223,7 @@ class Sites(unittest.TestCase):
         wish = ("A harbor village on a rainy night, with a tavern called The Salt Lantern. Under the tavern there is a cellar with four barrels and three smugglers in black. An old sailor stands behind the bar. "
                 "Outside a beggar sleeps.")
         made = self.calls(wish)
-        self.assertEqual({name: (one.get("inside_of"), one.get("rooms")) for name, one in made.items()}, {"Harbor Village": (None, "a tavern"), "The Salt Lantern": ("Harbor Village > tavern", "a tavern, an exit, stairs down"),
+        self.assertEqual({name: (one.get("inside_of"), one.get("rooms")) for name, one in made.items()}, {"Harbor Village": (None, "a harbor village, a tavern"), "The Salt Lantern": ("Harbor Village > tavern", "a tavern, an exit, stairs down"),
                                                                                                           "Cellar": ("The Salt Lantern > Stairs Down", "a storage room")})
         there = {one.words: one.place for one in demands.heard(wish) if one.kind in ("person", "thing", "room")}
         self.assertEqual({there[words] for words in ("four barrels", "three smugglers")}, {"Cellar"})
@@ -237,7 +260,7 @@ class Sites(unittest.TestCase):
     @mock.patch.object(palette, "rows", lambda *_: [])
     def test_a_festival_is_held_on_the_green(self):
         """ "Winter festival on the village green" was an area with the name Winter, and a harvest fair none at all"""
-        for wish, name, rooms in (("Winter festival on the village green. A well stands there.", "Winter Festival", "a well"), ("A harvest fair on the market square. Six stalls stand there.", "Harvest Fair", "a market square"),
+        for wish, name, rooms in (("Winter festival on the village green. A well stands there.", "Winter Festival", "the village green with market stalls, a well"), ("A harvest fair on the market square. Six stalls stand there.", "Harvest Fair", "a market square"),
                                   ("A harvest festival on the village green of Applewick. A fiddler plays.", "Applewick", "a village green"), ("The spring wedding in a small meadow. A priest waits.", "Spring Wedding", "a small meadow")):
             made = self.calls(wish)
             self.assertEqual({at: one["rooms"].lower() for at, one in made.items()}, {name: rooms}, wish)
@@ -372,7 +395,7 @@ class Sites(unittest.TestCase):
     def test_the_side_of_the_land_is_in_the_call(self):
         """"A village with water along the south" asked new_area for water, and it lay anywhere"""
         wish = "A village with water along the south and two houses. In the north lies a forest. In the forest a hermit sleeps."
-        self.assertEqual({name: one.get("rooms") for name, one in self.calls(wish).items()}, {"Village": "water along the south, two houses, a forest in the north"})
+        self.assertEqual({name: one.get("rooms") for name, one in self.calls(wish).items()}, {"Village": "a village, water along the south, two houses, a forest in the north"})
         self.assertEqual([one.words for one in demands.heard(wish) if not one.kind], [])  # "in the forest" says where he is, and nothing that is missing
 
     def test_what_is_outside_of_a_house_is_under_the_open_sky(self):

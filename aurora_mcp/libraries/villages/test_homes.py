@@ -143,6 +143,17 @@ class Homes(unittest.TestCase):
         with mock.patch.object(homes.creatures, "called", lambda one: "Warehouse"), mock.patch.object(homes.demands, "opened", lambda _: {"Placeable List": [{}]}):
             self.assertEqual(self.states("a warehouse"), [(THERE, "")])
 
+    def test_a_church_where_no_tileset_has_one_is_a_house_with_a_sign(self):
+        """Below a castle in the mountains no church is known, so there was an altar between the trees, and then it was told as missing"""
+        village, church = demands.Demand("a village", "area", place="Village"), demands.Demand("a church", "room", place="Village", how='furnish(area="AREA", what="a church")')
+        self.assertRegex(homes.settles("", [village, church])[1].how, r'^place\(.*"what": "church".*\nplace\(.*"what": "house".*, then make_thing\(what="a shop sign", name="Church"')
+        smithy = church._replace(words="a smithy", how='furnish(area="AREA", what="a smithy")')
+        self.assertRegex(homes.settles("", [village, smithy])[1].how, r'^place\(.*"what": "house".*name="Smithy".*, then furnish\(area="AREA", what="a forge next to Smithy, an anvil')
+        barn = church._replace(words="a barn", how='furnish(area="AREA", what="a barn")')
+        self.assertRegex(homes.settles("", [village, barn])[1].how, r'^place\(.*"what": "barn".*\nfurnish\(')
+        with mock.patch.object(homes.creatures, "called", lambda one: one["is"]), mock.patch.object(homes.demands, "opened", lambda _: {"Placeable List": [{"is": "Church"}, {"is": "Forge"}]}), mock.patch.object(homes.demands, "meant", lambda *_: []):
+            self.assertEqual((self.states("a church"), self.states("a smithy"), self.states("two churches")[0][0]), ([(THERE, "")], [(THERE, "")], MISSING))
+
     def test_who_sells_has_a_shop(self):
         """A merchant at a stall sold, and the review said that no shop stands there: it looked for a house called shop"""
         root, kind = load_gff(self.plan.drv.check.files()[f"{self.area}.git"])

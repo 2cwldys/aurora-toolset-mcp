@@ -43,6 +43,12 @@ class Asked(unittest.TestCase):
             with self.subTest(wish), mock.patch.object(asked, "rows", lambda: ()):
                 self.assertEqual([(one.words, re.search('who="([^"]*)"', one.how)[1]) for one in demands.heard(wish) if one.kind == "person"], [(who, line)])
 
+    def test_who_lurks_in_the_shadows_is_no_shadow(self):
+        """Two monsters called Shadow came to three bandits"""
+        for wish, gone in (("Three bandits lurk in the shadows", True), ("A thief steps out of the deep shadow", True), ("A ghost and the shadows", False), ("In the crypt waits a shadow", False)):
+            what = re.search(r"(?:the |a )?(?:deep )?shadows?$", wish)[0]
+            self.assertEqual(asked.is_gone(wish, len(wish) - len(what), what), gone, wish)
+
     def test_the_place_of_the_next_one_is_not_his(self):
         """"A guard waits, and by the well an old man sleeps": the well was the guard's, too"""
         with mock.patch.object(asked, "rows", lambda: ()):

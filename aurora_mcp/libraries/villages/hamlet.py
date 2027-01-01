@@ -13,8 +13,9 @@ import tilesense
 from land import turned
 
 # words for the same kind of building. The first tilesets that know none of them simply have none
+# "churches" was no word for anything
 SAME = [re.compile(rf"\b(?:{words})s?\b", re.I) for words in (
-    "house|cottage|home|hut|cabin|hovel|dwelling|shack|lodge|farmhouse", "well", "inn|tavern|pub|alehouse", "temple|church|chapel|shrine", "barn|stable|granary", "watchtower|guard tower|lighthouse|light tower|tower", "windmill|mill",
+    "house|cottage|home|hut|cabin|hovel|dwelling|shack|lodge|farmhouse", "well", "inn|tavern|pub|alehouse", "temple|church(?:e(?=s))?|chapel|shrine", "barn|stable|granary", "watchtower|guard tower|lighthouse|light tower|tower", "windmill|mill",
     "farm|farmstead", "market|market stall|stall|bazaar", "field|crop", "garden", "grave|graveyard|cemetery", "barracks|garrison", "mausoleum|crypt|tomb", "camp|campsite|encampment", "ship|boat", "fountain", "wagon|cart|caravan",
     "bridge|footbridge", "sewer entrance|manhole|sewer grate|sewer hole", "cave|cavern|grotto", "city gate|castle gate|gate", "manor house|manor|mansion|villa", "castle(?! wall| crosser| gate)")]
 PIERS = re.compile(r"\b(?:piers?|jett(?:y|ies)|docks?|whar(?:f|fs|ves)|quays?)\b", re.I)
@@ -36,6 +37,7 @@ LARGEST = 8  # of one kind, from one word
 SETTLED = re.compile(r"\b(village|hamlet|settlement|town)s?(?: (?:square|green|market|center|centre|place))*$")
 MANY = {"hamlet": 3, "village": 4, "settlement": 4, "town": 6}
 NO_HOUSE = re.compile(r"\b(?:wells?|fountains?|fields?|crops?|gardens?|graves?|graveyards?|cemeter(?:y|ies)|camps?|campsites?|encampments?|ships?|boats?|wagons?|carts?|caravans?|(?:foot)?bridges?|markets?|(?:market )?stalls?|bazaars?)$")
+FOLK = re.compile(r"\b(halfling|el(?=[fv])|dwar(?=[fv])|goblin|orc)")
 
 
 def kin(land, what):
@@ -49,6 +51,7 @@ def kin(land, what):
         those = [one for one in kin(land, "house") if not SMALL.search(one["path"][-1])]
         return [one for one in those if size(one) == max(map(size, those))]
     those = [one for one in land.set.entries if kind and kind.search(one["path"][-1]) and all(word in said for word in UNLIKE.findall(one["path"][-1].lower()))]
+    those = [one for one in those if FOLK.findall(one["path"][-1].lower()) == FOLK.findall(said)] or those  # a mound with a round door was the church of a village
     own = [one for one in those if furniture.one_of(said.split()[-1]) in one["path"][-1].lower()] if said.split() else []
     return sorted(own or those, key=lambda entry: (any(poor in entry["path"][-1].lower() and poor not in said for poor in ("slum", "shrine")), size(entry)))
 
@@ -83,12 +86,19 @@ def named(land, words):
     return sorted([*{one[0]: one for one in reversed(out)}.values()][::-1], key=lambda one: -one[2])
 
 
+KEEP = re.compile(r"\bcastles?\b(?! (?:walls?|gates?|crosser))", re.I)
+
+
+COUNTED = re.compile(r"\b(?:house|home|cottage)s?$")  # "a village with a house" has one. "A hut stands by the pond" is not all of the village
+
+
 def homes_of(land, words, those):
     """How many houses a village needs of which nobody says a word, 0 if it is none, has some or shall have none. those: the buildings that the words name, see named"""
-    low = " ".join(words.lower().split())
-    parts = re.split(r"[,;.:]|\b(?:with|by|in|on|at|of|along|around|and)\b", re.sub(r"\b(?:near|beside|next to|behind|between|to|from|outside|before|above|below|past)\b[^,;.]*", " ", low))[:2]  # "Millbrook, a village"
+    low = re.sub(r"^(?:an? )?(?:[a-z]+ )?clearings?, ", "", " ".join(words.lower().split()))  # the plan of the ground puts that before the words of a small list
+    parts = re.split(r"[,;.:]|\b(?:with|by|in|on|at|of|along|around|and)\b", re.sub(r"\b(?:near|beside|next to|behind|between|to|from|outside|before|above|below|past)\b[^,;.]*", " ", low))  # "Millbrook, a village"
+    parts = parts[:3 if KEEP.search(parts[0]) and HILL.search(low) else 2]  # "a castle on a hill, a village": of the village nobody built a house
     part, hit = next(((part, hit) for part in parts if (hit := SETTLED.search(part.strip()))), ("", None))
-    if not hit or any(SAME[0].search(what) for what, *_ in those) or re.search(r"\b(?:no|without(?: any)?) (?:houses?|homes?|buildings?)\b", low) or not kin(land, "house") or any(name == "building" for name, _ in land.corner.values()):
+    if not hit or any(many > 1 or COUNTED.search(what) for what, many, _ in those if SAME[0].search(what)) or re.search(r"\b(?:no|without(?: any)?) (?:houses?|homes?|buildings?)\b", low) or not kin(land, "house") or any(name == "building" for name, _ in land.corner.values()):
         return 0
     return max(2, (3 if re.search(r"\b(?:small|tiny|little)\b", part) else MANY[hit[1]]) - sum(many for what, many, _ in those if not NO_HOUSE.search(what)))
 
@@ -471,8 +481,9 @@ def built(plan, area, words):
             left.remove(name)
     todo = [{"kind": "building", "what": what} | ({"next_to": near} if near and what != near else {}) for what, many, _ in those for _ in range(many - stand[what])]
     out, way = [], None
-    upon = None if homes or not todo else next((thing for thing in todo if not NO_HOUSE.search(thing["what"])), todo[0])  # of a church with a graveyard the church stands on the hill
-    for thing in sorted(todo, key=lambda thing: bool(GATE.search(thing["what"]))):
+    crown = next((thing for thing in todo if KEEP.search(thing["what"])), None) if HILL.search(words) else None  # the hill is the castle's, and the houses take what is left. They were first, and it fitted nowhere
+    upon = crown if crown else None if homes or not todo else next((thing for thing in todo if not NO_HOUSE.search(thing["what"])), todo[0])  # of a church with a graveyard the church stands on the hill
+    for thing in sorted(todo, key=lambda thing: (thing is not crown, bool(GATE.search(thing["what"])))):
         told = []
         if begin and GATE.search(thing["what"]):
             way = road(plan, area) if ROAD.search(words) and way is None else way

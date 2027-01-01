@@ -104,6 +104,28 @@ class Roofs(unittest.TestCase):
         self.assertTrue(behind)
         self.assertLess(max(s[2] for s in behind), (560 - 220) * seen.mask.height / 600 * size)  # its ridge stays below the eaves of the tower
 
+    def test_a_doorstep_is_not_the_foot_of_the_house(self):
+        """The step reached a few dots below the walls, and then the whole house was as wide as the step"""
+        plain, step = front(LONG), front(LONG, ("#8a8070", [(255, 540), (345, 540), (345, 552), (255, 552)]))
+        wide = lambda page: (lambda box: box[1][0] - box[0][0])(glb.box(housed.house(page, "")[0]))
+        self.assertAlmostEqual(wide(step), wide(plain), delta=0.35)
+        self.built(step, roof="long")
+
+    def test_a_chimney_with_a_cap_is_one(self):
+        """Its pointed pot grows from dot to dot, and so it was no chimney but the top of the house"""
+        page = front(LONG, (STONE, [(376, 170), (376, 108), (416, 108), (416, 170)]), ("#5a5a5a", [(376, 110), (394, 76), (398, 76), (416, 110)]))
+        self.built(page, roof="long", above=1)
+
+    def test_the_bell_tower_on_a_gable_has_its_own_roof(self):
+        """The little tower of a chapel and its roof were one slope, as high and thin as a tent"""
+        page = front([(120, 320), (262, 215), (338, 215), (480, 320)], (WALL, [(262, 222), (262, 120), (338, 120), (338, 222)]), (ROOF, [(252, 122), (300, 60), (348, 122)]), walls=(150, 320, 450, 540))
+        self.assertGreater(housed.look(page).turret, 0)
+        parts, _, _ = self.built(page, roof="gable")
+        top = glb.box(parts)[1][2]
+        back = max(spot[1] for part in parts for spot in part.spots if spot[2] > top * 0.9)
+        self.assertLess(back, 0)  # it stands over the door, and doesn't go along the whole ridge
+        self.assertEqual([housed.look(front(roof)).turret for roof in (POINTED, LONG)], [0, 0])
+
     def test_a_wide_house_takes_two_tiles_and_its_door_keeps_its_size(self):
         inn = front([(20, 380), (20, 300), (580, 300), (580, 380)], walls=(40, 380, 560, 500), door=(285, 440, 315, 500))
         parts, seen, size = housed.house(inn)

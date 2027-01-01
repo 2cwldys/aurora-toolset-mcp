@@ -120,8 +120,13 @@ PREY = re.compile(rf"(?<!\ba )(?<!\bthe )(?<!\ban )(?<!\bhis )(?<!\bher )(?<!\bt
                   rf"(?:(?!(?:with|and|to|from|in|at|on|by|near|beside)\b)[\w-]+\s+){{0,4}}$", re.I)
 
 
+SHADE, IN_THE = re.compile(r"\bshadows?$", re.I), re.compile(r"\b(?:in|into|from|out of|through|behind|among|within|between)\s+(?:the\s+|an?\s+|its\s+|his\s+|her\s+|their\s+)?(?:[a-z]+\s+)?shadows?$", re.I)
+
+
 def is_gone(wish, start, what):
     """Whether an animal is what somebody took, ate or lost: "the wolf that takes a lamb every night" has a wolf in it. "A lost lamb" is there, and waits to be found"""
+    if SHADE.search(what):
+        return bool(IN_THE.search(wish[max(0, start - 40):start + len(what)]))  # "three bandits lurk in the shadows" put two monsters called Shadow beside them
     return bool(BEAST.search(what) and PREY.search(wish[max(0, start - 60):start]))
 
 
