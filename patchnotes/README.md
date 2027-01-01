@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 732 | 2027-01-01 | [Rivers, lakes and lava in your own tileset](0732-rivers-lakes-and-lava-in-your-own-tileset.md) |
 | 731 | 2027-01-01 | [A whole tileset from one sentence](0731-a-whole-tileset-from-one-sentence.md) |
 | 730 | 2027-01-01 | [Sieges with a gate, battering rams and catapults](0730-sieges-with-a-gate-battering-rams-and-catapults.md) |
 | 729 | 2027-01-01 | [Players found their own towns](0729-players-found-their-own-towns.md) |
