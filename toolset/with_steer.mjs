@@ -20,6 +20,7 @@ drive(async ({ call, run, shot }) => {
   };
   const key = (type, code, letter, more = {}) => call('Input.dispatchKeyEvent', { type, code, key: letter, ...more });
   const middle = (all) => [0, 1].map((n) => all.reduce((sum, one) => sum + one[n], 0) / all.length);
+  const tall = (all) => Math.max(...all.map(([, y]) => y)) - Math.min(...all.map(([, y]) => y));
   const wide = (all) => Math.max(...all.map(([x]) => x)) - Math.min(...all.map(([x]) => x));
   const held = async (code, letter, more) => {
     const before = await signs();
@@ -33,7 +34,7 @@ drive(async ({ call, run, shot }) => {
     const both = before.flatMap((one, n) => (one && after[n] ? [[one, after[n]]] : [])), [was, is] = [0, 1].map((n) => both.map((pair) => pair[n]));
     if (!both.length) (out.lost ??= []).push([letter, before, after, await run("const { clientWidth, clientHeight, pictures } = $('view'); return [clientWidth, clientHeight, pictures, $('read').hidden, $('signs').innerHTML.slice(0, 600), { ...document.documentElement.dataset }]")]);
     const [from, to] = [middle(was), middle(is)];
-    return [Math.round(to[0] - from[0]), Math.round(to[1] - from[1]), Number((wide(is) / wide(was)).toFixed(2))];
+    return [Math.round(to[0] - from[0]), Math.round(to[1] - from[1]), Number((wide(is) / wide(was)).toFixed(2)), Number((tall(is) / tall(was)).toFixed(2))];
   };
   await run("$('view').focus()");
   for (const [code, letter] of [['KeyW', 'w'], ['KeyS', 's'], ['KeyD', 'd'], ['KeyA', 'a'], ['ArrowRight', 'ArrowRight'], ['ArrowLeft', 'ArrowLeft'], ['Slash', '-'], ['BracketRight', '+'], ['PageUp', 'PageUp'], ['PageDown', 'PageDown'], ['KeyE', 'e'], ['KeyQ', 'q']]) out[letter] = await held(code, letter);
