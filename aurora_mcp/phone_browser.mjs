@@ -137,9 +137,9 @@ async function once(work, turn, seconds) {
   }
 }
 
-/** The browser's own folder, as soon as nobody holds a file of it: its helpers end a moment after it. Whoever removes the folder around it then finds it gone */
+/** The browser's own folder, as soon as nobody holds a file of it: its helpers end a moment after it. On a crowded computer that took longer than five seconds. Whoever removes the folder around it then finds it gone */
 async function cleared(own) {
-  for (let n = 0; n < 50; n += 1) {
+  for (let n = 0; n < 300; n += 1) {
     try { rmSync(own, { recursive: true, force: true }); return; } catch { await sleep(100); }
   }
 }

@@ -44,6 +44,11 @@ drive(async ({ call, run, until, shot, go, type }) => {
       const mouse = window.matchMedia.bind(window); window.matchMedia = (what) => (what === '(any-pointer: fine)' ? { matches: !navigator.maxTouchPoints } : mouse(what)); }` }); // a computer of GitHub has no mouse
   await ready();
   const out = {};
+  if (kind === 'window') { // a command that a hint names is a button, which puts it into the line
+    out.command = await run(`const all = [...document.querySelectorAll('.command')]; all[0].click();
+      const got = [all.map((one) => one.textContent), $('words').value, document.activeElement.id]; $('words').value = ''; $('words').oninput(); return got`);
+    await shot('speak_window_command');
+  }
 
   const card = () => run(`const at = document.querySelector('.speakoffer').getBoundingClientRect();
     return { words: [...document.querySelectorAll('.speakoffer :is(h3, p, button)')].map((one) => one.textContent), seen: at.left >= 0 && at.top >= 0 && at.right <= innerWidth && at.bottom <= innerHeight }`);

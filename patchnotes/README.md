@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 728 | 2027-01-01 | [The local agent mends its own tools](0728-the-local-agent-mends-its-own-tools.md) |
+| 727 | 2026-12-31 | [After an unpack, every changed file is named](0727-after-an-unpack-every-changed-file-is-named.md) |
 | 726 | 2026-12-31 | [Never is not often, and a fox is no furniture](0726-never-is-not-often-and-a-fox-is-no-furniture.md) |
 | 725 | 2026-12-31 | [Your agent as Dungeon Master, while you play](0725-your-agent-as-dungeon-master-while-you-play.md) |
 | 724 | 2026-12-31 | [A cease-fire and war chests for a war over territories](0724-a-cease-fire-and-war-chests-for-a-war-over-territo.md) |

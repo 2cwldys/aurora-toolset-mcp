@@ -557,6 +557,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A file of Python that is changed and run again within the same second can run as it was before:** Python compares the second and the length of the file with those in `__pycache__`, and `[1]` is as
+  long as `[0]`. Whoever changes code and plays it at once sets `PYTHONDONTWRITEBYTECODE=1`, as `local_agent/mending.py` does.
+- **More parts don't divide a single long test:** the harness deals out whole tests, and three of them held all kept results. What takes longer than about 150 s is cut inside, and `PARTS` in
+  `harness.py` has one part for each.
 - **A test that waits in vain once must not give the second try the same short time.** A browser that never came got three seconds, and so did the one after it that did come: green for weeks, red once
   while four other jobs ran here. Short for what never comes, long for what does: it is quicker and doesn't hang on how busy the computer is
   (`test_an_unseen_browser_that_never_came_is_started_again`).
@@ -1408,6 +1412,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   before the war now, and `hears` takes them with it.
 - **A wish with a war whose second sentence is "Captain Rolf is the herald" left that sentence over** (`systems/warheard.py`): the sentences that go on about a war were known by one word before "is
   the herald", so "Rolf is the herald" belonged to it and a name of two words did not. Up to three words count now.
+- **"Why doesn't the guard walk?" is about a guard who is there:** what follows "doesn't" isn't always what nobody wants. In a question the one it is about comes after it, so *why* before it, or *the*
+  and *my* behind it, leave the sentence whole.
 - **One word takes the whole wish** (`libraries/seafaring/seaheard.py: SURE`): "a ferry landing" and a rope that runs "across the water" were a wish for a ferry between two ports. Where nobody is
   taken anywhere, there is only a landing.
 - **A prison cart makes a prison, a forge makes no place, a market under the city makes a city** (`demands.py: NAMES_A_THING`, `rooms.py: KINDS`, `sites.py: BELOW`): the word for a place counts only
@@ -3722,6 +3728,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   Whoever moves or deletes the stage by hand leaves them up in the air: `living.in_the_air` names them in the review of the area. Test: `test_who_stands_in_the_air_is_named_once_the_stage_is_gone`.
 
 ## Local models and other clients
+- **A 9B that reads a part of a long function gives the whole part back,** though it is told to give only the lines that change (`local_agent/mending.py: compared`): what it changed is found by
+  comparing, and what it left out stays. - **The example in a question came back as the answer** (`mending.py: chosen`): "such as: 4, 17, 2" was answered with 4, 17, 2. A question to a small model has
+  no example that could be an answer. - **Out of forty functions a small model picked by their names, and wrong** (`mending.py: PLAYS`): now it also reads what each got, gave and set in this very
+  call. "set female=False" tells where a woman became a man.
 - **Both models fit on the graphics card by the numbers, and the painter crawled until the driver cut it off** ("device lost", `aurora_mcp/graphics.py: SPARE`): 16 GB, 9.4 of them used, 5.2 needed,
   1.4 left over. But Windows gives all programs together only about 13.8 of 16 GB, and what is above that is moved to and fro: 92 seconds instead of 17 for a large picture, 26 instead of 13 for a
   small one with 2.4 GB left over. So 3 GB have to be left over, and what fails or crawls beside another one is done once more alone and remembered (`crowded` in notes.json). Whoever counts memory
@@ -3826,6 +3836,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **`python -` without a script on its input never ends in some shells,** and uses a whole core of the processor for days. Give it a file or a heredoc, and `</dev/null` only to commands that read
+  nothing.
 - **While the agent waited for a word of the players, every other tool waited too** (`library.py: lead_server`): one lock holds all tools, so that no two of them write into the module at once, and a call that
   only listens for 40 seconds held it. A tool that waits for the world outside is hung up with `beside=True`, and takes the lock for nothing but what it reads of the module. Test:
   `test_dmlive.Led.test_others_go_on_while_the_agent_listens`. Such a tool asks for the stop key itself at each step, or it goes on after it: what it had ordered and nobody had begun is taken back. Test:
@@ -3834,6 +3846,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `-publicserver 0` it still asks the master server of the game not to list it, so it does reach the internet, and its port is open to the network as far as the firewall lets it. What it took of its switches stands at the top of
   `logs/nwserverLog1.txt`. There "Server Admin Login Enabled: YES" came with a DM password and no admin password, and "DM Login Enabled: NO" stood above it, whether the password came as `-dmpassword` or as `dm-password` in `settings.tml`: don't take
   these two lines for a fault of the password. Its heart beats with no player in it, and the campaign database can be read and written from outside while it runs.
+- **"Stop the fight" held for a moment, then they killed each other** (`au_dm.nss: Calmed`): among real enemies `ClearAllActions` and a neutral reputation aren't enough. Those who stood beside it see an enemy, and a blow that is under way is
+  answered by the script of whoever it hits. Whom the agent brought in changes sides until the next order to attack, it is looked after three times more, and if somebody still fights then, the agent hears of it: "done" is what was seen afterwards.
+  Test: `test_dmlive.Led.test_whoever_fights_stops_and_does_not_begin_again`.
+- **Wilma died, and the agent wasn't told** (`au_dm.nss: Watch`): only the deaths of those it had brought in were looked for. People of the module who fight near a player, against those, or by an order are watched now. Test:
+  `test_people_of_the_module_who_die_are_told_too`.
+- **A copied user folder of the game still works in the old one** (seen with a server): `nwn.ini` in it holds the full path of each folder, `DATABASE` and `MODULES` among them, and the game goes by these, not by `-userdirectory`. Whoever copies such a
+  folder leaves `nwn.ini` out, and the game writes a new one. `gametour.made_ready` makes an empty folder and copies no settings.
+- **"Let three goblins attack Wilma" brought three more, though three stood beside her** (`dmlive.spared`): only the running game knows who stands there and does nothing, so it is asked first, and those are taken if they are enough. An order that
+  depends on how things stand asks the game, not the list of what was ordered. Test: `test_dmlive.Led.test_those_who_stand_there_are_taken_before_others_come`.
 - **"Café" was said as "CafÃ©" on the real server, though the database and all tests showed it right** (`dmlive.in_its_letters`): the game writes one byte for each letter and reads each byte as one, Python writes UTF-8. What goes into a database of the
   game is turned into its letters in the same moment in which the row appears, for it may be taken at once. What is read back is not proof: it was a creature that listens (`SetListenPattern`) whose log showed it. Test:
   `test_dmlive.Led.test_what_is_said_has_the_letters_of_the_game`.

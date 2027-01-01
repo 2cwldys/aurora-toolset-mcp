@@ -39,6 +39,7 @@ import engine
 import graphics
 import held
 import inbox
+import mending
 import oldnames
 import picked
 import popup
@@ -575,6 +576,8 @@ class Agent:
         self.followed = False  # the page in the user's browser was opened
         self.busy, self.asks = False, None  # asks: a question of the toolset that is still open
         self.held = False  # the server itself was stopped, and waits for the user's word
+        self.slip = None  # the last call that failed: (tool, what it was given, what it answered), for /mend
+        self.steps_before = []  # [(tool, what it was given)] of what went well in this talk and built something, for the same
         self.later = []  # commands that came while a wish was in work
         self.speaking = None  # /speak, which is answered meanwhile
         self.new()
@@ -590,7 +593,7 @@ class Agent:
 
     def new(self, messages=()):
         self.box.close()
-        self.warned = False
+        self.warned, self.slip, self.steps_before = False, None, []
         self.messages = [{"role": "system", "content": rules(self.box.rules) + (REMINDER if self.model.tags else "")}, *messages]
 
     async def shorten(self):
@@ -686,6 +689,8 @@ class Agent:
         """The model wants the same again and again that has failed. The program ends the wish then, and says what stood in the way"""
         why = closing.plain(re.sub(r"^(?:Error executing tool \w+: )?(?:\w+(?:Error|Problem): )?", "", why))[:300]
         said = f"I stopped, for one thing failed again and again: {doing}. The toolset says: {why.rstrip('. ')}."
+        if self.slip and not self.held:
+            self.screen.note("Is that a fault of the tools, and not of the wish? /mend lets me look for it, in a copy of the project.")
         said = " ".join(filter(None, (self.ending(job, "") if job.did & BUILT else "Nothing was built.", said)))
         self.messages.append({"role": "assistant", "content": said})
         self.screen.answer(said)
@@ -852,7 +857,7 @@ class Agent:
         elif name == "make_it" and not answer.is_error:
             self.waiting, self.agreed = 0 if args.get("number") in (None, 0, self.waiting) else self.waiting, True
         elif name in ("open_module", "close_toolset") and not answer.is_error:
-            self.waiting = 0
+            self.waiting, self.steps_before = 0, []
             self.screen.now("module", name=re.sub(r"(?:_agent)?(?:\.mod)?$", "", re.split(r"[\\/]", str(args.get("module", "")))[-1]))
         if hit := re.search(rf"{HEARD}: .*{ON_THE_PAGE.pattern}", text, re.M):  # while something was in work, they may have pressed it. No word of theirs is made of that, see pressed_there
             self.maybe = int(hit[1])
@@ -860,7 +865,10 @@ class Agent:
         text, fine = self.for_phone(text), not answer.is_error
         if not fine and text:  # nothing the user has to do anything about: the model reads it and does it another way
             why = re.sub(r"^\w+(?:Error|Exception|Problem): ", "", text.removeprefix(f"Error executing tool {name}: "))
+            self.slip = name, args, text
             self.screen.note(f"  Not yet: {re.split(r'(?<=[.!?]) ', ' '.join(why.split()))[0][:160]}")
+        elif name in BUILT - {"make_it"}:  # what was only shown first is made at once when it is played again
+            self.steps_before.append((name, args))
         self.box.read(name, args, text)
         return text, [] if fine and (name in WHOLE_JOBS or name in self.box.whole) and not args.get("plan_only") else [c.data for c in answer.content if c.type == "image"], fine
 
@@ -1601,8 +1609,10 @@ async def talk(model, screen=None, kind=None):
                                     "It answers at once again." if model.can_think else f"{model.name} has no such mode.")
                     elif wish.split()[0] == "/speak":
                         await about_speaking(screen, wish)
+                    elif wish.split(" ")[0] == "/mend" or mending.WISHED.search(wish):
+                        await mending.in_chat(agent, screen, model, wanted=wish[6:].strip() if wish.startswith("/mend ") else "")
                     elif wish.startswith("/"):
-                        screen.note("/new starts a new talk\n/resume goes on with the last one\n/forget deletes all saved talks\n/model says which model this is\n/fast does your next request in fast mode\n/think lets it think before each step, or not\n/speak says how you speak instead of typing\n/quit leaves")
+                        screen.note("/new starts a new talk\n/resume goes on with the last one\n/forget deletes all saved talks\n/model says which model this is\n/fast does your next request in fast mode\n/mend looks for the fault in the tools behind the last call that failed\n/think lets it think before each step, or not\n/speak says how you speak instead of typing\n/quit leaves")
                     else:
                         try:
                             await agent.work(wish)

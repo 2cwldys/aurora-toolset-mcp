@@ -79,6 +79,7 @@ body.narrow { --rail: 0px; }
 .said li + li { margin-top: 3px; }
 .said code { padding: 1px 6px; border-radius: 6px; background: rgb(255 255 255 / 8%); font: 13px/1.5 Consolas, ui-monospace, monospace; overflow-wrap: anywhere; }
 .note { color: var(--faint); font-size: 13.5px; white-space: pre-wrap; }
+.command { display: inline; padding: 0; border: 0; background: none; color: var(--gold, inherit); font: inherit; text-decoration: underline; cursor: pointer; }
 .trouble { padding: 10px 14px; border: 1px solid rgb(240 160 142 / 32%); border-radius: 11px; background: rgb(240 160 142 / 7%); color: #f6c3b7; white-space: pre-wrap; }
 
 /* what it does: one line for each step, and one for all of them when it is done */

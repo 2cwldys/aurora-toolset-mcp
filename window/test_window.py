@@ -436,6 +436,7 @@ class Tests(unittest.TestCase):
         self.it.said()
         self.it.step("Makes the common room of the inn")
         self.it.status("Makes the common room of the inn")
+        self.it.note("Is that a fault of the tools? /mend lets me look for it. The report lies in C:/tmp/report, 3/4 done.")
         there = threading.Thread(target=listens, daemon=True)
         there.start()
         got = subprocess.run([NODE, HERE.parent / "aurora_mcp" / "page_speak.mjs", program, folder, os.environ.get("AURORA_CARD_PICTURES", ""), self.it.url, "window", folder], capture_output=True, text=True, encoding="utf-8",
@@ -444,6 +445,7 @@ class Tests(unittest.TestCase):
         there.join()
         self.assertEqual(got.returncode, 0, got.stderr[-3000:])
         saw = json.loads(got.stdout)
+        self.assertEqual(saw.pop("command"), [["/mend"], "/mend ", "words"])  # a path is no command
         pretend_hex.holds(self, saw)
         self.assertIn("Write /speak on to have it back.", saw["no"]["notice"])
         self.assertEqual((heard, stopped, settings.of("voice input")), (["/speak on"], [], "on"))  # nothing that was said was sent

@@ -37,7 +37,7 @@ You lead the game while people play it: you hear what they say, speak for everyb
 | `let Marta say "Welcome!"`, `let the guard shout "Halt!"` | Somebody of the module speaks |
 | `spawn three goblins by the old gate`, `spawn a wolf by Anna` | They are there. "the goblins" means them from then on |
 | `give Anna a healing potion`, `give everyone 50 gold`, `give Anna 200 xp`, `take the torch from Anna` | The players see it |
-| `let three goblins attack Anna`, `stop the fight` | The goblins come now, at her feet. Who fought is neutral to the others from then on |
+| `let three goblins attack Anna`, `stop the fight` | If three goblins stand near her and do nothing, these attack. Else three come, at her feet. Who fought is neutral to the others from then on, and whom you brought in keeps the peace until you let them attack |
 | `the goblins attack Anna`, `Marta goes to the well`, `the dog follows Anna`, `bring Anna to the inn` | |
 | `make the wolf friendly`, `make the guard hostile` | |
 | `freeze the mayor for ten seconds`, `release the mayor`, `heal everyone`, `take the wolves away` | Take away only removes what you have brought in |

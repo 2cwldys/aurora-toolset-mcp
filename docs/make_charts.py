@@ -97,6 +97,9 @@ TURN = {"ask": ("\U0001f9f1", "Heavy work", "Blender, tests"), "ticket": ("\U000
 SMALL = {"wish": ("\U0001f4ac", "Your words", ""), "box": ("\U0001f9f0", "toolbox.py", "picks few tools"), "model": ("\U0001f319", "The model", "on your PC"), "calls": ("\U0001fa79", "calls.py", "mends slips"),
          "server": ("\U0001f3f0", "The server", "does it"), "check": ("\U0001f50e", "agent.py", "asks you, checks")}
 
+MENDING = {"say": ("\U0001f4ac", "/mend", "a call went wrong"), "copy": ("\U0001f4c1", "A copy", "it is played again"), "find": ("\U0001f50e", "The program", "finds the place"),
+           "write": ("\U0001f319", "Your model", "writes it anew"), "yes": ("\u2705", "Your yes", "makes a commit")}
+
 TABLES = {"game": ("\U0001f4e6", "The game", "its table"), "haks": ("\U0001f5c2\ufe0f", "Haks", "higher wins"), "read": ("\U0001f50e", "read_2da", "what counts"),
           "yours": ("\u270f\ufe0f", "change_2da", "your hak"), "add": ("\u2795", "add_haks", "on top"), "module": ("\U0001f3f0", "Your module", "reads it")}
 
@@ -385,6 +388,12 @@ CHARTS = {
                   "tall": ((360, 740), {"wish": (130, 50, 130, 72), "box": (130, 170, 164, 84), "model": (130, 300, 150, 84), "calls": (130, 430, 150, 84), "server": (130, 560, 150, 84), "check": (130, 686, 170, 84)}, [
                       ("wish.b", "box.t", "", "right"), ("box.b", "model.t", "tools", "right"), ("model.b", "calls.t", "a call", "right"), ("calls.b", "server.t", "", "right"), ("server.b", "check.t", "answer", "right"),
                       ("check.r", "model.r", "goes|on", (312, 500, "start"))])}),
+    "mending": (MENDING, "A call went wrong and you write /mend. The program plays it again in a copy of the project and finds the place where it lies. Your model writes that one function anew. The call and the tests run again, and if they "
+                "aren't right it tries once more. You see what changed, and only your yes makes a commit", {
+                    "": ((830, 236), {"say": (88, 128, 152, 88), "copy": (256, 128, 144, 88), "find": (424, 128, 148, 88), "write": (590, 128, 140, 88), "yes": (750, 128, 136, 88)}, [
+                        ("say.r", "copy.l", "", "over"), ("copy.r", "find.l", "", "over"), ("find.r", "write.l", "", "over"), ("write.r", "yes.l", "", "over"), ("write.t", "copy.t", "tests red: once more", (423, 50, "middle"))]),
+                    "tall": ((360, 600), {"say": (180, 54, 176, 80), "copy": (180, 172, 168, 80), "find": (180, 290, 172, 80), "write": (180, 408, 168, 80), "yes": (180, 538, 164, 84)}, [
+                        ("say.b", "copy.t", "", "right"), ("copy.b", "find.t", "", "right"), ("find.b", "write.t", "", "right"), ("write.b", "yes.t", "", "right"), ("write.r", "copy.r", "tests|red", (310, 286, "start"))])}),
     "tables": (TABLES, "A table is read from the haks of your module, the highest first, else from the game. change_2da starts from that version and writes the whole table into a hak of your own. "
                "With add_haks on top, your module reads yours. The files of the game and of others stay as they are", {
                    "": ((830, 280), {"game": (86, 74, 130, 84), "haks": (86, 206, 130, 84), "read": (298, 140, 142, 88), "yours": (490, 140, 142, 88), "add": (662, 74, 120, 84), "module": (744, 206, 136, 84)}, [

@@ -19,6 +19,14 @@ const make = (tag, look = '', ...inside) => {
   one.append(...inside.filter((x) => x !== null && x !== undefined));
   return one;
 };
+/** A command in a hint, such as "/mend lets me look for it", is a button: it puts the command into the line, and Enter sends it */
+const linked = (text) => text.split(/((?<![\w/\\.:])\/[a-z]{3,8}(?![\w/\\.]))/).map((part, n) => {
+  if (n % 2 === 0) return part;
+  const button = make('button', 'command', part);
+  button.type = 'button';
+  button.onclick = () => ask(`${part} `);
+  return button;
+});
 const send = (place, what = {}) => fetch(place, { method: 'POST', body: JSON.stringify(what) }).then((r) => { if (!r.ok) throw new Error(String(r.status)); });
 const say = (text) => send('said', { words: text }).catch(() => lost());
 
@@ -77,7 +85,7 @@ function begin() {
 
 const lines = {
   you: (one) => { closed(); story.append(make('p', 'you', one.text)); wish(one); },
-  answer: (one) => { closed(); const said = make('div', 'said', ...told(one.text)); said.raw = one.text; story.append(said); },
+  answer: (one) => { closed(); const said = make('div', 'said', ...linked(one.text)); said.raw = one.text; story.append(said); },
   more: (one) => { // the next line of the same answer
     const said = story.lastElementChild;
     if (!said?.raw && said?.raw !== '') return lines.answer(one);
@@ -106,7 +114,7 @@ const lines = {
     steps.now = null;
     works();
   },
-  note: (one) => (steps?.now ?? story).append(make('p', 'note', one.text)), // during a step it says something about that step
+  note: (one) => (steps?.now ?? story).append(make('p', 'note', make('span', '', ...linked(one.text)))), // during a step it says something about that step
   trouble: (one) => { closed(); story.append(make('p', 'trouble', one.text)); },
   picture: (one) => {
     const image = make('img');

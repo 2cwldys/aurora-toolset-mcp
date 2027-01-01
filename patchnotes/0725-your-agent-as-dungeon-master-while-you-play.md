@@ -31,3 +31,5 @@ Say *"An agent can be the Dungeon Master of this module"*, save, and start the m
 - The page about the Dungeon Master has its place, and its kept result its row
 - A question about a server opens no tools for rules of the module
 - The Dungeon Master knows the weather, ends a fight and speaks in the letters of the game
+- "Let three goblins attack her" takes those who stand there already
+- A stopped fight stays stopped, and the Dungeon Master hears who of the module dies
