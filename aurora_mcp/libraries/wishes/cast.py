@@ -227,8 +227,10 @@ def alone(text, said, things=()):
     """ "Three ghouls and a chest": the chest stands there, too, and is nothing of theirs"""
     item = BESIDES.match(text, len(said)) if text.startswith(said) else None
     known = item and (any(end == len(item["item"]) for _, end, _ in furniture.spans(item["item"].lower())) or any(f" {words.lower()}".endswith(f" {item['item'].lower()}") for words in things))
-    if not known and text.startswith(said) and (item := next((hit for hit in ALSO_THERE.finditer(text, len(said)) if any(text[hit.end():].lower().startswith(words.lower()) for words in things)), None)) and not re.search(rf"\b{DOES}\b", text[len(said):item.start()], re.I):
+    if not known and text.startswith(said) and (item := next((hit for hit in ALSO_THERE.finditer(text, len(said)) if any(text[hit.end():].lower().startswith(words.lower()) for words in things)), None)) and not re.search(rf"\b(?!wears?\b){DOES}\b", text[len(said):item.start()], re.I):  # "a king who wears a crown, a throne on a dais"
         return text[:item.start()]  # "two watchtowers with archers on them, a big fire": nobody does anything in it, so it is a list
+    if not known and text.startswith(said) and (last := next((hit for words in things if (hit := re.search(rf"\s+and\s+{re.escape(words)}[\s,]*$", text, re.I))), None)) and re.fullmatch(rf"\s+(?:on|in|at|under|near|by|beside|behind|before)\s+(?:the|an?)\s+(?:(?!(?:with|who|that|and)\b)[\w'-]+\s*)+", text[len(said):last.start()], re.I):
+        return text[:last.start()]  # "a cat on the counter and a crystal ball": the ball is the next one in the list
     return said if known else text
 
 
@@ -244,8 +246,16 @@ ALSO_THERE = re.compile(rf",\s+(?:and\s+)?(?=(?:an?|the|{NUMBER.pattern})\s)", r
 SOUGHT = re.compile(r"\b(?:find|finds|rescue|save|free|seek|bring back|miss(?:es)?|look(?:s|ing)? for|search(?:es|ing)? for)\s+$", re.I)
 
 
-def figures(wish, folk, talks=(), things=(), played=()):
-    """[Figure] for [(start, end, noun)]. talks: [(start, end)] of what they say, for that is no part of how they look. played: [(start, words)] of instruments that somebody else heard, whose words are gone from the wish"""
+def in_between(wish, start, at, there_too):
+    """"a cook, a cellar with" before rats -> "cellar": what comes after somebody in a list, a room or a thing, and has the next ones with it. "" if there is none"""
+    there = [hit for hit in ALSO_THERE.finditer(wish, start, at) for words in there_too if wish[hit.end():at].lower().startswith(words.lower()) and re.fullmatch(r"\s+with\s+", wish[hit.end() + len(words):at], re.I)]
+    return re.sub(rf"^(?:an?|the|{NUMBER.pattern})\s+", "", next(words for words in there_too if wish[there[-1].end():at].lower().startswith(words.lower())), flags=re.I).lower() if there else ""
+
+
+def figures(wish, folk, talks=(), things=(), played=(), rooms=()):
+    """[Figure] for [(start, end, noun)]. talks: [(start, end)] of what they say, for that is no part of how they look. played: [(start, words)] of instruments that somebody else heard, whose words are gone from the wish.
+    rooms: the words for each, and for a boat. In a list they stand beside somebody as a thing does"""
+    things = [*things, *rooms]
     painted = furniture.on_pictures(wish)  # "a portrait of the king and his queen": neither is there
     out, spots, last, crowd = [], [one for one in folk if not any(a <= one[0] < b for a, b in painted)], {}, {}
     kind = lambda n: bool(OBJECT.search(before := wish[sentence(wish, spots[n][0])[0]:spots[n][0]]) or AMONG.search(before) or HANDLED.search(before)) and bool(re.search(r"\w", before)) and any(sentence(wish, spots[n][0])[0] <= one[0] < spots[n][0] for one in spots[:n])
@@ -322,7 +332,8 @@ def figures(wish, folk, talks=(), things=(), played=()):
             text, k = wish[start:till] if not title else wish[start2:till], n
             while k + 1 < len(spots) and spots[k + 1][0] < stop and re.fullmatch(r"\s*(?:,|and|,\s*and)\s*", wish[spots[k][1]:spots[k + 1][0]], re.I) and not title and not TURNED.search(wish[begin:start]):  # "three wolves and a bigger one guard him": all of them do
                 k += 1
-            if k > n:
+            listed = k > n and "," == wish[spots[k - 1][1]:spots[k][0]].strip() and not re.match(rf"[^,.;]*\b{DOES}\b", wish[spots[k][1]:stop], re.I)  # "a wizard, a cat on the counter and a ball": only the cat is there
+            if k > n and not listed:
                 more = [front[j] for j in range(k + 1, len(spots)) if spots[j][0] < stop and not objects[j]]
                 both = re.sub(rf"^\s+(?:in(?!\s+front\b)|with|wearing|holding|carrying|armed with)\s+(?:(?!\b{DOES}\b)[^,.;])+", " ", wish[spots[k][1]:min([*more, stop])], flags=re.I)  # "two knights and a princess in a blue gown wait": the gown is hers
                 text = said + both
@@ -336,7 +347,8 @@ def figures(wish, folk, talks=(), things=(), played=()):
                     continue
                 if (pair := re.search(r"\s+with\s+$", wish[start:a], re.I)) and (both := wish[start + pair.start():b] + own) in text:  # "a mother with a child begs": the child is made by itself, and stands beside her
                     text = text.replace(both, "", 1)
-                    crowd.setdefault(a, f"stand beside {title or 'the ' + single(what)}")
+                    room = in_between(wish, start, a, things)
+                    crowd.setdefault(a, f"stand {'in' if ROOMS.search(room) else 'beside'} the {room}" if room else f"stand beside {title or 'the ' + single(what)}")
                     continue
                 text = text.replace(wish[a:b] + own, f"the {noun}", 1) if not re.match(r"(?:her|his|their)\s", wish[a:b], re.I) or any(a == one[0] and it for one, it in zip(spots, gets)) else text.replace(wish[a:b] + own, "", 1)
             lead = re.search(rf"(?:^|[,;:]|\band\b)\s*(?:{furniture.NEXT_TO}|at|in|inside|on|near|by(?=\s+the\s+(?!(?:way|time|hour|light|hand|name|order|thousands?|dozens?)\b))|beside|behind|under|around|before|{furniture.TO_A_SIDE})\s+the\s+([\w'-]+(?:\s+[\w'-]+)?)(?:{furniture.OF_ITS_ROOM})?\s*,?\s*$", wish[begin:start], re.I)  # "in the kitchen two servants"

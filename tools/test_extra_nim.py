@@ -2,7 +2,9 @@
 import json
 import sys
 import tempfile
+import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -99,6 +101,52 @@ class Building(Nimmed):
         self.assertTrue((self.nim.home / "bin" / "nasher.exe").is_file())
         with self.assertRaisesRegex(extras.Problem, "has dragon"):
             self.nim.built("dragon")
+
+
+    def test_the_number_of_a_source_is_the_same_in_each_program(self):
+        """A set has another order in each program that is started. So nasher was built anew for nothing, every second time"""
+        class Placed(type(self.subs)):
+            """A folder whose place in a set is known"""
+            at = 0
+
+            def __hash__(self):
+                return self.at
+
+        numbers = set()
+        for first, second in ((0, 1), (1, 0)):
+            nasher, other = Placed(self.subs / "nasher"), Placed(self.subs / "neverwinter.nim")
+            nasher.at, other.at = first, second
+            self.assertEqual([*{nasher, other}][first], nasher)
+            with mock.patch.object(self.nim, "source", {"nasher": nasher, "nwn_gff": other}.get):
+                numbers.add(self.nim.stand("nasher"))
+        self.assertEqual(len(numbers), 1)
+
+    def test_two_at_once_build_it_once(self):
+        """Both would write into the same folder"""
+        busy, most, real = [], [], self.run_instead
+
+        def slow(command, who, **more):
+            building = Path(command[0]).stem == "nim" and "c" in command
+            if building:
+                busy.append(1)
+                most.append(len(busy))
+                time.sleep(0.3)
+                busy.pop()
+            return real(command, who, **more)
+        with mock.patch.object(turns, "run", slow), ThreadPoolExecutor(2) as two:
+            both = list(two.map(lambda nim: nim.built("nasher"), (self.nim, self.another())))
+        self.assertEqual(both[0], both[1])
+        self.assertEqual((self.builds(), max(most)), (["nasher"], 1))
+
+    def another(self):
+        nim = extra_nim.Nim()
+        nim.home = self.nim.home
+        return nim
+
+    def test_whoever_waits_too_long_for_another_one_hears_it(self):
+        with self.another().alone(), mock.patch.object(extra_nim, "PATIENCE", 0.1), self.assertRaisesRegex(extras.Problem, "Another agent has been building"):
+            self.nim.built("nasher")
+        self.assertEqual(self.builds(), [])
 
 
 class Around(Nimmed):

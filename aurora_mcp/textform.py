@@ -3,6 +3,8 @@ what one of them has written can be read here, and the other way round. Every fi
 import base64
 import io
 import json
+import math
+import re
 import struct
 
 from nwn import gff
@@ -63,13 +65,36 @@ def lined(its, deep=0):
     return "{\n" + ",\n".join(out) + "\n" + "  " * deep + "}"
 
 
-def text(data):
-    """The bytes of such a file -> its text. ValueError if text can't hold all of it: then it stays as it is"""
+NASHERS = re.compile(r'\{\r?\n  "__data_type": "[^"]*"(?:,\r?\n  "[^"]+": \{\r?\n|\r?\n\})')  # how a text of nasher begins
+LEFT_OUT = {"IFO ": "Mod_ID", "ARE ": "Version"}  # nasher leaves them out, for they are another one with each save
+
+
+def sorted_through(its, digits, angle=False):
+    """The fields of a struct by their names, and numbers with so many digits behind the point, in all that lies within it, too"""
+    if isinstance(its, dict):
+        return {name: sorted_through(its[name], digits, angle or name in ("Bearing", "Orientation")) for name in sorted(its, key=str.lower)}
+    if isinstance(its, float):
+        near = round(its, digits)
+        return abs(near) if near == 0 or angle and near == round(-math.pi, digits) else near  # half a turn to the left is one to the right, and there is no zero below zero
+    return [sorted_through(one, digits, angle) for one in its] if isinstance(its, list) else its
+
+
+def of_nasher(its, there):
+    """The text as nasher writes it. there: the one that lies there already, or "": what nasher leaves out is only there if somebody has put it there"""
+    gone = (name := LEFT_OUT.get(its["__data_type"])) and f'\n  "{name}": ' not in there
+    digits = max(4, *(len(one) for one in re.findall(r'"value": -?\d+\.(\d{5,9})\b', there)), 0)  # it can be told to keep more than four
+    return json.dumps(sorted_through({field: value for field, value in its.items() if field != "__struct_id" and not (gone and field == name)}, digits), indent=2, ensure_ascii=False, allow_nan=False)
+
+
+def text(data, there=None):
+    """The bytes of such a file -> its text. ValueError if text can't hold all of it: then it stays as it is.
+    there: the text that lies there now. If nasher wrote that, this one is in its way, too: in another one git would show every line as a new one. "" for a new file in its way"""
     root, kind = load_gff(data)[:2]
-    said = lined({"__data_type": bytes(kind).decode("ascii")} | fields(root)) + "\n"
+    its = {"__data_type": bytes(kind).decode("ascii")} | fields(root)
+    said = lined(its) + "\n"
     if back(said) != written(root, kind):
         raise ValueError("Something in it would not come back")
-    return said
+    return of_nasher(its, there) + "\n" if there == "" or there and NASHERS.match(there) else said
 
 
 def written(root, kind):

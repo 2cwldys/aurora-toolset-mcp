@@ -57,6 +57,17 @@ class Tests(unittest.TestCase):
             self.assertEqual(notes.unexplained(["submodules/moonglow-toolset"], f"{title} (#2)\n"), [])  # squashed into one commit on GitHub
         self.assertEqual(notes.unexplained(["submodules/nwnx"], "NWNX for another build of the game"), ["submodules/nwnx"])
 
+    def test_the_newest_building_block_of_github_needs_none(self):
+        """Each of them was red until somebody wrote a note for dependabot"""
+        wiki, signed = ".github/workflows/wiki.yml", "\n\n---\nupdated-dependencies:\n- dependency-name: actions/deploy-pages\n...\n\nSigned-off-by: dependabot[bot] <an address of GitHub>\n"
+        for title in ("Bump actions/deploy-pages from 4 to 5", "build(deps): bump github/codeql-action from 3.28.1 to 4.0.0", "Bump actions/deploy-pages from v4 to v5 (#3)"):
+            for first in ("", "Merge pull request #3 from x/dependabot/github_actions/y\n\n"):
+                with self.subTest(title, first=first):
+                    self.assertEqual(notes.unexplained([wiki], first + title + signed), [])
+                    self.assertEqual(notes.unexplained([wiki, CODE], first + title + signed), [wiki, CODE])
+                    self.assertEqual(notes.unexplained([wiki], first + title), [wiki])  # somebody else wrote it
+        self.assertEqual(notes.unexplained([wiki], "The page is published twice" + signed), [wiki])
+
     def test_nothing_slips_in_with_a_merge(self):
         rows, missing, wrong = notes.ledger(MERGED, {60: "# Update 60: old"})
         self.assertEqual([one.id for one in missing], ["c3", "d4"])

@@ -81,7 +81,7 @@ jobs:
       - name: The page and its list
         if: steps.pages.outputs.on == 'true'
         run: python3 aurora_mcp/findindex.py --site site
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: steps.pages.outputs.on == 'true'
         with:
           path: site
@@ -98,5 +98,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v5
         id: deploy

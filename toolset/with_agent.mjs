@@ -76,7 +76,7 @@ drive(async ({ call, run, shot, go, says }) => {
   await run("$('agent').click()");
   await until(() => inside(asks));
   await inside("document.querySelector('#yes').click()");
-  await sleep(1000); // the click is on its way to the agent's program
+  for (let n = 0; n < 1200 && (await inside("return document.documentElement.dataset.saying")); n += 1) await sleep(50); // their yes is with the agent's program now. On a busy computer that took longer than a second
   await run(`const asks = window.fetch; let fell = false; window.fetched = []; window.fetch = async (what, more) => { // once it reads what is new, one answer is no answer: the computer is busy
     if (fell) { fell = false; window.fetch = asks; window.fetched.push(String(what)); return new Response(JSON.stringify({ trouble: 'yard.mod is being written' })); }
     const got = await asks(what, more);

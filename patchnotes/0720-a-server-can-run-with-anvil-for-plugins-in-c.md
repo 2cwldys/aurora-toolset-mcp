@@ -1,6 +1,6 @@
-# Update 718: A server can run with Anvil, for plugins in C#
+# Update 720: A server can run with Anvil, for plugins in C#
 
-2026-12-31 · follows [update 717](0717-a-lever-that-opens-a-door-is-tried-on-the-door-as.md)
+2026-12-31 · follows [update 719](0719-the-wiki-s-web-page-is-published-with-github-s-new.md)
 
 ## What changed
 

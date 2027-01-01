@@ -6,6 +6,7 @@ call: use_nasher(what="add a target scripts: scripts.hak from src/scripts")
 call: use_nasher(what="nasher play")
 shows: life jobs.FINISHES, nasher use_nasher, rooms shelf.PLANNERS
 accepted: after update 716, 2026-12-31, 4f2b5e72: the first one
+accepted: after update 719, 2026-12-31, c894eb40: The module takes all of src, so what a second target takes would be in both: the answer says how to keep it out
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles
@@ -25,6 +26,9 @@ said 2
   - Its nasher.cfg has one target, "default": on_paper.mod. use_nasher("pack") builds it, use_nasher("add a target rules: rules.hak from src/rules") adds one.
 said 3
   - The target scripts is in HOME/workspace/git/on_paper/nasher.cfg: scripts.hak from src/scripts/**. 1 file is there for it now. use_nasher("pack scripts") builds it.
+  - The target default takes all of src, so it has these files, too. If the user wants them only in scripts, these two lines go below the file = line of default in nasher.cfg:
+  - [target.sources]
+  - exclude = "src/scripts/**"
 refused 4
   - ValueError: nasher play would start the game or a server, and that is the user's own doing. "install" puts the module where the game finds it. Nothing was started.
 module

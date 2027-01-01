@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **"Somebody else has changed these", though the folder was only deleted** (`gitfolder.py: planned`): what was known of it from before was held against an empty folder. An empty one is written anew.
+- **git shows a whole file as new after one changed word** (`textform.py: of_nasher`): nasher sorts the fields and writes each over four lines, we wrote one line for each. A file now stays in the way
+  in which it lies there, and a nasher project begins in that of nasher.
 - **A script whose `main()` stands in its include was taken for an include** (`byfiles.py: through`, `wholescript.py`): the compiler that comes along said NO FUNCTION MAIN, so what had been compiled
   was taken out of the module, and the event did nothing. The same compiler refuses a function that is announced with a value and written as void, as in two includes of the game itself, so 31 of its
   scripts could not be compiled. Both are made ready in memory before they are compiled, and the user hears about the second one. *An error of a compiler is no proof of what a script is: compare with
@@ -552,6 +555,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A test that waits in vain once must not give the second try the same short time.** A browser that never came got three seconds, and so did the one after it that did come: green for weeks, red once
   while four other jobs ran here. Short for what never comes, long for what does: it is quicker and doesn't hang on how busy the computer is
   (`test_an_unseen_browser_that_never_came_is_started_again`).
+- **A test that taps "Make it" must be ready to be asked once more:** whoever taps while the preview is just changing hears "It has just become more. Look once more", so that nobody agrees to what
+  they haven't seen. On a slow computer at GitHub that was the first tap, `make_it` rightly said that the user had not said yes, the test passed over that answer and waited two minutes for somebody
+  who was never made. It taps again now, as a person does, and no answer of a tool goes unread (`toolset/with_onphone.mjs`). `AURORA_SLOW_BROWSER=14` shows such faults here.
 - **Two places rounded the same price, each its own way:** `make_shop` said 50, 2 and 5 gold, and Play asked for 49, 1 and 4. What two parts of the project tell about the same thing is reckoned in one
   function that both call: `reckoning.sold_for`.
 - **The trial run of a script took a locked door for an open one** (`libraries/gamescripts/enacting.py: as_it_stands`): the lever that opens a storeroom was said to do nothing. What nobody can know is
@@ -1393,6 +1399,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **What came next in a list stuck to whoever stood before it** (`libraries/wishes/cast.py: figures, in_between`): "an inn with a cook, a cellar with rats and a locked chest" made a cook "with a
+  cellar and a locked chest", and the rats stood beside the cook. Only things were known there as items of a list, and no rooms. "With" belongs to what stands right before it, and a place behind the
+  last of several belongs to all only if "and" joins them: "a smith and a cook at the well", but "a wizard, a cat on the counter".
 - **`json.dumps` without `ensure_ascii=False` in an answer makes numbers of letters:** the fields of a ring showed `<c\u00b0\u201d\u00fe>` instead of `<magic>`, for the one place that turns the game's
   colors into words no longer saw any, and Jörg was `J\u00f6rg`. What a model or a person reads is written with its letters (`module_check.inspect`).
 - **"5/-" fitted several: Resist 5 / - and Resist 50 / -** (`fieldbook.py`: `pick`): the words of what was said had to begin a word of the row, and "5" begins "50" too. An effect of an item could not be given at all
@@ -3804,6 +3813,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Deleted" words still stood in the file** (`dmlive.forgets`): SQLite only marks what is deleted as free. `PRAGMA secure_delete` and `VACUUM` before anybody says that it is gone. Test: `test_taking_it_away_deletes_what_was_said`.
 - **An example in a guide that nobody can say**: a table for agents had `by Anna` as if it was an order. Each example of such a table is played through the words it is about. Test:
   `test_dmlive.Words.test_what_the_guide_tells_an_agent_to_say`.
+- **A target for a hak is empty, or its files are in the module as well** (`libraries/nasher/project.py: also`): each target inherits `exclude` from `[package.sources]`. So the line belongs below the
+  target of the module, in a `[target.sources]` of its own.
+- **Your own change is gone after nasher has unpacked a file** (`libraries/nasher/project.py: replaced`): nasher keeps what was changed in the folder only until the next pack. Whatever an unpack
+  writes over lies in `.nasher/replaced` now, and the answer says so.
+- **Two agents build the same program, and one stops with "that file already exists"** (`tools/extra_nim.py: alone`): both wrote into one folder. Only one builds now. The other one waits, looks again,
+  and mostly finds it done.
+- **A program is built anew every second time, though nothing has changed** (`tools/extra_nim.py: stand`): its number was made over a set of two folders, and a set has another order in each program
+  that is started. Sort what goes into a number.
 - **Settings that one program should find would have been seen by all.** `os.environ` changed around a call, and put back behind it, holds for the whole server meanwhile: another tool that runs just
   then would look for the user's settings in `tools/nim`. `turns.run(..., around={...})` gives them to that program alone.
 - **nimble refuses its list of packages for a certificate, and a flag would turn the check off.** It goes by its own list of certificates, which grows old. Never `--noSSLCheck`: Python fetches
@@ -4493,6 +4510,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **An update that Dependabot offers is red, and only "Patch notes" fails** (`patchnotes/notes.py: BLOCKS`): it can write no note. Its updates of submodules and of the building blocks of GitHub need
+  none, as long as nothing else changes with them.
 - **"Something isn't committed yet", said the queue, and all was** (`push_queue.py`): a worktree has no folders for the submodules unless somebody fetches them, and git calls each of them deleted. So
   main wasn't merged in, and the branch was held back. Whoever asks git whether somebody's work is open adds `--ignore-submodules=all`. Test: `test_empty_folders_of_submodules_are_no_open_work`.
 - **A check that was red after ten minutes had to run on for an hour** (`harness.py`): what was green was only written down at its end, so whoever stopped it to begin again with the mend had to do

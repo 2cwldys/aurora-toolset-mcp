@@ -86,9 +86,14 @@ drive(async ({ call, run, shot, go }) => {
   out.shown = await run("return $('shown').src.replace(location.href.replace(/#.*/, ''), '')");
   out.over = await run("const { left, top, width, height } = $('shown').getBoundingClientRect(), all = []; for (let y = 4; y < height; y += 12) for (let x = 4; x < width; x += 24) { const one = document.elementFromPoint(left + x, top + y); if (one !== $('shown')) all.push(one?.id || one?.className || one?.tagName); } return [...new Set(all)]"); // what lies on the agent's page: the line for the agent once covered its "Make it"
   await shot('with_onphone_shown');
-  await inside("document.querySelector('#yes').click()");
-  await sleep(1000);
-  await agent.call('make_it', {});
+  let made; // whoever taps while the picture is just changing is asked to look once more, and taps again (aurora_mcp.on_page: SEEN). On a busy computer that is the first tap
+  for (let n = 0; n < 8 && (!made || made.wrong); n += 1) {
+    await inside("document.querySelector('#yes').click()");
+    await sleep(1000); // their yes is on its way
+    made = await agent.call('make_it', {});
+    if (made.wrong && !made.text.includes('the user has not said yes')) break;
+  }
+  if (made.wrong) throw new Error(`After the tap make_it says: ${made.text}`);
   await until("[...document.querySelectorAll('#tree .row')].some((one) => one.dataset.key?.startsWith('thing:hall/creature/') && one.textContent.includes('Mirna'))");
   await calm();
   out.people = await names();
