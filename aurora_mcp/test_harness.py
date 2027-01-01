@@ -3970,9 +3970,10 @@ endnode
             self.assertTrue(self.call("open_module", module="other")[0])
 
     def test_skill_replays_after_restart_and_window_move(self):
-        self.call("do_steps", steps=[{"action": "click", "x": 300, "y": 200}, {"action": "type", "text": "Old Inn"}])
-        self.assertFalse(self.call("save_skill", name="name_it", description="d", first_action=1, last_action=2,
-                                   params={"name": "Old Inn"})[0])
+        text = self.call("do_steps", steps=[{"action": "click", "x": 300, "y": 200}, {"action": "type", "text": "Old Inn"}])[1]
+        self.assertIn("All 2 steps done", text)  # or it says why not
+        failed, text, _ = self.call("save_skill", name="name_it", description="d", first_action=1, last_action=2, params={"name": "Old Inn"})
+        self.assertFalse(failed, text)
         self.desk.win = dict(self.desk.win, rect=(110, 120, 3110, 1920))
         aurora_mcp.session = Driver(self.desk, self.mod, self.dir / "data")
         self.desk.did.clear()
