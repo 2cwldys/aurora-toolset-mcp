@@ -19,6 +19,7 @@ import footprint  # noqa: E402  the shelf knows where they stand
 import glb  # noqa: E402
 import maker  # noqa: E402
 import wished  # noqa: E402
+from PIL import Image  # noqa: E402
 from demands import MISSING, THERE  # noqa: E402
 
 
@@ -67,6 +68,23 @@ class Shapes(Drawn):
         for name, over, under in (("cracked pillar", 3.3, 0.1), ("amphora", 1.15, 0.05), ("drying nets", 2.2, 0.3), ("skull pole", 2.4, 0.3), ("octopus idol", 2.4, 0.05), ("boardwalk", 0.5, 0.3), ("broken bridge", 1.6, 0.3), ("water lilies", 0.25, 0.05), ("crown", 0.2, 0.02)):
             low, high = glb.box(maker.made(f"a {name}")[0])
             self.assertTrue(-under <= low[2] <= 0.08 and high[2] <= over, (name, low, high))
+
+    def test_a_shipwreck_a_garden_bed_and_ivy_on_a_pillar(self):
+        for words, shape in (("a shipwreck", "shipwreck"), ("the wreck of an old ship", "shipwreck"), ("a stranded galleon", "shipwreck"), ("a boat", "boat"), ("2 herb beds", "garden bed"), ("a raised bed with cabbages", "garden bed"), ("a vegetable patch", "garden bed"),
+                             ("a bed", "bed"), ("a pillar covered with ivy", "ivy pillar"), ("a stone column overgrown with vines", "ivy pillar"), ("a cracked pillar", "cracked pillar")):
+            self.assertEqual(maker.understood(words).shape, shape, words)
+        leaves = Image.effect_noise((64, 64), 40).convert("RGBA")
+        self.enterContext(mock.patch.object(maker.shapebox.gamepictures, "opened", lambda name, haks=(): leaves))  # with a page of leaves that is made up
+        for name, size in (("shipwreck", (5.6, 12.5, 6.0)), ("garden bed", (1.3, 2.6, 0.62)), ("ivy pillar", (1.1, 1.1, 3.6))):
+            low, high = glb.box(maker.made(f"a {name}")[0])
+            self.assertTrue(-0.35 <= low[2] <= 0.08, (name, low))
+            for axis, much in enumerate(size):
+                self.assertTrue(0.7 * much < high[axis] - low[axis] < 1.35 * much, (name, axis, low, high))
+
+    def test_the_engine_hears_how_large_a_thing_will_be(self):
+        """A shipwreck of 12 m took the first spot at the water and lay across the door of the lighthouse"""
+        self.assertTrue(11 < shelf.broad("a shipwreck by the sea") < 14, shelf.broad("a shipwreck by the sea"))
+        self.assertTrue(0 < shelf.broad("a box") < 2, shelf.broad("a box"))
 
     def test_a_boardwalk_is_as_long_as_it_shall_be(self):
         low, high = glb.box(maker.made("a boardwalk 8 m long")[0])

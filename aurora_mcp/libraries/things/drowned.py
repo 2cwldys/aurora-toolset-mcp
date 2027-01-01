@@ -290,3 +290,74 @@ def water_lilies(b, w, d, h):
                     way = tuple(side * v for v in normal)
                     b.quad(field, [(at(0.05, 0), way, (0.3 * long_, 0)), (at(0.55, 1, 0.006), way, (0.6 * long_, 0.55 * long_)), (at(1, 0, 0.012), way, (0.3 * long_, long_)), (at(0.55, -1, 0.006), way, (0, 0.55 * long_))])
         b.ball(0.022 * size, heart, (x, y, 0.075 * size - 0.021), sides=8, tall=0.8)
+
+
+@shape("shipwreck", r"(?:(?:old|rotten|broken|stranded|half[- ]buried|beached|great|large|small) )*(?:ship ?wrecks?|wrecks?(?=$| (?:of|on|in|at|by|lies|lie)\b)|(?:wrecked|stranded|beached) (?:ships?|galleons?))(?! ?(?:coast|shore|bay|cove|survivors?|sailors?|treasures?|gold)\b)",
+       (5.6, 12.5, 6.0), "old oak", "dark oak", "planks", "structures", top=None)
+def shipwreck(b, w, d, h):
+    """A hull that lies on its side: most planks of the bow are left, aft there are only its ribs. What is left of a mast, and planks in the sand around it"""
+    chance, sail = random.Random(21), b.look("white linen")
+    wide, high = 0.82 * w, 0.5 * h
+    broad = lambda t: wide / 2 * max(0.0, 1 - abs(1.9 * t - 0.98) ** 2.8) ** 0.75
+    rim = lambda t: high * (0.8 + 0.42 * (2 * t - 1) ** 2)
+    keel = lambda t: 0.5 * high * max(0.0, 1 - t / 0.14) ** 2
+
+    def spot(side, t, v, less=0.0):
+        """t: from the bow to the stern; v: from the keel to the rim"""
+        out = max(0.0, broad(t) - less) * math.sin(math.pi / 2 * min(1.0, 0.1 + 0.9 * v)) ** 0.7 if v else 0.0
+        low = keel(t) + less
+        return side * out, (t - 0.5) * 0.96 * d, low + (rim(t) - low) * v ** 1.5
+    left = lambda side, t, v: t < 0.16 or chance.random() < (1.0 if v < 0.25 else 0.95 if t < 0.42 else 0.62 if t < 0.55 else 0.25 if v < 0.4 else 0) - (0.35 if side > 0 and 0.25 < t < 0.4 and v > 0.4 else 0)
+    parts, rows = 14, 8
+    with b.put((-0.06 * w, 0, 0.11 * h), (0, 19, 0)):
+        for side in (-1, 1):
+            for k in range(rows):
+                v0, v1 = (k + 0.03) / rows, (k + 0.95) / rows
+                whole, look, run = [left(side, 0.01 + 0.97 * n / parts, v0) for n in range(parts)], b.plain, 0
+                for n in range(parts):
+                    t0, t1 = 0.01 + 0.97 * n / parts, 0.01 + 0.97 * (n + 1) / parts
+                    if not whole[n]:
+                        continue
+                    if run <= 0 or not whole[n - 1]:  # one plank goes on over several pieces
+                        run, look = chance.randint(3, 5), (b.plain if chance.random() < 0.7 else b.look("dark oak")).with_(grain="h")
+                    run -= 1
+                    last = n + 1 == parts or not whole[n + 1]
+                    short = t1 - (0.045 * chance.random() if last and t0 > 0.3 else 0.004 if run == 0 else 0)
+                    long = 0.96 * d / parts
+                    field = b.field(long, 2.2 * high / rows, look)
+                    outer = [spot(side, t, v) for t, v in ((t0, v0), (short, v0), (short, v1), (t0, v1))]
+                    inner = [spot(side, t, v, 0.05) for t, v in ((t0, v0), (short, v0), (short, v1), (t0, v1))]
+                    for four, turned in ((outer, side < 0), (inner, side > 0)):
+                        around = four[::-1] if turned else four
+                        e1, e2 = ([around[2][i] - around[0][i] for i in range(3)], [around[3][i] - around[1][i] for i in range(3)])
+                        up = (e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0])
+                        size = math.hypot(*up) or 1
+                        b.quad(field, [(p, tuple(c / size for c in up), uv) for p, uv in zip(around, ((0, 0), (long, 0), (long, 2.2 * high / rows), (0, 2.2 * high / rows)))])
+            for n in range(1, 13):  # its ribs, aft they are all that is left
+                t = 0.06 + 0.9 * n / 13
+                end = 1.0 if t < 0.5 else chance.choice((1.0, 0.94, 0.8, 0.62))
+                b.rod([spot(side, t, end * k / 7, 0.11) for k in range(8)], 0.15, b.trim, sides=6)
+            b.rod([spot(side, 0.02 + 0.5 * n / 8, 1.0) for n in range(9)], 0.17, b.trim, sides=6)
+        b.rod([(0, -0.5 * d, rim(0) * 1.16), (0, -0.475 * d, 0.55 * high), (0, -0.4 * d, 0.1 * high), (0, -0.3 * d, 0.02), (0, 0.46 * d, 0.0)], 0.26, b.trim, sides=6)
+        b.rod([(0, 0.455 * d, 0.0), (0, 0.475 * d, 0.86 * high)], 0.24, b.trim, sides=6)
+        for n in range(5):  # a piece of the deck, and a beam across here and there
+            t = 0.12 + 0.06 * n
+            b.block(2 * broad(t) - 0.24, 0.05 * d, 0.07, b.plain, (0, (t - 0.5) * 0.96 * d, 0.78 * rim(t)), (0, chance.uniform(-2, 2), chance.uniform(-3, 3)))
+        for t in (0.5, 0.72):
+            b.block(2 * broad(t) - 0.2, 0.18, 0.18, b.trim, (0, (t - 0.5) * 0.96 * d, 0.7 * rim(t)))
+        foot, tip = (0.0, -0.12 * d, 0.05), (0.03 * w, -0.06 * d, 0.84 * h)
+        b.rod([foot, tuple((p + q) / 2 for p, q in zip(foot, tip)), tip], 0.3, b.plain, sides=10)
+        for n in range(4):  # where it broke
+            b.rod([(tip[0] + 0.07 * math.cos(1.57 * n), tip[1] + 0.07 * math.sin(1.57 * n), tip[2] - 0.1), (tip[0] + 0.08 * math.cos(1.57 * n), tip[1] + 0.08 * math.sin(1.57 * n), tip[2] + chance.uniform(0.1, 0.5))], 0.09, b.plain, sides=4)
+        yard = [(-0.36 * w, -0.1 * d, 0.56 * h), (0.34 * w, -0.13 * d, 0.68 * h)]
+        b.rod(yard, 0.14, b.plain, sides=8)
+        for n in range(5):  # rags of its sail
+            a, e = ((0.06 + 0.18 * (n + s)) for s in (0.0, 0.86))
+            deep = h * chance.choice((0.1, 0.2, 0.27, 0.15))
+            top = [tuple(p + (q - p) * t for p, q in zip(*yard)) for t in (a, e)]
+            four = [(top[0][0], top[0][1] + 0.03, top[0][2] - deep * chance.uniform(0.6, 1)), (top[1][0], top[1][1] + 0.09, top[1][2] - deep), top[1], top[0]]
+            field = b.field(0.13 * w, deep, sail)
+            for around, way in ((four, -1.0), (four[::-1], 1.0)):
+                b.quad(field, [(p, (0.0, way, 0.0), uv) for p, uv in zip(around, ((0, 0), (0.13 * w, 0), (0.13 * w, deep), (0, deep)) if way < 0 else ((0, deep), (0.13 * w, deep), (0.13 * w, 0), (0, 0)))])
+    for x, y, turn, long in ((0.44, 0.1, 62, 1.9), (-0.43, 0.27, 104, 1.6), (0.36, 0.37, 20, 2.1), (-0.42, -0.2, 78, 1.3)):
+        b.block(long, 0.24, 0.06, b.main, (x * w, y * d, 0.0), (0, chance.uniform(0, 3), turn), without=("bottom",))

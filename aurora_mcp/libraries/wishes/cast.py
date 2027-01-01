@@ -45,7 +45,7 @@ PLAINER = ((r"\b(?:who\s+|that\s+)?lie(?P<s>s?)\s+(?:(?:dead|wounded|sick|injure
            (r"\bplay(?P<s>s?)\s+for\s+(?=the\b)", r"play\g<s> beside "),
            (r"\b(?:who\s+|that\s+)?lie(?P<s>s?)\s+(?:wounded\s+)?on the (?:ground|floor)\b", r"sleep\g<s> on the ground"), (r"\bin\s+furs?\b(?!\s+(?:coat|cloak|robe|armou?r))", "in a fur coat"), (r"\bplay(?P<s>s?)\s+(?:cards|dice|chess|games?)\s+(?=at\b)", r"sit\g<s> "), (r"\bplay(?P<s>s?)\s+(?:cards|dice|chess)\b", r"sit\g<s> together"), (r"\bkeep(?P<s>s?)\s+the\s+(?P<bar>bar|counter|inn)\b", r"stand\g<s> behind the bar"),
            (r"\bhaunt(?P<s>s?)\s+the\b", r"wander\g<s> around in the"), (r"\b(?:look|care)(?P<s>s?)\s+(?:after|for)\b|\btend(?P<t>s?)(?:\s+to)?\b(?=\s+(?:the|an?|two|three)\b)", r"stand\g<s> beside"), (r"\bwatch(?P<s>(?:es)?)\s+(?=the\b)(?!the\s+(?:gallows|scaffold|stage|hanging|execution|fire|flames|campfire|bonfire|river|sea|waves|fountain|arena)\b)", r"guard "),
-           (r"\bsell(?P<s>s?)\s+[^,.;]*?\b(?:at|from|behind)\s+(?:an?|the|his|her)\s+(?=(?:[\w-]+\s+)?(?:stall|stand|booth|counter)\b)", r"stand\g<s> behind the "), (r"\bsell(?P<s>s?)\s+(?:his|her|their|fresh|some)?\s*[\w-]+", r"stand\g<s>"),
+           (r"\bsell(?P<s>s?)\s+[^,.;]*?\b(?:at|from|behind)\s+(?:an?|the|his|her)\s+(?=(?:[\w-]+\s+)?(?:stall|stand|booth|counter)\b)", r"stand\g<s> behind the "), (r"\bsell(?P<s>s?)\s+(?:(?:his|her|their|fresh|some|stolen|old|strange|cheap|smuggled|hot)\s+)*[\w-]+", r"stand\g<s>"),
            (r"\s+(?:at|on|near)\s+the\s+(?:edge|border|end|rim|outskirts)\s+of\s+the\s+[\w-]+(?=\s+(?:next to|beside|near|at|by|behind)\s)", ""),
            (r"\bnext to\s+(?:two|three|four|five|six|seven|eight|nine|ten|twelve|some|several|many)\s+(?:[\w-]+\s+)?(?=[\w-]+(?:\s*(?:$|[,.;])))", "beside the "),
            # What nobody can do there, in the words for the nearest thing that somebody can: they are at the right place and look busy
@@ -132,6 +132,17 @@ TAIL = re.compile(rf",?\s+and\s+(?:at last|finally|then)$|,\s+and\s+(?!(?:(?:an?
 
 IN_THEM = re.compile(rf"(?P<many>{demands.NUMBER.pattern})\s+of\s+(?:them|these|those)\s+(?P<does>lies?|sits?|sleeps?|stands?)\s+(?P<who>[^,.;]+)", re.I)
 ARMS = r"(?:(?:cross|long|short)?bows?|(?:short|long|great)?swords?|(?:battle|hand|great)?axes?|spears?|clubs?|daggers?|knife|knives|maces?|(?:war)?hammers?|halberds?|scythes?|pikes?|tridents?|scimitars?|rapiers?|flails?|whips?|sickles?|staffs?|staves|shields?|torch(?:es)?|pitchforks?)"
+
+
+A_MARKET = re.compile(r"\b(?:markets?|bazaars?)\b(?!\s+(?:towns?|villages?|days?|halls?))", re.I)
+THEIR_GOODS = re.compile(r"\bsell(?P<s>s?)\s+(?:(?!(?:at|from|behind|in|on|to|beside|near|by|under|and|while|who)\b)[\w'’-]+\s*)+(?=[\s,.]*(?:\band)?\s*$)", re.I)
+
+
+def at_their_goods(line, wish):
+    """Who sells something on a market stands at the tables with the goods, which new_area has put there. They stood somewhere in the cave"""
+    if not A_MARKET.search(wish) or re.search(r"\b(?:stalls?|booths?|counters?|tables?|carts?|shops?|blankets?|rugs?)\b", wish, re.I):
+        return line
+    return THEIR_GOODS.sub(lambda hit: f"stand{hit['s']} behind the tables", line)
 
 
 def plainer(line):
@@ -357,6 +368,9 @@ def figures(wish, folk, talks=(), things=(), played=(), rooms=()):
                 if (pair := re.search(r"\s+with\s+$", wish[start:a], re.I)) and (both := wish[start + pair.start():b] + own) in text:  # "a mother with a child begs": the child is made by itself, and stands beside her
                     text = text.replace(both, "", 1)
                     room = in_between(wish, start, a, things)
+                    if held := re.search(r"\b(cage|tent|hut|cell)\s+with\s+$", wish[start:a], re.I):  # "a hobgoblin guards a cage with a captured elf": the elf is in it
+                        crowd.setdefault(a, f"{'rest' if held[1].lower() == 'cage' else 'stand'} in the {held[1].lower()}")
+                        continue
                     crowd.setdefault(a, f"stand {'in' if ROOMS.search(room) else 'beside'} the {room}" if room else f"stand beside {title or 'the ' + single(what)}")
                     continue
                 text = text.replace(wish[a:b] + own, f"the {noun}", 1) if not re.match(r"(?:her|his|their)\s", wish[a:b], re.I) or any(a == one[0] and it for one, it in zip(spots, gets)) else text.replace(wish[a:b] + own, "", 1)
@@ -478,7 +492,7 @@ def figures(wish, folk, talks=(), things=(), played=(), rooms=()):
             lines = [f"{trimmed(one)}, without weapons" for one in lines]
         if re.search(r"\b(?:camp ?fire|bonfire)\b", wish, re.I):  # there are no chairs around it, and nobody minds
             lines = [re.sub(r"\bsit(s?)\s+(?:around|at|by|beside|near)\s+(?:the|a|their)\s+((?:camp ?|bon)?fire)\b", r"sit\1 on the ground around the \2", one, flags=re.I) for one in lines]
-        figure = Figure(start, end, what, many, "\n".join(filter(None, map(plainer, lines))), title)
+        figure = Figure(start, end, what, many, "\n".join(filter(None, (plainer(at_their_goods(line, wish)) for line in lines))), title)
         figure = hurt(wish, figure, stop)
         if LAID.search(said) and figure.line and not re.search(rf"\b{DOES}\b", figure.line, re.I):  # whoever is wounded or dead doesn't stand around
             figure = figure._replace(line=f"{figure.line} {'sleeps' if many == 1 else 'sleep'} on the ground")

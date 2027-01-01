@@ -16,6 +16,7 @@ import doing
 import furniture
 import leftright
 import mimes
+import nearest
 import plans
 import roomsense
 import reacted
@@ -27,7 +28,7 @@ import whereto
 from demands import MISSING, THERE, WRONG, Demand
 from shelf import bench
 
-SHOWN = [said for line, said in doing.GESTURES.items() if line in ("*weeps*", "*murmurs*", "*hums*", "*shouts*", "*growls*", "*barks*", "*howls*", "*bleats*", "*moos*", "*neighs*", "*clucks*", "*meows*", "*purrs*", "*{}*")]  # what is shown now and then, and heard as something that they do
+SHOWN = [said for line, said in doing.GESTURES.items() if line in ("*weeps*", "*shivers*", "*yawns*", "*coughs*", "*murmurs*", "*hums*", "*shouts*", "*growls*", "*barks*", "*howls*", "*bleats*", "*moos*", "*neighs*", "*clucks*", "*meows*", "*purrs*", "*{}*")]  # what is shown now and then, and heard as something that they do
 DEED = re.compile(rf"\bplay(?:s|ing)?\s+(?:{doing.TOY}|with\s+(?:an?|the|his|her|their|some)\s+(?:[\w'’-]+\s+)??(?:marbles|blocks|puppets?))\b|" + r"\b(?:is|are)\s+(?:(?:badly|very|gravely|so|quite|only)\s+)?(?:sick|ill|wounded|hurt|injured)\b|\b(?:hold|giv|mak|deliver)(?:e?s|ing)\s+(?:(?:an?|the|his|her|their|long|short|solemn|fiery)\s+)*(?:speech(?:es)?|sermons?|lectures?|eulogy)\b|\barm[- ]?wrestl(?:es?|ing)\b|\b(?:quarrel|bicker|squabbl)(?:e?s|ing|e)?\b(?!\s+over\b)|"
                   rf"{doing.LIES_DEAD.pattern.replace('?P<one>', '?:')}|{doing.TIED.pattern.replace('?P<one>', '?:').replace('?P<to>', '?:')}|" + r"\bkeep(?:s|ing)?\s+(?:watch|guard)\b|\b(?:sit|sleep|guard|patrol|dance|work|sweep|pray|kneel|read|play|sing|beg|rest|talk|speak(?=s?\s+(?:to|with)\b)|chat|gossip|haggle|bargain|flirt|listen|drink|eat|feast|serve|cook|walk|mend|repair|sell|watch|stand|wait|juggle|hammer|bake|tend|cheer|laugh|sway|pace"
                   r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|wash|rins|scrub|stir|argu|whisper|stagger|lean|squat|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies?|lying)\b"
@@ -42,7 +43,7 @@ CLOSE = re.compile(rf"\s+(?:{doing.TOGETHER}|in (?:complete |total )?silence(?![
 BESIDE = re.compile(r"\s+(?:in front of|beside|next to|behind|near|around|before|opposite|with|to|at)\s*(?=\s(?:an?|the|his|her|their|two|three|four|five|six|seven|eight|nine|ten|twelve|some|\d+)\s|\s*[A-Z]|\s*$)")
 FULL_OF = re.compile(r"\s+(?:full\s+)?of\s+(?!(?:the|his|her|its|their|them|an?|all|it)\b)(?:(?:fresh|hot|cold|dry|old|red|white|golden|dirty|clean)\s+)?[\w'’-]+", re.I)
 OVER_WHAT = re.compile(r"\s+(?:about|over)\s+(?:(?:an?|the|his|her|their|its|some)\s+)?(?:[\w'’-]+\s+){0,2}?[\w'’-]+(?:\s+of\s+(?:(?:an?|the|his|her|their|its|some)\s+)?(?:[\w'’-]+\s+)??[\w'’-]+)?(?=\s*(?:$|[,.;:!?\n]|(?:and|while|at|in|on|by|beside|near|who|that|of)\b))", re.I)  # "haggles with a farmer over a pig", "over the price of a cow"
-OBJECT = re.compile(r"\s+hide[- ]and[- ]seek\b|\s+(?:(?:the|an?|his|her|its|their|some)\s+)?(?:(?:hot|cold|warm|fresh|sweet|spiced|dark|white|red|green|old|new|big|small|long|short|heavy|golden|silver|wooden|hitching|good|fine|clean|dirty|thick|thin)\s+(?=[\w'’-]+)(?!(?:and|or|in|on|at)\b))*(?!(?:and|or|who|that|which|with|to|for|from|while|then|quietly|together|there|here)\b)(?!(?:" + doing.WHERE + r")\b)[\w'’-]+", re.I)
+OBJECT = re.compile(r"\s+hide[- ]and[- ]seek\b|\s+(?:(?:the|an?|his|her|its|their|some)\s+)?(?:(?:hot|cold|warm|fresh|sweet|spiced|dark|white|red|green|old|new|big|small|long|short|heavy|golden|silver|wooden|hitching|good|fine|clean|dirty|thick|thin|stolen|roasted|rare|precious|ancient|dried|rotten|herb(?=\s+beds?)|vegetable(?=\s+(?:beds?|patch))|flower(?=\s+beds?))\s+(?=[\w'’-]+)(?!(?:and|or|in|on|at)\b))*(?!(?:and|or|who|that|which|with|to|for|from|while|then|quietly|together|there|here)\b)(?!(?:" + doing.WHERE + r")\b)[\w'’-]+", re.I)
 SOME = re.compile(rf"(?P<many>{demands.NUMBER.pattern})(?:\s+of\s+them)?(?=\s+(?:{doing.WHERE})\s)", re.I)
 PART = re.compile(rf"(?<![\w'’-])(?P<many>one|{demands.NUMBER.pattern})\s+", re.I)
 JUST_BEFORE = re.compile(rf"(?:{PART.pattern}(?:of\s+(?:them|these|those)\s+)?|(?<![\w'’-])(?P<next>an?\s+(?:second|third|fourth|fifth|sixth)(?:\s+one)?)\s+)$", re.I)
@@ -703,4 +704,5 @@ def talk(demand, files, areas):
 def checks(demand, files, areas):
     if demand.kind == "doing" and reacted.heard_in(demand.words)[0]:  # reacted.py looks at those
         return None
+    demand = demand._replace(about=nearest.said_plainly(demand.about)) if demand.about else demand  # a snake is one of the game's cobras
     return None if not demand.about else deed(demand, files, areas) if demand.kind == "doing" else talk(demand, files, areas) if demand.kind == "talk" else None

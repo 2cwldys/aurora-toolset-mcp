@@ -361,7 +361,7 @@ def books_held(text, begin=0, end=None):
             yield hit
 
 
-IMAGES = ("painting", "statue", "great statue")  # they show somebody
+IMAGES = ("painting", "statue", "great statue", "wall map")  # they show somebody, or a city
 STUFF = r"(?:white|black|red|green|blue|grey|gray|pure|solid|polished|old|carved|cold|dark|pale|rough|fine)|marble|stone|granite|gold|silver|bronze|copper|brass|iron|steel|lead|wood|oak|ice|clay|jade|crystal|glass|ivory|bones?|obsidian|salt|sand|snow|armou?r"
 OF_WHOM = re.compile(r"\s+(?:of|showing|depicting)\s+(?P<whom>(?:(?!(?:hang|stand|show)(?:s|ing)?\b|(?:is|are|was|were|lies|above|over|behind|before|beside|between|near|next|by|in|on|at|to|with|that|which|who|and|or|from|under|along|against|around)\b)[\w'’-]+(?:\s+|(?![\w'’-]))){1,7}"
                      r"(?:and\s+(?:(?:his|her|the)\s+)?(?:queen|king|wife|husband|lady|lord|sons?|daughters?|brothers?|sisters?|child(?:ren)?|family|horse|hound|dog)\b)?)", re.I)

@@ -510,6 +510,11 @@ class People(base.WithToolset):
         self.assertEqual((king.wears[0], king.unused), ("golden plate armor with crimson cloth", []))
         self.assertIn("'crimson robe': over armor nothing else can be worn, so the cloth of its armor is crimson", king.told)
 
+    def test_monks_of_a_monastery_wear_a_habit(self):
+        """Two monks at their herbs wore red trousers and bare chests: the monks of the game fight with bare hands"""
+        for said, habit in (("a monk tends the herb beds", True), ("an old monk prays at the altar", True), ("two novices copy books", True), ("a monk in a habit", True), ("a monk", False), ("a monk fights the ogre", False)):
+            self.assertEqual(bool(people.OF_A_MONASTERY.search(said)), habit, said)
+
     def test_two_of_a_trade_are_two_people(self):
         """"Fisherman: a man ..." and "Fisherman: a woman ..." were refused in one call, and in two calls the second made a woman of the first"""
         said, files = self.tool("Guard: a man in blue armor\nGuard: a woman in a red robe")

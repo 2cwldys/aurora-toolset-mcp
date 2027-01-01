@@ -48,8 +48,8 @@ A good sentence says what it is, what it is made of, and what is special about i
 | A room | table, round table, bench, stool, chair, throne, bed, shelf, bookcase, mirror, weapon rack, blackboard, stuffed owl, rug, banner |
 | Light and fire | torch, candle, candelabra, lantern, lamp post, brazier, campfire |
 | The kitchen, and the witch | cauldron, pot, pan, urn, bowl, goblet, bottle, bucket, basket, trough |
-| Village and road | well, fountain, market stall (a stall with vegetables, fruit, bread, cheese, fish, cloth or flowers), tent, sunshade with a roof of palm leaves, awning of cloth, fishing nets that dry, boardwalk, broken bridge, cart, sign, signpost, noticeboard, fence, palisade, gate, open gate, wall, arch, stairs, platform, barricade |
-| Graves and temples | altar, pedestal, obelisk, pillar, cracked pillar, broken pillar, octopus idol, amphora, crown, skull on a pole, sarcophagus, coffin, gravestone, grave cross, painted cross |
+| Village and road | well, fountain, market stall (a stall with vegetables, fruit, bread, cheese, fish, cloth or flowers), tent, sunshade with a roof of palm leaves, awning of cloth, fishing nets that dry, boardwalk, broken bridge, shipwreck, garden bed, cart, sign, signpost, noticeboard, fence, palisade, gate, open gate, wall, arch, stairs, platform, barricade |
+| Graves and temples | altar, pedestal, obelisk, pillar, cracked pillar, broken pillar, ivy pillar, octopus idol, amphora, crown, skull on a pole, sarcophagus, coffin, gravestone, grave cross, painted cross |
 | A feast, a farm, a stage | maypole, cake, toy horse, pumpkin, scarecrow, curtain, torn curtain, painted scenery, rose arch, winch, wig, herbs, sledge, hammock |
 | A yard, a harbor, a house | barrier, boat, oar, anchor, cannon, cannonballs, crane, kennel, beehive, swing, snowman, tree stump, saw, rake, pitchfork, broom, clock, mantel clock, pool, bathtub, cradle, trapdoor, parcel, pillow |
 | A farm, a square, a camp | gallows, pillory, watchtower, dovecote, chicken coop, pen, pigsty, outhouse, covered wagon, wheelbarrow, raft, hitching post, clothesline |
@@ -140,6 +140,12 @@ For a camp, a farm or a market: *"a palisade"*, *"a cart with hay"*, *"a barrel 
 For a square, a table and a pond: *"a bronze statue of a horse"*, *"a stone unicorn"*, *"a marble statue of a dolphin"*, *"a golden crown"*, *"a bucket of water"*, *"a bowl of soup"*, *"a basket with apples"*, *"water lilies"*, which float on the nearest water. Several things stand in order if you say so: *"eight pillars in two rows"*.
 
 For a sunken temple, a swamp or a shore: *"a cracked pillar"*, *"an amphora"*, *"an octopus idol"*, *"a pearl as big as a fist on a pedestal"*, *"fishing nets"*, *"a boardwalk"*, *"a broken bridge"*, *"a skull on a pole"*. A size works in words, too: *"as big as a fist"*, *"as tall as a man"*, *"4 m high"*.
+
+<div align="center">
+<img src="../../../../docs/images/things_shore.webp" alt="Two pictures: the wreck of a wooden ship on a beach, half in the water, with bare ribs, a broken mast, rags of a sail and three rocks before its bow, and two monks in brown habits at a raised garden bed with cabbages and herbs" width="100%">
+</div>
+
+*"A shipwreck by the sea"* is twelve meters long, so it looks for open ground at the water, away from doors. *"Two herb beds"* and *"a vegetable patch"* are boards around dark earth with rows of green. *"A pillar covered with ivy"* fits every ruin: in a whole wish *"vines cover the pillars"* is enough.
 
 For a harvest festival, a wedding and a haunted theater, each from its own few words: *"a tall pole with ribbons"*, *"a pumpkin"*, *"a scarecrow"*, *"an arch of roses"*, *"a white wedding cake"*, *"a torn red curtain"*, *"playing cards"*, *"a hammock"*. The game has none of them.
 

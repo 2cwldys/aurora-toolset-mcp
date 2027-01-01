@@ -33,9 +33,12 @@ GAPS = (
 )
 NO_WORD = re.compile(r"\b(?P<it>some(?:thing|body|one)|thing|beast|monster|creature|horror|being)(?P<many>s?)\s+(?:with|of)\s+(?:(?:many|long|slimy|black|green|eight|its|huge|writhing)\s+)*tentacles\b", re.I)
 
+SNAKE = re.compile(r"^(?P<before>(?:[^:\n]{1,40}:\s*)?(?:(?:an?|the|some|two|three|four|five|six|seven|eight|\d+)\s+)?(?:(?:big|large|huge|giant|great|small|black|green|old|venomous|poisonous)\s+){0,2})(?P<it>snakes?|vipers?|pythons?)\b(?!\s*['’-]|\s+(?:m[ae]n|people|folk|charmers?|priests?|priestess(?:es)?|gods?|cults?|cultists?|statues?)\b)", re.I)  # the game's snakes are all cobras
+
 
 def said_plainly(line):
     """Somebody whom a wish only describes gets the words that name a creature: "something with tentacles" is a tentacled beast. Read as it stands, it was a man called Something"""
+    line = SNAKE.sub(lambda hit: f"{hit['before']}cobra{'s' * hit['it'].lower().endswith('s')}", line)
     return NO_WORD.sub(lambda hit: f"tentacled {'beast' if re.match('some|thing', hit['it'], re.I) else hit['it'].lower()}{hit['many']}", line)
 
 

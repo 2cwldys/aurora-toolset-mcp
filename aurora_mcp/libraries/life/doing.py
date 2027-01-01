@@ -60,7 +60,7 @@ KEYS = re.compile(rf"\b(play(?:s|ing)?)\s+(?:on\s+)?(?:the|an?|his|her|its|their
 MUSIC = rf"{KEYED}|music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?|sing(?:s|ing)"
 ORDER = ("sleep", "sit", "guard", "patrol", "dance", "spar", "work", "sweep", "pray", "worship", "read", "play", "beg", "rest", "talk", "drink", "cheer", "laugh", "sway", "stand")  # what counts most if several are said
 BESIDES = ("talk", "drink", "cheer", "laugh")  # what one does while sitting, too
-ITS = r"(?:(?:the|an?|some|more|hot|fresh|clean|dirty|wet|dry|empty|heavy|cold|red|white|roast(?:ed)?|his|her|its|their|old|big|little|small|heavy)\s+)*"
+ITS = r"(?:(?:the|an?|some|more|hot|fresh|clean|dirty|wet|dry|empty|heavy|cold|red|white|roast(?:ed)?|his|her|its|their|old|big|little|small|stolen|golden|precious|rare|ancient|dried|wooden|long)\s+)*"
 FOOD = (r"(?:food|feasts?|banquets?|drinks?|wine|ale|beer|mead|water|milk|tea|meals?|dish(?:es)?|dinner|supper|breakfast|lunch|cakes?|pies?|bread|soup|stew|porridge|fruits?|apples?|cheese|meat|chicken|ham|roasts?|trays?|plates?|platters?|cups?|goblets?|mugs?|jugs?|bottles?|"
         r"refreshments?)")
 def forms(verbs):
@@ -77,7 +77,7 @@ HANDS = "dig chop split saw search stack gather collect rake plant water pick we
 ENDS = r"(?=\s*(?:[,.;:]|$|(?:and|or|while|for|in|on|at|by|near|beside|behind|before|next|under|from|there|all|until|with)\b))"  # behind a verb that needs nothing more: "digs", but no "digs his heels in"
 BROUGHT = r"(?:towels?|soap|(?:bed ?)?sheets?|blankets?|pillows?|linen|(?:fire)?wood|logs|hay|candles?|flowers?|roses|letters?|papers?|documents?|scrolls?|books?|medicines?|bandages?|herbs|potions?|tools|nails|gifts?|presents?|coal|ore)(?! (?:back|home|from)\b)"
 OBJECT = (r"(?:graves?|holes?|ditch(?:es)?|trench(?:es)?|tunnels?|(?:fire)?wood|logs?|planks?|boards?|trees?|hay|branch(?:es)?|sticks|stones?|bricks?|rocks?|leaves|flowers?|herbs?|crops?|wheat|corn|apples?|berries|grapes?|fruits?|vegetables?|cabbages?|turnips?"
-          r"|pumpkins?|potatoes|roses?|mushrooms?|seeds?|gardens?|flower ?beds?|fields?|soil|earth|cows?|goats?|sheep|horses?|pon(?:y|ies)|walls?|pictures?|portraits?|signs?|dress(?:es)?|scar(?:f|ves)|socks?|wool|honey|eggs?|towels?|(?:bed ?)?sheets?|blankets?|pillows?|curtains?|cloth(?:es)?|laundry|shirts?|linen|yarn|ore|coal|crystals?"
+          r"|pumpkins?|potatoes|roses?|mushrooms?|seeds?|gardens?|(?:flower|herb|vegetable|rose) ?beds?|(?:vegetable|cabbage|pumpkin) patch(?:es)?|chests?|trunks?|carpets?|rugs?|fields?|soil|earth|cows?|goats?|sheep|horses?|pon(?:y|ies)|walls?|pictures?|portraits?|signs?|dress(?:es)?|scar(?:f|ves)|socks?|wool|honey|eggs?|towels?|(?:bed ?)?sheets?|blankets?|pillows?|curtains?|cloth(?:es)?|laundry|shirts?|linen|yarn|ore|coal|crystals?"
           r"|dough|grass|meadows?|lawns?|ropes?|chickens?|hens?|goose|geese|ducks?|leather|statues?|figures?|snow|dirt|sand|manure|flour|grain|potions?|medicines?|ale|beer|letters?|books?|notes?|glass(?:es)?|mugs?|tankards?|silver|boots|sacks?|crates?|barrels?|boxes|bales?|buckets?|trays?|bundles?|baskets?|bags?|loads?|jugs?|jars?|lanterns?|floors?|money|coins?|gold(?! ?(?:rings?|teeth|crowns?))|nuggets?|gems?|jewels?|loot|treasures?|days)")
 LIES = r"(?<!\ba )(?<!\bthe )l(?:ies?|ying)(?: (?:asleep|awake|ill|sick|still|down|there|curled up|stretched out))*(?= (?:in|on|at|by|beside|next to|near|close to|before|in front of|around|against|between)\b)(?! in (?:wait|ambush)\b)"
 BLADES = r"\w*swords?|spears?|\w*staffs?|staves|\w*axes?|weapons?|blades?|fists|clubs?|sticks?|maces?|daggers?|knives|knife|tridents?|halberds?|rapiers?|scimitars?|hammers?|whips?|flails?|nets?|shields?"  # what one fights with
@@ -220,6 +220,13 @@ STANDS_FOR = tuple((re.compile(rf"\b(?:{verb})(?:(?P<one>e?s|ies)|(?P<ing>\w?ing
     (r"soak|bath|relax|loung|bask", r"(?:together\s+)?in\s+the\s+(?:(?:hot|warm|steaming|cold|clear)\s+)*(?P<where>(?:water|pool|bath|(?:bath|hot)?[ -]?tub)s?)", "sit on the ground in the"),
     (r"sleep|snor|doz|nap", r"over\s+(?:his|her|their|the|an?|some)\s+(?:[\w'’-]+\s+)??(?:books?|papers?|letters?|ledgers?|maps?|scrolls?|notes|work)", "sleep at the desk"),
     (r"play", r"with\s+(?:an?|the|his|her|their|some)\s+(?:[\w'’-]+\s+)??(?:dolls?|toys?|marbles|(?:wooden\s+)?blocks|puppets?)", "sit on the ground"),
+    (r"stud", r"(?:an?|the|his|her|their|some)\s+(?:old\s+|ancient\s+|strange\s+)*(?P<where>(?:[\w'’-]+\s+)??(?:statues?|altars?|murals?|paintings?|portraits?|tapestr(?:y|ies)|inscriptions?|runes?|carvings?|tombs?|sarcophagus|skeletons?|machines?|globes?|telescopes?))", "stand before the"),
+    (r"build|mak|roll", r"(?:an?|the|another|their)\s+(?:big\s+|small\s+|huge\s+|little\s+)*(?P<where>snow ?m[ae]n|snow ?wom[ae]n|rafts?|sand ?castles?|scarecrows?|barricades?)", "work at the"),
+    (r"coil|curl", r"(?:up\s+|itself\s+)?a?round\s+(?:the|an?|his|her|its|their)\s+(?P<where>(?:[\w'’-]+\s+)??[\w'’-]+)", "rest beside the"),  # a snake
+    (r"curl", r"up(?=\s+(?:by|at|on|in|beside|before|near|next|under)\b|\s*$)", "sleep"),
+    (r"climb", r"(?:back\s+)?(?:down|up)\s+(?P<where>to\s+(?:the|an?)\s+(?:[\w'’-]+\s+)??[\w'’-]+)", "walk"),
+    (r"practi[cs]|learn|tr", r"(?:to\s+)?pick(?:ing)?\s+(?:an?|the|some|old)\s+(?:[\w'’-]+\s+)??locks?", "work"),
+    (r"pick", r"(?:at\s+)?(?:an?|the|his|her|some|old|rusty)\s+(?:[\w'’-]+\s+)??locks?(?:\s+of\s+(?:an?|the)\s+(?:[\w'’-]+\s+)??[\w'’-]+)?", "work"),
     (r"marr|wed", r"(?:them|the\s+(?:(?:young|happy|royal)\s+)?(?:couple|pair|two|bride\s+and\s+(?:the\s+)?groom))", "give a sermon"),
 ))
 OVER_THE_WALL = re.compile(r"\b(?:look|peer|gaz|star|lean|peek)(?P<ends>e?s|ing|e)?\s+(?:out\s+)?over(?=\s+(?:the|an?|his|her|its|their)\s+(?:[\w'’-]+\s+)??(?:walls?|fences?|railings?|battlements?|parapet|gates?|hedges?|balcony|counter|bar|cliff|edge)\b)", re.I)  # who does that stands at it

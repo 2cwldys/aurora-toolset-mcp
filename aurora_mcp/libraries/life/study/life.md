@@ -180,6 +180,14 @@ On the left is *"a tavern with a feast"*, for which a long table with ten chairs
 <img src="../../../../docs/images/life_feast_bath.webp" alt="Two pictures: a long table in a tavern with plates, pies and a candle, nine people on chairs around it and a bard with a lute before the fireplace, and a round pool of stone in a hall with pillars and torches, in which two people sit in the water" width="100%">
 </div>
 
+*"A goblin market in a cave. Goblins sell stolen goods, a hobgoblin guards a cage with a captured elf"*: the cave gets tables with goods, whoever sells stands at them, and the elf sits in the cage:
+
+<div align="center">
+<img src="../../../../docs/images/life_goblin_market.webp" alt="Two pictures in a cave: a goblin at a wooden table with books and a vase and a barrel beside it, and a tall iron cage in which an elf sits on the floor, with a hobgoblin on guard behind it and yellow mushrooms before it" width="100%">
+</div>
+
+Monks who *"tend herb beds"*, pray or copy books wear a habit. All others wear the outfit of those who fight with bare hands.
+
 ### 4. Change somebody who is there
 *"The king sits on the throne"* moves the king you have. What an earlier call made for them is cleared away.
 

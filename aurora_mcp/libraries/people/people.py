@@ -68,6 +68,8 @@ class Job(NamedTuple):
 
 
 MASTERS = r"harbou?r|dock|guild|stable|school|head|quarter|house|station|post|toll|ring|horse|kennel|ware ?house|feast|hunt"  # "the harbor master" is no master of anything else
+# a monk who does this lives in a monastery and wears a habit. All others fight with their bare hands, as those of the game
+OF_A_MONASTERY = re.compile(r"\b(?:tend|water|weed|harvest|pray|kneel|chant|sing|cop(?:y|ies)|writ|read|brew|bak|carr(?:y|ies)|draw|feed|sweep|mop|scrub|collect|bless|preach|light|ring|toll|illuminat|stud(?:y|ies)|serv)(?:e?s|ing)?\b|\b(?:habits?|novices?|monaster(?:y|ies)|abbeys?|cloisters?|priory|chapels?|scriptorium|garden|herbs?|books?|candles?)\b", re.I)
 PLAYERS = r"(?:flute|lute|harp|drum|fiddle|violin|horn|lyre|pipe|bagpipe|cello|organ|piano)[ -]?players?"  # a plain "player" is the one who plays the module
 JOBS = [
     Job(r"(?:town |city |palace |temple |royal |house |caravan )?guards?(?:m[ae]n|wom[ae]n)?|watchm[ae]n|sentr(?:y|ies)|sentinels?|jailers?|gaolers?|constables?|sheriffs?|bailiffs?|jailors?|(?:prison )?warders?|deput(?:y|ies)|gatekeepers?|doorkeepers?|doorm[ae]n|bouncers?|bodyguards?", "Fighter", "chainmail", ("longsword", "large shield"), "Defender", "guard"),
@@ -1454,6 +1456,7 @@ class Sentence:
         """What somebody of its trade wears, or None if the palette has nothing of that kind"""
         read, words = self.read, self.read.job.clothes if self.read.job else {"Commoner": f"{crowds.PLAIN}|commoner's outfit"}.get(cls, "")
         words = words or next((job.clothes for job in JOBS if job.cls == cls), "commoner's outfit")
+        words = "priest's robe" if words == "monk's outfit" and OF_A_MONASTERY.search(self.sentence) else words
         words = f"{crowds.PLAIN}|commoner's tunic" if words == "blue dress" and not self.female else words  # a nurse may be a man
         *first, words = words.split("|")
         if first and (not self.female or self.belted() or "apron" in first[0] or first[0] in (crowds.POOR, crowds.ROYAL)) and wardrobe.cut_for(phrase := self.put_on(first[0])):

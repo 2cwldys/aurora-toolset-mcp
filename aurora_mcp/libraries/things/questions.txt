@@ -16,6 +16,7 @@ guide things ~ I did not use these words: it did not do what I said; it looks di
 guide things ~ To change it: change my own thing later; other color for the altar; make it larger
 guide things ~ Larger things from parts: build something out of parts; gallows; market stall; sunshade; awning on posts; sunken temple; cracked pillars; skulls on poles; water lilies; a statue twice as tall as a man; scaffold; bridge of planks; throne of bones; combine shapes; cannon
 
+lesson own_things ~ fits every ruin: overgrown columns; ivy on a pillar; vegetable garden; wreck of a ship on the beach
 lesson own_things: own objects; altar; statue; model from blender; sign
 guide things ~ on a table: playing cards on a table; dice and coins for gamblers
 guide things ~ a yard, a harbor, a house: a rowing boat on the beach; a barrier across the road; a cannon; a clock; a snowman; a saw; a pool of water; a kennel for the dog

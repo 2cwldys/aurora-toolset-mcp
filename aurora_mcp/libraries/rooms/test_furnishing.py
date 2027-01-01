@@ -1672,6 +1672,21 @@ class Tools(unittest.TestCase):
         with mock.patch.object(arrange.Layout, "round", lambda *_, **more: None), self.assertRaisesRegex(ValueError, "No room is left"):  # it said that the chairs of the study were the table
             aurora_mcp.furnish("thecourt", "a round table with four chairs")
 
+    def test_a_map_goes_where_a_wall_is_free(self):
+        """All walls of the great hall of a guild were taken, and the map of the city was given up"""
+        self.court(rooms="a storage room, a bedroom")
+        real = housing.into_room
+
+        def full(plan, area, words, where, *more, **others):
+            if str(where) in ("", "1", "room 1"):
+                raise ValueError("No room is left in room 1 of Test")
+            return real(plan, area, words, where, *more, **others)
+        with mock.patch.object(housing, "into_room", full):
+            self.assertIn("so it hangs in this one", str(aurora_mcp.furnish("thecourt", "a map on the wall")))
+            for what, where in (("a round table", ""), ("a map", "room 1")):  # a table isn't carried about, and who names a room means it
+                with self.assertRaisesRegex(ValueError, "No room is left"):
+                    aurora_mcp.furnish("thecourt", what, where)
+
     def pictures(self):
         return [(str(one["LocName"]), str(one["Description"]), float(one["X"]), float(one["Y"]), [int(one.get(key, 0)) for key in ("Static", "Useable")]) for one in load_gff(self.there["thecourt.git"])[0]["Placeable List"]
                 if furniture.ROLE_OF.get(str(one["TemplateResRef"])) in furniture.IMAGES]

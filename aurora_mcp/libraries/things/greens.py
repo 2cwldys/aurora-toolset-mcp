@@ -5,7 +5,7 @@ import re
 
 import glb
 import paintbox
-from grown import ALONE, BLOOM, GREEN, NOT, add, boughs, leaves_of, limb, trunk, tuft
+from grown import ALONE, BLOOM, GREEN, HANGING, NOT, add, boughs, leaves_of, limb, trunk, tuft
 from recipes import shape
 from shapebox import Leaves
 
@@ -179,3 +179,54 @@ def bamboo(b, w, d, h):
             with b.put(name="boughs"):
                 limb(b, [at(t), end], [0.22 * thick, 0.1 * thick], 3)
             tuft(b, leaves, end, 0.2 * w * (1.3 - 0.5 * t), chance, at(t), 2, 1.6)
+
+
+@shape("garden bed", r"(?:(?:raised|wooden|small|large|old|tended) )*(?:(?:herb|vegetable|garden|cabbage|kitchen|salad) ?(?:garden )?(?:beds?|patch(?:es)?|plots?)|beds? (?:of|with) (?:\w+ )?(?:herbs|vegetables|cabbages|salad|plants)|raised beds?)(?! ?(?:rooms?|linen|sheets?)\b)",
+       (1.3, 2.6, 0.62), "old oak", "dark brown soil", "planks", "nature", top=None, free=True)
+def garden_bed(b, w, d, h):
+    """Four boards around dark earth, and rows in it: heads of cabbage, herbs and young shoots by turns"""
+    chance, soil, high = random.Random(13), b.look("dark brown soil"), min(0.3, 0.45 * h)
+    for side in (-1, 1):
+        b.block(0.05, d - 0.02, high, b.main, (side * (w / 2 - 0.045), 0, 0), without=("bottom",))
+        b.block(w - 0.14, 0.05, high, b.main, (0, side * (d / 2 - 0.035), 0), without=("bottom",))
+        for end in (-1, 1):
+            b.block(0.08, 0.08, high + 0.05, b.plain, (side * (w / 2 - 0.1), end * (d / 2 - 0.1), 0), without=("bottom",))
+    b.block(w - 0.12, d - 0.1, 0.72 * high, soil, without=("bottom",))
+    rows, across = max(3, round((d - 0.3) / 0.38)), max(2, round((w - 0.2) / 0.34))
+    for k in range(rows):
+        y = -(d - 0.3) / 2 + (d - 0.3) * (k + 0.5) / rows
+        b.rod([(-(w - 0.22) / 2, y, 0.72 * high), ((w - 0.22) / 2, y, 0.72 * high)], 0.15, soil, sides=8)  # the earth heaped up along the row
+        for n in range(across):
+            spot = (-(w - 0.26) / 2 + (w - 0.26) * (n + 0.5) / across + chance.uniform(-0.03, 0.03), y + chance.uniform(-0.03, 0.03), 0.72 * high + 0.05)
+            if k % 3 == 0:  # a head of cabbage: leaves that open around its heart
+                b.ball(0.085, b.look("hedge leaves"), add(spot, (0, 0, 0.07)), sides=10)
+                for turn in range(7):
+                    frond(b, FERN._replace(color=(96, 124, 62)), add(spot, (0, 0, 0.02)), 2 * math.pi * turn / 7 + k, 0.17, 0.15, 0.75, -0.35, 3)
+            elif k % 3 == 1:
+                upright(b, FERN, spot, 0.3, (h - high) * chance.uniform(0.9, 1.15), chance.uniform(0, 3), chance, 0.2, 3)
+            else:
+                tuft(b, GREEN, add(spot, (0, 0, 0.11)), 0.27, chance, add(spot, (0, 0, -0.1)), 3)
+
+
+@shape("ivy pillar", r"(?:ivy|vine|creeper)[- ](?:covered |clad |grown |wrapped )(?:(?:stone|old|marble|broken) )*(?:pillars?|columns?)|(?:(?:stone|old|marble) )*(?:pillars?|columns?) (?:covered|overgrown|wrapped|entwined) (?:with|in|by) (?:\w+ )?(?:ivy|vines?|creepers?)|(?:overgrown) (?:(?:stone|old|marble) )*(?:pillars?|columns?)",
+       (1.1, 1.1, 3.6), "old stone", "", "", "structures", top=None)
+def ivy_pillar(b, w, d, h):
+    """A pillar around which ivy winds up from the ground, and hangs down from its head"""
+    chance, r, foot = random.Random(17), 0.3 * w, 0.12 * w
+    b.block(0.84 * w, 0.84 * w, foot, b.main, without=("bottom",))
+    b.turned([(1.25 * r, foot), (1.25 * r, foot + 0.06 * w), (r, foot + 0.15 * w), (0.9 * r, h - 0.3 * w), (1.2 * r, h - 0.16 * w)], b.main)
+    b.block(0.78 * w, 0.78 * w, 0.16 * w, b.main, (0, 0, h - 0.16 * w))
+    for stem, (start, rounds, top) in enumerate(((0.0, 1.5, 0.95), (2.2, -1.1, 0.78), (4.1, 0.9, 0.9))):
+        at = lambda t, out=1.06: (out * r * math.cos(start + 2 * math.pi * rounds * t), out * r * math.sin(start + 2 * math.pi * rounds * t), foot + 0.1 * w + (top * h - foot) * t)
+        way = [at(0, 1.9)[:2] + (0.0,), at(0, 1.35), *(at(k / 22) for k in range(1, 23))]
+        limb(b, way, [0.055 * w * (1 - 0.7 * k / len(way)) for k in range(len(way))], 5)
+        for k in range(20):
+            t = (k + chance.random()) / 20
+            spot = at(t, 1.16)
+            tuft(b, GREEN, spot, 0.34 * w * (1.1 - 0.4 * t) * chance.uniform(0.85, 1.2), chance, (0, 0, spot[2]), 2, 1.2)
+    for k in range(7):  # from its head
+        a = 2 * math.pi * k / 7 + chance.uniform(-0.3, 0.3)
+        out, wide, long = (math.cos(a), math.sin(a)), 0.34 * w, h * chance.uniform(0.14, 0.34)
+        across = (-out[1] * wide / 2, out[0] * wide / 2, 0.0)
+        high, low = (out[0] * 0.43 * w, out[1] * 0.43 * w, h - 0.02 * w), (out[0] * 0.46 * w, out[1] * 0.46 * w, h - 0.02 * w - long)
+        b.leaf(HANGING, [add(low, across, -1.0), add(low, across), add(high, across), add(high, across, -1.0)], (out[0], out[1], 0.3))

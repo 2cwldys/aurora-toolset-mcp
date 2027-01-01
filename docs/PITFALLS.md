@@ -343,6 +343,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **A large thing needs more than a spot on which somebody can stand.** A shipwreck of 12 m took the first spot at the water and lay across the door of the lighthouse. `shelf.broad(words)` tells how
+  large the thing will be, and `Jobs.with_room` takes the spot with the most open ground around it, away from doors.
 - **A new shape pushed out the game's own thing.** With a loom among our shapes, `furnish("a loom")` made one and needed a hak. What the game has comes first when nothing is said of its look:
   `wished.GAMES_OWN`, and `without_whole` leaves to the engine what begins with `furnish(`.
 - **A rule of the module was missing in its own preview** (`demands.py: Ledger.now`): what was asked for is only looked at again when a file has changed, and module.ifo was none of these files. Systems such as an agent as Dungeon Master
@@ -1432,6 +1434,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A new word for a thing may be something that somebody does.** "Herb beds" as a thing took "Monks tend" along as its first words, and "studies" in "an explorer studies a statue" was two rooms. Try
+  each new word behind a verb, too.
+- **Whoever hears a thing first hides it from all others, but not its verb.** Of "the keeper climbs down to the shore, a shipwreck lies on the rocks" the shipwreck was heard and covered, and then the
+  keeper lay on the rocks. Give the verb a Demand of its own, about the thing, as `wished.LIES_THERE` does.
 - **A word for an occasion names people.** "A wedding in a cathedral" was an empty cathedral, and the small model had nothing to go by. The checklist now has the call for all who belong to it
   (`occasions.CAST`), without those whom the wish tells of itself. It is no light and no weather either: as a *mood* it went into `new_area`, and all mood was refused.
 - **"In silence" after people is theirs.** "A crowd watches in silence" took the music from the whole square, and the crowd did nothing. "A chapel in silence" still does.
@@ -2487,6 +2493,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **A name that the game doesn't have needs one place where it is translated.** "A snake" became a cobra for make_person, but the check still looked for somebody called snake. `nearest.said_plainly`
+  is for both: what is asked for, and what is looked for.
 - **"Before the altar" is "in front of the altar" for things, too.** People understood both, a coffin only the second, and it stood in the corner of the chapel without a word about it
   (`whereto.in_front`).
 - **"In the water" may be the pool of the room.** The bathers went to look for a river, and sat in the changing room (`cages.its_water`). Whoever chooses the room, whoever places them and whoever

@@ -78,7 +78,7 @@ HAS_BELOW = re.compile(rf"\bwith\s+(?P<what>an?\s+(?:[\w-]+\s+){{0,2}}?{NOUNS})\
 STANDS_ABOVE = re.compile(r"(?:houses?|cottages?|huts?|cabins?|farmhouses?|farms?|lodges?|inns?|taverns?|temples?|church|cathedrals?|chapels?|shrines?|barns?|stables?|(?:watch|bell)?towers?|lighthouses?|(?:wind|water)?mills?|smithy|barracks|"
                           r"castles?|keeps?|forts?|fortress|palaces?|manors?|mansions?|villas?|monastery|abbeys?|schools?|town ?halls?|guild ?halls?|hills?|graveyards?|cemetery|churchyards?|ruins?|villages?)", re.I)
 BELOW_IT = re.compile("under|below|beneath|underneath", re.I)
-DEEP = re.compile(r"\b(?:cellars?|caves?|caverns?|crypts?|tombs?|catacombs?|dungeons?|sewers?|drains?|mines?|attics?|lofts?)\b", re.I)
+DEEP = re.compile(r"\b(?:cellars?|caves?|caverns?|crypts?|tombs?|catacombs?|dungeons?|sewers?|drains?|mines?|attics?|lofts?|hide-?outs?|(?:thieves|assassins|smugglers)['’]?\s+(?:guilds?|dens?|lairs?))\b", re.I)
 WITHIN = re.compile(r"(?:^|(?<=[.;!?\n]))\s*inside\s+(?:is|are|there|one|you|an?|two|three|four|five|six|some|somebody)\b", re.I)
 SECRET = re.compile(r"\b(?:secret|hidden|concealed)\b", re.I)
 FLOWS = re.compile(r"\s+where\s+(?P<what>(?:rivers?|streams?|lakes?|pools?|seas?)\s+of\s+(?:lava|magma|fire|acid|blood)|lava|magma)\s+(?:flows?|runs?|boils?|glows?|bubbles?)\b", re.I)  # "a hall where rivers of lava flow"
@@ -478,8 +478,8 @@ def outside_of(main):
 
 
 # The open country in which a building lies. A city is none: who wants "a tavern in the city" wants the tavern
-ITS_LAND = re.compile(r"(?:\s+(?:that|which))?(?:\s+(?:stands?|lies|sits?|is))?\s+(?:(?:high|deep|far|somewhere|hidden|alone|lonely)\s+(?:up\s+)?)?(?:at\s+the\s+(?:edge|foot|heart)\s+of|in|at|by|near|beside)\s+"
-                      r"(?P<land>(?P<first>the|an?)\s+(?:(?!(?:of|and|with)\b)[\w-]+\s+){0,2}?(?P<noun>forest|woods|mountains|hills|cross ?roads|desert|jungle|swamp|lake|countryside|wilderness|moors|fields|meadows?|coast|shore|beach|sea ?side|sea ?shore|sea|green hill))\b(?!\s*['’-]|\s+(?:of|inn|road|people|folk|tribe)\b)", re.I)
+ITS_LAND = re.compile(r"(?:\s+(?:that|which))?(?:\s+(?:stands?|lies|sits?|is))?\s+(?:(?:high|deep|far|somewhere|hidden|alone|lonely)\s+(?:up\s+)?)?(?:at\s+the\s+(?:edge|foot|heart)\s+of|in|at|by|near|beside|on(?=\s+(?:the|an?)\s+(?:[\w-]+\s+)?cliffs?\b))\s+"
+                      r"(?P<land>(?P<first>the|an?)\s+(?:(?!(?:of|and|with)\b)[\w-]+\s+){0,2}?(?P<noun>forest|woods|mountains|hills|cross ?roads|desert|jungle|swamp|lake|countryside|wilderness|moors|fields|meadows?|coast|shore|beach|sea ?side|sea ?shore|sea|cliffs?|green hill))\b(?!\s*['’-]|\s+(?:of|inn|road|people|folk|tribe)\b)", re.I)
 DOOR_OF = ((r"monastery|abbey|priory|convent|cloister|nunnery|church|cathedral|chapel|temple|shrine", "church"), (r"inn|tavern|hut|cottage|cabin|lodge|barn|farmhouse|house|lighthouse|(?:watch)?tower|(?:wind)?mill", ""), (r"manor|mansion|villa|orphanage|hospital|school|academy", "house"))  # as what it stands there
 
 
@@ -492,6 +492,8 @@ def in_its_land(wish, those):
         return those
     words = land["land"] if re.match(r"an?\b", land["land"], re.I) else re.sub(r"^the\s+", "" if re.search(r"(?:s|wilderness|countryside|sea ?side|sea ?shore)$", land["noun"], re.I) else "a ", land["land"], flags=re.I)
     words = re.sub(r"\bsea$", "coast", words, flags=re.I)  # nobody builds in the sea
+    if re.search(r"\bcliffs?$", words, re.I) and (noun == "lighthouse" or re.search(r"\b(?:sea|ocean|shores?|beach|coast|waves|surf|ship ?wrecks?|ships?|gulls?)\b", wish, re.I)):
+        words = "a coast with cliffs"  # it was a rock by a pond
     if len(those) > 1:  # what lies outside lies in it
         return those if re.search(rf"\b{land['noun']}\b", those[0].words, re.I) else [those[0]._replace(words=f"{those[0].words}, {words}"), *those[1:]]
     there = Site(titled(land["land"]), land.start("land"), land.end("land"), words, "", True)

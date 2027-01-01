@@ -13,6 +13,10 @@ SAID = (rf"(?P<all>(?:an?|the)\s+(?:(?!(?:and|with|on|in|at|who|that|which|of|fo
 HELD = re.compile(rf"(?:^|(?<=[.!?;:\n]))\s*(?:(?:there\s+is|make|build|create|i\s+(?:want|need))\s+)?{SAID}", re.I)
 WITH = re.compile(rf"\b(?:with|during|hosts?|holds?)\s+{SAID}", re.I)  # "a tavern with a feast"
 ONLY = re.compile(rf"(?:(?:an?|the)\s+)?(?:[\w'’-]+\s+){{0,2}}?(?:{'|'.join(f'(?P<{name}>{said})' for name, said in KINDS.items())})", re.I)
+BUILT = re.compile(r"\b(?:build|mak|roll)(?:e?s|ing|e)?\s+(?P<what>(?:an?|the|another)\s+(?:big\s+|small\s+|huge\s+|little\s+)*(?:snow ?m[ae]n|snow ?wom[ae]n|raft|sand ?castle|scarecrow|barricade))\b"
+                   r"|\b(?:stud(?:y|ies|ying)|examin(?:es?|ing)|inspect(?:s|ing)?|admir(?:es?|ing))\s+(?P<seen>(?:an?|another)\s+(?:(?:old|ancient|strange|huge|large|golden|broken|marble|stone)\s+)*(?:statue|altar|mural|painting|portrait|tapestry|sarcophagus|skeleton|machine|globe|telescope))\b"
+                   r"|\b(?:guard|watch)(?:e?s|ing)?\s+(?P<shut>an?\s+(?:(?:iron|big|large|wooden)\s+)*cage)\b"
+                   r"|\b(?:tend|water|weed|plant|dig)(?:s|ing)?\s+(?P<grown>(?:(?:an?|the|some|his|her|their|two|three|four|five|six)\s+)?(?:raised\s+)?(?:herb|vegetable|garden|cabbage|flower|rose)\s+(?:beds?|patch(?:es)?))\b", re.I)  # children build a snowman: he stands there, too
 CHURCH = re.compile(r"\b(?:cathedrals?|temples?|church(?:es)?|chapels?|shrines?|abbeys?|monaster(?:y|ies))\b", re.I)
 HALL = re.compile(r"\b(?:castles?|palaces?|\w*halls?|keeps?|fortress(?:es)?)\b", re.I)  # a castle has long tables of its own, and of a tavern's no one seats eight
 # who belongs to it: what the wish calls them if it tells of them itself, and the sentence for make_person, in a church and elsewhere
@@ -51,9 +55,19 @@ def suits(row, wish, kind):
     return row[1] if len(row) < 3 or (HALL if kind == "feast" else CHURCH).search(wish) else row[2]
 
 
+def number(words):
+    """How many of it: "herb beds" are two at least"""
+    return max(1 + bool(re.search(r"(?:beds|patches)$", words, re.I)), demands.number(words, words.split()[-1].lower()))
+
+
+def many(words):
+    """ "the herb beds" -> "2 herb beds", as a tool takes it"""
+    return re.sub(r"^(?:(?:the|some|his|her|their)\s+)?", f"{number(words)} ", words, flags=re.I) if number(words) > 1 and not re.match(rf"(?:{demands.NUMBER.pattern})\s", words, re.I) else words
+
+
 def hears(wish, so_far=()):
     """A thing for what stands there for it, and those who belong to it, all in one call"""
-    out = []
+    out = [Demand(hit[name], "thing", number(hit[name]), start=hit.start(name), how=f'furnish(area="AREA", what="{hit[name]}")' if name in ("seen", "shut") else f'make_thing(what="{many(hit[name])}", area="AREA")') for hit in BUILT.finditer(wish) for name in (hit.lastgroup,) if any(one.kind == "person" and one.start < hit.start() for one in so_far)]
     for hit in [*HELD.finditer(wish), *WITH.finditer(wish)]:
         begin = max((stop.end() for stop in re.finditer(r"[.;!?\n]", wish[:hit.start("all")])), default=0)
         if any(begin <= one.start < hit.start("all") for one in so_far if one.kind in ("person", "talk", "quest")):

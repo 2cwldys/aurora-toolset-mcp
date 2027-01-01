@@ -115,6 +115,8 @@ def hears(wish, so_far=()):
         after = wish[hit.end():].lower()
         if not free(*hit.span()) or re.match(r"['’-]|\s+gates?\b(?!\s+(?:room|house)\b)", after) or demands.NAMES_A_THING.match(after) or after[:1] == " " and any(start == 1 for start, _, _ in furniture.spans(after)):  # "a kitchen table" is no room
             continue
+        if hit[0] == "studies" and re.match(r"\s+(?:an?|the|his|her|their|its|some|old|ancient)\b", after) or hit[0] == "studies" and re.search(r"\b(?:an?|the|he|she|who)\s+(?:[\w-]+\s+)?[\w-]+\s+$", wish[:hit.start()], re.I):
+            continue  # "an explorer studies a statue", "a student studies"
         start = demands.whole(wish, hit.start())
         words = wish[start:hit.end()]
         out.append(Demand(words, "room", demands.number(measures.unsized(words), hit[0]), start=start, how=f'furnish(area="AREA", what="{words}")'))

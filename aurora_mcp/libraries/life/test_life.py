@@ -229,10 +229,10 @@ class Words(unittest.TestCase):
         """A gravedigger who digs, a boy who hides, four who play cards: the words were left over, and with them the place where it is done"""
         for sentence, rest, act in (("a gravedigger who digs a grave", "a gravedigger", ("work", "", "")), ("two men chop wood at the table", "two men", ("work", "at", "table")), ("a farmer milking her cows", "a farmer", ("work", "", "")),
                                     ("a porter carries heavy sacks", "a porter", ("work", "", "")), ("a boy hides behind the altar", "a boy", ("stand", "behind", "altar")), ("a sailor leaning against the bar", "a sailor", ("stand", "against", "bar")),
-                                    ("four dwarves play cards at the table", "four dwarves", ("sit", "at", "table")),
+                                    ("four dwarves play cards at the table", "four dwarves", ("sit", "at", "table")), ("a thief who picks a lock", "a thief", ("work", "", "")),
                                     ("two children chase each other around the altar", "two children", ("patrol", "around", "altar"))):
             self.assertEqual(self.understood(sentence)[:2], (rest, act), sentence)
-        for sentence in ("a carpenter with a saw", "a guard in hide armor", "a thief who picks a lock", "a knight who carries a sword", "a witch with her brew", "a guard leaning on his spear", "a hunter who sells hides"):
+        for sentence in ("a carpenter with a saw", "a guard in hide armor", "a knight who carries a sword", "a witch with her brew", "a guard leaning on his spear", "a hunter who sells hides"):
             self.assertFalse(self.understood(sentence)[1], sentence)
         self.assertEqual((self.understood("a widow who weeps at the altar")[1], self.understood("a widow who weeps at the altar")[2].says), (("", "at", "altar"), ("*weeps*",)))
 

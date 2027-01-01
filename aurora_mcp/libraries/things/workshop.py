@@ -224,4 +224,13 @@ def lines(words):
     return [] if any(part.unused.strip() for part in those) else [f"{several}{words}"]
 
 
-MAKER = Maker(claims, all_made, last=True, lines=lines, within=("new_area", "furnish", "shape_terrain"))
+def size(words):
+    """(wide, deep, high) in meters, or None for what has no shape"""
+    try:
+        wish = maker.understood(words)
+    except ValueError:
+        return None
+    return tuple(wish.size) if wish.size else None
+
+
+MAKER = Maker(claims, all_made, last=True, lines=lines, within=("new_area", "furnish", "shape_terrain"), size=size)

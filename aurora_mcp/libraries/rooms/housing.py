@@ -466,7 +466,17 @@ def fitted_out(plan, area, words, where="", anew=False):
     said, those = roomsense.numbered(f"in {roomsense.spelled_out(where)}", plan.room_meant(area))
     several = [words for words, its in those.items() if not its] or roomsense.numbers(said[3:])  # of one that isn't there it is told
     if len(several) < 2:
-        return into_room(plan, area, words, str(several[0]) if several and not isinstance(several[0], int) else where, anew, recipe, asks, lost, him, who) + nowhere(unknown, asks if not recipe else ())
+        try:
+            return into_room(plan, area, words, str(several[0]) if several and not isinstance(several[0], int) else where, anew, recipe, asks, lost, him, who) + nowhere(unknown, asks if not recipe else ())
+        except ValueError as full:  # nobody named a room, and all its walls are taken: the next one may have a wall for the map
+            if where or him or anew or recipe or not ground.interior or not asks or "No room is left" not in str(full) or any(role not in interiors.HANGING or its.startswith(("above ", "behind ")) for role, _, its in asks):
+                raise
+            for n in plan.rooms_in(area):
+                try:
+                    return [*into_room(plan, area, words, str(n), anew, recipe, asks, lost), "The largest room has no wall left for it, so it hangs in this one"]
+                except ValueError:
+                    continue
+            raise
     out, full = [], []
     for n in several:
         its = [(role, roomsense.shares(many, several, "+" not in said)[n], part) for role, many, part in asks]

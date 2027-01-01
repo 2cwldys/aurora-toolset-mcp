@@ -3523,6 +3523,17 @@ class Tests(WithToolset):
         area.width, area.height, area.things, area.people, area.stands, area.wet = 4, 2, list(things), [], lambda x, y: True, lambda x, y: False
         return area
 
+    def test_a_large_thing_gets_the_most_open_ground(self):
+        """12 m of a shipwreck lay across the door of a lighthouse: it took the first spot at the water"""
+        work, door = jobs.Jobs(self.drv, None, None), [gff.Struct(8, X=gff.Float(8), Y=gff.Float(10))]
+        self.enterContext(mock.patch.object(self.drv.check, "files", lambda: {"a.git": as_gff(gff.Struct(0xFFFFFFFF, **{"Door List": gff.List(door)}), "GIT ")}))
+        ground, spots = self.field((33, 17, 0, (-0.5, -0.5, 0.5, 0.5))), [(10, 10), (20, 3), (21, 10), (32, 16)]  # at the door, at the border, in the open, and where something stands
+        ground.stands = lambda x, y: 0 < y < 20
+        self.assertEqual(work.with_room("a", ground, spots, 12), (21, 10))
+        self.assertIsNone(work.with_room("a", ground, spots[:1], 12))
+        ground.stands, ground.wet = lambda x, y: 9 < y < 20, lambda x, y: 0 < y < 10  # at the shore a part of it lies in the water
+        self.assertEqual(work.with_room("a", ground, spots, 12), (21, 10))
+
     def test_people_stand_beside_each_other(self):
         work, person = jobs.Jobs(self.drv, None, None), (-0.5, -0.5, 0.5, 0.5)
         stands = lambda many, x=None, y=None, next_to="", room=0.6: [spot[:2] for spot in work.spots_for([(Where("a", x, y, next_to), many, room, True)])[0]]

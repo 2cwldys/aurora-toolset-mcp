@@ -95,6 +95,7 @@ SUNKEN = {"rock", "statue", "great statue", "fish", "plant", "skeleton", "bones"
 FLOATS = re.compile(r"\bwater[ _]?lil|\blotus|\blily[ _]?pads?", re.I)  # nobody wants it on dry land
 BOATS = re.compile(r"\b(?:boats?|rowboats?|dingh(?:y|ies)|skiffs?|canoes?|punts?|rafts?)\b", re.I)  # these float where they are put on water, and lie on land else
 AT_A_PIER = re.compile(r"\s+(?:(?:lies?|is|are|floats?|docked|moored|tied up|waits?)\s+)*(?:at|by|beside|next to)?\s*(?P<pier>(?:the|an?)\s+(?:(?:old|wooden|stone|long)\s+)?(?:piers?|jett(?:y|ies)|docks?|whar(?:f|fs|ves)|quays?))\b", re.I)
+LARGE = 5  # meters: what is larger doesn't fit on each spot where somebody can stand
 WADES = re.compile(r"\b(?:octopus|kraken|squid|cuttlefish)", re.I)  # it stands in the water if there is any where one can stand
 WATERSIDE = re.compile(r"(?:(?:the|a|an|wooden|old|stone|fishing)\s+)*(?:piers?|docks?|quays?|whar(?:f|fs|ves)|jett(?:y|ies)|shores?|banks?|harbou?rs?|waterfront|waterside|sea|lake|river|pond|water|stream|brook|creek|canal|ford)(?:['’]?s? edge)?", re.I)
 A_TREE = re.compile(r"\b(?:trees?|oaks?|pines?|firs?|birch(?:es)?|willows?|beech(?:es)?|spruces?)\b", re.I)
@@ -1905,11 +1906,26 @@ class Jobs:
         ground, inside, told = self.ground(area), hit.re is onground.IN, ""
         if inside and (boat := BOATS.search(said[:hit.start()])) and not re.search(r"\b(?:with|of|on|in|for)\b", said[:boat.start()], re.I) and (spot := self.on_open_water(area, hit["how"] + (hit["stream"] or hit["lake"]))):
             return f"{sentence[:hit.start()].rstrip()} at {spot[0]:g}, {spot[1]:g} facing {spot[2]}{sentence[hit.end():]}", ""
-        free = lambda spots: next((spot for spot in spots if all(walk.away(thing, *spot) >= 1.5 for thing in ground.things)), None)
+        broad = shelf.broad(said[:hit.start()])
+        free = (lambda spots: self.with_room(area, ground, spots, broad)) if broad > LARGE else lambda spots: next((spot for spot in spots if all(walk.away(thing, *spot) >= 1.5 for thing in ground.things)), None)
         spot = free(onground.within(self, area) if inside else onground.beside(self, area, hit))
         if not spot and inside and (spot := free(onground.beside(self, area, onground.BY.search("by the water")))):
             told = f"NOT {hit['how'].strip()}: the water here is too deep to stand in, so it is at the shore"
         return (f"{sentence[:hit.start()].rstrip()} at {spot[0]:g}, {spot[1]:g}{sentence[hit.end():]}", told) if spot else (sentence, "")
+
+    def with_room(self, area, ground, spots, broad):
+        """The spot around which a large thing has the most open ground, away from doors and from what stands there: a shipwreck of 12 m lay across the door of the lighthouse. At a shore a part of it may lie in the water"""
+        doors = [(float(one["X"]), float(one["Y"])) for one in load_gff(self.drv.check.files()[f"{area}.git"])[0].get("Door List", [])]
+        half = broad / 2
+        around = [(half * r * math.cos(math.radians(a)), half * r * math.sin(math.radians(a))) for r in (0.35, 0.7, 1.0) for a in range(0, 360, 30)]
+        best, most = None, 0
+        for x, y in spots:
+            if any(math.dist((x, y), door) < half + 3 for door in doors) or any(walk.away(thing, x, y) < 0.7 * half for thing in ground.things):
+                continue
+            open_ = sum(bool(ground.stands(x + a, y + b) or ground.wet(x + a, y + b)) for a, b in around)
+            if open_ > most:  # of two alike the first: they are in order
+                best, most = (x, y), open_
+        return best
 
     def of_the_boats(self, area, tag, x, y):
         """(x, y, meters above the ground) of a boat that is put on water, or None on land. The second of two lies beside the first, and not in a row that ends on land"""

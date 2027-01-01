@@ -478,7 +478,7 @@ def shop(a):
 def market(a):
     """Outdoors: tables with goods in two rows, with a way between them, and what isn't sold yet behind them"""
     f = a.frame
-    goods = ("food", "bottle", "fish", "books", "cup", "scales")
+    goods = ("food", "bottle", "flowers", "books", "cup", "scales")  # no fish: those of the game hang on a rack as tall as a man
     spots = [(f.long * u, v * (2.6 + far)) for far in (0, 3.5, 7, 10.5) for u in (0.5, 0.3, 0.7, 0.15, 0.85) for v in (-1, 1)]  # houses and a well stand on a square, too
     many = 0
     for u, v in spots:
@@ -681,6 +681,9 @@ CAPTORS = re.compile(r"\b(?:goblins?|hobgoblins?|orcs?|orcish|ogres?|gnolls?|kob
                      r"drow|duergar|hide-?outs?|hide outs?|prison|captives?|monsters?)\b", re.I)
 
 
+SOLD_THERE = re.compile(r"\b(?:markets?|bazaars?)\b(?!\s+(?:towns?|halls?|villages?))", re.I)
+
+
 def recipes(goal, name):
     """{number of a room: its recipe or None} for the rooms of a plan that have no furniture of their own: by the words for the room, else by those for the whole place. In the
     camp of goblins they live in the largest cave and keep their things in the next one"""
@@ -695,6 +698,8 @@ def recipes(goal, name):
         out = {n: None if recipe is entrance else recipe for n, recipe in out.items()}
     roomy = lambda n: len(goal.rooms[n]) + 3 * bool(re.search(r"\bhalls?\b", goal.kinds[n].said, re.I)) - 3 * bool(re.search(r"\b(?:chambers?|niches?|side ?rooms?|closets?)\b", goal.kinds[n].said, re.I))
     left = sorted((n for n in out if not out[n]), key=lambda n: (-roomy(n), n))  # of "a temple with a hall and a chamber" the altar stands in the hall
+    if natural and left and SOLD_THERE.search(f"{name}, {for_all(goal)}"):  # "a goblin market in a cave" was a cave with mushrooms
+        out[left.pop(0)] = market
     if whole in (den, lair):
         plan = [whole, *([storage] if whole is den and len(left) > 2 else [])]
         plan += [cavern if natural else prison] * len(left) if natural or goal.set.interior else [prison] * (len(left) > 3 and bool(CAPTORS.search(f"{name} {goal.said}")))  # outdoors the other clearings stay green, and one has their cages

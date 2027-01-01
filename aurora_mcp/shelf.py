@@ -228,6 +228,11 @@ class Folk(NamedTuple):
 FACE = ("Appearance_", "Color_", "Gender")  # the fields that tell one of a crowd from the next. A portrait or a hat may have come later
 
 
+def broad(words):
+    """How many meters the largest side on the ground has of what these words ask for, 0 if no library knows it"""
+    return max((max(its[:2]) for maker in MAKERS if maker.size and (its := maker.size(words))), default=0)
+
+
 def another(fields, nth, haks=(), files=None):
     """What the nth copy of somebody has of its own, see Folk.another, or {}. The game keeps the number of a head twice, in Appearance_Head and in xAppearance_Head, which holds more than 255 and
     counts where it is there: what a library says of the one is said of the other here. With the head of a man in the second a woman stands there without any"""
@@ -367,6 +372,7 @@ class Maker(NamedTuple):
     lines: Callable | None = None  # lines(words) -> each thing of it in these words as a line for make_thing, or []: "a note on the map in the hall that says 'Hall', and one in the cellar that says 'Wine'" are two.
     # A library that has it and no tool also gets its words out of the calls of others, as with Tool.takes
     within: tuple = ()  # ("new_area",): only what these tools of the engine leave over. What nobody can wear is no thing that stands beside them
+    size: Callable | None = None  # size(words) -> (wide, deep, high) in meters of what it would make of them, or None: what is large needs more than a spot on which somebody can stand
 
 
 class Net(NamedTuple):

@@ -275,8 +275,13 @@ def measured(wish, so_far=()):
     return out
 
 
-OURS = ("cracked pillar", "amphora", "drying nets", "skull pole", "octopus idol", "boardwalk", "water lilies", "broken bridge")  # nobody else knows these, so they count wherever they are named
-BY_NAME = re.compile(rf"(?<![\w'’-])(?P<what>(?:{demands.FIRST}\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|to|the|an?|there|here|is|are|no)\b)[a-z][\w'’-]*\s+){{0,2}}?(?:{'|'.join([*(said.pattern for said, _ in maker.DROWNED), *(recipes.SHAPES[name].words.pattern for name in OURS)])}))(?![\w'’-])", re.I)
+OURS = ("cracked pillar", "amphora", "drying nets", "skull pole", "octopus idol", "boardwalk", "water lilies", "broken bridge", "shipwreck", "garden bed", "ivy pillar")  # nobody else knows these, so they count wherever they are named
+BY_NAME = re.compile(rf"(?<![\w'’-])(?P<what>(?:{demands.FIRST}\s+)?(?:(?!(?:and|or|of|with|in|on|at|by|for|to|the|an?|there|here|is|are|no|tends?|waters?|weeds?|digs?|plants?|sees?|finds?|covers?|search(?:es)?|loots?|explores?|guards?|has|have)\b)[a-z][\w'’-]*\s+){{0,2}}?(?:{'|'.join([*(said.pattern for said, _ in maker.DROWNED), *(recipes.SHAPES[name].words.pattern for name in OURS)])}))(?![\w'’-])", re.I)
+# "Vines cover the pillars": it is the pillars that stand there, and on walls the game's own ivy climbs
+OVERGROWN = re.compile(r"(?<![\w'’-])(?:(?:thick|green|old|dark|wild)\s+)*(?:ivy|vines|creepers)\s+(?:covers?|climbs?(?:\s+up)?|(?:winds?|twines?|wraps?|curls?)\s+around|grows?\s+(?:on|over|up|around)|hangs?\s+(?:from|on|over)|cling(?:s)?\s+to|on)\s+(?P<it>(?:the|its|some|old|broken|stone|\w+)\s+(?:[\w-]+\s+)?(?:pillars|columns|walls?))\b", re.I)
+OURS_THERE = re.compile(rf"(?:(?:that|which)\s+)?(?:{AT_REST}|is\s+(?:stuck|caught|stranded))", re.I)
+LIES_THERE = re.compile(rf"\s+(?P<does>{OURS_THERE.pattern})(?![\w'’-])", re.I)
+ON_ROCKS = re.compile(r"\s+(?:(?:that|which)\s+)?(?:lies?|lay|rests?|sits?|leans?|is stuck|is caught|hangs?)?\s*(?:on|between|among|against|near)\s+(?P<what>(?:the|some|sharp|black)\s+(?:[\w-]+\s+)?(?:rocks|reefs?|boulders))\b", re.I)
 DOING = re.compile(r"\s+(?P<does>(?:still\s+)?(?:holds?|carr(?:y|ies)|bears?|supports?)\s+(?:up\s+)?(?:the|a)\s+(?:roof|ceiling|vault|dome)|(?:leads?|runs?|goes)\s+(?:over|across|through)\s+(?:the|a|some)\s+(?:[\w'’-]+\s+)?(?:ground|earth|mud|marsh|swamp|bog|moor|reeds))\b", re.I)
 RAISED = r"(?:(?:stone|marble|old|small|low|high|tall|broken|black|white|round|golden|wooden)\s+)*(?:pedestals?|plinths?)"
 LAID = r"(?:(?!(?:and|or|of|with|in|on|at|by|for|that|which|is|are)\b)[\w'’-]+\s+){0,3}?[\w'’-]+"
@@ -334,10 +339,18 @@ def carved(wish, so_far=()):
 def by_name(wish, so_far=()):
     """demands.WHOLE: what drowned.py builds. "Skulls on poles" were skulls and somebody's poles, and "an idol with the head of an octopus" any idol"""
     out = []
+    for hit in OVERGROWN.finditer(wish):
+        many = max(2, demands.number(hit["it"], hit["it"].split()[-1].lower()))
+        climbs = re.search(r"walls?$", hit["it"], re.I)
+        out.append(Demand(hit[0], "thing", 1 if climbs else many, start=hit.start(), how='furnish(area="AREA", what="4 climbing ivy at the walls")' if climbs else f'make_thing(what="{many} pillars covered with ivy", area="AREA")'))
     for hit in BY_NAME.finditer(wish):
         what = hit["what"]
+        if any(one.start <= hit.start("what") < one.end for one in out):
+            continue
         if any(row.start() <= hit.start("what") < row.end() for row in ROW_OF.finditer(wish)):
             continue  # "two rows of cracked pillars", see lined_up
+        if re.search(r"\b(?:tend|water|weed|dig|plant)(?:s|ing)?\s+(?:\w+\s+)?$", wish[:hit.start("what")], re.I):
+            continue  # "monks tend herb beds": that is what they do, and wishes/occasions.py has the beds made
         noun = "skulls" if re.match(r"(?:[\w'’-]+\s+){0,3}?skulls\s+(?:\w+\s+)?(?:up)?on", what, re.I) else what.split()[-1].lower()
         try:
             shape = maker.understood(what).shape
@@ -351,6 +364,17 @@ def by_name(wish, so_far=()):
             many = 2
         at = STANDS_AT.match(wish, hit.end())
         said = what if re.match(rf"{demands.FIRST}\s", what, re.I) or many < 2 else f"{many} {what}"
+        if shape == "shipwreck" and (re.search(r"\b(?:in|inside|into|aboard|on board|through|within|explores?)\s+(?:of\s+)?$", wish[:hit.start("what")], re.I)
+                                     or re.search(r"(?:^|[.!?\n])\s*$", wish[:hit.start("what")]) and re.match(r"\s*(?:[.!?\n]|$)", wish[hit.end():]) and wish.strip(" .!?\n") != what):
+            continue  # somebody is inside, or it is the first thing that they name: a place, see rooms/sites.py
+        if shape == "shipwreck" and not at:
+            at, ashore = None, " by the sea" if re.search(r"\b(?:shores?|coasts?|cliffs?|beach(?:es)?|sea|ocean|bay|cove|harbou?r)\b", wish, re.I) else ""
+            out.append(Demand(what, "thing", many, start=hit.start("what"), how=f'make_thing(what="{said}{ashore}", area="AREA")'))
+            if lies := LIES_THERE.match(wish, hit.end()):
+                out.append(Demand(lies["does"], "thing", about=what, start=lies.start("does"), how=out[-1].how))  # or else whoever was named before lies there
+            if rocks := ON_ROCKS.match(wish, hit.end()):
+                out.append(Demand(rocks["what"], "thing", 2, start=rocks.start("what"), how=f'make_thing(what="some rocks next to the {re.sub(rf"^{demands.FIRST} ", "", what, flags=re.I)}", area="AREA")'))
+            continue
         how = f'make_thing(what="{said}{" " + at["at"] if at else ""}", area="AREA")'
         out.append(Demand(what, "thing", many, start=hit.start("what"), how=how))
         if at:
@@ -622,6 +646,9 @@ def checks(demand, files, areas):
         noun = furniture.one_of(demand.about.lower().split(" as ")[0].split()[-1])
         have = any(re.search(rf"\b{re.escape(noun)}s?\b.* on ", creatures.called(one), re.I) for area in areas for one in demands.opened(files[f"{area}.git"]).get("Placeable List") or ())
         return (THERE, "") if have else None  # it may lie on one that was there before
+    if demand.kind == "thing" and demand.about and OURS_THERE.fullmatch(demand.words) and (hit := BY_NAME.fullmatch(demand.about)):  # "a shipwreck lies": it does, if there is one
+        have = any(maker.understood(hit["what"]).shape == its for its in shapes_made(files, areas))
+        return (THERE, "") if have else (MISSING, f"no {demand.about} there")
     if demand.kind != "thing" or demand.about or not demand.many:
         return None
     if (said := carved_as(demand.words)) and demand.how.startswith("make_thing("):
@@ -631,6 +658,9 @@ def checks(demand, files, areas):
         noun = re.sub(r"s$", "", demand.words.lower().split()[-1])
         have = sum(bool(re.search(rf"\b{re.escape(noun)}", made_of, re.I)) for made_of in sentences(files, areas))
         return (THERE, "") if have else (MISSING, "0 of 1")
+    if over := OVERGROWN.fullmatch(demand.words):
+        have = sum(map(len, (named(recipes.SHAPES["ivy pillar"], files, areas), [one for area in areas for one in demands.opened(files[f"{area}.git"]).get("Placeable List") or () if re.search(r"\bivy\b", creatures.called(one), re.I)])))
+        return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many}: {over['it']} with something that grows on them")
     if hit := BY_NAME.fullmatch(demand.words):
         have = sum(maker.understood(hit["what"]).shape == its for its in shapes_made(files, areas))
         return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many}")
