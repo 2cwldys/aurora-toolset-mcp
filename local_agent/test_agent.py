@@ -231,6 +231,17 @@ class Tests(unittest.TestCase):
         self.folder = Path(tempfile.mkdtemp())
         return agent.Agent(model, self.tools, [*TOOLS, *of_server(*more)], self.screen, Talks(self.folder))
 
+    def test_what_failed_and_what_was_built_before_it_is_known_for_mend(self):
+        it = self.make([], more=("new_area", "place", "open_module"), says={"bad": "No such door."})
+        for name, given in (("new_area", {"name": "Hall"}), ("look", {}), ("place", {"what": "a well"}), ("bad", {"door": "x"})):
+            asyncio.run(it.call(name, given))
+        self.assertEqual(it.steps_before, [("new_area", {"name": "Hall"}), ("place", {"what": "a well"})])
+        self.assertEqual(it.slip, ("bad", {"door": "x"}, "No such door."))
+        asyncio.run(it.call("open_module", {"module": "yard"}))
+        self.assertEqual(it.steps_before, [])
+        it.new()
+        self.assertIsNone(it.slip)
+
     def test_uses_tools_then_answers(self):
         it = self.make([[words("I look "), words("first.\nThen more."), use("look", use_real_mouse=True, a=1)], [use("look", a=1)], [words("Finished.")]])
         asyncio.run(it.work("build"))

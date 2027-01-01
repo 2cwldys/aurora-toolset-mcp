@@ -131,7 +131,7 @@ class Mends(Project):
 
 class InTheChat(Project):
     """What somebody sees who writes /mend, or "fix that in the MCP" """
-    def chat(self, yes, *answers, slip=("greet", {"who": "Borga"}, "list index out of range")):
+    def chat(self, yes, *answers, slip=("greet", {"who": "Borga"}, "list index out of range"), made=()):
         seen, asked, left = [], [], list(answers)
 
         class Screen:
@@ -151,7 +151,7 @@ class InTheChat(Project):
         async def confirm(question):
             asked.append(question)
             return yes
-        asyncio.run(mending.in_chat(SimpleNamespace(slip=slip, confirm=confirm), Screen, Model, self.root))
+        asyncio.run(mending.in_chat(SimpleNamespace(slip=slip, steps_before=made, confirm=confirm), Screen, Model, self.root))
         return "\n".join(seen), asked
 
     def test_yes_commits_and_no_does_not(self):
@@ -167,6 +167,14 @@ class InTheChat(Project):
         seen, asked = self.chat(True, slip=("greet", {"who": "old Borga"}, "?"))
         self.assertIn("has to do with what is in yours", seen)
         self.assertEqual((asked, mending.git(self.root, "branch", "--format=%(refname:short)").split()), ([], ["main"]))
+
+    def test_what_was_made_before_it_is_made_again(self):
+        """"Put a guard into the hall" needs the hall"""
+        tools = self.root / "aurora_mcp" / "tools.py"
+        tools.write_text(TOOLS + '\n\nhalls = []\n\n\ndef hall(name):\n    halls.append(name)\n    return name\n\n\ndef guard(into):\n    return [f"In {one}" for one in halls if one == into][0]\n', "utf-8", newline="\n")
+        mending.git(self.root, "commit", "-qam", "halls")
+        seen, _ = self.chat(True, slip=("guard", {"into": "Old Hall"}, "?"), made=[("shout", {"who": "x"}), ("hall", {"name": "Old Hall"})])
+        self.assertIn("After the same steps in an empty module this call works", seen)
 
     def test_which_words_mean_the_tools(self):
         for words in ("Fix that in the MCP", "please mend this fault in your own tools!", "can you repair it in the MCP itself"):
@@ -217,7 +225,7 @@ class Kept(unittest.TestCase):
                 self.skipTest("needs the installed game")
         for row in rows:
             with self.subTest(row["name"]):
-                now = mending.played(mending.ROOT, mending.Fault(row["tool"], row["given"], row["wanted"]))
+                now = mending.played(mending.ROOT, mending.Fault(row["tool"], row["given"], row["wanted"], row.get("before", [])))
                 self.assertTrue(now.fine, now.said)
 
 

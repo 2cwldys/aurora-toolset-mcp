@@ -30,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 SERVER = "aurora_mcp"
 KEPT = "local_agent/kept/mended.json"
-ROUNDS, PIECES, LONG, TESTS = 3, 3, 9000, 5  # how often it may try, functions that it sees at once, characters of them, files of tests that it runs
+ROUNDS, PIECES, LONG, TESTS, MOST = 3, 3, 9000, 5, 12  # how often it may try, functions that it sees at once, characters of them, files of tests that it runs, steps that are made again before the call
 # who says what may be touched, who waits for a yes, who stops, and who plays on paper: a model that could change these could call anything mended
 FENCED = re.compile(r"(?:^|/)(?:allowed|held|hold|turns|paper|rehearsal|byfiles|slips|kept|trials?|update_original|online|test_\w+|conftest)\.py$|/kept/")
 RISKY = {"remove", "unlink", "rmtree", "rmdir", "rename", "replace_file", "system", "popen", "Popen", "subprocess", "socket", "urllib", "requests", "urlopen", "eval", "exec", "compile", "__import__", "importlib", "ctypes",
@@ -50,6 +50,7 @@ class Fault(NamedTuple):
     tool: str
     given: dict
     wanted: str = ""
+    before: list = []  # [[tool, what it was given]]: what was made before it, for many a fault needs a hall to stand in. What fails among them is passed over
     module: str = ""  # a .mod that it is played in, or "" for a new and empty one. Such a fault can be mended, but not kept as a test: the module is the user's
 
 
@@ -87,6 +88,11 @@ def line_of(err):
         trace = trace.tb_next
     return out.strip()
 with paper.opened(None, given["module"] or None) as module:
+    for tool, values in given["before"]:
+        try:
+            module.call(tool, **values)
+        except Exception:
+            pass
     try:
         said = "\n".join(one for one in module.call(given["tool"], **given["given"]) if isinstance(one, str))
     except Exception as err:
@@ -166,9 +172,10 @@ def pieces(folder, places):
 def asked(fault, was, some, tried):
     """What the model reads: one page, and one answer that it can give"""
     wish = f"The answer has to match this pattern: {fault.wanted}" if fault.wanted else "The call has to go through, and do what its words ask for."
+    first = "".join(f"  {tool}({', '.join(f'{key}={value!r}' for key, value in values.items())})\n"[:200] for tool, values in fault.before[-4:])
     return "\n\n".join([
         "You mend a fault in a Python program. A call of one of its tools fails. Write ONE of the functions below anew, so that the call works and everything else goes on as before.",
-        f"THE CALL: {fault.tool}({', '.join(f'{key}={value!r}' for key, value in fault.given.items())})\nWHAT CAME OF IT: {was.said.strip()[:1500]}{f'{chr(10)}THE ERROR: {was.where}' if was.where else ''}\nWHAT IS WANTED: {wish}",
+        f"{f'BEFORE IT CAME:{chr(10)}{first}' if first else ''}THE CALL: {fault.tool}({', '.join(f'{key}={value!r}' for key, value in fault.given.items())})\nWHAT CAME OF IT: {was.said.strip()[:1500]}{f'{chr(10)}THE ERROR: {was.where}' if was.where else ''}\nWHAT IS WANTED: {wish}",
         *[f"FILE {one.file}, FUNCTION {one.name}:\n```python\n{one.text}\n```" for one in some],
         *[f"YOU TRIED THIS ALREADY, AND IT WAS NOT RIGHT:\n{one[:1800]}" for one in tried[-1:]],
         "RULES: change as little as you can. Keep the name of the function and its arguments. Mend the kind of fault and not only these very words. Delete no files, start no programs, read nothing from the internet.\n"
@@ -255,7 +262,7 @@ class Mending:
             return
         path = self.copy / KEPT
         rows = json.loads(path.read_text("utf-8")) if path.is_file() else []
-        row = {"name": self.name, "tool": fault.tool, "given": fault.given, "wanted": fault.wanted, "was": why}
+        row = {"name": self.name, "tool": fault.tool, "given": fault.given, "before": fault.before, "wanted": fault.wanted, "was": why}
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps([*(one for one in rows if one["name"] != self.name), row], indent=1, ensure_ascii=False) + "\n", "utf-8", newline="\n")
 
@@ -383,10 +390,10 @@ async def in_chat(agent, screen, model, root=ROOT):
     one = Mending(f"{re.sub('[^a-z0-9]+', '-', tool.lower())[:24]}-{time.strftime('%m%d-%H%M%S')}", root, screen.note)
     screen.note(f"I play {tool} again in a copy of the project, and look for the fault there. That takes some minutes. Your module isn't touched, and the server goes on as it is.")
     try:
-        mended = await asyncio.to_thread(one.mend, Fault(tool, given), asks_of(model))
+        mended = await asyncio.to_thread(one.mend, Fault(tool, given, before=[list(one) for one in agent.steps_before[-MOST:]]), asks_of(model))
         if not mended:
             if one.state()["state"] == "works":
-                screen.note("On an empty module this call works. So it has to do with what is in yours, or the server is older than the project: start me anew, and try once more.")
+                screen.note("After the same steps in an empty module this call works. So it has to do with what is in yours, or the server is older than the project: start me anew, and try once more.")
                 one.drop()
             return
         now = one.state()
