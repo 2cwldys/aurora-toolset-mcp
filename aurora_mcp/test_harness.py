@@ -3524,7 +3524,7 @@ class Tests(WithToolset):
         return area
 
     def test_people_stand_beside_each_other(self):
-        work, person = jobs.Jobs(self.drv, None, None), (-0.5, -0.5, 0.5, 0.5)
+        work, person = jobs.Jobs(self.drv, lambda area: types.SimpleNamespace(interior=True), None), (-0.5, -0.5, 0.5, 0.5)
         stands = lambda many, x=None, y=None, next_to="", room=0.6: [spot[:2] for spot in work.spots_for([(Where("a", x, y, next_to), many, room, True)])[0]]
         work.ground = lambda area: self.field()
         self.assertEqual(stands(5, 10, 5), [(10, 5), (11.6, 5), (13.2, 5), (14.8, 5), (10, 6.6)])
