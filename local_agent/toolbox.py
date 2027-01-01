@@ -195,7 +195,7 @@ class Toolbox:
 
     def about(self, group):
         """One line of the list of groups"""
-        return self.all[group].what if group in GROUPS else short(self.all[group].what, max(24, LIST // len({*self.groups} - {*GROUPS})))
+        return self.all[group].what if group in GROUPS else short(self.all[group].what, max(22, LIST // len({*self.groups} - {*GROUPS})))
 
     def closest(self, words):
         """The groups that these words speak of, the closest first: more words of theirs, then a library before the engine's own, for it is made for that. One whose words catch nearly
