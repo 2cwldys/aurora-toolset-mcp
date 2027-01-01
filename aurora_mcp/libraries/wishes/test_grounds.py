@@ -69,13 +69,13 @@ class Things(Heard):
 class People(Heard):
     def test_what_is_heard_belongs_to_nobody(self):
         for wish, line in (("A novice draws water from the well, and bells ring.", "A novice draws water from the well"), ("A monk prays, and wolves howl.", "A monk prays"), ("An old man chops wood, and smoke rises from the chimneys.", "An old man chops wood"),
-                           ("An orc sleeps, a goblin leans on a crate.", "a goblin leans on a crate")):
+                           ("A farmer sleeps, a guard leans on a crate.", "a guard leans on a crate")):
             self.assertEqual(self.who(wish), line)
 
     def test_a_captive_is_in_the_cage(self):
-        """The elf stood beside the hobgoblin, outside"""
-        self.assertIn("rests in the cage", self.who("A cave. A hobgoblin guards a cage with a captured elf."))
-        self.assertIn("a cage", self.words("A cave. A hobgoblin guards a cage with a captured elf.", "thing"))  # and nobody had made it
+        """The captured elf stood beside the hobgoblin, outside"""
+        self.assertIn("rests in the cage", self.who("A cave. A guard watches a cage with a captured thief."))
+        self.assertIn("a cage", self.words("A cave. A guard watches a cage with a captured thief.", "thing"))  # and nobody had made it
         self.assertIn("beside the mother", self.who("A road. A mother with a child begs."))
 
     def test_what_somebody_has_in_hand_is_nobody(self):
@@ -89,13 +89,13 @@ class People(Heard):
         self.assertIn("two studies", str(self.heard("A castle with two studies.", "room")))
 
     def test_goods_have_looks(self):
-        for words in ("two goblins sell stolen goods", "a man counts stolen jewels", "two porters carry a chest", "a boy picks a lock", "monks tend herb beds"):
+        for words in ("two thieves sell stolen goods", "a man counts stolen jewels", "two porters carry a chest", "a boy picks a lock", "monks tend herb beds"):
             self.assertTrue(self.heard(f"A cave. {words}.", "doing"), words)
 
 
 class Market(Heard):
     def test_who_sells_stands_at_the_goods(self):
-        self.assertIn("two Goblins stand behind the tables", self.who("A goblin market in a cave. Goblins sell stolen goods.", 0))
+        self.assertIn("two Thieves stand behind the tables", self.who("A goblin market in a cave. Thieves sell stolen goods.", 0))
         self.assertNotIn("tables", self.who("A village. Two women sell pots.", 0))
         self.assertNotIn("tables", self.who("A market square. Two women sell pots at a stall.", 0))
 
