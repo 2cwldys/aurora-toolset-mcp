@@ -202,14 +202,14 @@ class Fittings(unittest.TestCase):
             said = [(one.words, one.about) for one in fittings.hears(f"Judge Harrow sits there. A painting of a queen hangs behind {who}.", (judge,))]
             self.assertEqual(said, [("A painting", ""), ("of a queen", "A painting"), (f"behind {who}", "A painting")])
         self.assertEqual(calls("Two statues of white marble stand at the door")[0][:2], ("Two statues of white marble", ""))
-        self.assertEqual(calls("a statue of a dragon stands in the left corner"), [("a statue", "", "a statue of a dragon in the left corner"), ("of a dragon", "a statue", "a statue of a dragon in the left corner"), ("in the left corner", "a statue", "")])
+        self.assertEqual(calls("a statue of a griffin stands in the left corner"), [("a statue", "", "a statue of a griffin in the left corner"), ("of a griffin", "a statue", "a statue of a griffin in the left corner"), ("in the left corner", "a statue", "")])
 
     def test_a_statue_that_has_a_shape_is_made(self):
         """"A statue of a knight" got the game's own statue, with that name on it"""
         ways = lambda wish: [[re.sub(r'(, area="AREA"|area="AREA", )', "", way) for way in one.how.split("\n")] for one in demands.heard(wish) if one.kind == "thing" and not one.about]
         self.assertEqual(ways("a statue of a lion stands in the left corner"), [['make_thing(what="a statue of a lion in the left corner")', 'make_thing(what="a statue of a lion")', 'furnish(what="a statue of a lion in the left corner")', 'furnish(what="a statue of a lion")']])
         for wish, tool in (("a marble statue of the old queen Mara", "make_thing"), ("Two statues of kings stand beside the throne.", "make_thing"), ("a knight statue", "make_thing"), ("a statue of an angel and a chest", "make_thing"), ("a statue", "furnish"),
-                           ("a statue of a dwarf king", "furnish"), ("a statue of the king's dog", "furnish"), ("a statue of a knight on a horse", "furnish"), ("a statue of a king and his queen", "furnish"), ("a statue of the dragon Xar", "furnish"), ("a painting of a king", "furnish")):
+                           ("a statue of a dwarf king", "furnish"), ("a statue of the king's dog", "furnish"), ("a statue of a knight on a horse", "furnish"), ("a statue of a king and his queen", "furnish"), ("a statue of the griffin Xar", "furnish"), ("a statue of the dragon Xar", "make_thing"), ("a painting of a king", "furnish")):
             self.assertEqual(ways(wish)[0][0].partition("(")[0], tool, wish)
         self.assertEqual([(one.words, one.about) for one in demands.heard("A statue of a woman with a jug stands in the corner.") if one.kind == "thing"], [("A statue", ""), ("of a woman with a jug", "A statue"), ("in the corner", "A statue")])  # it is no jug that stands there
         with mock.patch.object(demands, "STATUES", []):  # without the library things
