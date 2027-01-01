@@ -130,6 +130,7 @@ void Begins()
     NotesTime("began");
     NotesTime("beat");
     DeleteLocalString(GetModule(), "AU_DM_BROUGHT");
+    DeleteLocalInt(GetModule(), "AU_DM_WATCHED");
     SetLocalInt(GetModule(), "AU_DM_READY", TRUE);
 }
 
@@ -201,6 +202,57 @@ void BroughtNoMore(string sTag)
         SetLocalString(GetModule(), "AU_DM_BROUGHT", GetStringLeft(sAll, nAt) + GetSubString(sAll, nAt + GetStringLength(sTag) + 1, GetStringLength(sAll)));
 }
 
+// Of the people of the module those are watched who fight: near a player, against whom the agent has brought in, or by its order. So their death is told as well
+void Watch(object o)
+{
+    object oMod = GetModule();
+    int n = GetLocalInt(oMod, "AU_DM_WATCHED");
+    if (!GetIsObjectValid(o) || GetObjectType(o) != OBJECT_TYPE_CREATURE || GetIsPC(o) || GetIsDead(o) || GetStringLeft(GetTag(o), 10) == "RGX_SPAWN_" || GetLocalInt(o, "AU_DM_WATCHED") || n >= 40)
+        return;
+    SetLocalInt(o, "AU_DM_WATCHED", TRUE);
+    SetLocalObject(oMod, "AU_DM_WATCH_" + IntToString(n), o);
+    SetLocalString(oMod, "AU_DM_WATCH_NAME_" + IntToString(n), GetName(o));
+    SetLocalString(oMod, "AU_DM_WATCH_TAG_" + IntToString(n), GetTag(o));
+    SetLocalInt(oMod, "AU_DM_WATCHED", n + 1);
+}
+
+void FallsOfTheModule()
+{
+    object oMod = GetModule(), o = GetFirstPC(), oNear;
+    int i, n;
+    string sAt, sLast;
+    for (; GetIsObjectValid(o); o = GetNextPC())
+    {
+        n = 1;
+        oNear = GetNearestObject(OBJECT_TYPE_CREATURE, o, n);
+        while (GetIsObjectValid(oNear) && GetDistanceBetween(o, oNear) <= 40.0 && n <= 20)
+        {
+            if (GetIsInCombat(oNear))
+                Watch(oNear);
+            oNear = GetNearestObject(OBJECT_TYPE_CREATURE, o, ++n);
+        }
+    }
+    n = GetLocalInt(oMod, "AU_DM_WATCHED");
+    while (i < n)
+    {
+        sAt = IntToString(i);
+        o = GetLocalObject(oMod, "AU_DM_WATCH_" + sAt);
+        if (GetIsObjectValid(o) && !GetIsDead(o) && (GetIsInCombat(o) || n < 30))
+        {
+            i++;
+            continue;
+        }
+        if (!GetIsObjectValid(o) || GetIsDead(o))
+            Happens("falls", GetLocalString(oMod, "AU_DM_WATCH_NAME_" + sAt), o, GetLocalString(oMod, "AU_DM_WATCH_TAG_" + sAt));
+        DeleteLocalInt(o, "AU_DM_WATCHED");
+        sLast = IntToString(--n);  // the last one takes this place
+        SetLocalObject(oMod, "AU_DM_WATCH_" + sAt, GetLocalObject(oMod, "AU_DM_WATCH_" + sLast));
+        SetLocalString(oMod, "AU_DM_WATCH_NAME_" + sAt, GetLocalString(oMod, "AU_DM_WATCH_NAME_" + sLast));
+        SetLocalString(oMod, "AU_DM_WATCH_TAG_" + sAt, GetLocalString(oMod, "AU_DM_WATCH_TAG_" + sLast));
+    }
+    SetLocalInt(oMod, "AU_DM_WATCHED", n);
+}
+
 // Whether they still live
 void Falls()
 {
@@ -219,7 +271,10 @@ void Falls()
         else if (GetIsDead(o))
             Happens("falls", GetName(o), o, sTag);
         else
+        {
+            Watch(GetAttackTarget(o));
             sLeft += sTag + "|";
+        }
     }
     SetLocalString(GetModule(), "AU_DM_BROUGHT", sLeft == "|" ? "" : sLeft);
 }
@@ -344,7 +399,15 @@ string Goes(string sActor, string sTo, string sHow)
     AssignCommand(o, ClearAllActions(TRUE));
     if (sHow == "attack")
     {
-        ClearPersonalReputation(oTo, o);  // a fight may have been stopped before
+        SetLocalInt(GetModule(), "AU_DM_PEACE", GetLocalInt(GetModule(), "AU_DM_PEACE") + 1);  // a fight may have been stopped before
+        if (GetLocalInt(o, "AU_DM_CALM"))
+        {
+            DeleteLocalInt(o, "AU_DM_CALM");
+            ChangeToStandardFaction(o, STANDARD_FACTION_HOSTILE);
+        }
+        Watch(o);
+        Watch(oTo);
+        ClearPersonalReputation(oTo, o);
         ClearPersonalReputation(o, oTo);
         if (!GetIsPC(oTo) && !GetIsEnemy(oTo, o))
         {
@@ -368,50 +431,109 @@ string Goes(string sActor, string sTo, string sHow)
     return "";
 }
 
-// Whoever fights in this area, and those who would begin again -> how many fought
-int Calmed(object oArea)
+int WasBrought(object o)
 {
-    int n, i;
-    object o = GetFirstObjectInArea(oArea, OBJECT_TYPE_CREATURE), oFights;
+    return GetStringLeft(GetTag(o), 10) == "RGX_SPAWN_";
+}
+
+int Fights(object o)
+{
+    return !GetIsDead(o) && (GetIsInCombat(o) || GetIsObjectValid(GetAttackTarget(o)));
+}
+
+// Ends a fight so that it stays ended: among real enemies ClearAllActions alone holds for a moment, for they see each other again, and a blow that is under way is answered.
+// Who fights and who would fight them become neutral to each other. Whom the agent has brought in, fighting or not, changes to the faction of the commoners until the next order to attack. And it looks again three times.
+// nRound: 0 the first time. nPeace: an order to attack meanwhile has another number, and ends the looking. Gives the names of those who fought
+string Calmed(object oArea, int nPeace, int nRound)
+{
+    object oMod = GetModule(), o, oOne;
+    int n, i, nAll;
+    string sOut, sKey;
+    if (nPeace != GetLocalInt(oMod, "AU_DM_PEACE"))
+        return "";
+    o = GetFirstObjectInArea(oArea, OBJECT_TYPE_CREATURE);
     while (GetIsObjectValid(o))
     {
-        if (GetIsInCombat(o) && !GetIsDead(o) && n < 30)
-            SetLocalObject(GetModule(), "AU_DM_FIGHTS_" + IntToString(n++), o);
+        if (nRound > 0 && GetIsPC(o) && GetIsObjectValid(GetAttackTarget(o)))
+        {
+            SetLocalInt(oMod, "AU_DM_PEACE", nPeace + 1);  // a player has begun again, and that is theirs to do
+            return "";
+        }
+        if (n < 40 && !GetIsDead(o) && (Fights(o) || WasBrought(o)))
+            SetLocalObject(oMod, "AU_DM_CALM_" + IntToString(n++), o);
         o = GetNextObjectInArea(oArea, OBJECT_TYPE_CREATURE);
     }
     for (i = 0; i < n; i++)
     {
-        oFights = GetLocalObject(GetModule(), "AU_DM_FIGHTS_" + IntToString(i));
-        DeleteLocalObject(GetModule(), "AU_DM_FIGHTS_" + IntToString(i));
+        oOne = GetLocalObject(oMod, "AU_DM_CALM_" + IntToString(i));
+        if (Fights(oOne))
+        {
+            nAll++;
+            sOut += (sOut == "" ? "" : ", ") + GetName(oOne);
+        }
+    }
+    for (i = 0; i < n; i++)
+    {
+        sKey = "AU_DM_CALM_" + IntToString(i);
+        oOne = GetLocalObject(oMod, sKey);
+        DeleteLocalObject(oMod, sKey);
+        if (nAll == 0)
+            continue;
         o = GetFirstObjectInArea(oArea, OBJECT_TYPE_CREATURE);
         while (GetIsObjectValid(o))
         {
-            if (o != oFights && (GetIsEnemy(o, oFights) || GetIsEnemy(oFights, o)))
+            if (o != oOne && (GetIsEnemy(o, oOne) || GetIsEnemy(oOne, o)))
             {
-                SetIsTemporaryNeutral(o, oFights);
-                SetIsTemporaryNeutral(oFights, o);
+                if (WasBrought(oOne) && !GetLocalInt(oOne, "AU_DM_CALM"))
+                {
+                    SetLocalInt(oOne, "AU_DM_CALM", TRUE);
+                    ChangeToStandardFaction(oOne, STANDARD_FACTION_COMMONER);
+                }
+                SetIsTemporaryNeutral(o, oOne);
+                SetIsTemporaryNeutral(oOne, o);
             }
             o = GetNextObjectInArea(oArea, OBJECT_TYPE_CREATURE);
         }
-        AssignCommand(oFights, ClearAllActions(TRUE));
+        if (Fights(oOne))
+        {
+            Watch(oOne);
+            if (nRound == 3)
+                Happens("fights", GetName(oOne), oOne, "", GetAttackTarget(oOne));
+            if (!GetIsPC(oOne) || nRound == 0)
+                AssignCommand(oOne, ClearAllActions(TRUE));
+        }
     }
-    return n;
+    return sOut;
+}
+
+void CalmedAgain(object oArea, int nPeace, int nRound)
+{
+    Calmed(oArea, nPeace, nRound);
 }
 
 string Calms(string sWhere)
 {
-    int n;
-    object oArea = sWhere == "" ? GetFirstArea() : GetArea(Meant(sWhere));
+    object oMod = GetModule(), oArea = sWhere == "" ? GetFirstArea() : GetArea(Meant(sWhere));
+    int nPeace = GetLocalInt(oMod, "AU_DM_PEACE") + 1;
+    string sOut, sHere;
     if (!GetIsObjectValid(oArea))
         return "no such place: " + sWhere;
+    SetLocalInt(oMod, "AU_DM_PEACE", nPeace);
     while (GetIsObjectValid(oArea))
     {
-        n += Calmed(oArea);
+        sHere = Calmed(oArea, nPeace, 0);
+        if (sHere != "")
+        {
+            sOut += (sOut == "" ? "" : ", ") + sHere;
+            DelayCommand(1.5, CalmedAgain(oArea, nPeace, 1));
+            DelayCommand(4.0, CalmedAgain(oArea, nPeace, 2));
+            DelayCommand(8.0, CalmedAgain(oArea, nPeace, 3));
+        }
         oArea = sWhere == "" ? GetNextArea() : OBJECT_INVALID;
     }
-    if (n == 0)
+    if (sOut == "")
         return "nobody fights now";
-    SetBridgeDetail(IntToString(n) + " stop fighting");
+    SetBridgeDetail("they stop, and are neutral to each other: " + GetStringLeft(sOut, 160) + ". Whom you brought in keeps the peace until you let them attack, or somebody attacks them");
     return "";
 }
 
@@ -423,6 +545,7 @@ string Sides(string sTag, string sSide)
         return "no such creature: " + sTag;
     if (nSide < 0)
         return "hostile, friendly or neutral, not " + sSide;
+    DeleteLocalInt(o, "AU_DM_CALM");
     ChangeToStandardFaction(o, nSide);
     AssignCommand(o, ClearAllActions(TRUE));
     SetBridgeDetail(GetName(o) + " is " + sSide + " now");
@@ -578,6 +701,25 @@ string Around(string sWho, string sMeters)
     return "";
 }
 
+// Those of one blueprint who stand near somebody and do not fight, the nearest first: |tag|tag. Where several have one tag only the first could be told to do something, so the others don't count
+string Spare(string sWho, string sWhat)
+{
+    object oMid = Meant(sWho), o;
+    int n = 1;
+    string sOut;
+    if (!GetIsObjectValid(oMid))
+        return "no such target: " + sWho;
+    o = GetNearestObject(OBJECT_TYPE_CREATURE, oMid, n);
+    while (GetIsObjectValid(o) && GetDistanceBetween(oMid, o) <= 20.0 && n < 200)
+    {
+        if (GetResRef(o) == sWhat && !GetIsPC(o) && !GetIsDead(o) && !GetIsInCombat(o) && GetObjectByTag(GetTag(o)) == o)
+            sOut += "|" + GetTag(o);
+        o = GetNearestObject(OBJECT_TYPE_CREATURE, oMid, ++n);
+    }
+    SetBridgeDetail(sOut == "" ? "nobody" : sOut);
+    return "";
+}
+
 string Ours(string sAction, string sActor, string sTarget, string sLocation, string sMessage, string sParam)
 {
     if (sAction == "au_say") return Says(sMessage);
@@ -593,6 +735,7 @@ string Ours(string sAction, string sActor, string sTarget, string sLocation, str
     if (sAction == "au_take") return Strips(sTarget, sParam, sMessage);
     if (sAction == "au_peace") return Calms(sTarget);
     if (sAction == "au_weather") return Weathers(sTarget, sParam);
+    if (sAction == "au_spare") return Spare(sTarget, sParam);
     if (sAction == "au_look") return Around(sTarget, sParam);
     return "unknown action: " + sAction;
 }
@@ -665,6 +808,7 @@ void main()
             Begins();
         Looks();
         Falls();
+        FallsOfTheModule();
         Works();
         DelayCommand(2.0, Works());
         DelayCommand(4.0, Works());

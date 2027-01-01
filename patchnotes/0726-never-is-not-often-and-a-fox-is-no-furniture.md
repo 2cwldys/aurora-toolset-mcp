@@ -25,3 +25,4 @@ Say a whole wish the way you would tell it to a friend. What was understood is s
 ## Commits in it
 
 - Never is not often, a fox is no furniture, and a market under the city is no city
+- Whoever is asked about is there: "why doesn't the guard walk?"

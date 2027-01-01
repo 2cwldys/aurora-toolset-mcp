@@ -83,13 +83,13 @@ def ask(module, call):
 
 
 class Results(unittest.TestCase):
-    """What was kept, made anew. In three tests, for the workflow harness runs them side by side (PARTS in harness.py), and with each library there is more of it"""
-    def anew(self, part, of=3):
+    """What was kept, made anew. In six tests, for the workflow harness runs them side by side (PARTS in harness.py), and with each library there is more of it"""
+    def anew(self, third, half=0):
         """In the other order than kept.py check, so that one which depends on what was made before it shows up in one of both"""
         some, left = kept.chosen(only="without")
         self.assertEqual(left, {})
         self.assertGreater(len(some), 5)
-        bad = [kept.red(case, words).removeprefix("FAIL: ") for case in reversed(some[part::of]) if (words := kept.compared(case))]  # the harness would take that word for the next test
+        bad = [kept.red(case, words).removeprefix("FAIL: ") for case in reversed(some[third::3][half::2]) if (words := kept.compared(case))]  # the harness would take that word for the next test
         if bad:
             self.fail("\n\n".join(["", *bad]))
 
@@ -100,10 +100,19 @@ class Results(unittest.TestCase):
         self.anew(2)
 
     def test_every_result_is_as_it_was_kept(self):
-        """The first third of them"""
+        """Half of the first third of them. The other halves are below"""
         self.anew(0)
         game = [case.name for case in kept.cases() if case.world == kept.INSTALLED]
         print(f"left out: {len(game)} kept results need the installed game, and the workflow harness makes them where it is: {', '.join(game)}")
+
+    def test_the_other_half_of_the_first_third(self):
+        self.anew(0, 1)
+
+    def test_the_other_half_of_the_second_third(self):
+        self.anew(1, 1)
+
+    def test_the_other_half_of_the_last_third(self):
+        self.anew(2, 1)
 
     def test_each_library_shows_what_it_adds(self):
         every = kept.cases()
