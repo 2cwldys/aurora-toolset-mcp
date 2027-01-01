@@ -57,6 +57,10 @@ If you allow it, each of them may take some gold out of it once a day, by the re
 
 ## A siege
 
+<div align="center">
+<img src="../../../../docs/images/war_siege.webp" alt="A great wooden gate between two stone towers. A ballista points at it, a battering ram stands before it, and two attackers in red meet two guards in blue" width="80%">
+</div>
+
 *"A war between the Lions and the Wolves over the keep, with a gate that has to be broken, rams and catapults for 500 gold from the war chest, the gate is rebuilt for 1000 gold, and guards paid from the war chest."* Now a flag isn't taken by whoever runs there first. As long as the gate before it stands, nobody takes it.
 
 | | |

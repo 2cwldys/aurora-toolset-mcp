@@ -49,6 +49,10 @@ Days and weeks here are **real** ones. Who doesn't pay the rent loses the store 
 
 ## Towns that your players found
 
+<div align="center">
+<img src="../../../../docs/images/town_founded.webp" alt="A clearing in a forest. A notice board, a storage chest and two empty store fronts of cloth stand around a gray founding stone" width="80%">
+</div>
+
 You build the first town, and the second one comes from the people who quarreled in it. For that your agent puts **founding stones** into areas that are still empty.
 
 1. Somebody clicks on a stone and says the name of the town in the chat. Nobody else hears it.
