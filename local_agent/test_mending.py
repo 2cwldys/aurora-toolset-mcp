@@ -1,10 +1,13 @@
 """The repair path of a local model (mending.py), in a small project of its own with a made-up model. And all calls that were mended that way are played again"""
+import asyncio
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent / "aurora_mcp")]
@@ -46,7 +49,8 @@ WRONG = 'Take the first word.\n```python\ndef first(who):\n    return who.split(
 FAULT = mending.Fault("greet", {"who": "Borga"}, "^Hello Borga$")
 
 
-class Mends(unittest.TestCase):
+@unittest.skipUnless(shutil.which("git"), "needs git")
+class Project(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True))).resolve() / "project"
         for name, text in {"aurora_mcp/paper.py": BENCH, "aurora_mcp/slips.py": SLIPS, "aurora_mcp/tools.py": TOOLS, "aurora_mcp/test_tools.py": TEST, ".gitignore": "agent_data/\n__pycache__/\n"}.items():
@@ -68,6 +72,9 @@ class Mends(unittest.TestCase):
     def text(self, folder):
         return (folder / "aurora_mcp" / "tools.py").read_text("utf-8")
 
+
+
+class Mends(Project):
     def test_it_mends_shows_and_commits_only_after_the_yes(self):
         self.assertTrue(self.one.mend(FAULT, self.model(RIGHT)))
         self.assertRegex(self.read[0], r"(?s)greet\(who='Borga'\).*list index out of range.*FUNCTION first:.*FUNCTION greet:")
@@ -109,6 +116,46 @@ class Mends(unittest.TestCase):
             (folder / name).write_text("def first():\n    pass\n", "utf-8")
             self.assertEqual(mending.pieces(self.root, [[name, "first"]]), [])
         self.assertEqual([one.name for one in mending.pieces(self.root, [["tools.py", "greet"], ["tools.py", "first"]])], ["first", "greet"])
+
+
+class InTheChat(Project):
+    """What somebody sees who writes /mend, or "fix that in the MCP" """
+    def chat(self, yes, *answers, slip=("greet", {"who": "Borga"}, "list index out of range")):
+        seen, asked, left = [], [], list(answers)
+
+        class Screen:
+            note = answer = trouble = staticmethod(seen.append)
+            status = staticmethod(lambda *_: None)
+
+        class Model:
+            name = "made-up"
+            ask = staticmethod(lambda path, data: {"message": {"content": left.pop(0)}})
+
+        async def confirm(question):
+            asked.append(question)
+            return yes
+        asyncio.run(mending.in_chat(SimpleNamespace(slip=slip, confirm=confirm), Screen, Model, self.root))
+        return "\n".join(seen), asked
+
+    def test_yes_commits_and_no_does_not(self):
+        for yes, commits in ((True, 2), (False, 1)):
+            with self.subTest(yes), mock.patch.object(mending.time, "strftime", lambda form, yes=yes: f"at-{yes:d}"):
+                seen, asked = self.chat(yes, RIGHT)
+                self.assertRegex(seen, r'(?s)copy of the project.*A single word has no second one.*-    return who\.split\(" "\)\[1\]\n\+    words')
+                self.assertIn("Shall I make a commit", asked[0])
+                self.assertEqual(len(mending.git(self.root, "log", "--format=%s", f"fix/greet-at-{yes:d}").splitlines()), commits)
+
+    def test_nothing_failed_and_nothing_to_mend(self):
+        self.assertIn("nothing to mend", self.chat(True, slip=None)[0])
+        seen, asked = self.chat(True, slip=("greet", {"who": "old Borga"}, "?"))
+        self.assertIn("has to do with what is in yours", seen)
+        self.assertEqual((asked, mending.git(self.root, "branch", "--format=%(refname:short)").split()), ([], ["main"]))
+
+    def test_which_words_mean_the_tools(self):
+        for words in ("Fix that in the MCP", "please mend this fault in your own tools!", "can you repair it in the MCP itself"):
+            self.assertTrue(mending.WISHED.search(words), words)
+        for words in ("fix that", "repair the bridge in the village", "mend the net of the fisherman", "put a smith in the village who can mend tools", "fix the roof of the inn"):
+            self.assertFalse(mending.WISHED.search(words), words)
 
 
 class Answers(unittest.TestCase):

@@ -15,11 +15,13 @@ The words of the call go into the test, so they are shown before the commit. Wha
 goes to the internet is refused before it ran once."""
 import argparse
 import ast
+import asyncio
 import json
 import re
 import subprocess
 import sys
 import textwrap
+import time
 from pathlib import Path
 from typing import NamedTuple
 
@@ -32,6 +34,10 @@ ROUNDS, PIECES, LONG = 3, 3, 9000  # how often it may try, functions that it see
 FENCED = re.compile(r"(?:^|/)(?:allowed|held|hold|turns|paper|rehearsal|byfiles|slips|kept|trials?|update_original|online|test_\w+|conftest)\.py$|/kept/")
 RISKY = {"remove", "unlink", "rmtree", "rmdir", "rename", "replace_file", "system", "popen", "Popen", "subprocess", "socket", "urllib", "requests", "urlopen", "eval", "exec", "compile", "__import__", "importlib", "ctypes",
          "environ", "putenv", "kill", "startfile", "winreg", "chmod", "write_bytes", "write_text", "open", "setattr", "delattr", "globals", "shutil"}
+
+
+# the whole line has to be about the tools: "fix that" alone means what stands in the module
+WISHED = re.compile(r"^\W*(?:please |can you |could you )?(?:fix|mend|repair)\b(?: \w+){0,4} (?:in|of) (?:the |your |its )?(?:mcp|(?:own )?tools|own code|program)(?: itself)?\W*$", re.I)
 
 
 class Problem(Exception):
@@ -313,6 +319,10 @@ class Mending:
         now = self.state()
         return f"{(now['why'] or 'A call that failed works now').rstrip('.')[:100]}\n\n{now['fault']['tool']} answered: {now['was'].strip().splitlines()[0][:200]}\nMended in {now['function']} ({now['file']}) by the local model, and kept as a test.\n"
 
+    def changes(self):
+        """The lines that are others now, without the test"""
+        return git(self.copy, "diff", "-U1", "--", f"{SERVER}/{self.state()['file']}").split("\n@@", 1)[-1].partition("\n")[2].rstrip()
+
     def shown(self):
         """What changed, and the commit that is offered"""
         now = self.state()
@@ -344,15 +354,45 @@ class Mending:
         return f"{self.name} is gone{', and its commit stays on ' + self.branch if taken else ''}."
 
 
-def local_model(name=None):
-    """A model of this computer, as a function: what it is asked -> what it says"""
-    sys.path[:0] = [] if str(HERE) in sys.path else [str(HERE)]
-    import agent
-    model = agent.ready(name)
+async def in_chat(agent, screen, model, root=ROOT):
+    """/mend: the last call that failed is looked at. Each step that the user should decide is asked: nothing of it happens by itself"""
+    if not agent.slip:
+        screen.note("No call has failed in this talk, so there is nothing to mend.")
+        return
+    tool, given, _ = agent.slip
+    one = Mending(f"{re.sub('[^a-z0-9]+', '-', tool.lower())[:24]}-{time.strftime('%m%d-%H%M%S')}", root, screen.note)
+    screen.note(f"I play {tool} again in a copy of the project, and look for the fault there. That takes some minutes. Your module isn't touched, and the server goes on as it is.")
+    try:
+        mended = await asyncio.to_thread(one.mend, Fault(tool, given), asks_of(model))
+        if not mended:
+            if one.state()["state"] == "works":
+                screen.note("On an empty module this call works. So it has to do with what is in yours, or the server is older than the project: start me anew, and try once more.")
+                one.drop()
+            return
+        now = one.state()
+        screen.answer(f"{now['why']}\n\nI changed {now['function']} in {now['file']}. The call works there now, and the tests of all who use that are green:\n\n{one.changes()}")
+        if await agent.confirm(f"Shall I make a commit of it, on the branch {one.branch}? The words of the call stand in its test. Nothing is pushed."):
+            screen.note(one.take() + " Your server has it after you merged that branch and started it anew.")
+        else:
+            screen.note(f"Nothing was committed. It stays in {one.copy} until you say: mending.py drop {one.name}")
+    except (Problem, OSError) as err:
+        screen.trouble(f"I couldn't look for it: {err}")
+    finally:
+        screen.status()
 
+
+def asks_of(model):
+    """A model as a function: what it is asked -> what it says"""
     def asks(text):
         return model.ask("/api/chat", {"model": model.name, "messages": [{"role": "user", "content": text}], "stream": False, "options": {"temperature": 0.2, "num_ctx": 16384}})["message"]["content"]
     return asks
+
+
+def local_model(name=None):
+    """The one of this computer"""
+    sys.path[:0] = [] if str(HERE) in sys.path else [str(HERE)]
+    import agent
+    return asks_of(agent.ready(name))
 
 
 def main():
