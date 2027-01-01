@@ -31,3 +31,4 @@ a wish to the local agent. If a call fails for a reason that makes no sense, wri
 - A mending makes the steps before the failed call again, too
 - A wrong answer is followed to the function that decides it
 - A small model can give back the part that it read, with its change in it
+- After a wrong answer the model reads one function after the other, and the wiki has a page about it
