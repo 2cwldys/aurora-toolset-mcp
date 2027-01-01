@@ -74,7 +74,8 @@ class Piece(NamedTuple):
 
     @property
     def read(self):
-        return self.part or self.text
+        """As the model reads it. The lines of a part have numbers, for a 9B that writes forty lines anew gets their indents wrong"""
+        return "\n".join(f"{n + 1:>4}| {line}" if n >= 0 else line for n, line in zip(self.kept, self.part.split("\n"))) if self.part else self.text
 
 
 class Played(NamedTuple):
@@ -302,9 +303,9 @@ def asked(fault, was, some, tried, did={}):
         *[f"FILE {one.file}, {'PART OF THE ' if one.part else ''}FUNCTION {one.name}:\n{f'(In this call it {it}){chr(10)}' if (it := did.get(f'{one.file} {one.name}')) else ''}```python\n{one.read}\n```" for one in some],
         *[f"YOU TRIED THIS ALREADY, AND IT WAS NOT RIGHT:\n{one[:1800]}" for one in tried[-1:]],
         "RULES: change as little as you can. Keep the name of the function and its arguments. Mend the kind of fault and not only these very words. Delete no files, start no programs, read nothing from the internet.\n"
-        "ANSWER with one line that says what was wrong, and then the whole function in one ```python block. Nothing else."
-        + (f"\nIs nothing wrong in {some[0].name}, for it only passes on what others decided? Then ANSWER with the one word: ELSEWHERE" if did else "")
-        + ("\nBut of a PART OF THE FUNCTION give two ```python blocks: first the one line, or the few, that you change, exactly as they stand there, and then the same lines as they have to be." if any(one.part for one in some) else "")])
+        + (f"ANSWER with the number of the line that has to change, and then that line as it has to be in one ```python block, without its number. Nothing else." if some[0].part else
+           "ANSWER with one line that says what was wrong, and then the whole function in one ```python block. Nothing else.")
+        + (f"\nIs nothing wrong in {some[0].name}, for it only passes on what others decided? Then ANSWER with the one word: ELSEWHERE" if did else "")])
 
 
 def answered(text, some):
@@ -315,7 +316,10 @@ def answered(text, some):
     if not blocks:
         raise Problem("There was no ```python block with the whole function in your answer.")
     new = textwrap.dedent(blocks[-1]).strip("\n")
-    if len(blocks) == 2 and any(one.part for one in some):
+    numbers = re.findall(r"\d+", re.sub(r"```.*", "", re.sub(r"<think>.*?</think>", "", text, flags=re.S), flags=re.S))
+    if some[0].part and len(blocks) == 1 and numbers and not re.match(r"\s*(?:\d+\|)?\s*(?:async )?def ", new):
+        new = numbered(some[0], int(numbers[-1]), blocks[0])
+    elif len(blocks) == 2 and any(one.part for one in some):
         new = exchanged(*blocks, [one for one in some if one.part])
     elif part := next((one for one in some if one.part and re.match(rf"(?:@.*\n)*\s*(?:async )?def {re.escape(one.name.rpartition('.')[2])}\b", new)), None):
         new = compared(part, new)
@@ -335,7 +339,7 @@ def answered(text, some):
     if dared := sorted(named(node) & RISKY - named(old)):
         raise Problem(f"This function may not begin to use {', '.join(dared)}.")
     why = next((line.strip() for line in re.sub(r"<think>.*?</think>", "", text, flags=re.S).split("```")[0].splitlines() if line.strip()), "")
-    return piece, new, why[:300]
+    return piece, new, why[:300] if re.search(r"[^\W\d_]{3,}.*\s", re.sub(r"(?i)\b(?:line|answer|number)\b", "", why)) else f"A line of {piece.name} was wrong"
 
 
 def exchanged(old, new, some):
@@ -350,6 +354,16 @@ def exchanged(old, new, some):
     (lines, n), new = spots[0], textwrap.dedent(new).strip("\n").split("\n")
     right = lines[n][:len(lines[n]) - len(lines[n].lstrip())]
     return "\n".join([*lines[:n], *(right + line if line.strip() else "" for line in new), *lines[n + len(was):]])
+
+
+def numbered(piece, n, new):
+    """The long function with another line n, or several in its place, as far to the right as it was"""
+    if n - 1 not in piece.kept:
+        raise Problem(f"There is no line {n} in what you read.")
+    lines, new = piece.text.split("\n"), textwrap.dedent(re.sub(r"(?m)^ *\d+\| ?", "", new)).strip("\n").split("\n")
+    right = lines[n - 1][:len(lines[n - 1]) - len(lines[n - 1].lstrip())]
+    lines[n - 1:n] = [right + line if line.strip() else "" for line in new]
+    return "\n".join(lines)
 
 
 def compared(piece, new):

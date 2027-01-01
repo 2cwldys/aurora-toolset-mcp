@@ -123,7 +123,7 @@ class Mends(Project):
         path.write_text(TOOLS + "\n\n" + many + "def sex_of(who):\n" + "".join(f"    n{n} = {n}\n" for n in range(900)) + "    woman = 'old man' in who\n    return 'woman' if woman else 'man'\n\n\n"
                         "def person(who):\n    for one in (step0, step1, step2, step3, step4, step5):\n        one(who)\n    return 'Human ' + sex_of(who)\n", "utf-8", newline="\n")
         mending.git(self.root, "commit", "-qam", "two")
-        right = "The word is another.\n```python\nwoman = 'old man' in who\n```\n```python\nwoman = 'woman' in who\n```"
+        right = "902\n```python\nwoman = 'woman' in who\n```"
         # first it names them by number, then it changes one line of a function that is too long to be read at once
         self.assertTrue(self.one.mend(mending.Fault("person", {"who": "an old woman"}, "Human woman"), self.model("1, 99", right)), self.said)
         self.assertRegex(self.read[0], r"1\. sex_of: def sex_of\(who\):\n   got who='an old woman'; gave 'man'\n")
@@ -131,8 +131,10 @@ class Mends(Project):
         self.assertNotRegex(self.read[0], r"such as:? *\d")  # the 9B gave the numbers of the example back
         self.assertIn("PART OF THE FUNCTION sex_of", self.read[1])
         self.assertNotIn("n300 = 300", self.read[1])
+        self.assertIn(" 902|     woman = 'old man' in who\n", self.read[1])
         self.assertLess(len(self.read[1]), mending.LONG)
         self.assertIn("    n899 = 899\n    woman = 'woman' in who\n", self.text(self.one.copy))
+        self.assertIn("A line of sex_of was wrong", self.one.message())
 
     def test_if_a_change_changes_nothing_it_looks_elsewhere(self):
         others = "".join(f"def step{n}(who):\n    return who\n\n\n" for n in range(5))
@@ -243,6 +245,17 @@ class Answers(unittest.TestCase):
                               ("return b", "return (b", "can't be read")):
             with self.assertRaisesRegex(mending.Problem, why):
                 mending.answered(says(old, new), [long])
+
+    def test_a_line_is_named_by_its_number(self):
+        text = "def two(a):\n    if a:\n        b = 1\n    return b"
+        long = mending.Piece("tools.py", "two", text, "def two(a):\n        b = 1", (0, 2))
+        says = lambda number, new: mending.answered(f"{number}\n```python\n{new}\n```", [long])[1]
+        for number, new in (("3", "b = 2"), ("Line 3 is wrong:", "        b = 2"), ("3", "   3|         b = 2")):
+            self.assertEqual(says(number, new), text.replace("b = 1", "b = 2"))
+        self.assertEqual(says("3", "b = 2\nif b:\n    b = 3"), text.replace("b = 1", "b = 2\n        if b:\n            b = 3"))
+        for number, new, why in (("2", "b = 2", "no line 2"), ("3", "b = (", "can't be read"), ("3", "b = open(a)", "may not begin")):
+            with self.assertRaisesRegex(mending.Problem, why):
+                says(number, new)
 
     def test_the_part_that_it_read_can_come_back_with_a_line_changed(self):
         text = "def two(a):\n" + "".join(f"    n{n} = {n}\n" for n in range(900)) + "    if a:\n        woman = 1\n    return woman"
