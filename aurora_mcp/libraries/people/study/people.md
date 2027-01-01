@@ -18,6 +18,8 @@ That is Saltmarsh Quay. One sentence asked for the place, and four for its peopl
 | *"Dura, a dwarf trader with a braided red beard and a mohawk, in a green vest"* | A dwarf with that mohawk and braided beard. Here a woman: see below |
 | *"a village elder"*, *"a waiter"*, *"two recruits"*, *"a gardener"*, *"a ferryman"* | Several hundred words for trades and ranks are known, each with clothes that fit. Of a word that nobody knows the answer says that it is only a name, and you say how they look |
 | *"eight villagers"* | A crowd: men and women, young and old, each with a face and clothes of their own |
+| *"a choir of four"*, *"a council of five"*, *"a patrol of six"*, *"an audience of ten"* | So many singers, nobles, guards or onlookers. Without a number a choir are six. *"A council of five wizards"* are five wizards |
+| *"a noble family"*, *"a family of four"* | A man, a woman and their children, each with a place of their own |
 | *"Marta, a stout barkeep, stands behind the bar. Two dwarves drink at a table. She has gray hair."* | One woman called Marta, and two dwarves. *She*, *he* and *they* are whoever fits, also some sentences later |
 | *"long white hair and a red cloak"*, with the name Old Bram | The same Bram, changed, and his placed copies with him |
 | *"the ghost of a drowned sailor"* | A pale man through whom one sees, on the page and in the game, with a portrait of a ghost. A ghost of a woman has the portrait of somebody alive, for the game has none, and the answer says so. *"A ghostly wolf"* works as well |

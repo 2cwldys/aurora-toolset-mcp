@@ -31,6 +31,9 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"throws dice", "haggles", "beats the drum"* | They sit down for a game, talk, or play |
 | *"hides behind the barrels", "leans against the wall", "stares into the fire", "looks out over the sea"* | They stand there: the game has no movement for it |
 | *"chase each other around the fountain", "runs around"* | They walk about there, on their way all the time |
+| *"hands out bread", "sets the table", "pumps the bellows", "picks pockets", "looks out of the window", "casts a spell"* | Everyday doings of several words are heard whole. Whoever sets the table stands at it, and the bellows are at the forge, unless you say another place |
+| *"keeps the peace", "quarrel", "is wounded", "gives a speech"* | They stand guard, argue face to face, rest on the floor or speak |
+| *"A council of five sits at the table"* | Together at one table, at the one with the most free seats. If it has too few, the others sit beside it, and the answer names the call that brings a longer one |
 | *"cuts purses", "polishes a shield", "brushes a horse", "waters the camels"* | What the game has no movement for, one reads above their head, and where hands are busy they work meanwhile |
 | *"swears he is innocent"* | He says so himself: *"I am innocent, I swear it!"* |
 | *"weeps", "coughs", "yawns", "whistles", "scratches his head", "smokes a pipe"* | One reads it above their head now and then |
@@ -118,6 +121,12 @@ Whether it came out as you said is measured afterwards: whether they stand on on
 
 <div align="center">
 <img src="../../../../docs/images/life_sparring.webp" alt="Two pictures of a yard: before a brick house guards in studded leather face each other with raised spears, and beside a wood two squires in black cross their swords, three orcs with axes fight each other and two men wrestle while three others watch" width="100%">
+</div>
+
+Groups and everyday doings fill an inn in one call: *"A choir of four sings in front of the fireplace. A council of five sits at the table. Two merchants quarrel. A baker hands out bread, a maid sets the table, and a boy picks pockets"*:
+
+<div align="center">
+<img src="../../../../docs/images/life_council.webp" alt="A timbered inn from above: four people in red and brown sing before the fireplace, four nobles sit at one table with high benches and a fifth one on a stool close by, two merchants stand face to face, a baker with an apron stands near the fire and a boy crosses the rug" width="100%">
 </div>
 
 *"Two wolves and a bandit wait by the path"* needs no meters. The road is a part of the ground, and they find it:

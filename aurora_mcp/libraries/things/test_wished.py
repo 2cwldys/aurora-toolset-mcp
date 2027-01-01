@@ -100,6 +100,8 @@ class Wished(unittest.TestCase):
                            ("A yard. A cart full of hay stands beside the well.", [("A cart full of hay", 1, "A cart full of hay beside the well"), ("beside the well", 1, "A cart full of hay beside the well")]),
                            ("A hall. An organ stands beside the altar.", [("An organ", 1, "An organ beside the altar"), ("beside the altar", 1, "An organ beside the altar")]),
                            ("A square. The market cross stands in the middle.", [("The market cross", 1, "The market cross in the middle"), ("in the middle", 1, "The market cross in the middle")]),
+                           ("A mill. Flour sacks stand there.", [("Flour sacks", 2, "2 Flour sacks")]), ("A cellar with two wine barrels.", [("two wine barrels", 2, "two wine barrels")]),
+                           ("A barn. Sacks of grain stand there.", [("Sacks of grain", 2, "2 Sacks of grain")]),
                            ("A merchant sells barrels of beer.", [])):
             self.assertEqual([(one.words, one.many, re.search(r'what="([^"]+)"', one.how)[1]) for one in wished.stands(wish)], some, wish)
 

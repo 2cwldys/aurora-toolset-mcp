@@ -114,6 +114,15 @@ class Deeds(unittest.TestCase):
                 there = area(somebody(name, 1, 1, "work", AU_SAY_1=says), thing("Well", 2, 1))
                 self.assertEqual([one.state for one in demands.checked(demands.heard(wish), there, ("hall",)) if one.words == words], [state], (wish, says))
 
+    def test_everyday_doings_are_heard_whole(self):
+        """Of ninety such words nearly two thirds were left over, and nobody did them"""
+        for does, makes in (("keeps order", "guard"), ("keeps the peace", "guard"), ("quarrels with the baker", "talk"), ("arm wrestles", "sit"), ("is badly wounded", "rest"), ("is sick", "rest"), ("gives a long speech", "talk"),
+                            ("waits for a customer", ""), ("hands out bread", ""), ("looks out of the window", ""), ("collects taxes", ""), ("picks pockets", ""), ("fetches water", ""), ("opens the gate", "")):
+            self.assertEqual(self.heard(f"A man who {does}."), [(does, "doing", "A man")], does)
+            if makes:
+                self.assertEqual(deeds.as_made(does), makes, does)
+        self.assertIn(("quarrel", "doing", "Two merchants"), self.heard("Two merchants who quarrel."))
+
     def test_what_has_a_movement_is_heard_without_its_line(self):
         """Three orcs who sharpen their axes work, and that was on no list of what can be checked"""
         for does, state in (("work", THERE), ("sleep", WRONG)):

@@ -1,3 +1,4 @@
 # What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
 
 lesson people: people from a sentence; innkeeper; guard; crowd; change somebody
+guide creatures ~ a choir of four: a family; a choir; a council of five; an audience; a patrol of guards; a group of people at once

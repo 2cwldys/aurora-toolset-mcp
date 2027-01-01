@@ -326,7 +326,7 @@ class Settled(unittest.TestCase):
         """ "Two women wash clothes in the river" asked for the clothes of everybody, and that they wash was heard by nobody"""
         wish = "Two women wash clothes in the river."
         self.assertEqual((self.of(wish, "looks"), [one.words for one in self.of(wish, "doing")]), ([], ["wash clothes in the river"]))
-        self.assertEqual([one.words for one in self.of("A merchant opens a chest, in which a sword lies.", "doing")], [])  # it isn't he who lies there
+        self.assertEqual([one.words for one in self.of("A merchant opens a chest, in which a sword lies.", "doing")], ["opens a chest"])  # it isn't he who lies there
 
     def test_the_platform_they_play_on_is_made(self):
         """They played on no platform, and nobody said that there was none"""
@@ -672,7 +672,7 @@ class Settled(unittest.TestCase):
         self.assertEqual(self.lines("A priest sleeps. His old bear snores."), ["A priest sleeps", "an old bear snores"])
 
     def test_what_nobody_can_do_becomes_the_nearest_thing(self):
-        for wish, line in (("Two men chop wood", "two men work"), ("A priest hands out soup from a kettle", "a priest stands beside the kettle"), ("Four students hide behind a cart", "four students stand behind the cart"), ("A boy runs from tent to tent", "a boy wanders around")):
+        for wish, line in (("Two men chop wood", "two men chop wood"), ("A baker hands out bread", "a baker hands out bread"), ("A priest hands out soup from a kettle", "a priest stands beside the kettle"), ("Four students hide behind a cart", "four students stand behind the cart"), ("A boy runs from tent to tent", "a boy wanders around")):
             self.assertEqual([one.lower() for one in self.lines(wish)], [line], wish)
 
     # ---- favors.py: a quest without the word

@@ -346,7 +346,7 @@ Say who it is, and where: "a red skinned tiefling blackguard in black armor with
 - **A portrait of their own face:** "an old smith with a portrait of his own", or later "paint portraits of everybody in the Royal Hall". They show hair, clothes, armor and crown as they really are, and you see them before you say yes.
   "Closer", "without helmet" and "on dark red" work, too, or a picture of your own.
 - **Monsters, too:** "an orc shaman with a purple glowing staff", "three wolves around the campfire".
-- **Several in one sentence:** "the king and his four loyal servants", "a bandit chief and five of his men", "an old couple", "a family of four", "six guards, two of them with crossbows". Everybody you name stands there.
+- **Several in one sentence:** "the king and his four loyal servants", "a bandit chief and five of his men", "an old couple", "a family of four", "a choir of four", "six guards, two of them with crossbows". Everybody you name stands there.
   Also with what they do: "the king and queen sit on their thrones while servants bring wine". Without a number, "servants" are three. A list with one of them in each line works, too.
 - **Or as a story:** "The king sits on his throne. Two guards stand at the door. The guards wear red cloaks. A cook works in the kitchen. She is old and grumpy." Each sentence goes to those it is about,
   and "a jester dances before him", "two guards stand behind them" work, too.

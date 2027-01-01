@@ -116,6 +116,13 @@ class Proof(unittest.TestCase):
             self.assertIn(("somebody", state), self.states(wish, *map(somebody, names)), names)
         self.assertIn("Baker: nobody there is called so", self.why(wish, somebody("Fishmonger")))
 
+    def test_a_group_is_there_with_those_it_consists_of(self):
+        """Nobody is called "choir": of "a choir of four" four singers stand there, and nobody was found again"""
+        singers, family = [somebody("Singer")] * 4, [somebody("Man"), somebody("Woman", sex=1), somebody("Child"), somebody("Child")]
+        for wish, people, state in (("a choir of four", singers, demands.THERE), ("a choir of four", singers[:3], demands.MISSING), ("a choir", singers, demands.THERE), ("a choir", singers[:1], demands.MISSING),
+                                    ("a family of four", family, demands.THERE), ("a family of four", family[:2], demands.MISSING), ("a patrol of six", [somebody("Guard")] * 6, demands.THERE)):
+            self.assertEqual(self.states(wish, *people), [(wish, state)], (wish, len(people)))
+
     def test_her_son_stands_there_by_his_name(self):
         wish = "Marta begs the player to find her son Pim and pays 100 gold for it"
         self.assertIn(("her son Pim", "there"), self.states(wish, somebody("Pim")))

@@ -56,6 +56,13 @@ class Asked(unittest.TestCase):
             nobody = [who for who in (word.replace("-", " ") for word in FOLK) if not any(one.kind == "person" and who.split()[-1] in one.words for one in demands.heard(f"An old {who} waits at the gate."))]
         self.assertEqual(nobody, [])
 
+    def test_a_group_is_somebody(self):
+        """ "A church with a choir" had a thing by that name, and a crew was a place"""
+        for wish, who, many in (("A church with a choir.", "a choir", 1), ("A choir of four sings.", "A choir of four", 4), ("A family of four at the table.", "A family of four", 4), ("A noble family.", "A noble family", 1), ("A patrol of six.", "A patrol of six", 6)):
+            self.assertEqual(self.heard(wish)[:1], [(who, many, "")], wish)
+        for wish in ("A choir stall.", "A family crypt.", "The crew quarters."):
+            self.assertEqual(self.heard(wish), [], wish)
+
     def heard(self, wish):
         with mock.patch.object(asked, "rows", lambda: ROWS):
             return [(one.words, one.many, one.about) for one in asked.hears(wish)]

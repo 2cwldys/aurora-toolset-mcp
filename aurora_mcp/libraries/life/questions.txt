@@ -21,3 +21,4 @@ guide life ~ Doors that lead nowhere: door cannot be opened; barred from the oth
 guide life ~ The toolset moves nobody: npcs do not move in the toolset
 
 lesson life: daily life; give somebody something to do; choose what an npc does from a list; what they do button; sit, walk, sleep, talk; react to the player; follow; shop hours
+guide life ~ hands out bread: somebody sets the table; a smith's apprentice pumps the bellows; two people quarrel; somebody is wounded; a guard who keeps the peace

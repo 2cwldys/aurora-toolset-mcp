@@ -125,6 +125,12 @@ def is_gone(wish, start, what):
 COUNTS = re.compile(r"counts?\s+(?:(?:the|his|her|their|its|some|all)\s+)*(?:stolen\s+|gold\s+|silver\s+)?(?:money|coins?|gold|silver|days|sheep|loot|treasures?|bodies|prisoners|stock|sacks|barrels|crates|stars|steps)\b", re.I)  # no nobleman: "they drink and count money"
 
 
+# "A choir", "a patrol of six", "a family of four": make_person knows who they are, and nobody is named
+TOGETHER = re.compile(rf"(?<![\w'’-])(?:an?|the|his|her|their|another|one|two|three)\s+(?:(?:small|little|large|big|huge|whole|noisy|loud|silent|armed|night|royal|old|young|poor|hungry|cheering|angry|drunken|noble|rich|merchant|peasant|refugee|goblin|orc|dwarven|elven)\s+)*"
+                      rf"(?P<what>(?:choir|audience|crew|council|congregation|patrol|garrison|orchestra|couple|family|gang|procession|mob|throng|horde)(?:\s+of\s+(?:{NUMBER.pattern})(?=\s*(?:$|[,.;:!?\n]|\b(?:in|on|at|by|near|who|that|with|and|sings?|stands?|sits?|waits?|prays?|walks?|guards?)\b)))?)"
+                      r"(?![\w'’-])(?!\s*:|\s+(?:of\s+[a-z]|stalls?|rooms?|halls?|chambers?|quarters|lofts?|benches|members?|cabins?|mess|crypts?|tombs?|graves?|houses?|homes?|heirlooms?|portraits?|trees?|crests?|boats?|ships?|routes?|books?|robes?))", re.I)
+
+
 def somebodies(wish, creatures):
     """[(where, the words for a kind of somebody)] in their order"""
     trade = lambda what: re.sub(rf"^(?:{FIRST}\s+)+", "", what, flags=re.I)  # a trade may take the word before it along: "six guests" as well as "wedding guests"
@@ -137,6 +143,7 @@ def somebodies(wish, creatures):
         elif not before:
             of = re.search(rf"(?<![\w'’-])(?!{FIRST}\s)[\w-]+\s+$", text[:hit.start()], re.I) if re.search("master|mistress", hit[0], re.I) else None  # a harbor master is no other one
             found = [*(one for one in found if not hit.start() <= one[0] < hit.end()), (of.start() if of else hit.start(), hit.end())]  # nor is a horse thief a thief besides
+    found = [*found, *(hit.span("what") for hit in TOGETHER.finditer(text) if not any(a < hit.end() and hit.start("what") < b for a, b in found))]
     found += doers(text, found, [(start, start + len(what)) for start, what, kind, *_ in wanted.spots(wish, creatures) if kind != "somebody"])
     out = []
     alone = lambda start, end: re.search(rf"(?:^|\s)(?:(?!one\b){NUMBER.pattern}|who|that|to|\w+[^s\W]s|people|men|women|children|folk)\s+$", wish[:start], re.I) and furniture.one_of(wish[start:end].lower()) == wish[start:end].lower()  # "four guard the door"

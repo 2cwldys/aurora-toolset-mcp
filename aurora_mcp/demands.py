@@ -102,7 +102,7 @@ DOES_NOTHING_TO = r"(?:who|that|which)\s+(?:(?:never|always|often|only)\s+)?[a-z
 ONE_MORE = (re.compile(rf"{DOES_NOTHING_TO}(?P<at>,)\s+{SOME}[^,.;:!?\n]*(?:,\s+{SOME}[^,.;:!?\n]*)*,?\s+and\s+{SOME}", re.I),  # "a keeper who never sleeps, a staircase and a chest": nobody sleeps a staircase
             re.compile(rf"{TELLS_OF}(?P<at>,)\s+(?:{SOME}[^,.;:!?\n]*\band\s+|and\s+){SOME}", re.I),  # "tells you about his lost shovel, an open grave and two crows on a fence": the grave is there, and nothing that is told of
             re.compile(r"\b(?:his|her|their)\s+(?:(?!and\b)[\w'’-]+\s+){1,3}?(?P<at>and)\s+(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|some|several|many)\s+(?!of\b)[a-z]", re.I))  # "mending his net and three gulls on a pier"
-A_BAND_OF = r"(?:band|audience|group|pack|gang|troupe|choir|company|squad|party|team|family|circle|crowd)"  # "a band of three musicians" are three, and the band is nothing beside them
+A_BAND_OF = r"(?:band|council|patrol|crew|gang|congregation|garrison|audience|group|pack|gang|troupe|choir|company|squad|party|team|family|circle|crowd)"  # "a band of three musicians" are three, and the band is nothing beside them
 ANOTHER_DOES = re.compile(rf"(?:an?|the|his|her|their|its)\s+(?:(?!(?:and|or|who|that|which|with|of|for|at)\b)[\w'’-]+\s+){{1,4}}?(?:{ACTS}(?:e?s)|carries|(?:sit|stand|sleep|wait|work|sing|play|lean|kneel)s)\s+(?!(?:for|at|and|or)\b)[a-z]", re.I)  # "her son Pip carries flour sacks"
 
 
@@ -220,7 +220,26 @@ def heard(wish):
     out = [one for one in out if one.kind not in ("thing", "looks") or does.get(one.start, 0) < one.end or not re.match(r"[a-z]+s\b", one.words)]  # who "rocks the cradle", "picks apples" or "sews a dress" has no rocks, no picks and no dress on
     longer = {(one.start, one.end) for one in out if one.kind in ("room", "area", "thing")}
     out = [one for one in out if one.kind != "thing" or not any(start == one.start and end > one.end and wish[one.end] == " " for start, end in longer)]  # "a stone hut" is no stone
-    return sorted([*out, *unheard(wish, out)], key=lambda one: (one.start, one.end))
+    out = [one for one in out if one.kind != "thing" or one.about or not any(other.kind == "thing" and not other.about and other.start < one.start and other.end == one.end for other in out)]  # "flour sacks" are no sacks besides
+    out = [by_its_name(wish, one) for one in out]
+    return sorted([*out, *(one for one in unheard(wish, out) if not lies_there(wish, one, out))], key=lambda one: (one.start, one.end))
+
+
+def by_its_name(wish, one):
+    """Of "a mountain pass" somebody heard the mountain, and the area is called Mountain Pass: then all of these words are heard"""
+    name = re.match(rf"(?:{FIRST}\s+)?{re.escape(one.place)}(?![\w'’-])", wish[one.start:], re.I) if one.kind == "area" and one.place and one.start >= 0 else None
+    return one._replace(words=name[0]) if name and len(name[0]) > len(one.words) else one
+
+
+LAND = re.compile(r"\b(?:lakes?|rivers?|streams?|brooks?|seas?|ocean|coast|shore|beach|ponds?|swamps?|marsh(?:es)?|forests?|woods?|mountains?|hills?|deserts?|fields?|meadows?)$", re.I)
+
+
+def lies_there(wish, one, some):
+    """Whether these words only say that a place lies in its land: "a village beside a lake" has the lake in the same area, and whoever is in the village is beside it"""
+    if one.state != OPEN or not re.fullmatch(r"(?:right |close |near )?(?:beside|near|next to|close to|close|along|around|by|at)", one.words, re.I):
+        return False
+    before, after = (next((other for other in some if other.kind in ("area", "room") and (wish[other.end:one.start] if side else wish[one.end:other.start]).isspace()), None) for side in (1, 0))
+    return bool(before and after and before.place == after.place and LAND.search(after.words))
 
 
 def each_heard(wish, before):

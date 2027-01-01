@@ -27,7 +27,8 @@ from demands import MISSING, THERE, WRONG, Demand
 from shelf import bench
 
 SHOWN = [said for line, said in doing.GESTURES.items() if line in ("*weeps*", "*murmurs*", "*hums*", "*shouts*", "*growls*", "*barks*", "*howls*", "*bleats*", "*moos*", "*neighs*", "*clucks*", "*meows*", "*purrs*", "*{}*")]  # what is shown now and then, and heard as something that they do
-DEED = re.compile(rf"{doing.LIES_DEAD.pattern.replace('?P<one>', '?:')}|{doing.TIED.pattern.replace('?P<one>', '?:').replace('?P<to>', '?:')}|" + r"\bkeep(?:s|ing)?\s+(?:watch|guard)\b|\b(?:sit|sleep|guard|patrol|dance|work|sweep|pray|kneel|read|play|sing|beg|rest|talk|speak(?=s?\s+(?:to|with)\b)|chat|gossip|haggle|bargain|flirt|listen|drink|eat|feast|serve|cook|walk|mend|repair|sell|watch|stand|wait|juggle|hammer|bake|tend|cheer|laugh|sway|pace"
+DEED = re.compile(r"\b(?:is|are)\s+(?:(?:badly|very|gravely|so|quite|only)\s+)?(?:sick|ill|wounded|hurt|injured)\b|\b(?:hold|giv|mak|deliver)(?:e?s|ing)\s+(?:(?:an?|the|his|her|their|long|short|solemn|fiery)\s+)*(?:speech(?:es)?|sermons?|lectures?|eulogy)\b|\barm[- ]?wrestl(?:es?|ing)\b|\b(?:quarrel|bicker|squabbl)(?:e?s|ing|e)?\b(?!\s+over\b)|"
+                  rf"{doing.LIES_DEAD.pattern.replace('?P<one>', '?:')}|{doing.TIED.pattern.replace('?P<one>', '?:').replace('?P<to>', '?:')}|" + r"\bkeep(?:s|ing)?\s+(?:watch|guard)\b|\b(?:sit|sleep|guard|patrol|dance|work|sweep|pray|kneel|read|play|sing|beg|rest|talk|speak(?=s?\s+(?:to|with)\b)|chat|gossip|haggle|bargain|flirt|listen|drink|eat|feast|serve|cook|walk|mend|repair|sell|watch|stand|wait|juggle|hammer|bake|tend|cheer|laugh|sway|pace"
                   r"|wander|stroll|march|perform|worship|chant|celebrat|chop|clean|wash|rins|scrub|stir|argu|whisper|stagger|lean|squat|study)(?:e?s|ing|e)?\b|\b(?:sitting|begging|chatting|chopping|stirring|studies|lies?|lying)\b"
                   rf"|\b(?:{doing.forms(doing.HANDS)}|{doing.HANDS.replace(' ', '|')})(?=(?: up| down)? {doing.ITS}{doing.OBJECT}\b)|\b(?:hides?|hiding|lurks?|lurking|linger(?:s|ing)?|loiter(?:s|ing)?|gather(?:s|ing)?(?=\s+(?:at|around|round|near|in|on|before|beside|by|behind)\b)|crouch(?:es|ing)?|flutter(?:s|ing)?|scurr(?:y|ies|ying)|fish(?:es|ing)|runs?|running|chas(?:es?|ing) (?:each other|one another))(?=\s+(?:{doing.WHERE}|among)\b)|\b(?:runs?|running|hurr(?:y|ies|ying)|limp(?:s|ing)?)(?=\s+to\s+(?:the|an?|his|her|their)\s+{doing.places()})|\b(?:{'|'.join(SHOWN)})(?![\w'-])|\bgraz(?:es?|ing)\b|(?<!\ba )(?<!\bthe )(?<!\bto )\b(?:{doing.VERBS['spar']})(?![\w'-])|(?<!\ba )(?<!\bthe )(?<!\bto )\b(?:knit|sew|weave|dig|spin|paint)s?(?=\s*(?:[,.;:!?\n]|$)|\s+(?:(?:{doing.WHERE}|and|while|outside|together|there)\b))|\bwarm(?:s|ing)? (?:his|her|their) (?:cold )?(?:hands|feet|fingers)\b|\b(?:writ(?:es?|ing) (?:[\w']+ ){{1,3}}down|tak(?:es?|ing) (?:the )?(?:minutes|notes))\b", re.I)
 FAR_FROM = re.compile(r"\s+from\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+[\w'-]+)?\s+to\s+(?:the |an? |his |her |their )?[\w'-]+(?:\s+and back)?|\s+(?:between)\s+(?:the )?[\w'-]+\s+and\s+(?:the )?[\w'-]+", re.I)
@@ -251,7 +252,7 @@ def hears(wish, so_far=()):
             some = JUST_BEFORE.search(wish, one.end, hit.start()) or OF_THEM.match(wish, one.start)  # ".. kneel there, and one of them holds a book"
             add(begin(some.start(some.lastgroup if some.lastgroup else "many") if some else hit.start()), hit.end(), "doing", about, (1 if some.lastgroup == "next" else demands.number(some["many"], "x")) if some else getattr(one, "many", 1), whole or getattr(one, "how", "") or f'make_person(area="AREA", who="{who} {hit[0]}")')
         for hit in mimes.found(wish, one.end, till):  # "cuts purses", "pours hot cider": no movement shows it, but a line above the head
-            if not DEED.match(wish, hit.start) and not any(other.start <= hit.start < other.end for other in so_far if other.kind in ("quest", "person", "talk")):
+            if (hit.phrase or not DEED.match(wish, hit.start)) and not any(other.start <= hit.start < other.end for other in so_far if other.kind in ("quest", "person", "talk")):
                 end = place.end() if (place := PLACE.match(wish, hit.end, till)) else hit.end
                 end = time.end() if (time := BY_TIME.match(wish, end, till)) else end
                 if of_others(one, hit.start):  # "two boys watch a knight who polishes his armor"
@@ -531,7 +532,7 @@ def deed(demand, files, areas):
         many = demands.number(hit["many"], "x")
         return (THERE, "") if len({one[0] for one in apart}) >= many or len(apart) >= many else (WRONG, "they all do the same at one place")
     told_so = f"{'they' if demand.many > 1 else 'who'} {words}"
-    mime = next((one for one in mimes.found(told_so) if not DEED.match(told_so, one.start)), None)
+    mime = next((one for one in mimes.found(told_so) if one.phrase or not DEED.match(told_so, one.start)), None)
     whom = re.search(rf"\b{re.escape(words)}\b[^\"]*", demand.how.partition('who="')[2].partition('"')[0]) if mime and len(words.split()) == 1 else None  # of "brushes a horse" the horse is somebody himself, and only the call still tells what is brushed
     shown = doing.has_a_movement(*(f"who {whom[0]}", mime) if whom else (told_so, mime)) if mime else ""
     behind = told_so[mime.end:] if mime else ""  # where they do it: the herbs "in a mortar" are no place

@@ -35,7 +35,7 @@ One call: the blueprint, its clothes, weapons with a look of their own, and it s
 - **Also:** "hostile" or "who attacks everybody", "lawful good", "a priest of Torm", "called Old Marta".
 - **Where:** area with x and y or next_to, or in the sentence: "next to the well", "at 30, 31", "facing the gate", "around the campfire".
 - **What they do:** "who sits on the throne", "at the door", "dances", "sweeps the hall, at night sleeps in the inn". See guide life.
-- **Several:** in one sentence, as the user says it: "the king and his four servants", "a bandit chief and five of his men", "an old couple", "a family of four", "six guards, two of them with crossbows". Or one in each
+- **Several:** in one sentence, as the user says it: "the king and his four servants", "a bandit chief and five of his men", "an old couple", "a family of four", "a choir of four", "a patrol of six", "six guards, two of them with crossbows". Or one in each
   line, which is much quicker than one by one. "Two dwarf guards" are two copies of one blueprint, each with a head of its own. "Servants" without a number are three.
   Whole stories, too: "The king sits on his throne. Two guards stand at the door. The guards wear red cloaks." "A merchant with her daughter" stand side by side.
 - **Those who stand there:** "the guards in red cloaks" and "the king is old" change them, and "a guard" is one more. The answer says so if "the guard" may be one of several.

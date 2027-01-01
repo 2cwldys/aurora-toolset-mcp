@@ -1024,7 +1024,8 @@ class Together(unittest.TestCase):
             ("a king and a queen sit on their thrones, two guards stand at the door and a jester dances for them", "a king sits on a throne | a queen sits on a throne | two guards stand at the door | a jester dances for them"),
             ("the king sits on his throne and the queen stands beside him", "the king sits on his throne | the queen stands beside him"), ("two guards stand at the door while a jester dances", "two guards stand at the door | a jester dances"),
             # a word for several
-            ("a family of four", "a man | a woman | two children"), ("a noble couple", "a nobleman | a noblewoman"), ("three couples dancing", "three men dancing | three women dancing"), ("the king with his court", "the king | three courtiers"),
+            ("a family of four", "a man | a woman | two children"), ("a choir of four", "four singers"), ("an audience of ten", "ten onlookers"), ("a council of five wizards", "five wizards"),
+            ("a patrol of six walks around the camp", "six guards walk around the camp"), ("a noble couple", "a nobleman | a noblewoman"), ("three couples dancing", "three men dancing | three women dancing"), ("the king with his court", "the king | three courtiers"),
             ("a bandit chief and five of his men", "a bandit chief | five bandits"), ("Captain Rolf with his men", "Captain Rolf | guards"), ("a king surrounded by his loyal knights", "a king | the loyal knights"),
             ("a group of pilgrims led by an old priest", "four pilgrims | an old priest"), ("a priest with a large congregation", "a priest | nine villagers"), ("half a dozen guards and lots of villagers", "six guards | eight villagers"),
             ("an adventuring party", "a fighter | a cleric | a wizard | a rogue"), ("a small group of five guards", "five guards"),

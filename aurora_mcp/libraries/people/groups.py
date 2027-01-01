@@ -500,9 +500,10 @@ class Told:
                 return f"{hit['many'] or COUNT[min(12, max(2, many))]} {how + ' ' if how else ''}"
             if not who:
                 return hit[0]
+            many = counted(hit["just"]) if hit["just"] else many
             return who if not many else f"{COUNT[min(12, max(2, many))]} {how + ' ' if how else ''}{who}"
         kinds = "|".join(words for words, *_ in GATHERED)
-        line = re.sub(rf"{HERE}(?:an?|the|one)\s+(?P<how>{FREE}{{0,2}}?)(?P<what>{kinds}){END}(?:(?P<of>\s+of\s+)(?:(?P<many>{NUMBER})\s+)?(?!the\b|his\b|her\b)(?=\w)|(?!\s+of\b))", together, line, flags=re.I)
+        line = re.sub(rf"{HERE}(?:an?|the|one)\s+(?P<how>{FREE}{{0,2}}?)(?P<what>{kinds}){END}(?:\s+of\s+(?P<just>{NUMBER})(?!\s+{self.anybody}{END}(?!\s+(?:the|an?|their)\s))(?=\s*(?:$|[,.;:!?]|(?:{AT}|with|who|that|and|(?:{DEEDS})(?:e?s|ing)?)\b))|(?P<of>\s+of\s+)(?:(?P<many>{NUMBER})\s+)?(?!the\b|his\b|her\b)(?=\w)|(?!\s+of\b))", together, line, flags=re.I)
 
         while hit := re.search(rf"{HERE}(?:an?|the|one)\s+(?P<how>{FREE}{{0,2}}?)family{END}(?:\s+of\s+(?:(?P<many>{NUMBER}){END}|(?P<who>{self.beings}){END}))?(?!['’\w-])", line, re.I):
             shared, others = self.till(line[hit.end():])

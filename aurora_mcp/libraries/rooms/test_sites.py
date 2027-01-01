@@ -31,6 +31,14 @@ THEY = [{"path": ["Others", who], "resref": who.lower(), "tab": "Standard"} for 
 
 
 class Sites(unittest.TestCase):
+    def test_a_place_is_heard_by_its_whole_name(self):
+        """Of "a mountain pass" the pass was left over, and of "a village beside a lake" the word between them"""
+        heard = lambda wish: [(one.words, one.kind) for one in demands.heard(wish)]
+        self.assertEqual(heard("a mountain pass"), [("a mountain pass", "area")])
+        self.assertEqual(heard("a forest clearing"), [("a forest clearing", "area")])
+        self.assertEqual(heard("a village beside a lake"), [("a village", "area"), ("a lake", "area")])
+        self.assertIn(("behind", ""), heard("a tavern behind the church"))  # nobody checks yet which of the two stands behind
+
     def calls(self, wish):
         """{the name of a place: its call}"""
         return {given["name"]: given for one in demands.heard(wish) for tool, given in ready.calls(demands.way(one)) if tool == "new_area"}

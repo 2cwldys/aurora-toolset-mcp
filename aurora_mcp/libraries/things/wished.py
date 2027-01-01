@@ -76,9 +76,14 @@ def trimmings(words, wish, end):
     return [Demand(hit["with"], "thing", about=words, start=hit.start("with"))] if (hit := TRIMMED.match(wish, end)) else []
 
 
+def held_by(words):
+    """The word that is counted: of "sacks of grain" the sacks"""
+    return re.split(rf"\s+{FULL_OF}\s", words, flags=re.I)[0].split()[-1]
+
+
 def made(words, wish, end):
     """The call that makes what these words name, with their number and with its trimmings, which stand behind them. end: where the words end in the wish"""
-    trimmed, noun, said = TRIMMED.match(wish, end), words.split()[-1], words
+    trimmed, noun, said = TRIMMED.match(wish, end), held_by(words), words
     if not re.match(rf"{demands.FIRST}\s", words, re.I) and furniture.one_of(noun.lower()) != noun.lower():
         words = f"{demands.number(words, noun.lower())} {words}"  # "scarecrows" are two at least
     at = on_top(wish, end - len(said), end)
@@ -90,6 +95,8 @@ def made(words, wish, end):
 
 
 def hears(wish, so_far=()):
+    full = [hit.span() for hit in re.finditer(LADEN, wish, re.I)]  # "flour sacks" are more than sacks
+    so_far = [one for one in so_far if one.kind != "thing" or not any(a <= one.start and one.end <= b and one.end - one.start < b - a for a, b in full)]
     out = played(wish, so_far)
     taken = [(one.start, one.end) for one in so_far if one.kind and not (one.kind == "thing" and not one.about and (one.how.startswith("make_thing(") or GROWN.search(one.words)) or one.kind == "thing" and SAID.fullmatch(one.words.split()[-1]) or one.kind == "looks" and GLOWING.fullmatch(one.words))]
     for hit in SAID.finditer(wish):
@@ -202,7 +209,8 @@ ON_POSTS = r"\s+(?:on|with|between)\s+(?:[\w'’-]+\s+){0,2}(?:posts|poles)\b"
 A_SHADE = rf"\b(?:(?:palm(?:[- ](?:roofed|leaf|thatched))?|thatched|straw|reed)\s+)?(?:sun ?(?:shades?|sails?)|awnings?|(?<=roofed\s)shades?|(?<=thatched\s)shades?|shades?(?={ON_POSTS}))\b(?:{ON_POSTS})?"  # no "canopy": that one is of leaves or of stars
 FULL_OF = r"(?:(?:half\s+)?(?:full|filled|loaded|laden|heaped|piled(?:\s+high)?)\s+)?(?:of|with)"
 LADEN = (rf"\b(?:carts?|wagons?)\s+{FULL_OF}\s+(?:fresh\s+|dry\s+|yellow\s+)?(?:hay|straw)\b|\b(?:barrels?|casks?|kegs?)\s+{FULL_OF}\s+(?:(?!(?:the|an?|his|her|their)\b)[\w-]+\s+)?(?:beer|ale|wine|mead|cider|rum|brandy|water|oil|apples|fish|herrings?|salt|tar|gunpowder)\b"
-         rf"|\b(?:sacks?|crates?)\s+{FULL_OF}\s+(?:(?!(?:the|an?|his|her|their)\b)[\w-]+\s+)?(?:grain|flour|corn|wheat|potatoes|onions|apples|fish|coal|salt|sugar|spices|vegetables|bottles)\b")  # "a cart with hay" was a cart and a heap of hay, and of "a barrel of beer" the beer was left over
+         rf"|\b(?:sacks?|crates?)\s+{FULL_OF}\s+(?:(?!(?:the|an?|his|her|their)\b)[\w-]+\s+)?(?:grain|flour|corn|wheat|potatoes|onions|apples|fish|coal|salt|sugar|spices|vegetables|bottles)\b"
+         rf"|{maker.ITS_GOODS.pattern}")  # "a cart with hay" was a cart and a heap of hay, and of "a barrel of beer" the beer was left over
 NAMED = re.compile("|".join((*(recipes.SHAPES[name].words.pattern for name in ANYWHERE), A_SHADE, LADEN)), re.I)
 BEHIND_IT = re.compile(rf"\s+(?:(?:that|which)\s+)?(?:(?:{AT_REST}|is|are)\s+)?(?P<at>(?:(?:{furniture.NEXT_TO}|beside|next to|close to|by|near|behind|before|in front of|at)\s+(?:the|an?)\s+(?:[\w-]+\s+){{0,2}}?[\w-]+|in\s+(?:the|an?)\s+(?:[\w-]+\s+)?(?:corner|middle|cent(?:er|re))))(?=\s*(?:$|[.,;:!?\n]|(?:and|while|but)\b))", re.I)
 IS_THERE = re.compile(r"(?:^|[.,;:!?\n]|\b(?:and|with|has|have|there (?:is|are|stands?)|stands?|(?<=[a-z] )between|a?round (?:it|the [\w'’-]+) (?:runs|goes)))\s*$", re.I)  # not "the heart is an organ" or "he builds an organ"
@@ -220,10 +228,10 @@ def stands(wish, so_far=()):
         if any(ring.start <= start < ring.end for ring in rings) or re.search(r"[^\W\d]*[^\Ws]s\s+$", wish[start:hit.start()]):  # "a merchant sells barrels of beer"
             continue
         first = re.match(r"the\s", words, re.I) and not re.search(r"\w", re.split(r"[.!?\n]", wish[:start])[-1]) and not NAMED.search(wish[:start])  # "The market cross stands in the middle"
-        if (re.match(rf"{A_FEW}\s", words, re.I) or first) and IS_THERE.search(wish[:start]):
+        if (re.match(rf"{A_FEW}\s", words, re.I) or first or re.match(r"(?:sacks|bags|barrels|casks|kegs|crates|carts|wagons)\s", words, re.I) or maker.ITS_GOODS.match(words)) and IS_THERE.search(wish[:start]):
             how, at = made(words, wish, hit.end()), BEHIND_IT.match(wish, hit.end())
             how = how.replace(f'{words}"', f'{words} {at["at"]}"', 1) if at else how
-            out += [Demand(words, "thing", demands.number(bare := re.sub(rf"{ON_POSTS}$", "", words, flags=re.I), bare.split()[-1].lower()), start=start, how=how), *([Demand(at["at"], "thing", about=words, start=at.start("at"), how=how)] if at else set_on(words, wish, start))]
+            out += [Demand(words, "thing", demands.number(bare := re.sub(rf"{ON_POSTS}$", "", words, flags=re.I), held_by(bare).lower()), start=start, how=how), *([Demand(at["at"], "thing", about=words, start=at.start("at"), how=how)] if at else set_on(words, wish, start))]
             if ring := re.match(r"\s+(?P<at>(?:all\s+)?a?round\s+(?:it|(?:the|an?)\s+[\w'’-]+))\b", wish[hit.end():], re.I):  # of a whole village: no call goes around that, and one piece is no ring
                 out.append(Demand(ring["at"], "thing", about=words, start=hit.end() + ring.start("at")))
     return out

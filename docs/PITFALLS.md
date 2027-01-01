@@ -1426,6 +1426,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **Of "a baker who hands out bread" the hands were left over.** Of 94 everyday doings 59 were lost or heard as something else: nobody knew verbs of two words, and "waits for a customer" was only
+  "waits". `mimes.PHRASES` has them, and a phrase wins over a single verb. A new doing goes there, and `demands.heard` has to keep nothing back of it.
 - **"A cactus beside the well" was heard by nobody.** Whatever has no shape isn't a thing for whoever reads a wish, so palms, cacti, tall grass and wheat fell out of it without a word. They have
   shapes now. And a new shape brings new words: "a vase with flowers" got a flower bed beside it, and "a flower bed" was a bed.
 - **"oak trees and reeds" lost the reeds, and nobody heard of it.** Reeds are a roof, too, so they went to the inn that was said before. What comes after something that grows is no material any more,
@@ -2456,6 +2458,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **"A choir of four" was one singer called Choir.** And once there were four, nobody found a choir, for none of them is called so. `groups.GATHERED` says who they are, and `proof.together` looks for
+  those. "A patrol of four guards" must stay four guards: "guards" is a doing, too.
 - **Whoever walked away was taken along all the same** (`au_mark.nss`): in `DelayCommand(6.0, Leads(oPC, GetLocation(oPC)))` the game asks for the location when the six seconds are over, not when the
   line is reached. What has to be known now goes into a variable first. Test: `test_crystals: test_what_keeps_them_there`.
 - **A chest whose script asks who opened it broke off in Play** (`gamescripts/fought.py`, `playthrough.py`): "who opened this?" and three more questions about a chest can be asked of another thing since a newer version of
@@ -2999,6 +3003,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **Two of a council sat in the middle of their table.** The boards below a tabletop are as high as a seat, so `space.seats` took them for one. Nothing with a tabletop less than 20 cm above it is a
+  seat. And the other three sat at two more tables: a long table was counted as two small ones. Only the picture showed it, the answer said "sit at the table".
 - **The gate of a war stood alone in a meadow with its back to the attackers, the ram lay across it, and all stalls of a new town looked past its stone** (`systems/sieges.py: pieces`,
   `scripts/au_siege.nss: SetsUp`, `persistent/founding.py: lowered`): a thing with the Bearing 0 looks to the south, a waypoint counts from the east in the game and `living.waypoint` from the north,
   and `CreateObject` gives a thing the turn of its location as its Bearing. Some models have their front at the side: the point of the ram, the ballista. Every number was right, and only a picture

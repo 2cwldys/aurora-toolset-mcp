@@ -5,15 +5,21 @@ from typing import NamedTuple
 
 BUSY = ("cut carve whittle pour mix sew stitch knit weave embroider spin polish shine sharpen peel slice grind crush pluck shell gut skin dye wring braid comb brush shear groom shave bandage nail oil grease wax trim prune weed plant "
         "water sow rake shovel bury light snuff tie untie patch fix repair assemble weigh measure press squeeze stuff fill empty decorate arrange sort stack pack unpack wrap unwrap fold stamp seal sign draw sketch scribble "
-        "shuffle deal hoist coil splice load unload butter sprinkle season taste smear stoke scrape paint feed count mend chop saw dig brew write forge roll haul drag scrub knead churn")  # hands at work
+        "shuffle deal hoist coil splice load unload butter sprinkle season taste smear stoke scrape paint feed count mend chop saw dig brew write forge roll haul drag scrub knead churn "
+        "pump copy lay melt dust fetch collect pull push steer shoe saddle")  # hands at work
 SHOWN = ("raise lift throw toss swing twirl balance flip clench shake tap blow sniff spit sneeze blush smile grin frown sigh wink stretch hop jump leap climb hug embrace kiss tease tickle pet stroke rob cheat sob grumble curse "
-         "boast brag recite threaten scold nag juggle hiccup snore gasp gulp nibble chew lick spill drop catch hurl brandish wield hoard admire inspect examine search stalk hunt")  # nobody moves the hands for it, or not in a way that the game has
+         "boast brag recite threaten scold nag juggle hiccup snore gasp gulp nibble chew lick spill drop catch hurl brandish wield hoard admire inspect examine search stalk hunt "
+         "check plan open close lock unlock steal bless herd drive lead row swim bathe bleed limp smoke eavesdrop drill")  # nobody moves the hands for it, or not in a way that the game has
 NOUNS = set("cut light plant water seal nail press pack stack wrap fold sign weed rake shovel brush comb patch measure fill oil wax dye skin shell gut trim load coil season taste curse raise lift throw swing flip tap blow sneeze smile "
-            "grin frown sigh wink stretch hop jump leap hug kiss pet deal draw sketch stamp shine polish drop catch search hunt spit shave weave pour slice press snore gasp gulp lick spill spin tie mix sort feed count saw forge roll haul drag dig scrub".split())  # "a floor of planks and nails"
+            "grin frown sigh wink stretch hop jump leap hug kiss pet deal draw sketch stamp shine polish drop catch search hunt spit shave weave pour slice press snore gasp gulp lick spill spin tie mix sort feed count saw forge roll haul drag dig scrub "
+            "pump copy dust shoe saddle steer pull push check plan lock open lead drive row smoke drill".split())  # "a floor of planks and nails"
 PLURAL = NOUNS | {"braid", "stitch", "bandage", "groom", "stroke"}  # these need no such care behind their "a tailor stitches leather"
 WITH = re.compile(r"\b(?:with|without|in|of|has|have|wears?|wearing|holding|carrying)\s+(?:(?:his|its|(?!(?:an?|the|and|or|who|that|which|while|then|but)\b)[\w'’-]*[^\W\ds])\s+){1,3}$", re.I)  # "with gray braids", "in white bandages". But "with a knife cuts", "with old scissors cuts"
 GOES_ON = r"\s+(?:is|has|sits|stands|lies|sleeps|waits|lives|kneels|leans|rests|crouches|squats|walks|looks|watches|guards|sells|drinks|eats|sings|dances|plays|works|reads|talks|speaks|asks|says|tells|greets|begs|prays|comes|goes|runs|hides|fishes)\b"  # "with long nails sits at the well": no nail is sat
 TURNS = r"(?:(?:the|an?|his|her|their)\s+)(?:[\w'-]+\s+)?(?:spits?|cranks?|wheels?|handles?|millstones?|roasts?|keys?|hourglass|meat)\b"  # nobody "turns to the door" with the hands
+# Of several words: the first one is the verb. What comes behind it belongs to the line as with all others
+PHRASES = {"work": ("hand out", "give out", "share out", "pass out", "take bets", "take money", "take coins", "take names", "take tickets", "hang up", "set the table", "set the tables", "clear the table", "clear the tables", "make the bed", "make the beds", "take orders", "pick pockets", "pick locks", "work the bellows", "work the loom", "blow up the fire"),
+           "stand": ("look for", "look out of", "look through", "look after", "wait for", "hold hands", "try on", "put on", "take off", "flee from", "hide from", "run from", "do magic", "do tricks", "cast a spell", "cast spells", "work magic", "show off")}
 SWORN = {"swear": "{}, I swear it!", "claim": "{}, believe me!", "insist": "{}, I tell you!", "vow": "{}, I give you my word!"}
 STILL = r"(?:and|or|who|while|that|which|but|then|as|until|when|because|whose|where|if)"
 VESSEL = r"in\s+(?:the|an?|his|her|their)\s+(?:[\w'-]+\s+)?(?:mortar|bowl|bucket|basket|pan|jug|cup|mug|goblet|bag|sack|tub|notebook|diary|ledger)\b"  # nobody stands in these: "grinds herbs in a mortar"
@@ -28,12 +34,14 @@ NO_VERB = r"(?:an?|the|of|with|in|on|at|his|her|their|its|my|your|no|for|to|from
 
 def _forms(stem):
     """(he does, they do, doing) of "carry", "polish", "cut" """
-    twice = stem[-1] if re.fullmatch(r"(?:cut|gut|wrap|unwrap|trim|spin|stir|flip|tap|hop|hug|pet|rob|sob|nag|brag|scrub|snip|spit|grin|knit|drop|chop|dig|drag)", stem) else ""
+    twice = stem[-1] if re.fullmatch(r"(?:cut|gut|wrap|unwrap|trim|spin|stir|flip|tap|hop|hug|pet|rob|sob|nag|brag|scrub|snip|spit|grin|knit|drop|chop|dig|drag|put|set|run|swim|eavesdrop)", stem) else ""
     does = f"{stem[:-1]}ies" if stem.endswith("y") and stem[-2] not in "aeiou" else f"{stem}es" if re.search(r"(?:s|x|z|ch|sh)$", stem) else f"{stem}s"
-    return does, stem, f"{stem[:-1] if stem.endswith('e') else stem + twice}ing"
+    return "does" if stem == "do" else does, stem, f"{stem[:-1] if stem.endswith('e') else stem + twice}ing"
 
 
 ACTS = {form: (stem, kind, n) for kind, verbs in (("work", BUSY), ("", SHOWN)) for stem in verbs.split() for n, form in enumerate(_forms(stem))}
+for kind, those in PHRASES.items():
+    ACTS |= {f"{form} {tail}": (phrase, kind, n) for phrase in those for verb, _, tail in [phrase.partition(" ")] for n, form in enumerate(_forms(verb))}
 ACTS |= {form: ("turn", "work", n) for n, form in enumerate(_forms("turn"))} | {form: (stem, "talk", n) for stem in SWORN for n, form in enumerate(_forms(stem))}
 VERB = re.compile(rf"(?<![\w'’*-])(?P<verb>{'|'.join(sorted(ACTS, key=len, reverse=True))})(?![\w'’*-])", re.I)
 REST = re.compile(rf"(?:\s+(?!{STILL}\b)(?!{PLACE}\b)[^\s,.;:!?\"“”*]+){{0,9}}", re.I)
@@ -51,6 +59,16 @@ class Mime(NamedTuple):
     do: str  # a word of the movements: "work", "talk", or "" for whatever they do anyway
     line: str  # what stands above the head
     many: bool = False  # whether several do it
+    phrase: bool = False  # of several words: "waits for a customer" is more than "waits"
+
+
+# Where one stands for it, if nobody says another place: who sets the table stood at a wall
+AT_IT = ((re.compile(r"\*(?:sets|clears|wipes|lays|scrubs|polishes) the (?:[\w-]+ )?tables?\b"), "table"), (re.compile(r"\*makes the (?:[\w-]+ )?beds?\b"), "bed"), (re.compile(r"\*\w+ the (?:[\w-]+ )?bellows\b"), "forge"), (re.compile(r"\*\w+ the loom\b"), "loom"))
+
+
+def at_it(line, after):
+    """" at the table" for "*sets the table*", and "" if these words say where, or nobody has to stand anywhere for it"""
+    return next((f" at the {what}" for does, what in AT_IT if does.match(line)), "") if not re.match(rf"\s*(?:{PLACE})\b", after, re.I) else ""
 
 
 def found(text, start=0, stop=None):
@@ -78,7 +96,7 @@ def found(text, start=0, stop=None):
             continue
         rest = re.sub(r"\s+(?:each other|one another|together)\b", "", REST.match(text, hit.end(), stop)[0], flags=re.I)
         many = form == 1 or form == 2 and bool(re.fullmatch(SEVERAL, before[1], re.I)) and before[1].lower() not in ("who", "that")
-        out.append(Mime(hit.start(), REST.match(text, hit.end(), stop).end(), do, f"*{_forms(stem)[0]}{' '.join(['', *rest.split()])}*", many))
+        out.append(Mime(hit.start(), REST.match(text, hit.end(), stop).end(), do, f"*{' '.join([_forms(stem.split()[0])[0], *stem.split()[1:], *rest.split()])}*", many, " " in stem))
     return out
 
 
@@ -87,6 +105,6 @@ def written(text, known=lambda text, one: False, seen=lambda text: text):
     read, lines = seen(text), []
     for one in reversed([one for one in found(read) if not known(read, one)]):
         lines.append(one.line if one.line.startswith("*") else f'says "{one.line}"')
-        text = f"{text[:one.start]}{one.do}{'s' * (bool(one.do) and not one.many)}{OVER_IT.sub(' at', text[one.end:])}"
+        text = f"{text[:one.start]}{one.do}{'s' * (bool(one.do) and not one.many)}{at_it(one.line, read[one.end:])}{OVER_IT.sub(' at', text[one.end:])}"
     text = f"{text} {' '.join(reversed(lines))}" if lines else text  # behind all the rest: "works at the fire" stays in one piece
     return " ".join(text.split())

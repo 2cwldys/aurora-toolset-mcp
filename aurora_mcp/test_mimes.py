@@ -40,6 +40,15 @@ class Mimes(unittest.TestCase):
         for said in ("a man with cuts on his face", "a room with planks and nails", "a guard turns to the door", "a table with lights", "guards in light armor", "a woman with a smile", "the guard polish", "a box of combs, brushes and nails", 'a man says "she cuts purses"'):
             self.assertEqual(mimes.written(said, seen=lambda text: text.split('"')[0].ljust(len(text), "\0")), said)
 
+    def test_a_verb_of_several_words(self):
+        """Of "hands out bread" the hands were left over, and "looks for her cat" was nothing at all"""
+        for said, line in (("a monk hands out bread", "*hands out bread*"), ("a woman looks for her cat", "*looks for her cat*"), ("a baker sets the table", "*sets the table*"), ("a wizard does magic", "*does magic*"),
+                           ("a boy trying on a hat", "*tries on a hat*"), ("two boys who wait for their father", "*waits for their father*"), ("a monk copies a book", "*copies a book*"), ("a smith pumps the bellows", "*pumps the bellows*")):
+            self.assertEqual([one.line for one in mimes.found(said)], [line], said)
+        self.assertEqual(mimes.written("a merchant waits for a customer at the gate"), "a merchant stands at the gate *waits for a customer*")
+        for said in ("a yard with two pumps", "a road with locks", "a house for guests with opens"):
+            self.assertEqual(mimes.found(said), [], said)
+
     def test_what_has_a_movement_stays_as_it_is(self):
         """"Two guards polish the shields" is work that everybody sees: whoever reads the sentence says so"""
         asked = []

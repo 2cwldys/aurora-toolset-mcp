@@ -3,7 +3,7 @@ of a preview, never what somebody says about them. Where the files can't tell, s
 import collections
 import re
 
-import asked, colors, creatures, demands, faces, footprint, furniture, growths, nearest, people, wardrobe
+import asked, colors, creatures, demands, faces, footprint, furniture, groups, growths, nearest, people, wardrobe
 from demands import MISSING, THERE, WRONG
 from shelf import bench
 
@@ -66,7 +66,7 @@ def meant(words):
     noun = " ".join(what for _, what in spots) or words
     names, race, sex = [], None, None
     for word in noun.lower().split():
-        one = furniture.one_of(word)
+        one = "child" if word == "children" else furniture.one_of(word)
         if its := next((name for name, pattern in people.RACES.items() if re.fullmatch(pattern, word, re.I)), None):
             race = its
         elif re.fullmatch(r"wom[ae]n|m[ae]n", word):
@@ -121,7 +121,19 @@ TITLES = re.compile(r'(?:who="|\\n)([A-Z][\w\'’ -]*):')  # "Baker: a man in an
 OF_THEIRS = re.compile(r'who="(?:(?:his|her|their|my|our)\s+(?:[\w-]+\s+){1,2}?(?P<son>[A-Z][\w-]+)|(?P<name>[A-Z][\w\'’-]+):)')
 
 
+def together(demand, files, areas):
+    """Whether those of "a choir of four" or "a noble family" are there, who make_person makes of these words. None if they are no group"""
+    told = groups.told_apart(demand.words, people.beings(), people.WOMAN, people.MAN, people.plain) if demand.many and asked.TOGETHER.search(demand.words) else []
+    parts = [part for one in told for part in re.split(r"\s*,\s*|\s+and\s+", one)]
+    if not parts or parts == [demand.words]:
+        return None
+    exact = demand.many > 1 or len(parts) > 1  # nobody said how many a choir are
+    return min((person(demand._replace(words=part, many=demands.number(part, part.split()[-1]) if exact else 2, how=""), files, areas) for part in parts), key=lambda state: (MISSING, WRONG, THERE).index(state[0]))
+
+
 def person(demand, files, areas):
+    if its := together(demand, files, areas):
+        return its
     demand = demand._replace(words=nearest.said_plainly(demand.words))
     if re.search(r"\bone$|^another$", demand.words, re.I) and (kind := re.search(r'who="(?:[^":]*:\s*)?(?:an?|another)\s+([\w-]+)', demand.how)):  # "three wolves and a bigger one": a second kind of them
         kinds = {str(one.get("TemplateResRef", "")).lower() for words, one, *_ in folk(files, areas) if re.search(rf"\b{re.escape(kind[1].lower())}", words)}
