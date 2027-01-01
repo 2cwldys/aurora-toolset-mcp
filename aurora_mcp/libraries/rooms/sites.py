@@ -984,7 +984,7 @@ def call(wish, site, mine, doors=(), ground=()):
         roof = "tdr01"  # there is one of the game's own for them
     if site.own and site.outside and re.search(rf"\b(?:{OF_HOUSE.pattern})$", site.words, re.I) and not re.search(r"\b(?:large|big|huge|great|wide|vast)\b", site.words, re.I):  # it was a wilderness of twelve tiles with hills
         side, parts = 5, [f"{site.words} with grass" if re.search(r"yard$", site.words, re.I) else site.words, *(part for part in parts if part.lower() != site.words.lower())]
-    given = {"name": site.name, "tileset": roof or wild, "rooms": signs.bare(", ".join(parts), wish), "mood": light, "width": side, "height": side, "inside_of": behind(site.of)}
+    given = {"name": site.name, "tileset": roof or wild, "rooms": re.sub(r"(?<=, )(?:An?|The)(?= [a-z])", lambda hit: hit[0].lower(), signs.bare(", ".join(parts), wish)), "mood": light, "width": side, "height": side, "inside_of": behind(site.of)}
     return f"new_area({', '.join(f'{key}={value if key in ("width", "height") else quoted(value)}' for key, value in given.items() if value)})"
 
 

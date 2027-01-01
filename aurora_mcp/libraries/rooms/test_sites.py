@@ -119,7 +119,7 @@ class Sites(unittest.TestCase):
     def test_a_room_on_the_left_is_planned_and_checked_there(self):
         """"On the left is a chamber with nets" was heard as a chamber, and nobody heard on which side"""
         wish = "A temple with a hall. On the left is a chamber with two barrels. A kitchen on the right has a stove. On the left stands a guard."
-        self.assertEqual(self.calls(wish)["Temple"]["rooms"], "a temple, a hall, a chamber on the left with two barrels, A kitchen on the right")
+        self.assertEqual(self.calls(wish)["Temple"]["rooms"], "a temple, a hall, a chamber on the left with two barrels, a kitchen on the right")
         sides = [(one.words, one.about) for one in demands.heard(wish) if one.kind == "looks"]
         self.assertEqual(sides, [("On the left", "a chamber"), ("on the right", "A kitchen")])
         self.assertEqual([one.words for one in demands.heard("A village. On the left is a tavern.") if one.kind == "looks"], [])  # on the left of whom?
@@ -445,7 +445,7 @@ class Sites(unittest.TestCase):
         """"An inn in the forest" was only the inside of one, and the forest was told as something that nobody heard. "A village in the forest" was a forest without a house"""
         for wish, outer, inner in (("An inn in the forest. A hunter sits at the bar.", ("Forest", "a forest, an inn"), ("Inn", "Forest > inn", None)),
                                    ("A monastery high in the snowy mountains. Three monks pray in the chapel, and a novice sweeps the library.", ("Snowy Mountains", "snowy mountains, a church"), ("Monastery", "Snowy Mountains > church", "tic01")),
-                                   ("A tavern at a crossroads. Outside a horse waits.", ("Crossroads", "a crossroads, a tavern"), ("Tavern", "Crossroads > tavern", None)),
+                                   ("A tavern at a crossroads. Outside a farmer waits.", ("Crossroads", "a crossroads, a tavern"), ("Tavern", "Crossroads > tavern", None)),
                                    ("A village in the forest. A baker works there.", ("Village", "a village, a forest"), None)):
             with self.subTest(wish):
                 made = self.calls(wish)
@@ -564,8 +564,8 @@ class Sites(unittest.TestCase):
 
     def test_a_building_alone_in_its_land_is_seen_from_outside(self):
         """"A tower stands on a hill" was the inside of a tower, for nobody asked what they want to see"""
-        for wish, name, given, house in (("A house 8 m high stands in a village.", "Village", {"rooms": "a village, A house 8 m high"}, "house"), ("A tower on a hill.", "Hill", {"rooms": "a hill, A tower"}, "tower"),
-                                         ("A tower stands on a hill.", "Hill", {"rooms": "a hill, A tower"}, "tower"), ("An inn at a crossroads.", "Crossroads", {"rooms": "a crossroads, An inn"}, "inn")):
+        for wish, name, given, house in (("A house 8 m high stands in a village.", "Village", {"rooms": "a village, a house 8 m high"}, "house"), ("A tower on a hill.", "Hill", {"rooms": "a hill, a tower"}, "tower"),
+                                         ("A tower stands on a hill.", "Hill", {"rooms": "a hill, a tower"}, "tower"), ("An inn at a crossroads.", "Crossroads", {"rooms": "a crossroads, an inn"}, "inn")):
             made = self.calls(wish)
             self.assertEqual([*made], [name], wish)
             self.assertLessEqual(given.items(), made[name].items(), wish)
@@ -618,9 +618,9 @@ class Sites(unittest.TestCase):
 
     def test_what_lies_on_a_hill_or_at_its_foot_is_no_longer_lost(self):
         """"A graveyard on a hill" was a hill without a grave, and "foot" was heard by nobody"""
-        for wish, name, given in (("A graveyard on a hill.", "Graveyard", {"rooms": "a hill, A graveyard"}), ("A castle on a hill.", "Hill", {"rooms": "a hill, A castle", "tileset": "trm02"}), ("A castle on a snowy hill.", "Snowy Hill", {"tileset": "trs02"}),
-                                  ("A village at the foot of a hill.", "Village", {"rooms": "a hill, A village at its foot"}), ("A tower at the foot of a hill.", "Hill", {"rooms": "a hill, A tower at its foot"}),
-                                  ("A hut on top of a hill.", "Hill", {"rooms": "a hill, A hut"})):
+        for wish, name, given in (("A graveyard on a hill.", "Graveyard", {"rooms": "a hill, a graveyard"}), ("A castle on a hill.", "Hill", {"rooms": "a hill, a castle", "tileset": "trm02"}), ("A castle on a snowy hill.", "Snowy Hill", {"tileset": "trs02"}),
+                                  ("A village at the foot of a hill.", "Village", {"rooms": "a hill, a village at its foot"}), ("A tower at the foot of a hill.", "Hill", {"rooms": "a hill, a tower at its foot"}),
+                                  ("A hut on top of a hill.", "Hill", {"rooms": "a hill, a hut"})):
             made = self.calls(wish)
             self.assertEqual([*made], [name], wish)
             self.assertLessEqual(given.items(), made[name].items(), wish)
