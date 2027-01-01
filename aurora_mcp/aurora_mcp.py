@@ -4685,7 +4685,7 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
         return shown("\n".join(those))
     lines = [rooms_named(line, area, home, told=those)[0] for line in lines]  # before what they do is taken out: "the ogre sleeps in the last chamber"
     somebody = are_people(own, haks)
-    if odd := [line for line in lines if not name and not somebody(line) and meant.role_of(re.split(r"\s(?:that|which|with|in|on|of|at|by|for|from|next|near|beside)\b|[,.;:]", line)[0])]:  # "a crate that fell open" became an old man
+    if odd := [line for line in lines if not name and not somebody(line) and meant.role_of(re.split(r"\s(?:that|which|with|in|on|of|at|by|for|from|next|near|beside|(?:carri|hold|lug|drag|pull|push|lift|bring|load|haul|roll|drop)(?:e?s|g?ing))\b|[,.;:]", line)[0])]:  # "a crate that fell open" became an old man
         lines, odd = [line for line in lines if line not in odd], [life.plain(line) if life else line for line in odd]
         those = [*those, *(f"NOT MADE, for it is a thing and nobody: {line!r}. make_thing(what={line!r}{f', area={area!r}' if area else ''}), or place" for line in odd)]
         if not lines and not does:

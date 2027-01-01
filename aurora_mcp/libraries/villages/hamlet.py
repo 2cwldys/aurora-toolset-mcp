@@ -14,7 +14,7 @@ from land import turned
 
 # words for the same kind of building. The first tilesets that know none of them simply have none
 SAME = [re.compile(rf"\b(?:{words})s?\b", re.I) for words in (
-    "house|cottage|home|hut|cabin|hovel|dwelling|shack|lodge|farmhouse", "well", "inn|tavern|pub|alehouse", "temple|church|chapel|shrine", "barn|stable|granary", "watchtower|guard tower|tower", "windmill|mill",
+    "house|cottage|home|hut|cabin|hovel|dwelling|shack|lodge|farmhouse", "well", "inn|tavern|pub|alehouse", "temple|church|chapel|shrine", "barn|stable|granary", "watchtower|guard tower|lighthouse|light tower|tower", "windmill|mill",
     "farm|farmstead", "market|market stall|stall|bazaar", "field|crop", "garden", "grave|graveyard|cemetery", "barracks|garrison", "mausoleum|crypt|tomb", "camp|campsite|encampment", "ship|boat", "fountain", "wagon|cart|caravan",
     "bridge|footbridge", "sewer entrance|manhole|sewer grate|sewer hole", "cave|cavern|grotto", "city gate|castle gate|gate", "manor house|manor|mansion|villa", "castle(?! wall| crosser| gate)")]
 PIERS = re.compile(r"\b(?:piers?|jett(?:y|ies)|docks?|whar(?:f|fs|ves)|quays?)\b", re.I)

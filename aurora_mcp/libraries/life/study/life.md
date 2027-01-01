@@ -114,6 +114,12 @@ Who talks to somebody stands with them, whichever of the two you name first. Thi
 
 The guards share one round and begin it at different points, so no horse stands in the next one. *"It"* is the camp, and around a camp means around its fire. Anybody who gets orders, advice or a warning hears them, and only what can be held is held out.
 
+A caravan, a circus troupe or an adventuring party is several people with trades of their own, and all of them do what you say of the group. *"A caravan waits at the gate of a desert city at noon"* brings two merchants, two guards and three pack camels. *"A theater with a stage and an audience. Two actors fight with wooden swords on the stage, twelve townspeople sit and laugh, and a pickpocket sneaks behind the last row"* fills the benches from the front, and everybody looks at the stage:
+
+<div align="center">
+<img src="../../../../docs/images/life_caravan_theater.webp" alt="Two pictures: merchants in green, guards in mail and camels with packs on both sides of a gate of stone in a desert valley, with two carts in front, and a theater hall in candlelight where two actors stand on a small stage and eighteen people sit on the benches before it" width="100%">
+</div>
+
 *"Eleven hooded cultists kneel in a half circle before the altar, on which a bound sailor lies"* is enough for this:
 
 <div align="center">

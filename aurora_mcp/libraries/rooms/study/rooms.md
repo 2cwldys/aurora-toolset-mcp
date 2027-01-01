@@ -169,8 +169,25 @@ A building that is only named also gets the room that makes it one: *"a monaster
 | an inn, a tavern, a hut, a house | the same | its rooms |
 | a monastery, an abbey, a temple | a church | its rooms, with the chapel |
 | a manor, a school, a hospital | a house | its rooms |
+| a windmill, a watchtower, a lighthouse | the same | the room in its foot |
 
 *"Inside an inn in the forest"* is only the inside. *"A village in the forest"* is one place, with its houses among the trees.
+
+Each part of a sentence goes where it belongs. *"A windmill on a green hill. The miller sleeps in his bed, and a farmer carries a sack of flour to his cart"*: the miller lies in the mill, and the farmer stands outside at his cart. Carts, cows, troughs, boats, fields and chopped wood are outside, beds and tables are inside.
+
+### A coast
+
+<div align="center">
+<img src="../../../../docs/images/rooms_coast.webp" alt="Three coasts from above: a beach of yellow sand with palms between green woods and the sea, a fishing village of six houses whose meadow reaches the water, with a wooden pier and a ship beside it, and a lighthouse of stone on a rock at the edge of a sandy bay" width="100%">
+</div>
+
+*"A sandy beach"*, *"a fishing village at the sea with a pier"*, *"a lighthouse on a rocky coast"*. The sea lies along one whole side, its edge runs in bays, and a shore as wide as two or three houses stays free before it. A village stands right at the water. Say *"the sea lies in the north"* if it matters which side it is.
+
+| You want | Say |
+| --- | --- |
+| Sand along the water | "beach" or "sand", with the tileset Tropical or left open |
+| A lighthouse with a door | "a lighthouse": it takes the tileset Tropical by itself, the only one of the game that has one |
+| A small water instead | "a lake", "a pond" or "a stream" |
 
 ### A gorge with one bridge
 

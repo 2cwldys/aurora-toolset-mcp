@@ -10,3 +10,4 @@ guide messages ~ How often: show it only once; message comes every time; never s
 guide messages ~ For whom: message for the whole party; tell all players on the server; everybody reads it
 guide messages ~ Change it: change the text of a message; remove the popup; which messages are there
 guide messages ~ In a talk: show a text on the screen when somebody says a line; popup from a conversation
+guide messages ~ A letter that tells of something: a note on the desk; a letter with a clue; a diary that somebody can read; a letter under the bed

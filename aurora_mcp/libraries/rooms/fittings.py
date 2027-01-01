@@ -376,6 +376,8 @@ def thing_checked(demand, plan, files, areas):
             return None if not spots else (THERE, "") if any(area == where and math.dist(item.at, spot) <= NEAR for area, item in those for where, spot in spots) else (WRONG, "it stands somewhere else") if those else (MISSING, f"no {demand.about} there")
         if its and not place:  # "in the middle", "along the walls"
             part = furniture.part_of(demand.words)
+            if part == "circle":
+                return is_ring([item.at for _, item in items if its(item)])
             those = [there for area, item in items if part and its(item) and (there := lies_in(item, part, plan, area)) is not None]
             return (THERE, "") if any(those) else (WRONG, "it stands somewhere else") if those else None
         if not its or not place:
@@ -387,6 +389,10 @@ def thing_checked(demand, plan, files, areas):
         others = [(area, Item(entry)) for area, entry in demands.meant(place[2], files, areas)]
         if not there or not others:
             return MISSING, f"no {(demand.about if not there else place[2])} there"
+        if how == "around" and len(there) > 2 and is_ring([item.at for _, item in there]) == (THERE, ""):  # tents stand far from their fire, for somebody sits in between
+            middle = [sum(item.at[i] for _, item in there) / len(there) for i in (0, 1)]
+            if any(area == where and math.dist(one.at, middle) < 0.4 * math.dist(there[0][1].at, middle) for area, _ in there for where, one in others):
+                return THERE, ""
         good = any(area == where and item.entry is not one.entry and (at_the_back(item, one, plan, area) if how == "behind" and ("XOrientation" in one.entry or "Bearing" in one.entry) and item.roles & {*interiors.HANGING} else ((onground.from_building(one.entry, item.at) if onground.on_that_side(plan, area, one.entry, how, item.at) else math.inf) if one.entry.get("Building") else math.dist(item.at, one.at)) <= most) and (how not in ("on", "upon") or item.up > one.up + 0.2) for area, item in there for where, one in others)
         return (THERE, "") if good else (WRONG, "it stands somewhere else")
     wanted = demands.LEAVE_OUT.sub("", re.sub(r"^(?:no|without(?: any)?)\s+", "", demand.words, flags=re.I))
@@ -406,6 +412,15 @@ def thing_checked(demand, plan, files, areas):
     if other:
         return WRONG, f"{'the others are' if have else 'it is'} of {other}, not of {next(iter(own))}"
     return MISSING, f"only {have} of {demand.many}" if have else "nothing there is one" if not there else "a statue is there, and it shows somebody else"
+
+
+def is_ring(spots):
+    """Whether things stand in a circle: as far from their middle, and all around it"""
+    if len(spots) < 3:
+        return WRONG, "there are too few for a circle"
+    middle = [sum(spot[i] for spot in spots) / len(spots) for i in (0, 1)]
+    far = [math.dist(spot, middle) for spot in spots]
+    return (THERE, "") if min(far) > 1 and max(far) < 1.6 * min(far) else (WRONG, "they don't stand in a circle")
 
 
 def lies_in(item, part, plan, area):

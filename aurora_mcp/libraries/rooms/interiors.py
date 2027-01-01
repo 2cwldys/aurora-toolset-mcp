@@ -1076,6 +1076,30 @@ def extra(a, role, many, where=""):
             return extra(a, role, many)
         return done
     beside = getattr(a, "him", None) if other == furniture.SOMEBODY else next((thing for thing in a.things if other and (thing.role in (other, *furniture.ALIKE.get(other, ())) or furniture.serves(thing.piece.code, other))), None)
+    if relation == "stage":  # at the far end, where those who come in look, with the actors' things beside it
+        piece = a.piece(role, 0)
+        for away in (1.7, 0.8, 2.6, 3.6, 4.8):
+            if a.stand(role, *f.at(f.long - piece.deep / 2 - away, 0), a.facing("back"), number=0):
+                break
+        return len(a.things) - before or extra(a, role, many, "head")
+    if relation == "circle":  # "three wagons stand in a circle", around nothing: in a hall they stand in its middle
+        size = max((piece := a.piece(role, 0)).wide, piece.deep)
+        far = max(2.5, size / 2 + 1.5, many * (size + 1.2) / (2 * math.pi))
+        if not a.sky:
+            far = min(far, f.broad / 2 - size / 2 - 0.3)
+
+        def places(x, y):
+            ways = [2 * math.pi * (n + 0.5) / many for n in range(many)]
+            return [(*at, openair.to_heart(*at, (x, y))) for at in ((x + far * math.cos(way), y + far * math.sin(way)) for way in ways)]
+
+        good = lambda spot, **how: sum(a.free(openair.cells(x, y, piece.wide, piece.deep, turn), **how) for x, y, turn in places(*spot))
+        if a.sky:
+            middles = [a.sky.heart, *(one[:2] for one in itertools.islice(a.sky.spots(3.0), 300))]
+        else:  # the middle of the room first, then farther and farther from it
+            middles = [f.at(u, v) for u, v in sorted(itertools.product([f.long * n / 20 for n in range(2, 19)], [f.broad * n / 20 for n in range(-7, 8)]), key=lambda one: math.dist(one, (f.long / 2, 0)))]
+        spots = sorted(middles, key=lambda spot: -good(spot, guarded=False))  # the nearest first of those with room for all
+        done = sum(bool(a.stand(role, *place, number=0)) for place in places(*max(spots[:5], key=good)))
+        return done or extra(a, role, many)
     if relation == "around":
         if beside and a.sky:
             size, half = max((piece := a.piece(role, 0)).wide, piece.deep), max(beside.piece.wide, beside.piece.deep) / 2

@@ -1228,6 +1228,15 @@ class Together(unittest.TestCase):
                             ("a merchant and three pack camels", ["a merchant and three pack camels"]), ("a goblin chief and his pack", ["a goblin chief and goblins"])):  # the camels had been "three guards camels"
             self.assertEqual(groups.told_apart(line, people.beings(), people.WOMAN, people.MAN, people.plain), those, line)
 
+    def test_a_caravan_is_all_of_its_people(self):
+        """ "A caravan waits at the gate" was one old man called Caravan. Of an adventuring party only the last one did what was said of all"""
+        told = lambda line: ", ".join(groups.told_apart(line, people.beings(), people.WOMAN, people.MAN, people.plain)).replace(" and ", ", ").split(", ")
+        self.assertEqual(told("a caravan waits at the gate"), ["two merchants wait at the gate", "two guards wait at the gate", "three pack camels wait at the gate"])
+        self.assertEqual(told("a circus troupe rests at the well"), ["a juggler rests at the well", "an acrobat rests at the well", "a jester rests at the well"])
+        self.assertEqual(told("an adventuring party sits at the table"), [f"{who} sits at the table" for who in ("a fighter", "a cleric", "a wizard", "a rogue")])
+        for line in ("the caravan master waits", "two guards of a caravan", "a caravan guard sleeps", "the leader of an adventuring party waits"):  # one of them is not all of them
+            self.assertEqual(told(line), [line])
+
     def test_who_somebody_is_ends_before_what_they_do(self):
         """"Servants pour wine for the king" was a king, and "a farmer feeds a wolf" a wolf"""
         self.opened()

@@ -3,7 +3,7 @@ heard here: it stays open until a library knows it"""
 import functools
 import re
 
-import cast, furniture, groups, naming, nearest, palette, people, wanted, whereto, whoswho
+import cast, furniture, groups, naming, nearest, palette, people, sites, wanted, whereto, whoswho
 from pasts import BEAST
 from demands import ACTS, FIRST, LET_IN, NUMBER, SHADES, STANDS, WHO_IS, Demand, number, whole
 from shelf import bench
@@ -126,8 +126,9 @@ COUNTS = re.compile(r"counts?\s+(?:(?:the|his|her|their|its|some|all)\s+)*(?:sto
 
 
 # "A choir", "a patrol of six", "a family of four": make_person knows who they are, and nobody is named
+ON_ITS_WAY = rf"(?:\s+(?:(?:is|has)\s+)?(?:resting|camped|stopped|halted|rests|camps|halts|stops))?{sites.LANDS}"  # "a caravan rests in the desert" is a place, see sites.MADE_THERE
 TOGETHER = re.compile(rf"(?<![\w'’-])(?:an?|the|his|her|their|another|one|two|three)\s+(?:(?:small|little|large|big|huge|whole|noisy|loud|silent|armed|night|royal|old|young|poor|hungry|cheering|angry|drunken|noble|rich|merchant|peasant|refugee|goblin|orc|dwarven|elven)\s+)*"
-                      rf"(?P<what>(?:choir|audience|crew|council|congregation|patrol|garrison|orchestra|couple|family|gang|procession|mob|throng|horde)(?:\s+of\s+(?:{NUMBER.pattern})(?=\s*(?:$|[,.;:!?\n]|\b(?:in|on|at|by|near|who|that|with|and|sings?|stands?|sits?|waits?|prays?|walks?|guards?)\b)))?)"
+                      rf"(?P<what>(?:choir|(?:adventuring\s+party|circus\s+troupe|(?:trade\s+|merchant\s+|camel\s+)?caravan)(?!\s+(?:of|stops?|wagons?|guards?|masters?|leaders?|camps?|sites?|routes?|rest)\b|{ON_ITS_WAY})|audience|crew|council|congregation|patrol|garrison|orchestra|couple|family|gang|procession|mob|throng|horde)(?:\s+of\s+(?:{NUMBER.pattern})(?=\s*(?:$|[,.;:!?\n]|\b(?:in|on|at|by|near|who|that|with|and|sings?|stands?|sits?|waits?|prays?|walks?|guards?)\b)))?)"
                       r"(?![\w'’-])(?!\s*:|\s+(?:of\s+[a-z]|stalls?|rooms?|halls?|chambers?|quarters|lofts?|benches|members?|cabins?|mess|crypts?|tombs?|graves?|houses?|homes?|heirlooms?|portraits?|trees?|crests?|boats?|ships?|routes?|books?|robes?))", re.I)
 
 

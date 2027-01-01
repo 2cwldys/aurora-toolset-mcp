@@ -567,7 +567,7 @@ def bellows(b, w, d, h):
     b.rod([(0, 0.49 * d, high + 0.1), (0.0, 0.495 * d, 0.62 * h)], 0.02, b.look("burlap"), sides=5)
 
 
-@shape("sealed letter", r"(?:sealed|folded|unopened|waxed) (?:letters?|notes?|messages?)|envelopes?", (0.26, 0.18, 0.02), "tan parchment", "red wax", "", "furniture", top=None, solid=False)
+@shape("sealed letter", r"(?:sealed|folded|unopened|waxed) (?:letters?|notes?|messages?)|envelopes?|(?<!with )(?<!golden )(?<!in )(?:(?:old|torn|crumpled|secret|love|lost|forgotten|yellowed|hidden|mysterious) )*(?:letters?|notes?(?! ?books?))(?! on\b)", (0.26, 0.18, 0.02), "tan parchment", "red wax", "", "furniture", top=None, solid=False)
 def sealed_letter(b, w, d, h):
     b.block(w, d, 0.45 * h, b.main, edge=0.002)
     for s in (-1, 1):  # the four folds meet under the seal

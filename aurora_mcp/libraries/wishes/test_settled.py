@@ -19,6 +19,7 @@ import furniture
 import paintbox
 import ready
 import shelf
+import whereto
 
 shelf.load()
 import asked  # noqa: E402  the shelf knows where it stands
@@ -964,6 +965,28 @@ class Settled(unittest.TestCase):
     def test_it_may_be_a_building(self):
         for wish, call in (("A farm with a barn. A guard sleeps behind it.", "sleeps behind the barn"), ("A village with a smithy. Three women talk beside it.", "talk beside the smithy")):
             self.assertIn(call, "\n".join(one.how for one in demands.heard(wish) if one.kind == "person"), wish)
+
+    def test_it_is_the_stage_and_not_the_audience(self):
+        wish = "A theater with a stage and an audience. Two guards fight on the stage, a bard plays the lute beside it."
+        self.assertIn("plays the lute beside the stage", "\n".join(one.how for one in demands.heard(wish) if one.kind == "person"))
+
+    def test_where_somebody_carries_it_is_where_they_stand(self):
+        """ "Carries a sack of flour to his cart": nobody was at the cart, and "to his cart" was left over"""
+        for wish, words, call in (("A yard with a cart. A farmer carries a sack of flour to his cart.", "carries a sack of flour to his cart", "at his cart"), ("A cave. Steps lead down to a cellar with a chest.", "", "")):
+            some = demands.heard(wish)
+            self.assertEqual([one.words for one in some if one.kind == "LOST" or not one.kind and words], [], wish)
+            if words:
+                self.assertEqual([(one.words, call in one.how) for one in some if one.kind == "doing"], [(words, True)])
+        self.assertEqual(whereto.arrives("a guard drags a prisoner to the gallows"), "a guard drags a prisoner at the gallows")
+        for same in ("Steps lead down to a cellar", "a maid brings wine to the king", "he leads them to victory"):
+            self.assertEqual(whereto.arrives(same), same)
+
+    def test_the_hour_in_the_first_sentence_is_the_light_of_the_place(self):
+        """ "A caravan waits at the gate of a desert city at noon" was what the caravan does every day at noon"""
+        some = demands.heard("A caravan waits at the gate of a desert city at noon. A guard waits in the shade.")
+        self.assertEqual([(one.words, one.kind) for one in some if "noon" in one.words], [("at noon", "mood")])
+        self.assertEqual({one.place for one in some if one.kind == "person"}, {"Desert City Gate"})
+        self.assertEqual([one.kind for one in demands.heard("A hall with a well. A guard sleeps at the well at noon.") if one.words.endswith("at noon")], ["doing"])
 
     def test_a_story_is_told_somewhere_and_upstairs_is_where_the_stairs_lead(self):
         """ "At the bar" and "Upstairs" were words that nobody heard, so a local agent looked for a way to do them"""

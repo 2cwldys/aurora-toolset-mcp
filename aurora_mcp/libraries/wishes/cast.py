@@ -5,6 +5,7 @@ from typing import NamedTuple
 
 import demands
 import dialogs
+import doing
 import furniture
 import groups
 import mimes
@@ -639,6 +640,8 @@ def called(text, last, out):
         old = last.get("them" if said == "them" else "him")
         if said == "her" and (woman := next((one for one in reversed(out) if one.many == 1 and re.search(r"(?:ess|woman|wife|mother|lady|queen|girl|maid)$", one.what, re.I)), None)):
             old = woman
+        if said == "it" and old and not doing.is_beast(f"{old.what} {old.title or ''}"):  # an audience is no "it" while there is a stage: what_it_is() knows the thing
+            return hit[0]
         return known_as(old) if old else hit[0]
     text = HIS_OWN.sub("", text)
     if (whose := re.match(r"(?:her|his|their|its)\s+([\w-]+(?:\s+[\w-]+)?)", text, re.I)) and "him" in last:

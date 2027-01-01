@@ -30,6 +30,9 @@ They keep a natural distance, unless you say "crowded together". The answer name
 - **The dead:** "the king is dead", "a dead man lies in the street": on their back by day and night, without a word. The game counts them as alive: they can be attacked.
 - **Animals:** "bleat", "moo", "neigh", "cluck", "meow", "purr" are shown now and then, with a sound where the game has one.
 - **Walk:** "patrols the hall", "walks from the gate to the well and the inn", "patrols from the first chamber to the last", "patrols the whole keep". Outside from house to house, however far: "walks from the inn to the chapel", "patrols the village" passes them all. It makes waypoints WP_TAG_01, WP_TAG_02 ... Move them in the toolset to change the way. All stations are in one area.
+- **A group of different people:** "a caravan waits at the gate" is two merchants, two guards and three pack camels, "a circus troupe" a juggler, an acrobat and a jester, "an adventuring party" a fighter, a cleric, a wizard and a rogue. All of them do it.
+- **In a theater:** "sits behind the last row", "stands before the first row" mean the rows of benches as they look at the stage. "fight with wooden swords on the stage" names the swords and the place.
+- **In the shade** is at a wall, **"in the shade of the tree"** under it.
 - **A circle:** "six soldiers sit in a circle around the campfire", "eleven cultists kneel in a half circle before the altar". All of them look at the middle.
 - **On an altar or a table:** "a sailor lies on the altar" lies on top of it, if it is flat and 1.5 m long. One has room there.
 - **Water:** "by the pond", "at the river bank", "washes clothes in the river" are its edge, on dry ground. "Stands in the stream" is in shallow water; ponds of the game are too deep, and the answer says so.

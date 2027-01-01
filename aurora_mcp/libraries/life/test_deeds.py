@@ -414,12 +414,41 @@ class Deeds(unittest.TestCase):
         two = {**area(*[somebody("Guard", 5, y, "stand") for y in (1, 2)]), "yard.are": b""}
         name = next(name for name in two if name.endswith(".git"))[:-4]
         two[f"{name}.are"] = b""
-        for inside, there, state in ((True, True, THERE), (True, False, WRONG), (True, None, OPEN), (False, True, OPEN)):
+        for inside, there, state in ((True, True, THERE), (True, False, WRONG), (True, None, OPEN), (False, True, THERE), (False, False, OPEN)):  # outside a cliff would do, too, so only the eyes can say that there is none
             plan = mock.Mock(tileset=lambda _: mock.Mock(interior=inside))
             with mock.patch.object(deeds.plans, "Plan", lambda *_: plan), mock.patch.object(deeds.leftright, "in_part", lambda *_: there):
                 self.assertEqual(self.states("Two guards stand at the wall", two), [state], (inside, there))
         with mock.patch.object(deeds.plans, "Plan", lambda *_: mock.Mock(tileset=lambda _: mock.Mock(interior=True))), mock.patch.object(deeds.leftright, "in_part", lambda *_: False):
             self.assertEqual(self.states("Two guards stand in the corner", two), [OPEN])  # who is to say how large a corner is
+
+    def test_what_they_fight_with_is_no_place(self):
+        """"Fight with wooden swords on the stage": where they do it was lost behind the swords, and they fought somewhere in the open"""
+        wish = "A hall with a stage. Two guards fight with wooden swords on the stage."
+        self.assertEqual(self.heard(wish), [("fight with wooden swords on the stage", "doing", "Two guards")])
+        act = doing.understood("two guards fight with wooden swords on the stage")[1].day
+        self.assertEqual((act.do, act.what), ("spar", "stage"))
+        stage = thing("Stage", 5, 5)
+        for y, state in ((5, THERE), (30, WRONG)):
+            self.assertEqual(self.states(wish, area(stage, *[somebody("Guard", 5 + n, y, "spar") for n in range(2)])), [state], y)
+
+    def test_behind_the_last_row_of_the_seats(self):
+        """"Sneaks behind the last row" was no deed, and no piece of furniture is called a row"""
+        wish = "A hall with benches. A guard sneaks behind the last row."
+        self.assertEqual(self.heard(wish), [("sneaks behind the last row", "doing", "A guard")])
+        benches = [thing("Bench", x, 5) for x in (4, 6, 8, 10)]
+        for bench in benches:
+            bench["Bearing"] = gff.Float(-math.pi / 2)  # all of them look at the wall in the west
+        for x, state in ((11.5, THERE), (20, WRONG)):
+            self.assertEqual(self.states(wish, area(*benches, somebody("Guard", x, 5, "stand"))), [state], x)
+        self.assertEqual(deeds.in_row("first", 3, 5, "hall", area(*benches), ("hall",)), True)
+        self.assertEqual(deeds.in_row("first", 11.5, 5, "hall", area(*benches), ("hall",)), False)
+
+    def test_what_they_do_while_they_sit_counts(self):
+        """Twelve people sat and laughed, and the count said that nobody does"""
+        wish = "A hall with benches. Two guards sit on the benches and laugh."
+        sits = lambda **more: [somebody("Guard", 5 + n, 5, "sit", **more) for n in range(2)]
+        self.assertEqual(self.states(wish, area(thing("Bench", 5, 5), *sits(AU_SAY_1="*laughs*"))), [THERE, THERE])
+        self.assertEqual(self.states(wish, area(thing("Bench", 5, 5), *sits(AU_SAY_1="Good day."))), [THERE, WRONG])
 
     def test_whether_they_do_it_and_there(self):
         wish, table = "two guests sit at the long table", thing("Long Table", 5, 5)

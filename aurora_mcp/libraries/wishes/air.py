@@ -73,11 +73,17 @@ def kind_of(words):
 THEN = re.compile(r"\w+(?:\s+\w+)?\s*,?\s+(?:(?:the|his|her|their)\s+\w+(?:\s+\w+)?|(?-i:(?!An?\s)[A-ZÀ-Þ][\w'’-]+)(?:\s+(?-i:[A-Z])[\w'’-]+)?|he|she|they|everybody|everyone)\s+(?:all\s+)?(?:goes|go|sleeps?|works?|drinks?|sits?|rests?|sells?|comes?|returns?|sings?|dances?|prays?|reads?|sweeps?|closes?|opens?)\b", re.I)  # of somebody who was named before
 
 
+HOURS = re.compile(r"(?:at|in the|by|during the)\s+(?:(?:early|late)\s+)?(?:noon|midday|night|midnight|dawn|dusk|sunset|sunrise|morning|evening|afternoon|day)\b", re.I)
+
+
 def routine(wish, start, so_far):
     """"A smith works by day and drinks at night" says what he does, and nothing of the area"""
     begin = max((hit.end() for hit in re.finditer(r"[.;:!?\n]", wish[:start])), default=0)
     if re.fullmatch(r"\s*(?:(?:in|on|at|by|during)\s+)?(?:the\s+)?", wish[begin:start], re.I) and THEN.match(wish, start):
         return True
+    till = min((hit.start() for hit in re.finditer(r"[.;:!?\n]", wish[start:])), default=len(wish) - start) + start
+    if not wish[:begin].strip() and HOURS.match(wish, start) and len(HOURS.findall(wish[begin:till])) == 1 and any(begin < one.start < start and one.kind in ("area", "room") and re.match(r"(?:an?|the\s[^.]*?\sof\s+an?)\s", one.words, re.I) for one in so_far):
+        return False  # "A caravan waits at the gate of a desert city at noon." begins with all of it: the place, who is there, and when that is
     return any(begin <= one.start < start and one.kind == "person" for one in so_far) and bool(re.search(rf"\b(?:works?|sits?|sleeps?|drinks?|eats?|walks?|goes|patrols?|prays?|stands?|guards?|comes?|sells?|dances?|plays?|hides?|waits?|watch(?:es)?|begs?|sings?|reads?|cooks?|sweeps?|fish(?:es)?|digs?|{mimes.DOES})\b", wish[begin:start], re.I))
 
 

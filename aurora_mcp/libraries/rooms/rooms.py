@@ -58,6 +58,7 @@ WHOLE = re.compile(r"\b(caves?|caverns?|mines?|crypts?|tombs?|dungeons?|houses?|
 LEVEL = re.compile(r"\b(cellars?|basement|attic|level|floor|storey)\b")  # the same when something follows: "a cellar with two storage rooms"
 SMALL, LARGE = re.compile(r"\b(tiny|small|little|narrow|niches?|cells?|closets?|burrows?|pods?)\b"), re.compile(r"\b(large|big|great|huge|vast|wide|grand|enormous|halls?|throne|lairs?|biggest|largest)\b")
 HARBOR = r"harbou?rs?|docks?|quays?|quaysides?|whar(?:fs?|ves)|piers?|jett(?:y|ies)|waterfronts?"  # where ships lie there is water, whoever says no more than that
+COAST = re.compile(r"\b(?:coasts?|coast ?lines?|shore ?lines?|sea ?(?:side|shore)|beach(?:es)?|shores?(?! of (?:the |an? )?(?:[a-z]+ )?(?:lake|pond|river|pool))|(?<!of )(?:sea|ocean)(?! (?:caves?|chests?|captains?|monsters?|serpents?|shells?|food|weed|gulls?|birds?)\b))\b")  # outdoors: water along a whole side, and a shore before it
 SQUARE = re.compile(r"\b(?:squares?|market ?places?|plazas?|fair ?grounds?)\b")  # outdoors: ground on which people meet
 SETTLED = re.compile(r"\b(?:villages?|hamlets?|settlements?|towns?)\b")  # outdoors: houses around one green
 CROWD = re.compile(r"\b(?:stalls?|markets?|crowds?|fairs?|festivals?|bazaars?)\b")
@@ -79,7 +80,7 @@ TREES = re.compile(r"(?:(?:and|some|many|few|an?|the|tall|old|dark|high|dense|th
                    r"(?:trees?|pines?|firs?|spruces?|conifers?|oaks?|birch(?:es)?|beech(?:es)?|willows?|elms?|maples?|cedars?|larch(?:es)?|evergreens?|undergrowth|thickets?|woods?)(?: (?:all )?(?:around(?: it)?|everywhere|on (?:both|all) sides))?")
 ACROSS, BESIDE = {"north": "south", "south": "north", "east": "west", "west": "east"}, {"north": "east", "east": "north", "south": "west", "west": "south"}
 GAPS = {"lava": r"lava|magma|(?:lakes?|rivers?|streams?|pools?|sea|pits?) of fire",  # before the water: "a river of lava" is none. And "a hall with a big fire" has a fireplace
-        "water": rf"water|lakes?|rivers?|streams?|brooks?|creeks?|canals?|ponds?|pools?|flooded|sea|shore|{HARBOR}", "chasm": r"chasms?|abyss|gorges?|ravines?|canyons?", "pit": r"pits?|holes?|drops?"}
+        "water": rf"water|lakes?|rivers?|streams?|brooks?|creeks?|canals?|ponds?|pools?|flooded|sea ?side|sea ?shore|sea|ocean|coasts?|coast ?lines?|shore ?lines?|shores?|beach(?:es)?|{HARBOR}", "chasm": r"chasms?|abyss|gorges?|ravines?|canyons?", "pit": r"pits?|holes?|drops?"}
 NATURAL = re.compile(r"\b(caves?|caverns?|mines?|underdark|natural|grotto|forest|rural|jungle|tropical|beholder)\b", re.I)
 # what a ground is called by its makers: what people say to a room with it
 FLOORS = {"kitchen": "kitchens?", "inn": "taprooms?|taverns?|inn|bars?|pubs?|common ?rooms?", "livingroom": "living ?rooms?|parlou?rs?|sitting ?rooms?", "shop": "shops?|stores?|store ?fronts?", "jail": "jails?|prisons?|dungeons?",
@@ -294,6 +295,7 @@ class Wish:
         self.lost, self.speaks_of = {}, None  # {what no plan knows: where it was said to be}: the number of the room of which the words speak, or "the passage"
         self.among = 0  # how many levels the land rises between the clearings: 1 for hills, 2 for mountains
         self.lies = ()  # at which sides of the area the water lies: ("south", "west")
+        self.coast = False  # whether all of one side is water, with a shore before it
         self.yards, self.place = [], []  # yards: they come after the other rooms, for a village with a smithy is more than that. place: the furniture that was named for all of it, and not for one room
         self.strewn, self.wooded = [], self.outside and any(re.search(r"tree|forest|wood", name) for n in grounds for name in (n, self.called[n]))  # strewn: the rocks and logs that lie around in all of the land
         self.now, self.later, self.bare = -1, [], []  # the room that was heard last; [(furniture, roomsense.Place, the words)] for rooms that only the finished plan can count; True or a Place for what stays empty
@@ -364,7 +366,7 @@ class Wish:
         if not self.rooms:
             if not self.floors:
                 raise ValueError(f"{tileset.title} has no open ground for rooms, only ready-made ones: {', '.join(e['path'][-1] for e in tileset.entries)}. Lead a Corridor (path) and place them")
-            self.rooms = self.ordinary(text, tiles)[:max(1, tiles // 300) if settled else max(2, tiles // 60) if self.crossing else max(2, tiles // 40) if self.through else max(2, tiles // 80) if self.among else None]
+            self.rooms = self.ordinary(text, tiles)[:max(1, tiles // 300) if settled else 2 if self.coast else max(2, tiles // 60) if self.crossing else max(2, tiles // 40) if self.through else max(2, tiles // 80) if self.among else None]
         elif all(room.get("meant") for room in self.rooms) and self.floors and not self.whole and WHOLE.search(parts[0]):  # there is more in a castle than the kitchen that the cook is in
             more = self.ordinary(text, tiles)[len(self.rooms):]
             self.asks = {n + (len(more) if n >= 0 else 0): those for n, those in self.asks.items()}
@@ -686,6 +688,7 @@ class Wish:
                 self.unknown.append(re.sub(rf"^{BY}(?={PIER.pattern})", "the ", part))
         if at := re.search(rf"\b(?:{GAPS[kind]})\b(?:\s+[a-z]+)?\s+(?:along|in|to|on|at)\s+(?:the\s+)?(?:(?:far|whole)\s+)?({A_SIDE})|\b(?:along|in|to|on|at)\s+the\s+(?:(?:far|whole)\s+)?({A_SIDE})\w*\s+(?:[a-z]+\s+){{0,4}}?(?:{GAPS[kind]})\b", part):
             self.lies = tuple(re.findall(r"north|south|east|west", at[1] or at[2]))
+        self.coast = self.coast or kind == "water" and self.outside and not self.crossing and bool(COAST.search(part))
         share = 0.2 if re.search(r"\bharbou?r", part) else 0.05 if re.search(r"\b(pools?|ponds?|small|holes?|little)\b", part) else 0.2 if re.search(r"\b(large|big|huge|vast|flooded|great|deep)\b", part) else 0.11
         self.gap = ground, max(share, self.gap[1] if self.gap else 0), None if self.gaps.get(kind) and not (self.outside and LED["stream"][0].search(part)) else re.sub(rf"^{BY}(?={GAPS['lava']})", "", part)
         there = {corners for corners, _ in self.set.shapes}
@@ -804,12 +807,27 @@ class Draft:
     def __init__(self, land, wish, box, deal, seed, names):
         self.land, self.wish, self.box, self.deal, self.seed, self.names = land, wish, box, deal, seed, names
         self.rooms, self.entered, self.extras, self.reserved, self.lake, self.left, self.bridged, self.built_on = [], [], [], set(), set(), [], False, set()
+        self.sea, self.shore = self.coastline() if wish.coast else (set(), set())
         self.links, self.trunk, self.doorsteps = [], [], []  # doorsteps: the tiles of each way in
         self.cut = gorges.cut(box, wish.crossing, deal, next((side for side, kind, _ in wish.ways_in if side in SIDE and not kind), None)) if wish.crossing else None
         self.crown = set()  # the tiles of the house that stands on the hill
         self.risen = False  # whether the land between the clearings went up
         self.ledges = []  # [(the corners of ground that lies higher, the tile with the slope that leads up, the side its foot is on)]
         self.laid, self.lanes = set(), []  # roads and streams: their edges, and [(which of both, its tiles)]
+
+    def coastline(self):
+        """(the corners of the sea along one side, those of the shore before it)"""
+        x1, y1, x2, y2 = self.box
+        ends = {side for side, kind, _ in self.wish.ways_in if side in SIDE and not kind}
+        dx, dy = SIDE[self.wish.lies[0] if self.wish.lies else self.deal.choice([side for side in sorted(SIDE) if side not in ends] or sorted(SIDE))]
+        deep, long = (x2 - x1, y2 - y1) if dx else (y2 - y1, x2 - x1)
+        most, out, sea, shore = max(2, round(deep * 0.3)), self.deal.randint(2, max(2, round(deep * 0.3))), set(), set()
+        for n in range(long + 1):
+            out = min(most, max(1, out + self.deal.choice((-1, 0, 0, 0, 1))))  # never steeper than one corner a tile: there is no piece of coast for it
+            at = lambda m, n=n: ((x2 - m if dx > 0 else x1 + m), y1 + n) if dx else (x1 + n, (y2 - m if dy > 0 else y1 + m))
+            sea |= {at(m) for m in range(out + 1)}
+            shore |= {at(m) for m in range(out + 1, most + 1 + max(2, round(deep * 0.17)))}
+        return sea, shore
 
     def inside(self, x, y):
         return self.box[0] <= x < self.box[2] and self.box[1] <= y < self.box[3]
@@ -832,10 +850,14 @@ class Draft:
         those = [n for n, room in enumerate(self.wish.rooms) if "cell" not in room]
         wanted = [self.wish.rooms[n] for n in those]
         least = 4 if self.wish.over else 1  # a bridge needs a straight shore
-        many, found, taken = sizes(wanted, self.wish.natural, (x2 - x1 - 1) * (y2 - y1 - 1), self.deal, least, self.wish.share) if wanted else [], {}, set()
+        many, found, taken = sizes(wanted, self.wish.natural, (x2 - x1 - 1) * (y2 - y1 - 1) - len(self.sea | self.shore), self.deal, least, self.wish.share) if wanted else [], {}, self.sea | self.shore
+        if green := self.sea and next((n for n, room in enumerate(wanted) if room.get("side", 0) > 4), None) is not None:  # a village lies right at the shore, for both beside each other need more than there is
+            taken = set(self.sea)
         many = [4] * len(many) if self.wish.whole else many
         for n in sorted(range(len(many)), key=lambda n: -many[n]):
             best, side = None, wanted[n].get("side")
+            if green and side:
+                side = min(side, max(4, (x2 - x1 if (x1, y1 + 1) in self.sea or (x2, y1 + 1) in self.sea else y2 - y1) - max(2, round((x2 - x1) * 0.3)) - 2))
             for _ in range(150 if self.cut else 50):
                 spots = self.measured(wanted[n]["rect"]) if "rect" in wanted[n] else self.along(wanted[n]) if wanted[n].get("long") else blob(many[n], True, self.deal, side) if side else blob(many[n], self.wish.natural, self.deal, 2 if self.wish.over or self.wish.whole else 1, bool(wanted[n].get("kind")))
                 low_x, low_y, high_x, high_y = min(x for x, _ in spots), min(y for _, y in spots), max(x for x, _ in spots), max(y for _, y in spots)
@@ -846,6 +868,8 @@ class Draft:
                 if any((x + a, y + b) in taken for x, y in spots for a in (-1, 0, 1) for b in (-1, 0, 1)):
                     continue
                 if self.cut and (spots & self.cut.band or any(self.cut.side[spot] is not wanted[n]["beyond"] for spot in spots)):
+                    continue
+                if green and side and not spots & self.shore:
                     continue
                 near = min((far(spots, other) for other in found.values()), default=2)
                 middle = abs(sum(x for x, _ in spots) / len(spots) - (x1 + x2) / 2) + abs(sum(y for _, y in spots) / len(spots) - (y1 + y2) / 2)
@@ -868,6 +892,19 @@ class Draft:
             if piece := wanted[n].get("feature"):  # no brush paints its ground, so it comes before the passages
                 self.stand(piece, min(x for x, _ in tiles), min(y for _, y in tiles), 0)["first"] = True
                 self.rooms[-1].name = piece["path"][-1]
+        if self.sea:
+            ground = self.wish.floors[0]
+            land.paint(self.sea, self.wish.gap[0])
+            land.paint(self.shore, ground)
+            if sand := next((n for n in self.wish.floors if n != ground and re.search(r"\b(?:sand|beach)\b", self.wish.called[n])), None):  # a strip of it along the water, and grass behind, for trees don't stand on sand
+                land.paint({at for at in self.shore if far({at}, self.sea) < 2 or far({at}, self.sea) < 3 and far({at}, self.sea) < min((far({at}, {(x, y)}) for x in range(x1, x2 + 1) for y in range(y1, y2 + 1) if (x, y) not in self.sea | self.shore), default=9)}, sand)
+            if green:
+                whole = max((room for room in self.rooms if room.spots & self.shore), key=lambda room: len(room.spots))
+                whole.spots |= self.shore
+                whole.tiles |= {(x - dx, y - dy) for x, y in self.shore for dx, dy in AROUND if self.inside(x - dx, y - dy)}
+            else:
+                self.rooms.append(Room("Shore", self.shore, {(x - dx, y - dy) for x, y in self.shore for dx, dy in AROUND if self.inside(x - dx, y - dy)}, ground, said="the shore"))
+            self.lake = set(self.sea)
         if self.cut:
             if not gorges.dig(land, self.wish.crossing, self.cut, self.wish.solid, self.box):
                 return False
@@ -911,6 +948,8 @@ class Draft:
         shown = self.open_rooms()
         if not self.wish.gap or not shown:
             return 0
+        if self.sea:  # that is water enough
+            return 1
         (ground, share, _), dry = self.wish.gap, dict(self.land.corner)
         floor = set().union(*(self.rooms[n].spots for n in shown))
         free = {(x, y) for x in range(self.box[0], self.box[2] + 1) for y in range(self.box[1], self.box[3] + 1)} - floor - {c for r in self.rooms if r.extra for c in r.spots}
@@ -1935,7 +1974,7 @@ def told(draft, order, lost=()):
             if not {(a, b) for a in (math.floor(x), math.ceil(x)) for b in (math.floor(y), math.ceil(y))} <= set(room.spots):  # it has a bend
                 x, y = min(room.spots, key=lambda s: (sum(abs(s[0] - a) + abs(s[1] - b) for a, b in room.spots), s))
             x, y = f"{x * 10:g}", f"{y * 10:g}"
-            size = f"about {max(xs) - min(xs) + 2} x {max(ys) - min(ys) + 2} tiles"
+            size = f"about {min(draft.land.width, max(xs) - min(xs) + 2)} x {min(draft.land.height, max(ys) - min(ys) + 2)} tiles"
         way = "" if n not in draft.entered else " (leads on)" if room.extra and n != draft.entered[0] and re.search(r"\b(down|up)\b", room.name, re.I) else " (way in)"
         side = roomsense.ON_A_SIDE.search(draft.name_said(n)) if wish.set.interior and not room.extra else None  # "Floor" twice, and nobody saw which chamber was the left one
         out.append(f"{number[n]}{way}: {title(draft, n)}{f' (said to be on the {side['side']})' if side else ''}, {size}, middle at x {x}, y {y}, to {', '.join(map(str, to)) or 'nowhere'}")

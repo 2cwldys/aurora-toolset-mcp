@@ -56,6 +56,13 @@ class Proof(unittest.TestCase):
         files = {"hall.git": area(*people), **{name.replace("__", "."): data for name, data in files.items()}}
         return [(one.words, one.state) for one in demands.checked(demands.heard(wish), files, ("hall",)) if one.kind]
 
+    def test_a_patrol_is_counted_by_its_members(self):
+        """ "A patrol waits at the gate": three guards stood there, and nobody was called Patrol"""
+        self.assertEqual(proof.members("a patrol"), ["three guards"])
+        self.assertEqual(proof.members("a guard"), [])
+        self.assertEqual(dict(self.states("A hall. A patrol waits there.", *[somebody("Guard") for _ in range(3)]))["A patrol"], demands.THERE)
+        self.assertNotEqual(dict(self.states("A hall. A patrol waits there.", somebody("Guard")))["A patrol"], demands.THERE)
+
     def test_a_bigger_one_is_a_second_kind_of_them(self):
         bears = [gff.Struct(4, FirstName=creatures.text("Bear"), Tag=gff.CExoString("BEAR"), TemplateResRef=gff.ResRef(code), Race=gff.Byte(8)) for code in ("bear", "bear", "bear2")]
         with mock.patch.object(asked, "rows", lambda: [{"path": ["Animals", "Bear"], "resref": "bear", "tab": "Standard"}]):

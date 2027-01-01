@@ -24,6 +24,8 @@
 
 Put into quotes what players shall read. Everything else is about when, where and how, in your own words. What isn't understood is named in the answer.
 
+**A letter that somebody finds** needs no quotes at all. *"A letter under the bed tells of a sunken treasure"* puts a sealed letter beside the bed, and whoever uses it reads *"It tells of a sunken treasure."* in a window. If you know the words, say them: *"a note on the desk says 'Meet me at midnight'"*.
+
 **Good to know:**
 - *"to everybody"* means all who are in the area, *"for the whole party"* only those, and *"for all players"* the whole server. Nothing said: whoever did it.
 - *"in the middle"* is the middle of the screen. *"In the middle of the hall"* is a spot to walk to.

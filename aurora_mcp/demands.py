@@ -206,7 +206,8 @@ def heard(wish):
     """[Demand] of a wish, in the order in which they stand in it. Each library is asked three times, each time with what all of them heard before: only when somebody has heard the guard, another one hears what he tells of, and a third that the ship in it is none to build"""
     for said in (LEAVE_OUT, BAND_OF_SOME):
         wish = said.sub(lambda hit: " " * len(hit[0]), str(wish))  # every other word keeps its place
-    full, (wish, rides) = wish, riding.hidden(wish)
+    full, ends = wish, [hit.start("to") for hit in whereto.ARRIVES.finditer(wish)]
+    wish, rides = riding.hidden(whereto.arrives(wish))
     out = ()
     BROKE.clear()
     for n in range(3):
@@ -225,6 +226,7 @@ def heard(wish):
     out = [one for one in out if one.kind != "thing" or one.about or not any(other.kind == "thing" and not other.about and other.start < one.start and other.end == one.end for other in out)]  # "flour sacks" are no sacks besides
     out = [by_its_name(wish, one) for one in out]
     out = [*out, *(one for one in unheard(wish, out) if not lies_there(wish, one, out))]
+    out = [one._replace(words="".join(full[one.start + n] if one.start + n in ends or one.start + n - 1 in ends else letter for n, letter in enumerate(one.words))) if any(one.start <= at < one.end for at in ends) else one for one in out]  # the user's own words
     return sorted(mounted(full, out, rides) if rides else out, key=lambda one: (one.start, one.end))
 
 

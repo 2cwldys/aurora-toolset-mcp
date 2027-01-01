@@ -1432,6 +1432,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **Another way to say it goes INSIDE the group of a pattern.** "In a circle" was added behind the last bracket of furniture.LIES, so the look ahead at its end held only for the circle, and "on the
+  right side of the room" lost its room. Test: test_on_which_side_of_the_room_it_stands
+- **What a letter tells is read and not built.** "A letter under the bed tells of a sunken treasure" gave a treasure and no letter. written.py takes the whole sentence: the thing, its place, and a
+  window with the words. A demand of a kind that demands.KINDS doesn't have is dropped without a word, so it is a "text". Tests: aurora_mcp/libraries/messages/test_written.py
 - **An inn in the forest is two places.** The forest was told as something that nobody heard, and only the inside was made. `sites.in_its_land` makes the land with the building on it first, and the
   rest lies behind its door. What the land has of its own, such as snow, is no mood of the rooms inside.
 - **"It" is not always a thing.** "A camp beside a watchtower. Guards patrol around it" sent them around a thing called it. Where no thing was named before, "it" is the camp, and that has no middle
@@ -2474,6 +2478,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_building_is_its_inside_and_several_stand_outside`.
 
 ## People and their things
+- **The theater of a theater is where people sit.** The audience took two benches in the entrance hall, for it is the largest room with a name of its own. The room that is called like the area counts
+  more, by the name it was told with, and not by what the plan takes it for. Test: test_who_comes_to_a_theater_sits_in_its_theater
+- **"It" is never an audience.** "Two actors fight on the stage, a bard plays the lute beside it" put the bard among the listeners: a person that was named before counted more than the thing. Only an
+  animal is an "it". Test: test_it_is_the_stage_and_not_the_audience
+- **A caravan is seven beings, and its master is one.** "A caravan waits at the gate" was one old man called Caravan. Of a group of different people each does what is said of all. But "the caravan
+  master" and "two guards of a caravan" are only who they are. Test: test_a_caravan_is_all_of_its_people
 - **Who goes on doing something was cut into two people.** "A captain stands at the campfire and gives orders to the messenger" made a captain and a nameless stranger who gave the orders, for "gives
   orders" ends with an s and looked like several people. A piece that begins with a verb such as gives, talks, tells or stands goes on about the one before it (`whereto.People.GOES_ON`). Who is talked
   to and has nothing else to do stands beside the one who talks (`living.speaks_to`).
@@ -3029,6 +3039,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_one_of_them_is_enough_where_one_is_asked_for`.
 
 ## A place, and who and what is in it
+- **A building in the wild has people outside, too.** All who were named after the windmill stood inside it, and the count said 100 %, for they were there. sites.in_or_out cuts a sentence into its
+  clauses: a cart, a cow or a boat is outside. Read WHERE somebody stands before you believe a count. Test: test_who_loads_a_cart_does_it_outside
+- **A coast is a whole side of water, and not a lake.** "A lighthouse on a rocky coast" stood in a wood at a pond of its own. The sea runs along one side, never steeper than one corner a tile, for no
+  tileset has a piece for more, and the shore before it stays free. Trees don't stand on sand, so grass lies between. Only Tropical has a real lighthouse. Tests:
+  aurora_mcp/libraries/rooms/test_coasts.py
 - **The Forest of the game has no inn, no mill and no village.** What it lacks was left out, with the building the wish was about. `insides.NOT_IN_WOODS` takes the open country for them, which has
   woods, too.
 - **The walk map is not the floor under a seat.** At a booth of a tavern it has the tabletop over the bench, and whoever sat there had both feet on the table. The height of a seat is that of the floor

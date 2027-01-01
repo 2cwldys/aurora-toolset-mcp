@@ -290,10 +290,10 @@ NEXT_TO = rf"(?:to|on|at) the (?!{UNNAMED})(?:left|right)(?:[ -]hand)?(?: side)?
 TO_A_SIDE = rf"to(?=\s+the\s+{UNNAMED})"  # "to the left stands a guard": as "on the left"
 LEFT_OR_RIGHT = re.compile(rf"\b{SIDE}", re.I)
 # ways to say where something stands
-WHERE = (("corner", r"corners?"), ("door", r"(?:doors?|doorways?|entrances?|ways? in)"), ("head", r"(?:head|end|back|far (?:end|side|wall))"), ("middle", r"(?:middle|cent(?:er|re))"), ("top", r"(?:tables?|desks?|altars?|bar|counters?)"), ("left", rf"(?=left){UNNAMED}"), ("right", rf"(?=right){UNNAMED}"), ("wall", r"walls?"))
+WHERE = (("corner", r"corners?"), ("door", r"(?:doors?|doorways?|entrances?|ways? in)"), ("head", r"(?:head|end|back|far (?:end|side|wall))"), ("middle", r"(?:middle|cent(?:er|re))"), ("top", r"(?:tables?|desks?|altars?|bar|counters?)"), ("left", rf"(?=left){UNNAMED}"), ("right", rf"(?=right){UNNAMED}"), ("wall", r"walls?"), ("circle", r"(?:circle|ring)"))
 
 LIES = (rf"(?:\b(?:on|to|at|along|against|by)\s+(?:the|its)\s+(?:(?:far|very)\s+)?{UNNAMED}|"
-        r"\b(?:all )?(?:along|against|at|by|near|beside|next to|close to|(?:on|at) (?:both|either|each) sides? of|in|around|before)\s+(?:(?:the|its|all|each|every|both|an?|one|two|four|far|back|side|long|opposite|other|(?:left|right)(?:[ -]hand)?(?=\s+corner))\s+)*(?:walls?|corners?" rf"(?:\s+(?:on|to|at)\s+the\s+{UNNAMED})?" r"|middle|cent(?:er|re)|doors?|doorways?|entrances?|way in|head|end))"
+        r"\b(?:all )?(?:along|against|at|by|near|beside|next to|close to|(?:on|at) (?:both|either|each) sides? of|in|around|before)\s+(?:(?:the|its|all|each|every|both|an?|one|two|four|far|back|side|long|opposite|other|(?:left|right)(?:[ -]hand)?(?=\s+corner))\s+)*(?:walls?|corners?" rf"(?:\s+(?:on|to|at)\s+the\s+{UNNAMED})?" r"|middle|cent(?:er|re)|doors?|doorways?|entrances?|way in|head|end)|\bin\s+an?\s+(?:(?:wide|large|big|small|tight|half)\s+)?(?:circle|ring)\b(?!\s+(?:of|around|round)\b))"
         r"(?![\w'’-])")  # how something shall lie in a room, whichever room that is
 CORNER_OF = re.compile(rf"\b(?P<before>left|right)(?:[ -]hand)?\s+corners?\b|\bcorners?\s+(?:on|to|at)\s+the\s+(?:far\s+)?{SIDE.replace('side>', 'after>')}", re.I)
 PLACE_AHEAD = re.compile(rf"(?:^|[,;:.]|\b(?:and|while|but)\b)\s*(?P<place>{LIES})(?:\s+(?!(?:and|or|with|both|each)\b)[\w'’-]+){{1,6}}\s+$")  # "in the middle of the room stands a large"

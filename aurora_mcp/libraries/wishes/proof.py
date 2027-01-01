@@ -108,12 +108,24 @@ def those(words, files, areas):
     return called, good, wrong, left
 
 
+def members(words):
+    """Who "a patrol", "a noble family" or "a caravan" are, as make_person makes them: ["two merchants", "two guards", ..], or [] if these words mean no group"""
+    told = groups.told_apart(words, people.beings(), people.WOMAN, people.MAN, people.plain) if asked.TOGETHER.search(words) else []
+    parts = [part for one in told for part in re.split(r"\s*,\s*|\s+and\s+", one)]
+    return parts if parts != [words] else []
+
+
 def meant_by(words, files, areas):
     """demands.MEANT: who is called so, whether or not they look as it was said"""
+    if parts := members(words):
+        found = [one for part in parts for one in meant_by(part, files, areas)]
+        return [one for n, one in enumerate(found) if not any(one[1] is other[1] for other in found[:n])]
     noun = asked.somebodies(asked.NONE.sub("", words), asked.rows())
     if not noun:  # "Grumm" alone says nothing of a troll, but somebody is called so
         return [(one[3], one[1]) for one in folk(files, areas) if creatures.called(one[1]).lower() == words.strip().lower()]
     found = [(one[3], one[1]) for one in those(words, files, areas)[0]]
+    if (named := noun[-1][1].split()[-1].lower()) and re.fullmatch(r"\w*(?:people|folk|men|women|guests)", named):  # "townspeople" may be anybody, but not where some are called so
+        found = [one for one in found if creatures.called(one[1]).lower() in (named, furniture.one_of(named))] or found
     return found or [(one[3], one[1]) for one in folk(files, areas) if (name := creatures.called(one[1]))[:1].isupper() and re.search(rf"(?<![\w'’-]){re.escape(name)}(?![\w'’-])", words)]  # "Berta, a baker" stands there as Berta
 
 
@@ -123,9 +135,8 @@ OF_THEIRS = re.compile(r'who="(?:(?:his|her|their|my|our)\s+(?:[\w-]+\s+){1,2}?(
 
 def together(demand, files, areas):
     """Whether those of "a choir of four" or "a noble family" are there, who make_person makes of these words. None if they are no group"""
-    told = groups.told_apart(demand.words, people.beings(), people.WOMAN, people.MAN, people.plain) if demand.many and asked.TOGETHER.search(demand.words) else []
-    parts = [part for one in told for part in re.split(r"\s*,\s*|\s+and\s+", one)]
-    if not parts or parts == [demand.words]:
+    parts = members(demand.words) if demand.many else []
+    if not parts:
         return None
     exact = demand.many > 1 or len(parts) > 1  # nobody said how many a choir are
     return min((person(demand._replace(words=part, many=demands.number(part, part.split()[-1]) if exact else 2, how=""), files, areas) for part in parts), key=lambda state: (MISSING, WRONG, THERE).index(state[0]))

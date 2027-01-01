@@ -20,7 +20,8 @@ MANY = ((rf"(?:a\s+)?half\s+a\s+dozen{END}", "six"), (rf"dozens\s+of{END}", "twe
 # (what they are called together, how many they are as "a crowd of villagers", who they are if nobody says it)
 GATHERED = ((r"crowd|mob|throng|horde|host", 8, "villagers"), (r"army|warband", 8, "soldiers"), (r"congregation", 6, "villagers"), (r"audience", 6, "onlookers"), (r"choir", 6, "singers"), (r"crew", 5, "sailors"), (r"council", 5, "nobles"),
             (r"squad|troop|platoon|garrison|company|regiment", 4, "soldiers"), (r"patrol", 3, "guards"), (r"gang|band", 4, "thugs"), (r"orchestra|music(?:al)? band", 4, "musicians"), (r"hunting party", 4, "hunters"),
-            (r"adventuring party", 0, "a fighter, a cleric, a wizard and a rogue"), (r"group|bunch|party|team|circle|ring|row|line|gathering|huddle|cluster|pack|assembly|delegation|procession", 4, ""), (r"herd|flock|swarm", 6, ""))
+            (r"adventuring party", 0, "a fighter, a cleric, a wizard and a rogue"), (r"caravan|(?:trade|merchant|camel) caravan|trade convoy", 0, "two merchants, two guards and three pack camels"),
+            (r"circus troupe|circus", 0, "a juggler, an acrobat and a jester"), (r"group|bunch|party|team|circle|ring|row|line|gathering|huddle|cluster|pack|assembly|delegation|procession", 4, ""), (r"herd|flock|swarm", 6, ""))
 LARGE = {"small": 0.6, "little": 0.6, "tiny": 0.5, "large": 1.5, "big": 1.5, "huge": 2, "great": 1.5, "enormous": 2, "vast": 2}
 # who follows somebody: of whom a trade is said, those have it, too, "a bandit chief and his men" are bandits. Of all others it is the first that fits
 MEN = r"men|people|gang|band|crew|pack(?!\s+(?:camel|horse|mule|donkey|pony|ponies|ox|animal|beast|train))|company|troops?|squad|unit|patrol|followers|henchmen|minions|lackeys|underlings|goons|cronies|comrades|mates"
@@ -489,7 +490,7 @@ class Told:
 
         def together(hit):
             words, many, who = next(row for row in GATHERED if re.fullmatch(row[0], hit["what"], re.I))
-            if re.search(r"\bof\s+$", line[:hit.start()], re.I) or hit["of"] and not self.begins(line[hit.end():]):  # "the leader of the band", "a circle of stones"
+            if not many or re.search(r"\bof\s+$", line[:hit.start()], re.I) or hit["of"] and not self.begins(line[hit.end():]):  # "the leader of the band", "a circle of stones"
                 return hit[0]
             if hit["what"].lower() == "band" and re.search(r"\b(?:play|music|song|danc|tune)", line, re.I):
                 who = "musicians"
@@ -502,6 +503,11 @@ class Told:
                 return hit[0]
             many = counted(hit["just"]) if hit["just"] else many
             return who if not many else f"{COUNT[min(12, max(2, many))]} {how + ' ' if how else ''}{who}"
+        for words, many, who in GATHERED:  # those of whom each is somebody else, and all of them do it: "a caravan waits at the gate"
+            while not many and (hit := re.search(rf"{HERE}(?<!\bof )(?:an?|the|one)\s+(?:{FREE}{{0,2}}?)(?:{words}){END}(?!\s+of\b|['’\w-]|\s+(?:masters?|leaders?|guards?|wagons?|drivers?|owners?|directors?|captains?|members?|camps?|sites?|routes?|tents?|animals?|people)\b)", line, re.I)):
+                shared, others = self.till(line[hit.end():])
+                shared = re.sub(rf"^(\s+(?:{DEEDS}))(?:(?<=ch|sh)es|(?<=ss)es|s){END}", r"\1", shared, flags=re.I)  # camels are no people, so the last line here doesn't know them
+                line = line[:hit.start()] + self.each(re.split(r",\s+|\s+and\s+", who), shared) + others
         kinds = "|".join(words for words, *_ in GATHERED)
         line = re.sub(rf"{HERE}(?:an?|the|one)\s+(?P<how>{FREE}{{0,2}}?)(?P<what>{kinds}){END}(?:\s+of\s+(?P<just>{NUMBER})(?!\s+{self.anybody}{END}(?!\s+(?:the|an?|their)\s))(?=\s*(?:$|[,.;:!?]|(?:{AT}|with|who|that|and|(?:{DEEDS})(?:e?s|ing)?)\b))|(?P<of>\s+of\s+)(?:(?P<many>{NUMBER})\s+)?(?!the\b|his\b|her\b)(?=\w)|(?!\s+of\b))", together, line, flags=re.I)
 

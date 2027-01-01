@@ -23,3 +23,5 @@ guide life ~ The toolset moves nobody: npcs do not move in the toolset
 lesson life: daily life; give somebody something to do; choose what an npc does from a list; what they do button; sit, walk, sleep, talk; react to the player; follow; shop hours
 guide life ~ hands out bread: somebody sets the table; a smith's apprentice pumps the bellows; two people quarrel; somebody is wounded; a guard who keeps the peace
 lesson life ~ share one round: mounted guards on patrol; a captain gives orders to a messenger; a camp with a watchtower; two people who talk to each other
+guide life ~ two merchants, two guards and three pack camels: a caravan at the gate; a circus troupe in the village; an adventuring party at the table
+guide life ~ sits behind the last row: an audience in a theater; somebody in the back row; actors fight on the stage

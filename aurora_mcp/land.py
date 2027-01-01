@@ -283,6 +283,12 @@ class Land:
             goal.set_heights({s: h + lift for s, (_, h) in want.items()})
         return goal
 
+    def moved(self, group, x, y, turns):
+        """(how many corners get another ground when this stands there, whether it brings water to where there is none)"""
+        want = {(spot[0] + a, spot[1] + b): name for spot, number in self.covers(group, x, y, turns).items() for (a, b), (name, _) in zip(AROUND, turned(self.set.tiles[number], turns))}
+        wet = {at for at, name in want.items() if re.search("water|sea", name, re.I)}
+        return sum(self.corner[at][0] != name for at, name in want.items()), bool(wet) and not any(self.corner[at][0] == want[at] for at in wet)
+
     def spots_for(self, group):
         """[(x, y, turns)] where it fits. If it fits somewhere without any change around it, such as a gate in a wall, only those."""
         every = [(x, y, turns) for x, y in self.tiles() for turns in range(4) if not self.group_problem(group, x, y, turns)]

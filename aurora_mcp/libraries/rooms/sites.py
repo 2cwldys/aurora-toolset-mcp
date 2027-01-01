@@ -33,7 +33,7 @@ WRITTEN = re.compile(r"\b(?:letter|note|book|scroll|diary|sign|map|contract|ledg
 TRACKS = re.compile(r"\b(?:wol(?:f|ves)|bear|animal|foot|goblin|orc|deer|troll)\s*(?:tracks|prints)$", re.I)  # of whoever went there: no rails
 NOUN = re.compile(rf"(?<![\w'’-])(?!(?:(?<=\bto )|(?<=\bcan )|(?<=\bmay )|(?<=\bcould ))store\b){NOUNS}(?![\w'’-]|\s+(?:days?|stalls?|booths?)\b|{demands.NAMES_A_THING.pattern})", re.I)  # on market day one is on a square, and who can store gold needs no shop
 OF = re.compile(rf"\s+of\s+(?:(?:the|an?)\s+)?(?:(?:ancient|old|young|great|mighty|evil|dark|dead|lost|mad|wild|giant|{demands.SHADES}|(?:drowned|sunken|fallen|forgotten|burned|burnt|broken|hidden|sleeping|weeping|hanged|blind|silent|bleeding|nameless|faceless)(?!\s+(?:stands?|lies?|is|are|has|with|in|on|at|by|near|and|where|who|under|below)\b))\s+)*[\w'’-]+", re.I)  # "the lair of an ancient red dragon"
-OF_A_PLACE = re.compile(rf"\s+of\s+(?:(?:the|an?)\s+)?(?:(?!(?:and|with|who|which|that|where|in|on|at|by|near)\b)[\w'’-]+\s+){{0,2}}?{NOUNS}(?![\w'’-])", re.I)  # "the town hall of a small town"
+OF_A_PLACE = re.compile(rf"\s+of\s+(?:(?:the|an?)\s+)?(?:(?!(?:and|with|who|which|that|where|in|on|at|by|near)\b)[\w'’-]+\s+){{0,2}}?{NOUNS}(?:\s+(?:cit(?:y|ies)|towns?|villages?|castles?|harbou?rs?|fort(?:ress)?|camps?))?(?![\w'’-])", re.I)  # "the town hall of a small town", "the gate of a desert city"
 AROUND = re.compile(r"\s*(?:(?:deep|high|far)\s+)?(?:on top of|at the (?:edge|foot|end|shore|heart|middle|outskirts|border) of|in|on|at|by|near|under|beside|outside|of|above|below)\s+", re.I)  # how a house lies in its land: "a post office in a busy city"
 LIES = re.compile(r"\s+(?:(?:that|which)\s+(?:stands?|lies|is)\s+)?(?:(?:deep|high|far)\s+)?(?:on top of|in|on|at|by|near|under|beside|inside|within|above|at the (?:edge|foot) of)\s+(?=an?\s)", re.I)  # "a lodge deep in a snowy forest"
 OUT_IN = re.compile(rf"(?:,?\s+(?:about\s+)?[\d.,]+\s*(?:m|meters?|metres?)\s+(?:high|tall))?(?:\s+(?:stands?|lies?|rises?|is|are)(?=\s))?(?:{LIES.pattern})", re.I)  # "a house 8 m high stands in a village"
@@ -478,8 +478,8 @@ def outside_of(main):
 
 # The open country in which a building lies. A city is none: who wants "a tavern in the city" wants the tavern
 ITS_LAND = re.compile(r"(?:\s+(?:that|which))?(?:\s+(?:stands?|lies|sits?|is))?\s+(?:(?:high|deep|far|somewhere|hidden|alone|lonely)\s+(?:up\s+)?)?(?:at\s+the\s+(?:edge|foot|heart)\s+of|in|at|by|near|beside)\s+"
-                      r"(?P<land>(?P<first>the|an?)\s+(?:(?!(?:of|and|with)\b)[\w-]+\s+){0,2}?(?P<noun>forest|woods|mountains|hills|cross ?roads|desert|jungle|swamp|lake|countryside|wilderness|moors))\b(?!\s*['’-]|\s+(?:of|inn|road|people|folk|tribe)\b)", re.I)
-DOOR_OF = ((r"monastery|abbey|priory|convent|cloister|nunnery|church|cathedral|chapel|temple|shrine", "church"), (r"inn|tavern|hut|cottage|cabin|lodge|barn|farmhouse|house", ""), (r"manor|mansion|villa|orphanage|hospital|school|academy", "house"))  # as what it stands there
+                      r"(?P<land>(?P<first>the|an?)\s+(?:(?!(?:of|and|with)\b)[\w-]+\s+){0,2}?(?P<noun>forest|woods|mountains|hills|cross ?roads|desert|jungle|swamp|lake|countryside|wilderness|moors|fields|meadows?|coast|shore|beach|sea ?side|sea ?shore|sea|green hill))\b(?!\s*['’-]|\s+(?:of|inn|road|people|folk|tribe)\b)", re.I)
+DOOR_OF = ((r"monastery|abbey|priory|convent|cloister|nunnery|church|cathedral|chapel|temple|shrine", "church"), (r"inn|tavern|hut|cottage|cabin|lodge|barn|farmhouse|house|lighthouse|(?:watch)?tower|(?:wind)?mill", ""), (r"manor|mansion|villa|orphanage|hospital|school|academy", "house"))  # as what it stands there
 
 
 def in_its_land(wish, those):
@@ -489,7 +489,8 @@ def in_its_land(wish, those):
     door = next((word or noun for said, word in DOOR_OF if re.fullmatch(said, noun)), "")
     if not door or main.outside or main.level or main.of and len(those) < 2 or re.search(r"\b(?:inside|interior)\b", wish[:main.end], re.I) or not (land := ITS_LAND.match(wish, main.end)):
         return those
-    words = land["land"] if re.match(r"an?\b", land["land"], re.I) else re.sub(r"^the\s+", "" if re.search(r"(?:s|wilderness|countryside)$", land["noun"], re.I) else "a ", land["land"], flags=re.I)
+    words = land["land"] if re.match(r"an?\b", land["land"], re.I) else re.sub(r"^the\s+", "" if re.search(r"(?:s|wilderness|countryside|sea ?side|sea ?shore)$", land["noun"], re.I) else "a ", land["land"], flags=re.I)
+    words = re.sub(r"\bsea$", "coast", words, flags=re.I)  # nobody builds in the sea
     if len(those) > 1:  # what lies outside lies in it
         return those if re.search(rf"\b{land['noun']}\b", those[0].words, re.I) else [those[0]._replace(words=f"{those[0].words}, {words}"), *those[1:]]
     there = Site(titled(land["land"]), land.start("land"), land.end("land"), words, "", True)
@@ -774,6 +775,10 @@ def belongs(wish, those):
             cut = max((other.end() for other in re.finditer(r",\s+(?:and|but|while)\s+|;\s*", wish[begin:waits.start()])), default=0)  # "a guard sits inside, and two dogs wait outside"
             after = re.compile(r",\s+(?:and|but|while)\s+(?=(?:an?|the|\d+|two|three|four|five|six|some)\s)|;", re.I).search(wish, waits.end(), end)
             spans.append((begin + cut, after.start() if after else end, site.name))
+        land = next((one for one in those if one.outside and not main.outside and main.of.startswith(f"{one.name} > ")), None)
+        if land and not hit and here == main.name and begin >= main.end and not ANIMALS_LIVE.search(main.words) and (parts := in_or_out(wish, begin, end, main, land, spans)):
+            spans += parts
+            continue
         if THERE.match(wish, begin) and spans and spans[-1][1] == begin and spans[-1][2] != here and not main.level:
             spans.append((begin, end, spans[-1][2]))
             continue
@@ -785,6 +790,24 @@ def belongs(wish, those):
         stays = "" if "\n" in wish[max(0, begin - 1):begin + 1] else those[0 if level["up"] else 1].name if level and main.level else stays  # what is told after "Below:" lies there, too
         spans.append((begin, end, stays or here))
     return lambda at: next((name for a, b, name in spans if a <= at < b), "")
+
+
+# what nobody does in a room: "a windmill on a green hill. A farmer leads his cow to the trough". In a barn or a stable they do
+IN_THE_OPEN = re.compile(r"\b(?:carts?|wagons?|troughs?|chickens?|hens?|geese|ducks?|cows?|cattle|ox(?:en)?|sheep|goats?|pigs?|horses?|mules?|donkeys?|camels?|pon(?:y|ies)|hay ?stacks?|fields?|scarecrows?|(?:row ?|fishing ?)?boats?|rafts?|piers?|jett(?:y|ies)|beach|shore|waves|"
+                         r"(?:sea)?gulls?|fish(?:es|ing)|garden|orchard|fences?|camp ?fires?|trees?|chop(?:s|ping)?\s+(?:fire ?)?wood|plough(?:s|ing)?|shepherds?(?:ess)?|in\s+the\s+(?:sun|rain|snow|grass|sand|water))\b", re.I)
+NOT_REALLY = re.compile(r"\b(?:tells?|telling|stor(?:y|ies)|sings?|talks?|speaks?|dreams?|paintings?|pictures?|statues?|eats?|cooks?|roasts?|heads?|hides?|toy|about)\b", re.I)  # "tells of a boat", "roasts a pig"
+ANIMALS_LIVE = re.compile(r"\b(?:barns?|stables?|farm ?houses?|kennels?|boat ?houses?|ships?)$", re.I)
+SAME_ONE = re.compile(r"\s*(?:the|this)\s+(?P<who>(?:[\w-]+\s+)??[\w-]+)(?=\s)", re.I)
+
+
+def in_or_out(wish, begin, end, main, land, spans):
+    """[(start, end, name)] of a sentence about a building and the land where it stands: who leads a cow to the trough does it outside, and who sleeps in the bed inside. [] if all of it is inside"""
+    cuts, out = [begin, *(cut.start() for cut in CLAUSES.finditer(wish, begin, end)), end], []
+    for start, stop in zip(cuts, cuts[1:]):
+        words, who = wish[start:stop], SAME_ONE.match(wish, start, stop)
+        before = next((name for a, b, name in reversed(spans) if who and re.search(rf"\b{re.escape(who['who'])}\b", wish[a:b], re.I)), "")
+        out.append((start, stop, land.name if IN_THE_OPEN.search(words) and not NOT_REALLY.search(words) and not INDOORS.search(words) else before or main.name))
+    return out if any(name == land.name for *_, name in out) else []
 
 
 def in_which(wish, begin, end, those):

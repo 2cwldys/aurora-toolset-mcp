@@ -183,6 +183,9 @@ class NotListed(RuntimeError):
     """A thing of the saved module that the toolset's own list doesn't show at its place"""
 
 
+A_STAGE = re.compile(r"\b(?:stage|podium|dais)\b", re.I)  # it stands in the largest room, before the seats, and not at the door
+
+
 class Jobs:
     skins = ()  # hides that the toolset mixed while the last window was open, see template()
     unmoved = ("sound",)  # what no window of the toolset says the place of, so that only its mouse moves it
@@ -620,6 +623,7 @@ class Jobs:
             area, x, y, next_to, around, facing, _, rooms, lies, among = where
             lies = lies or ("wall" if code and x is None and not next_to and self.at_a_wall(area, code[0]) else "") or (
                 "rows 2" if code and x is None and not next_to and many > 3 and self.is_called(area, code[0], furniture.CARRIES) else "")
+            lies = lies or ("stage" if code and x is None and not next_to and self.is_called(area, code[0], A_STAGE) else "")
             if isinstance(next_to, tuple):
                 number, next_to = next_to
                 if out[number]:
@@ -657,7 +661,12 @@ class Jobs:
                     ground.fill([spot[:2] for spot in spots], room)
                     continue
                 else:
-                    spots = ground.somewhere(many, room) if x is None or y is None else ground.row(many, x, y, room, told)
+                    if people and x is None and ground.people and not self.tileset(area).interior:  # of whom no place is told: not alone at the other end of a desert, where nobody meets them
+                        x, y = max(ground.people, key=lambda one: sum(math.dist(one, other) < 15 for other in ground.people))[:2]
+                        spots = ground.row(many, x, y, room, False) or ground.somewhere(many, room)
+                        x = y = None
+                    else:
+                        spots = ground.somewhere(many, room) if x is None or y is None else ground.row(many, x, y, room, told)
                     if x is None and code and self.tileset(area).interior and self.in_a_passage(area, spots) and (halls := self.halls(area, ())):  # the middle of a temple may be a dead end between its rooms: nobody finds the pearl there
                         spots = ground.somewhere(many, room, next(iter(halls.values()))) or spots
                     if not spots:
@@ -2132,7 +2141,8 @@ class Jobs:
             open_ = sum(land.inside(*one) and all(name == usual for name, _ in land.corners_of(*one)) for one in around)  # nobody gets to a house in the middle of the trees
             edge = min(min(a, b, land.width - 1 - a, land.height - 1 - b) for a, b in covers)
             doors = [(a + to[0] / TILE, b + to[1] / TILE) for (a, b), number in covers.items() for slot in land.set.doors.get(number, ()) for to in [turned_by(*slot[:2], spot[2])]]
-            return (min(math.dist(one, middle) for one in covers) + 5 * max(0, 2 - open_) + 4 * max(0, 3 - close) + 3 * (edge < 1) + 20 * sum(one in covers for one in things)
+            changed, pond = land.moved(entry["group"], *spot)  # a lighthouse stands at the sea that is there, and not beside a pond of its own in the woods
+            return (40 * pond + changed + min(math.dist(one, middle) for one in covers) + 5 * max(0, 2 - open_) + 4 * max(0, 3 - close) + 3 * (edge < 1) + 20 * sum(one in covers for one in things)
                     + 0.3 * min((math.dist(door, middle) for door in doors), default=0))
         bridges = {tile for tiles in self.bridges(area) for tile in tiles}  # where nothing fits as the ground is, a bridge counts as ground that can be changed, and was gone then
         spots = [spot for spot in land.spots_for(entry["group"]) if not bridges & {*land.covers(entry["group"], *spot)}]

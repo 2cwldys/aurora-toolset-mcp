@@ -276,6 +276,16 @@ def done_by(said, many):
     return f"{first}{'' if many > 1 else 's'}{' ' * bool(rest)}{rest}"
 
 
+# "Carries a sack to his cart", "leads his cow to the trough": where that ends is where one sees them. "Steps lead down to a cellar" carry nobody
+ARRIVES = re.compile(r"\b(?:carr(?:y|ies|ying)|lead(?:s|ing)?|drag(?:s|ging)?|pull(?:s|ing)?|push(?:es|ing)?|haul(?:s|ing)?|bring(?:s|ing)?|takes?|taking|drives?|driving|roll(?:s|ing)?|lug(?:s|ging)?)\s+(?!(?:down|up|out|back|on|inside|straight|directly|deep(?:er)?)\b)(?:(?!(?:to|and|or|who|that|which|while|then|but|from|at|in)\b)[\w'’-]+\s+){1,7}"
+                     r"(?P<to>to)(?=\s+(?:the|an?|his|her|its|their)\s+(?:(?!(?:and|or|who|of)\b)[\w-]+\s+){0,2}?(?:carts?|wagons?|troughs?|wells?|mills?|barns?|stables?|boats?|ships?|tables?|altars?|(?:camp)?fires?|ovens?|forges?|anvils?|gates?|gallows|stocks|cauldrons?|counters?|bars?|stoves?|stalls?|pyres?|wood ?piles?|graves?|river|stream|pond|lake|market|docks?|pier|cellar|kitchen|store ?rooms?)\b(?!\s*['’-]))", re.I)
+
+
+def arrives(text):
+    """The same words with "at" for "to": as long as before, so every other word keeps its place"""
+    return ARRIVES.sub(lambda hit: f"{hit[0][:hit.start('to') - hit.start()]}{'AT' if hit['to'].isupper() else 'at'}", str(text))
+
+
 TOLD_TO = re.compile(rf"\b(?P<does>tells?|telling|reads?|reading)\s+(?:(?P<whom>{LISTENERS})\s+(?P<what>(?:an?|the|his|her|their|some|old|many)\s+(?:[\w'’-]+\s+){{0,2}}?{STORIES})|(?P<what2>(?:an?|the|his|her|their|some|old|many)\s+(?:[\w'’-]+\s+){{0,2}}?{STORIES})\s+to\s+(?P<whom2>{LISTENERS}))(?![\w'’-])", re.I)  # "tells the children a story": somebody stands before them and tells it
 
 

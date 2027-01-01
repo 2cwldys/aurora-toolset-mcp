@@ -77,7 +77,7 @@ HANDS = "dig chop split saw stack gather collect rake plant water pick weed harv
 ENDS = r"(?=\s*(?:[,.;:]|$|(?:and|or|while|for|in|on|at|by|near|beside|behind|before|next|under|from|there|all|until|with)\b))"  # behind a verb that needs nothing more: "digs", but no "digs his heels in"
 OBJECT = (r"(?:graves?|holes?|ditch(?:es)?|trench(?:es)?|tunnels?|(?:fire)?wood|logs?|planks?|boards?|trees?|hay|branch(?:es)?|sticks|stones?|bricks?|rocks?|leaves|flowers?|herbs?|crops?|wheat|corn|apples?|berries|grapes?|fruits?|vegetables?|cabbages?|turnips?"
           r"|pumpkins?|potatoes|roses?|mushrooms?|seeds?|gardens?|flower ?beds?|fields?|soil|earth|cows?|goats?|sheep|horses?|pon(?:y|ies)|walls?|pictures?|portraits?|signs?|dress(?:es)?|scar(?:f|ves)|socks?|wool|cloth(?:es)?|laundry|shirts?|linen|yarn|ore|coal|crystals?"
-          r"|dough|grass|meadows?|lawns?|ropes?|chickens?|hens?|goose|geese|ducks?|leather|statues?|figures?|snow|dirt|sand|manure|flour|grain|potions?|medicines?|ale|beer|letters?|books?|notes?|glass(?:es)?|mugs?|tankards?|silver|boots|sacks?|crates?|barrels?|boxes|bales?|buckets?|floors?|money|coins?|gold(?! ?(?:rings?|teeth|crowns?))|loot|treasures?|days)")
+          r"|dough|grass|meadows?|lawns?|ropes?|chickens?|hens?|goose|geese|ducks?|leather|statues?|figures?|snow|dirt|sand|manure|flour|grain|potions?|medicines?|ale|beer|letters?|books?|notes?|glass(?:es)?|mugs?|tankards?|silver|boots|sacks?|crates?|barrels?|boxes|bales?|buckets?|trays?|bundles?|baskets?|bags?|loads?|jugs?|jars?|lanterns?|floors?|money|coins?|gold(?! ?(?:rings?|teeth|crowns?))|loot|treasures?|days)")
 LIES = r"(?<!\ba )(?<!\bthe )l(?:ies?|ying)(?: (?:asleep|awake|ill|sick|still|down|there|curled up|stretched out))*(?= (?:in|on|at|by|beside|next to|near|close to|before|in front of|around|against|between)\b)(?! in (?:wait|ambush)\b)"
 BLADES = r"\w*swords?|spears?|\w*staffs?|staves|\w*axes?|weapons?|blades?|fists|clubs?|sticks?|maces?|daggers?|knives|knife|tridents?|halberds?|rapiers?|scimitars?|hammers?|whips?|flails?|nets?|shields?"  # what one fights with
 VERBS = {
@@ -105,7 +105,7 @@ VERBS = {
     "cheer": r"cheer(?:s|ing)?|applaud(?:s|ing)?|celebrat(?:es?|ing)",
     "laugh": r"laugh(?:s|ing)?|giggl(?:es?|ing)|chuckl(?:es?|ing)",
     "sway": r"sways?|swaying|stagger(?:s|ing)?|hiccup(?:s|ing)?|is (?:very |quite |a little )?(?:drunk|tipsy)|drunken|tipsy|drunk(?=\s*(?:[,.;]|$|m[ae]n\b|wom[ae]n\b|guests?\b|sailors?\b|nobles?\b|farmers?\b|patrons?\b|soldiers?\b|dwar))",
-    "stand": r"stand(?:s|ing)?|wait(?:s|ing)?|listen(?:s|ing)?|graz(?:es?|ing)|warm(?:s|ing)? (?:his|her|their|its) (?:cold |old )?(?:hands|feet|fingers|toes|back|backs|paws)|(?:look|gaz|star|peer)(?:e?s|ing)(?: silently| sadly| dreamily| quietly)? (?:out|up|down|far)(?: (?:over|across|at|to|into|towards?|from) (?:the|his|her|their) [\w'-]+)?(?! (?:for|on|of)\b)|(?:gaz|star)(?:es|ing)(?= (?:at|into) (?:the|his|her|an?) (?:fire|flames|hearth|fireplace|well|statue|altar|throne|picture|painting|grave)\b)|(?<!sells )(?<!buys )(?<!catches )(?<!guts )(?<!cleans )(?<!dries )(?<!with )(?<!and )(?<!of )(?<!two )(?<!three )(?<!some )(?<!the )fish(?:es|ing)(?=\s*(?:[,.;]|$|and\b|all\b))|(?:cross|fold)(?:es|ing) (?:his|her|their) arms|(?:lean(?:s|ing)|hid(?:es|ing)|lurk(?:s|ing)|fish(?:es|ing)|crouch(?:es|ing))(?= (?:in|on|at|by|behind|beside|next to|near|against|under|among|over|around|between|from|there)\b(?! (?:an?|the|his|her) (?:stick|staff|spear|cane|crutch)))",  # the game has no movement for it, so the place is what counts
+    "stand": r"stand(?:s|ing)?|lead(?:s|ing)?(?= at\b)|wait(?:s|ing)?|listen(?:s|ing)?|graz(?:es?|ing)|warm(?:s|ing)? (?:his|her|their|its) (?:cold |old )?(?:hands|feet|fingers|toes|back|backs|paws)|(?:look|gaz|star|peer)(?:e?s|ing)(?: silently| sadly| dreamily| quietly)? (?:out|up|down|far)(?: (?:over|across|at|to|into|towards?|from) (?:the|his|her|their) [\w'-]+)?(?! (?:for|on|of)\b)|(?:gaz|star)(?:es|ing)(?= (?:at|into) (?:the|his|her|an?) (?:fire|flames|hearth|fireplace|well|statue|altar|throne|picture|painting|grave)\b)|(?<!sells )(?<!buys )(?<!catches )(?<!guts )(?<!cleans )(?<!dries )(?<!with )(?<!and )(?<!of )(?<!two )(?<!three )(?<!some )(?<!the )fish(?:es|ing)(?=\s*(?:[,.;]|$|and\b|all\b))|(?:cross|fold)(?:es|ing) (?:his|her|their) arms|(?:lean(?:s|ing)|hid(?:es|ing)|(?:lurk|sneak|creep|slink|prowl)(?:s|ing)|fish(?:es|ing)|crouch(?:es|ing))(?= (?:in|on|at|by|behind|beside|next to|near|against|under|among|over|around|between|from|there)\b(?! (?:an?|the|his|her) (?:stick|staff|spear|cane|crutch)))",  # the game has no movement for it, so the place is what counts
 }
 SEVERAL = {  # the same of more than one: "servants bring wine", "two guards who sit there and drink"
     "work": rf"(?:{HANDS.replace(' ', '|')})(?: up| down)? {ITS}{OBJECT}(?: and {ITS}{OBJECT})?|" + r"(?:serve|pour|bring|offer|carry|fetch|prepare|cook|bake|stir) " + rf"{ITS}{FOOD}(?: and {ITS}{FOOD})?" + r"(?: (?:to|for|from) (?:(?:the|all|his|her|their) )*[\w'-]+)?|feed (?:(?:the|their|some) )?[\w'-]+|write (?:[\w']+ ){1,3}down|take (?:the )?(?:minutes|notes)|(?:cook|hammer|forge|bake|stir|clean|tend|chop|wash|knit|sew|weave|dig|spin|paint|train)(?= |$)",
@@ -113,7 +113,7 @@ SEVERAL = {  # the same of more than one: "servants bring wine", "two guards who
     "play": rf"play(?= at the (?:[\w'-]+ ){{0,2}}?(?:{KEYED})\b)|" + r"play (?:(?:the|an?|their|some|sad|old|merry) ?)*(?:music|lutes?|harps?|flutes?|drums?|songs?|tunes?|instruments?|fiddles?|pipes?)|sing|make music",
     "read": r"study",
     "beg": r"beg",
-    "stand": r"(?:lean|hide|lurk|fish|crouch)(?= (?:in|on|at|by|behind|beside|next to|near|against|under|among|over|around|between|from|there)\b)",
+    "stand": r"(?:lean|hide|lurk|sneak|creep|slink|prowl|fish|crouch)(?= (?:in|on|at|by|behind|beside|next to|near|against|under|among|over|around|between|from|there)\b)",
 }
 THOSE = r"(?:[^\W\d_]*[^\W\d_s]s|\w*men|women|children|\w*people|\w*folk)"
 ARE_SEVERAL = re.compile(rf"\W*(?:[^:]*:)?\W*(?:[\w'-]+\s+){{0,4}}?{THOSE}(?![\w'’-])", re.I)
@@ -207,6 +207,8 @@ def covered(text):
 
 ARMS = (r"(?:(?:cross|long|short)?bows?|(?:short|long|great|broad)?swords?|(?:battle|hand|great)?axes?|spears?|clubs?|daggers?|knives|knife|maces?|(?:war)?hammers?|halberds?|scythes?|pikes?|tridents?|scimitars?|rapiers?|flails?|whips?|sickles?|staffs?|staves|shields?|slings?|torch(?:es)?|lances?|cudgels?|pitchforks?)")
 
+FOUGHT_WITH = re.compile(rf"\s+with\s+(?:(?!(?:and|the|his|her|each|one)\b)[\w-]+\s+){{0,3}}?(?:{BLADES})(?![\w'’-])", re.I)  # "fight with wooden swords on the stage": where they do it comes behind
+FIGHTS = re.compile(rf"(?P<does>\b(?:fights?|fighting|spars?|sparring|duels?|dueling|duelling|fences?|fencing)){FOUGHT_WITH.pattern}(?=\s+(?:on|in|at|before|beside|near|by|around|behind|under)\s)", re.I)
 HELD = re.compile(rf"(?P<does>\s+(?:who\s+|that\s+)?(?:stands?|sits?|waits?|(?:guards?|watch(?:es)?)(?=\s+(?:the|an?|his|her|its|their)\b)|walks?|patrols?|leans?|kneels?|sleeps?|rests?|lies?|wanders?|works?|hides?)\b(?:(?!\bwith\b)[^,.;:])*?)(?P<arms>\s+with\s+(?:(?!(?:and|the|his|her)\b)[\w-]+\s+){{0,3}}?{ARMS}(?:\s+and\s+(?:an?\s+)?(?:[\w-]+\s+)?{ARMS})?)(?=\s*(?:$|[,.;]))", re.I)
 
 
@@ -240,7 +242,8 @@ def tied(text, beast):
 
 
 def shaded(text):
-    """ "In the shade of the sunshade" is under it, and beside a wall"""
+    """ "In the shade of the sunshade" is under it, and beside a wall. "In the shade" of nothing is below a wall, too: there is always one"""
+    text = re.sub(r"\bin\s+(?:the|some)\s+shade\b(?!\s+of\b)", "beside the wall", text, flags=re.I)
     return re.sub(r"\bin\s+the\s+(?:shade|shadow)s?\s+of\b(?P<beside>(?=\s+(?:[\w'’-]+\s+){0,2}?(?:walls?|houses?|towers?|inns?|temples?|gates?|rocks?|cliffs?|statues?|wagons?|carts?)\b))?", lambda hit: "under" if hit["beside"] is None else "beside", text, flags=re.I)
 
 
@@ -271,6 +274,7 @@ def given_to(text, start=0):
 def understood(sentence, names=(), speech=True, here=()):
     """-> (the sentence without all that, Doing). names: of what stands in the area, which can be meant as well. speech: also take what it says, in quotes or between stars. here: words for buildings
     that do stand there: "a beggar at the inn" may mean no more than whose beggar it is"""
+    sentence = FIGHTS.sub(r"\g<does>", whereto.arrives(str(sentence)))
     sentence = tied(shaded(str(sentence)), is_beast(TIED.split(str(sentence), maxsplit=1)[0]))
     sentence = mimes.written(sentence, has_a_movement, covered) if speech else sentence
     text, says, huddle = HELD.sub(r"\g<arms>\g<does>", timely(there_and_back(with_its_edge(INTO.sub(r"\g<looks> at ", sided(str(sentence))))))), [], False  # "he stands at the fire with a crossbow": it is in his hands, and nobody he stands with

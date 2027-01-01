@@ -104,7 +104,7 @@ IN_THE_LAND = r"\s+(?:in|on|among|above|by|near)\s+(?:the\s+|an?\s+)?(?:[a-z]+\s
 OUTSIDE = rf"(?:border|frontier|hill|mountain|coastal|forest|desert|river) {FORT}|{FORT}{IN_THE_LAND}"  # with walls and a gate: whoever sees the land around it is no longer inside
 OPEN = ((r"court ?yards?|ramparts?|battlements?|moats?|drawbridges?|(?:castle|palace|keep|fortress)(?:'s)? (?:exterior|grounds|gates?|walls?|yard)", "tno01"), (r"deserts?|dunes?|oasis", "ttd01"), (r"frozen|glacier|arctic|tundra", "tti01"), (r"snow(?! ?(?:m[ae]n|wom[ae]n|balls?|flakes?|shoes?|shovels?)\b)\w*|winter\w*|icy", "tts01"), (r"tropic\w*|jungle|islands?|beach\w*|palms?", "ttz01"),
         (r"forests?|woods|woodlands?|grove|glade", "ttf01"), (r"city|town|streets?|alleys?|harbou?r|docks?|plaza|(?<!village )market ?(?:squares?|places?)", "tcn01"),
-        (r"village|hamlet|farms?|fields?|meadows?|hills?|roads?|paths?|rivers?|lakes?|ponds?|countryside|rural|plains?|camp|swamps?|marsh\w*|garden|graveyard|cemetery|valley|clearing|outside|outdoors", "ttr01"))
+        (r"village|hamlet|farms?|fields?|meadows?|hills?|roads?|paths?|rivers?|lakes?|ponds?|countryside|rural|plains?|camp|swamps?|marsh\w*|garden|graveyard|cemetery|valley|clearing|coasts?|coast ?lines?|shores?|shore ?lines?|sea ?(?:side|shore)|outside|outdoors", "ttr01"))
 SKY = re.compile(rf"\b(?:{'|'.join(words for words, _ in OPEN)})\b", re.I)
 DEEP = re.compile(r"\b(?:sewers?|drains?|catacombs?|crypts?|ice ?caves?|caves?|caverns?|mines?|dungeons?)$", re.I)
 WITHIN = re.compile(r"\b(?:in|inside|within|beneath|below|under)((?: [\w']+){1,4})", re.I)  # "a camp in a cave" is in a cave
@@ -217,6 +217,8 @@ def fitting(name, rooms="", mood=""):
             file = "ttf01"
         if file == "ttf01" and NOT_IN_WOODS.search(f"{name}, {rooms}"):
             file = "ttr01"
+        if file == "ttr01" and said(r"light ?houses?", f"{name}, {rooms}"):
+            file = "ttz01"  # the only land of the game with a lighthouse. In all others it was a tower without a door
         if file == "ttr01" and re.search(r"\bbridges?\b", text) and re.search(r"\b(?:chasms?|abyss|gorges?|ravines?|canyons?)\b", text):  # the country has only water for it, and no troll waits at a bridge over a pond
             file = "trm02"
         return "ttr01" if file == "ttf01" and re.search(r"\b(?:lakes?|ponds?|sea|islands?|river\w*)\b", text) else file, 0, 0, "", ""  # the woods have no open water, the country has both

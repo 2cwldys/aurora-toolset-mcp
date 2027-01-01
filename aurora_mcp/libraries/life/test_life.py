@@ -706,8 +706,8 @@ class Places(World):
         git = lambda *spots: packed(gff.Struct(0xFFFFFFFF, **{"Creature List": gff.List(gff.Struct(4, XPosition=gff.Float(x), YPosition=gff.Float(y)) for x, y in spots)}), FileMagic(b"GIT "))
         come = [(part("servant", "a servant sits"), act("sit")), (part("guest", "a guest"), None), (part("cook", "chef thomas, busy at the kitchen table"), act("work"))]
         for there, rooms in (([(5, 5)], [hall, hall, kitchen]), ([], [kitchen] * 3)):
-            plan = SimpleNamespace(land=lambda area: SimpleNamespace(set=SimpleNamespace(interior=True)), haks=lambda: (), rooms_in=lambda area, things: {1: (kitchen, "kitchen"), 2: (hall, "dining hall")},
-                                   drv=SimpleNamespace(check=SimpleNamespace(kept={"a.git": git(*there)})))
+            plan = SimpleNamespace(land=lambda area: SimpleNamespace(set=SimpleNamespace(interior=True)), haks=lambda: (), shown=lambda area: "Somewhere", rooms_in=lambda area, things: {1: (kitchen, "kitchen"), 2: (hall, "dining hall")},
+                                   drv=SimpleNamespace(rooms={}, check=SimpleNamespace(kept={"a.git": git(*there)})))
             with mock.patch.object(company, "there", lambda *_: (None, None, [])):
                 self.assertEqual(living.where(plan, "a", None, *zip(*come), things), rooms)
                 come[2:] = [(part("cook", "a cook"), SimpleNamespace(do="work", what="stove", to="", stations=()))]  # the king's fireplace is no stove, however many sit there
@@ -746,7 +746,7 @@ class Places(World):
         part = SimpleNamespace(trade="", title="Gambler", wish=SimpleNamespace(who="two gamblers", many=2, spots=(), rooms=()))
         act = SimpleNamespace(do="sit", what="table", to="", stations=())
         git = packed(gff.Struct(0xFFFFFFFF, **{"Creature List": gff.List([])}), FileMagic(b"GIT "))
-        plan = SimpleNamespace(land=lambda area: SimpleNamespace(set=SimpleNamespace(interior=True)), haks=lambda: (), rooms_in=lambda area, things: {1: (store, "store"), 2: (den, "den")}, drv=SimpleNamespace(check=SimpleNamespace(kept={"a.git": git})))
+        plan = SimpleNamespace(land=lambda area: SimpleNamespace(set=SimpleNamespace(interior=True)), haks=lambda: (), shown=lambda area: "Somewhere", rooms_in=lambda area, things: {1: (store, "store"), 2: (den, "den")}, drv=SimpleNamespace(rooms={}, check=SimpleNamespace(kept={"a.git": git})))
         with mock.patch.object(company, "there", lambda *_: (None, None, [])):
             self.assertEqual(living.where(plan, "a", None, [part], [act], things), [den])
             leaves = SimpleNamespace(do="guard", what="exit", to="", stations=())
@@ -774,12 +774,27 @@ class Places(World):
         hall, kitchen = {(0, 0), (1, 0)}, {(5, 5)}
         things = [SimpleNamespace(role=role, x=x, y=y) for role, x, y in (("throne", 5, 5), ("stove", 56, 55))]
         part = lambda trade, who, rooms: SimpleNamespace(trade=trade, wish=SimpleNamespace(who=who, many=1, spots=(), rooms=rooms))
-        plan = SimpleNamespace(land=lambda area: SimpleNamespace(set=SimpleNamespace(interior=True)), haks=lambda: (), rooms_in=lambda area, things: {1: (hall, "throne room"), 2: (kitchen, "kitchen")},
-                               drv=SimpleNamespace(check=SimpleNamespace(kept={"a.git": packed(gff.Struct(0xFFFFFFFF, **{"Creature List": gff.List([])}), FileMagic(b"GIT "))})))
+        plan = SimpleNamespace(land=lambda area: SimpleNamespace(set=SimpleNamespace(interior=True)), haks=lambda: (), shown=lambda area: "Somewhere", rooms_in=lambda area, things: {1: (hall, "throne room"), 2: (kitchen, "kitchen")},
+                               drv=SimpleNamespace(rooms={}, check=SimpleNamespace(kept={"a.git": packed(gff.Struct(0xFFFFFFFF, **{"Creature List": gff.List([])}), FileMagic(b"GIT "))})))
         work = SimpleNamespace(do="work", what="", to="", stations=())
         with mock.patch.object(company, "there", lambda *_: (None, None, [])):
             self.assertEqual(living.where(plan, "a", None, [part("cook", "a cook", (2,)), part("trader", "a merchant", ())], [work, None], things), [kitchen, hall])
             self.assertEqual(living.where(plan, "a", None, [part("cook", "a cook", ()), part("servant", "his helper", ())], [work, None], things), [kitchen, kitchen])  # nobody said where: then where most of them have what they need
+
+    def test_who_comes_to_a_theater_sits_in_its_theater(self):
+        """The audience sat on two benches in the entrance hall, before a stage that stood two rooms further"""
+        entry, theater = {(0, 0)}, {(5, 5), (6, 5)}
+        thing = lambda role, x, y: SimpleNamespace(role=role, x=x, y=y, piece=SimpleNamespace(wide=2.0, deep=0.5))
+        part = SimpleNamespace(trade="", title="Onlooker", wish=SimpleNamespace(who="six onlookers", many=6, spots=(), rooms=()))
+        act = SimpleNamespace(do="sit", what="", to="", stations=())
+        git = packed(gff.Struct(0xFFFFFFFF, **{"Creature List": gff.List([])}), FileMagic(b"GIT "))
+        things = [thing("bench", 5, 5), thing("bench", 5, 8), thing("pew", 55, 55)]
+        for shown, names, room in (("Theater", {1: "entrance hall", 2: "large theater"}, theater), ("Theater Hall", {1: "entrance hall", 2: "large theater"}, theater), ("Hall", {1: "entrance hall", 2: "large theater"}, entry)):
+            told = type("Rooms", (dict,), {"names": names})({1: entry, 2: theater})
+            plan = SimpleNamespace(land=lambda area: SimpleNamespace(set=SimpleNamespace(interior=True)), haks=lambda: (), shown=lambda area: shown, rooms_in=lambda area, things: {1: (entry, "entrance hall"), 2: (theater, "throne room")},
+                                   drv=SimpleNamespace(rooms={"a": told}, check=SimpleNamespace(kept={"a.git": git})))
+            with mock.patch.object(company, "there", lambda *_: (None, None, [])):
+                self.assertEqual(living.where(plan, "a", None, [part], [act], things), [room], shown)
 
     def test_who_only_plays_makes_music(self):
         for said, what in (("a bard, plays", "play"), ("a bard who plays for the guests", "play"), ("a bard who plays by the fire", "play"), ("a man who plays cards", "sit")):

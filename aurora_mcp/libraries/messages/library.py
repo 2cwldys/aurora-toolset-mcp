@@ -5,6 +5,7 @@ import noticed
 import notices
 import posting
 import scenes
+import written
 from module_check import CHAINS, load_gff
 from shelf import Library, bench
 
@@ -56,7 +57,7 @@ def screen_text(area: str, what: str) -> str:
     return "\n".join(told + work.brought(ground.plan, code) + ground.rooms)
 
 
-demands.WHOLE.append(noticed.hears)
-demands.CHECKS.append(noticed.checks)
+demands.WHOLE += [noticed.hears, written.hears]
+demands.CHECKS += [written.checks, noticed.checks]
 scenes.SHOWS.append(posting.appear)
 CHAINS.append({posting.SCRIPT: posting.KEEPS})

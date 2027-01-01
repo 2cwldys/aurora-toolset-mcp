@@ -347,6 +347,25 @@ class Furnishing(unittest.TestCase):
         self.assertFalse({"rug", "round rug", "runner"} & {thing.role for thing in things})
         self.assertTrue(any(thing.role == "chest" for thing in things))
 
+    def test_things_stand_in_a_circle(self):
+        """"Three wagons stand in a circle" stood in a row, and nobody heard the circle"""
+        _, _, layout, said = self.hall("a hall with five barrels in a circle")
+        spots = [(thing.x, thing.y) for thing in layout.things if thing.role == "barrel"]
+        self.assertEqual((len(spots), fittings.is_ring(spots)[0]), (5, "there"))
+        for spots, state in (([(0, 0), (4, 0), (8, 0)], "wrong"), ([(0, 0), (4, 0)], "wrong"), ([(3, 0), (0, 3), (-3, 0), (0, -3)], "there")):
+            self.assertEqual(fittings.is_ring(spots)[0], state, spots)
+
+    def test_a_stage_stands_where_all_can_see_it(self):
+        """It stood beside the door in the entrance hall"""
+        _, _, layout, said = self.hall("a theater with a stage", wide=14, high=14)
+        stage, f = next((thing for thing in layout.things if thing.role == "stage"), None), layout.frame
+        if stage is None:
+            self.assertTrue(interiors.extra(layout, "barrel", 1, "stage"))
+            stage = layout.things[-1]
+        u, v = f.of(stage.x, stage.y)
+        self.assertGreater(u, 0.6 * f.long, said)
+        self.assertEqual(round(stage.turn) % 360, round(layout.facing("back")) % 360)
+
     def test_a_number_that_was_said_holds(self):
         """A treasury brings chests by itself: "three chests" were over twenty"""
         for words, roles, many in (("a treasury with three chests", ("chest",), 3), ("a treasury with three chests in the corner", ("chest",), 3), ("a guest room with two beds", ("bed", "large bed", "bunk"), 2), ("a royal bedroom with one bed", ("bed", "large bed", "bunk"), 1),

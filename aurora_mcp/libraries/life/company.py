@@ -360,6 +360,12 @@ class Company:
         if one == "corner" or side:
             out = [Target(*f.at(u, v), None, name="the corner", kind="corner") for u, v in ((f.long, -f.broad / 2), (f.long, f.broad / 2), (0, -f.broad / 2), (0, f.broad / 2))]
             return [goal._replace(name=f"the {side} corner") for goal in out if leftright.on_side(self.room, (), side)(*goal[:2])] if side else out
+        if row := re.search(r"\b(?P<which>last|back|rear|first|front)\s+rows?\b", said):  # of seats: the last one is farthest from what all of them look at
+            seats = self.thing_targets(("pew", "bench", "chair", "stool"))
+            ahead = lambda seat: seat.x * math.sin(math.radians(seat.turn or 0)) - seat.y * math.cos(math.radians(seat.turn or 0))
+            if seats := [seat for seat in seats if seat.thing.role == max((one.thing.role for one in seats), key=[one.thing.role for one in seats].count)]:
+                edge = (max if row["which"] in ("first", "front") else min)(map(ahead, seats))
+                return [seat._replace(name=f"the {row['which']} row") for seat in seats if abs(ahead(seat) - edge) < 0.6]
         if side := leftright.side_named(said):  # the doors of the room are in the order in which one comes in
             return [Target(*leftright.spot(self.room, (), side), None, name=f"the {side}", kind="side")]
         if re.search(r"\b(?:stage|platform|podium|dais)$", one) and (found := self.by_name(said) or self.by_name(one.split()[-1]) or self.by_name("stage")):  # one that was made stands somewhere, any other is just the open middle

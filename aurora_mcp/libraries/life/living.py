@@ -114,7 +114,7 @@ def roles_for(part, act):
     if part.trade in ("ruler", "consort"):
         return ("throne", "armchair")
     if do == "sit":
-        return ("long table", "round table", "table", "bench", "chair", "couch")
+        return ("long table", "round table", "table", "bench", "pew", "chair", "couch")
     return company.AT.get(part.trade, ())
 
 
@@ -183,7 +183,7 @@ def where(plan, area, ground, parts, acts, things, gate=None, known=()):
         def laid(n, wanted):
             """Whether seats stand at such a table there: the small ones at the wall of a store have none"""
             here = [thing for thing in things if (int(thing.x // TILE), int(thing.y // TILE)) in every[n]]
-            return any(math.dist((one.x, one.y), (seat.x, seat.y)) < max(one.piece.wide, one.piece.deep) / 2 + 1.5 for one in here if one.role in wanted for seat in here if seat.role in furniture.SEATS)
+            return any(math.dist((one.x, one.y), (seat.x, seat.y)) < max(one.piece.wide, one.piece.deep) / 2 + 1.5 for one in here if one.role in wanted for seat in here if seat.role in (*furniture.SEATS, "pew"))
 
         def worth(n, part, act):
             wanted, called = roles_for(part, act), act.what if act and not re.fullmatch(rf"{company.DOOR}|{doing.ROOMS}", act.what) else ""
@@ -191,7 +191,10 @@ def where(plan, area, ground, parts, acts, things, gate=None, known=()):
             best = next((3 - 0.3 * k for k, role in enumerate(wanted) if seen[n][role]), 0) + (act is not None and act.do == "sit" and laid(n, wanted)) + (part.trade not in company.AT and they[n] > 0 and they[n] == max(they.values()))  # servants and guests come to the king, not to the table in the kitchen
             return best + 3 * any((whereto.fits(called, name) or " " in called and whereto.fits(called.partition(" ")[2], name)) and (int(x // TILE), int(y // TILE)) in every[n] for name, x, y in named if called)
         free = [(part, act) for part, act in zip(parts, acts) if not rooms_said(part, act, every)] or list(zip(parts, acts))  # a cook in the kitchen is no reason for a merchant to stand there, too
-        most = max(every, key=lambda n: (round(sum(worth(n, part, act) * part.wish.many for part, act in free), 2), sum(seen[n].values()) > 0, len(every[n]), -n))
+        its_name = {word for word in re.findall(r"[a-z]{4,}", plan.shown(area).lower())} - {"hall", "room", "rooms", "chamber", "house", "entrance", "large", "small"}  # the theater of a theater is what it is for, and not its entrance hall
+        called = getattr(plan.drv.rooms.get(area), "names", None) or {}  # as it was told: a theater looks like a throne room
+        suits = {n: 1.5 * bool(its_name & set(re.findall(r"[a-z]{4,}", f"{kind} {called.get(n, '')}".lower()))) for n, (_, kind) in rooms.items()}
+        most = max(every, key=lambda n: (round(sum((worth(n, part, act) + suits[n]) * part.wish.many for part, act in free), 2), sum(seen[n].values()) > 0, len(every[n]), -n))
         out = []
         for part, act in zip(parts, acts):
             if said := rooms_said(part, act, every):

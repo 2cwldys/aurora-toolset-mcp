@@ -57,7 +57,7 @@ def hears(wish, so_far=()):
 
 
 def checks(demand, files, areas):
-    if demand.kind != "text":
+    if demand.kind != "text" or demand.about:  # what a letter tells, see written.py
         return None
     there = []
     for area in areas:
