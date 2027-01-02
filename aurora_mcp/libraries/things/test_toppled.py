@@ -123,5 +123,12 @@ class Made(unittest.TestCase):
         self.assertEqual([one.kind for one in demands.heard("A broken statue of a knight")], ["thing"])
 
 
+class Carried(unittest.TestCase):
+    def test_what_one_carries_is_no_furniture(self):
+        for words in ("the broken blade lies in a chest", "Bring Hedda the broken blade", "a broken crown"):
+            self.assertEqual(toppled.hears(words), [], words)
+        self.assertTrue(toppled.hears("a broken throne"))
+
+
 if __name__ == "__main__":
     unittest.main()

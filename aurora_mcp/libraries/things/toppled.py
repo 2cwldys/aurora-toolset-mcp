@@ -15,6 +15,10 @@ SAID = (re.compile(rf"(?:^|(?<=[.,;:!?\n])|(?<=\band)|(?<=\bwith)|(?<=\bwhere)|(
                    r"(?:\s?of\s+(?:an?|the)\s+[a-z]+)?)", re.I))
 
 
+# what one carries is no furniture: "the broken blade lies in a chest" is for a quest, and two bears were laid into that chest
+CARRIED = re.compile(r"(?:^|\s)(?:blades?|swords?|daggers?|knives|knife|axes?|spears?|bows?|arrows?|wands?|sta(?:ff|ves)|rings?|amulets?|necklaces?|lockets?|keys?|seals?|scepters?|sceptres?|crowns?|masks?|flutes?|lutes?|compass(?:es)?)$", re.I)
+
+
 def said_of(wish):
     """[(the words, where they start, "throne", how many, whether it is one that stands there already, "broken" or "overturned")]"""
     out = []
@@ -23,7 +27,7 @@ def said_of(wish):
             words, start = hit[0].strip(), hit.start() + len(hit[0]) - len(hit[0].lstrip())
             how, _ = parsed(f"thing {hit['how'].strip()}" if n == 0 else f"{hit['state'].strip()} thing")
             said, many = hit["noun"].strip().lower(), (hit["many"] or "").strip().lower()
-            for noun in (said, " ".join(said.split()[:-1])):  # "overturned table stands": the last word may be another one
+            for noun in () if CARRIED.search(said) else (said, " ".join(said.split()[:-1])):  # "overturned table stands": the last word may be another one
                 one = furniture_one(noun)
                 one = "statue of a knight" if one == "statue" else one  # somebody has to be shown
                 try:
