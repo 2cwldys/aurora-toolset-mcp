@@ -148,7 +148,7 @@ class Sites(unittest.TestCase):
         self.assertNotIn("the the", sites.titled("Lair of an Ancient Green Dragon of the Northern Mountains").lower())
 
     def test_the_article_of_what_was_named_with_the(self):
-        for words, said in (("The old library", "an old library"), ("the cave", "a cave"), ("Two halls", "two halls"), ("An inn", "an inn"), ("tavern", "a tavern"), ("The two halls", "two halls"), ("A house", "a house")):
+        for words, said in (("The old library", "an old library"), ("the cave", "a cave"), ("Two halls", "two halls"), ("An inn", "an inn"), ("tavern", "a tavern"), ("The two halls", "two halls"), ("A house", "a house"), ("30 m long hall", "a 30 m long hall")):
             self.assertEqual(sites.with_article(words), said)
 
     def test_what_a_way_leads_through_is_its_land(self):

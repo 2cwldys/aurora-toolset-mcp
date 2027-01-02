@@ -2538,6 +2538,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Table - Round, Poor" became a ball of stone.** The names of the game say the sort behind a dash, a comma or a number. `ruined.plain_name` gives what it is.
 - **A call was heard as a wish.** The libraries hear the words of `furnish` as well (`without_whole`), so "one throne broken" made a second throne. A pattern for the calls of a library (`ruined.IS_THERE`) keeps its own ears away from them, and must not fit a sentence such as "The tables are overturned".
 - **A broken blade in a chest was built like a broken throne, and two bears were laid into the chest.** What one carries is no furniture: blades, rings, crowns and keys are left to quests and finds (`toppled.CARRIED`).
+- **"A 30 m long hall" lost its "a".** A number at the front was always read as how many halls. Before a measure it isn't (`sites.with_article`).
 
 ## People and their things
 - **"In the shadows" is no monster.** The game has a creature called Shadow, and two of them came to the bandits who lurk there. A word that is a creature and a place as well needs a look at what

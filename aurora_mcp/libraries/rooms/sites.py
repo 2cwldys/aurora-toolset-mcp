@@ -1048,9 +1048,9 @@ OF_HOUSES = re.compile(r"\b(?:village|hamlet|settlement|town)\b", re.I)
 
 
 def with_article(words):
-    """"The old library" is an old library, and "two halls" are no "a two halls\""""
+    """"The old library" is an old library, and "two halls" are no "a two halls". But "30 m long hall" is one hall"""
     bare = re.sub(r"^(?:the|an?)\s+", "", words, flags=re.I)
-    return bare[:1].lower() + bare[1:] if re.match(rf"(?:{demands.NUMBER.pattern})\s", bare, re.I) else re.match(r"(?:an?\s+)?", words, re.I)[0].lower() + bare if re.match(r"an?\s", words, re.I) else f"{'an' if bare[:1].lower() in 'aeiou' else 'a'} {bare}"
+    return bare[:1].lower() + bare[1:] if re.match(rf"(?:{demands.NUMBER.pattern})\s(?!(?:m|met(?:er|re)s?|ft|feet|foot|by|x)\b)", bare, re.I) else re.match(r"(?:an?\s+)?", words, re.I)[0].lower() + bare if re.match(r"an?\s", words, re.I) else f"{'an' if bare[:1].lower() in 'aeiou' else 'a'} {bare}"
 
 
 def call(wish, site, mine, doors=(), ground=()):
